@@ -2549,7 +2549,10 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, VerbSnapshotStep):
                 if not snapshot_verbs.issuperset(step.verbs):
                     raise ValueError("Der Menüsatz verweist auf eine nicht vorhandene sichtbare Spielaktion.")
-            elif not isinstance(step, (DelayStep, RoomNoticeStep, VerbPresentationStep, PauseGameStep, DrawScreenRectangleStep, GameplayControlStep, ScreenOverlayStep)):
+            elif isinstance(step, VerbPresentationStep):
+                if step.verb not in snapshot_verbs:
+                    raise ValueError("Die Aktion verweist auf ein nicht vorhandenes Spielverb.")
+            elif not isinstance(step, (DelayStep, RoomNoticeStep, PauseGameStep, DrawScreenRectangleStep, GameplayControlStep, ScreenOverlayStep)):
                 raise ValueError("Unsupported interaction sequence step")
     def comparison_ranges(operator, value, low=-32768, high=32767):
         if operator == "one_of":

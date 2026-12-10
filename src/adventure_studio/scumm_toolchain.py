@@ -425,8 +425,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if screen_language_gui or (voice_variants and not graphical_language_buttons):
             bootstrap, header = inject_screen_language_verbs(bootstrap, header,
                                                              language_catalog)
-    if any(isinstance(step, VerbPresentationStep) and step.availability is not None
-           for sequence in document.interaction_sequences for step in sequence.steps):
+    track_verb_availability = any(isinstance(step, VerbPresentationStep) and step.availability is not None
+                                  for sequence in document.interaction_sequences for step in sequence.steps)
+    if track_verb_availability:
         bootstrap, header = inject_classic_verb_availability(bootstrap, header)
     from .scumm_verb_presentation import install_verb_graphics, install_verb_icon_objects, verb_icon_object
     verb_icons = {binding.verb: binding.item_id for binding in document.verb_icons}
@@ -435,7 +436,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     bootstrap, header = install_verb_icon_objects(bootstrap, header, verb_icons)
     from .scumm_custom_verbs import install_custom_verbs
     bootstrap, header = install_custom_verbs(bootstrap, header, document.custom_verbs,
-                                             byte_for=voice_charset.byte_for if voice_charset else None)
+                                             byte_for=voice_charset.byte_for if voice_charset else None,
+                                             track_availability=track_verb_availability)
     if document.cursor_appearance is not None:
         from .scumm_assets import _indexed_bmp
         from .scumm_cursor import install_cursor_appearance

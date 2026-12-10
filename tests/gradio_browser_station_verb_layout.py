@@ -1,6 +1,7 @@
 """Use the normal Studio to change and restore a native verb's label and key."""
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -12,14 +13,15 @@ from playwright.sync_api import expect, sync_playwright
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.scumm_verb_presentation import VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import append_sequence_step, compose_story_project
+from adventure_studio.studio_sequences import append_sequence_step, compose_story_project, save_custom_verb
 from examples.build_station import EXAMPLE, author_project
 
 ROOM, PANEL = "Service", "StatusPanel"
 VARIANTS = (("Pull", "Scan", "x"), ("Close", "Open", "o"))
 
 
-def run(output, *, availability=False):
+def run(output, *, availability=False, custom=False):
+    availability = availability or custom
     variants = (("Pull", None, None, "hidden"), ("Push", None, None, "disabled"),
                 ("Close", None, None, "available")) if availability else tuple(
                     (*variant, None) for variant in VARIANTS)
@@ -28,15 +30,21 @@ def run(output, *, availability=False):
     source = output / "station-existing.studio.json"
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+    if custom:
+        caption = "Scannen"
+        raw, target = save_custom_verb(raw, None, caption, 10, 192, ord("z"))
     initial = append_sequence_step(raw, ROOM, PANEL, target, "Raummeldung anzeigen",
                                    None, None, None, None, 120, 54, subtitle="STATUS COMMAND ACTIVE" if availability else "OPEN COMMAND ACTIVE")
+    if custom:
+        initial = append_sequence_step(initial, ROOM, PANEL, "LookAt", "Raummeldung anzeigen",
+                                       None, None, None, None, 120, 54, subtitle="BASE ACTION ACTIVE")
     source.write_text(canonical_studio_project(story, initial), encoding="utf-8")
     initial_story, initial_native = parse_studio_project(source.read_text())
     saved = output / "station-verb-layout.studio.json"
     archive = output / "adventure.zip"
 
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        browser = pw.chromium.launch(channel="chrome", headless=True, executable_path=os.environ.get("TEST_CHROME_PATH"), args=["--no-sandbox"])
         page = None
 
         def control(id):
@@ -65,7 +73,7 @@ def run(output, *, availability=False):
             nonlocal page
             if page is not None:
                 page.context.close()
-            page = browser.new_page(viewport={"width": 390 if mobile else 1440, "height": 900}, accept_downloads=True)
+            page = browser.new_page(viewport={"width": (430 if custom else 390) if mobile else 1440, "height": 900}, accept_downloads=True)
             page.set_default_timeout(30000)
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 page.route(f"https://{host}/**", lambda route: route.abort())
@@ -136,18 +144,25 @@ def run(output, *, availability=False):
                 else:
                     expect(control("native-action-subtitle")).to_have_value(label)
                     expect(control("native-notice-text")).to_have_value(key)
+            if custom:
+                mobile_archive = output / "mobile.zip"
+                download("native-game-export-button", "native-game-export-file", mobile_archive)
             if availability:
                 load(saved)
                 for verb, _label, _key, mode in variants:
                     select(verb)
                     expect(availability_option(mode)).to_be_checked()
             download("native-game-export-button", "native-game-export-file", archive)
+            if custom:
+                assert archive.read_bytes() == mobile_archive.read_bytes()
             with ZipFile(archive) as linked:
                 assert parse_document(linked.read("project.json").decode()) == parse_document(
                     compose_story_project(story, expected))
-                hashes = {name: sha256(linked.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
+                names = ("tentacle.000", "tentacle.001", "project.json") if custom else ("tentacle.000", "tentacle.001")
+                hashes = {name: sha256(linked.read(name)).hexdigest() for name in names}
             (output / "browser-verb-layout.json").write_text(json.dumps({
-                "passed": True, "availability": availability, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+                "passed": True, "availability": availability, **({"custom": True, "reopen_width": 430} if custom else {}),
+                "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
                 "archive_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
         except Exception:
@@ -159,4 +174,4 @@ def run(output, *, availability=False):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), availability="--availability" in sys.argv[2:])
+    run(Path(sys.argv[1]), availability="--availability" in sys.argv[2:], custom="--custom" in sys.argv[2:])

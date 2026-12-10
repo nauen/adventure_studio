@@ -4825,9 +4825,10 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
         return ()
     labels = {cue.id: cue.label for cue in available_room_cues(document.room_cues, sequence.room)}
     list_labels = {item.id: item.label for item in document.state_lists}
+    verb_labels = {verb.id: verb.label for verb in document.custom_verbs}
     return tuple(f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
                  + (f", höchstens {step.timeout_seconds} s" if step.operation == "wait" else "")
-                 if isinstance(step, RoomCueStep) else _describe(step, list_labels) for step in sequence.steps)
+                 if isinstance(step, RoomCueStep) else _describe(step, list_labels, verb_labels) for step in sequence.steps)
 
 
 def sequence_condition_form(document: GameDocument, identity: str | None) -> tuple:
@@ -5164,7 +5165,7 @@ WAIT_ANIMATION_MARKER_KIND = "Auf Animationsmarker warten"
 WAIT_ROOM_OBJECT_KIND = "Auf Objektablauf warten"
 
 
-def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch, list_labels=None) -> str:
+def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch, list_labels=None, verb_labels=None) -> str:
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -5329,7 +5330,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
             changes.append(f"Taste: {key_for_form(step.key)}")
         if step.availability is not None:
             changes.append(VERB_AVAILABILITY_LABELS[step.availability])
-        return f"Spielverb {SCREEN_VERBS[step.verb]}: " + ", ".join(changes)
+        name = SCREEN_VERBS.get(step.verb, (verb_labels or {}).get(step.verb, step.verb))
+        return f"Spielverb {name}: " + ", ".join(changes)
     if isinstance(step, RoomNoticeStep):
         position = f" ({step.x}, {step.y})" if step.x is not None else ""
         kind = {"notice": "Raummeldung", "raster": "Bildtext", "modal": "Bestätigung",

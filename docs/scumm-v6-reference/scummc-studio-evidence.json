@@ -3341,6 +3341,17 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48433631975/artifacts/16350130603"
       ]
+    },
+    "builtin:setVerbDimColor": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Interaktionseditor → Spielverb beschriften oder Taste ändern → eigene Spielaktion → sichtbar, aber gesperrt. Der Export verleiht eigenen Textaktionen die vorhandene native Sperrfarbe.",
+      "export": "Normaler Studio-Export nach Wiederöffnen bei 430 px bytegleich. In unverändertem ScummVM ist die eigene Textaktion „Scannen“ sichtbar gedimmt und nimmt weder Klicks noch ihr Tastenkürzel an.",
+      "offen": "Kein freier Farbwert im Editor. Bildaktionen verwenden keine native Text-Sperrfarbe. Slotlöschung ist separat.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L557-L564",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48437900476/artifacts/16351141891"
+      ]
     }
   },
   "ressourcen": {
