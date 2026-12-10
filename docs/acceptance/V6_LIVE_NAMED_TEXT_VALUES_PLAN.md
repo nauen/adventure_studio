@@ -52,3 +52,14 @@ ausführen. Vor- und Nachzustand sichtbar und per Tastenkürzel am
 unveränderten ScummVM prüfen. Beide bestehenden Enden und
 Kontrollspielstand bleiben erhalten. Den Wort-/String-Array-Quellbefund
 bis zur tatsächlichen Ausführung nicht als neue Vollabnahme ausweisen.
+
+## Vergleich im unveränderten klassischen Interpreter
+
+Der [separate native Prüflauf](https://github.com/nauen/adventure_studio/actions/runs/48488387601/artifacts/16374275300)
+schreibt 513 und liest 513 aus Bit-, Nibble-, Byte- und Word-Arrays
+(jeweils ein- und zweidimensional). Char-Arrays lesen in beiden
+Dimensionen 1 zurück; `undim` setzt den Ressourcenzeiger danach auf 0.
+Dieser geprüfte Unterschied erklärt, warum das Studio keine eigenen
+Bit-/Nibble-/Byte-Modi für identische klassische Werte braucht.
+Es ist ein Stock-Laufzeitbeleg, noch kein weiterer eigener
+Desktop-/Handy-Autorenablauf.
