@@ -5521,6 +5521,8 @@ def make_app():
         from .scumm_actor_movement_animation import movement_animation_choices
         from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
                                               ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS,
+                                              INVENTORY_OWNER_SUFFIX, INVENTORY_POSSESSED_PREFIX,
+                                              inventory_condition_target, is_inventory_condition,
                                               ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING)
 
         def is_motion_condition(target):
@@ -5552,7 +5554,15 @@ def make_app():
         def is_distance_condition(target):
             return isinstance(target, str) and target.startswith(DISTANCE_PREFIX)
 
+        def inventory_owner_choices(document):
+            return [("Spielfigur", "player"),
+                    *((actor.display_name or actor.id, f"actor:{actor.id}") for actor in document.actors)]
+
         def condition_value_label(target):
+            if target == INVENTORY_COUNT_TARGET:
+                return "Anzahl Gegenstände"
+            if isinstance(target, str) and target.startswith(INVENTORY_POSSESSED_PREFIX):
+                return "Gegenstand im Inventar (1 = Ja, 0 = Nein)"
             if is_distance_condition(target):
                 return "Abstand in der Szene"
             if is_animation_condition(target):
@@ -5574,6 +5584,12 @@ def make_app():
             return "Wert (bei Ja/Nein-Bedingungen: 0 oder 1)"
 
         def condition_box_target(raw, target, box, room, x, y):
+            if is_inventory_condition(target):
+                if box in (None, "player"):
+                    return target
+                if box not in {value for _, value in inventory_owner_choices(parse_document(raw))}:
+                    raise gr.Error("Bitte eine vorhandene Figur für das Inventar wählen.")
+                return inventory_condition_target(target, box.removeprefix("actor:"))
             if is_distance_condition(target):
                 if not box:
                     raise gr.Error("Bitte das Ziel für den Abstand wählen.")
@@ -5608,6 +5624,9 @@ def make_app():
             return None
 
         def condition_resource_widget(document, boxes, target, value, room):
+            if is_inventory_condition(target):
+                return gr.update(label="Inventar von", choices=inventory_owner_choices(document),
+                                 value=value or "player")
             if is_distance_condition(target):
                 area = next((item for item in document.rooms if item.name == room), document.rooms[0])
                 choices = relative_distance_choices(area.hotspots, document.actors)
@@ -5634,7 +5653,7 @@ def make_app():
             return variable_value(target) and operator == "one_of"
 
         def operator_choices(target):
-            if is_animation_condition(target):
+            if is_animation_condition(target) or (isinstance(target, str) and target.startswith(INVENTORY_POSSESSED_PREFIX)):
                 return ["=="]
             return [*numeric_comparisons, membership_label] if variable_value(target) else numeric_comparisons
 
@@ -5819,7 +5838,10 @@ def make_app():
                 target = f"{target}:{'moving' if state else 'standing'}"
             elif is_running_condition(target):
                 target = f"{target}:{'running' if state else 'stopped'}"
-            if is_distance_condition(target):
+            if is_inventory_condition(target.partition(INVENTORY_OWNER_SUFFIX)[0] if isinstance(target, str) else target):
+                target, _, owner = target.partition(INVENTORY_OWNER_SUFFIX)
+                box = f"actor:{owner}" if owner else "player"
+            elif is_distance_condition(target):
                 prefix, kind, subject, box = target.split(":", 3)
                 target = f"{prefix}:{kind}:{subject}"
             elif is_animation_condition(target):
@@ -5893,7 +5915,7 @@ def make_app():
 
         def choose_condition_target(target, reference, operator):
             # Leave an in-progress list alone when moving between game values.
-            if is_animation_condition(target) or (operator == "one_of" and not variable_value(target)):
+            if operator_choices(target) == ["=="] or (operator == "one_of" and not variable_value(target)):
                 operator = "=="
             return (*operand_visibility(target, reference, operator), operator_control(target, operator))
 
@@ -8252,7 +8274,8 @@ def main() -> None:
                       head=_SPEAKING_DRAFT_UNLOAD_GUARD,
                       css=("#native-dialogue-session-unsaved, "
                            "#native-dialogue-saved-sequence {display:none !important;}"
-                           "#object-visibility-save, #native-layer-add {min-height:44px;}"))
+                           "#object-visibility-save, #native-layer-add {min-height:44px;}"
+                           "#native-condition-box input[role=combobox] {min-height:24px;}"))
 
 
 if __name__ == "__main__":

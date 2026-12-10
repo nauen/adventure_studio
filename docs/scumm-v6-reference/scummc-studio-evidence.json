@@ -1070,9 +1070,9 @@
     "builtin:getObjectOwner": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Interaktionseditor → Im Inventar: Gegenstand. Auf vorhandenen oder fehlenden Besitz der Spielfigur reagieren, auch bei Gegenständen aus anderen Räumen. Die Rückgabe prüft den tatsächlichen Besitz der gewählten Nebenfigur.",
-      "export": "Leuchtturm: Beide Varianten in Chrome gespeichert, frisch geöffnet und exportiert. Exakt dieser Export zeigt in unverändertem ScummVM drei sichtbare Reaktionen: fehlt → vorhanden → fehlt nach Verbrauch. Beide bisherigen Endläufe bestanden. Der Besitzervergleich bei der Rückgabe funktioniert auch nach nativem Laden. In Professor wird ein separat authoriertes Gesprächsthema abhängig vom Notizbuch oder der Archivkarte sichtbar und auswählbar. Der direkte Start einer anderen Objektaktion ist im Export zusätzlich an Besitz durch den aktuellen Raum gebunden (Modell/Quelltext geprüft; Laufzeitprobe mit einem Raumobjekt).",
-      "offen": "Frei konfigurierte Besitzerbedingungen außerhalb der Übergabe und Nutzung des Besitzerwerts in anderen Autorenabläufen prüfen.",
+      "studio": "Interaktionseditor → „Im Inventar: Gegenstand“ → „Inventar von“: Spielfigur oder eine andere Figur. Auch Gegenstände aus anderen Räumen können als Besitzbedingung dienen.",
+      "export": "Leuchtturm: Beide Varianten in Chrome gespeichert, frisch geöffnet und exportiert. Exakt dieser Export zeigt in unverändertem ScummVM drei sichtbare Reaktionen: fehlt → vorhanden → fehlt nach Verbrauch. Beide bisherigen Endläufe bestanden. Der Besitzervergleich bei der Rückgabe funktioniert auch nach nativem Laden. In Professor wird ein separat authoriertes Gesprächsthema abhängig vom Notizbuch oder der Archivkarte sichtbar und auswählbar. Der direkte Start einer anderen Objektaktion ist im Export zusätzlich an Besitz durch den aktuellen Raum gebunden (Modell/Quelltext geprüft; Laufzeitprobe mit einem Raumobjekt). Station 7 vergleicht den tatsächlichen Besitz des Wartungsroboters; nach Rückgabe ist dieselbe Bedingung falsch. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Den Besitzerwert außerhalb einer Inventarbedingung als frei verwendbaren Spielwert auslesen bleibt separat offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L215-L220",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47401329472/artifacts/15877626207",
@@ -1080,7 +1080,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47436254307/artifacts/15896191567",
         "https://github.com/nauen/adventure_studio/actions/runs/47683579142/artifacts/16001767155",
         "https://github.com/nauen/adventure_studio/actions/runs/47683237297/artifacts/16001884580",
-        "https://github.com/nauen/adventure_studio/actions/runs/48052844313/artifacts/16164308968"
+        "https://github.com/nauen/adventure_studio/actions/runs/48052844313/artifacts/16164308968",
+        "https://github.com/nauen/adventure_studio/actions/runs/48615485657/artifacts/16438724467"
       ]
     },
     "builtin:getObjectState": {
@@ -1524,9 +1525,9 @@
     "builtin:getInventoryCount": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Interaktionseditor → Anzahl im Inventar → Vergleich und Zahl. Im Export nutzt auch die vorhandene Inventar-Seitennavigation den tatsächlichen Bestand der Spielfigur. Gegenstände → Inventarraster im Spiel: sichtbare Spalten und Zeilen wählen.",
-      "export": "Der im normalen Studio gespeicherte und wieder geöffnete Leuchtturm reagiert auf 2 → 4 → 3 gehaltene Objekte mit violett → gold → violett. Exakter Export und beide Endläufe bestanden. Separat sind acht Gegenstände pro Seite und der neunte auf Seite 2 nativ belegt. Mit geändertem Raster bestätigt ScummVM neun aufgenommene Objekte auf drei Seiten (4, 4, 1), einschließlich Rückblättern. Bei einem regulär gespeicherten Station-7-Export reagiert der Vergleich bei mindestens 21 gehaltenen Gegenständen. ScummVM zeigt vor und nach dem Laden Seiten mit 8, 8 und 5 belegten Plätzen.",
-      "offen": "Inventar anderer Besitzer und Verwendung der Anzahl außerhalb der regulären Bedingung sind nicht abgenommen.",
+      "studio": "Interaktionseditor → Anzahl im Inventar → Vergleich, Zahl und „Inventar von“ wählen. Im Export nutzt auch die vorhandene Inventar-Seitennavigation den tatsächlichen Bestand der Spielfigur. Gegenstände → Inventarraster im Spiel: sichtbare Spalten und Zeilen wählen.",
+      "export": "Der im normalen Studio gespeicherte und wieder geöffnete Leuchtturm reagiert auf 2 → 4 → 3 gehaltene Objekte mit violett → gold → violett. Exakter Export und beide Endläufe bestanden. Separat sind acht Gegenstände pro Seite und der neunte auf Seite 2 nativ belegt. Mit geändertem Raster bestätigt ScummVM neun aufgenommene Objekte auf drei Seiten (4, 4, 1), einschließlich Rückblättern. Bei einem regulär gespeicherten Station-7-Export reagiert der Vergleich bei mindestens 21 gehaltenen Gegenständen. ScummVM zeigt vor und nach dem Laden Seiten mit 8, 8 und 5 belegten Plätzen. Der normale Desktop-/Handy-Export reagiert, wenn der Wartungsroboter das Relais besitzt, und nach Rückgabe wieder nicht.",
+      "offen": "Die Anzahl außerhalb einer Bedingung als frei verwendbaren Spielwert auslesen bleibt separat offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L290-L294",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/46645794173/artifacts/15487563158",
@@ -1535,7 +1536,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
         "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116",
         "https://github.com/nauen/adventure_studio/actions/runs/48606638937/artifacts/16433383348",
-        "https://github.com/nauen/adventure_studio/actions/runs/48608838500/artifacts/16435660968"
+        "https://github.com/nauen/adventure_studio/actions/runs/48608838500/artifacts/16435660968",
+        "https://github.com/nauen/adventure_studio/actions/runs/48615485657/artifacts/16438724467"
       ]
     },
     "builtin:findInventory": {
