@@ -223,7 +223,9 @@ def native(output):
             (game / name).write_bytes(linked.read(name))
     assert {name: digest(game / name) for name in LINKED} == meta["linked_sha256"]
     data = bytes(b ^ 0x69 for b in (game / "tentacle.001").read_bytes())
-    assert any(chunk.tag == "LSCR" and bytes.fromhex("9e 83") in data[chunk.offset + 8:chunk.end]
+    # The ResRoom helper is a linked global SCRP, not a local LSCR.
+    # Require the adjacent native setCurrentVerb and delete subcommands.
+    assert any(chunk.tag == "SCRP" and bytes.fromhex("9e c4 9e 83") in data[chunk.offset + 8:chunk.end]
                for chunk in _descendants(parse_chunks(data))), "Native killVerb not linked"
     proof = play_station(game, output / "action-slots", game / "project.json",
                          service_check_only=True, service_observer=observe)
