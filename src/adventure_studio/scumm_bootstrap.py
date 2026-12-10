@@ -873,7 +873,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                  room_asset=None, sound_assets=(), voice_charset=None,
                                  default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
                                  runtime_object_names=None, room_cues=(), state_lists=(), graphic_verbs=(),
-                                 music_markers=None, shared_route_aliases=None) -> str:
+                                 music_markers=None, shared_route_aliases=None,
+                                 project_verbs=(), action_bar_verbs=()) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
@@ -893,7 +894,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                         room_object_start_source, room_object_stop_source)
     from .scumm_custom_verbs import ActionBarSlotStep
-    from .scumm_verb_presentation import VerbPresentationStep, VerbSnapshotStep, emit_verb_presentation
+    from .scumm_action_room_image import RoomActionImageStep
+    from .scumm_verb_presentation import VerbPresentationStep, VerbSnapshotStep, emit_verb_presentation, verb_visibility_commands
     from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, room_object_membership_expression
     from .scumm_native_predicates import (ROOM_OBJECT_SCRIPT_RUNNING, ActorAnimationCountPredicate,
                                           NativePredicate, native_predicate_source)
@@ -952,7 +954,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 and step.operation in ("start", "stop"))
 
     def tracks_verb_snapshots(sequence):
-        return sequence.skippable and any(isinstance(step, VerbSnapshotStep) for step in sequence.steps)
+        return sequence.skippable and any(isinstance(step, (VerbSnapshotStep, RoomActionImageStep))
+                                          for step in sequence.steps)
 
     def ordered_value_steps(sequence):
         return tracks_verb_snapshots(sequence) or any(
@@ -1554,6 +1557,23 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def tracks_live_palette(sequence):
         return sequence.skippable and any(isinstance(step, RoomPaletteTransfer) for step in sequence.steps)
 
+    def action_image_source(step, sequence, indent):
+        verb = next(item for item in project_verbs if item.id == step.verb)
+        if step.object_id is None:
+            label = room_notice_literal(verb.label, voice_charset.byte_for if voice_charset else None)
+            commands = (f"setCurrentVerb({verb.id});", "setVerbOff();", "redrawVerb();",
+                        f"setVerbName({label});", f"setVerbXY({verb.x},{verb.y});")
+        else:
+            obj = next(item for item in room_asset.hotspots if item.id == step.object_id)
+            bottom = sequence.playfield_bounds[1] if sequence.playfield_bounds is not None else 144
+            commands = step.image_commands(verb.x, verb.y, obj.width, obj.height, bottom)
+        commands = (*commands, *verb_visibility_commands(verb.id, "verbsOn"), "redrawVerb();")
+        if verb.id not in action_bar_verbs:
+            return "".join(indent + command + "\n" for command in commands)
+        return (f"{indent}unless(ASRemovedActionSlot[{verb.id}]) {{\n"
+                + "".join(indent + "    " + command + "\n" for command in commands)
+                + indent + "}\n")
+
     def instructions_for(sequence, final_positions, track_variables, track_motion, track_palette, restore):
         track_verbs = tracks_verb_snapshots(sequence)
         track_camera = tracks_ordered_camera(sequence)
@@ -1820,6 +1840,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(room_object_start_source(step, "            "))
             elif isinstance(step, SoundEffectStep):
                 instructions.append(f"            {step.operation}Sound({step.sound_id});\n")
+            elif isinstance(step, RoomActionImageStep):
+                instructions.append(action_image_source(step, sequence, "            "))
             elif isinstance(step, ActionBarSlotStep):
                 instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, VerbSnapshotStep):
@@ -1884,7 +1906,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                                      SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep)))
                     or (track_variables and (ordered_control_cue(step)
                         or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)))
-                    or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep)))
+                    or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep, ActionBarSlotStep, RoomActionImageStep)))
                     or (track_music and is_ordered_music_action(step))
                     or (track_motion and isinstance(step, ordered_motion))
                     or (track_palette and isinstance(step, palette_steps))
@@ -2130,7 +2152,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 final_room_locks[step.room] = step.operation
             elif isinstance(step, CostumeProtectionStep):
                 final_costume_locks[step.costume] = step.operation
-            elif isinstance(step, ActionBarSlotStep):
+            elif isinstance(step, ActionBarSlotStep) and not track_verbs:
                 end_action_slots[step.verb] = step
             elif isinstance(step, VerbPresentationStep) and not track_verbs:
                 old = end_verb_presentations.get(step.verb)

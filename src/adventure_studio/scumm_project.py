@@ -37,6 +37,7 @@ from .scumm_classic_voice import check_voice_marks
 from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
 from .scumm_room_notice import RoomNoticeStep
 from .scumm_stamp_room_object import StampRoomObjectStep
+from .scumm_action_room_image import RoomActionImageStep, verb_bitmap_position
 from .studio_screen_overlay import ScreenOverlayStep
 from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                      validate_room_object_start, validate_room_object_stop)
@@ -862,7 +863,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleScreenActionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleScreenActionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -1202,6 +1203,7 @@ def _step_dict(step) -> dict:
               **({"availability": step.availability} if step.availability is not None else {})}
         if isinstance(step, VerbPresentationStep)
         else {"type": "action_bar_slot", **vars(step)} if isinstance(step, ActionBarSlotStep)
+        else {"type": "room_action_image", **vars(step)} if isinstance(step, RoomActionImageStep)
         else {"type": "room_cue", "cue_id": step.cue_id, "operation": step.operation,
               **({"timeout_seconds": step.timeout_seconds} if step.operation == "wait" else {})}
         if isinstance(step, RoomCueStep)
@@ -2622,6 +2624,16 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, VerbSnapshotStep):
                 if not snapshot_verbs.issuperset(step.verbs):
                     raise ValueError("Der Menüsatz verweist auf eine nicht vorhandene sichtbare Spielaktion.")
+            elif isinstance(step, RoomActionImageStep):
+                verb = next((item for item in document.custom_verbs if item.id == step.verb), None)
+                if verb is None:
+                    raise ValueError("Bitte eine eigene Spielaktion in diesem Projekt wählen.")
+                if step.object_id is not None:
+                    obj = next((item for item in room.hotspots if item.id == step.object_id), None)
+                    if obj is None or obj.sprite_pixels is None:
+                        raise ValueError("Bitte ein vorhandenes erstes Objektbild aus diesem Raum wählen.")
+                    bottom = sequence.playfield_bounds[1] if sequence.playfield_bounds is not None else 144
+                    verb_bitmap_position(verb.x, verb.y, obj.width, obj.height, bottom)
             elif isinstance(step, ActionBarSlotStep):
                 if step.verb not in custom_verb_ids:
                     raise ValueError("Die Aktion verweist auf keine eigene Spielaktion in diesem Projekt.")
@@ -3204,6 +3216,10 @@ def _parse_steps(raw_steps) -> tuple:
             if not isinstance(step["verbs"], list):
                 raise ValueError("Menüsatz-Spielaktionen müssen als Liste vorliegen.")
             steps.append(VerbSnapshotStep(step["operation"], tuple(step["verbs"]), step["bank"]))
+        elif kind == "room_action_image":
+            keys = {"type", "verb", "object_id"}
+            step = _only(raw_step, keys, keys)
+            steps.append(RoomActionImageStep(step["verb"], step["object_id"]))
         elif kind == "action_bar_slot":
             keys = {"type", "operation", "verb"}
             step = _only(raw_step, keys, keys)

@@ -23,3 +23,33 @@ class RoomActionImageGeometryTest(TestCase):
             RoomActionImageStep("ASCustomVerb0", "OtherRoom::Marker")
         with self.assertRaises(ValueError):
             RoomActionImageStep("ASCustomVerb0", None).image_commands(8, 192, 16, 8)
+
+    def test_native_authoring_keeps_project_position_and_availability(self):
+        from adventure_studio.scumm_action_room_image import ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND
+        from adventure_studio.scumm_assets import scummc_room_source
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_project import parse_document
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        from adventure_studio.studio_sequences import append_sequence_step, save_custom_verb, sequence_step_fields
+        from station_live_state_notice_scenario import ROOM, PANEL, seed
+
+        story, raw = seed()
+        raw, scanner = save_custom_verb(raw, None, "Scan", 124, 180, ord("z"))
+        raw = append_sequence_step(raw, ROOM, PANEL, "Open", ACTION_ROOM_IMAGE_KIND,
+                                   "Relay", None, "verb:" + scanner, None)
+        raw = append_sequence_step(raw, ROOM, PANEL, "Close", RESTORE_ACTION_LABEL_KIND,
+                                   None, None, "verb:" + scanner, None)
+        _, reopened = parse_studio_project(canonical_studio_project(story, raw))
+        self.assertEqual(sequence_step_fields(reopened, f"{ROOM}|{PANEL}|Open", 1)[:4],
+                         (ACTION_ROOM_IMAGE_KIND, "Relay", None, "verb:" + scanner))
+        doc = parse_document(reopened)
+        room = next(item for item in doc.rooms if item.name == ROOM)
+        emitted = inject_interaction_sequences(scummc_room_source(room), ROOM, doc.interaction_sequences,
+                                               doc.actors, doc.costumes, room, inventory_rooms=doc.rooms,
+                                               project_verbs=doc.custom_verbs, action_bar_verbs={scanner})
+        self.assertIn(f"unless(ASRemovedActionSlot[{scanner}])", emitted)
+        self.assertIn("setVerbImage(Relay);", emitted)
+        self.assertIn("setVerbXY(120,180);", emitted)
+        self.assertIn('setVerbName("Scan");', emitted)
+        self.assertIn("setVerbXY(124,180);", emitted)
+        self.assertIn(f"ASVerbAvailability[{scanner}]", emitted)
