@@ -40,6 +40,8 @@ from .scumm_room_notice import RoomNoticeStep
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_action_room_image import RoomActionImageStep, verb_bitmap_position
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
+from .scumm_room_box_queries import RoomBoxQuery, SampleRoomBoxStep
+from .scumm_held_key import HeldKeySample
 from .studio_screen_overlay import ScreenOverlayStep
 from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                      validate_room_object_start, validate_room_object_stop)
@@ -275,7 +277,7 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
-    return (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
+    return (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleRoomBoxStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
                                                    or isinstance(step.value, str)
                                                    or dynamic_state_list_cell(step.name) is not None))
@@ -874,7 +876,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleScreenActionStep | SamplePlayfieldPixelStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | SampleCalendarValueStep | SampleScreenActionStep | SamplePlayfieldPixelStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -989,7 +991,7 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
                 names.add(step.value)
         elif isinstance(step, MeasureGameValueGapStep):
             names.update((step.name, step.left, step.right))
-        elif isinstance(step, (SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep,
+        elif isinstance(step, (SampleRoomPositionStep, SampleRoomBoxStep, HeldKeySample, SampleCalendarValueStep, SampleScreenActionStep,
                                SamplePlayfieldPixelStep, SampleMusicStatusStep, SampleMusicQueueStep)):
             names.add(step.name)
         elif isinstance(step, RoomNoticeStep) and step.value_name is not None:
@@ -1039,6 +1041,10 @@ def _step_dict(step) -> dict:
         if isinstance(step, SamplePlayfieldPixelStep)
         else {"type": "sample_calendar_value", **vars(step)}
         if isinstance(step, SampleCalendarValueStep)
+        else {"type": "sample_held_key", **vars(step)}
+        if isinstance(step, HeldKeySample)
+        else {"type": "sample_room_box", "name": step.name, "query": step.query.fields()}
+        if isinstance(step, SampleRoomBoxStep)
         else {"type": "sample_room_position", **vars(step)}
         if isinstance(step, SampleRoomPositionStep)
         else {"type": "sample_music_status", **vars(step)}
@@ -2256,8 +2262,11 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, SamplePlayfieldPixelStep):
                 check_value_reference(step.name)
                 step.expression(sequence.playfield_bounds)
-            elif isinstance(step, (SampleCalendarValueStep, SampleScreenActionStep)):
+            elif isinstance(step, (SampleCalendarValueStep, SampleScreenActionStep, HeldKeySample)):
                 check_value_reference(step.name)
+            elif isinstance(step, SampleRoomBoxStep):
+                check_value_reference(step.name)
+                step.query.scummc(len(room.walkboxes))
             elif isinstance(step, SampleRoomPositionStep):
                 check_value_reference(step.name)
                 if step.subject_kind == "actor":
@@ -2934,6 +2943,14 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "name", "music_id"}
             step = _only(raw_step, fields, fields)
             steps.append(SampleMusicStatusStep(step["name"], step["music_id"]))
+        elif kind == "sample_held_key":
+            fields = {"type", "name", "code"}
+            step = _only(raw_step, fields, fields)
+            steps.append(HeldKeySample(step["name"], step["code"]))
+        elif kind == "sample_room_box":
+            fields = {"type", "name", "query"}
+            step = _only(raw_step, fields, fields)
+            steps.append(SampleRoomBoxStep(step["name"], RoomBoxQuery.from_fields(step["query"])))
         elif kind == "sample_playfield_pixel":
             fields = {"type", "name", "x", "y"}
             step = _only(raw_step, fields, fields)

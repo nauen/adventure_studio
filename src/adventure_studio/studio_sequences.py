@@ -21,6 +21,8 @@ from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, impor
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT, StampRoomObjectStep
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE, SamplePlayfieldPixelStep
+from .scumm_room_box_queries import ROOM_BOX_ACTIONS, RoomBoxQuery, RoomBoxQueryKind, SampleRoomBoxStep
+from .scumm_held_key import HELD_KEY_ACTION, HELD_KEY_NAMES, HeldKeySample
 from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      StartRoomObjectStep, StopRoomObjectStep)
@@ -5453,6 +5455,14 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, ShuffleStateListStep):
         label = (list_labels or {}).get(step.list_id, step.list_id)
         return f"{label}: Plätze {step.first} bis {step.last} mischen"
+    if isinstance(step, HeldKeySample):
+        key = next((name for name, code in HELD_KEY_NAMES.items() if code == step.code), None)
+        return f"{HELD_KEY_ACTION}: {key or 'Unbenannte Spieltaste'} → {step.name}"
+    if isinstance(step, SampleRoomBoxStep):
+        label = next(name for name, query_kind in ROOM_BOX_ACTIONS.items() if query_kind is step.query.kind)
+        point = f" ({step.query.point[0]}, {step.query.point[1]})" if step.query.point else ""
+        box = f" · Laufbereich {step.query.box}" if step.query.box is not None else ""
+        return label + point + box + f" → {step.name}"
     if isinstance(step, SamplePlayfieldPixelStep):
         return f"Bildschirmfarbe bei ({step.x}, {step.y}) → {step.name}"
     if isinstance(step, SampleScreenActionStep):
@@ -5720,6 +5730,22 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not target_id or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Spielwert zum Speichern des Musikstatus wählen.")
         step = SampleMusicStatusStep(target_id[4:], actor_id)
+    elif kind == HELD_KEY_ACTION:
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+        if not isinstance(actor_id, str) or actor_id not in HELD_KEY_NAMES:
+            raise ValueError("Bitte eine benannte Spieltaste wählen.")
+        step = HeldKeySample(target_id[4:], HELD_KEY_NAMES[actor_id])
+    elif kind in ROOM_BOX_ACTIONS:
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+        mode = ROOM_BOX_ACTIONS[kind]
+        point = None
+        if mode is not RoomBoxQueryKind.ATTRIBUTES:
+            if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (x, y)):
+                raise ValueError("Bitte zwei ganze Raumkoordinaten eingeben.")
+            point = (int(x), int(y))
+        step = SampleRoomBoxStep(target_id[4:], RoomBoxQuery(mode, point, actor_id))
     elif kind == PLAYFIELD_PIXEL_VALUE:
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Ziel-Spielwert wählen.")
@@ -6039,6 +6065,18 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
     return step
 
 
+def _resolve_action_box(document, room, kind, choice):
+    if kind not in ROOM_BOX_ACTIONS:
+        return choice
+    if ROOM_BOX_ACTIONS[kind] is RoomBoxQueryKind.FIND:
+        return None
+    from .studio_walkbox_predicate_choices import walkbox_condition_choices
+    for _, candidate in walkbox_condition_choices(document, room):
+        if candidate == choice:
+            return int(candidate.split(":")[1])
+    raise ValueError("Bitte den Laufbereich im aktuellen Raum erneut auswählen.")
+
+
 def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          kind: str, actor_id: str | None, animation: str | None,
                          target_id: str | None, amount: int | float | None,
@@ -6054,6 +6092,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
         raise ValueError("Use-Zustandsbedingung nach Anlage über die Sequenzbedingung setzen")
     if verb != "Use" and use_item_id is not None:
         raise ValueError("Inventarquelle nur bei Use wählen")
+    actor_id = _resolve_action_box(document, room, kind, actor_id)
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                        rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path,
                        capture_hotspot=capture_hotspot)
@@ -6101,6 +6140,7 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
                   if _identity(sequence) == identity), None)
     if index is None:
         raise ValueError("Bitte eine vorhandene Interaktion wählen")
+    actor_id = _resolve_action_box(document, document.interaction_sequences[index].room, kind, actor_id)
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                        rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path,
                        capture_hotspot=capture_hotspot)
@@ -6126,6 +6166,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     selected = int(step_number)
     if not 0 <= selected < len(steps):
         raise ValueError("Schritt existiert nicht")
+    actor_id = _resolve_action_box(document, sequences[index].room, kind, actor_id)
     replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                               rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs,
                               overlay_path=overlay_path, previous_overlay=steps[selected], capture_hotspot=capture_hotspot)
@@ -6149,11 +6190,19 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
     empty = ("Actor animieren", None, None, None, 1, 320, 100, "S", "")
     if not identity or step_number is None:
         return empty
-    sequence = next((item for item in parse_document(raw).interaction_sequences
+    document = parse_document(raw)
+    sequence = next((item for item in document.interaction_sequences
                      if _identity(item) == identity), None)
     if sequence is None or int(step_number) not in range(len(sequence.steps)):
         return empty
-    return _step_fields(sequence.steps[int(step_number)])
+    step = sequence.steps[int(step_number)]
+    fields = _step_fields(step)
+    if isinstance(step, SampleRoomBoxStep) and step.query.box is not None:
+        from .studio_walkbox_predicate_choices import walkbox_condition_choices
+        choice = next((v for _, v in walkbox_condition_choices(document, sequence.room)
+                       if int(v.split(":")[1]) == step.query.box), None)
+        return (fields[0], choice, *fields[2:])
+    return fields
 
 
 def _step_fields(step):
@@ -6359,6 +6408,13 @@ def _step_fields(step):
         return (MUSIC_QUEUE_VALUE_KIND, MUSIC_QUEUE_QUERIES[step.query][0], None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, SampleMusicStatusStep):
         return (MUSIC_STATUS_VALUE_KIND, step.music_id, None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, HeldKeySample):
+        key = next((name for name, code in HELD_KEY_NAMES.items() if code == step.code), None)
+        return (HELD_KEY_ACTION, key, None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, SampleRoomBoxStep):
+        kind = next(name for name, mode in ROOM_BOX_ACTIONS.items() if mode is step.query.kind)
+        x, y = step.query.point or (None, None)
+        return (kind, None, None, "var:" + step.name, None, x, y, "S")
     if isinstance(step, SamplePlayfieldPixelStep):
         return (PLAYFIELD_PIXEL_VALUE, None, None, "var:" + step.name, None, step.x, step.y, "S")
     if isinstance(step, SampleScreenActionStep):

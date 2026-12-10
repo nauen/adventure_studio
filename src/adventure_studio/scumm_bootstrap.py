@@ -17,6 +17,8 @@ from .scumm_direction import actor_facing_angle
 from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
+from .scumm_room_box_queries import SampleRoomBoxStep
+from .scumm_held_key import HeldKeySample
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
 from .scumm_cursor import PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_frame_wait import WaitScriptUpdates
@@ -1641,6 +1643,19 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 if bounds := valid_list_index(step.name):
                     assignment = f"if ({bounds}) {{ {assignment} }}"
                 instructions.append(f"            {assignment}\n")
+            elif isinstance(step, HeldKeySample):
+                assignment = f"{game_value_expression(step.name)} = {step.scummc()};"
+                bounds = valid_list_index(step.name)
+                instructions.append(f"            if ({bounds}) {{ {assignment} }}\n" if bounds
+                                    else f"            {assignment}\n")
+            elif isinstance(step, SampleRoomBoxStep):
+                query = step.query.scummc(len(room_asset.walkboxes))
+                assignment = f"{game_value_expression(step.name)} = {query};"
+                guards = [f"{asset_room} == {room_name}"]
+                if bounds := valid_list_index(step.name):
+                    guards.append(bounds)
+                condition = " && ".join(guards)
+                instructions.append(f"            if ({condition}) {{ {assignment} }}\n")
             elif isinstance(step, SampleRoomPositionStep):
                 instructions.append(f"            {sample_room_position(step)}\n")
             elif isinstance(step, MeasureGameValueGapStep):

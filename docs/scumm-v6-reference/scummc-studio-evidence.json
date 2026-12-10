@@ -2595,14 +2595,15 @@
       ]
     },
     "builtin:getBoxFlags": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
-      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
-      "export": "Liest die nativen Boxattribute einschließlich des separaten Extra-Flag-Falls.",
-      "offen": "Normalen Autorenweg für Laufbereichsattribute und Nutzung im laufenden Spiel prüfen.",
+      "studio": "Interaktionen → „Laufbereich-Eigenschaften als Spielwert speichern“: benannten Bereich und Zielwert wählen.",
+      "export": "Die native Abfrage liefert im Studio-Export die erwartete 0 für die normale Station-7-Box. Desktop und Mobil exportieren bytegleich; beide bisherigen Enden und Kontrollspielstand bleiben erhalten.",
+      "offen": "Ein zur Laufzeit geänderter Bereich und der separate native Extra-Flag-Fall wurden nicht gespielt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L896-L897",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3367-L3373"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3367-L3373",
+        "https://github.com/nauen/adventure_studio/actions/runs/48470102124/artifacts/16366191403"
       ]
     },
     "builtin:getColor": {
@@ -2652,14 +2653,15 @@
       ]
     },
     "builtin:getSpecialBox": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
-      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
-      "export": "Stock-v6-Kernelabfrage leitet den gegebenen Punkt an die Suche nach einer Spezialbox weiter.",
-      "offen": "Geeignete Box-Art, Autorenweg und positiven/negativen Spielnachweis festlegen.",
+      "studio": "Interaktionen → „Besonderen Laufbereich am Raumpunkt suchen“: festen Punkt und Zielwert wählen.",
+      "export": "Stock ScummVM liefert im Studio-Export 1 innerhalb der gewünschten Box und −1 ohne Treffer. Desktop und Mobil exportieren bytegleich; beide bisherigen Enden und Kontrollspielstand bleiben erhalten.",
+      "offen": "Überlappende Boxen und der Abbruch bei sichtbaren Player-only-Boxen sind quellengeprüft, nicht Teil des Spieltests.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L863-L864",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3311-L3313"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3311-L3313",
+        "https://github.com/nauen/adventure_studio/actions/runs/48470102124/artifacts/16366191403"
       ]
     },
     "builtin:getVerbX": {
@@ -2957,15 +2959,16 @@
       ]
     },
     "builtin:isInBox": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
-      "studio": "Eine Figur gegen einen Laufbereich prüfen ist bereits möglich; eine frei gespeicherte Punktkoordinate ist dafür nicht angeboten.",
-      "export": "Der Compiler legt die Unterfunktion 116 in die v6-Kernelabfrage C8. Unverändertes ScummVM v2.9.0 prüft damit X und Y gegen die angegebenen Boxgrenzen.",
-      "offen": "Normalen Autorenweg für gemerkte Punkte und einen exportierten Grenztest für innen, außen und Kante belegen; den vorhandenen Actor-Test nicht damit gleichsetzen.",
+      "studio": "Interaktionen → „Raumpunkt in einem Laufbereich prüfen“: Punkt und vorhandenen Laufbereich wählen und 0 oder 1 als Spielwert speichern.",
+      "export": "Stock ScummVM bestätigt in Station 7 für Box 1 jeweils innen und an der Kante 1, außen 0. Desktop und Mobil exportieren bytegleich; beide bisherigen Enden und Kontrollspielstand bleiben erhalten.",
+      "offen": "Belegt sind feste Raumkoordinaten einer vorhandenen Box. Laufend wechselnde Eingabekoordinaten und weitere Geometrien separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L866",
       "belege": [
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/isInBox.xml",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3311-L3316"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3311-L3316",
+        "https://github.com/nauen/adventure_studio/actions/runs/48470102124/artifacts/16366191403"
       ]
     },
     "builtin:waitForAnimation": {
