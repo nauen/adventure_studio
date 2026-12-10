@@ -23,12 +23,15 @@ from .scumm_stamp_room_object import STAMP_ROOM_OBJECT, StampRoomObjectStep
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE, SamplePlayfieldPixelStep
 from .scumm_room_box_queries import ROOM_BOX_ACTIONS, RoomBoxQuery, RoomBoxQueryKind, SampleRoomBoxStep
 from .scumm_held_key import HELD_KEY_ACTION, HELD_KEY_NAMES, HeldKeySample
+from .scumm_actor_local_value import (ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND, ActorLocalValue,
+                                      ActorLocalReadStep, ActorLocalWriteStep)
 from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      StartRoomObjectStep, StopRoomObjectStep)
 from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, ShuffleStateListStep
 from .scumm_custom_verbs import ACTION_BAR_SLOT_LABELS, ActionBarSlotStep
 from .scumm_action_room_image import ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, RoomActionImageStep
+from .scumm_action_position import ACTION_POSITION_AXES, ACTION_POSITION_KIND, SampleActionPositionStep
 from .scumm_verb_presentation import (SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VerbPresentationStep, VERB_SNAPSHOT_LABELS, VerbSnapshotStep,
                                      key_for_form, key_from_form)
 from .scumm_walk_target import (
@@ -4598,7 +4601,7 @@ def remove_custom_verb(raw, identifier):
     document = parse_document(raw)
     if identifier not in {verb.id for verb in document.custom_verbs}:
         raise ValueError("Bitte eine vorhandene eigene Spielaktion wählen.")
-    if any(seq.verb == identifier or any(isinstance(step, (ActionBarSlotStep, RoomActionImageStep)) and step.verb == identifier
+    if any(seq.verb == identifier or any(isinstance(step, (ActionBarSlotStep, RoomActionImageStep, SampleActionPositionStep)) and step.verb == identifier
                                          for step in seq.steps)
            for seq in document.interaction_sequences):
         raise ValueError("Entferne zuerst die Interaktionen dieser Spielaktion.")
@@ -5458,6 +5461,10 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, HeldKeySample):
         key = next((name for name, code in HELD_KEY_NAMES.items() if code == step.code), None)
         return f"{HELD_KEY_ACTION}: {key or 'Unbenannte Spieltaste'} → {step.name}"
+    if isinstance(step, ActorLocalReadStep):
+        return f"{step.ref.actor} · Platz {step.ref.slot} → {step.name}"
+    if isinstance(step, ActorLocalWriteStep):
+        return f"{step.ref.actor} · Platz {step.ref.slot} = {step.value}"
     if isinstance(step, SampleRoomBoxStep):
         label = next(name for name, query_kind in ROOM_BOX_ACTIONS.items() if query_kind is step.query.kind)
         point = f" ({step.query.point[0]}, {step.query.point[1]})" if step.query.point else ""
@@ -5465,6 +5472,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return label + point + box + f" → {step.name}"
     if isinstance(step, SamplePlayfieldPixelStep):
         return f"Bildschirmfarbe bei ({step.x}, {step.y}) → {step.name}"
+    if isinstance(step, SampleActionPositionStep):
+        title = SCREEN_VERBS.get(step.verb, (verb_labels or {}).get(step.verb, step.verb))
+        return f"{title} · {ACTION_POSITION_AXES[step.axis][0]} → {step.name}"
     if isinstance(step, SampleScreenActionStep):
         return f"Spielaktion unter dem Mauszeiger → {step.name}"
     if isinstance(step, SampleCalendarValueStep):
@@ -5736,6 +5746,18 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not isinstance(actor_id, str) or actor_id not in HELD_KEY_NAMES:
             raise ValueError("Bitte eine benannte Spieltaste wählen.")
         step = HeldKeySample(target_id[4:], HELD_KEY_NAMES[actor_id])
+    elif kind in (ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND):
+        if type(x) not in (int, float) or not isfinite(x) or int(x) != x:
+            raise ValueError("Bitte einen ganzen Figurenplatz wählen.")
+        ref = ActorLocalValue(actor_id, int(x))
+        if kind == ACTOR_VALUE_READ_KIND:
+            if not isinstance(target_id, str) or not target_id.startswith("var:"):
+                raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+            step = ActorLocalReadStep(ref, target_id[4:])
+        else:
+            if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+                raise ValueError("Bitte einen ganzzahligen Figurenwert eingeben.")
+            step = ActorLocalWriteStep(ref, int(amount))
     elif kind in ROOM_BOX_ACTIONS:
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Ziel-Spielwert wählen.")
@@ -5752,6 +5774,13 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (x, y)):
             raise ValueError("Bitte für den Bildpunkt ganze Pixelkoordinaten eingeben.")
         step = SamplePlayfieldPixelStep(target_id[4:], int(x), int(y))
+    elif kind == ACTION_POSITION_KIND:
+        if not isinstance(actor_id, str) or ":" not in actor_id:
+            raise ValueError("Bitte eine Spielaktion und deren Koordinate wählen.")
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+        verb, axis = actor_id.split(":", 1)
+        step = SampleActionPositionStep(target_id[4:], verb, axis)
     elif kind == SCREEN_ACTION_VALUE_KIND:
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Ziel-Spielwert wählen.")
@@ -6411,12 +6440,18 @@ def _step_fields(step):
     if isinstance(step, HeldKeySample):
         key = next((name for name, code in HELD_KEY_NAMES.items() if code == step.code), None)
         return (HELD_KEY_ACTION, key, None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, ActorLocalReadStep):
+        return (ACTOR_VALUE_READ_KIND, step.ref.actor, None, "var:" + step.name, None, step.ref.slot, None, "S")
+    if isinstance(step, ActorLocalWriteStep):
+        return (ACTOR_VALUE_SET_KIND, step.ref.actor, None, None, step.value, step.ref.slot, None, "S")
     if isinstance(step, SampleRoomBoxStep):
         kind = next(name for name, mode in ROOM_BOX_ACTIONS.items() if mode is step.query.kind)
         x, y = step.query.point or (None, None)
         return (kind, None, None, "var:" + step.name, None, x, y, "S")
     if isinstance(step, SamplePlayfieldPixelStep):
         return (PLAYFIELD_PIXEL_VALUE, None, None, "var:" + step.name, None, step.x, step.y, "S")
+    if isinstance(step, SampleActionPositionStep):
+        return (ACTION_POSITION_KIND, f"{step.verb}:{step.axis}", None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, SampleScreenActionStep):
         return (SCREEN_ACTION_VALUE_KIND, None, None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, SampleCalendarValueStep):

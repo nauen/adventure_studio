@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (10.12.):**
+- **Figurenwerte:** [Getrennte Werte pro Figur setzen und lesen](acceptance/V6_ACTOR_LOCAL_VALUES_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft zwei Plätze, zwei Figuren und den nativen Spielstand.
 - **Spieleingabe:** [Eine gehaltene Taste als Rätselwert abfragen](acceptance/V6_HELD_KEY_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft Halten und Loslassen beim selben Mausklick und beide bisherigen Enden.
 - **Laufbereiche:** [Raumpunkt prüfen, Bereichsnummer und Eigenschaften abfragen](acceptance/V6_ROOM_POINT_QUERIES_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft innen, Kante, außen, Flags und beide bisherigen Enden.
 - **Figuren und Grafik:** [Eine Figur als Schatten inszenieren und wieder normal zeichnen](acceptance/V6_ROOM_SHADOW_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft den wandernden Schatten, unveränderte Umgebung und beide bisherigen Enden.

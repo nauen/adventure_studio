@@ -36,3 +36,20 @@ class NativeInspectionPoint:
         # console and does not ask the player to enter a native identifier.
         step = RoomNoticeStep(label, presentation="modal")
         return self.marker_commands("after", indent) + emit_room_notice(step, indent, byte_for, palette=palette)
+
+
+def bind_inspection_point(document, sequences, point):
+    """Resolve the same editing identity the Studio shows, not a bytecode ID."""
+    from .scumm_project import game_variable_names
+    from .studio_sequences import _identity
+
+    if not isinstance(point, NativeInspectionPoint) or point.variable not in game_variable_names(document):
+        raise ValueError("Für die Diagnose einen gespeicherten Spielwert wählen.")
+    matched = [sequence for sequence in sequences
+               if not sequence.story_generated and _identity(sequence) == point.interaction]
+    if len(matched) != 1:
+        raise ValueError("Der gewählte Interaktionsablauf ist nicht mehr eindeutig vorhanden.")
+    sequence = matched[0]
+    room = next(item for item in document.rooms if item.name == sequence.room)
+    hotspot = next(item for item in room.hotspots if item.id == sequence.hotspot_id)
+    return sequence, point, f"Testpunkt: {room.name} / {hotspot.label or hotspot.id}"
