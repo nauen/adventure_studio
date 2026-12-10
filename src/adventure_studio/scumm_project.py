@@ -24,6 +24,7 @@ from .scumm_boxedit_compiler import NativeBoxeditLayout
 from .scumm_actor_movement_animation import ActorMovementAnimationStep, movement_animation_index
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_reset import ActorResetStep
+from .scumm_queued_actor_turn import ActorTurnPolicyStep, QueuedActorTurnStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import (ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR,
                                           resolve_actor_palette_operands)
@@ -898,7 +899,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorResetStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | CopyGlyphCodeStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | CopyGlyphCodeStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -1139,6 +1140,10 @@ def _step_dict(step) -> dict:
         else {"type": "actor_reset", "actor_id": step.actor_id,
               **({"mode": step.mode} if step.mode != "keep_heading" else {})}
         if isinstance(step, ActorResetStep)
+        else {"type": "queued_actor_turn", **vars(step)}
+        if isinstance(step, QueuedActorTurnStep)
+        else {"type": "actor_turn_policy", **vars(step)}
+        if isinstance(step, ActorTurnPolicyStep)
         else {"type": "wait_actor", **vars(step)}
         if isinstance(step, WaitActorStep)
         else {"type": "wait_animation_marker", **vars(step)}
@@ -2655,6 +2660,9 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, ActorResetStep):
                 if step.actor_id not in actors_by_id:
                     raise ValueError("Für das Zurücksetzen eine vorhandene Figur wählen.")
+            elif isinstance(step, (QueuedActorTurnStep, ActorTurnPolicyStep)):
+                if step.actor_id not in actors_by_id:
+                    raise ValueError("Für die Wendung eine vorhandene Figur wählen.")
             elif isinstance(step, (StopActorStep, WaitActorStep, WaitAnimationMarkerStep)):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
                 if actor is None or (actor.room != room.name and
@@ -3188,6 +3196,14 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind == "actor_reset":
             step = _only(raw_step, {"type", "actor_id", "mode"}, {"type", "actor_id"})
             steps.append(ActorResetStep(step["actor_id"], step.get("mode", "keep_heading")))
+        elif kind == "queued_actor_turn":
+            fields = {"type", "actor_id", "direction"}
+            step = _only(raw_step, fields, fields)
+            steps.append(QueuedActorTurnStep(step["actor_id"], step["direction"]))
+        elif kind == "actor_turn_policy":
+            fields = {"type", "actor_id", "enabled"}
+            step = _only(raw_step, fields, fields)
+            steps.append(ActorTurnPolicyStep(step["actor_id"], step["enabled"]))
         elif kind == "wait_actor":
             step = _only(raw_step, {"type", "actor_id"}, {"type", "actor_id"})
             steps.append(WaitActorStep(step["actor_id"]))
