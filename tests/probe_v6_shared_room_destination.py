@@ -70,22 +70,22 @@ def probe_body():
         + "        ProbeKeepLogical = 1;\n"
         + arrival("LanternRoom", "Back4", "entry-object-compatible", entries=1)
         + "        startRoom(Harbor);\n"
-        + "        ProbeActorX = getActorX(SpeakerHarborMaster);\n"
-        + "        ProbeActorY = getActorY(SpeakerHarborMaster);\n"
+        + "        ProbeActorX = getObjectX(SpeakerHarborMaster);\n"
+        + "        ProbeActorY = getObjectY(SpeakerHarborMaster);\n"
         + "        ProbeCarryActor = 1;\n"
         + f"        setPseudoRooms(Harbor,[{ALIAS}]);\n"
         + f"        startRoom({ALIAS});\n"
         + "        delaySeconds(1);\n"
         + f"        if (VAR_ROOM == {ALIAS} && VAR_ROOM_RESOURCE == Harbor "
           f"&& getActorRoom(SpeakerHarborMaster) == {ALIAS} && "
-          "getActorX(SpeakerHarborMaster) == ProbeActorX && getActorY(SpeakerHarborMaster) == ProbeActorY) { "
+          "getObjectX(SpeakerHarborMaster) == ProbeActorX && getObjectY(SpeakerHarborMaster) == ProbeActorY) { "
           'dbgPrint("AS ROUTE ACTOR present with saved position in alias"); }\n'
         + '        else { dbgPrint("AS ROUTE FAIL carried actor"); }\n'
         + "        startRoom(Workshop);\n"
         + "        startRoom(Harbor);\n"
         + "        delaySeconds(1);\n"
         + "        if (getActorRoom(SpeakerHarborMaster) == Harbor && "
-          "getActorX(SpeakerHarborMaster) == ProbeActorX && getActorY(SpeakerHarborMaster) == ProbeActorY) { "
+          "getObjectX(SpeakerHarborMaster) == ProbeActorX && getObjectY(SpeakerHarborMaster) == ProbeActorY) { "
           'dbgPrint("AS ROUTE ACTOR returned to physical room with saved position"); }\n'
         + '        else { dbgPrint("AS ROUTE FAIL actor after return"); }\n'
         + "        shutdown();\n"
@@ -133,7 +133,7 @@ def instrument_entry(text, room):
 def shift_harbor_actor(source, target):
     actor = "SpeakerHarborMaster"
     return (f"        if (ProbeCarryActor && VAR_ROOM != VAR_ROOM_RESOURCE && getActorRoom({actor}) == {source}) {{\n"
-            f"            putActorAt({actor}, getActorX({actor}), getActorY({actor}), {target});\n"
+            f"            putActorAt({actor}, getObjectX({actor}), getObjectY({actor}), {target});\n"
             "        }\n")
 
 
