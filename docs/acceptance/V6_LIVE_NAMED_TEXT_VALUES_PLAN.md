@@ -63,3 +63,21 @@ Dieser geprüfte Unterschied erklärt, warum das Studio keine eigenen
 Bit-/Nibble-/Byte-Modi für identische klassische Werte braucht.
 Es ist ein Stock-Laufzeitbeleg, noch kein weiterer eigener
 Desktop-/Handy-Autorenablauf.
+
+## Nachweis im regulären Studio
+
+Station 7 wurde im normalen Editor mit einem Textwert und zwei wechselnden
+Beschriftungen gespeichert und bei 430 px Wiederöffnung bytegleich exportiert.
+Der [Browser-Lauf](https://github.com/nauen/adventure_studio/actions/runs/48493958784/artifacts/16375807229) belegt die gespeicherten Einstellungen und das ursprüngliche Spielpaket.
+Das Spiel zeigt nacheinander SUCHEN und MESSEN erst bei ausdrücklicher
+Übernahme. Eine Zuweisung und die Speicherfreigabe ändern den zuletzt
+kopierten Titel nicht von selbst. Nach Übernahme des leeren Werts bleibt
+der Platz ohne Beschriftung, aber mit seinem ursprünglichen Tastenkürzel.
+Der [native Prüflauf](https://github.com/nauen/adventure_studio/actions/runs/48494948018) spielt dieselben Originalbytes ohne neu zu exportieren.
+Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten. ZIP SHA-256: `42c0a23aa1f920f9729e3dd3c3f65312fa7b487dae11418499e881a3d7607f0d`.
+
+Die Namenslänge folgt dem tatsächlichen ScummC-Objektformat, nicht einer
+Studio-Quote: [ein Längenbyte für das native Symbol](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L1012-L1017)
+ergibt 245 ASCII-Zeichen zuzüglich des generierten Präfixes. Der
+[gezielte Compiler-/Linker-Prüflauf](https://github.com/nauen/adventure_studio/actions/runs/48495974563)
+prüft Namen an dieser Grenze.
