@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 from subprocess import run
 import sys
@@ -35,7 +36,9 @@ def compile_variant(upstream, name, source, output):
     fixture = road / ("studio-probe-" + name + ".scost")
     fixture.write_text(source)
     target = output / (name + ".cost")
-    run([str(upstream / "cost"), "-o", str(target), "-I", str(road), "-header",
+    executables = sorted(p for p in upstream.rglob("cost") if p.is_file() and os.access(p, os.X_OK))
+    assert len(executables) == 1, executables
+    run([str(executables[0]), "-o", str(target), "-I", str(road), "-header",
          str(output / (name + ".sch")), "-prefix", "probe_", str(fixture)], cwd=road, check=True)
     return target
 
@@ -62,7 +65,7 @@ def check(upstream, output):
     pristine = compiler.read_text()
     assert pristine.count(OLD) == 1
     compiler.write_text(pristine.replace(OLD, FIX))
-    run(["make", "-j2", "cost"], cwd=upstream, check=True)
+    run(["make", "-j2"], cwd=upstream, check=True)
     corrected = compile_variant(upstream, "corrected-marked", marked, output)
     res = tracks(corrected)
     assert normals.keys() == res.keys()
