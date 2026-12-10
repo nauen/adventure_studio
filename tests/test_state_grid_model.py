@@ -56,3 +56,26 @@ class StateGridModelTest(TestCase):
         bootstrap, header = inject_state_grids("        startRoom(Control);\n", "", "Control", doc.state_grids)
         self.assertIn(f"dimInt2(ASStateGrid_{key},1,3);", bootstrap)
         self.assertIn(f"int* ASStateGrid_{key};", header)
+
+    def test_skip_snapshot_is_declared_before_every_verb_case(self):
+        from adventure_studio.scumm_assets import scummc_room_source
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_project import parse_document
+        from adventure_studio.studio_sequences import append_sequence_step, save_state_grid, set_sequence_skippable
+        from station_live_state_notice_scenario import PANEL, ROOM, seed
+
+        _, raw = seed()
+        raw, key = save_state_grid(raw, None, "Schaltbrett", [[3, 5], [7, 11]])
+        raw = append_sequence_step(raw, ROOM, PANEL, "Pull", "Spielvariable ändern",
+                                   None, None, f"var:grid:{key}:1:2", -2)
+        raw = set_sequence_skippable(raw, f"{ROOM}|{PANEL}|Pull", True)
+        doc = parse_document(raw)
+        room = next(item for item in doc.rooms if item.name == ROOM)
+        emitted = inject_interaction_sequences(scummc_room_source(room), ROOM, doc.interaction_sequences,
+                                               doc.actors, doc.costumes, room, inventory_rooms=doc.rooms)
+        panel = emitted.split(f"    object {PANEL} {{", 1)[1]
+        local = f"ASBeforeGrid_{key}_0_1"
+        assert panel.count(f"int {local};") == 1
+        self.assertLess(panel.index(f"int {local};"), panel.index("case "))
+        self.assertIn(f"{local} = ASStateGrid_{key}[0,1];", panel)
+        self.assertIn(f"ASStateGrid_{key}[0,1] = {local};", panel)
