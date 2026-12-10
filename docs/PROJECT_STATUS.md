@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (10.12.):**
+- **Spieleingabe:** [Einen Ausschnitt aus dem laufenden Spiel zum Zeiger machen](acceptance/V6_CURSOR_FROM_PLAYFIELD_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt pixelgenaue Übernahme, versetzten Klickpunkt und Rückkehr zum Projektzeiger; beide Enden bleiben erhalten.
 - **Spielablauf:** [Auf eine feste Zahl Spielbilder warten](acceptance/V6_WAIT_SCRIPT_UPDATES_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt den Unterschied von zwölf Durchläufen sowie Escape, eine neue Warteaktion und beide Enden im bytegleichen Studio-Export.
 - **Raumverbindungen:** [Mehrere Türen auf ein gemeinsames Ziel umschalten](acceptance/V6_SHARED_ROOM_DESTINATION_PLAN.md#nachweis-im-regulären-studio). Leuchtturm bestätigt zwei echte Ausgänge, Umschalten und Rückwege im selben gespeicherten Studio-Export. Beide Enden bleiben erhalten.
 - **Raumpalette:** [Laufende Farben kopieren oder tauschen](acceptance/V6_LIVE_ROOM_PALETTE_TRANSFERS_PLAN.md#nachweis-im-regulären-studio). Leuchtturm bestätigt die geänderte Quellfarbe, den Tausch genau einmal, Escape und beide Enden.

@@ -47,3 +47,20 @@ Nur große Ausschnitte (> 4.096 Pixel) brauchen daher eine Modusprüfung.
 Der klassische ScummVM-Modus 13 lässt in diesem Fall den vorhandenen
 Zeiger unverändert. Kleine Ausschnitte bleiben in beiden Modi möglich.
 Diese Regel ist ein Quell- und Modellbefund, noch kein Spielnachweis.
+
+## Nachweis im regulären Studio
+
+Ausschnitt und Wiederherstellung im normalen Interaktionseditor
+angelegt, gespeichert und bei 430 px wieder geöffnet. Unverändertes
+ScummVM übernimmt zwei tatsächlich im laufenden Spiel gezeichnete Farben
+pixelgenau. Der Vergleich der aufgenommenen Pixel an der Zeigerposition
+belegt den versetzten Klickpunkt. Anschließend kehrt der normale
+Projektzeiger zurück. Beide Station-7-Enden und der Kontrollspielstand
+bleiben erhalten.
+
+[Browser-Export vom aktuellen Stand](https://github.com/nauen/adventure_studio/actions/runs/48454089594/artifacts/16358850107) und
+[gespieltes ScummVM-Artefakt](https://github.com/nauen/adventure_studio/actions/runs/48453939602/artifacts/16357533685) enthalten dasselbe gespeicherte
+Projekt und bytegleiche Desktop-/Handy-Exporte (SHA-256
+`d6fdd9354530d23363876895d978a7aab25b92c9708d6c1ca7c3a3a2928a7aef`). Geprüft wurde die gewöhnliche
+VGA-Spielfläche; EGA und andere Bildschirmbereiche sind nicht Teil dieses
+Spieltests.
