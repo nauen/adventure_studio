@@ -121,7 +121,7 @@ def browser(output):
 
 
 def observe(output, process):
-    from PIL import ImageChops, ImageGrab
+    from PIL import ImageGrab
     from adventure_studio.scumm_station_probe import PANELS, close_rgb
     from replay_station_authored_animation_marker import click
     from replay_station_cue_capture import VERBS
@@ -163,9 +163,30 @@ def observe(output, process):
         return sum(count for count, value in image.crop(box).getcolors(3000)
                    if close_rgb(value, expected, 8))
 
+    def label_pixels(image):
+        # The toolbar also contains ink from the adjacent button and a
+        # transient inventory arrow. Compare the four letters in place.
+        crop = image.crop((442, 546, 490, 563))
+        pending = {(x, y) for y in range(crop.height) for x in range(crop.width)
+                   if close_rgb(crop.getpixel((x, y)), (123, 68, 180), 8)}
+        letters = set()
+        while pending:
+            island = {pending.pop()}
+            queue = list(island)
+            while queue:
+                x, y = queue.pop()
+                for neighbor in ((x-1, y), (x+1, y), (x, y-1), (x, y+1)):
+                    if neighbor in pending:
+                        pending.remove(neighbor)
+                        queue.append(neighbor)
+                        island.add(neighbor)
+            if len(island) > 4:  # no letter is a single 2x2 raster dot
+                letters.update(island)
+        return letters
+
     park_cursor()
     time.sleep(.25)
-    original = wait("project-label-visible", lambda image: ink(image, (123, 68, 180)) >= 40)
+    original = label_pixels(wait("project-label-visible", lambda image: len(label_pixels(image)) >= 190))
     act(SCAN)
     wait("label-click", color(GREEN))
     act("Pull")
@@ -181,8 +202,7 @@ def observe(output, process):
     act("Pull")
     wait("neutral-before-label-restore", color(DARK))
     act("Close")
-    wait("project-label-restored", lambda image:
-         ImageChops.difference(image.crop(box), original.crop(box)).getbbox() is None)
+    wait("project-label-restored", lambda image: label_pixels(image) == original)
     act(SCAN)
     wait("restored-label-click", color(GREEN))
     act("Pull")
