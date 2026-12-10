@@ -8274,7 +8274,8 @@ def main() -> None:
                       head=_SPEAKING_DRAFT_UNLOAD_GUARD,
                       css=("#native-dialogue-session-unsaved, "
                            "#native-dialogue-saved-sequence {display:none !important;}"
-                           "#object-visibility-save, #native-layer-add {min-height:44px;}"))
+                           "#object-visibility-save, #native-layer-add {min-height:44px;}"
+                           "#native-condition-box input[role=combobox] {min-height:24px;}"))
 
 
 if __name__ == "__main__":
