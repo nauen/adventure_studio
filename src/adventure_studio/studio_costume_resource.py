@@ -27,6 +27,10 @@ def costume_resource_zip(raw: str, costume_name: str, scummc_directory: Path,
     if header_prefix is not None and not re.fullmatch(r"(?:[A-Za-z_][A-Za-z_0-9]*)?", header_prefix):
         raise ValueError("Das Präfix muss mit einem Buchstaben oder Unterstrich beginnen und darf Ziffern enthalten.")
     compiler = _tool(Path(scummc_directory), "cost")
+    from .scumm_costume_sound import costume_uses_sound_marks
+    if costume_uses_sound_marks(costume):
+        from .scumm_costume_sound_profile import verify_classic_costume_sound_compiler
+        verify_classic_costume_sound_compiler(compiler, runner)
     with TemporaryDirectory(prefix="studio-costume-") as work:
         staging = Path(work)
         source, _ = write_costume_sources(costume, staging)

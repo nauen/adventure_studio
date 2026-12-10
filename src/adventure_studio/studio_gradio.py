@@ -474,6 +474,8 @@ def make_app():
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
                                      ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
     from .scumm_action_position import ACTION_POSITION_AXES, ACTION_POSITION_KIND
+    from .scumm_costume_sound import COSTUME_SOUND_SLOTS, costume_sound_marker, costume_sound_slot
+    from .studio_actors import set_actor_costume_sound
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VERB_SNAPSHOT_LABELS
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
@@ -1049,10 +1051,11 @@ def make_app():
             rendered = render_costume_preview(raw, costume, animation, direction,
                                               frame_duration, path)
             steps = costume_animation_steps(raw, costume, animation, direction)
-            pictures = sum(step not in ("COUNT", "SHOW", "HIDE", "NOP") for step in steps)
+            pictures = sum(step not in ("COUNT", "SHOW", "HIDE", "NOP")
+                           and costume_sound_slot(step) is None for step in steps)
             return (str(rendered),
                     f"{pictures} Bildframes · {int(frame_duration)} ms pro Bild (nur Editor-Vorschau). "
-                    "COUNT/SHOW/HIDE/NOP werden nicht als Engine-Timing simuliert.")
+                    "Tonmarken und andere native Befehle werden in der Bildvorschau nicht abgespielt.")
         except (ValueError, OSError) as error:
             raise gr.Error(f"Costume-Vorschau nicht möglich: {error}") from error
 
@@ -1393,7 +1396,7 @@ def make_app():
                     native_timeline_gallery = gr.Gallery(label="Frame- und Kommando-Timeline", columns=6,
                                                          object_fit="contain", height=180, elem_id="native-timeline-gallery")
                     native_timeline_step = gr.Dropdown(label="Schritt der Animation", elem_id="native-timeline-step")
-                    native_timeline_command = gr.Dropdown(label="Frame/Kommando anhängen", elem_id="native-timeline-command")
+                    native_timeline_command = gr.Dropdown(label="Frame oder Kommando hinzufügen", elem_id="native-timeline-command")
                     with gr.Row():
                         native_timeline_append = gr.Button("Anhängen", elem_id="native-timeline-append")
                         native_timeline_up = gr.Button("Nach links", elem_id="native-timeline-left")
@@ -1428,6 +1431,12 @@ def make_app():
                 native_place_preview = gr.Image(label="Actor-Position im Zielraum", height=300,
                                                 interactive=False, format="png", elem_id="native-placement-preview")
                 native_actor_move = gr.Button("Actor-Position speichern", elem_id="native-placement-save")
+                gr.Markdown("**Animationstöne:** Für den oben gewählten Actor einen Spielton mit einer Tonmarke verbinden.")
+                with gr.Row():
+                    native_actor_tone_slot = gr.Dropdown(label="Tonmarke", choices=[(f"Tonmarke {n}", n) for n in COSTUME_SOUND_SLOTS],
+                                                         value=1, elem_id="native-actor-tone-slot")
+                    native_actor_tone_asset = gr.Dropdown(label="Ton für die Marke", elem_id="native-actor-tone-asset")
+                    native_actor_tone_save = gr.Button("Animationston speichern", elem_id="native-actor-tone-save")
                 with gr.Row():
                     native_talk_cue = gr.Dropdown(label="Ablauf bei Sprechanimation",
                                                   info="Spielweiter Ablauf beim Wechsel des Sprechbilds. Das normale Sprechbild bleibt erhalten.",
@@ -3700,7 +3709,9 @@ def make_app():
             costume = (next((item for item in parse_document(raw).costumes if item.name == name), None)
                        if raw and name else None)
             animations = tuple(item.name for item in costume.animations) if costume else ()
-            commands = ((*[frame.id for frame in costume.frames], "COUNT", "SHOW", "HIDE", "NOP")
+            commands = ((*((frame.id, frame.id) for frame in costume.frames),
+                         *((name, name) for name in ("COUNT", "SHOW", "HIDE", "NOP")),
+                         *((f"Tonmarke {n}", costume_sound_marker(n)) for n in COSTUME_SOUND_SLOTS))
                         if costume else ())
             selected = (current if current in animations else "gesture" if "gesture" in animations
                         else animations[0] if animations else None)
@@ -3708,7 +3719,7 @@ def make_app():
             # or frames. Do not write a stale selection back to either dropdown.
             return (gr.skip() if animations == previous[0] else gr.update(choices=list(animations), value=selected),
                     gr.skip() if commands == previous[1] else gr.update(choices=list(commands),
-                                                                       value=commands[0] if commands else None),
+                                                                       value=commands[0][1] if commands else None),
                     (animations, commands))
 
         gr.on([native_state.change, native_costume_select.change], timeline_choices,
@@ -3904,6 +3915,24 @@ def make_app():
                                [native_state], [native_state, *native_outputs, native_report])
         native_state.change(lambda raw: (parse_document(raw).ego_costume or "Standard") if raw is not None else "Standard",
                             [native_state], [native_ego_current])
+        def actor_tone_fields(raw, actor_id, slot):
+            if raw is None:
+                return gr.update(choices=[], value=None)
+            document = parse_document(raw)
+            actor = next((item for item in document.actors if item.id == actor_id), None)
+            choices = [("Ohne Ton", None), *((asset.id, asset.id)
+                       for asset in (*document.sound_assets, *document.device_sound_assets))]
+            selected = (next((binding.sound_id for binding in actor.costume_sounds if binding.slot == slot), None)
+                        if actor is not None else None)
+            return gr.update(choices=choices, value=selected)
+
+        gr.on([native_state.change, native_place_actor.change, native_actor_tone_slot.change],
+              actor_tone_fields, [native_state, native_place_actor, native_actor_tone_slot],
+              [native_actor_tone_asset], queue=False, show_progress="hidden")
+        native_actor_tone_save.click(
+            lambda raw, actor_id, slot, sound: native_asset_edit(set_actor_costume_sound, raw, actor_id, slot, sound),
+            [native_state, native_place_actor, native_actor_tone_slot, native_actor_tone_asset],
+            [native_state, *native_outputs, native_report])
         native_actor_costume_save.click(
             lambda raw, actor_id, costume: native_asset_edit(
                 set_actor_costume, raw, actor_id, costume),

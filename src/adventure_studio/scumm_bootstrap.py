@@ -14,6 +14,7 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
                                 face_actor_target_source, place_actor_at_object_source, walk_actor_target_source)
 
 from .scumm_direction import actor_facing_angle
+from .scumm_costume_sound import actor_costume_sound_symbol, costume_sound_table
 from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
@@ -547,6 +548,8 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
     for actor in actors:
         setup.extend((f"        setCurrentActor({actor.id});\n",
                       "        initActor();\n"))
+        if sound_setup := costume_sound_table(actor.costume_sounds, symbol=actor_costume_sound_symbol):
+            setup.append(f"        {sound_setup}\n")
         # Imported NPC costumes use the same explicit native frame roles as
         # imported Ego costumes. Default slots 1..5 do not address these
         # animations. A static NPC without an init role initializes in stand.

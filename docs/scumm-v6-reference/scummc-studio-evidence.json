@@ -803,8 +803,8 @@
     "tool:cost": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "PNGs importieren, Sprechpose zuweisen und COST-Folgen bearbeiten. Das ausgewählte klassische Kostüm mit Originalpalette und optionalen Animationsnamen samt Präfix herunterladen. Eine zusätzliche geordnete Kostümebene anlegen und für dieselbe Animation unabhängig bearbeiten oder leeren. In der visuellen Animationsfolge Bilder der gewählten Kostümebene anklicken, verschieben, anhängen oder entfernen.",
-      "export": "Native Sprechpose, Animationswechsel und Rückkehr zur Standpose wurden geprüft. Station-7-Downloads am Handy und Desktop sind bytegleich und zeigen die Originalpose. Das gespeicherte Projekt bleibt unverändert. Der neu geöffnete Station-7-Export zeigt eine eigene animierte Signalarmebene während der Körperbewegung und legt sie beim Stehen ab; beide bisherigen Endläufe bestanden. Station-7-Signalarm: umgekehrte Reihenfolge mobil und am Desktop erhalten und im bytegleichen nativen Export gespielt.",
+      "studio": "PNGs importieren, Sprechpose zuweisen und COST-Folgen bearbeiten. Das ausgewählte klassische Kostüm mit Originalpalette und optionalen Animationsnamen samt Präfix herunterladen. Eine zusätzliche geordnete Kostümebene anlegen und für dieselbe Animation unabhängig bearbeiten oder leeren. In der visuellen Animationsfolge Bilder der gewählten Kostümebene anklicken, verschieben, anhängen oder entfernen. Eine Tonmarke in die normale Animationsfolge einfügen und beim Actor mit einem vorhandenen Ton verbinden.",
+      "export": "Native Sprechpose, Animationswechsel und Rückkehr zur Standpose wurden geprüft. Station-7-Downloads am Handy und Desktop sind bytegleich und zeigen die Originalpose. Das gespeicherte Projekt bleibt unverändert. Der neu geöffnete Station-7-Export zeigt eine eigene animierte Signalarmebene während der Körperbewegung und legt sie beim Stehen ab; beide bisherigen Endläufe bestanden. Station-7-Signalarm: umgekehrte Reihenfolge mobil und am Desktop erhalten und im bytegleichen nativen Export gespielt. Verlinkte klassische COST-Tonmarken 1 und 8 sind im Original-ScummVM als zwei unterschiedliche hörbare Töne gemessen.",
       "offen": "Noch fehlende v6-Kostümoptionen einzeln gegen das Werkzeug abgleichen. AKOS/v7 gehört nicht zum Ziel.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/cost.xml",
       "belege": [
@@ -813,7 +813,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47700123602/artifacts/16008682110",
         "https://github.com/nauen/adventure_studio/actions/runs/47699509388/artifacts/16009575153",
         "https://github.com/nauen/adventure_studio/actions/runs/47700523306/artifacts/16008064016",
-        "https://github.com/nauen/adventure_studio/actions/runs/47699520356/artifacts/16009265911"
+        "https://github.com/nauen/adventure_studio/actions/runs/47699520356/artifacts/16009265911",
+        "https://github.com/nauen/adventure_studio/actions/runs/48484840730/artifacts/16372367378"
       ]
     },
     "tool:scc": {
@@ -3249,14 +3250,15 @@
       ]
     },
     "builtin:setActorSounds": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
-      "export": "Ordnet der Figur Sound-IDs als Liste zu, statt sofort einen frei gewählten Ton abzuspielen.",
-      "offen": "Mit nativem Animationsereignis, zwei hörbar verschiedenen Tönen und unberührter Raummusik prüfen.",
+      "studio": "Actors und Costumes: Tonmarke in die sichtbare Animationsfolge setzen und beim Actor einen vorhandenen Spielton an den entsprechenden Platz binden.",
+      "export": "Station 7 spielt zwei unterscheidbare Töne aus den nativen COST-Marken 1 und 8; die Vergleichsfolge ohne Marke bleibt stumm. Die auslösende Interaktion enthält ausschließlich die Animation, keinen separaten Tonbefehl. Desktop/Mobil exportieren bytegleich; beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Weitere belegbare Tonplätze, gleichzeitiges Mischen mit Raummusik und andere Gerätetöne gesondert prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L422-L423",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2246-L2250"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2246-L2250",
+        "https://github.com/nauen/adventure_studio/actions/runs/48484840730/artifacts/16372367378"
       ]
     },
     "builtin:setActorTalkScript": {
