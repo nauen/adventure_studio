@@ -69,7 +69,7 @@ from .scumm_music_stop_all import StopAllMusicStep
 from .scumm_music_master_level import ReadMasterMusicLevelStep, SetMasterMusicLevelStep
 from .scumm_direction import actor_facing_angle
 from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
-from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
+from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_MOVING, ACTOR_IN_ROOM, ROOM_POSITION,
                                      ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, INVENTORY_POSSESSED, OBJECT_CLASS,
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorCurrentAnimationPredicate, ActorFacingPredicate, ObjectClassPredicate,
                                      RoomPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
@@ -2958,6 +2958,11 @@ def _validate_document(document: GameDocument) -> None:
                 # to compare authored guards, not as actual native actor IDs.
                 rank = 1 if predicate.owner is None else tuple(actors_by_id).index(predicate.owner) + 2
                 left = regions(first, "==" if predicate.want else "!=", rank)
+            elif predicate.kind == ACTOR_IN_ROOM and predicate.target_room is not None:
+                # The linker's room numbers are not stable author IDs. Model the
+                # same finite location domain symbolically to detect overlaps.
+                rank = tuple(rooms_by_name).index(predicate.target_room) + 1
+                left = regions(("actor-named-room", predicate.subject), "==" if predicate.want else "!=", rank)
             elif isinstance(predicate, ActorCostumePredicate):
                 # Ordered positions only establish disjoint authored symbols;
                 # the linker, not the document, assigns actual resource IDs.
@@ -3817,7 +3822,7 @@ def parse_document(source: str) -> GameDocument:
                     selected["subject"], selected["costume"], selected["want"])
             else:
                 fields = {"kind", "subject", "want"}
-                condition_native = NativePredicate(**_only(native, fields | {"box_index", "owner"}, fields))
+                condition_native = NativePredicate(**_only(native, fields | {"box_index", "owner", "target_room"}, fields))
         clauses = item.get("additional_conditions", [])
         if not isinstance(clauses, list) or any(not isinstance(row, list) or len(row) != 4 for row in clauses):
             raise ValueError("Additional conditions require a list of comparisons")
