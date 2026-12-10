@@ -589,6 +589,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                 "-o", str(target), str(compiler_source)], check=True)
         if not target.is_file() or target.stat().st_size == 0:
             raise RuntimeError(f"ScummC did not produce {target.name}")
+        repeats = tuple((cue.scope, len(room_cue_inputs(cue)), cue.repetitions)
+                        for cue in document.room_cues
+                        if cue.room == room.name and cue.steps and cue.repetitions > 1)
+        if repeats:
+            from .scumm_cue_repeat import verify_compiled_cue_repeats
+            verify_compiled_cue_repeats(target.read_bytes(), repeats)
         if room.palette_cycles:
             target.write_bytes(install_room_cycles(target.read_bytes(), room.palette_cycles))
         if room.palette_sets:

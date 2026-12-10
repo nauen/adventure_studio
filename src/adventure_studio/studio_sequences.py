@@ -4728,7 +4728,8 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
                   start_on_entry: bool | None = None, scope: str | None = None,
                   start_on_game: bool | None = None, start_on_exit: bool | None = None,
                   continue_during_scene: bool | None = None,
-                  allow_parallel_starts: bool | None = None, handoff_to: str | None = None) -> tuple[str, str]:
+                  allow_parallel_starts: bool | None = None, handoff_to: str | None = None,
+                  repetitions: int | None = None) -> tuple[str, str]:
     """Save the name and trigger without changing the existing cue identity."""
     document = parse_document(raw)
     label = label.strip() if isinstance(label, str) else ""
@@ -4748,6 +4749,8 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
         settings["scope"] = scope
     if handoff_to is not None:
         settings["handoff_to"] = handoff_to or None
+    if repetitions is not None:
+        settings["repetitions"] = repetitions
     cues = list(document.room_cues)
     if cue_id is None:
         game = scope == "game"

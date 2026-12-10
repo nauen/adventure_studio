@@ -34,12 +34,16 @@ class RoomCueFormTest(unittest.TestCase):
 
         # A queued room/project refresh may complete after the user has
         # already typed a name. It must not publish an empty textbox value.
-        _, refresh = handler("view")
+        view_binding, refresh = handler("view")
+        handoff_output = view_binding["outputs"].index(components["room-cue-handoff"]["id"])
+        repeat_output = view_binding["outputs"].index(components["room-cue-repetitions"]["id"])
         fresh = refresh(raw, "Service", None, "steps", None, None)
         self.assertEqual(fresh[1], {"__type__": "update"})
-        self.assertEqual(fresh[-1]["value"], "-")
+        self.assertEqual(fresh[handoff_output]["value"], "-")
+        self.assertEqual(fresh[repeat_output], 1)
         room_refresh = refresh(raw, "Control", None, "steps", None, fresh[3])
-        self.assertEqual(room_refresh[-1], gr.skip())
+        self.assertEqual(room_refresh[handoff_output], gr.skip())
+        self.assertEqual(room_refresh[repeat_output], gr.skip())
 
         _, name_action = handler("name_action")
         raw, pick, label, _step, _state, _scope, mode, *_options, status = name_action(
@@ -71,12 +75,15 @@ class RoomCueFormTest(unittest.TestCase):
         target_id = other_pick["value"]
         handoff_loaded = refresh(raw, "Service", cue_id, "steps", None, None)[3]
         staged_handoff, *_ = name_action(raw, "Service", cue_id, "Warnsignal", "steps", None, "entry",
-                                         handoff_loaded, "room", False, False, target_id)
-        self.assertEqual(refresh(staged_handoff, "Service", cue_id, "steps", None, None)[-1]["value"], target_id)
+                                         handoff_loaded, "room", False, False, target_id, repetitions=3)
+        reopened_handoff = refresh(staged_handoff, "Service", cue_id, "steps", None, None)
+        self.assertEqual(reopened_handoff[handoff_output]["value"], target_id)
+        self.assertEqual(reopened_handoff[repeat_output], 3)
         cleared, *_ = name_action(staged_handoff, "Service", cue_id, "Warnsignal", "steps", None, "entry",
                                   refresh(staged_handoff, "Service", cue_id, "steps", None, None)[3],
                                   "room", False, False, "-")
         self.assertIsNone(parse_document(cleared).room_cues[0].handoff_to)
+        self.assertEqual(parse_document(cleared).room_cues[0].repetitions, 3)
         from adventure_studio.studio_sequences import remove_room_cue
         raw = remove_room_cue(raw, "Service", target_id)
 
@@ -115,11 +122,22 @@ class RoomCueFormTest(unittest.TestCase):
         change_binding, change = handler("native_replace_step")
         loaded_output = binding["outputs"].index(change_binding["inputs"][4])
         loaded = read_step(raw, alarm, 2)[loaded_output]
-        change_args = (None, raw, alarm, 2, loaded, ROOM_CUE_START, None, None,
-                       "OtherTarget", None, None, None, None, "", cue_id,
-                       "", None, None, "unchanged", None, "default", None, None, None, [], None)
-        self.assertEqual(len(change_args), len(change_binding["inputs"]))
-        result = change(*change_args)
+        def form_arguments(dependency, leading, **fields):
+            # Bind operands by component ID. Hidden fields for unrelated
+            # actions may be added without invalidating this cue contract.
+            values = dict(zip(dependency["inputs"], leading, strict=False))
+            for element, value in fields.items():
+                control = components[element]["id"]
+                self.assertIn(control, dependency["inputs"])
+                values[control] = value
+            return [values.get(control) for control in dependency["inputs"]]
+
+        cue_operands = {
+            "native-action-kind": ROOM_CUE_START,
+            "native-action-target": "OtherTarget",
+            "native-action-cue": cue_id,
+        }
+        result = change(*form_arguments(change_binding, [None, raw, alarm, 2, loaded], **cue_operands))
         native_state_id = handler("name_action")[0]["outputs"][0]
         updated = next(value for comp, value in result.items() if comp._id == native_state_id)
         self.assertEqual(sequence_steps(updated, alarm)[2], "Hintergrundablauf starten: Warnsignal")
@@ -128,12 +146,9 @@ class RoomCueFormTest(unittest.TestCase):
         form = dict(zip(binding["outputs"], read_step(updated, alarm, 2), strict=True))
         self.assertEqual(form[components["native-action-cue"]["id"]]["value"], cue_id)
         add_binding, add = handler("add_with_use_source")
-        add_args = (None, updated, "Service", "StatusPanel", "Pull", ROOM_CUE_START, None,
-                    None, "OtherTarget", None, None, None, None, "",
-                    None, None, None, None, None, None, None, None, None, cue_id,
-                    "", None, None, "unchanged", None, "default", None, None, None, [], None)
-        self.assertEqual(len(add_args), len(add_binding["inputs"]))
-        output = add(*add_args)
+        output = add(*form_arguments(add_binding, [None, updated], **cue_operands, **{
+            "native-room": "Service", "native-hotspot": "StatusPanel", "native-action-verb": "Pull",
+        }))
         added = next(value for comp, value in output.items() if comp._id == native_state_id)
         self.assertEqual(sequence_steps(added, "Service|StatusPanel|Pull"), ("Hintergrundablauf starten: Warnsignal",))
 

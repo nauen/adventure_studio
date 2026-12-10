@@ -862,6 +862,7 @@ class RoomCue:
     continue_during_scene: bool = False
     allow_parallel_starts: bool = False
     handoff_to: str | None = None
+    repetitions: int = 1
 
     @property
     def controls_gameplay(self) -> bool:
@@ -1406,6 +1407,7 @@ def document_dict(document: GameDocument) -> dict:
              **({"continue_during_scene": True} if cue.continue_during_scene else {}),
              **({"allow_parallel_starts": True} if cue.allow_parallel_starts else {}),
              **({"handoff_to": cue.handoff_to} if cue.handoff_to is not None else {}),
+             **({"repetitions": cue.repetitions} if cue.repetitions != 1 else {}),
              **({"scope": cue.scope} if cue.scope != "room" else {})}
             for cue in document.room_cues]} if document.room_cues else {}),
         **({"state_lists": [{"id": item.id, "label": item.label, "values": list(item.values),
@@ -2097,6 +2099,7 @@ def _validate_document(document: GameDocument) -> None:
             room = rooms_by_name[name]
         return any(h.id == reference and h.pickup for h in room.hotspots)
 
+    from .scumm_cue_repeat import checked_repetitions
     room_cue_keys = set()
     for cue in document.room_cues:
         room = rooms_by_name.get(cue.room) if isinstance(cue, RoomCue) and isinstance(cue.room, str) else None
@@ -2113,6 +2116,7 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Der Hintergrundablauf braucht eine gültige Startauslösung.")
         if type(cue.continue_during_scene) is not bool:
             raise ValueError("Für die Szenenpause muss Ein oder Aus gewählt werden.")
+        repeat = checked_repetitions(cue.repetitions)
         if type(cue.allow_parallel_starts) is not bool:
             raise ValueError("Für parallele Auslösungen muss Ein oder Aus gewählt werden.")
         if sum(triggers) > 1:
@@ -2159,7 +2163,11 @@ def _validate_document(document: GameDocument) -> None:
             elif not isinstance(step, (RoomColor, RoomLight, RoomPaletteTransfer, GameplayControlStep)):
                 raise ValueError(f"{room.name}/{cue.label}: Diese Aktion ist im Hintergrundablauf hier noch nicht verfügbar.")
         # limit: resource: the pinned ScummC v6 target caps readable local addresses at 0x400F.
-        if len(room_cue_inputs(cue)) > SCUMMC_V6_CUE_INPUTS:
+        count = len(room_cue_inputs(cue))
+        if repeat > 1 and cue.steps and count == SCUMMC_V6_CUE_INPUTS:
+            raise ValueError(f"{room.name}/{cue.label}: Der native Wiederholungszähler benötigt einen "
+                             "freien lokalen Platz. Verwende weniger beim Start gemerkte Spielwerte.")
+        if count > SCUMMC_V6_CUE_INPUTS:
             raise ValueError(f"Das mitgelieferte ScummC v6 kann beim Ablaufstart höchstens "
                              f"{SCUMMC_V6_CUE_INPUTS} verschiedene Spielwerte übergeben.")
 
@@ -4040,14 +4048,14 @@ def parse_document(source: str) -> GameDocument:
     room_cues = []
     for raw_cue in raw_cues:
         item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game", "start_on_exit",
-                               "continue_during_scene", "allow_parallel_starts", "handoff_to"},
+                               "continue_during_scene", "allow_parallel_starts", "handoff_to", "repetitions"},
                      {"id", "room", "label", "steps"})
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
                                  _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
                                  item.get("start_on_entry", False), item.get("scope", "room"),
                                  item.get("start_on_game", False), item.get("start_on_exit", False),
                                  item.get("continue_during_scene", False), item.get("allow_parallel_starts", False),
-                                 item.get("handoff_to")))
+                                 item.get("handoff_to"), item.get("repetitions", 1)))
     raw_state_lists = data.get("state_lists", [])
     if not isinstance(raw_state_lists, list):
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")
