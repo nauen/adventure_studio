@@ -104,7 +104,7 @@ def author(output):
 def native(output):
     import os
     from subprocess import run
-    from PIL import ImageGrab
+    from PIL import ImageChops, ImageGrab
     from adventure_studio.scumm_dialogue_probe import _click
     from adventure_studio.scumm_station_probe import PANELS, run as play_station
 
@@ -148,6 +148,31 @@ def native(output):
         original = caption(robot, "robot-before")
         reference = caption(technician, "technician-before")
         assert original != blank and reference not in (original, blank)
+        def robot_dialogue(witness):
+            _click(718, 437)  # reach the actor before choosing the original TalkTo
+            time.sleep(4)
+            xdo("mousemove", 10, 10)
+            region = (350, 187, 828, 389)
+            baseline = screen().crop(region)
+            _click(335, 561)
+            _click(*robot)
+            xdo("mousemove", 10, 10)
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
+                shot = screen()
+                crop = shot.crop(region)
+                delta = ImageChops.difference(baseline, crop).convert("L").point(lambda n: 255 if n > 48 else 0)
+                box = delta.getbbox()
+                if box and box[2]-box[0] >= 100 and 6 <= box[3]-box[1] <= 65:
+                    crop.save(folder / (witness + "-crop.png"))
+                    shot.save(folder / (witness + ".png"))
+                    return sha256(delta.tobytes()).hexdigest()
+                time.sleep(.05)
+            shot.save(folder / (witness + "-missing.png"))
+            raise AssertionError("Original robot dialogue not observed: " + witness)
+
+        old_dialogue = robot_dialogue("robot-dialogue-before")
+        time.sleep(4)
         _click(*PANELS["status"][2])  # reach the switch before issuing timed inputs
         time.sleep(4)
         apply((232, 534), 4.7)       # Open: wait fully, then reveal
@@ -159,21 +184,27 @@ def native(output):
         xdo("key", "Escape")
         time.sleep(.9)
         assert caption(robot, "robot-after-escape") == reference
-        _click(335, 561)             # Bind and keep the original TalkTo action.
-        _click(*robot)
-        end = time.monotonic() + 10
-        while time.monotonic() < end:
-            shot = screen()
-            crop = shot.crop((236, 187, 800, 247))
-            if sum(count for count, (r,g,b) in crop.getcolors(60000)
-                   if r >= 190 and g >= 190 and b >= 190) >= 30:
-                shot.save(folder / "same-robot-dialogue.png")
-                break
-            time.sleep(.05)
-        else:
-            raise AssertionError("Original robot dialogue not observed after rename")
+        # Save the new name via stock keyboard shortcuts, visibly undo it,
+        # then load the original save without rewriting it.
+        xdo("key", "alt+9")
+        deadline = time.monotonic() + 8
+        slots = []
+        while time.monotonic() < deadline and not slots:
+            slots = list(folder.glob("station-saves-*/tentacle.s09"))
+            if not slots:
+                time.sleep(.2)
+        assert len(slots) == 1 and slots[0].stat().st_size > 0
+        save_sha = sha256(slots[0].read_bytes()).hexdigest()
+        apply((232, 565), .55)
+        assert caption(robot, "robot-before-load") == original
+        xdo("key", "ctrl+9")
+        time.sleep(3)
+        assert caption(robot, "robot-after-load") == reference
+        assert sha256(slots[0].read_bytes()).hexdigest() == save_sha
+        assert robot_dialogue("robot-dialogue-after") == old_dialogue
         return {"old_name_pixels": sha256(original).hexdigest(), "new_name_pixels": sha256(reference).hexdigest(),
-                "dialogue_kept": True, "escape_kept_final_name": True}
+                "dialogue_kept": True, "escape_kept_final_name": True, "name_restored_from_save": True,
+                "quick_save_sha256": save_sha}
 
     observed = play_station(game, output / "native-identity", game / "project.json",
                             service_check_only=True, service_observer=observe)
