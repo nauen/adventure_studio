@@ -39,7 +39,9 @@ def observe(output, process):
         parked()
 
     def ink(image, box, color):
-        return color_mask(image, box, color, 3).histogram()[255]
+        # Stock ScummVM's RGB565 output renders the orange source as
+        # (230, 121, 41), so use the established native palette tolerance.
+        return color_mask(image, box, color, 8).histogram()[255]
 
     def expect(name, test):
         end = time.monotonic() + 10
