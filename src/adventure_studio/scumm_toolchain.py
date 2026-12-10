@@ -513,6 +513,16 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             header += f"\nroom {room_name};\n"
     for cue in global_cues:
         header += f"script {global_cue_symbol(cue)};\n"
+    sequences = actor_palette_export_sequences(document)
+    inspection = None
+    if native_inspection is not None:
+        from .scumm_native_inspection import INSPECTION_SCRATCH, bind_inspection_point
+        inspection = bind_inspection_point(document, sequences, native_inspection)
+        if native_inspection.expression() is not None:
+            # Only the separate test export carries this measurement slot.
+            if INSPECTION_SCRATCH in header or INSPECTION_SCRATCH in bootstrap:
+                raise ValueError("Nativer Messwert kollidiert mit der Spielvorlage.")
+            header += f"\nint {INSPECTION_SCRATCH};\n"
     (resources / "common.sch").write_text(inject_inventory_declarations(header, icon_ids), encoding="utf-8")
     for name in icon_ids:
         icon = resources / f"Inv_{name}.bmp"
@@ -531,11 +541,6 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     overlays = {}
     from .scumm_screen_overlay import prepare_screen_overlays
     from .studio_screen_overlay import ScreenOverlayStep, overlay_indices
-    sequences = actor_palette_export_sequences(document)
-    inspection = None
-    if native_inspection is not None:
-        from .scumm_native_inspection import bind_inspection_point
-        inspection = bind_inspection_point(document, sequences, native_inspection)
     from .scumm_music_queue import plan_queued_music
     music_markers, _ = plan_queued_music(sequences, document.music_assets)
     for room in document.rooms:

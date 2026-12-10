@@ -1382,6 +1382,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 targets.add(predicate.subject)
             else:
                 later_action_targets.add(predicate.subject)
+        if native_inspection is not None and sequence is native_inspection[0]:
+            reference = native_inspection[1].variable
+            if reference.startswith("object-state:"):
+                later_action_targets.add(reference.removeprefix("object-state:"))
         owner = source.find(f"    object {sequence.hotspot_id} {{\n")
         targets.update(target for target in later_action_targets
                        if source.find(f"    object {target} {{\n") > owner)
