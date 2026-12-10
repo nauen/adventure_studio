@@ -471,11 +471,12 @@ def make_app():
     from .scumm_project import GAMEPLAY_CONTROL_LABELS, MUSIC_MIX_KINDS, CALENDAR_VALUE_KIND, CALENDAR_PARTS, SCREEN_ACTION_VALUE_KIND, MUSIC_STATUS_VALUE_KIND, OBJECT_IMAGE_MEASURES, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
                                      ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
+    from .scumm_action_position import ACTION_POSITION_AXES, ACTION_POSITION_KIND
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VERB_SNAPSHOT_LABELS
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
     value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
-                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE, *ROOM_BOX_ACTIONS, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
+                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, *ROOM_BOX_ACTIONS, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
     from .scumm_state_grid import grid_value_choices
 
@@ -3949,6 +3950,10 @@ def make_app():
                         if h.sprite_pixels is not None] if area else []
             if kind in ROOM_BOX_ACTIONS:
                 return walkbox_condition_choices(parse_document(raw), room)
+            if kind == ACTION_POSITION_KIND:
+                actions = [*SCREEN_VERBS.items(), *((a.id, a.label) for a in parse_document(raw).custom_verbs)]
+                return [(f"{label} · {axis_label}", f"{verb}:{axis}")
+                        for verb, label in actions for axis, (axis_label, _) in ACTION_POSITION_AXES.items()]
             if kind in (SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE):
                 return []
             if kind == CALENDAR_VALUE_KIND:
@@ -4148,6 +4153,7 @@ def make_app():
                         gr.update(label={ROOM_POSITION_VALUE_KIND: "Position oder Objektmaß",
                                          OBJECT_DIRECTION_VALUE_KIND: "Raumobjekt (West 0, Ost 1, Süd 2, Nord 3)",
                                          CALENDAR_VALUE_KIND: "Teil der lokalen Spieluhr",
+                                         ACTION_POSITION_KIND: "Spielaktion und Koordinate",
                                          MUSIC_STATUS_VALUE_KIND: "Musikstück",
                                          MUSIC_QUEUE_VALUE_KIND: "Welche Vormerkungsinformation?"}.get(kind, "Wert übernehmen aus"),
                                   visible=True), gr.update(visible=False))
