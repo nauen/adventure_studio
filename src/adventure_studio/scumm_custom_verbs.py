@@ -80,7 +80,8 @@ def _definition(verb, color, high, dim, byte_for):
 
 
 def _inject_slot_actions(source, header, verbs, *, byte_for, track_availability):
-    marker, dimension, room = "    // setup the cursor", "        dimInt(invObj,8);", "room ResRoom {"
+    marker = "    script defaultAction(int vrb, int objA, int objB) {"
+    dimension, room = "        dimInt(invObj,8);", "room ResRoom {"
     if any(source.count(hook) != 1 for hook in (marker, dimension)) or header.count(room) != 1:
         raise ValueError("Unerwarteter Aufbau der nativen Aktionsleiste.")
     copies = []
@@ -95,7 +96,10 @@ def _inject_slot_actions(source, header, verbs, *, byte_for, track_availability)
         "    script ASRemoveActionSlot(int action) {\n"
         "        if(ASRemovedActionSlot[action]) return;\n"
         "        ASRemovedActionSlot[action] = 1;\n"
-        "        if(sntcVerb == action) resetSntc(WalkTo);\n"
+        "        if(sntcVerb == action || selVerb == action) {\n"
+        "            sntcVerb = WalkTo;\n"
+        "            resetSntc(WalkTo);\n"
+        "        }\n"
         "        setCurrentVerb(action);\n"
         "        killVerb();\n"
         "    }\n\n"
