@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from station_checkpoint_music_policy_scenario import ACTIONS, PANEL, ROOM, SLOTS, input_project
+from station_checkpoint_music_policy_scenario import ACTIONS, PANEL, ROOM, SLOTS, input_project, observe
 
 CONTROL = "native-checkpoint-sound-mode"
 MODES = ("Gespeicherte Musik wiederherstellen", "Laufende Musik beibehalten")
@@ -83,5 +83,30 @@ def run(output: Path):
     }, indent=2) + "\n")
 
 
+def native(output: Path):
+    from adventure_studio.scumm_station_probe import run as play_station
+
+    meta = json.loads((output / "browser-checkpoint-music-policy.json").read_text())
+    archive, saved, desktop = (output / name for name in
+                              ("adventure.zip", "checkpoint.studio.json", "desktop.zip"))
+    assert sha256(archive.read_bytes()).hexdigest() == meta["archive_sha256"]
+    assert sha256(saved.read_bytes()).hexdigest() == meta["saved_sha256"]
+    assert archive.read_bytes() == desktop.read_bytes()
+    game = output / "game"
+    game.mkdir(exist_ok=True)
+    with ZipFile(archive) as linked:
+        assert {k: sha256(linked.read(k)).hexdigest() for k in LINKED} == meta["linked_sha256"]
+        for name in (*LINKED, "story.json", "game-goal.json"):
+            (game / name).write_bytes(linked.read(name))
+    watch = play_station(game, output / "checkpoint-music", game / "project.json",
+                         service_check_only=True, service_observer=observe)
+    assert watch["service_check_passed"]
+    ends = play_station(game, output / "both-endings", game / "project.json")
+    assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
+    (output / "native-checkpoint-music-policy.json").write_text(json.dumps({
+        **meta, **watch["service_observation"], "both_endings_passed": True, "checkpoint_unchanged": True,
+    }, indent=2) + "\n")
+
+
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    {"browser": run, "native": native}[sys.argv[1]](Path(sys.argv[2]))
