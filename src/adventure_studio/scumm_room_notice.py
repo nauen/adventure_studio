@@ -33,6 +33,7 @@ class RoomNoticeStep:
     clip_right: int | None = None
     value_name: str | None = None
     suffix: str = ""
+    imprint: bool = True
 
     @property
     def action_kind(self):
@@ -41,6 +42,8 @@ class RoomNoticeStep:
     def __post_init__(self):
         if not isinstance(self.presentation, str) or self.presentation not in TEXT_LIMITS:
             raise ValueError("Unbekannte Textausgabe.")
+        if type(self.imprint) is not bool or (not self.imprint and self.presentation != "raster"):
+            raise ValueError("Nur Bildtext kann ohne Einprägung angezeigt werden.")
         live = self.value_name is not None
         if live and (self.presentation != "notice" or not isinstance(self.value_name, str)
                      or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.value_name) is None):
@@ -142,6 +145,8 @@ def emit_room_notice(step, indent, byte_for=None, *, palette=None, value_symbol=
             raise ValueError("Die Raummeldung benötigt ein gültiges Spielvariablensymbol.")
         suffix = room_notice_literal(step.suffix, byte_for)
         literal = literal[:-1] + f"%i{{{value_symbol}}}" + suffix[1:]
+    if not step.imprint:
+        commands.append("cursorPrintMumble();")
     commands.append(f"{channel}({literal});")
     if step.presentation == "notice":
         commands += ["waitForMessage();", "printBegin();"]
