@@ -24,3 +24,7 @@ Ziffern oder der Reihenfolge im Quellprojekt erraten werden müssen.
   auf RNAM beschränkt bleiben; .001 muss bytegleich sein. Exakt das
   benannte Paket ohne Nachbearbeitung in stock ScummVM starten. Beim
   Wechsel zu älterem Paket keine alten Label übernehmen.
+
+## Vorprüfung des gepinnten Linkers
+
+[Der Prüflauf mit echtem sld](https://github.com/nauen/adventure_studio/actions/runs/48578858495/artifacts/16421641213) koppelt die Namen an die nativen IDs: 1 Reactor, 2 ResRoom, 3 Control, 4 Service, 5 Airlock. In der Indexdatei ändert sich ausschließlich RNAM, die zweite Spieldatei und alle Rohressourcen sind exakt bytegleich. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48579192745/artifacts/16420498438) betritt Service aus genau dem benannten Paket. Das ist ein kombinierter Linker-/Spielnachweis, aber noch kein Nachweis der späteren Studio-Exportoption.
