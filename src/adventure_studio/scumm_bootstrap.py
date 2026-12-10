@@ -899,6 +899,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                         room_object_start_source, room_object_stop_source)
     from .scumm_custom_verbs import ActionBarSlotStep
+    from .scumm_action_position import SampleActionPositionStep
     from .scumm_action_room_image import RoomActionImageStep
     from .scumm_verb_presentation import VerbPresentationStep, VerbSnapshotStep, emit_verb_presentation, verb_visibility_commands
     from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, room_object_membership_expression
@@ -1636,10 +1637,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {variable_assignment(step)}\n")
             elif isinstance(step, SampleCalendarValueStep):
                 instructions.append(f"            {sample_calendar_value(step)}\n")
-            elif isinstance(step, (SampleScreenActionStep, SamplePlayfieldPixelStep)):
-                # A live pixel is only read in the real frame, never in the Escape path.
-                query = (step.expression(sequence.playfield_bounds) if isinstance(step, SamplePlayfieldPixelStep)
-                         else "getVerbAt(VAR_MOUSE_X,VAR_MOUSE_Y)")
+            elif isinstance(step, (SampleScreenActionStep, SamplePlayfieldPixelStep, SampleActionPositionStep)):
+                # Live display state is sampled only when the step really runs.
+                if isinstance(step, SamplePlayfieldPixelStep):
+                    query = step.expression(sequence.playfield_bounds)
+                elif isinstance(step, SampleActionPositionStep):
+                    query = step.scummc()
+                else:
+                    query = "getVerbAt(VAR_MOUSE_X,VAR_MOUSE_Y)"
                 assignment = f"{game_value_expression(step.name)} = {query};"
                 if bounds := valid_list_index(step.name):
                     assignment = f"if ({bounds}) {{ {assignment} }}"
