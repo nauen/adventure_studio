@@ -1437,6 +1437,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             + "    }\n"
             for target, (name, step) in timers.items()]
     from .scumm_cue_handoff import emit_cue_handoff
+    from .scumm_cue_repeat import emit_cue_repeat
 
     def cue_signature(cue):
         name = cue_symbols[cue.id].rsplit("::", 1)[-1]
@@ -1454,7 +1455,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                             for cue in definitions.values() if cue.scope == "room")
     for cue in definitions.values():
         signature, captured = cue_signature(cue)
-        body = "".join(cue_action(step, "        ", captured) for step in cue.steps)
+        actions = "".join(cue_action(step, "        ", captured) for step in cue.steps)
+        body = emit_cue_repeat(cue.repetitions, actions, "        ")
         if cue.handoff_to is not None:
             target = cues[cue.handoff_to]
             arguments = tuple(game_variable_symbol(value) for value in room_cue_inputs(target))
