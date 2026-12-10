@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (10.12.):**
+- **Inventar:** [Mehr als 20 Gegenstände ohne Sonderoption exportieren](acceptance/V6_LINKER_INVENTORY_CAPACITY_PLAN.md#nachweise). 21 in einem regulären Station-7-Export, auch nach nativem Laden. Die Story-Prüfung lässt optionale Aufnahmen im Spiel bestehen.
 - **Export:** [Ganzen Raumblock unverändert herunterladen](acceptance/V6_LINKER_SPLIT_ROOM_BLOCKS_PLAN.md#nachweis-im-regulären-studio). Desktop und Handy geben die originalen Linkerblöcke aus; der bisherige spielbare Standardexport bleibt unverändert.
 - **Abläufe:** [Temporäre Werte pro Aufruf berechnen](acceptance/V6_TEMPORARY_CUE_VALUES_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt 8 und 42 aus überlappenden Aufrufen; gestoppte Instanzen verändern das Ergebnis nicht.
 - **Kostüme:** [Vorhandene Einblendepose beim sichtbaren Kostümwechsel](acceptance/V6_ACTOR_COSTUME_INITIALIZATION_PLAN.md#nachweis-im-regulären-studio). Die normale Animation `init` steuert nachweislich beide Wechsel in Station 7.
