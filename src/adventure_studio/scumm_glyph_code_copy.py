@@ -48,18 +48,21 @@ def glyph_code_copy_commands(source: GlyphCodeSource, width: int, target_name: s
     """
     if type(width) is not int or not 1 <= width <= 32768:
         raise ValueError("Die gewählte Zeichenliste hat keine gültige Breite.")
+    # The first element beyond the actual renderer limit decides overflow.
+    # Never encode the full 32768 cell width as a signed ScummC literal.
+    scan_width = min(width, RASTER_BYTES + 1)
     cursor, count, byte = GLYPH_CODE_SCRATCH
     target = caption_variable_symbol(target_name)
     cell = source.native_cell(cursor)
     return (
         f"{cursor} = 0;", f"{count} = 0;",
-        f"while ({cursor} < {width}) {{",
+        f"while ({cursor} < {scan_width}) {{",
         f"    {byte} = {cell};",
-        f"    if ({byte} == 0) {cursor} = {width};",
+        f"    if ({byte} == 0) {cursor} = {scan_width};",
         # The classic text renderer recognizes control bytes; do not
         # reinterpret arbitrary numeric cells as formatted glyph strings.
         f"    else if ({byte} < 32 || {byte} == 127 || {byte} == 255 || {count} >= {RASTER_BYTES}) {{",
-        f"        {count} = -1;", f"        {cursor} = {width};",
+        f"        {count} = -1;", f"        {cursor} = {scan_width};",
         "    } else {", f"        {count}++;", f"        {cursor}++;", "    }", "}",
         f"if ({count} >= 0) {{",
         # Inclusive native maximum index reserves the final NUL even when
@@ -73,3 +76,4 @@ def glyph_code_copy_commands(source: GlyphCodeSource, width: int, target_name: s
         f"    {target}[{count}] = 0;",
         "}",
     )
+

@@ -30,3 +30,9 @@ class GlyphCodeCopyContract(TestCase):
             glyph_code_copy_commands(source, 0, "Hint")
         with self.assertRaises(ValueError):
             source.values(SimpleNamespace(state_lists=(StateList("Letters", "Code", (65,)),), state_grids=()))
+
+
+    def test_maximum_native_list_width_checks_only_through_first_overflow_cell(self):
+        code = "\n".join(glyph_code_copy_commands(GlyphCodeSource("Letters"), 32768, "Hint"))
+        self.assertIn("while (ASGlyphCodeIndex < 270)", code)
+        self.assertNotIn("32768", code)
