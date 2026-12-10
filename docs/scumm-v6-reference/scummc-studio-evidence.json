@@ -3387,6 +3387,18 @@
         "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L1032-L1041",
         "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L1213-L1222"
       ]
+    },
+    "builtin:setPseudoRooms": {
+      "status": "Prüfbedarf",
+      "bereich": "Räume und Laufwege",
+      "studio": "Der reguläre Raumeditor speichert feste Ziele je Tür. Ein gemeinsam umschaltbares Ziel für mehrere vorhandene Türen ist noch nicht authorierbar.",
+      "export": "Eine isolierte Leuchtturm-Probe mit gepinntem ScummC und unverändertem ScummVM 2.8.0 schaltet Alias 240 von Werkstatt zu Laternenraum und stellt die Zuordnung nach Laden wieder her. Beim bisherigen Eintrittscode läuft der Eintritt zweimal; ein aliasbewusster Eintritt mit logischer Figuren-ID läuft in der Probe genau einmal.",
+      "offen": "Der reguläre Autorenweg mit zwei Türen, unverändertem Rückweg und weiter funktionierenden Figuren- und Raumbedingungen ist noch nicht umgesetzt oder abgenommen. Die Testdatei ist kein normaler Studio-Export.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L594-L596",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48443497569/artifacts/16351244851",
+        "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/camera.cpp#L62-L75"
+      ]
     }
   },
   "ressourcen": {
