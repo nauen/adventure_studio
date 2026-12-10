@@ -35,7 +35,7 @@ from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, M
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SavedActorPositionStep, SAVED_ACTOR_POSITION_KIND, SAVED_ACTOR_POSITION_KINDS, WALK_TO_SAVED_POSITION_KIND, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, SampleRoomPositionStep, SampleCalendarValueStep, CALENDAR_PARTS, CALENDAR_VALUE_KIND, SampleScreenActionStep, SCREEN_ACTION_VALUE_KIND, SampleMusicStatusStep, MUSIC_STATUS_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, OBJECT_IMAGE_MEASURES, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
-                            CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, GameplayControlStep, GAMEPLAY_CONTROL_LABELS, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                            CombineInventoryStep, SharedRoomRoute, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, GameplayControlStep, GAMEPLAY_CONTROL_LABELS, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
                             SpeakingSequenceTemplate, RoomCue, RoomCueStep,
@@ -672,7 +672,7 @@ def author_exit_connection(raw: str, room_name: str, hotspot_id: str,
         if not hotspot.authored_exit_connection:
             raise ValueError("Das Objekt hat keine freie Raumverbindung")
         updated = replace(hotspot, exit_destination=None, authored_exit_connection=False,
-                          authored_exit_position=False, arrival_position=None, arrival_object=None)
+                          authored_exit_position=False, arrival_position=None, arrival_object=None, shared_room_route=None)
     else:
         if destination == room_name or destination not in {r.name for r in document.rooms}:
             raise ValueError("Bitte einen anderen vorhandenen Zielraum wählen")
@@ -4245,7 +4245,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     if any(r.authored_background and r.name not in {item.name for item in project.rooms}
            for r in native.rooms):
         raise ValueError("Story removed room with authored background")
-    if any(any(h.authored_exit_position or h.arrival_position is not None or h.arrival_object is not None or h.authored_exit_connection for h in r.hotspots)
+    if any(any(h.authored_exit_position or h.arrival_position is not None or h.arrival_object is not None or h.authored_exit_connection or h.shared_room_route is not None for h in r.hotspots)
            and r.name not in {item.name for item in project.rooms} for r in native.rooms):
         raise ValueError("Story removed room with authored exit position")
     if any(any(rule.consume_item or rule.authored for rule in r.use_rules)
@@ -4263,7 +4263,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     def reject_removed_hotspot(room, removed):
         if removed.parent_id is not None or any(h.parent_id == removed.id for h in room.hotspots):
             raise ValueError(f"Story removed object with visibility dependency: {room.name}/{removed.id}")
-        if removed.authored_exit_position or removed.arrival_position is not None or removed.arrival_object is not None or removed.authored_exit_connection:
+        if removed.authored_exit_position or removed.arrival_position is not None or removed.arrival_object is not None or removed.authored_exit_connection or removed.shared_room_route is not None:
             raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
         if removed.authored_hotspot_position or removed.approach_direction is not None:
             raise ValueError(f"Story removed positioned or oriented native hotspot: {room.name}/{removed.id}")
@@ -4390,6 +4390,10 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                     raise ValueError(f"Story replaced free exit object: {room.name}/{hotspot.id}")
                 hotspot = replace(hotspot, exit_destination=old_hotspot.exit_destination,
                                   authored_exit_connection=True)
+            if old_hotspot.shared_room_route is not None:
+                if hotspot.exit_destination is None:
+                    raise ValueError(f"Story entfernte ein gemeinsames Raumziel: {room.name}/{hotspot.id}")
+                hotspot = replace(hotspot, shared_room_route=old_hotspot.shared_room_route)
             if (old_hotspot.authored_exit_position or old_hotspot.arrival_position is not None
                     or old_hotspot.arrival_object is not None):
                 if hotspot.exit_destination != old_hotspot.exit_destination:
@@ -4522,12 +4526,42 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        room_cues=native.room_cues,
                        inventory_layout=native.inventory_layout, cursor_appearance=native.cursor_appearance,
                        verb_icons=native.verb_icons, custom_verbs=native.custom_verbs,
+                       shared_room_routes=native.shared_room_routes,
                        state_lists=native.state_lists,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
                        speaking_sequence_templates=native.speaking_sequence_templates)
     return canonical_json(composed)
+
+
+def save_shared_room_route(raw, route_id, label, initial_room):
+    document = parse_document(raw)
+    routes = document.shared_room_routes
+    label = label.strip() if isinstance(label, str) else ""
+    if route_id is None:
+        occupied = {route.id for route in routes}
+        number = 1
+        while f"RoomRoute{number}" in occupied:
+            number += 1
+        route_id = f"RoomRoute{number}"
+        routes = (*routes, SharedRoomRoute(route_id, label, initial_room))
+    else:
+        if all(route.id != route_id for route in routes):
+            raise ValueError("Bitte ein vorhandenes gemeinsames Raumziel wählen.")
+        routes = tuple(SharedRoomRoute(route_id, label, initial_room) if route.id == route_id else route
+                       for route in routes)
+    return _checked(replace(document, shared_room_routes=routes)), route_id
+
+
+def assign_shared_room_route(raw, room_name, hotspot_id, route_id):
+    document = parse_document(raw)
+    room = next((item for item in document.rooms if item.name == room_name), None)
+    if room is None or all(h.id != hotspot_id or h.exit_destination is None for h in room.hotspots):
+        raise ValueError("Bitte einen vorhandenen Raumausgang wählen.")
+    doors = tuple(replace(h, shared_room_route=route_id) if h.id == hotspot_id else h for h in room.hotspots)
+    rooms = tuple(replace(item, hotspots=doors) if item.name == room_name else item for item in document.rooms)
+    return _checked(replace(document, rooms=rooms))
 
 
 def save_custom_verb(raw, identifier, label, x, y, key=None):

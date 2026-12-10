@@ -66,6 +66,7 @@ class RoomHotspot:
     parent_state: int | None = None
     arrival_object: str | None = None  # hotspot ID in the existing destination room
     approach_direction: str | None = None
+    shared_room_route: str | None = None
 
 
 @dataclass(frozen=True)
