@@ -1,6 +1,6 @@
 # Mehrere native Bedienarten für dieselben Spielaktionen (O10)
 
-**Studio-Umsetzung zur Prüfung.** Das Studio kann Spielaktionen
+**Im regulären Studio nutzbar.** Das Studio kann Spielaktionen
 mit Text, Bild, Tastenkürzel und vorübergehender Sperre gestalten.
 Noch fehlt ein regulärer Weg, dieselben Objekt-, Inventar- und
 Rätselaktionen alternativ vom Zeiger aus zu bedienen. Ziel ist eine
@@ -85,3 +85,15 @@ Station 7 nicht anwählbar. Im Zeigerwechsel wird die gesperrte Aktion
 Ansehen aus. Die normale Aktionsleiste und ein Rechtsklick ohne
 Objektaktion bleiben im Test getrennt. Das belegt den Generator im
 Zielprofil, noch nicht seine Auswahl und Speicherung im Studio.
+
+## Nachweis im regulären Studio
+
+[Browser und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48563142461/artifacts/16415055858) spielen das gleiche
+byteidentisch exportierte Station-7-Projekt. In der Projektübersicht
+steht die Auswahl Ansehen → Öffnen auch nach dem Wiederöffnen bei
+430 px in derselben Reihenfolge. Die klassische Aktionsleiste bleibt
+nutzbar. Rechtsklick allein führt keine Objektaktion aus; Linksklick
+führt die danach gewählte Aktion normal aus. Ist Öffnen gesperrt,
+wird es übersprungen. Beide bisherigen Enden und der Kontrollspielstand
+bleiben erhalten. Das ist eine weitere Bedienart im DOTT-v6-Ziel,
+kein eigener Sam-&-Max-Spielexport.
