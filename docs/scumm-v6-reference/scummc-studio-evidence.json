@@ -1388,13 +1388,14 @@
     "tool:zpnn2bmp": {
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
-      "studio": "Native Raumverdeckung → Native Z-Ebene als Bild öffnen. Ausgewählte Raumgröße oder Quellmaße angeben, prüfen, BMP/PNG laden oder ausdrücklich übernehmen.",
-      "export": "Leuchtturm-Maschinenkammer: Original-ZP01 ergibt 64.000 zu ScummC identische Bildpixel. Im Studio wieder übernommen und als identische native Verdeckung verlinkt; beide bisherigen Endläufe bestanden.",
-      "offen": "Weitere ZP0n-Quellen und Objektmasken als separate Autorennachweise prüfen. ZP05–ZP09-Konvertierung bedeutet keine v6-Interpreter-Unterstützung.",
+      "studio": "Native Raumverdeckung → Native Z-Ebene als Bild öffnen. Ausgewählte Raumgröße oder Quellmaße angeben, prüfen, BMP/PNG laden oder ausdrücklich übernehmen. Eine Objektbildmaske wird als PNG verlustfrei in den ausgewählten Bildzustand übernommen.",
+      "export": "Leuchtturm-Maschinenkammer: Original-ZP01 ergibt 64.000 zu ScummC identische Bildpixel. Im Studio wieder übernommen und als identische native Verdeckung verlinkt; beide bisherigen Endläufe bestanden. Eine echte IM02/ZP01-Objektmaske liefert im gepinnten Werkzeug und Studio dieselben 3.072 Pixel. Der aktuelle Desktop-/Handy-Export enthält den bytegleichen ursprünglichen Maskenblock.",
+      "offen": "Weitere ZP0n-Quellen und die Wiederverwendung einer Objektmaske in einem aktuellen Leuchtturm-Autorenablauf separat prüfen. ZP05–ZP09-Konvertierung bedeutet keine v6-Interpreter-Unterstützung.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/zpnn2bmp.xml",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47272825542/artifacts/15811813695",
-        "https://github.com/nauen/adventure_studio/actions/runs/47273600690/artifacts/15811923751"
+        "https://github.com/nauen/adventure_studio/actions/runs/47273600690/artifacts/15811923751",
+        "https://github.com/nauen/adventure_studio/actions/runs/48625749837/artifacts/16443338604"
       ]
     },
     "builtin:isSoundRunning": {
