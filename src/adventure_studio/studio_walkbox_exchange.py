@@ -7,6 +7,7 @@ from .scumm_assets import (RoomAsset, Walkbox, _native_box_file, _room_scale_byt
 from .scumm_boxedit_compiler import NativeBoxeditLayout
 from .scumm_boxedit_io import BoxEditResource, read_boxedit, write_boxedit
 from .scumm_native_predicates import has_walkbox_reference
+from .scumm_room_box_queries import SampleRoomBoxStep
 from .scumm_project import GameDocument, canonical_json, parse_document
 
 
@@ -72,9 +73,11 @@ def _exchange_candidate(room: RoomAsset, resource: BoxEditResource) -> RoomAsset
 def _checked_document(document: GameDocument, updated: RoomAsset) -> str:
     original = next(room for room in document.rooms if room.name == updated.name)
     for item in document.interaction_sequences:
-        predicate = item.condition_native
-        if has_walkbox_reference(item, updated.name):
-            index = predicate.box_index
+        references = ({item.condition_native.box_index} if has_walkbox_reference(item, updated.name) else set())
+        if item.room == updated.name:
+            references.update(step.query.box for step in item.steps
+                              if isinstance(step, SampleRoomBoxStep) and step.query.box is not None)
+        for index in sorted(references):
             old = original.walkboxes[index - 1]
             new = updated.walkboxes[index - 1] if index <= len(updated.walkboxes) else None
             ambiguous = any(sum(box.corners == old.corners for box in boxes) > 1

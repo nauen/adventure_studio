@@ -30,6 +30,7 @@ from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT
 from .scumm_room_shadow import ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE
+from .scumm_room_box_queries import ROOM_BOX_ACTIONS, RoomBoxQueryKind
 from .scumm_custom_verbs import ACTION_BAR_SLOT_LABELS
 from .scumm_action_room_image import ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND
 from .scumm_frame_wait import FRAME_WAIT_KIND
@@ -474,7 +475,7 @@ def make_app():
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
     value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
-                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
+                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE, *ROOM_BOX_ACTIONS, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
     from .scumm_state_grid import grid_value_choices
 
@@ -3946,6 +3947,8 @@ def make_app():
                 area = next((item for item in parse_document(raw).rooms if item.name == room), None)
                 return [(f"{h.label or h.id} ({h.id})", h.id) for h in area.hotspots
                         if h.sprite_pixels is not None] if area else []
+            if kind in ROOM_BOX_ACTIONS:
+                return walkbox_condition_choices(parse_document(raw), room)
             if kind in (SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE):
                 return []
             if kind == CALENDAR_VALUE_KIND:
@@ -4111,6 +4114,19 @@ def make_app():
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Abweichung speichern in", visible=True),
                         gr.update(label="Erster Spielwert", visible=True), gr.update(visible=True))
+            if kind in ROOM_BOX_ACTIONS:
+                query = ROOM_BOX_ACTIONS[kind]
+                point = query is not RoomBoxQueryKind.ATTRIBUTES
+                label = {RoomBoxQueryKind.CONTAINS: "Ergebnis speichern (0 = nein, 1 = ja)",
+                         RoomBoxQueryKind.FIND: "Laufbereichsnummer speichern (−1 = kein Treffer)",
+                         RoomBoxQueryKind.ATTRIBUTES: "Laufbereich-Eigenschaften speichern"}[query]
+                return (gr.update(visible=False),
+                        gr.update(label="Raumpunkt: X", visible=point, precision=0),
+                        gr.update(label="Raumpunkt: Y", visible=point, precision=0),
+                        gr.update(visible=False), gr.update(visible=False),
+                        gr.update(label=label, visible=True, allow_custom_value=True),
+                        gr.update(label="Laufbereich", visible=query is not RoomBoxQueryKind.FIND),
+                        gr.update(visible=False))
             if kind == PLAYFIELD_PIXEL_VALUE:
                 return (gr.update(visible=False),
                         gr.update(label="Punkt im Spielbild: X", visible=True, precision=0),
