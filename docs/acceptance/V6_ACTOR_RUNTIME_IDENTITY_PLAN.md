@@ -1,6 +1,6 @@
 # Im Spiel die Identität einer Figur enthüllen
 
-**Nächster regulärer Autorenweg, noch nicht als erreicht zählen.**
+**Für die nachgewiesenen Abläufe abgenommen; keine vollständige Phase.**
 Die Projektbeschriftung einer Figur ist der Startzustand. Für eine
 Enttarnung oder Rollenänderung braucht eine Interaktion einen neuen
 sichtbaren Namen im laufenden Spiel. Das ist keine neue Schriftfunktion
@@ -31,3 +31,19 @@ und kein Ersatz durch ein separates unsichtbares Raumobjekt.
   ist **keine** Autorenfunktion „bis die Animation endet“: Klassisches
   ScummVM prüft `_needRedraw` im aktuellen Raum. Animationsmarker nicht
   durch diesen Opcode ersetzen. Das ist eine eigene Interpreternotiz.
+
+## Nachweis im regulären Studio
+
+- [Desktop und 430 px](https://github.com/nauen/adventure_studio/actions/runs/48578392868/artifacts/16419883953): dieselbe regulär angelegte und wieder
+  geöffnete Station-7-Datei. Beide Studio-Exporte haben denselben
+  SHA-256 `49012be7f247accfb71ddab832a962857cb975a383a5f9c67fb6a5cf3dd00909`.
+- [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48580631084/artifacts/16420814654) spielt exakt dieses Paket.
+  Der sichtbare Name des Roboters ändert sich nach der Interaktion und
+  nach Escape; die Vergleichsfigur bleibt unverändert. „Schließen“
+  stellt den alten Namen wieder her; das Laden eines echten Spielstands
+  bringt den neuen Namen zurück. Beide Station-7-Enden bestehen und
+  der Kontrollspielstand bleibt unverändert.
+- Der vorhandene Roboterdialog und sein Aufruf beim Raumstart sind
+  gegenüber dem Kontrollpaket bytegleich. Das ist kein zusätzlicher
+  visueller Dialogtest. Namenswechsel über Raumgrenzen und zusätzliche
+  Zeichensatzfälle bleiben gesonderte Nachweise.
