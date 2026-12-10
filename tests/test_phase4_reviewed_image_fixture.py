@@ -25,7 +25,7 @@ class Phase4FixtureTest(TestCase):
         self.assertIn("Objektbild: Kupferschluessel", review.choices()[-1][0])
         choice = stage_selected_ai_object_image(raw, original, review, review.selected, data)
         self.assertEqual(choice.prepared.resource.id, IMAGE_ID)
-        story, native = choice.accept(raw, original, review, review.selected)
+        story, native = choice.accept(raw, original, review, review.selected, data)
         self.assertIn("CopperKey", story)
         harbor = next(r for r in parse_document(native).rooms if r.name == "Harbor")
         key = next(h for h in harbor.hotspots if h.id == "CopperKey")

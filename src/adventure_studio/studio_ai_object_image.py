@@ -15,6 +15,7 @@ from .studio_sequences import compose_story_project, import_object_base_image
 @dataclass(frozen=True)
 class ReviewObjectImage:
     resource: AssetRef
+    target_label: str
     story: str
     native: str
 
@@ -39,7 +40,7 @@ def prepare_review_object_image(candidate_raw: str, original_native: str | None,
         path = Path(work) / "review.png"
         path.write_bytes(png)
         native = import_object_base_image(native, item.scene_id, item.id, str(path))
-    return ReviewObjectImage(asset, proposed, native)
+    return ReviewObjectImage(asset, item.name, proposed, native)
 
 
 def _native_snapshot(raw):
@@ -54,11 +55,16 @@ class PendingAIObjectImage:
     base_native: str | None
     prepared: ReviewObjectImage
 
-    def accept(self, raw, native_raw, review, selection):
+    def review_description(self):
+        return f"Objektbild: {self.prepared.target_label} · ausgewählte lokale PNG-Datei"
+
+    def accept(self, raw, native_raw, review, selection, png):
         """Return Story and native drafts together, or change neither."""
         if review != self.review or _native_snapshot(native_raw) != self.base_native:
             raise ValueError("Projekt oder geprüfter Vorschlag wurde geändert. Bitte das Objektbild erneut prüfen.")
         review.accept(raw, selection)
+        if not isinstance(png, bytes) or sha256(png).hexdigest() != self.prepared.resource.digest:
+            raise ValueError("Die lokale Datei wurde geändert oder entfernt. Bitte das Objektbild erneut prüfen.")
         return self.prepared.story, self.prepared.native
 
 

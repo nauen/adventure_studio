@@ -90,20 +90,24 @@ class AIObjectImageTests(unittest.TestCase):
         pending = stage_ai_object_image(self.raw, self.original_native, review, selection, "NewKeyImage", self.png)
 
         with self.assertRaisesRegex(ValueError, "erneut prüfen"):
-            pending.accept(self.raw, self.original_native, review, selection[:-1])
+            pending.accept(self.raw, self.original_native, review, selection[:-1], self.png)
         new_review = review.recheck(self.raw, selection[:-1])
         with self.assertRaisesRegex(ValueError, "Vorschlag wurde geändert"):
-            pending.accept(self.raw, self.original_native, new_review, new_review.selected)
+            pending.accept(self.raw, self.original_native, new_review, new_review.selected, self.png)
         from adventure_studio.studio_service import change_scene
         changed_story = change_scene(self.raw, "Harbor", "Neuer Titel", "Kein Nebel").story_json
         with self.assertRaises(ValueError):
-            pending.accept(changed_story, self.original_native, review, selection)
+            pending.accept(changed_story, self.original_native, review, selection, self.png)
         changed_native = append_sequence_step(self.original_native, "Harbor", "Key", "Close",
                                              "Spielvariable setzen", None, None, "var:NativeDraft", 1)
         with self.assertRaisesRegex(ValueError, "Projekt oder geprüfter Vorschlag wurde geändert"):
-            pending.accept(self.raw, changed_native, review, selection)
+            pending.accept(self.raw, changed_native, review, selection, self.png)
 
-        story, native = pending.accept(self.raw, self.original_native, review, selection)
+        for current in (None, b"Another upload"):
+            with self.subTest(current=current), self.assertRaisesRegex(ValueError, "Datei wurde geändert"):
+                pending.accept(self.raw, self.original_native, review, selection, current)
+        self.assertIn("Kupferschluessel", pending.review_description())
+        story, native = pending.accept(self.raw, self.original_native, review, selection, self.png)
         self.assertEqual(parse_story_document(story).puzzles[0].requires, ("CopperKey",))
         self.assertTrue(next(h for h in parse_document(native).rooms[0].hotspots
                              if h.id == "CopperKey").authored_sprite)
