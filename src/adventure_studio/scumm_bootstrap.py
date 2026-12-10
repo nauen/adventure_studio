@@ -14,6 +14,9 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
                                 face_actor_target_source, place_actor_at_object_source, walk_actor_target_source)
 
 from .scumm_direction import actor_facing_angle
+from .scumm_music_stop_all import StopAllMusicStep
+from .scumm_live_caption import SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep
+from .scumm_costume_sound import actor_costume_sound_symbol, costume_sound_table
 from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
@@ -547,6 +550,8 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
     for actor in actors:
         setup.extend((f"        setCurrentActor({actor.id});\n",
                       "        initActor();\n"))
+        if sound_setup := costume_sound_table(actor.costume_sounds, symbol=actor_costume_sound_symbol):
+            setup.append(f"        {sound_setup}\n")
         # Imported NPC costumes use the same explicit native frame roles as
         # imported Ego costumes. Default slots 1..5 do not address these
         # animations. A static NPC without an init role initializes in stand.
@@ -1504,11 +1509,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 """
 
     def tracks_ordered_music(sequence):
-        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep))
+        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep))
                                           for step in sequence.steps)
 
     def is_ordered_music_action(step):
-        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep))
+        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep))
                 or isinstance(step, MusicPositionStep) and step.operation != "wait")
 
     def pending_music_positions(sequence):
@@ -1845,6 +1850,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 else:
                     instructions.append(f"            startMusic({room_asset.music_id});\n"
                                         if step.operation == "start" else "            stopMusic();\n")
+            elif isinstance(step, StopAllMusicStep):
+                instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, ClearMusicQueueStep):
                 instructions.append("            imClearQueue(); soundKludge([-1]);\n")
             elif isinstance(step, QueueMusicStartStep):
@@ -1896,6 +1903,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, VerbSnapshotStep):
                 instructions.append(step.scummc("            "))
+            elif isinstance(step, SetCaptionValueStep):
+                commands = step.scummc(voice_charset.byte_for if voice_charset else None)
+                instructions.append(f"            {commands}\n")
+            elif isinstance(step, ClearCaptionValueStep):
+                instructions.append(f"            {step.scummc()}\n")
+            elif isinstance(step, ApplyCaptionValueStep):
+                commands = " ".join(step.scummc(step.verb in graphic_verbs))
+                if step.verb in action_bar_verbs:
+                    commands = f"unless (ASRemovedActionSlot[{step.verb}]) {{ {commands} }}"
+                instructions.append(f"            {commands}\n")
             elif isinstance(step, VerbPresentationStep):
                 instructions.append(emit_verb_presentation(step, "            ",
                                     voice_charset.byte_for if voice_charset else None,
@@ -1953,7 +1970,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             else:
                 raise ValueError("Unsupported native interaction step")
             if ((track_variables and isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
-                                                     SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep)))
+                                                     SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep,
+                                                     SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep)))
                     or (track_variables and (ordered_control_cue(step)
                         or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)))
                     or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep, ActionBarSlotStep, RoomActionImageStep)))

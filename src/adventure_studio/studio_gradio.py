@@ -469,15 +469,19 @@ def make_app():
             raise gr.Error(f"SCUMM-Export fehlgeschlagen: {error}") from error
 
     from .studio_screen_overlay import SCREEN_OVERLAY_KIND
+    from .scumm_music_stop_all import STOP_ALL_MUSIC_KIND
     from .scumm_music_queue import CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND
     from .scumm_project import GAMEPLAY_CONTROL_LABELS, MUSIC_MIX_KINDS, CALENDAR_VALUE_KIND, CALENDAR_PARTS, SCREEN_ACTION_VALUE_KIND, MUSIC_STATUS_VALUE_KIND, OBJECT_IMAGE_MEASURES, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
                                      ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
     from .scumm_action_position import ACTION_POSITION_AXES, ACTION_POSITION_KIND
+    from .scumm_live_caption import CAPTION_ACTIONS, CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND, caption_value_names
+    from .scumm_costume_sound import COSTUME_SOUND_SLOTS, costume_sound_marker, costume_sound_slot
+    from .studio_actors import set_actor_costume_sound
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VERB_SNAPSHOT_LABELS
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
-    value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
+    value_source_actions = (*CAPTION_ACTIONS, COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
                             ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
     from .scumm_state_grid import grid_value_choices
@@ -510,6 +514,11 @@ def make_app():
             return [*((name, "var:" + name) for name in game_variable_names(document)),
                     *state_value_choices(document.state_lists, game_variable_names(document)),
                     *grid_value_choices(document.state_grids)]
+        if kind in (CAPTION_SET_KIND, CAPTION_CLEAR_KIND):
+            return [(name, name) for name in caption_value_names(document)]
+        if kind == CAPTION_APPLY_KIND:
+            return [*((label, "verb:" + verb) for verb, label in SCREEN_VERBS.items()),
+                    *((verb.label, "verb:" + verb.id) for verb in document.custom_verbs)]
         if kind in ("Spielvariable setzen", "Spielvariable ändern", *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions):
             return live_value_choices(document)
         if kind in (*ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND):
@@ -1049,10 +1058,11 @@ def make_app():
             rendered = render_costume_preview(raw, costume, animation, direction,
                                               frame_duration, path)
             steps = costume_animation_steps(raw, costume, animation, direction)
-            pictures = sum(step not in ("COUNT", "SHOW", "HIDE", "NOP") for step in steps)
+            pictures = sum(step not in ("COUNT", "SHOW", "HIDE", "NOP")
+                           and costume_sound_slot(step) is None for step in steps)
             return (str(rendered),
                     f"{pictures} Bildframes · {int(frame_duration)} ms pro Bild (nur Editor-Vorschau). "
-                    "COUNT/SHOW/HIDE/NOP werden nicht als Engine-Timing simuliert.")
+                    "Tonmarken und andere native Befehle werden in der Bildvorschau nicht abgespielt.")
         except (ValueError, OSError) as error:
             raise gr.Error(f"Costume-Vorschau nicht möglich: {error}") from error
 
@@ -1393,7 +1403,7 @@ def make_app():
                     native_timeline_gallery = gr.Gallery(label="Frame- und Kommando-Timeline", columns=6,
                                                          object_fit="contain", height=180, elem_id="native-timeline-gallery")
                     native_timeline_step = gr.Dropdown(label="Schritt der Animation", elem_id="native-timeline-step")
-                    native_timeline_command = gr.Dropdown(label="Frame/Kommando anhängen", elem_id="native-timeline-command")
+                    native_timeline_command = gr.Dropdown(label="Frame oder Kommando hinzufügen", elem_id="native-timeline-command")
                     with gr.Row():
                         native_timeline_append = gr.Button("Anhängen", elem_id="native-timeline-append")
                         native_timeline_up = gr.Button("Nach links", elem_id="native-timeline-left")
@@ -1428,6 +1438,12 @@ def make_app():
                 native_place_preview = gr.Image(label="Actor-Position im Zielraum", height=300,
                                                 interactive=False, format="png", elem_id="native-placement-preview")
                 native_actor_move = gr.Button("Actor-Position speichern", elem_id="native-placement-save")
+                gr.Markdown("**Animationstöne:** Für den oben gewählten Actor einen Spielton mit einer Tonmarke verbinden.")
+                with gr.Row():
+                    native_actor_tone_slot = gr.Dropdown(label="Tonmarke", choices=[(f"Tonmarke {n}", n) for n in COSTUME_SOUND_SLOTS],
+                                                         value=1, elem_id="native-actor-tone-slot")
+                    native_actor_tone_asset = gr.Dropdown(label="Ton für die Marke", elem_id="native-actor-tone-asset")
+                    native_actor_tone_save = gr.Button("Animationston speichern", elem_id="native-actor-tone-save")
                 with gr.Row():
                     native_talk_cue = gr.Dropdown(label="Ablauf bei Sprechanimation",
                                                   info="Spielweiter Ablauf beim Wechsel des Sprechbilds. Das normale Sprechbild bleibt erhalten.",
@@ -1843,7 +1859,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_SHADOW_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_SET_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_SHADOW_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_SET_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", STOP_ALL_MUSIC_KIND, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -3700,7 +3716,9 @@ def make_app():
             costume = (next((item for item in parse_document(raw).costumes if item.name == name), None)
                        if raw and name else None)
             animations = tuple(item.name for item in costume.animations) if costume else ()
-            commands = ((*[frame.id for frame in costume.frames], "COUNT", "SHOW", "HIDE", "NOP")
+            commands = ((*((frame.id, frame.id) for frame in costume.frames),
+                         *((name, name) for name in ("COUNT", "SHOW", "HIDE", "NOP")),
+                         *((f"Tonmarke {n}", costume_sound_marker(n)) for n in COSTUME_SOUND_SLOTS))
                         if costume else ())
             selected = (current if current in animations else "gesture" if "gesture" in animations
                         else animations[0] if animations else None)
@@ -3708,7 +3726,7 @@ def make_app():
             # or frames. Do not write a stale selection back to either dropdown.
             return (gr.skip() if animations == previous[0] else gr.update(choices=list(animations), value=selected),
                     gr.skip() if commands == previous[1] else gr.update(choices=list(commands),
-                                                                       value=commands[0] if commands else None),
+                                                                       value=commands[0][1] if commands else None),
                     (animations, commands))
 
         gr.on([native_state.change, native_costume_select.change], timeline_choices,
@@ -3904,6 +3922,24 @@ def make_app():
                                [native_state], [native_state, *native_outputs, native_report])
         native_state.change(lambda raw: (parse_document(raw).ego_costume or "Standard") if raw is not None else "Standard",
                             [native_state], [native_ego_current])
+        def actor_tone_fields(raw, actor_id, slot):
+            if raw is None:
+                return gr.update(choices=[], value=None)
+            document = parse_document(raw)
+            actor = next((item for item in document.actors if item.id == actor_id), None)
+            choices = [("Ohne Ton", None), *((asset.id, asset.id)
+                       for asset in (*document.sound_assets, *document.device_sound_assets))]
+            selected = (next((binding.sound_id for binding in actor.costume_sounds if binding.slot == slot), None)
+                        if actor is not None else None)
+            return gr.update(choices=choices, value=selected)
+
+        gr.on([native_state.change, native_place_actor.change, native_actor_tone_slot.change],
+              actor_tone_fields, [native_state, native_place_actor, native_actor_tone_slot],
+              [native_actor_tone_asset], queue=False, show_progress="hidden")
+        native_actor_tone_save.click(
+            lambda raw, actor_id, slot, sound: native_asset_edit(set_actor_costume_sound, raw, actor_id, slot, sound),
+            [native_state, native_place_actor, native_actor_tone_slot, native_actor_tone_asset],
+            [native_state, *native_outputs, native_report])
         native_actor_costume_save.click(
             lambda raw, actor_id, costume: native_asset_edit(
                 set_actor_costume, raw, actor_id, costume),
@@ -3978,6 +4014,9 @@ def make_app():
             return actors
 
         def action_source_choices(raw, room, kind):
+            if kind in CAPTION_ACTIONS:
+                return ([(name, name) for name in caption_value_names(parse_document(raw))]
+                        if kind == CAPTION_APPLY_KIND else [])
             if kind == REMAP_SHARED_ROOM_ROUTE_KIND:
                 return [(item.label, item.id) for item in parse_document(raw).shared_room_routes]
             if kind in (ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND):
@@ -4062,6 +4101,12 @@ def make_app():
                           preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def action_runtime_help(kind):
+            if kind == STOP_ALL_MUSIC_KIND:
+                return gr.update(value="Stoppt alle MIDI-Musikstücke. Spieltöne und Sprachausgabe werden nicht abgeschnitten.",
+                                 visible=True)
+            if kind == "Musik stoppen":
+                return gr.update(value="Wähle ein Musikstück für einen gezielten Stopp. Ohne Auswahl stoppt dieser bisherige Befehl auch die Spieltöne.",
+                                 visible=True)
             if kind == CHOICE_GAME_VALUE_KIND:
                 return gr.update(value="Die Auswahl 1 verwendet die erste Zeile, 2 die zweite und so weiter. "
                                        "Pro Zeile eine Zahl eingeben oder einen Spielwert hinzufügen. "
@@ -4124,6 +4169,13 @@ def make_app():
                            trigger_mode="always_last", show_progress="hidden")
 
         def native_action_field_labels(kind):
+            if kind in CAPTION_ACTIONS:
+                return (*[gr.update(visible=False) for _ in range(3)],
+                        gr.update(label="Text", visible=kind == CAPTION_SET_KIND), gr.update(visible=False),
+                        gr.update(label="Spielaktion" if kind == CAPTION_APPLY_KIND else "Name des Textwerts",
+                                  visible=True, allow_custom_value=kind == CAPTION_SET_KIND),
+                        gr.update(label="Textwert", visible=kind == CAPTION_APPLY_KIND),
+                        gr.update(visible=False))
             if kind == STOP_ACTOR_KIND or kind in MOVEMENT_ANIMATION_KINDS:
                 return (*[gr.update(visible=False) for _ in range(6)],
                         gr.update(label="Figur", visible=True), gr.update(visible=kind != STOP_ACTOR_KIND))
@@ -4317,7 +4369,7 @@ def make_app():
                         gr.update(label="Erster Schlag der Phrase", precision=0, visible=True),
                         gr.update(label="Freigabe vor Schlag", visible=True),
                         *[gr.update(visible=False) for _ in range(5)])
-            if kind in (MUSIC_LOOP_CLEAR_KIND, CLEAR_MUSIC_QUEUE_KIND):
+            if kind in (MUSIC_LOOP_CLEAR_KIND, CLEAR_MUSIC_QUEUE_KIND, STOP_ALL_MUSIC_KIND):
                 return tuple(gr.update(visible=False) for _ in range(8))
             if kind == QUEUE_MUSIC_KIND:
                 return (gr.update(label="Beim nächsten Erreichen dieses Schlags", visible=True),

@@ -15,10 +15,13 @@ from .scumm_music_loop import (
     MUSIC_POSITION_KINDS, MUSIC_POSITION_LABELS, MUSIC_WAIT_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_LOOP_KIND,
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
+from .scumm_music_stop_all import STOP_ALL_MUSIC_KIND, StopAllMusicStep
 from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
+from .scumm_live_caption import (CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND,
+                                 SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep)
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT, StampRoomObjectStep
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE, SamplePlayfieldPixelStep
 from .scumm_room_box_queries import ROOM_BOX_ACTIONS, RoomBoxQuery, RoomBoxQueryKind, SampleRoomBoxStep
@@ -4601,7 +4604,7 @@ def remove_custom_verb(raw, identifier):
     document = parse_document(raw)
     if identifier not in {verb.id for verb in document.custom_verbs}:
         raise ValueError("Bitte eine vorhandene eigene Spielaktion wählen.")
-    if any(seq.verb == identifier or any(isinstance(step, (ActionBarSlotStep, RoomActionImageStep, SampleActionPositionStep)) and step.verb == identifier
+    if any(seq.verb == identifier or any(isinstance(step, (ActionBarSlotStep, RoomActionImageStep, SampleActionPositionStep, ApplyCaptionValueStep)) and step.verb == identifier
                                          for step in seq.steps)
            for seq in document.interaction_sequences):
         raise ValueError("Entferne zuerst die Interaktionen dieser Spielaktion.")
@@ -5402,6 +5405,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{ROOM_SHADOW_KIND}: {step.first_color}–{step.last_color}, {step.red}, {step.green}, {step.blue}"
     if isinstance(step, RoomLight):
         return f"Raumlicht: Plätze {step.first}–{step.last}, Faktoren {step.red}/{step.green}/{step.blue}"
+    if isinstance(step, StopAllMusicStep):
+        return STOP_ALL_MUSIC_KIND
     if isinstance(step, ClearMusicQueueStep):
         return CLEAR_MUSIC_QUEUE_KIND
     if isinstance(step, QueueMusicStartStep):
@@ -5412,6 +5417,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{MUSIC_STATUS_VALUE_KIND}: {step.music_id} → {step.name}"
     if isinstance(step, MusicCueStep):
         label = "Musik starten" if step.operation == "start" else "Musik stoppen"
+        if step.operation == "stop" and step.music_id is None:
+            return "Musik und Spieltöne stoppen"
         return f"{label}: {step.music_id}" if step.music_id is not None else label
     if isinstance(step, MusicPositionStep):
         label = f"{MUSIC_POSITION_LABELS[step.operation]} {step.beat}"
@@ -5433,6 +5440,13 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
                 else f"{RESTORE_ACTION_LABEL_KIND}: {name}")
     if isinstance(step, ActionBarSlotStep):
         return f"{ACTION_BAR_SLOT_LABELS[step.operation]}: {(verb_labels or {}).get(step.verb, step.verb)}"
+    if isinstance(step, SetCaptionValueStep):
+        return f"{CAPTION_SET_KIND}: {step.name}"
+    if isinstance(step, ClearCaptionValueStep):
+        return f"{CAPTION_CLEAR_KIND}: {step.name}"
+    if isinstance(step, ApplyCaptionValueStep):
+        label = SCREEN_VERBS.get(step.verb, (verb_labels or {}).get(step.verb, step.verb))
+        return f"{label} beschriften mit {step.name}"
     if isinstance(step, VerbPresentationStep):
         changes = ([f"Name: {step.label}"] if step.label is not None else [])
         if step.key is not None:
@@ -5723,6 +5737,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             raise ValueError("Für die gespeicherte Position einen X- und Y-Spielwert wählen.")
         step = SavedActorPositionStep(actor_id, target_id[4:], animation[4:],
                                       walk=kind == WALK_TO_SAVED_POSITION_KIND)
+    elif kind == STOP_ALL_MUSIC_KIND:
+        step = StopAllMusicStep()
     elif kind == CLEAR_MUSIC_QUEUE_KIND:
         step = ClearMusicQueueStep()
     elif kind == QUEUE_MUSIC_KIND:
@@ -5942,6 +5958,14 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             raise ValueError("Bitte eine eigene Spielaktion in der Aktionsleiste wählen.")
         step = ActionBarSlotStep(next(op for op, label in ACTION_BAR_SLOT_LABELS.items() if label == kind),
                                  target_id[5:])
+    elif kind == CAPTION_SET_KIND:
+        step = SetCaptionValueStep(target_id, subtitle if subtitle is not None else "")
+    elif kind == CAPTION_CLEAR_KIND:
+        step = ClearCaptionValueStep(target_id)
+    elif kind == CAPTION_APPLY_KIND:
+        if not isinstance(target_id, str) or not target_id.startswith("verb:"):
+            raise ValueError("Bitte eine vorhandene Spielaktion wählen.")
+        step = ApplyCaptionValueStep(target_id[5:], actor_id)
     elif kind == VERB_PRESENTATION_KIND:
         if not isinstance(target_id, str) or not target_id.startswith("verb:"):
             raise ValueError("Bitte ein vorhandenes Spielverb wählen.")
@@ -6414,6 +6438,12 @@ def _step_fields(step):
     if isinstance(step, ActionBarSlotStep):
         return (ACTION_BAR_SLOT_LABELS[step.operation], None, None, "verb:" + step.verb,
                 None, None, None, "S")
+    if isinstance(step, SetCaptionValueStep):
+        return (CAPTION_SET_KIND, None, None, step.name, None, None, None, "S", step.text)
+    if isinstance(step, ClearCaptionValueStep):
+        return (CAPTION_CLEAR_KIND, None, None, step.name, None, None, None, "S")
+    if isinstance(step, ApplyCaptionValueStep):
+        return (CAPTION_APPLY_KIND, step.name, None, "verb:" + step.verb, None, None, None, "S")
     if isinstance(step, VerbPresentationStep):
         return (VERB_PRESENTATION_KIND, None, None, "verb:" + step.verb,
                 step.availability, None, None, key_for_form(step.key), step.label or "")
@@ -6429,6 +6459,8 @@ def _step_fields(step):
         kind = WALK_TO_SAVED_POSITION_KIND if step.walk else SAVED_ACTOR_POSITION_KIND
         return (kind, step.actor_id, "var:" + step.y_value, "var:" + step.x_value,
                 None, None, None, "S")
+    if isinstance(step, StopAllMusicStep):
+        return (STOP_ALL_MUSIC_KIND, None, None, None, None, None, None, "S")
     if isinstance(step, ClearMusicQueueStep):
         return (CLEAR_MUSIC_QUEUE_KIND, None, None, None, None, None, None, "S")
     if isinstance(step, QueueMusicStartStep):

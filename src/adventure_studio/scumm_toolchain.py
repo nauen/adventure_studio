@@ -289,6 +289,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if symbol in header or symbol in bootstrap:
             raise ValueError(f"Native passage symbol conflicts with bootstrap: {symbol}")
         header += f"\nint {symbol};\n"
+    from .scumm_live_caption import caption_value_names, caption_variable_symbol
+    for name in caption_value_names(document):
+        symbol = caption_variable_symbol(name)
+        if symbol in header or symbol in bootstrap:
+            raise ValueError(f"Nativer Textwert kollidiert mit einem bestehenden Symbol: {name}")
+        header += f"\nchar* {symbol};\n"
     for name in game_variable_names(document):
         symbol = game_variable_symbol(name)
         if symbol in header or symbol in bootstrap:
@@ -317,6 +323,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         used_costumes.add(document.ego_costume)
     if used_costumes:
         cost_compiler = _tool(upstream, "cost")
+        from .scumm_costume_sound import costume_uses_sound_marks
+        if any(costume_uses_sound_marks(costume) for costume in document.costumes
+               if costume.name in used_costumes):
+            from .scumm_costume_sound_profile import verify_classic_costume_sound_compiler
+            verify_classic_costume_sound_compiler(cost_compiler, runner)
         for costume_name in sorted(used_costumes):
             source = resources / f"{costume_name}.scost"
             target = resources / f"{costume_name}.cost"
@@ -465,13 +476,17 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             or any(cue.controls_gameplay for cue in document.room_cues)):
         bootstrap, header = inject_gameplay_controls(bootstrap, header)
     named_tracks = named_music_bootstrap_assets(document.interaction_sequences, document.rooms)
-    for symbol, music_id in named_tracks.items():
+    from .scumm_costume_sound import actor_costume_sound_symbol
+    figure_sounds = {actor_costume_sound_symbol(binding.sound_id): binding.sound_id
+                    for actor in document.actors for binding in actor.costume_sounds}
+    named_sounds = {**named_tracks, **figure_sounds}
+    for symbol, music_id in named_sounds.items():
         # The bootstrap compiles with -R road; room resources compile with -R resources.
         target = road / f"{symbol}.soun"
         if target.exists():
             raise ValueError(f"Native Musikressource kollidiert mit der ScummC-Vorlage: {symbol}")
         shutil.copyfile(resources / f"{music_id}.soun", target)
-    bootstrap = install_named_music_resources(bootstrap, named_tracks)
+    bootstrap = install_named_music_resources(bootstrap, named_sounds)
     (resources / "bootstrap.scc").write_text(
         inject_inventory_objects(bootstrap, icon_ids, layout=document.inventory_layout), encoding="utf-8")
     global_cues = [cue for cue in document.room_cues if cue.scope == "game"]
