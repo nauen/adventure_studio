@@ -249,6 +249,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     from .scumm_bootstrap import inject_game_start_cues, inject_gameplay_controls, inject_playfield_verb_redraw
     from .scumm_project import GameplayControlStep, RemovePlacedPropStep, RenameObjectStep, global_cue_symbol, room_cue_inputs
     bootstrap = retarget_upstream_bootstrap(original, start)
+    from .scumm_room_routes import install_room_routes, retain_room_route_actors, room_route_aliases
+    shared_aliases = room_route_aliases(document.shared_room_routes)
+    bootstrap, header = install_room_routes(bootstrap, header, start, document.shared_room_routes, shared_aliases)
     from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, install_room_object_membership
     if any(getattr(sequence.condition_native, "kind", None) == ROOM_OBJECT_MEMBERSHIP_KIND
            or any(isinstance(step, RemovePlacedPropStep) for step in sequence.steps)
@@ -520,7 +523,10 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 music_assets=document.music_assets,
                                                 runtime_object_names=renamed_objects.get(room.name),
                                                 room_cues=document.room_cues, state_lists=document.state_lists,
-                                                graphic_verbs=verb_icons, music_markers=music_markers)
+                                                graphic_verbs=verb_icons, music_markers=music_markers,
+                                                shared_route_aliases=shared_aliases)
+        if shared_aliases:
+            rendered = retain_room_route_actors(rendered, tuple(actor.id for actor in document.actors))
         room_source.write_text(rendered, encoding="utf-8")
         compiler_source = room_source
         if room.palette_cycles:

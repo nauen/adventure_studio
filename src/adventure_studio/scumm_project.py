@@ -27,6 +27,7 @@ from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import (ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR,
                                           resolve_actor_palette_operands)
 from .scumm_palette_transition import RoomPaletteTransition
+from .scumm_room_routes import room_route_aliases
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer
 from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
@@ -264,7 +265,7 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
-    return (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (GameplayControlStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
+    return (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
                                                    or isinstance(step.value, str)
                                                    or dynamic_state_list_cell(step.name) is not None))
@@ -563,6 +564,12 @@ class ChangeRoomStep:
 
 
 @dataclass(frozen=True)
+class RemapSharedRoomRouteStep:
+    route_id: str
+    room: str
+
+
+@dataclass(frozen=True)
 class RoomPreloadStep:
     room: str
 
@@ -797,7 +804,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = AuthoredPlayerCommand | QueuedGameActionStep | DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | SetGameVariableStep | GameplayControlStep
+RoomCueAction = AuthoredPlayerCommand | QueuedGameActionStep | DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep
 
 
 @dataclass(frozen=True)
@@ -853,7 +860,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleScreenActionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleScreenActionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -1111,6 +1118,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, CombineInventoryStep)
         else {"type": "change_room", **vars(step)}
         if isinstance(step, ChangeRoomStep)
+        else {"type": "remap_shared_room_route", **vars(step)}
+        if isinstance(step, RemapSharedRoomRouteStep)
         else {"type": "preload_room", **vars(step)}
         if isinstance(step, RoomPreloadStep)
         else {"type": "room_protection", **vars(step)}
@@ -1743,6 +1752,7 @@ def _validate_document(document: GameDocument) -> None:
     if (len(route_ids) != len(routes)
             or len({route.label.casefold() for route in routes}) != len(routes)):
         raise ValueError("Gemeinsame Raumziele brauchen eindeutige Namen und Kennungen.")
+    room_route_aliases(routes)
     if any(route.initial_room not in rooms_by_name for route in routes):
         raise ValueError("Bitte einen vorhandenen Start-Zielraum wählen.")
     for room in document.rooms:
@@ -2001,7 +2011,7 @@ def _validate_document(document: GameDocument) -> None:
                 if cancelling:
                     raise ValueError("Geplante Spielaktionen können nur im eigenständigen Ablauf gesteuert werden.")
                 continue
-            if cue.scope == "game" and not isinstance(step, (DelayStep, SetGameVariableStep, GameplayControlStep)):
+            if cue.scope == "game" and not isinstance(step, (DelayStep, RemapSharedRoomRouteStep, SetGameVariableStep, GameplayControlStep)):
                 raise ValueError("Spielweite Abläufe brauchen Aktionen ohne Raumziel.")
             if isinstance(step, SoundEffectStep):
                 if (not isinstance(step.sound_id, str) or step.sound_id not in sound_ids
@@ -2011,6 +2021,10 @@ def _validate_document(document: GameDocument) -> None:
                 if (not isinstance(step.hotspot_id, str) or not valid_condition_object(room, step.hotspot_id, step.state)
                         or "::" in step.hotspot_id or (room.name, step.hotspot_id) in talk_targets):
                     raise ValueError(f"{room.name}/{cue.label}: Wähle einen gültigen Zustand für ein Objekt dieses Raums.")
+            elif isinstance(step, RemapSharedRoomRouteStep):
+                if (not isinstance(step.route_id, str) or step.route_id not in route_ids
+                        or not isinstance(step.room, str) or step.room not in rooms_by_name):
+                    raise ValueError("Bitte ein gemeinsames Raumziel und einen vorhandenen Zielraum wählen.")
             elif isinstance(step, SetGameVariableStep):
                 if cancelling and step.capture_at_cue_start:
                     raise ValueError("Ein Wert vom Ablaufstart ist beim Stoppen nicht verfügbar.")
@@ -2263,6 +2277,10 @@ def _validate_document(document: GameDocument) -> None:
                 if not isinstance(step.result_id, str) or step.result_id not in {
                         rule.result_id for rule in room.combine_rules}:
                     raise ValueError("Interaction combination requires an existing room recipe")
+            elif isinstance(step, RemapSharedRoomRouteStep):
+                if (not isinstance(step.route_id, str) or step.route_id not in route_ids
+                        or not isinstance(step.room, str) or step.room not in rooms_by_name):
+                    raise ValueError("Bitte ein gemeinsames Raumziel und einen vorhandenen Zielraum wählen.")
             elif isinstance(step, ChangeRoomStep):
                 if not isinstance(step.room, str) or step.room not in rooms_by_name:
                     raise ValueError("Interaction room transition requires an existing destination room")
@@ -3022,6 +3040,10 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind == "change_room":
             step = _only(raw_step, {"type", "room"}, {"type", "room"})
             steps.append(ChangeRoomStep(step["room"]))
+        elif kind == "remap_shared_room_route":
+            fields = {"type", "route_id", "room"}
+            step = _only(raw_step, fields, fields)
+            steps.append(RemapSharedRoomRouteStep(step["route_id"], step["room"]))
         elif kind == "preload_room":
             step = _only(raw_step, {"type", "room"}, {"type", "room"})
             steps.append(RoomPreloadStep(step["room"]))
@@ -3778,7 +3800,7 @@ def export_document(document: GameDocument, directory: Path) -> None:
                         if sequence.additional_conditions else {})}
                     for sequence in document.interaction_sequences
                     if isinstance(sequence.steps[-1], EndGameStep))
-    write_game_sources(rooms, directory, endings=endings,
+    write_game_sources(rooms, directory, endings=endings, shared_route_aliases=room_route_aliases(document.shared_room_routes),
                        verb_icon_ids=frozenset(binding.item_id for binding in document.verb_icons))
     _, cue_assets = plan_queued_music(document.interaction_sequences, document.music_assets)
     for asset in document.music_assets:

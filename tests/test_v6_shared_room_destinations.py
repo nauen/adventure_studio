@@ -44,3 +44,35 @@ class SharedRoomDestinationTest(TestCase):
         project = parse_document(raw)
         with self.assertRaises(ValueError):
             canonical_json(replace(project, shared_room_routes=project.shared_room_routes * 2))
+
+    def test_pinned_writer_selects_one_alias_for_both_real_walkto_doors(self):
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_project import export_document
+        from adventure_studio.scumm_room_routes import install_room_routes, room_route_aliases
+        from adventure_studio.studio_sequences import (
+            REMAP_SHARED_ROOM_ROUTE_KIND, append_sequence_step, sequence_steps,
+        )
+        raw, route = save_shared_room_route(self.original, None, "Werkstattweg", "Workshop")
+        for room, hotspot in (("Harbor", "Door"), ("MachineRoom", "Back3")):
+            raw = assign_shared_room_route(raw, room, hotspot, route)
+        raw = append_sequence_step(raw, "Workshop", "Back2", "Pull", REMAP_SHARED_ROOM_ROUTE_KIND,
+                                   route, None, "LanternRoom", None)
+        doc = parse_document(raw)
+        self.assertIn("Raumziel Werkstattweg → LanternRoom", sequence_steps(raw, "Workshop|Back2|Pull"))
+        aliases = room_route_aliases(doc.shared_room_routes)
+        self.assertEqual(aliases, {route: 128})
+        source, header = install_room_routes("startRoom(Harbor);", "", "Harbor", doc.shared_room_routes, aliases)
+        self.assertIn("setPseudoRooms(Workshop,[128]);", source)
+        self.assertIn("room Workshop;", header)
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            export_document(doc, folder)
+            for name in ("Harbor", "MachineRoom"):
+                self.assertIn("startRoom(128);", (folder / f"{name}.scc").read_text())
+            self.assertIn("ASArrivalY, VAR_ROOM);", (folder / "Workshop.scc").read_text())
+            workshop = next(r for r in doc.rooms if r.name == "Workshop")
+            emitted = inject_interaction_sequences(
+                (folder / "Workshop.scc").read_text(), workshop.name, doc.interaction_sequences,
+                doc.actors, doc.costumes, workshop, inventory_rooms=doc.rooms, shared_route_aliases=aliases,
+            )
+            self.assertIn("setPseudoRooms(LanternRoom,[128]);", emitted)
