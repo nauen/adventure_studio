@@ -71,6 +71,7 @@ def browser(output):
                         if isinstance(value, str):
                             select(page, "native-action-target", f"Variable: {value}")
                         else:
+                            select(page, "native-action-target", "Fester Pegel")
                             amount = page.locator("#native-action-amount input")
                             amount.fill(str(value))
                             amount.press("Tab")

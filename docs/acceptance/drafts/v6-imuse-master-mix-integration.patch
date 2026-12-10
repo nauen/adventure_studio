@@ -1,0 +1,271 @@
+--- a/src/adventure_studio/scumm_project.py
++++ b/src/adventure_studio/scumm_project.py
+@@ -61,6 +61,7 @@
+ from .scumm_verb_presentation import SCREEN_VERBS, VerbIconBinding, VerbPresentationStep, VerbSnapshotStep
+ from .scumm_costume_sound import CostumeSoundBinding, costume_sound_table
+ from .scumm_music_stop_all import StopAllMusicStep
++from .scumm_music_master_level import ReadMasterMusicLevelStep, SetMasterMusicLevelStep
+ from .scumm_direction import actor_facing_angle
+ from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
+ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X, ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
+@@ -288,7 +289,7 @@
+ 
+ 
+ def requires_ordered_value_commit(step) -> bool:
+-    return isinstance(step, CAPTION_STEP_TYPES) or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleRoomBoxStep, ActorLocalReadStep, ActorLocalWriteStep, SetActorApproachWidthStep, SampleActorApproachWidthStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep)) or (
++    return isinstance(step, CAPTION_STEP_TYPES) or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleRoomBoxStep, ActorLocalReadStep, ActorLocalWriteStep, SetActorApproachWidthStep, SampleActorApproachWidthStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep, SetMasterMusicLevelStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep)) or (
+         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
+                                                    or isinstance(step.value, str)
+                                                    or dynamic_state_list_cell(step.name) is not None))
+@@ -899,7 +900,7 @@
+     room: str
+     hotspot_id: str
+     verb: str
+-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | CopyGlyphCodeStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
++    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | ReadMasterMusicLevelStep | SetMasterMusicLevelStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | CopyGlyphCodeStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+     condition_hotspot_id: str | None = None
+     condition_state: ComparisonValue | None = None
+     skippable: bool = False
+@@ -1012,10 +1013,12 @@
+             names.add(step.name)
+             if isinstance(step.value, str):
+                 names.add(step.value)
++        elif isinstance(step, SetMasterMusicLevelStep) and isinstance(step.value, str):
++            names.add(step.value)
+         elif isinstance(step, MeasureGameValueGapStep):
+             names.update((step.name, step.left, step.right))
+         elif isinstance(step, (SampleRoomPositionStep, SampleRoomBoxStep, HeldKeySample, ActorLocalReadStep, SampleActorApproachWidthStep, SampleCalendarValueStep, SampleScreenActionStep, SampleActionPositionStep,
+-                               SamplePlayfieldPixelStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep)):
++                               SamplePlayfieldPixelStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep)):
+             names.add(step.name)
+         elif isinstance(step, RoomNoticeStep) and step.value_name is not None:
+             names.add(step.value_name)
+@@ -1074,6 +1077,10 @@
+         if isinstance(step, SampleRoomBoxStep)
+         else {"type": "sample_room_position", **vars(step)}
+         if isinstance(step, SampleRoomPositionStep)
++        else {"type": "set_master_music_level", **vars(step)}
++        if isinstance(step, SetMasterMusicLevelStep)
++        else {"type": "read_master_music_level", **vars(step)}
++        if isinstance(step, ReadMasterMusicLevelStep)
+         else {"type": "sample_music_status", **vars(step)}
+         if isinstance(step, SampleMusicStatusStep)
+         else {"type": "sample_music_queue", **vars(step)}
+@@ -2475,6 +2482,11 @@
+                 pass  # The shared marker plan validates all tracks and their combined ID usage.
+             elif isinstance(step, SampleMusicQueueStep):
+                 check_value_reference(step.name)
++            elif isinstance(step, ReadMasterMusicLevelStep):
++                check_value_reference(step.name)
++            elif isinstance(step, SetMasterMusicLevelStep):
++                if isinstance(step.value, str):
++                    check_value_reference(step.value)
+             elif isinstance(step, SampleMusicStatusStep):
+                 check_value_reference(step.name)
+                 if not isinstance(step.music_id, str) or step.music_id not in music_by_id:
+@@ -3049,6 +3061,14 @@
+             fields = {"type", "name", "query"}
+             step = _only(raw_step, fields, fields)
+             steps.append(SampleMusicQueueStep(step["name"], step["query"]))
++        elif kind == "set_master_music_level":
++            fields = {"type", "value"}
++            step = _only(raw_step, fields, fields)
++            steps.append(SetMasterMusicLevelStep(step["value"]))
++        elif kind == "read_master_music_level":
++            fields = {"type", "name"}
++            step = _only(raw_step, fields, fields)
++            steps.append(ReadMasterMusicLevelStep(step["name"]))
+         elif kind == "sample_music_status":
+             fields = {"type", "name", "music_id"}
+             step = _only(raw_step, fields, fields)
+--- a/src/adventure_studio/scumm_bootstrap.py
++++ b/src/adventure_studio/scumm_bootstrap.py
+@@ -15,6 +15,8 @@
+ 
+ from .scumm_direction import actor_facing_angle
+ from .scumm_music_stop_all import StopAllMusicStep
++from .scumm_music_master_level import (ReadMasterMusicLevelStep, SetMasterMusicLevelStep,
++                                     master_music_commands)
+ from .scumm_glyph_code_copy import CopyGlyphCodeStep, glyph_code_copy_commands
+ from .scumm_live_caption import SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep
+ from .scumm_costume_sound import actor_costume_sound_symbol, costume_sound_table
+@@ -1557,11 +1559,12 @@
+ """
+ 
+     def tracks_ordered_music(sequence):
+-        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep))
++        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep,
++                                                               ReadMasterMusicLevelStep, SetMasterMusicLevelStep))
+                                           for step in sequence.steps)
+ 
+     def is_ordered_music_action(step):
+-        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep))
++        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep, SetMasterMusicLevelStep))
+                 or isinstance(step, MusicPositionStep) and step.operation != "wait")
+ 
+     def pending_music_positions(sequence):
+@@ -1934,6 +1937,12 @@
+                                     f"            imQueueCommand(8, {target}, 0, 0, 0, 0, 0);\n"
+                                     "            imQueueCommand(-1, 0, 0, 0, 0, 0, 0);\n"
+                                     "            soundKludge([-1]);\n")
++            elif isinstance(step, (ReadMasterMusicLevelStep, SetMasterMusicLevelStep)):
++                ref = step.name if isinstance(step, ReadMasterMusicLevelStep) else step.value
++                commands = master_music_commands(step, game_value_expression)
++                if isinstance(ref, str) and (bounds := valid_list_index(ref)) is not None:
++                    commands = (f"if ({bounds}) {{", *("    " + command for command in commands), "}")
++                instructions.extend(f"            {command}\n" for command in commands)
+             elif isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep)):
+                 command = (f"imQueryQueue({MUSIC_QUEUE_QUERIES[step.query][1]})" if isinstance(step, SampleMusicQueueStep)
+                            else f"imGetSoundStatus({music_symbol(step.music_id)})")
+@@ -2046,7 +2055,7 @@
+             else:
+                 raise ValueError("Unsupported native interaction step")
+             if ((track_variables and isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
+-                                                     SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep,
++                                                     SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep,
+                                                      SetCaptionValueStep, CopyGlyphCodeStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
+                     or (track_variables and (ordered_control_cue(step)
+                         or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)))
+--- a/src/adventure_studio/studio_sequences.py
++++ b/src/adventure_studio/studio_sequences.py
+@@ -16,6 +16,8 @@
+     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
+ )
+ from .scumm_music_stop_all import STOP_ALL_MUSIC_KIND, StopAllMusicStep
++from .scumm_music_master_level import (MASTER_MUSIC_LEVEL_READ, MASTER_MUSIC_LEVEL_SET,
++                                     ReadMasterMusicLevelStep, SetMasterMusicLevelStep)
+ from .scumm_project import STOP_OTHER_SCRIPTS_KIND, StopOtherScriptsStep
+ from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
+                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
+@@ -5430,6 +5432,10 @@
+         return f"{QUEUE_MUSIC_KIND}: {step.source}, Schlag {step.beat} → {step.music_id}"
+     if isinstance(step, SampleMusicQueueStep):
+         return f"{MUSIC_QUEUE_VALUE_KIND}: {MUSIC_QUEUE_QUERIES[step.query][0]} → {step.name}"
++    if isinstance(step, ReadMasterMusicLevelStep):
++        return f"{MASTER_MUSIC_LEVEL_READ}: {step.name}"
++    if isinstance(step, SetMasterMusicLevelStep):
++        return f"{MASTER_MUSIC_LEVEL_SET}: {step.value}"
+     if isinstance(step, SampleMusicStatusStep):
+         return f"{MUSIC_STATUS_VALUE_KIND}: {step.music_id} → {step.name}"
+     if isinstance(step, MusicCueStep):
+@@ -5781,6 +5787,17 @@
+         if query is None or not isinstance(target_id, str) or not target_id.startswith("var:"):
+             raise ValueError("Bitte eine Abfrage zur Musikvormerkung und einen Zielwert wählen.")
+         step = SampleMusicQueueStep(target_id[4:], query)
++    elif kind == MASTER_MUSIC_LEVEL_READ:
++        if not isinstance(target_id, str) or not target_id.startswith("var:"):
++            raise ValueError("Bitte einen Spielwert zum Speichern des Musik-Gesamtpegels wählen.")
++        step = ReadMasterMusicLevelStep(target_id[4:])
++    elif kind == MASTER_MUSIC_LEVEL_SET:
++        if isinstance(target_id, str) and target_id.startswith("var:"):
++            step = SetMasterMusicLevelStep(target_id[4:])
++        elif target_id == "fixed" and type(amount) in (int, float) and isfinite(amount) and int(amount) == amount:
++            step = SetMasterMusicLevelStep(int(amount))
++        else:
++            raise ValueError("Bitte einen festen Pegel zwischen 0 und 127 oder einen vorhandenen Spielwert wählen.")
+     elif kind == MUSIC_STATUS_VALUE_KIND:
+         if not actor_id:
+             raise ValueError("Bitte ein vorhandenes Musikstück wählen.")
+@@ -6534,6 +6551,11 @@
+         return (QUEUE_MUSIC_KIND, step.source, None, step.music_id, step.beat, None, None, "S")
+     if isinstance(step, SampleMusicQueueStep):
+         return (MUSIC_QUEUE_VALUE_KIND, MUSIC_QUEUE_QUERIES[step.query][0], None, "var:" + step.name, None, None, None, "S")
++    if isinstance(step, ReadMasterMusicLevelStep):
++        return (MASTER_MUSIC_LEVEL_READ, None, None, "var:" + step.name, None, None, None, "S")
++    if isinstance(step, SetMasterMusicLevelStep):
++        target, amount = (("var:" + step.value, None) if isinstance(step.value, str) else ("fixed", step.value))
++        return (MASTER_MUSIC_LEVEL_SET, None, None, target, amount, None, None, "S")
+     if isinstance(step, SampleMusicStatusStep):
+         return (MUSIC_STATUS_VALUE_KIND, step.music_id, None, "var:" + step.name, None, None, None, "S")
+     if isinstance(step, HeldKeySample):
+--- a/src/adventure_studio/studio_gradio.py
++++ b/src/adventure_studio/studio_gradio.py
+@@ -474,6 +474,7 @@
+ 
+     from .studio_screen_overlay import SCREEN_OVERLAY_KIND
+     from .scumm_music_stop_all import STOP_ALL_MUSIC_KIND
++    from .scumm_music_master_level import MASTER_MUSIC_LEVEL_READ, MASTER_MUSIC_LEVEL_SET
+     from .scumm_music_queue import CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND
+     from .scumm_project import GAMEPLAY_CONTROL_LABELS, MUSIC_MIX_KINDS, CALENDAR_VALUE_KIND, CALENDAR_PARTS, SCREEN_ACTION_VALUE_KIND, MUSIC_STATUS_VALUE_KIND, OBJECT_IMAGE_MEASURES, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
+     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
+@@ -487,7 +488,7 @@
+     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
+                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
+     value_source_actions = (*CAPTION_ACTIONS, COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
+-                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, PALETTE_LOOKUP_KIND, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, ACTOR_APPROACH_WIDTH_READ, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
++                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, PALETTE_LOOKUP_KIND, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, ACTOR_APPROACH_WIDTH_READ, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND, MASTER_MUSIC_LEVEL_READ)
+     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
+     from .scumm_state_grid import grid_value_choices
+ 
+@@ -506,6 +507,8 @@
+         document = parse_document(raw)
+         if kind == ACTOR_RESET_KIND:
+             return list(ACTOR_RESET_MODES)
++        if kind == MASTER_MUSIC_LEVEL_SET:
++            return [("Fester Pegel", "fixed"), *live_value_choices(document)]
+         if kind == QUEUE_MUSIC_KIND:
+             return [(asset.id, asset.id) for asset in document.music_assets]
+         if kind in (*MUSIC_MIX_KINDS, *MUSIC_POSITION_KINDS):
+@@ -1866,7 +1869,7 @@
+                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
+                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
+             with gr.Row():
+-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, ACTOR_RESET_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_SHADOW_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", TURN_FIGURE_KIND, HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_SET_KIND, ACTOR_APPROACH_WIDTH_SET, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", STOP_ALL_MUSIC_KIND, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, STOP_OTHER_SCRIPTS_KIND, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
++                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, ACTOR_RESET_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_SHADOW_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", TURN_FIGURE_KIND, HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_SET_KIND, ACTOR_APPROACH_WIDTH_SET, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", STOP_ALL_MUSIC_KIND, MASTER_MUSIC_LEVEL_SET, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, STOP_OTHER_SCRIPTS_KIND, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
+                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
+                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
+                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
+@@ -4003,7 +4006,7 @@
+             return (gr.update(choices=objects, value=objects[0] if objects else None),
+                     gr.update(choices=action_target_choices(raw, room, kind),
+                               value=None if kind in ("Gesprochene Zeile", THOUGHT_KIND, "Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, *ROOM_CACHE_KINDS, *NAMED_TARGET_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, QUEUE_MUSIC_KIND)
+-                              else objects[0] if objects else room),
++                              else "fixed" if kind == MASTER_MUSIC_LEVEL_SET else objects[0] if objects else room),
+                     gr.update(choices=action_source_choices(raw, room, kind),
+                               value=actors[0] if actors and kind not in (*value_source_actions, QUEUE_MUSIC_KIND, THOUGHT_KIND) else None),
+                     gr.update(choices=animations, value=animations[0] if animations else None)
+@@ -4137,6 +4140,10 @@
+                 return gr.update(value="Beendet alle anderen laufenden Abläufe, auch im Hintergrund. "
+                                        "Deren Abbruchschritte laufen nicht. Dieser Ablauf geht weiter.",
+                                  visible=True)
++            if kind == MASTER_MUSIC_LEVEL_SET:
++                return gr.update(value="Gilt für alle MIDI-Musikstücke. Spieltöne und Stimmen behalten ihren Pegel. "
++                                       "Wenn du einen Spielwert auswählst, gilt dieser statt der festen Zahl.",
++                                 visible=True)
+             if kind == STOP_ALL_MUSIC_KIND:
+                 return gr.update(value="Stoppt alle MIDI-Musikstücke. Spieltöne und Sprachausgabe werden nicht abgeschnitten.",
+                                  visible=True)
+@@ -4307,6 +4314,15 @@
+                         gr.update(label="Zielwert (neue Variable als var:Name)", visible=True,
+                                   allow_custom_value=True),
+                         gr.update(visible=False), gr.update(visible=False))
++            if kind == MASTER_MUSIC_LEVEL_SET:
++                return (gr.update(label="Fester Musik-Gesamtpegel (0–127)", visible=True, precision=0),
++                        *[gr.update(visible=False) for _ in range(4)],
++                        gr.update(label="Pegel übernehmen aus", visible=True, allow_custom_value=False),
++                        gr.update(visible=False), gr.update(visible=False))
++            if kind == MASTER_MUSIC_LEVEL_READ:
++                return (*[gr.update(visible=False) for _ in range(5)],
++                        gr.update(label="Gesamtpegel speichern in", visible=True, allow_custom_value=True),
++                        gr.update(visible=False), gr.update(visible=False))
+             if kind in value_source_actions:
+                 return (*[gr.update(visible=False) for _ in range(5)],
+                         gr.update(label=("Status speichern: 0 = aus, 1 = aktiv, 2 = wartet"
+@@ -4587,7 +4603,7 @@
+                           "Text im Testprotokoll" if kind == DEBUG_CHECKPOINT_KIND else
+                           "Taste (leer: unverändert)" if kind == VERB_PRESENTATION_KIND else "Text der Raummeldung")
+             text_placeholder = "Zum Beispiel x; Keine Taste entfernt die Belegung" if kind == VERB_PRESENTATION_KIND else ""
+-            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", ACTOR_APPROACH_WIDTH_SET, OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, *MOVEMENT_ANIMATION_KINDS, VERB_PRESENTATION_KIND, *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, STOP_ACTOR_KIND, ACTOR_RESET_KIND, *ROOM_NOTICE_KINDS, *ROOM_CUE_KINDS, *NAMED_TARGET_KINDS)),
++            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", MASTER_MUSIC_LEVEL_SET, ACTOR_APPROACH_WIDTH_SET, OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, *MOVEMENT_ANIMATION_KINDS, VERB_PRESENTATION_KIND, *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, STOP_ACTOR_KIND, ACTOR_RESET_KIND, *ROOM_NOTICE_KINDS, *ROOM_CUE_KINDS, *NAMED_TARGET_KINDS)),
+                     native_cue_options(raw, room, kind),
+                     gr.update(label=text_label, placeholder=text_placeholder),
+                     gr.update(visible=kind not in (*POSITIONLESS_NOTICE_KINDS, VERB_PRESENTATION_KIND)),
+@@ -4732,6 +4748,8 @@
+             if raw is None or kind in ROOM_CUE_KINDS:
+                 return gr.skip()
+             choices = action_target_choices(raw, room, kind, source_id)
++            if kind == MASTER_MUSIC_LEVEL_SET and current not in {value for _, value in choices}:
++                return gr.update(choices=choices, value="fixed")
+             if kind == ACTOR_RESET_KIND and current not in {mode for _, mode in choices}:
+                 return gr.update(choices=choices, value="keep_heading")
+             if kind in ("Gesprochene Zeile", THOUGHT_KIND, "Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, *MUSIC_MIX_KINDS, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND) and current not in {value for _, value in choices}:
