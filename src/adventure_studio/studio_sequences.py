@@ -5466,7 +5466,7 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         kind = {"notice": "Raummeldung", "raster": "Bildtext", "modal": "Bestätigung",
                 "debug": "Testmarke"}[step.presentation]
         content = step.text if step.value_name is None else f"{step.text}[{step.value_name}]{step.suffix}"
-        return f"{kind}{position}: {content}"
+        return f"{kind}{position}: {content}" + (" · vorübergehend" if not step.imprint else "")
     if isinstance(step, VoiceLineStep):
         if step.thought:
             return f"Gedanke ({step.actor_id or 'Spielfigur'}): {step.text}"
@@ -5662,7 +5662,7 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 target_id: str | None, amount: int | float | None,
                 x: int | float | None, y: int | float | None,
                 direction: str | None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None,
-                overlay_path=None, previous_overlay=None, capture_hotspot=None):
+                overlay_path=None, previous_overlay=None, capture_hotspot=None, raster_imprint=True):
     if kind in VERB_SNAPSHOT_LABELS.values():
         if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
             raise ValueError("Ein Menüsatz braucht eine ganze Nummer von 1 bis 255.")
@@ -6018,7 +6018,7 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = RoomNoticeStep(subtitle if subtitle is not None else "",
                               None if x is None else int(x), None if y is None else int(y),
                               mode, align, None if clip is None else int(clip),
-                              value_name, (animation or "") if value_name is not None else "")
+                              value_name, (animation or "") if value_name is not None else "", raster_imprint)
     elif kind == THOUGHT_KIND:
         step = VoiceLineStep(None, subtitle, actor_id, thought=True)
     elif kind == "Gesprochene Zeile":
@@ -6166,7 +6166,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          x: int | float | None = None, y: int | float | None = None,
                          direction: str | None = None, subtitle: str | None = None,
                          condition_target: str | None = None, condition_state: int | float | str | tuple[int, ...] | None = None,
-                         use_item_id: str | None = None, *, condition_operator: str = "==", rectangle_corner=None, snapshot_verbs=None, overlay_path=None, capture_hotspot=None) -> str:
+                         use_item_id: str | None = None, *, condition_operator: str = "==", rectangle_corner=None, snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True) -> str:
     """Append a step or create a sequence; TalkTo and WalkTo need an atomic guard."""
     document = parse_document(raw)
     if verb not in INTERACTION_SEQUENCE_VERBS and not any(item.id == verb for item in document.custom_verbs):
@@ -6178,7 +6178,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
     actor_id = _resolve_action_box(document, room, kind, actor_id)
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                        rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path,
-                       capture_hotspot=capture_hotspot)
+                       capture_hotspot=capture_hotspot, raster_imprint=raster_imprint)
     key = (room, hotspot_id, verb)
     sequences = list(document.interaction_sequences)
     index = next((index for index, item in enumerate(sequences)
@@ -6216,7 +6216,7 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
                                   actor_id: str | None, animation: str | None,
                                   target_id: str | None, amount: int | float | None,
                                   x: int | float | None = None, y: int | float | None = None,
-                                  direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None, overlay_path=None, capture_hotspot=None) -> str:
+                                  direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True) -> str:
     """Append to an existing guarded or unguarded variant, preserving its trigger."""
     document = parse_document(raw)
     index = next((i for i, sequence in enumerate(document.interaction_sequences)
@@ -6226,7 +6226,7 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
     actor_id = _resolve_action_box(document, document.interaction_sequences[index].room, kind, actor_id)
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                        rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path,
-                       capture_hotspot=capture_hotspot)
+                       capture_hotspot=capture_hotspot, raster_imprint=raster_imprint)
     sequences = list(document.interaction_sequences)
     sequences[index] = replace(sequences[index], steps=(*sequences[index].steps, step))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
@@ -6236,7 +6236,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
                           kind: str, actor_id: str | None, animation: str | None,
                           target_id: str | None, amount: int | float | None,
                           x: int | float | None = None, y: int | float | None = None,
-                          direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None, overlay_path=None, capture_hotspot=None) -> str:
+                          direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True) -> str:
     """Edit an existing action in place without changing its order or trigger."""
     document = parse_document(raw)
     if step_number is None or type(step_number) not in (int, float) or int(step_number) != step_number:
@@ -6252,7 +6252,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     actor_id = _resolve_action_box(document, sequences[index].room, kind, actor_id)
     replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                               rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs,
-                              overlay_path=overlay_path, previous_overlay=steps[selected], capture_hotspot=capture_hotspot)
+                              overlay_path=overlay_path, previous_overlay=steps[selected], capture_hotspot=capture_hotspot, raster_imprint=raster_imprint)
     if isinstance(steps[selected], VoiceLineStep) and isinstance(replacement, VoiceLineStep):
         original = steps[selected]
         if replacement.thought and original.variants:
@@ -6479,7 +6479,8 @@ def _step_fields(step):
                 step.availability, None, None, key_for_form(step.key), step.label or "")
     if isinstance(step, RoomNoticeStep):
         return (step.action_kind, "var:" + step.value_name if step.value_name is not None else None,
-                step.suffix or None, None, step.clip_right, step.x, step.y, step.alignment or "S", step.text)
+                step.suffix or None, None, step.clip_right, step.x, step.y, step.alignment or "S", step.text,
+                *((False,) if not step.imprint else ()))
     if isinstance(step, VoiceLineStep):
         return (THOUGHT_KIND if step.thought else "Gesprochene Zeile", step.actor_id, None, step.sound_id,
                 1, 320, 100, "S", step.text)
