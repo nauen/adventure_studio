@@ -14,7 +14,10 @@ from adventure_studio.studio_sequences import append_sequence_step
 from examples.build_station import EXAMPLE, author_project
 
 ROOM, ACTOR = "Service", "SpeakerRobot"
-ACTION = f"{ROOM} / StatusPanel / Pull"
+TARGET = "Relay"
+ACTION = f"{ROOM} / {TARGET} / Pull"
+MARK = (250, 22, 276, 35)
+COLOR = 7
 LABEL = "Gesteuerte Figur ist Wartungsroboter"
 
 
@@ -23,8 +26,8 @@ def seed():
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
     raw = append_sequence_step(raw, ROOM, "StatusPanel", "Close", "Spielfigur wechseln",
                                ACTOR, None, None, None)
-    raw = append_sequence_step(raw, ROOM, "StatusPanel", "Pull", "Objektzustand setzen",
-                               None, None, "StatusPanel", 0)
+    raw = append_sequence_step(raw, ROOM, TARGET, "Pull", "Farbfläche im Spiel zeichnen",
+                               None, None, None, COLOR, *MARK[:2], rectangle_corner=MARK[2:])
     return story, raw
 
 
@@ -57,7 +60,7 @@ def browser(output):
                     saved_story, saved_raw = parse_studio_project(saved.read_text())
                     assert saved_story == story
                     seq, = [s for s in parse_document(saved_raw).interaction_sequences
-                            if (s.room, s.hotspot_id, s.verb) == (ROOM, "StatusPanel", "Pull")]
+                            if (s.room, s.hotspot_id, s.verb) == (ROOM, TARGET, "Pull")]
                     assert (seq.condition_native.subject, seq.condition_native.kind,
                             seq.condition_native.want) == (ACTOR, "active-player", True)
                 else:
@@ -76,18 +79,20 @@ def browser(output):
 
 def native(output):
     from adventure_studio.scumm_launch import close_rgb
-    from adventure_studio.scumm_station_probe import ACTORS, PANELS, _measure, run as play_station
+    from adventure_studio.scumm_station_probe import ACTORS, ITEMS, PANELS, _measure, run as play_station
     from adventure_studio.scumm_dialogue_probe import _walk_click
     from replay_station_cue_capture import VERBS
     from check_v6_named_native_inspection import extract
     from probe_station_actor_presence_two_rooms import await_measure
 
     def witness(folder, process):
-        active_rgb, region, center = PANELS["status"]
+        region = (192 + 2 * MARK[0], 184 + 2 * MARK[1], 192 + 2 * MARK[2], 184 + 2 * MARK[3])
+        active_rgb = next(r for r in project.rooms if r.name == ROOM).palette[COLOR]
 
         def press(name):
             # Mouse hover refreshes on a game tick; both clicks need time to
             # select the real visible verb and the real hotspot.
+            center = PANELS["status"][2] if name == "Close" else ITEMS["relay"][2]
             for x, y in (VERBS[name], center):
                 subprocess.run(["xdotool", "mousemove", str(x), str(y), "sleep", "0.20",
                                 "click", "1"], timeout=5, check=True)
@@ -96,10 +101,9 @@ def native(output):
         def display(active):
             def observe(image):
                 highlight = _measure(image, region, active_rgb)[0]
-                cover = _measure(image, region, (60, 220, 90))[0]
                 in_service = close_rgb(image.getpixel((208, 224)), (80, 105, 125), 8)
-                return (in_service and (highlight >= 512 and cover < 10 if active else highlight < 10 and cover >= 40),
-                        dict(highlight=highlight, cover=cover, service=in_service))
+                return (in_service and (highlight >= 850 if active else highlight < 10),
+                        dict(mark_pixels=highlight, service=in_service))
             return observe
 
         before = await_measure(folder, process, "original-player", display(False))
