@@ -34,7 +34,7 @@ def proof_fields(native):
     assert hint.steps[0].text == HINT
 
 
-def browser(output):
+def browser(output, *, only_mobile=False):
     from playwright.sync_api import expect, sync_playwright
     from check_v6_live_action_bar import download_game
     from gradio_browser_v6_costume_preload import download
@@ -43,19 +43,24 @@ def browser(output):
     source, saved, desktop, mobile = (
         output / name for name in ("seed.studio.json", "professor-grid.studio.json", "desktop.zip", "adventure.zip")
     )
-    with TemporaryDirectory() as work:
-        initial_story, initial_native = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
-    # The fixture already has a visible response. The author connects it
-    # to the new table through the normal condition editor, not project JSON.
-    initial_native = append_sequence_step(initial_native, "Office", "Photo", "LookAt",
-                                         "Raummeldung anzeigen", None, None, None, None,
-                                         120, 54, subtitle=HINT)
-    source.write_text(canonical_studio_project(initial_story, initial_native), encoding="utf-8")
+    if only_mobile:
+        # Resume from the pinned save and desktop archive after a browser-test-only change.
+        story, stored = parse_studio_project(saved.read_text())
+        proof_fields(stored)
+    else:
+        with TemporaryDirectory() as work:
+            initial_story, initial_native = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        # Connect an existing visible answer to the new table in the normal condition editor.
+        initial_native = append_sequence_step(initial_native, "Office", "Photo", "LookAt",
+                                             "Raummeldung anzeigen", None, None, None, None,
+                                             120, 54, subtitle=HINT)
+        source.write_text(canonical_studio_project(initial_story, initial_native), encoding="utf-8")
 
     with sync_playwright() as pw:
         app = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         expect.set_options(timeout=60000)
-        for width, entry, archive in ((1440, source, desktop), (430, saved, mobile)):
+        cases = ((430, saved, mobile),) if only_mobile else ((1440, source, desktop), (430, saved, mobile))
+        for width, entry, archive in cases:
             page = app.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
             page.set_default_timeout(60000)
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
@@ -147,7 +152,9 @@ def browser(output):
                     expect(grid.get_by_test_id("cell-1-2")).to_be_visible()
                     sequence = page.locator("#native-condition-sequence").get_by_role("combobox")
                     sequence.click()
-                    page.locator("#native-condition-sequence").get_by_role("option", name=re.compile("Photo / LookAt")).click()
+                    choice = page.locator("#native-condition-sequence").get_by_role("option").filter(has_text="Photo / LookAt")
+                    expect(choice).to_have_count(1)
+                    choice.click()
                     expect(control("native-condition-object")).to_have_value(CHOICES[1, 3])
                     expect(control("native-second-target")).to_have_value(CHOICES[2, 1])
                 download_game(page, archive)
@@ -201,4 +208,5 @@ def native(output):
 
 
 if __name__ == "__main__":
-    {"browser": browser, "native": native}[sys.argv[1]](Path(sys.argv[2]))
+    {"browser": browser, "mobile": lambda output: browser(output, only_mobile=True),
+     "native": native}[sys.argv[1]](Path(sys.argv[2]))
