@@ -50,27 +50,28 @@ def browser(output):
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 page.route(f"https://{host}/**", lambda route: route.abort())
 
-            def choose(widget, label, custom=False):
+            def choose(widget, label, create=False, reselect=False):
                 control = page.locator("#" + widget)
                 field = control.get_by_role("combobox")
                 expect(field).to_be_visible()
-                if field.input_value() == label:
+                if field.input_value() == label and not reselect:
                     return
-                field.click(no_wait_after=True)
-                option = control.get_by_role("option").filter(has_text=label)
-                if not option.count():
-                    field.press("Control+a")
-                    field.press_sequentially(label, delay=8)
-                if custom and not option.count():
+                field.click()
+                option = control.get_by_role("option", name=label, exact=True)
+                if not option.is_visible():
+                    field.fill(label)
+                if create:
                     field.press("Enter")
+                    field.press("Tab")
                 else:
-                    option.click(no_wait_after=True)
+                    expect(option).to_be_visible()
+                    option.click()
                 expect(field).to_have_value(label)
 
             try:
                 open_project(page, entry, width == 430)
                 report = page.locator("#native-action-steps textarea")
-                for target, verb, kind, value in ACTIONS:
+                for index, (target, verb, kind, value) in enumerate(ACTIONS):
                     choose("native-hotspot", target)
                     if width == 1440:
                         choose("native-action-verb", verb)
@@ -79,10 +80,14 @@ def browser(output):
                             choose("native-action-actor", CAPTION)
                             choose("native-action-target", ACTION_LABEL)
                         else:
-                            choose("native-action-target", CAPTION, custom=kind == CAPTION_SET_KIND)
+                            expect(page.locator("#native-action-target")).to_contain_text("Name des Textwerts")
+                            choose("native-action-target", CAPTION, create=index == 0, reselect=True)
                             if kind == CAPTION_SET_KIND:
                                 page.locator("#native-action-subtitle textarea").fill(value)
                         page.locator("#native-action-add").click()
+                        added = (f"{ACTION_LABEL} beschriften mit {CAPTION}" if kind == CAPTION_APPLY_KIND
+                                 else f"{kind}: {CAPTION}")
+                        expect(report).to_have_value(re.compile(re.escape(added)))
                     else:
                         choose("native-condition-sequence", f"{ROOM} / {target} / {verb} [sonst/immer]")
                     expect(report).to_have_value(re.compile(re.escape(CAPTION)))
