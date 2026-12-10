@@ -1,6 +1,6 @@
 # Figur nach einer Szene zurücksetzen
 
-**Stock-Semantik nachgewiesen; regulärer Studio-Zugang noch offen.** Nach einer Verkleidung,
+**Im regulären Studio nutzbar und nativ nachgewiesen.** Nach einer Verkleidung,
 Bewegungssteuerung oder einem geplanten Ortswechsel sollte der Autor eine
 Figur wieder in einen verlässlichen Zustand bringen können, ohne aus
 vielen einzelnen Figuraktionen ein manuelles Reset-Skript zu bauen.
@@ -80,6 +80,18 @@ setzt sie auf 180°. Die Rollen-Sonde startet die Standrolle erst mit
 Frame 2 und nach dem expliziten Rollensatz-Reset mit Frame 3; Breite
 48, Ebene 2, Höhe 7 und Blickrichtung bleiben bei diesem Vorgang.
 Die anderen vier Rollen wurden in dieser Sonde nicht einzeln erneut
-gestartet. Die Sonde verändert nur generierten Diagnose-Quelltext;
-im normalen Studio fehlen die entsprechenden Aktionen noch.
+gestartet. Die Sonde verändert nur generierten Diagnose-Quelltext. Der reguläre Nachweis ist unten getrennt dokumentiert.
 
+
+## Nachweis im regulären Studio
+
+[Der Browserlauf](https://github.com/nauen/adventure_studio/actions/runs/48515854675/artifacts/16388532052)
+belegt dieselbe Aktion für alle drei Auswahlen im bestehenden
+Interaktionseditor. Bei 430 px wieder öffnen und erneut exportieren
+liefert denselben ZIP-Inhalt wie Desktop (SHA-256 3d640e3a557db4624ddbfd2dbda4f0741def55a60aad98c47ed2d1def531738c).
+[Der Stock-ScummVM-Lauf](https://github.com/nauen/adventure_studio/actions/runs/48517746735/artifacts/16391378005) verwendet genau diese ZIP-Datei.
+Die Annäherungsbreite nimmt bei beiden Voll-Resets 24 an; Osten bleibt
+erhalten oder wird zu Süden, abhängig von der im Editor gewählten
+Variante. Bei „Nur Standard-Animationsrollen“ bleiben 48 und Osten
+unverändert; die gezielte Prüfung des Standframes ist separat oben
+verlinkt. Beide bisherigen Endläufe und der Kontrollspielstand bleiben.
