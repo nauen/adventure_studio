@@ -46,6 +46,6 @@ class ActorLocalValueTest(TestCase):
         room = next(item for item in doc.rooms if item.name == ROOM)
         emitted = inject_interaction_sequences(scummc_room_source(room), ROOM, doc.interaction_sequences,
                                                doc.actors, doc.costumes, room, inventory_rooms=doc.rooms)
-        self.assertIn(f"if (getActorRoom({actor}) == VAR_ROOM)", emitted)
+        self.assertNotIn(f"if (getActorRoom({actor}) == VAR_ROOM) {{ setCurrentActor({actor})", emitted)
         self.assertIn("setActorAnimVar(0,-513);", emitted)
         self.assertIn(f"ASGameVar_{name} = getActorAnimVar({actor},0);", emitted)
