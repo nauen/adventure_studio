@@ -1935,6 +1935,8 @@ def make_app():
                 with gr.Row(visible=False) as speech_coordinates:
                     speech_x = gr.Number(label="Abstand von links (X)", precision=0, elem_id="native-speech-x")
                     speech_y = gr.Number(label="Abstand von oben (Y)", precision=0, elem_id="native-speech-y")
+                    speech_right = gr.Textbox(label="Rechter Textrand (X, optional)",
+                                               placeholder="Standard", elem_id="native-speech-right")
             with gr.Group(visible=False) as native_notice:
                 native_notice_text = gr.Textbox(label="Text der Raummeldung", lines=2,
                                                 elem_id="native-notice-text")
@@ -4675,10 +4677,11 @@ def make_app():
         speech_alignment.change(lambda alignment: gr.update(visible=alignment != "default"),
                                 [speech_alignment], [speech_coordinates], preprocess=False, queue=False,
                                 trigger_mode="always_last", show_progress="hidden")
-        native_kind.input(lambda: ("default", None, None), [],
-                          [speech_alignment, speech_x, speech_y], queue=False, show_progress="hidden")
+        native_kind.input(lambda: ("default", None, None, "", ""), [],
+                          [speech_alignment, speech_x, speech_y, speech_right, native_raster_clip], queue=False, show_progress="hidden")
 
-        native_kind.change(lambda kind: (gr.update(visible=kind == RASTER_TEXT_KIND),) * 2,
+        native_kind.change(lambda kind: (gr.update(visible=kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND)),
+                                             gr.update(visible=kind == RASTER_TEXT_KIND)),
                            [native_kind], [native_raster_clip, native_raster_imprint],
                            preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
@@ -6189,7 +6192,7 @@ def make_app():
                     fields[6], "S" if fixed_speech else face, text, None,
                     *notice, availability or "unchanged", picker, fallback,
                     (fields[7] if fields[0] in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) and fields[7] != "S" else "default"),
-                    str(fields[4]) if fields[0] == RASTER_TEXT_KIND and fields[4] is not None else "",
+                    str(fields[4]) if fields[0] in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) and fields[4] is not None else "",
                     *(fields[9:11] if fields[0] in (DRAW_SCREEN_RECTANGLE_KIND, CAPTURE_PLAYFIELD_CURSOR) else (None, None)),
                     list(fields[9]) if fields[0] in VERB_SNAPSHOT_LABELS.values() else [],
                     gr.update(choices=notice_value_choices(raw), value=fields[1] if live_notice else None),
@@ -6200,7 +6203,8 @@ def make_app():
                     else gr.update(visible=False),
                     fields[9] if fields[0] == RASTER_TEXT_KIND and len(fields) > 9 else True,
                     fields[7] if fixed_speech else "default",
-                    *(fields[5:7] if fixed_speech else (None, None)), *cue_start_view(context[3]))
+                    *(fields[5:7] if fixed_speech else (None, None)),
+                    str(fields[9]) if fixed_speech and len(fields) > 9 else "", *cue_start_view(context[3]))
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -6210,7 +6214,7 @@ def make_app():
                      native_snapshot_verbs, native_notice_value, native_notice_suffix,
                      native_step_loaded, native_step_selection,
                      native_overlay_file, native_overlay_name, native_cursor_hotspot_x, native_cursor_hotspot_y,
-                     native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y,
+                     native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
                      cue_start_panel, cue_start_input, cue_start_source, cue_start_number]
         def native_choose_sequence(raw, identity, room=None, loaded=None):
             view = native_sequence_update(raw, identity)
@@ -8063,8 +8067,15 @@ def make_app():
         for control in (native_move_x, native_move_y):
             control.input(lambda: None, [], [native_movement_draft])
 
+        def optional_text_right(raw):
+            edge = (raw or "").strip()
+            try:
+                return int(edge) if edge else None
+            except ValueError as error:
+                raise gr.Error("Bitte eine ganze Zahl als rechten Textrand eingeben.") from error
+
         def movement_guarded_edit(action, draft, raw, *form, **options):
-            *args, cue, notice_text, notice_x, notice_y, verb_availability, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path, notice_value, notice_suffix, cursor_x, cursor_y, palette_color, raster_imprint, speech_align, speech_left, speech_top = form
+            *args, cue, notice_text, notice_x, notice_y, verb_availability, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path, notice_value, notice_suffix, cursor_x, cursor_y, palette_color, raster_imprint, speech_align, speech_left, speech_top, speech_edge = form
             if action is append_sequence_step:
                 room, kind, index = args[0], args[3], 6
             else:
@@ -8090,11 +8101,7 @@ def make_app():
                 if kind == RASTER_TEXT_KIND:
                     options["raster_imprint"] = raster_imprint
                     alignment = None if raster_align == "default" else raster_align
-                    edge = (raster_clip or "").strip()
-                    try:
-                        clip_right = int(edge) if edge else None
-                    except ValueError as error:
-                        raise gr.Error("Bitte eine ganze Zahl als rechten Textrand eingeben.") from error
+                    clip_right = optional_text_right(raster_clip)
                     args = (*args[:index + 1], clip_right, notice_x, notice_y, alignment,
                             notice_text, *args[index + 6:])
                 else:
@@ -8102,10 +8109,13 @@ def make_app():
                     args = (*args[:index + 2], notice_x, notice_y, align,
                             notice_text, *args[index + 6:])
                 if kind == ROOM_NOTICE_KIND:
+                    options["text_right"] = optional_text_right(raster_clip)
                     if notice_value is not None and notice_value not in {value for _, value in notice_value_choices(raw)}:
                         raise gr.Error("Wähle eine vorhandene Spielvariable.")
                     args = (*args[:index - 2], notice_value, notice_suffix, *args[index:])
             elif kind in speech_actions:
+                if speech_align in ("left", "center"):
+                    options["text_right"] = optional_text_right(speech_edge)
                 args = (*args[:index + 2], speech_left, speech_top, speech_align, *args[index + 5:])
             elif kind == VERB_PRESENTATION_KIND:
                 availability = None if verb_availability == "unchanged" else verb_availability
@@ -8157,7 +8167,7 @@ def make_app():
                          native_choice_fallback, native_raster_alignment, native_raster_clip,
                          native_rectangle_x, native_rectangle_y, native_snapshot_verbs, native_overlay_file,
                          native_notice_value, native_notice_suffix, native_cursor_hotspot_x, native_cursor_hotspot_y,
-                         native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y]
+                         native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right]
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,

@@ -1299,7 +1299,7 @@ def _step_dict(step) -> dict:
         else {"type": "voice_line", "sound_id": step.sound_id,
               "text": step.text, "actor_id": step.actor_id,
               **({"thought": True} if step.thought else {}),
-              **({"placement": asdict(step.placement)} if step.placement is not None else {}),
+              **({"placement": {name: value for name, value in asdict(step.placement).items() if value is not None}} if step.placement is not None else {}),
               **({"native_mouth_ticks": step.native_mouth_ticks}
                  if step.native_mouth_ticks is not None else {}),
               **({"variants": [_voice_variant_json(item)
@@ -3578,7 +3578,7 @@ def _parse_steps(raw_steps) -> tuple:
             placement = None
             if "placement" in step:
                 fields = {"x", "y", "alignment"}
-                placement = SpeechPlacement(**_only(step["placement"], fields, fields))
+                placement = SpeechPlacement(**_only(step["placement"], fields | {"clip_right"}, fields))
             steps.append(VoiceLineStep(step["sound_id"], step["text"], step.get("actor_id"), tuple(variants),
                                        _parse_voice_ticks(step.get("native_mouth_ticks")), step.get("thought", False), placement))
         else:

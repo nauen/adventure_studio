@@ -12,6 +12,7 @@ from PIL import ImageChops, ImageGrab
 
 from adventure_studio.scumm_station_probe import ACTORS, PANELS, close_rgb, run as play_station
 from replay_station_authored_animation_marker import click
+from native_text_ink import glyph_ink
 
 VERBS = {"Pull": (399, 552), "Close": (232, 565)}
 # 2x viewport at (192,184). The alternate printAt(120,76) starts at (432,336).
@@ -73,7 +74,46 @@ def observe(output, process):
             "actor_color_counts_preserved": original_actors}
 
 
-def run(archive, output, saved=None, browser=None):
+def observe_bounded(output, process):
+    # Both notices occupy the same authored (120,76) anchor and contain
+    # identical words; the only distinction is Pull's right edge.
+    region = (424, 330, 739, 423)
+    def frame():
+        assert process.poll() is None
+        return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+    def move_away():
+        subprocess.run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+
+    move_away()
+    time.sleep(.30)
+    initial = frame()
+    initial.save(output / "notice-baseline.png")
+    def collect(verb):
+        click(VERBS[verb])
+        time.sleep(.20)
+        click(PANELS["status"][2])
+        move_away()
+        largest = {"pixels": 0}
+        for _ in range(90):
+            image = frame()
+            ink = glyph_ink(initial, image, region)
+            if ink["pixels"] > largest["pixels"]:
+                image.save(output / f"{verb.lower()}-notice.png")
+                largest = ink
+            if largest["pixels"] >= 100 and ink["pixels"] < 25:
+                return largest
+            time.sleep(.10)
+        raise AssertionError((verb, largest, "Notice did not appear and clear"))
+
+    bounded = collect("Pull")
+    normal = collect("Close")
+    edge = 192 + 2 * 194
+    assert len(bounded["line_starts"]) > len(normal["line_starts"]), (bounded, normal)
+    assert bounded["right"] <= edge + 4 and normal["right"] > edge + 12, (bounded, normal)
+    return {"bounded_ink": bounded, "normal_ink": normal, "screen_right_edge": edge}
+
+
+def run(archive, output, saved=None, browser=None, *, bounded=False):
     output.mkdir(parents=True, exist_ok=True)
     game = output / "game"
     game.mkdir()
@@ -95,8 +135,11 @@ def run(archive, output, saved=None, browser=None):
         report = json.loads(browser.read_text(encoding="utf-8"))
         assert saved is not None and report["passed"] and report["saved_sha256"] == saved_hash
         assert report["archive_sha256"] == archive_hash and report["linked_sha256"] == linked_hashes
+        if bounded:
+            assert report["mobile_export_identical"] and report["right_edge"] == 194
+            assert sha256((archive.parent / "adventure-desktop.zip").read_bytes()).hexdigest() == archive_hash
     route = play_station(game, output / "notice", game / "project.json",
-                         service_check_only=True, service_observer=observe)
+                         service_check_only=True, service_observer=observe_bounded if bounded else observe)
     assert route["service_check_passed"]
     ends = play_station(game, output / "both-endings", game / "project.json")
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"]
@@ -112,4 +155,4 @@ def run(archive, output, saved=None, browser=None):
 
 
 if __name__ == "__main__":
-    run(*map(Path, sys.argv[1:]))
+    run(*map(Path, (arg for arg in sys.argv[1:] if arg != "--bounded")), bounded="--bounded" in sys.argv[1:])
