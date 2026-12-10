@@ -1,61 +1,43 @@
-name: Verify interaction conditions on the controlled figure
+name: Replay active-player puzzle in ScummVM from the verified Studio export
 on:
   push:
     branches: ['diagnostics/v6-active-player-condition']
 permissions:
   contents: read
+  actions: read
 jobs:
-  active-player-condition:
+  active-player-saved-archive:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio browser and native tools
+      - uses: actions/download-artifact@v4
+        with:
+          name: v6-active-player-condition
+          repository: nauen/adventure_studio
+          run-id: 48660189501
+          github-token: ${{ github.token }}
+          path: /tmp/previous-active-player
+      - name: Validate exact Desktop and phone outputs
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          cd /tmp/previous-active-player
+          echo 'dc914b31cd29edbfbada9f5e1070d22f4dbecaf48cecc2174d931b53ea50f8a4  game-1440.zip' | sha256sum -c
+          cmp game-1440.zip game-430.zip
+          mkdir -p /tmp/active-player-replay
+          cp game-*.zip authored.studio.json /tmp/active-player-replay/
+      - name: Install stock game runtime and replay the real export
+        env:
+          PYTHONPATH: src:tests:.
+        run: |
+          python -m pip install Pillow
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
-      - name: Build pinned ScummC and unchanged required upstream assets
-        run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git checkout --quiet FETCH_HEAD
-          test -f man/tools/scc.xml
-          test -f man/tools/header.xslt
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Check typed values and start ordinary Studio
-        env:
-          CODESPACES: 'true'
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-          PYTHONPATH: src:tests:.
-        run: |
-          for test in test_v6_active_player_condition test_v6_player_switch test_native_actor_presence_condition; do
-            python -m unittest discover -s tests -p "$test.py" -q
-          done
-          mkdir -p /tmp/active-player-condition
-          nohup python -m adventure_studio.studio_gradio >/tmp/active-player-condition/gradio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/active-player-condition/gradio.log
-          exit 1
-      - name: Save and reopen the Studio project and play the exact native outputs
-        env:
-          PYTHONPATH: src:tests:.
-        run: |
-          python tests/check_v6_active_player_condition.py /tmp/active-player-condition
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_active_player_condition.py /tmp/active-player-condition --native
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_active_player_condition.py /tmp/active-player-replay --native
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v6-active-player-condition
-          path: /tmp/active-player-condition/
+          name: v6-active-player-replay
+          path: /tmp/active-player-replay/

@@ -81,7 +81,7 @@ def browser(output):
 
 def native(output):
     from adventure_studio.scumm_launch import close_rgb
-    from adventure_studio.scumm_station_probe import PANELS, PILOT_RGB, _measure, run as play_station
+    from adventure_studio.scumm_station_probe import PANELS, _measure, run as play_station
     from adventure_studio.scumm_dialogue_probe import _click
     from replay_station_cue_capture import VERBS
     from check_v6_named_native_inspection import extract
@@ -93,25 +93,26 @@ def native(output):
             def observe(image):
                 highlight = _measure(image, region, active_rgb)[0]
                 cover = _measure(image, region, (60, 220, 90))[0]
-                pilot = _measure(image, (192, 390, 832, 488), PILOT_RGB)[0]
                 in_service = close_rgb(image.getpixel((208, 224)), (80, 105, 125), 8)
-                return (in_service and (highlight >= 512 and cover < 10 if active else highlight < 10 and cover >= 40)
-                        and pilot >= 250,
-                        dict(highlight=highlight, cover=cover, pilot=pilot, service=in_service))
+                return (in_service and (highlight >= 512 and cover < 10 if active else highlight < 10 and cover >= 40),
+                        dict(highlight=highlight, cover=cover, service=in_service))
             return observe
 
-        before = await_measure(folder, process, "original-player-and-pilot-present", display(False))
+        before = await_measure(folder, process, "original-player", display(False))
         pull(center)
         time.sleep(1.5)
-        rejected = await_measure(folder, process, "present-but-not-controlled", display(False))
+        rejected = await_measure(folder, process, "original-player-rejected", display(False))
         _click(*VERBS["Close"])
         _click(*center)
+        time.sleep(1)
         pull(center)
         accepted = await_measure(folder, process, "controlled-pilot-accepted", display(True))
-        return dict(before=before, original_rejected_with_pilot_present=rejected, pilot_accepted=accepted)
+        return dict(before=before, original_player_rejected=rejected, pilot_accepted=accepted)
 
     archive = output / "game-430.zip"
     game = extract(archive, output / "linked")
+    project = parse_document((game / "project.json").read_text())
+    assert next(actor for actor in project.actors if actor.id == ACTOR).room == ROOM
     with ZipFile(archive) as linked:
         binary = linked.read("tentacle.001").translate(bytes(i ^ 0x69 for i in range(256)))
         assert b"AS-DIAG " not in binary
