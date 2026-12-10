@@ -5,10 +5,12 @@ Im vorhandenen Interaktionseditor „Gesteuerte Figur ist Wartungsroboter“ (bz
 Spielfigur werden angeboten. Kein Zahlencode, Merkwert oder zusätzliches
 Skript. Treffen die Bedingungen nicht zu, gilt wie bisher die Standardaktion.
 
-**Abnahme:** In Station 7 steht der bestehende Wartungsroboter im Technikgang.
-Solange er dort nur anwesend ist, reagiert das Statuspult nicht. Erst wenn
-der Roboter auf einen normalen Laufklick reagiert und direkt steuerbar ist,
-reagiert dieselbe Interaktion am Statuspult sichtbar. Die im Studio
+**Abnahme:** Der Wartungsroboter ist im Technikgang anwesend, aber noch
+nicht gesteuert: „Ziehen“ am Relais lässt die entfernte Bildmarke aus.
+Danach am Statuspult zum Roboter wechseln und ihn per normalem
+Laufklick bewegen. Erst jetzt zeichnet dasselbe Ziehen am Relais die
+Marke sichtbar. Wechsel und Prüfaktion haben getrennte Ziele; das alte
+Ego kann den Messbereich nicht verdecken. Die im Studio
 gespeicherte Bedingung muss beim frischen Öffnen mit 430 px unverändert
 sichtbar sein; normale Desktop- und Handy-Exporte müssen bytegleich sein.
 Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.
