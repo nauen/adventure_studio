@@ -37,3 +37,15 @@ Inventarsätze über denselben Verbpfad.
   zeigergesteuerten Bedienart im DOTT-Ziel und ein tatsächliches weiteres
   v6-Profil müssen getrennt dokumentiert werden. Kein v7 und keine
   zusätzliche Runtime.
+
+## Bestätigte Eingabewerte im unveränderten Export
+
+Der [Stock-ScummVM-Test](https://github.com/nauen/adventure_studio/actions/runs/48558346300/artifacts/16409879871) öffnet
+das **unveränderte** Station-7-Spiel aus der bereits geprüften
+Studio-Datei. Der bestehende Eingabe-Handler meldet für rechts in der
+Szene `(2, 0, 2)`, links in der Szene `(2, 0, 1)` und rechts
+auf dem sichtbaren Schließen-Verb `(1, 7, 2)`, jeweils Bereich,
+Kommando, Taste. Damit kann ein optionales System den Rechtsklick in der
+Szene getrennt behandeln, ohne die normale Verb-Leiste oder den
+Linksklick mit ihm zu verwechseln. Keine neue Oberfläche oder Funktion
+wird durch diesen Test bereits abgenommen.
