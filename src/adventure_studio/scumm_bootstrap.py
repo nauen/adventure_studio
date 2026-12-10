@@ -23,6 +23,7 @@ from .scumm_costume_sound import actor_costume_sound_symbol, costume_sound_table
 from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
+from .scumm_player_switch import SwitchPlayerStep
 from .scumm_game_state_sample import SampleGameStateStep, object_state_subject
 from .scumm_room_box_queries import SampleRoomBoxStep
 from .scumm_held_key import HeldKeySample
@@ -1714,7 +1715,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         pending = []
         for index, step in enumerate(sequence.steps):
             start = len(instructions)
-            if isinstance(step, (ChangeRoomStep, EndGameStep, RestartGameStep, ScriptedCheckpointStep)):
+            if isinstance(step, (ChangeRoomStep, SwitchPlayerStep, EndGameStep, RestartGameStep, ScriptedCheckpointStep)):
                 continue  # Terminal actions run only after the native cutscene/override has ended.
             if isinstance(step, GameplayControlStep):
                 instructions.append(f"            {gameplay_control_action(step)}\n")
@@ -2152,6 +2153,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         track_variables = track_motion or (sequence.skippable and ordered_value_steps(sequence))
         terminal = sequence.steps[-1]
         transition = (f"            startRoom({terminal.room});\n" if isinstance(terminal, ChangeRoomStep) else
+                      terminal.scummc("            ") if isinstance(terminal, SwitchPlayerStep) else
                       "            shutdown();\n" if isinstance(terminal, EndGameStep) else
                       "            restartGame();\n" if isinstance(terminal, RestartGameStep) else
                       f"            saveLoadThing({1 if terminal.operation == 'save' else 2},{terminal.slot});\n"
@@ -2683,7 +2685,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             if (not extend_walk or target is None or target.exit_destination is None
                     or target.open_sprite_pixels is not None
                     or any(full_condition(item) is None for item in group)
-                    or any(isinstance(step, (ChangeRoomStep, EndGameStep, RestartGameStep, ScriptedCheckpointStep))
+                    or any(isinstance(step, (ChangeRoomStep, SwitchPlayerStep, EndGameStep, RestartGameStep, ScriptedCheckpointStep))
                            for item in group for step in item.steps)):
                 raise ValueError("WalkTo sequence requires an explicitly guarded free exit")
 
