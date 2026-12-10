@@ -487,6 +487,7 @@ def make_app():
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VERB_SNAPSHOT_LABELS
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
+    speech_actions = ("Gesprochene Zeile", THOUGHT_KIND)
     value_source_actions = (*CAPTION_ACTIONS, COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
                             ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, PALETTE_LOOKUP_KIND, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, ACTOR_APPROACH_WIDTH_READ, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND, MASTER_MUSIC_LEVEL_READ)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
@@ -1922,6 +1923,13 @@ def make_app():
                                                    elem_id="native-choice-member")
                 native_choice_fallback = gr.Dropdown(label="Spielwert als Ersatzwert", visible=False,
                                                      elem_id="native-choice-fallback")
+            with gr.Group(visible=False) as speech_placement:
+                speech_alignment = gr.Radio(
+                    [("Bei der Figur", "default"), ("Fest, linksbündig", "left"), ("Fest, zentriert", "center")],
+                    value="default", label="Sprechtext anzeigen", elem_id="native-speech-position")
+                with gr.Row(visible=False) as speech_coordinates:
+                    speech_x = gr.Number(label="Abstand von links (X)", precision=0, elem_id="native-speech-x")
+                    speech_y = gr.Number(label="Abstand von oben (Y)", precision=0, elem_id="native-speech-y")
             with gr.Group(visible=False) as native_notice:
                 native_notice_text = gr.Textbox(label="Text der Raummeldung", lines=2,
                                                 elem_id="native-notice-text")
@@ -4087,7 +4095,7 @@ def make_app():
                 ]
             if kind in value_source_actions:
                 return action_target_choices(raw, room, kind)
-            if kind == THOUGHT_KIND:
+            if kind in speech_actions:
                 allowed = set(native_action_actor_ids(raw, room, kind))
                 actors = [(a.display_name or a.id, a.id) for a in parse_document(raw).actors if a.id in allowed]
                 return [("Spielfigur", None), *actors]
@@ -4566,9 +4574,12 @@ def make_app():
                     choices=[*((label, name) for name, label in SCREEN_VERBS.items()),
                              *((verb.label, verb.id) for verb in extra)])
                 return tuple(hidden)
-            if kind == THOUGHT_KIND:
+            if kind in speech_actions:
                 hidden = [gr.update(visible=False) for _ in action_field_outputs]
-                hidden[3] = gr.update(visible=True, label="Gedanke", placeholder="Text über der Figur", lines=2)
+                thought = kind == THOUGHT_KIND
+                hidden[3] = gr.update(visible=True, label="Gedanke" if thought else "Gesprochener Text",
+                                      placeholder="", lines=2)
+                hidden[5] = gr.update(visible=not thought, label="Aufnahme (optional)", allow_custom_value=False)
                 hidden[6] = gr.update(visible=True, label="Figur")
                 return tuple(hidden)
             if kind in (*ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND):
@@ -4627,6 +4638,15 @@ def make_app():
         native_kind.change(native_action_labels,
                            [native_kind, native_state, native_room, native_actor, native_animation], action_field_outputs,
                            preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
+
+        native_kind.change(lambda kind: gr.update(visible=kind in speech_actions),
+                           [native_kind], [speech_placement], preprocess=False, queue=False,
+                           trigger_mode="always_last", show_progress="hidden")
+        speech_alignment.change(lambda alignment: gr.update(visible=alignment != "default"),
+                                [speech_alignment], [speech_coordinates], preprocess=False, queue=False,
+                                trigger_mode="always_last", show_progress="hidden")
+        native_kind.input(lambda: ("default", None, None), [],
+                          [speech_alignment, speech_x, speech_y], queue=False, show_progress="hidden")
 
         native_kind.change(lambda kind: (gr.update(visible=kind == RASTER_TEXT_KIND),) * 2,
                            [native_kind], [native_raster_clip, native_raster_imprint],
@@ -6081,6 +6101,7 @@ def make_app():
                 amount, face = None, gr.skip()
 
             live_notice = fields[0] == ROOM_NOTICE_KIND
+            fixed_speech = fields[0] in speech_actions and fields[7] in ("left", "center")
             return (fields[0], gr.update(choices=sources, value=None if live_notice else fields[1]),
                     animation,
                     gr.skip() if fields[0] in ROOM_CUE_KINDS else
@@ -6088,7 +6109,8 @@ def make_app():
                               value=(fields[3] or "text-default") if fields[0] in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) else fields[3]),
                     cue,
                     gr.update(value=amount, precision=2 if fields[0] == ROOM_PALETTE_TRANSITION_KIND else 0),
-                    gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0), fields[6], face, text, None,
+                    gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0),
+                    fields[6], "S" if fixed_speech else face, text, None,
                     *notice, availability or "unchanged", picker, fallback,
                     (fields[7] if fields[0] in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) and fields[7] != "S" else "default"),
                     str(fields[4]) if fields[0] == RASTER_TEXT_KIND and fields[4] is not None else "",
@@ -6100,7 +6122,9 @@ def make_app():
                     *(fields[11:13] if fields[0] == CAPTURE_PLAYFIELD_CURSOR else (0, 0)),
                     gr.update(value=text, visible=True) if fields[0] == PALETTE_LOOKUP_KIND
                     else gr.update(visible=False),
-                    fields[9] if fields[0] == RASTER_TEXT_KIND and len(fields) > 9 else True)
+                    fields[9] if fields[0] == RASTER_TEXT_KIND and len(fields) > 9 else True,
+                    fields[7] if fixed_speech else "default",
+                    *(fields[5:7] if fixed_speech else (None, None)))
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -6110,7 +6134,7 @@ def make_app():
                      native_snapshot_verbs, native_notice_value, native_notice_suffix,
                      native_step_loaded, native_step_selection,
                      native_overlay_file, native_overlay_name, native_cursor_hotspot_x, native_cursor_hotspot_y,
-                     native_palette_query_color, native_raster_imprint]
+                     native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y]
         def native_choose_sequence(raw, identity, room=None, loaded=None):
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
@@ -7938,7 +7962,7 @@ def make_app():
             control.input(lambda: None, [], [native_movement_draft])
 
         def movement_guarded_edit(action, draft, raw, *form, **options):
-            *args, cue, notice_text, notice_x, notice_y, verb_availability, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path, notice_value, notice_suffix, cursor_x, cursor_y, palette_color, raster_imprint = form
+            *args, cue, notice_text, notice_x, notice_y, verb_availability, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path, notice_value, notice_suffix, cursor_x, cursor_y, palette_color, raster_imprint, speech_align, speech_left, speech_top = form
             if action is append_sequence_step:
                 room, kind, index = args[0], args[3], 6
             else:
@@ -7979,6 +8003,8 @@ def make_app():
                     if notice_value is not None and notice_value not in {value for _, value in notice_value_choices(raw)}:
                         raise gr.Error("Wähle eine vorhandene Spielvariable.")
                     args = (*args[:index - 2], notice_value, notice_suffix, *args[index:])
+            elif kind in speech_actions:
+                args = (*args[:index + 2], speech_left, speech_top, speech_align, *args[index + 5:])
             elif kind == VERB_PRESENTATION_KIND:
                 availability = None if verb_availability == "unchanged" else verb_availability
                 args = (*args[:index + 1], availability, *args[index + 2:index + 4],
@@ -8029,7 +8055,7 @@ def make_app():
                          native_choice_fallback, native_raster_alignment, native_raster_clip,
                          native_rectangle_x, native_rectangle_y, native_snapshot_verbs, native_overlay_file,
                          native_notice_value, native_notice_suffix, native_cursor_hotspot_x, native_cursor_hotspot_y,
-                         native_palette_query_color, native_raster_imprint]
+                         native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y]
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,

@@ -22,7 +22,7 @@ from professor_mouth_evidence import measure_professor_mouth
 CAPTION_REGION = (508, 280, 704, 322)
 
 
-def office_voice(output, process, pcm):
+def office_voice(output, process, pcm, caption_region=CAPTION_REGION):
     def frame():
         if process.poll() is not None:
             raise RuntimeError("ScummVM exited during native Professor speech.")
@@ -53,7 +53,7 @@ def office_voice(output, process, pcm):
         initial.save(output/"native-voice-baseline-failed.png")
         raise AssertionError("Original closed Assistant mouth was not visible.")
     initial.save(output/"native-voice-start.png")
-    background=initial.crop(CAPTION_REGION)
+    background=initial.crop(caption_region)
     quiet_start=pcm.stat().st_size if pcm.is_file() else 0
     time.sleep(0.7)
     baseline_end=pcm.stat().st_size if pcm.is_file() else 0
@@ -73,7 +73,7 @@ def office_voice(output, process, pcm):
             image=frame()
             sample=measure_professor_mouth(image)
             now=time.monotonic()
-            caption=ImageChops.difference(image.crop(CAPTION_REGION),background)
+            caption=ImageChops.difference(image.crop(caption_region),background)
             difference=sum(max(pixel)>20 for pixel in caption.getdata())
             caption_pixels=max(caption_pixels,difference)
             if difference >= 60 and first_caption is None:
@@ -124,9 +124,19 @@ def run(evidence: Path):
     hashes={name:sha256((output/name).read_bytes()).hexdigest() for name in names}
     if not browser["passed"] or hashes != browser["linked_sha256"]:
         raise ValueError("The exact browser-linked Professor game and its native SOU are required.")
+    observer = office_voice
+    if "placement" in browser:
+        x, y, alignment = browser["placement"]
+        assert browser["mobile_export_identical"] and alignment == "left"
+        # The unchanged ScummVM window shows the 320x200 game at scale two.
+        left, top = 192 + 2*x, 184 + 2*y
+        region = (left - 3, top - 4, left + 240, top + 36)
+        def observer(path, process, pcm):
+            proof = office_voice(path, process, pcm, region)
+            return {"fixed_caption_region": region, **proof}
     outcome=play_professor(output,evidence/"gameplay",professor=True,professor_notebook=True,
                            professor_added_route=True, bound_actor_rgb=(195,40,45),
-                           bound_actor_region=(192,184,832,472),professor_office_observer=office_voice)
+                           bound_actor_region=(192,184,832,472),professor_office_observer=observer)
     codes=[outcome.get("uninterrupted_ending_exit_code"),outcome.get("loaded_ending_exit_code")]
     if not outcome["passed"] or codes!=[0,0]:
         raise AssertionError(f"The existing Professor endings did not both pass: {codes}")

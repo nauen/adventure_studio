@@ -31,6 +31,7 @@ from .scumm_playfield_pixel import SamplePlayfieldPixelStep
 from .scumm_palette_lookup import SamplePaletteColorStep
 from .scumm_cursor import PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_frame_wait import WaitScriptUpdates
+from .scumm_speech_placement import emit_positioned_speech
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
 
 # Bottom HUD row, below the three standard verbs and outside the room bitmap.
@@ -2017,6 +2018,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, VoiceLineStep):
                 if step.thought:
                     literal = room_notice_literal(step.text, voice_charset.byte_for if voice_charset else None)
+                    if step.placement is not None:
+                        instructions.append(emit_positioned_speech(
+                            step.placement, step.actor_id, literal, "            ", thought=True))
+                        continue
                     begin = f"actorPrintBegin({step.actor_id})" if step.actor_id else "egoPrintBegin()"
                     instructions.append(f"            {begin};\n"
                                         "            actorPrintOverhead();\n"
@@ -2038,12 +2043,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                         resource = room_voices.get((sound_id,native_mouth_ticks))
                         if resource is None:
                             raise ValueError(f"{room_name}: Native Sprachressource ist nicht geplant.")
-                        return emit_classic_voice_line(resource,step.actor_id,literal,indent)
+                        return emit_classic_voice_line(resource, step.actor_id, literal, indent, step.placement)
                     say = (f"actorSay({step.actor_id},{literal})" if step.actor_id
                            else f"egoSay({literal})")
+                    speech = (emit_positioned_speech(step.placement, step.actor_id, literal, indent)
+                              if step.placement is not None else f"{indent}{say};\n{indent}waitForMessage();\n")
                     return ((f"{indent}startSound({sound_id});\n" if sound_id is not None else "")
-                            + f"{indent}{say};\n"
-                            + f"{indent}waitForMessage();\n"
+                            + speech
                             + (f"{indent}stopSound({sound_id});\n" if sound_id is not None else ""))
 
                 if step.variants:
@@ -2346,7 +2352,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 stop_native_talk = True
                 restore_room_notice = True
             elif isinstance(step, VoiceLineStep):
-                if step.thought:
+                if step.thought or step.placement is not None:
                     stop_native_talk = True
                     restore_actor_text = True
                 for voice in (step,*step.variants):
