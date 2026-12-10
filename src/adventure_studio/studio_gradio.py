@@ -31,6 +31,7 @@ from .scumm_stamp_room_object import STAMP_ROOM_OBJECT
 from .scumm_room_shadow import ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE
 from .scumm_palette_lookup import PALETTE_LOOKUP_KIND
+from .scumm_game_state_sample import GAME_STATE_VALUE_KIND, game_state_source_choices
 from .scumm_room_box_queries import ROOM_BOX_ACTIONS, RoomBoxQueryKind
 from .scumm_held_key import HELD_KEY_ACTION, HELD_KEY_NAMES
 from .scumm_actor_local_value import ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND
@@ -491,7 +492,7 @@ def make_app():
     from .scumm_project import ACTOR_RENAME_KIND
     speech_actions = ("Gesprochene Zeile", THOUGHT_KIND)
     value_source_actions = (*CAPTION_ACTIONS, COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
-                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, PALETTE_LOOKUP_KIND, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, ACTOR_APPROACH_WIDTH_READ, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND, MASTER_MUSIC_LEVEL_READ)
+                            GAME_STATE_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, PALETTE_LOOKUP_KIND, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, ACTOR_APPROACH_WIDTH_READ, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND, MASTER_MUSIC_LEVEL_READ)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
     from .scumm_state_grid import grid_value_choices
 
@@ -4095,6 +4096,8 @@ def make_app():
                 return [(label, label) for label, _ in MUSIC_QUEUE_QUERIES.values()]
             if kind in (MUSIC_STATUS_VALUE_KIND, QUEUE_MUSIC_KIND):
                 return [(asset.id, asset.id) for asset in parse_document(raw).music_assets]
+            if kind == GAME_STATE_VALUE_KIND:
+                return list(game_state_source_choices(parse_document(raw), room))
             if kind == OBJECT_DIRECTION_VALUE_KIND:
                 d = parse_document(raw)
                 area = next((item for item in d.rooms if item.name == room), None)
@@ -4362,7 +4365,8 @@ def make_app():
                         gr.update(label=("Status speichern: 0 = aus, 1 = aktiv, 2 = wartet"
                                          if kind == MUSIC_STATUS_VALUE_KIND else "Zielwert (neue Variable als var:Name)"),
                                   visible=True, allow_custom_value=True),
-                        gr.update(label={ROOM_POSITION_VALUE_KIND: "Position oder Objektmaß",
+                        gr.update(label={GAME_STATE_VALUE_KIND: "Objektzustand oder Inventaranzahl",
+                                         ROOM_POSITION_VALUE_KIND: "Position oder Objektmaß",
                                          OBJECT_DIRECTION_VALUE_KIND: "Raumobjekt (West 0, Ost 1, Süd 2, Nord 3)",
                                          CALENDAR_VALUE_KIND: "Teil der lokalen Spieluhr",
                                          ACTION_POSITION_KIND: "Spielaktion und Koordinate",
