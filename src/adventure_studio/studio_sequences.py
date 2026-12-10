@@ -32,6 +32,7 @@ from .scumm_live_caption import (CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_A
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT, StampRoomObjectStep
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE, SamplePlayfieldPixelStep
 from .scumm_palette_lookup import PALETTE_LOOKUP_KIND, SamplePaletteColorStep
+from .scumm_game_state_sample import GAME_STATE_VALUE_KIND, SampleGameStateStep
 from .scumm_room_box_queries import ROOM_BOX_ACTIONS, RoomBoxQuery, RoomBoxQueryKind, SampleRoomBoxStep
 from .scumm_held_key import HELD_KEY_ACTION, HELD_KEY_NAMES, HeldKeySample
 from .scumm_actor_local_value import (ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND, ActorLocalValue,
@@ -5576,6 +5577,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{step.ref.actor} · Platz {step.ref.slot} → {step.name}"
     if isinstance(step, ActorLocalWriteStep):
         return f"{step.ref.actor} · Platz {step.ref.slot} = {step.value}"
+    if isinstance(step, SampleGameStateStep):
+        return f"Spielzustand {step.source} → {step.name}"
     if isinstance(step, SampleRoomBoxStep):
         label = next(name for name, query_kind in ROOM_BOX_ACTIONS.items() if query_kind is step.query.kind)
         point = f" ({step.query.point[0]}, {step.query.point[1]})" if step.query.point else ""
@@ -5896,6 +5899,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
                 raise ValueError("Bitte einen ganzzahligen Figurenwert eingeben.")
             step = ActorLocalWriteStep(ref, int(amount))
+    elif kind == GAME_STATE_VALUE_KIND:
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+        step = SampleGameStateStep(target_id[4:], actor_id)
     elif kind in ROOM_BOX_ACTIONS:
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Ziel-Spielwert wählen.")
@@ -6715,6 +6722,8 @@ def _step_fields(step):
         return (ACTOR_VALUE_READ_KIND, step.ref.actor, None, "var:" + step.name, None, step.ref.slot, None, "S")
     if isinstance(step, ActorLocalWriteStep):
         return (ACTOR_VALUE_SET_KIND, step.ref.actor, None, None, step.value, step.ref.slot, None, "S")
+    if isinstance(step, SampleGameStateStep):
+        return (GAME_STATE_VALUE_KIND, step.source, None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, SampleRoomBoxStep):
         kind = next(name for name, mode in ROOM_BOX_ACTIONS.items() if mode is step.query.kind)
         x, y = step.query.point or (None, None)
