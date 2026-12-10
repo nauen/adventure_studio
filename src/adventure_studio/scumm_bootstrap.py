@@ -23,7 +23,7 @@ from .scumm_costume_sound import actor_costume_sound_symbol, costume_sound_table
 from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
-from .scumm_game_state_sample import SampleGameStateStep
+from .scumm_game_state_sample import SampleGameStateStep, object_state_subject
 from .scumm_room_box_queries import SampleRoomBoxStep
 from .scumm_held_key import HeldKeySample
 from .scumm_actor_local_value import ActorLocalReadStep, ActorLocalWriteStep
@@ -1383,10 +1383,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 targets.add(predicate.subject)
             else:
                 later_action_targets.add(predicate.subject)
+        state_sources = [step.source for step in sequence.steps if isinstance(step, SampleGameStateStep)]
         if native_inspection is not None and sequence is native_inspection[0]:
-            reference = native_inspection[1].variable
-            if reference.startswith("object-state:"):
-                later_action_targets.add(reference.removeprefix("object-state:"))
+            state_sources.append(native_inspection[1].variable)
+        for reference in state_sources:
+            if subject := object_state_subject(reference):
+                (targets if "::" in subject else later_action_targets).add(subject)
         owner = source.find(f"    object {sequence.hotspot_id} {{\n")
         targets.update(target for target in later_action_targets
                        if source.find(f"    object {target} {{\n") > owner)
