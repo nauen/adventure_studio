@@ -27,3 +27,18 @@ rückwärts und bricht bei einem sichtbaren Player-only-Bereich vor der
 Punktprüfung ab. Diese Sonderform nicht als „nächster Laufbereich“
 anzeigen. [Eigenschaften](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3367-L3373)
 werden bei gesetztem Spezialwert aus dem Extra-Feld gelesen.
+
+## Präziser Zeuge für die erste gemeinsame Prüfung
+
+Station 7, Raum Service: Die vorhandene Laufbox 1 reicht von
+(8, 75) bis (311, 144). (30, 90) liegt darin, (8, 90) auf der
+inkludierten linken Kante, (0, 90) liegt außerhalb. Der sichtbare
+StatusPanel-Hinweis kann die Merker erst nach der Abfragekette zeigen:
+Punktprüfung 1/1/0, Suche innen 1 und außen −1, Anfangsflags der Box 0.
+Vor dem Start der Kette ist derselbe Hinweis absichtlich gesperrt.
+Keine Figur in der Zeugenprüfung zu einer dieser Koordinaten versetzen.
+
+Zum Vergleich die bisherigen Station-Enden und den Kontrollspielstand
+am selben Export belegen. Die Prüfung eines dynamisch geöffneten
+Rätselbereichs bleibt zusätzlich erforderlich, bevor „aktuell
+wirksame Flags“ jenseits der statischen Standardbox als abgenommen gilt.

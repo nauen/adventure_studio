@@ -28,7 +28,9 @@ from .studio_walkbox_lifecycle import remove_room_walkbox
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND
 from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT
+from .scumm_room_shadow import ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE
+from .scumm_room_box_queries import ROOM_BOX_ACTIONS, RoomBoxQueryKind
 from .scumm_custom_verbs import ACTION_BAR_SLOT_LABELS
 from .scumm_action_room_image import ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND
 from .scumm_frame_wait import FRAME_WAIT_KIND
@@ -473,12 +475,14 @@ def make_app():
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
     value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
-                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
+                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE, *ROOM_BOX_ACTIONS, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
+    from .scumm_state_grid import grid_value_choices
 
     def live_value_choices(document):
         names = game_variable_names(document)
-        return [(f"Variable: {name}", f"var:{name}") for name in names] + state_value_choices(document.state_lists, names)
+        return ([(f"Variable: {name}", f"var:{name}") for name in names]
+                + state_value_choices(document.state_lists, names) + grid_value_choices(document.state_grids))
 
     def action_target_choices(raw, room, kind=None, source_id=None):
         rooms, objects, _ = project_choices(raw, room)
@@ -501,7 +505,8 @@ def make_app():
             return [(item.label, item.id) for item in document.state_lists]
         if kind == "Spielvariable zufällig setzen":
             return [*((name, "var:" + name) for name in game_variable_names(document)),
-                    *state_value_choices(document.state_lists, game_variable_names(document))]
+                    *state_value_choices(document.state_lists, game_variable_names(document)),
+                    *grid_value_choices(document.state_grids)]
         if kind in ("Spielvariable setzen", "Spielvariable ändern", *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions):
             return live_value_choices(document)
         if kind in (*ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND):
@@ -1799,13 +1804,15 @@ def make_app():
             bind_room_cues = build_room_cue_controls(gr)
             from .studio_state_list_controls import build_state_list_controls
             bind_state_lists = build_state_list_controls(gr)
+            from .studio_state_grid_controls import build_state_grid_controls
+            bind_state_grids = build_state_grid_controls(gr)
             from .studio_sequences import (ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND,
                                             ROOM_PALETTE_ACTION_KINDS, ROOM_PALETTE_TRANSFER_LABELS, render_room_palette_action_preview,
                                             ACTOR_PALETTE_KIND, actor_palette_form_summary,
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_SHADOW_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -3111,6 +3118,7 @@ def make_app():
                                   native_dialogue_template_select])
         bind_room_cues(native_state, native_room)
         bind_state_lists(native_state)
+        bind_state_grids(native_state)
         bind_midi_tracks(native_state, native_room, native_music_id, native_music_import,
                          native_outputs, native_report)
         native_music_add.click(native_music_import,
@@ -3919,7 +3927,7 @@ def make_app():
             document = parse_document(raw)
             if kind in ("Actor-Raumtransfer mit Z-Clipping", ACTOR_COSTUME_CHANGE_KIND, PLACE_OBJECT_KIND, *SAVED_ACTOR_POSITION_KINDS, *INVENTORY_HANDOFF_KINDS):
                 actors = tuple(a.id for a in document.actors)
-            elif kind in (THOUGHT_KIND, "Actor Z-Clipping", "Actor laufen lassen", *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Actor animieren", *MOVEMENT_ANIMATION_KINDS, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
+            elif kind in (THOUGHT_KIND, "Actor Z-Clipping", "Actor laufen lassen", *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Actor animieren", *MOVEMENT_ANIMATION_KINDS, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
                 from .scumm_project import TransferActorZClipStep
                 transferred = {step.actor_id for sequence in document.interaction_sequences
                                for step in sequence.steps
@@ -3939,6 +3947,8 @@ def make_app():
                 area = next((item for item in parse_document(raw).rooms if item.name == room), None)
                 return [(f"{h.label or h.id} ({h.id})", h.id) for h in area.hotspots
                         if h.sprite_pixels is not None] if area else []
+            if kind in ROOM_BOX_ACTIONS:
+                return walkbox_condition_choices(parse_document(raw), room)
             if kind in (SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE):
                 return []
             if kind == CALENDAR_VALUE_KIND:
@@ -4104,6 +4114,19 @@ def make_app():
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Abweichung speichern in", visible=True),
                         gr.update(label="Erster Spielwert", visible=True), gr.update(visible=True))
+            if kind in ROOM_BOX_ACTIONS:
+                query = ROOM_BOX_ACTIONS[kind]
+                point = query is not RoomBoxQueryKind.ATTRIBUTES
+                label = {RoomBoxQueryKind.CONTAINS: "Ergebnis speichern (0 = nein, 1 = ja)",
+                         RoomBoxQueryKind.FIND: "Laufbereichsnummer speichern (−1 = kein Treffer)",
+                         RoomBoxQueryKind.ATTRIBUTES: "Laufbereich-Eigenschaften speichern"}[query]
+                return (gr.update(visible=False),
+                        gr.update(label="Raumpunkt: X", visible=point, precision=0),
+                        gr.update(label="Raumpunkt: Y", visible=point, precision=0),
+                        gr.update(visible=False), gr.update(visible=False),
+                        gr.update(label=label, visible=True, allow_custom_value=True),
+                        gr.update(label="Laufbereich", visible=query is not RoomBoxQueryKind.FIND),
+                        gr.update(visible=False))
             if kind == PLAYFIELD_PIXEL_VALUE:
                 return (gr.update(visible=False),
                         gr.update(label="Punkt im Spielbild: X", visible=True, precision=0),
@@ -4362,6 +4385,17 @@ def make_app():
                 hidden[5] = gr.update(visible=True, label="Eigene Spielaktion", allow_custom_value=False)
                 if kind == ACTION_ROOM_IMAGE_KIND:
                     hidden[6] = gr.update(visible=True, label="Bild aus diesem Raum")
+                return tuple(hidden)
+            if kind in (ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND):
+                hidden = [gr.update(visible=False) for _ in action_field_outputs]
+                hidden[6] = gr.update(visible=True, label="Figur")
+                return tuple(hidden)
+            if kind == ROOM_SHADOW_KIND:
+                hidden = [gr.update(visible=False) for _ in action_field_outputs]
+                hidden[1] = gr.update(visible=True, precision=0, label="Erster Vergleichsfarbplatz")
+                hidden[2] = gr.update(visible=True, precision=0, label="Letzter Vergleichsfarbplatz")
+                hidden[3] = gr.update(visible=True, label="Rot-, Grün- und Blaufaktor (256 = unverändert)",
+                                      placeholder="128, 128, 128")
                 return tuple(hidden)
             if kind in (*PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), RESTORE_PROJECT_CURSOR):
                 return tuple(gr.update(visible=False) for _ in action_field_outputs)

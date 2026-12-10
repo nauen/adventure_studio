@@ -74,3 +74,9 @@ class RoomBoxQuery:
         if self.kind is RoomBoxQueryKind.FIND:
             return f"getSpecialBox({x},{y})"
         return f"isInBox({x},{y},{self.box})"
+
+
+@dataclass(frozen=True)
+class SampleRoomBoxStep:
+    name: str
+    query: RoomBoxQuery

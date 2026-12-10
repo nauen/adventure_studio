@@ -30,6 +30,7 @@ from .scumm_palette_transition import RoomPaletteTransition
 from .scumm_room_routes import room_route_aliases
 from .scumm_frame_wait import WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer
+from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
 from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
@@ -39,10 +40,12 @@ from .scumm_room_notice import RoomNoticeStep
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_action_room_image import RoomActionImageStep, verb_bitmap_position
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
+from .scumm_room_box_queries import RoomBoxQuery, SampleRoomBoxStep
 from .studio_screen_overlay import ScreenOverlayStep
 from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                      validate_room_object_start, validate_room_object_stop)
 from .scumm_membership import ChoiceValue, intersect_domains, membership_ranges, membership_values
+from .scumm_state_grid import StateGrid, state_grid_cell, state_grid_symbol
 from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_list_cell,
                                 state_list_cell, state_list_symbol)
 from .scumm_custom_verbs import ActionBarSlotStep, CustomVerb, validate_custom_verbs
@@ -260,6 +263,10 @@ def game_variable_symbol(name: str) -> str:
 
 
 def game_value_expression(name: str) -> str:
+    grid = state_grid_cell(name)
+    if grid is not None:
+        key, row, column = grid
+        return f"{state_grid_symbol(key)}[{row},{column}]"
     dynamic = dynamic_state_list_cell(name)
     if dynamic is not None:
         key, variable = dynamic
@@ -269,13 +276,17 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
-    return (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
+    return (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleRoomBoxStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
                                                    or isinstance(step.value, str)
                                                    or dynamic_state_list_cell(step.name) is not None))
 
 
 def game_value_snapshot(name: str) -> str:
+    grid = state_grid_cell(name)
+    if grid is not None:
+        key, row, column = grid
+        return f"ASBeforeGrid_{key}_{row}_{column}"
     cell = state_list_cell(name)
     return f"ASBeforeList_{cell[0]}_{cell[1]}" if cell else f"ASBefore_{name}"
 
@@ -864,7 +875,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleScreenActionStep | SamplePlayfieldPixelStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleRoomBoxStep | SampleCalendarValueStep | SampleScreenActionStep | SamplePlayfieldPixelStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -946,6 +957,7 @@ class GameDocument:
     verb_icons: tuple[VerbIconBinding, ...] = ()
     custom_verbs: tuple[CustomVerb, ...] = ()
     shared_room_routes: tuple[SharedRoomRoute, ...] = ()
+    state_grids: tuple[StateGrid, ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -978,7 +990,7 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
                 names.add(step.value)
         elif isinstance(step, MeasureGameValueGapStep):
             names.update((step.name, step.left, step.right))
-        elif isinstance(step, (SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep,
+        elif isinstance(step, (SampleRoomPositionStep, SampleRoomBoxStep, SampleCalendarValueStep, SampleScreenActionStep,
                                SamplePlayfieldPixelStep, SampleMusicStatusStep, SampleMusicQueueStep)):
             names.add(step.name)
         elif isinstance(step, RoomNoticeStep) and step.value_name is not None:
@@ -1002,7 +1014,8 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
         dynamic = dynamic_state_list_cell(name)
         return dynamic[1] if dynamic is not None else name
 
-    return tuple(sorted({scalar(name) for name in names if state_list_cell(name) is None}))
+    return tuple(sorted({scalar(name) for name in names
+                         if state_list_cell(name) is None and state_grid_cell(name) is None}))
 
 
 def _step_dict(step) -> dict:
@@ -1027,6 +1040,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, SamplePlayfieldPixelStep)
         else {"type": "sample_calendar_value", **vars(step)}
         if isinstance(step, SampleCalendarValueStep)
+        else {"type": "sample_room_box", "name": step.name, "query": step.query.fields()}
+        if isinstance(step, SampleRoomBoxStep)
         else {"type": "sample_room_position", **vars(step)}
         if isinstance(step, SampleRoomPositionStep)
         else {"type": "sample_music_status", **vars(step)}
@@ -1094,6 +1109,7 @@ def _step_dict(step) -> dict:
         if isinstance(step, StopRoomObjectStep)
         else {"type": "actor_draw_layer", **vars(step)}
         if isinstance(step, ActorDrawLayerStep)
+        else {"type": "actor_shadow", **vars(step)} if isinstance(step, ActorShadowStep)
         else {"type": "actor_elevation", **vars(step)}
         if isinstance(step, ActorElevationStep)
         else {"type": "actor_movement_animation", **vars(step)}
@@ -1162,6 +1178,7 @@ def _step_dict(step) -> dict:
         if isinstance(step, RoomColor)
         else {"type": "room_light", **vars(step)}
         if isinstance(step, RoomLight)
+        else {"type": "room_shadow", **vars(step)} if isinstance(step, RoomShadowStep)
         else {"type": "room_palette_transfer", **vars(step)}
         if isinstance(step, RoomPaletteTransfer)
         else {"type": "room_cycle_speed", **vars(step)}
@@ -1326,6 +1343,8 @@ def document_dict(document: GameDocument) -> dict:
             for cue in document.room_cues]} if document.room_cues else {}),
         **({"state_lists": [{"id": item.id, "label": item.label, "values": list(item.values)}
                             for item in document.state_lists]} if document.state_lists else {}),
+        **({"state_grids": [{"id": item.id, "label": item.label, "values": [list(row) for row in item.values]}
+                            for item in document.state_grids]} if document.state_grids else {}),
         **({"inventory_layout": list(document.inventory_layout)}
            if document.inventory_layout != DEFAULT_INVENTORY_LAYOUT else {}),
         **({"cursor_appearance": {
@@ -1552,7 +1571,22 @@ def _validate_document(document: GameDocument) -> None:
             or len({item.label.strip().casefold() for item in document.state_lists}) != len(state_lists)):
         raise ValueError("Wertelisten brauchen eindeutige Namen und IDs.")
 
+    if not isinstance(document.state_grids, tuple) or any(
+            not isinstance(item, StateGrid) for item in document.state_grids):
+        raise ValueError("Wertetabellen müssen aus typisierten Einträgen bestehen.")
+    state_grids = {item.id: item for item in document.state_grids}
+    if (len(state_grids) != len(document.state_grids)
+            or len({item.label.strip().casefold() for item in state_grids.values()}) != len(state_grids)):
+        raise ValueError("Wertetabellen brauchen eindeutige Namen und IDs.")
+
     def check_value_reference(name):
+        grid = state_grid_cell(name)
+        if grid is not None:
+            key, row, column = grid
+            current = state_grids.get(key)
+            if current is None or row >= len(current.values) or column >= len(current.values[0]):
+                raise ValueError("Wähle eine vorhandene Tabellenzelle.")
+            return
         dynamic = dynamic_state_list_cell(name)
         if dynamic is not None:
             if dynamic[0] not in state_lists:
@@ -2227,6 +2261,9 @@ def _validate_document(document: GameDocument) -> None:
                 step.expression(sequence.playfield_bounds)
             elif isinstance(step, (SampleCalendarValueStep, SampleScreenActionStep)):
                 check_value_reference(step.name)
+            elif isinstance(step, SampleRoomBoxStep):
+                check_value_reference(step.name)
+                step.query.scummc(len(room.walkboxes))
             elif isinstance(step, SampleRoomPositionStep):
                 check_value_reference(step.name)
                 if step.subject_kind == "actor":
@@ -2350,6 +2387,9 @@ def _validate_document(document: GameDocument) -> None:
                 room_palette_set_index(step.name, room.palette_sets)
             elif isinstance(step, RoomCycleSpeed):
                 cycle_speed_scummc(step, room.palette_cycles)
+            elif isinstance(step, RoomShadowStep):
+                if step.last_color >= len(room.palette):
+                    raise ValueError("Der Schatten-Vergleichsbereich muss in der Raumpalette liegen.")
             elif isinstance(step, (RoomColor, RoomLight, RoomPaletteTransfer)):
                 pass  # The immutable actions validate their native operands on creation.
             elif isinstance(step, MusicCueStep):
@@ -2576,7 +2616,7 @@ def _validate_document(document: GameDocument) -> None:
                 if actor is None or (actor.room != room.name and
                         (actor.id, room.name) not in transfer_destinations):
                     raise ValueError("Actor-Tempo erfordert eine Figur im gewählten Raum.")
-            elif isinstance(step, (ActorDrawLayerStep, ActorElevationStep)):
+            elif isinstance(step, (ActorDrawLayerStep, ActorShadowStep, ActorElevationStep)):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
                 if actor is None or (actor.room != room.name and
                         (actor.id, room.name) not in transfer_destinations):
@@ -2857,7 +2897,8 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Interaction alternatives need distinct states of one object or variable and at most one fallback")
     variable_names = game_variable_names(document)
     reserved = ({game_variable_symbol(name) for name in variable_names}
-                | {state_list_symbol(name) for name in state_lists})
+                | {state_list_symbol(name) for name in state_lists}
+                | {state_grid_symbol(name) for name in state_grids})
     symbols = ({room.name for room in document.rooms}
                | {hotspot.id for room in document.rooms for hotspot in room.hotspots}
                | {actor.id for actor in document.actors})
@@ -2899,6 +2940,10 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "name", "music_id"}
             step = _only(raw_step, fields, fields)
             steps.append(SampleMusicStatusStep(step["name"], step["music_id"]))
+        elif kind == "sample_room_box":
+            fields = {"type", "name", "query"}
+            step = _only(raw_step, fields, fields)
+            steps.append(SampleRoomBoxStep(step["name"], RoomBoxQuery.from_fields(step["query"])))
         elif kind == "sample_playfield_pixel":
             fields = {"type", "name", "x", "y"}
             step = _only(raw_step, fields, fields)
@@ -3047,6 +3092,10 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "actor_id", "layer"}
             step = _only(raw_step, fields, fields)
             steps.append(ActorDrawLayerStep(step["actor_id"], step["layer"]))
+        elif kind == "actor_shadow":
+            keys = {"type", "actor_id", "enabled"}
+            step = _only(raw_step, keys, keys)
+            steps.append(ActorShadowStep(step["actor_id"], step["enabled"]))
         elif kind == "actor_elevation":
             fields = {"type", "actor_id", "height"}
             step = _only(raw_step, fields, fields)
@@ -3182,6 +3231,15 @@ def _parse_steps(raw_steps) -> tuple:
             keys = {"type", "first", "last", "red", "green", "blue"}
             step = _only(raw_step, keys, keys)
             steps.append(RoomLight(step["first"], step["last"], step["red"], step["green"], step["blue"]))
+        elif kind == "room_shadow":
+            keys = {"type", "first_color", "last_color", "red", "green", "blue", "source_window"}
+            step = _only(raw_step, keys, keys - {"source_window"})
+            window = step.get("source_window")
+            if window is not None and not isinstance(window, list):
+                raise ValueError("Der Schatten-Quellbereich braucht zwei Palettenplätze.")
+            steps.append(RoomShadowStep(step["red"], step["green"], step["blue"],
+                                        step["first_color"], step["last_color"],
+                                        tuple(window) if window is not None else None))
         elif kind == "room_palette_transfer":
             keys = {"type", "operation", "source", "target"}
             step = _only(raw_step, keys, keys)
@@ -3270,7 +3328,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -3822,6 +3880,16 @@ def parse_document(source: str) -> GameDocument:
         if not isinstance(item["values"], list):
             raise ValueError("Werte einer Werteliste müssen als Liste gespeichert sein.")
         state_lists.append(StateList(item["id"], item["label"], tuple(item["values"])))
+    raw_grids = data.get("state_grids", [])
+    if not isinstance(raw_grids, list):
+        raise ValueError("Wertetabellen müssen als Liste gespeichert sein.")
+    state_grids = []
+    for raw_grid in raw_grids:
+        keys = {"id", "label", "values"}
+        item = _only(raw_grid, keys, keys)
+        if not isinstance(item["values"], list) or any(not isinstance(row, list) for row in item["values"]):
+            raise ValueError("Eine Wertetabelle braucht Zeilen und Spalten.")
+        state_grids.append(StateGrid(item["id"], item["label"], tuple(map(tuple, item["values"]))))
     cursor = None
     if "cursor_appearance" in data:
         fields = {"width", "height", "pixels", "x", "y", "transparent"}
@@ -3851,7 +3919,7 @@ def parse_document(source: str) -> GameDocument:
                             decode_charset_assignment(data["custom_charset"]) if "custom_charset" in data else None,
                             device_sounds, tuple(room_cues),
                             inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists), cursor,
-                            verb_icons, custom_verbs, shared_room_routes)
+                            verb_icons, custom_verbs, shared_room_routes, tuple(state_grids))
     _validate_document(document)
     return document
 

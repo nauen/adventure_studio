@@ -21,6 +21,7 @@ from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, impor
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT, StampRoomObjectStep
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE, SamplePlayfieldPixelStep
+from .scumm_room_box_queries import ROOM_BOX_ACTIONS, RoomBoxQuery, RoomBoxQueryKind, SampleRoomBoxStep
 from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      StartRoomObjectStep, StopRoomObjectStep)
@@ -71,6 +72,7 @@ from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND, RoomPaletteTransition, palette_transition_frames
 from .scumm_frame_wait import FRAME_WAIT_KIND, WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer, apply_palette_action
+from .scumm_room_shadow import ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND, ActorShadowStep, RoomShadowStep
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
 from .scumm_assets import CAMERA_HOLD_MAX_TICKS, CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale, talk_opening_line_id
@@ -4534,7 +4536,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        inventory_layout=native.inventory_layout, cursor_appearance=native.cursor_appearance,
                        verb_icons=native.verb_icons, custom_verbs=native.custom_verbs,
                        shared_room_routes=native.shared_room_routes,
-                       state_lists=native.state_lists,
+                       state_lists=native.state_lists, state_grids=native.state_grids,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
@@ -4636,6 +4638,40 @@ def remove_state_list(raw, identifier):
     if lists == document.state_lists:
         raise ValueError("Wähle eine vorhandene Werteliste.")
     return _checked(replace(document, state_lists=lists))
+
+
+def save_state_grid(raw, identifier, label, rows):
+    from .scumm_state_grid import StateGrid
+
+    document = parse_document(raw)
+    label = label.strip() if isinstance(label, str) else ""
+    if not isinstance(rows, (tuple, list)) or any(not isinstance(row, (tuple, list)) or any(
+            type(value) not in (int, float) or not isfinite(value) or int(value) != value
+            for value in row) for row in rows):
+        raise ValueError("Jede Tabellenzelle braucht einen ganzzahligen Startwert.")
+    values = tuple(tuple(map(int, row)) for row in rows)
+    grids = list(document.state_grids)
+    if identifier is None:
+        ids = {item.id for item in grids}
+        number = 1
+        while f"Grid{number}" in ids:
+            number += 1
+        identifier = f"Grid{number}"
+        grids.append(StateGrid(identifier, label, values))
+    else:
+        index = next((i for i, item in enumerate(grids) if item.id == identifier), None)
+        if index is None:
+            raise ValueError("Bitte eine vorhandene Wertetabelle wählen.")
+        grids[index] = StateGrid(identifier, label, values)
+    return _checked(replace(document, state_grids=tuple(grids))), identifier
+
+
+def remove_state_grid(raw, identifier):
+    document = parse_document(raw)
+    grids = tuple(item for item in document.state_grids if item.id != identifier)
+    if grids == document.state_grids:
+        raise ValueError("Bitte eine vorhandene Wertetabelle wählen.")
+    return _checked(replace(document, state_grids=grids))
 
 
 COPY_GAME_VALUE_KIND = "Wert übernehmen"
@@ -4817,6 +4853,7 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
     cue_labels = {(room.name, cue.id): cue.label for room in document.rooms
                   for cue in available_room_cues(document.room_cues, room.name)}
     list_labels = {item.id: item.label for item in document.state_lists}
+    list_labels.update({f"grid:{item.id}": item.label for item in document.state_grids})
     verb_labels = {item.id: item.label for item in document.custom_verbs}
 
     def target_label(target):
@@ -4870,6 +4907,7 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
         return ()
     labels = {cue.id: cue.label for cue in available_room_cues(document.room_cues, sequence.room)}
     list_labels = {item.id: item.label for item in document.state_lists}
+    list_labels.update({f"grid:{item.id}": item.label for item in document.state_grids})
     verb_labels = {verb.id: verb.label for verb in document.custom_verbs}
     route_labels = {route.id: route.label for route in document.shared_room_routes}
     return tuple(f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
@@ -5286,6 +5324,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         if step.color == CLASSIC_ACTOR_SHADOW_COLOR:
             color = "→ nativer Schatten (13)"
         return f"Actor {step.actor_id}: Kostümfarbe {step.slot} {color}"
+    if isinstance(step, ActorShadowStep):
+        return f"{ACTOR_SHADOW_ON_KIND if step.enabled else ACTOR_SHADOW_OFF_KIND}: {step.actor_id}"
     if isinstance(step, ActorDrawLayerStep):
         return f"Zeichenreihenfolge {step.actor_id}: {step.layer}"
     if isinstance(step, ActorElevationStep):
@@ -5354,6 +5394,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, RoomPaletteTransfer):
         arrow = "→" if step.operation == "copy" else "↔"
         return f"{ROOM_PALETTE_TRANSFER_LABELS[step.operation]}: Platz {step.source} {arrow} {step.target}"
+    if isinstance(step, RoomShadowStep):
+        return f"{ROOM_SHADOW_KIND}: {step.first_color}–{step.last_color}, {step.red}, {step.green}, {step.blue}"
     if isinstance(step, RoomLight):
         return f"Raumlicht: Plätze {step.first}–{step.last}, Faktoren {step.red}/{step.green}/{step.blue}"
     if isinstance(step, ClearMusicQueueStep):
@@ -5412,6 +5454,11 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, ShuffleStateListStep):
         label = (list_labels or {}).get(step.list_id, step.list_id)
         return f"{label}: Plätze {step.first} bis {step.last} mischen"
+    if isinstance(step, SampleRoomBoxStep):
+        label = next(name for name, query_kind in ROOM_BOX_ACTIONS.items() if query_kind is step.query.kind)
+        point = f" ({step.query.point[0]}, {step.query.point[1]})" if step.query.point else ""
+        box = f" · Laufbereich {step.query.box}" if step.query.box is not None else ""
+        return label + point + box + f" → {step.name}"
     if isinstance(step, SamplePlayfieldPixelStep):
         return f"Bildschirmfarbe bei ({step.x}, {step.y}) → {step.name}"
     if isinstance(step, SampleScreenActionStep):
@@ -5643,6 +5690,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if type(amount) is not int and (type(amount) is not float or not amount.is_integer()):
             raise ValueError("Die native Zyklusgeschwindigkeit braucht eine ganze Zahl.")
         step = RoomCycleSpeed(target_id[6:], int(amount))
+    elif kind == ROOM_SHADOW_KIND:
+        if not isinstance(subtitle, str) or not re.fullmatch(r"[0-9]+\s*,\s*[0-9]+\s*,\s*[0-9]+", subtitle.strip()):
+            raise ValueError("Drei ganze Schattenfaktoren eingeben, z. B. 128, 128, 128.")
+        if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (x, y)):
+            raise ValueError("Bitte den ersten und letzten Palettenplatz wählen.")
+        step = RoomShadowStep(*(int(part) for part in subtitle.split(",")), int(x), int(y))
     elif kind in ROOM_PALETTE_ACTION_KINDS:
         step = palette_action_from_form(kind, amount, x, y, subtitle)
     elif kind == SHUFFLE_STATE_LIST_KIND:
@@ -5673,6 +5726,16 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not target_id or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Spielwert zum Speichern des Musikstatus wählen.")
         step = SampleMusicStatusStep(target_id[4:], actor_id)
+    elif kind in ROOM_BOX_ACTIONS:
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+        mode = ROOM_BOX_ACTIONS[kind]
+        point = None
+        if mode is not RoomBoxQueryKind.ATTRIBUTES:
+            if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (x, y)):
+                raise ValueError("Bitte zwei ganze Raumkoordinaten eingeben.")
+            point = (int(x), int(y))
+        step = SampleRoomBoxStep(target_id[4:], RoomBoxQuery(mode, point, actor_id))
     elif kind == PLAYFIELD_PIXEL_VALUE:
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Ziel-Spielwert wählen.")
@@ -5935,6 +5998,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = (PanCameraStep if kind == CAMERA_PAN_KIND else SetCameraStep)(int(x))
     elif kind == "Auf Kamera warten":
         step = WaitCameraStep()
+    elif kind in (ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND):
+        step = ActorShadowStep(actor_id, kind == ACTOR_SHADOW_ON_KIND)
     elif kind == ACTOR_DRAW_LAYER_KIND:
         if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
             raise ValueError("Die Zeichenreihenfolge braucht eine ganze Zahl.")
@@ -5990,6 +6055,18 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
     return step
 
 
+def _resolve_action_box(document, room, kind, choice):
+    if kind not in ROOM_BOX_ACTIONS:
+        return choice
+    if ROOM_BOX_ACTIONS[kind] is RoomBoxQueryKind.FIND:
+        return None
+    from .studio_walkbox_predicate_choices import walkbox_condition_choices
+    for _, candidate in walkbox_condition_choices(document, room):
+        if candidate == choice:
+            return int(candidate.split(":")[1])
+    raise ValueError("Bitte den Laufbereich im aktuellen Raum erneut auswählen.")
+
+
 def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          kind: str, actor_id: str | None, animation: str | None,
                          target_id: str | None, amount: int | float | None,
@@ -6005,6 +6082,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
         raise ValueError("Use-Zustandsbedingung nach Anlage über die Sequenzbedingung setzen")
     if verb != "Use" and use_item_id is not None:
         raise ValueError("Inventarquelle nur bei Use wählen")
+    actor_id = _resolve_action_box(document, room, kind, actor_id)
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                        rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path,
                        capture_hotspot=capture_hotspot)
@@ -6052,6 +6130,7 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
                   if _identity(sequence) == identity), None)
     if index is None:
         raise ValueError("Bitte eine vorhandene Interaktion wählen")
+    actor_id = _resolve_action_box(document, document.interaction_sequences[index].room, kind, actor_id)
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                        rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path,
                        capture_hotspot=capture_hotspot)
@@ -6077,6 +6156,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     selected = int(step_number)
     if not 0 <= selected < len(steps):
         raise ValueError("Schritt existiert nicht")
+    actor_id = _resolve_action_box(document, sequences[index].room, kind, actor_id)
     replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                               rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs,
                               overlay_path=overlay_path, previous_overlay=steps[selected], capture_hotspot=capture_hotspot)
@@ -6100,11 +6180,19 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
     empty = ("Actor animieren", None, None, None, 1, 320, 100, "S", "")
     if not identity or step_number is None:
         return empty
-    sequence = next((item for item in parse_document(raw).interaction_sequences
+    document = parse_document(raw)
+    sequence = next((item for item in document.interaction_sequences
                      if _identity(item) == identity), None)
     if sequence is None or int(step_number) not in range(len(sequence.steps)):
         return empty
-    return _step_fields(sequence.steps[int(step_number)])
+    step = sequence.steps[int(step_number)]
+    fields = _step_fields(step)
+    if isinstance(step, SampleRoomBoxStep) and step.query.box is not None:
+        from .studio_walkbox_predicate_choices import walkbox_condition_choices
+        choice = next((v for _, v in walkbox_condition_choices(document, sequence.room)
+                       if int(v.split(":")[1]) == step.query.box), None)
+        return (fields[0], choice, *fields[2:])
+    return fields
 
 
 def _step_fields(step):
@@ -6155,6 +6243,9 @@ def _step_fields(step):
         return (CAMERA_SET_KIND, None, None, None, 1, step.x, 100, "S")
     if isinstance(step, WaitCameraStep):
         return ("Auf Kamera warten", None, None, None, 1, 320, 100, "S")
+    if isinstance(step, ActorShadowStep):
+        return (ACTOR_SHADOW_ON_KIND if step.enabled else ACTOR_SHADOW_OFF_KIND,
+                step.actor_id, None, None, None, None, None, "S")
     if isinstance(step, ActorDrawLayerStep):
         return (ACTOR_DRAW_LAYER_KIND, step.actor_id, None, None, step.layer, 0, 0, "S")
     if isinstance(step, ActorElevationStep):
@@ -6256,6 +6347,9 @@ def _step_fields(step):
     if isinstance(step, RoomPaletteTransfer):
         return (ROOM_PALETTE_TRANSFER_LABELS[step.operation], None, None, None, None,
                 step.source, step.target, "S", "")
+    if isinstance(step, RoomShadowStep):
+        return (ROOM_SHADOW_KIND, None, None, None, None, step.first_color, step.last_color, "S",
+                f"{step.red}, {step.green}, {step.blue}")
     if isinstance(step, RoomLight):
         if step.red == step.green == step.blue:
             return (ROOM_BRIGHTNESS_KIND, None, None, None, step.red, step.first, step.last, "S", "")
@@ -6304,6 +6398,10 @@ def _step_fields(step):
         return (MUSIC_QUEUE_VALUE_KIND, MUSIC_QUEUE_QUERIES[step.query][0], None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, SampleMusicStatusStep):
         return (MUSIC_STATUS_VALUE_KIND, step.music_id, None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, SampleRoomBoxStep):
+        kind = next(name for name, mode in ROOM_BOX_ACTIONS.items() if mode is step.query.kind)
+        x, y = step.query.point or (None, None)
+        return (kind, None, None, "var:" + step.name, None, x, y, "S")
     if isinstance(step, SamplePlayfieldPixelStep):
         return (PLAYFIELD_PIXEL_VALUE, None, None, "var:" + step.name, None, step.x, step.y, "S")
     if isinstance(step, SampleScreenActionStep):
