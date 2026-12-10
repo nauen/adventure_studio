@@ -40,4 +40,3 @@ def measure_professor_mouth(frame: Image.Image, *, skin_control=SKIN_CONTROL) ->
     if closed >= 44 and opened <= 4:
         return MouthWitness(opened,closed,"closed")
     return None
-
