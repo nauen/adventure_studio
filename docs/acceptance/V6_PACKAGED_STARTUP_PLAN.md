@@ -18,6 +18,19 @@ einschließlich der Bedienung zum Öffnen eines Studio-Projekts.
 Eine Kopie der Beispieldatei in einen globalen Installationsordner oder
 ein zufälliger Zugriff auf das Arbeitsverzeichnis sind nicht nötig.
 
+## Ein vorhandenes Projekt mit installierter App öffnen und speichern
+
+Die isoliert installierte App öffnet über den tatsächlich registrierten
+Datei-Öffnen-Callback die bereits gespeicherte
+[Professor-Projektdatei](https://github.com/nauen/adventure_studio/actions/runs/47278414053/artifacts/15814967904)
+und gibt über ihren normalen Speichern-Callback exakt dieselben Bytes zurück.
+Die Eingabe enthält Figuren, Rätsel und markierte Sprache. Der Test läuft
+mit leerem Arbeitsverzeichnis; Eingabe-SHA-256
+`c86abf4e0e96e42264aa39bbb6089ce4b2ab9eaf4684d6194a6198d9ceff490a`.
+Wiederholung: `python tests/check_installed_studio_startup.py <Wheel> <Studio-Projekt>`.
+Das prüft die tatsächlichen App-Callbacks, nicht Klicks im Browser oder
+einen verlinkten SCUMM-Export.
+
 ## Was bis 5-SETUP und 5-BUILD weiterhin fehlt
 
 - Vereinbartes Distributionsziel verwenden, nicht allein aus dem
