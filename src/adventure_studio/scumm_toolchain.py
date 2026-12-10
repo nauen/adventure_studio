@@ -289,6 +289,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if symbol in header or symbol in bootstrap:
             raise ValueError(f"Native passage symbol conflicts with bootstrap: {symbol}")
         header += f"\nint {symbol};\n"
+    from .scumm_live_caption import caption_value_names, caption_variable_symbol
+    for name in caption_value_names(document):
+        symbol = caption_variable_symbol(name)
+        if symbol in header or symbol in bootstrap:
+            raise ValueError(f"Nativer Textwert kollidiert mit einem bestehenden Symbol: {name}")
+        header += f"\nchar* {symbol};\n"
     for name in game_variable_names(document):
         symbol = game_variable_symbol(name)
         if symbol in header or symbol in bootstrap:

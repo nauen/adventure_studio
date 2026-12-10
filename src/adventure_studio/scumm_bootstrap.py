@@ -15,6 +15,7 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
 
 from .scumm_direction import actor_facing_angle
 from .scumm_music_stop_all import StopAllMusicStep
+from .scumm_live_caption import SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep
 from .scumm_costume_sound import actor_costume_sound_symbol, costume_sound_table
 from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
@@ -1902,6 +1903,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, VerbSnapshotStep):
                 instructions.append(step.scummc("            "))
+            elif isinstance(step, SetCaptionValueStep):
+                commands = step.scummc(voice_charset.byte_for if voice_charset else None)
+                instructions.append(f"            {commands}\n")
+            elif isinstance(step, ClearCaptionValueStep):
+                instructions.append(f"            {step.scummc()}\n")
+            elif isinstance(step, ApplyCaptionValueStep):
+                commands = " ".join(step.scummc(step.verb in graphic_verbs))
+                if step.verb in action_bar_verbs:
+                    commands = f"unless (ASRemovedActionSlot[{step.verb}]) {{ {commands} }}"
+                instructions.append(f"            {commands}\n")
             elif isinstance(step, VerbPresentationStep):
                 instructions.append(emit_verb_presentation(step, "            ",
                                     voice_charset.byte_for if voice_charset else None,
@@ -1959,7 +1970,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             else:
                 raise ValueError("Unsupported native interaction step")
             if ((track_variables and isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
-                                                     SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep)))
+                                                     SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep,
+                                                     SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep)))
                     or (track_variables and (ordered_control_cue(step)
                         or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)))
                     or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep, ActionBarSlotStep, RoomActionImageStep)))

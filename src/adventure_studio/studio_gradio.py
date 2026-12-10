@@ -475,12 +475,13 @@ def make_app():
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
                                      ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
     from .scumm_action_position import ACTION_POSITION_AXES, ACTION_POSITION_KIND
+    from .scumm_live_caption import CAPTION_ACTIONS, CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND, caption_value_names
     from .scumm_costume_sound import COSTUME_SOUND_SLOTS, costume_sound_marker, costume_sound_slot
     from .studio_actors import set_actor_costume_sound
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VERB_SNAPSHOT_LABELS
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
-    value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
+    value_source_actions = (*CAPTION_ACTIONS, COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
                             ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
     from .scumm_state_grid import grid_value_choices
@@ -513,6 +514,11 @@ def make_app():
             return [*((name, "var:" + name) for name in game_variable_names(document)),
                     *state_value_choices(document.state_lists, game_variable_names(document)),
                     *grid_value_choices(document.state_grids)]
+        if kind in (CAPTION_SET_KIND, CAPTION_CLEAR_KIND):
+            return [(name, name) for name in caption_value_names(document)]
+        if kind == CAPTION_APPLY_KIND:
+            return [*((label, "verb:" + verb) for verb, label in SCREEN_VERBS.items()),
+                    *((verb.label, "verb:" + verb.id) for verb in document.custom_verbs)]
         if kind in ("Spielvariable setzen", "Spielvariable ändern", *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions):
             return live_value_choices(document)
         if kind in (*ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND):
@@ -4008,6 +4014,9 @@ def make_app():
             return actors
 
         def action_source_choices(raw, room, kind):
+            if kind in CAPTION_ACTIONS:
+                return ([(name, name) for name in caption_value_names(parse_document(raw))]
+                        if kind == CAPTION_APPLY_KIND else [])
             if kind == REMAP_SHARED_ROOM_ROUTE_KIND:
                 return [(item.label, item.id) for item in parse_document(raw).shared_room_routes]
             if kind in (ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND):
@@ -4160,6 +4169,13 @@ def make_app():
                            trigger_mode="always_last", show_progress="hidden")
 
         def native_action_field_labels(kind):
+            if kind in CAPTION_ACTIONS:
+                return (*[gr.update(visible=False) for _ in range(3)],
+                        gr.update(label="Text", visible=kind == CAPTION_SET_KIND), gr.update(visible=False),
+                        gr.update(label="Spielaktion" if kind == CAPTION_APPLY_KIND else "Name des Textwerts",
+                                  visible=True, allow_custom_value=kind == CAPTION_SET_KIND),
+                        gr.update(label="Textwert", visible=kind == CAPTION_APPLY_KIND),
+                        gr.update(visible=False))
             if kind == STOP_ACTOR_KIND or kind in MOVEMENT_ANIMATION_KINDS:
                 return (*[gr.update(visible=False) for _ in range(6)],
                         gr.update(label="Figur", visible=True), gr.update(visible=kind != STOP_ACTOR_KIND))

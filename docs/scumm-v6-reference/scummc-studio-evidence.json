@@ -3024,50 +3024,72 @@
       ]
     },
     "builtin:dimBit": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
-      "export": "Numerische 1D-Liste. Klassisches v6 normalisiert Bit-Speicher in der Runtime zur Wortliste.",
-      "offen": "Äquivalenz zum Studio-Listentyp an originalen Ressourcen prüfen, statt eine nicht vorhandene 0/1-Grenze zu erzwingen.",
+      "studio": "Wertelisten für Rätsel im normalen Studio; gespeicherte Listenplätze verwenden. Kein zusätzlicher Zahlenmodus für denselben klassischen Speicher.",
+      "export": "Unverändertes klassisches ScummVM schreibt und liest auch mit genau dieser Deklaration 513. Der reguläre Studio-Autorenweg verwendet für dieselbe Semantik die belegte Wortvariante.",
+      "offen": "Native 16-Bit-Äquivalenz belegt; besondere Aufrufvarianten und die vollständige Abnahme des allgemeinen Autorenablaufs bleiben getrennt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L798-L799",
       "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48488387601/artifacts/16374275300",
+        "https://github.com/nauen/adventure_studio/actions/runs/47769706477/artifacts/16037912768",
+        "https://github.com/nauen/adventure_studio/actions/runs/47770161932/artifacts/16037393442",
+        "https://github.com/nauen/adventure_studio/actions/runs/47770820064/artifacts/16037029457",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022494626",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116",
+        "https://github.com/nauen/adventure_studio/actions/runs/47783771084/artifacts/16043489116",
+        "https://github.com/nauen/adventure_studio/actions/runs/47784252361/artifacts/16045155426",
+        "https://github.com/nauen/adventure_studio/actions/runs/47784339138/artifacts/16044136156",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994"
       ]
     },
     "builtin:dimBit2": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Die reguläre Wertetabelle deckt das gemeinsame numerische Modell des klassischen Interpreters ab.",
-      "export": "Zweidimensionale Liste; klassisches v6 normalisiert den Typ auf Wortzellen, nicht Bitpacking.",
-      "offen": "Der sichtbar geprüfte Wert 513 nutzt dimInt2. Separat erzeugte Alias-Opcode-Bytes und besondere Aufrufvarianten sind nicht geprüft.",
+      "studio": "Wertetabellen für Rätsel im normalen Studio; Zeilen, Spalten und Zellen verwenden. Kein zusätzlicher Zahlenmodus für denselben klassischen Speicher.",
+      "export": "Unverändertes klassisches ScummVM schreibt und liest auch mit genau dieser Deklaration 513. Der reguläre Studio-Autorenweg verwendet für dieselbe Semantik die belegte Wortvariante.",
+      "offen": "Native 16-Bit-Äquivalenz belegt; besondere Aufrufvarianten und die vollständige Abnahme des allgemeinen Autorenablaufs bleiben getrennt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L829-L830",
       "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48488387601/artifacts/16374275300",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026",
         "https://github.com/nauen/adventure_studio/actions/runs/48467364431/artifacts/16364263185"
       ]
     },
     "builtin:dimByte": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
-      "export": "Numerische 1D-Liste. Klassisches v6 normalisiert Byte-Deklarationen in der Runtime zur Wortliste.",
-      "offen": "Äquivalenz zum Studio-Listentyp prüfen, auch mit Werten oberhalb 255.",
+      "studio": "Wertelisten für Rätsel im normalen Studio; gespeicherte Listenplätze verwenden. Kein zusätzlicher Zahlenmodus für denselben klassischen Speicher.",
+      "export": "Unverändertes klassisches ScummVM schreibt und liest auch mit genau dieser Deklaration 513. Der reguläre Studio-Autorenweg verwendet für dieselbe Semantik die belegte Wortvariante.",
+      "offen": "Native 16-Bit-Äquivalenz belegt; besondere Aufrufvarianten und die vollständige Abnahme des allgemeinen Autorenablaufs bleiben getrennt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L804-L805",
       "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48488387601/artifacts/16374275300",
+        "https://github.com/nauen/adventure_studio/actions/runs/47769706477/artifacts/16037912768",
+        "https://github.com/nauen/adventure_studio/actions/runs/47770161932/artifacts/16037393442",
+        "https://github.com/nauen/adventure_studio/actions/runs/47770820064/artifacts/16037029457",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022494626",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116",
+        "https://github.com/nauen/adventure_studio/actions/runs/47783771084/artifacts/16043489116",
+        "https://github.com/nauen/adventure_studio/actions/runs/47784252361/artifacts/16045155426",
+        "https://github.com/nauen/adventure_studio/actions/runs/47784339138/artifacts/16044136156",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994"
       ]
     },
     "builtin:dimByte2": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Die reguläre Wertetabelle deckt das gemeinsame numerische Modell des klassischen Interpreters ab.",
-      "export": "Zweidimensionale Liste; klassisches v6 verwendet trotz Byte-Deklaration Wortzellen.",
-      "offen": "Der sichtbar geprüfte Wert 513 nutzt dimInt2. Separat erzeugte Alias-Opcode-Bytes und besondere Aufrufvarianten sind nicht geprüft.",
+      "studio": "Wertetabellen für Rätsel im normalen Studio; Zeilen, Spalten und Zellen verwenden. Kein zusätzlicher Zahlenmodus für denselben klassischen Speicher.",
+      "export": "Unverändertes klassisches ScummVM schreibt und liest auch mit genau dieser Deklaration 513. Der reguläre Studio-Autorenweg verwendet für dieselbe Semantik die belegte Wortvariante.",
+      "offen": "Native 16-Bit-Äquivalenz belegt; besondere Aufrufvarianten und die vollständige Abnahme des allgemeinen Autorenablaufs bleiben getrennt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L835-L836",
       "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48488387601/artifacts/16374275300",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026",
         "https://github.com/nauen/adventure_studio/actions/runs/48467364431/artifacts/16364263185"
@@ -3111,25 +3133,36 @@
       ]
     },
     "builtin:dimNibble": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
-      "export": "Numerische 1D-Liste. Klassisches v6 normalisiert Nibbles in der Runtime zur Wortliste.",
-      "offen": "Äquivalenz zum Studio-Listentyp prüfen; im Zielprofil keine unbelegte 0–15-Grenze einführen.",
+      "studio": "Wertelisten für Rätsel im normalen Studio; gespeicherte Listenplätze verwenden. Kein zusätzlicher Zahlenmodus für denselben klassischen Speicher.",
+      "export": "Unverändertes klassisches ScummVM schreibt und liest auch mit genau dieser Deklaration 513. Der reguläre Studio-Autorenweg verwendet für dieselbe Semantik die belegte Wortvariante.",
+      "offen": "Native 16-Bit-Äquivalenz belegt; besondere Aufrufvarianten und die vollständige Abnahme des allgemeinen Autorenablaufs bleiben getrennt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L801-L802",
       "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48488387601/artifacts/16374275300",
+        "https://github.com/nauen/adventure_studio/actions/runs/47769706477/artifacts/16037912768",
+        "https://github.com/nauen/adventure_studio/actions/runs/47770161932/artifacts/16037393442",
+        "https://github.com/nauen/adventure_studio/actions/runs/47770820064/artifacts/16037029457",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022494626",
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116",
+        "https://github.com/nauen/adventure_studio/actions/runs/47783771084/artifacts/16043489116",
+        "https://github.com/nauen/adventure_studio/actions/runs/47784252361/artifacts/16045155426",
+        "https://github.com/nauen/adventure_studio/actions/runs/47784339138/artifacts/16044136156",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994"
       ]
     },
     "builtin:dimNibble2": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Die reguläre Wertetabelle deckt das gemeinsame numerische Modell des klassischen Interpreters ab.",
-      "export": "Zweidimensionale Liste; klassisches v6 normalisiert den Typ auf Wortzellen, nicht gepackte Nibbles.",
-      "offen": "Der sichtbar geprüfte Wert 513 nutzt dimInt2. Separat erzeugte Alias-Opcode-Bytes und besondere Aufrufvarianten sind nicht geprüft.",
+      "studio": "Wertetabellen für Rätsel im normalen Studio; Zeilen, Spalten und Zellen verwenden. Kein zusätzlicher Zahlenmodus für denselben klassischen Speicher.",
+      "export": "Unverändertes klassisches ScummVM schreibt und liest auch mit genau dieser Deklaration 513. Der reguläre Studio-Autorenweg verwendet für dieselbe Semantik die belegte Wortvariante.",
+      "offen": "Native 16-Bit-Äquivalenz belegt; besondere Aufrufvarianten und die vollständige Abnahme des allgemeinen Autorenablaufs bleiben getrennt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L832-L833",
       "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48488387601/artifacts/16374275300",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026",
         "https://github.com/nauen/adventure_studio/actions/runs/48467364431/artifacts/16364263185"
@@ -3299,13 +3332,15 @@
       ]
     },
     "builtin:undim": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
-      "export": "Gibt die Array-Ressource frei und setzt die Referenz zurück. Nicht gleich dem Entfernen einer Liste aus einer Studio-Datei.",
-      "offen": "Temporäre Liste im laufenden Spiel freigeben, lesende/wiederholte Zugriffe abfangen und erneute Zuweisung belegen.",
+      "studio": "Interaktionen → Textwert leeren; vorhandenen Textwert im normalen Editor wählen.",
+      "export": "Die sichtbare letzte Beschriftung bleibt nach der Freigabe erhalten. Eine erneute Übernahme desselben Werts ergibt die leere native Beschriftung; das Tastenkürzel arbeitet weiterhin. Stock-Nachweis der separaten Array-Sonde bestätigt Zeiger 0.",
+      "offen": "Textwert-Freigabe belegt. Freigabe dynamischer Zahlenlisten und mehrdimensionaler Zeichenspeicher bleiben getrennt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L810-L811",
       "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48494948018",
+        "https://github.com/nauen/adventure_studio/actions/runs/48488387601/artifacts/16374275300",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L343-L358"
@@ -3515,6 +3550,42 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48467238682/artifacts/16364701217",
         "https://github.com/nauen/adventure_studio/actions/runs/48469043323/artifacts/16363854684"
+      ]
+    },
+    "builtin:setShadowPalette": {
+      "bereich": "Räume und Grafik",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "status": "Teilbelegt",
+      "studio": "Interaktionen → Schattenfarben im Raum einstellen. Kein zweiter Knopf für denselben ganzflächigen Schattenfarbwechsel.",
+      "export": "Kernel 108 und die belegte normale Raumaktion rufen dieselbe Stock-Funktion mit denselben Werten in anderer Reihenfolge auf. Station 7 bestätigt den sichtbaren Schatten beim Laufen; Desktop und Mobil exportieren bytegleich.",
+      "offen": "Die Variante für einen partiellen Quellbereich ist getrennt unter shiftShadowPalette offen.",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2161-L2168",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3219-L3225",
+        "https://github.com/nauen/adventure_studio/actions/runs/48467238682/artifacts/16364701217"
+      ]
+    },
+    "builtin:shiftShadowPalette": {
+      "bereich": "Räume und Grafik",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "status": "Prüfbedarf",
+      "studio": "Regulärer Schattenfarben-Editor bietet den Vergleichsbereich; ein getrennter Quellbereich wird derzeit nur im Modell gelesen.",
+      "export": "Stock Kernel 112 kann nur einen Teil der Schattentabelle ändern. Der Studio-Exporter kennt einen einschließlich gewählten Quellbereich; eine normale Studio-Eingabe und sichtbarer Nachweis fehlen.",
+      "offen": "Im bestehenden Schattenfarben-Werkzeug ergänzen, nicht als Expertenmodus oder neuer Opcode-Knopf.",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3229-L3236"
+      ]
+    },
+    "builtin:setVerbNameString": {
+      "bereich": "Objekte und Inventar",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setVerbNameString.xml",
+      "status": "Teilbelegt",
+      "studio": "Interaktionen → Textwert setzen → Spielaktion mit einem Textwert beschriften; vorhandenen Textwert und Spielaktion wählen.",
+      "export": "Unverändertes ScummVM zeigt in Station 7 nach der Übernahme zwei nacheinander gespeicherte Beschriftungen. Erneutes Speichern ändert eine schon kopierte Beschriftung nicht. Leeren des Werts ändert erst bei neuer Übernahme die Aktion; das vorhandene Tastenkürzel bleibt nutzbar. Desktop und Mobil exportieren bytegleich.",
+      "offen": "Der Nachweis gilt für die normale Text-Spielaktion. Weitere Zielvarianten und die vollständige Textspeicher-Abnahme bleiben getrennt.",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48494948018",
+        "https://github.com/nauen/adventure_studio/actions/runs/48493958784/artifacts/16375807229"
       ]
     }
   },

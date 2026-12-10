@@ -20,6 +20,8 @@ from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUS
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
+from .scumm_live_caption import (CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND,
+                                 SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep)
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT, StampRoomObjectStep
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE, SamplePlayfieldPixelStep
 from .scumm_room_box_queries import ROOM_BOX_ACTIONS, RoomBoxQuery, RoomBoxQueryKind, SampleRoomBoxStep
@@ -4602,7 +4604,7 @@ def remove_custom_verb(raw, identifier):
     document = parse_document(raw)
     if identifier not in {verb.id for verb in document.custom_verbs}:
         raise ValueError("Bitte eine vorhandene eigene Spielaktion wählen.")
-    if any(seq.verb == identifier or any(isinstance(step, (ActionBarSlotStep, RoomActionImageStep, SampleActionPositionStep)) and step.verb == identifier
+    if any(seq.verb == identifier or any(isinstance(step, (ActionBarSlotStep, RoomActionImageStep, SampleActionPositionStep, ApplyCaptionValueStep)) and step.verb == identifier
                                          for step in seq.steps)
            for seq in document.interaction_sequences):
         raise ValueError("Entferne zuerst die Interaktionen dieser Spielaktion.")
@@ -5438,6 +5440,13 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
                 else f"{RESTORE_ACTION_LABEL_KIND}: {name}")
     if isinstance(step, ActionBarSlotStep):
         return f"{ACTION_BAR_SLOT_LABELS[step.operation]}: {(verb_labels or {}).get(step.verb, step.verb)}"
+    if isinstance(step, SetCaptionValueStep):
+        return f"{CAPTION_SET_KIND}: {step.name}"
+    if isinstance(step, ClearCaptionValueStep):
+        return f"{CAPTION_CLEAR_KIND}: {step.name}"
+    if isinstance(step, ApplyCaptionValueStep):
+        label = SCREEN_VERBS.get(step.verb, (verb_labels or {}).get(step.verb, step.verb))
+        return f"{label} beschriften mit {step.name}"
     if isinstance(step, VerbPresentationStep):
         changes = ([f"Name: {step.label}"] if step.label is not None else [])
         if step.key is not None:
@@ -5949,6 +5958,14 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             raise ValueError("Bitte eine eigene Spielaktion in der Aktionsleiste wählen.")
         step = ActionBarSlotStep(next(op for op, label in ACTION_BAR_SLOT_LABELS.items() if label == kind),
                                  target_id[5:])
+    elif kind == CAPTION_SET_KIND:
+        step = SetCaptionValueStep(target_id, subtitle if subtitle is not None else "")
+    elif kind == CAPTION_CLEAR_KIND:
+        step = ClearCaptionValueStep(target_id)
+    elif kind == CAPTION_APPLY_KIND:
+        if not isinstance(target_id, str) or not target_id.startswith("verb:"):
+            raise ValueError("Bitte eine vorhandene Spielaktion wählen.")
+        step = ApplyCaptionValueStep(target_id[5:], actor_id)
     elif kind == VERB_PRESENTATION_KIND:
         if not isinstance(target_id, str) or not target_id.startswith("verb:"):
             raise ValueError("Bitte ein vorhandenes Spielverb wählen.")
@@ -6421,6 +6438,12 @@ def _step_fields(step):
     if isinstance(step, ActionBarSlotStep):
         return (ACTION_BAR_SLOT_LABELS[step.operation], None, None, "verb:" + step.verb,
                 None, None, None, "S")
+    if isinstance(step, SetCaptionValueStep):
+        return (CAPTION_SET_KIND, None, None, step.name, None, None, None, "S", step.text)
+    if isinstance(step, ClearCaptionValueStep):
+        return (CAPTION_CLEAR_KIND, None, None, step.name, None, None, None, "S")
+    if isinstance(step, ApplyCaptionValueStep):
+        return (CAPTION_APPLY_KIND, step.name, None, "verb:" + step.verb, None, None, None, "S")
     if isinstance(step, VerbPresentationStep):
         return (VERB_PRESENTATION_KIND, None, None, "verb:" + step.verb,
                 step.availability, None, None, key_for_form(step.key), step.label or "")
