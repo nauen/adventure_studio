@@ -1,4 +1,4 @@
-"""Finite repetition of already-authored steps in one native cue slot."""
+"""Native repetition of already-authored steps in one cue slot."""
 MAX_NATIVE_CUE_REPEAT = 2 ** 31 - 1
 CUE_INDEX = "ASCueIteration"
 
@@ -18,13 +18,15 @@ def positive_operand(value: int) -> str:
     return f"({positive_operand(high)} * 256 + {low})"
 
 
-def emit_cue_repeat(value: int, body: str, indent: str) -> str:
+def emit_cue_repeat(value: int, body: str, indent: str, *, until_stopped=False) -> str:
     """Wrap a named cue body without changing its serialized action sequence."""
     value = checked_repetitions(value)
-    if value == 1 or not body:
+    if not body or (value == 1 and not until_stopped):
         return body
-    amount = positive_operand(value)
     nested = "".join("    " + line if line.strip() else line for line in body.splitlines(keepends=True))
+    if until_stopped:
+        return f"{indent}while (1) {{\n{nested}{indent}    breakScript();\n{indent}}}\n"
+    amount = positive_operand(value)
     return (f"{indent}int {CUE_INDEX};\n"
             f"{indent}for ({CUE_INDEX} = 0; {CUE_INDEX} < {amount}; {CUE_INDEX} += 1) {{\n"
             f"{nested}"
@@ -56,6 +58,18 @@ def _loop_edges(captures, count):
 
 
 def _check_script_edges(code, captures, count):
+    if count is None:
+        # while(1): push 1, branch over the body, yield, jump back, return.
+        if not code.startswith(b"\x00\x01\x5d") or len(code) < 10 or code[-5:-3] != b"\x6c\x73" or code[-1] != 0x66:
+            return False
+        length = len(code) - 1
+        jumps = (length - 5, -length)
+        if not all(-32768 <= n <= 32767 for n in jumps):
+            raise ValueError("Die kompilierten Schritte des Hintergrundablaufs sind für einen nativen Schleifensprung zu lang.")
+        if (int.from_bytes(code[3:5], "little", signed=True),
+                int.from_bytes(code[-3:-1], "little", signed=True)) != jumps:
+            raise ValueError("ScummC hat ungültige Sprungziele für den Wiederholungsblock erzeugt.")
+        return True
     prefix, tail, loop_start = _loop_edges(captures, count)
     if not code.startswith(prefix):
         return False
@@ -80,14 +94,14 @@ def _check_script_edges(code, captures, count):
 def verify_compiled_cue_repeats(roobj, plans):
     """Check exact signed branch spans in compiler output before linking.
 
-    Plans are (scope, number of preceding local slots, iterations). An identical
+    Plans are (scope, number of preceding local slots, iterations or None). An identical
     plan may be present more than once in a room; require one matching native
     script per expected definition, not merely one matching byte string.
     """
     from collections import Counter
     from .scumm_binary import parse_chunks
 
-    expected = Counter(("lscr" if scope == "room" else "scrp", captures, count)
+    expected = Counter(("lscr" if scope == "room" else "scrp", captures if count is not None else 0, count)
                        for scope, captures, count in plans)
     if not expected:
         return

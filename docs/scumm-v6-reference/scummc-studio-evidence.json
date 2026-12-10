@@ -4394,20 +4394,21 @@
       ]
     },
     "room-cue-repetition": {
-      "anzeige": "Benannten Hintergrundablauf begrenzt wiederholen (ScummC-Schleife)",
+      "anzeige": "Benannten Hintergrundablauf mit oder ohne feste Anzahl wiederholen (ScummC-Schleife)",
       "regeln": [
         "loopblock",
         "loophead"
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundablauf → Durchläufe → Anzahl einstellen; dieselben Aktionen behalten. Start und Stopp aus der normalen Interaktion.",
-      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM laufen drei Passagen, dann ein vorzeitig gestoppter und schließlich ein neuer vollständiger Ablauf. Das Aufräumen beim Stopp erfolgt einmal; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Bedingte und verschachtelte Schleifen, weitere Aufrufvarianten, Extremwerte und expliziter Spielnachweis zur letzten Übergabe getrennt prüfen.",
+      "studio": "Hintergrundablauf → Durchläufe → Anzahl einstellen; dieselben Aktionen behalten. Start und Stopp aus der normalen Interaktion. Alternativ „Bis zum Stopp wiederholen“ aktivieren; eine vorhandene Live-Bedingung kann die laufende Wiederholung beenden.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM laufen drei Passagen, dann ein vorzeitig gestoppter und schließlich ein neuer vollständiger Ablauf. Das Aufräumen beim Stopp erfolgt einmal; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten. Der bytegleiche Desktop-/Handy-Export von Station 7 bestätigt mindestens vier Durchläufe, bedingtes Ende ohne Aufräumaktion und nach Neustart einen ausdrücklichen Stopp mit genau einer Aufräumaktion. Beide Enden und Kontrollspielstand bestehen.",
+      "offen": "Verschachtelte Schleifen, weitere Aufrufvarianten, Extremwerte und expliziter Spielnachweis zur letzten Übergabe getrennt prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1185-L1239",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48535621207/artifacts/16399739344",
-        "https://github.com/nauen/adventure_studio/actions/runs/48538478446/artifacts/16402588203"
+        "https://github.com/nauen/adventure_studio/actions/runs/48538478446/artifacts/16402588203",
+        "https://github.com/nauen/adventure_studio/actions/runs/48644243196/artifacts/16454618487"
       ]
     },
     "room-cue-live-condition": {

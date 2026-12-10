@@ -1488,7 +1488,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         layout = room_cue_layout(cue)
         temporaries = layout.temporary_symbols()
         actions = "".join(cue_action(step, "        ", captured, temporaries) for step in cue.steps)
-        body = layout.declarations("        ") + emit_cue_repeat(cue.repetitions, actions, "        ")
+        body = layout.declarations("        ") + emit_cue_repeat(
+            cue.repetitions, actions, "        ", until_stopped=cue.repeat_until_stopped)
         if cue.handoff_to is not None:
             target = cues[cue.handoff_to]
             arguments = tuple(game_variable_symbol(value) for value in room_cue_inputs(target))

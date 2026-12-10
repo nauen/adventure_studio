@@ -75,3 +75,43 @@ class CueRepeatTests(TestCase):
         loop = emitted.split("int ASCueIteration;", 1)[1]
         self.assertLess(loop.index("ASCueIteration < 3"), loop.index("ASGameVar_WarningPasses"))
         self.assertIn("if (ASCueIteration + 1 < 3) breakScript();", loop)
+
+    def test_continuous_cue_yields_on_every_pass_and_preserves_a_live_exit(self):
+        from adventure_studio.scumm_assets import scummc_room_source
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_project import canonical_json, parse_document
+        from adventure_studio.studio_sequences import edit_room_cue_action, save_room_cue
+        from station_cue_repeat_fixture import COUNT, LABEL, ROOM, seed
+
+        _, initial = seed()
+        original = parse_document(initial)
+        cue = next(row for row in original.room_cues if row.label == LABEL)
+        raw, _ = save_room_cue(initial, ROOM, cue.id, LABEL, repeat_until_stopped=True)
+        raw = edit_room_cue_action(raw, ROOM, cue.id, "steps", "append", kind="Ablauf nur fortsetzen, wenn",
+                                   target_id="var:" + COUNT, amount=5, comparison="<")
+        doc = parse_document(raw)
+        self.assertEqual(raw, canonical_json(doc))
+        self.assertTrue(next(row for row in doc.room_cues if row.id == cue.id).repeat_until_stopped)
+        room = next(row for row in doc.rooms if row.name == ROOM)
+        emitted = inject_interaction_sequences(scummc_room_source(room), ROOM, doc.interaction_sequences,
+                                               doc.actors, doc.costumes, room, doc.sound_assets,
+                                               room_cues=doc.room_cues)
+        loop = emitted.split("while (1) {", 1)[1]
+        self.assertLess(loop.index("unless (ASGameVar_WarningPasses < 5) return;"), loop.index("breakScript();"))
+        self.assertNotIn("int ASCueIteration;", emitted)
+
+    def test_signed_native_jumps_and_cooperative_tail_in_an_open_loop(self):
+        from adventure_studio.scumm_cue_repeat import _check_script_edges
+
+        def compiled(n, wrong=0):
+            body = bytes((0x6C,)) * n
+            size = 5 + len(body) + 4
+            word = lambda offset: (offset & 65535).to_bytes(2, "little")
+            return b"\x00\x01\x5d" + word(size - 5 + wrong) + body + b"\x6c\x73" + word(-size) + b"\x66"
+
+        self.assertTrue(_check_script_edges(compiled(7), 0, None))
+        self.assertFalse(_check_script_edges(compiled(7)[:-5] + b"\x00" + compiled(7)[-4:], 0, None))
+        with self.assertRaisesRegex(ValueError, "Sprungziele"):
+            _check_script_edges(compiled(7, 1), 0, None)
+        with self.assertRaisesRegex(ValueError, "zu lang"):
+            _check_script_edges(compiled(32768), 0, None)
