@@ -30,6 +30,8 @@ from .scumm_room_box_queries import ROOM_BOX_ACTIONS, RoomBoxQuery, RoomBoxQuery
 from .scumm_held_key import HELD_KEY_ACTION, HELD_KEY_NAMES, HeldKeySample
 from .scumm_actor_local_value import (ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND, ActorLocalValue,
                                       ActorLocalReadStep, ActorLocalWriteStep)
+from .scumm_actor_approach_width import (ACTOR_APPROACH_WIDTH_READ, ACTOR_APPROACH_WIDTH_SET,
+                                        SampleActorApproachWidthStep, SetActorApproachWidthStep)
 from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      StartRoomObjectStep, StopRoomObjectStep)
@@ -5479,6 +5481,10 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, HeldKeySample):
         key = next((name for name, code in HELD_KEY_NAMES.items() if code == step.code), None)
         return f"{HELD_KEY_ACTION}: {key or 'Unbenannte Spieltaste'} → {step.name}"
+    if isinstance(step, SetActorApproachWidthStep):
+        return f"{step.actor_id} · Annäherungsbreite = {step.width}"
+    if isinstance(step, SampleActorApproachWidthStep):
+        return f"{step.actor_id} · Annäherungsbreite → {step.name}"
     if isinstance(step, ActorLocalReadStep):
         return f"{step.ref.actor} · Platz {step.ref.slot} → {step.name}"
     if isinstance(step, ActorLocalWriteStep):
@@ -5770,6 +5776,14 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not isinstance(actor_id, str) or actor_id not in HELD_KEY_NAMES:
             raise ValueError("Bitte eine benannte Spieltaste wählen.")
         step = HeldKeySample(target_id[4:], HELD_KEY_NAMES[actor_id])
+    elif kind == ACTOR_APPROACH_WIDTH_SET:
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Bitte eine ganze Annäherungsbreite eingeben.")
+        step = SetActorApproachWidthStep(actor_id, int(amount))
+    elif kind == ACTOR_APPROACH_WIDTH_READ:
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+        step = SampleActorApproachWidthStep(actor_id, target_id[4:])
     elif kind in (ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND):
         if type(x) not in (int, float) or not isfinite(x) or int(x) != x:
             raise ValueError("Bitte einen ganzen Figurenplatz wählen.")
@@ -6490,6 +6504,10 @@ def _step_fields(step):
     if isinstance(step, HeldKeySample):
         key = next((name for name, code in HELD_KEY_NAMES.items() if code == step.code), None)
         return (HELD_KEY_ACTION, key, None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, SetActorApproachWidthStep):
+        return (ACTOR_APPROACH_WIDTH_SET, step.actor_id, None, None, step.width, None, None, "S")
+    if isinstance(step, SampleActorApproachWidthStep):
+        return (ACTOR_APPROACH_WIDTH_READ, step.actor_id, None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, ActorLocalReadStep):
         return (ACTOR_VALUE_READ_KIND, step.ref.actor, None, "var:" + step.name, None, step.ref.slot, None, "S")
     if isinstance(step, ActorLocalWriteStep):
