@@ -26,6 +26,23 @@ in einer Zeichentabelle nachschlagen.
    Projektzeichensatz sie wirklich kennt; andernfalls zeigt das Studio
    einen überprüfbaren Fehler, keinen stillen Ersatzbuchstaben.
 
+## Einbindung in den vorhandenen Export
+
+Der Compiler erzeugt den Sprach-/Textzeichensatz erst aus der tatsächlich
+verwendeten Zeichenmenge. In `scumm_toolchain.py` werden Listen und Raster
+derzeit zu Beginn der Bootstrap-Erzeugung eingefügt, vor `_voice_charset`.
+Eine neue Unicode-Eingabe muss daher als Zeichen im Projekt gespeichert
+bleiben und in die verwendete Zeichenmenge einfliessen. Erst nachdem der
+Projektzeichensatz feststeht, werden die Anfangswerte und Schreibaktionen
+zu nativen Bytewerten aufgelöst. Sonst kann ein nachträglich ergänzter
+Buchstabe die Zuordnung eines schon gespeicherten Werts ändern. Bereits
+bestehende numerische Byte-Werte nie ungefragt ummappen.
+
+Ein Test mit zwei Zeichensätzen (ASCII und gezieltem bereits unterstütztem
+deutschen Glyphenpaket) muss zeigen, dass altes Zahlenmaterial unverändert
+bleibt und ein neu gespeichertes Zeichen nach Export tatsächlich aus der
+für dieses Spiel erzeugten oder bestätigten Zeichenzuordnung kommt.
+
 ## Sichere native Ausgabe ohne neue künstliche Grenze
 
 - In [der nativen Vorprobe][stock] trennt das erste Nullbyte den Text.
