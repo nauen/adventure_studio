@@ -49,15 +49,8 @@ def run(output):
                     assert normal.read_bytes() == mobile.read_bytes()
                 cases = CASES if width == 430 else CASES[:1]
                 for label, variable, readings, key in cases:
-                    scope = page.locator("#native-inspection-value")
-                    box = scope.get_by_role("combobox")
-                    expect(box).to_be_visible()
-                    if box.input_value() != label:
-                        box.click()
-                        box.fill(label)
-                        box.press("ArrowDown")
-                        scope.get_by_role("option", name=label, exact=True).click()
-                    expect(box).to_have_value(label)
+                    select(page, "native-inspection-value", label)
+                    box = page.locator("#native-inspection-value").get_by_role("combobox")
                     bounds = box.bounding_box()
                     assert bounds and bounds["height"] >= 24 and bounds["width"] >= 24
                     assert 0 <= bounds["x"] and bounds["x"] + bounds["width"] <= width + 1
