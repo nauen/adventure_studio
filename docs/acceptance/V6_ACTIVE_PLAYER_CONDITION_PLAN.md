@@ -1,13 +1,14 @@
 # Rätsel reagieren auf die gerade gesteuerte Figur
 
-Im vorhandenen Interaktionseditor „Gesteuerte Figur ist Pilotin“ (bzw.
+Im vorhandenen Interaktionseditor „Gesteuerte Figur ist Wartungsroboter“ (bzw.
 „ist nicht“) als Bedingung wählen. Benannte Figuren und die ursprüngliche
 Spielfigur werden angeboten. Kein Zahlencode, Merkwert oder zusätzliches
 Skript. Treffen die Bedingungen nicht zu, gilt wie bisher die Standardaktion.
 
-**Abnahme:** In der Abnahme-Fassung von Station 7 steht eine Ersatzpilotin im Technikgang. Solange sie dort
-nur anwesend ist, reagiert das Statuspult nicht. Erst wenn die Steuerung
-zur Pilotin wechselt, reagiert dieselbe Interaktion sichtbar. Die im Studio
+**Abnahme:** In Station 7 steht der bestehende Wartungsroboter im Technikgang.
+Solange er dort nur anwesend ist, reagiert das Statuspult nicht. Erst wenn
+der Roboter auf einen normalen Laufklick reagiert und direkt steuerbar ist,
+reagiert dieselbe Interaktion am Statuspult sichtbar. Die im Studio
 gespeicherte Bedingung muss beim frischen Öffnen mit 430 px unverändert
 sichtbar sein; normale Desktop- und Handy-Exporte müssen bytegleich sein.
 Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.

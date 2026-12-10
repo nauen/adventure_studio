@@ -1,5 +1,4 @@
 """Reopen and play an interaction gated by the actually controlled figure."""
-from dataclasses import replace
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -9,24 +8,19 @@ from tempfile import TemporaryDirectory
 import time
 from zipfile import ZipFile
 
-from adventure_studio.scumm_project import ActorAsset, canonical_json, parse_document
+from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import append_sequence_step
 from examples.build_station import EXAMPLE, author_project
 
-ROOM, ACTOR = "Service", "ReliefPilot"
+ROOM, ACTOR = "Service", "SpeakerRobot"
 ACTION = f"{ROOM} / StatusPanel / Pull"
-LABEL = "Gesteuerte Figur ist Ersatzpilotin"
+LABEL = "Gesteuerte Figur ist Wartungsroboter"
 
 
 def seed():
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
-    document = parse_document(raw)
-    costume = next(a.costume for a in document.actors if a.id == "SpeakerPilot")
-    # Use an independently placed second figure and leave the Airlock route alone.
-    actor = ActorAsset(ACTOR, costume, ROOM, 180, 132, display_name="Ersatzpilotin")
-    raw = canonical_json(replace(document, actors=(*document.actors, actor)))
     raw = append_sequence_step(raw, ROOM, "StatusPanel", "Close", "Spielfigur wechseln",
                                ACTOR, None, None, None)
     raw = append_sequence_step(raw, ROOM, "StatusPanel", "Pull", "Objektzustand setzen",
@@ -82,7 +76,8 @@ def browser(output):
 
 def native(output):
     from adventure_studio.scumm_launch import close_rgb
-    from adventure_studio.scumm_station_probe import PANELS, _measure, run as play_station
+    from adventure_studio.scumm_station_probe import ACTORS, PANELS, _measure, run as play_station
+    from adventure_studio.scumm_dialogue_probe import _walk_click
     from replay_station_cue_capture import VERBS
     from check_v6_named_native_inspection import extract
     from probe_station_actor_presence_two_rooms import await_measure
@@ -113,9 +108,17 @@ def native(output):
         rejected = await_measure(folder, process, "original-player-rejected", display(False))
         press("Close")
         time.sleep(2)
+        _walk_click(644, 438)
+        color, robot_region, start_x, _ = ACTORS["robot"]
+
+        def commanded_robot(image):
+            count, x = _measure(image, robot_region, color)
+            return count >= 500 and x is not None and x < start_x - 20, {"robot_pixels": count, "robot_x": x}
+
+        moved = await_measure(folder, process, "controlled-robot-walks", commanded_robot)
         press("Pull")
-        accepted = await_measure(folder, process, "controlled-pilot-accepted", display(True))
-        return dict(before=before, original_player_rejected=rejected, pilot_accepted=accepted)
+        accepted = await_measure(folder, process, "controlled-robot-accepted", display(True))
+        return dict(before=before, original_player_rejected=rejected, controlled_robot=moved, robot_accepted=accepted)
 
     archive = output / "game-430.zip"
     game = extract(archive, output / "linked")
