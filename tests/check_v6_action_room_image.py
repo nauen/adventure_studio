@@ -132,13 +132,18 @@ def observe(output, process):
         assert process.poll() is None, "ScummVM stopped"
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
 
+    def park_cursor():
+        # For software cursors, leaving the game window can leave the last
+        # drawn cursor behind. Park inside the viewport, away from the bar.
+        run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
+
     def act(verb):
         if verb == "z":
             run(["xdotool", "key", verb], check=True, timeout=5)
         else:
             click(button if verb == SCAN else VERBS[verb])
         click(PANELS["status"][2])
-        run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+        park_cursor()
 
     def wait(label, predicate):
         deadline = time.monotonic() + 8
@@ -158,6 +163,8 @@ def observe(output, process):
         return sum(count for count, value in image.crop(box).getcolors(3000)
                    if close_rgb(value, expected, 8))
 
+    park_cursor()
+    time.sleep(.25)
     original = wait("project-label-visible", lambda image: ink(image, (123, 68, 180)) >= 40)
     act(SCAN)
     wait("label-click", color(GREEN))
