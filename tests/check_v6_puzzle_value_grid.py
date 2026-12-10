@@ -10,8 +10,8 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.studio_project import parse_studio_project
-from adventure_studio.studio_sequences import compose_story_project
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import append_sequence_step, compose_story_project
 from examples.build_professor import EXAMPLE, author_project
 
 LABEL = "Archivtafel"
@@ -44,8 +44,13 @@ def browser(output):
         output / name for name in ("seed.studio.json", "professor-grid.studio.json", "desktop.zip", "adventure.zip")
     )
     with TemporaryDirectory() as work:
-        source.write_text(author_project(EXAMPLE.read_text(), Path(work)), encoding="utf-8")
-    initial_story, initial_native = parse_studio_project(source.read_text())
+        initial_story, initial_native = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+    # The fixture already has a visible response. The author connects it
+    # to the new table through the normal condition editor, not project JSON.
+    initial_native = append_sequence_step(initial_native, "Office", "Photo", "LookAt",
+                                         "Raummeldung anzeigen", None, None, None, None,
+                                         120, 54, subtitle=HINT)
+    source.write_text(canonical_studio_project(initial_story, initial_native), encoding="utf-8")
 
     with sync_playwright() as pw:
         app = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
@@ -117,12 +122,7 @@ def browser(output):
                     field("native-action-amount", str(WORD_VALUE))
                     button("native-action-add")
                     expect(control("native-action-steps")).to_have_value(re.compile(LABEL + f" · Zeile 1, Spalte 3 = {WORD_VALUE}"))
-                    select(page, "native-action-verb", "LookAt")
-                    select(page, "native-action-kind", "Raummeldung anzeigen")
-                    field("native-notice-text", HINT)
-                    field("native-notice-x", "120")
-                    field("native-notice-y", "54")
-                    button("native-action-add")
+                    select(page, "native-condition-sequence", "Office / Photo / LookAt [sonst/immer]")
                     expect(control("native-action-steps")).to_have_value(re.compile(HINT))
                     expect(control("native-condition-selection")).to_have_value("Office / Photo / LookAt")
                     select(page, "native-condition-object", CHOICES[1, 3])
@@ -135,7 +135,11 @@ def browser(output):
                     story, stored = parse_studio_project(saved.read_text())
                     assert story == initial_story
                     base, edited = map(parse_document, (initial_native, stored))
-                    assert all(item in edited.interaction_sequences for item in base.interaction_sequences)
+                    is_hint = lambda item: (item.room, item.hotspot_id, item.verb) == ("Office", "Photo", "LookAt")
+                    original_hint, = (item for item in base.interaction_sequences if is_hint(item))
+                    changed_hint, = (item for item in edited.interaction_sequences if is_hint(item))
+                    assert changed_hint.steps == original_hint.steps
+                    assert all(item in edited.interaction_sequences for item in base.interaction_sequences if not is_hint(item))
                     assert edited == replace(base, state_grids=edited.state_grids, interaction_sequences=edited.interaction_sequences)
                     proof_fields(stored)
                 else:
