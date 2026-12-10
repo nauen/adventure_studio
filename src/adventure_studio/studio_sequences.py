@@ -79,7 +79,7 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_
                                      ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorCurrentAnimationPredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
                                      OBJECT_CLASS, UNTOUCHABLE_CLASS, ObjectClassPredicate,
-                                     INVENTORY_COUNT_TARGET, RoomPositionPredicate, InventoryCountPredicate, NativePredicate,
+                                     INVENTORY_COUNT_TARGET, INVENTORY_OWNER_SUFFIX, is_inventory_condition, RoomPositionPredicate, InventoryCountPredicate, NativePredicate,
                                      RuntimePredicate, native_predicate_target)
 from .scumm_actor_movement_animation import (ActorMovementAnimationStep, MOVEMENT_ANIMATION_KINDS,
                                                movement_animation_choices)
@@ -4864,7 +4864,8 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
         target = end.resource if end.resource is not None else f"Raumpunkt {end.point}"
         return f"Abstand: {predicate.subject} zu {target} {predicate.operator} {predicate.value}"
     if isinstance(predicate, InventoryCountPredicate):
-        return f"Inventaranzahl {predicate.operator} {predicate.value}"
+        label = "Inventaranzahl" if predicate.owner is None else f"Inventaranzahl von {predicate.owner}"
+        return f"{label} {predicate.operator} {predicate.value}"
     if isinstance(predicate, ActorFacingPredicate):
         return f"{predicate.subject} blickt nach {ACTOR_FACING_LABELS[predicate.direction]}"
     if isinstance(predicate, ObjectClassPredicate):
@@ -4880,7 +4881,8 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
         label = "Raum" if resource == "actor" else "Anlaufpunkt"
         return f"{predicate.subject}: {label}-{axis.upper()} {predicate.operator} {predicate.value}"
     if predicate.kind == INVENTORY_POSSESSED:
-        return f"{predicate.subject} {'im Inventar' if predicate.want else 'nicht im Inventar'}"
+        holder = "" if predicate.owner is None else f" von {predicate.owner}"
+        return f"{predicate.subject} {'im Inventar' if predicate.want else 'nicht im Inventar'}{holder}"
     if isinstance(predicate, ActorCurrentAnimationPredicate):
         state = "aktiv" if predicate.want else "nicht aktiv"
         return f"{predicate.subject}: {predicate.costume} / {predicate.animation} {state}"
@@ -5186,9 +5188,18 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
     if target.startswith(DISTANCE_PREFIX):
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=parse_relative_distance(target, operator, int(state)))
-    if target == INVENTORY_COUNT_TARGET:
+    base, separator, owner = target.partition(INVENTORY_OWNER_SUFFIX)
+    if is_inventory_condition(base):
+        if separator and not owner:
+            raise ValueError("Für die Inventarbedingung eine vorhandene Figur wählen.")
+        if base == INVENTORY_COUNT_TARGET:
+            predicate = InventoryCountPredicate(operator, int(state), owner or None)
+        else:
+            if state not in (0, 1) or operator != "==":
+                raise ValueError("Die Besitzprüfung benötigt 0 (nein) oder 1 (ja).")
+            predicate = NativePredicate(INVENTORY_POSSESSED, base.split(":", 2)[2], bool(state), owner=owner or None)
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
-                    condition_operator="==", condition_native=InventoryCountPredicate(operator, int(state)))
+                    condition_operator="==", condition_native=predicate)
     for prefix, predicate in ((ACTOR_LAYER_PREFIX, ActorLayerPredicate),
                               (ACTOR_ELEVATION_PREFIX, ActorElevationPredicate),
                               (ACTOR_SCALE_X_PREFIX, ActorCurrentScalePredicate)):

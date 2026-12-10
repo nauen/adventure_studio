@@ -69,7 +69,7 @@ from .scumm_music_master_level import ReadMasterMusicLevelStep, SetMasterMusicLe
 from .scumm_direction import actor_facing_angle
 from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
 from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
-                                     ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, OBJECT_CLASS,
+                                     ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, INVENTORY_POSSESSED, OBJECT_CLASS,
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorCurrentAnimationPredicate, ActorFacingPredicate, ObjectClassPredicate,
                                      RoomPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
                                      actor_animation_index, native_predicate_dict, native_predicate_source)
@@ -2943,9 +2943,14 @@ def _validate_document(document: GameDocument) -> None:
             predicate = item.condition_native
             first = (predicate.kind, predicate.subject)
             if isinstance(predicate, InventoryCountPredicate):
-                left = [{first: ((max(0, lo), hi),)}
-                        for lo, hi in comparison_ranges(predicate.operator, predicate.value)
-                        if max(0, lo) <= hi]
+                left = [{(predicate.kind, predicate.owner): ((lo, hi),)}
+                        for lo, hi in comparison_ranges(predicate.operator, predicate.value, 0, 65535)
+                        if lo <= hi]
+            elif predicate.kind == INVENTORY_POSSESSED:
+                # An item can have one owner. Use distinct symbolic ranks only
+                # to compare authored guards, not as actual native actor IDs.
+                rank = 1 if predicate.owner is None else tuple(actors_by_id).index(predicate.owner) + 2
+                left = regions(first, "==" if predicate.want else "!=", rank)
             elif isinstance(predicate, ActorCostumePredicate):
                 # Ordered positions only establish disjoint authored symbols;
                 # the linker, not the document, assigns actual resource IDs.
@@ -3752,8 +3757,9 @@ def parse_document(source: str) -> GameDocument:
             native = item["condition_native"]
             if isinstance(native, dict) and native.get("kind") == INVENTORY_COUNT:
                 fields = {"kind", "operator", "value"}
-                comparison = _only(native, fields, fields)
-                condition_native = InventoryCountPredicate(comparison["operator"], comparison["value"])
+                comparison = _only(native, fields | {"owner"}, fields)
+                condition_native = InventoryCountPredicate(comparison["operator"], comparison["value"],
+                                                           comparison.get("owner"))
             elif (isinstance(native, dict) and isinstance(native.get("kind"), str)
                   and native["kind"] in ROOM_POSITION):
                 fields = {"kind", "subject", "operator", "value"}
@@ -3800,7 +3806,7 @@ def parse_document(source: str) -> GameDocument:
                     selected["subject"], selected["costume"], selected["want"])
             else:
                 fields = {"kind", "subject", "want"}
-                condition_native = NativePredicate(**_only(native, fields | {"box_index"}, fields))
+                condition_native = NativePredicate(**_only(native, fields | {"box_index", "owner"}, fields))
         clauses = item.get("additional_conditions", [])
         if not isinstance(clauses, list) or any(not isinstance(row, list) or len(row) != 4 for row in clauses):
             raise ValueError("Additional conditions require a list of comparisons")
