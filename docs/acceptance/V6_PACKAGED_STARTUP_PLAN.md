@@ -31,6 +31,15 @@ Wiederholung: `python tests/check_installed_studio_startup.py <Wheel> <Studio-Pr
 Das prüft die tatsächlichen App-Callbacks, nicht Klicks im Browser oder
 einen verlinkten SCUMM-Export.
 
+## Paket-App über HTTP starten
+
+Mit `--serve` startet dieselbe Probe den unveränderten App-Moduleinstieg
+aus dem Wheel in einem leeren Arbeitsordner. Die App lauscht nur lokal;
+die tatsächliche HTTP-Konfiguration bietet Projekt öffnen, speichern und
+Spiel exportieren an. Ein bereits laufendes Studio wird nicht als
+Nachweis akzeptiert und nicht verändert. Der Zusatz prüft den Startpfad
+über HTTP, aber noch keinen gestarteten Browser und keinen nativen Export.
+
 ## Was bis 5-SETUP und 5-BUILD weiterhin fehlt
 
 - Vereinbartes Distributionsziel verwenden, nicht allein aus dem
