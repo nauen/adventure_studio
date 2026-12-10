@@ -45,7 +45,75 @@ def validate_custom_verbs(verbs):
         raise ValueError("Wähle für jede eigene Spielaktion einen eigenen Startpunkt in der Leiste.")
 
 
-def install_custom_verbs(source, header, verbs, *, byte_for=None, track_availability=False):
+ACTION_BAR_SLOT_LABELS = {
+    "remove": "Spielaktion aus der Leiste entfernen",
+    "restore": "Spielaktion wieder in die Leiste einsetzen",
+}
+
+
+@dataclass(frozen=True)
+class ActionBarSlotStep:
+    operation: str
+    verb: str
+
+    def __post_init__(self):
+        if not isinstance(self.operation, str) or self.operation not in ACTION_BAR_SLOT_LABELS:
+            raise ValueError("Unbekannte Aktion für den aktiven Platz in der Spielleiste.")
+        if not isinstance(self.verb, str) or not CUSTOM_VERB_ID.fullmatch(self.verb):
+            raise ValueError("Bitte eine eigene Spielaktion in der Aktionsleiste wählen.")
+
+    def scummc(self):
+        return f"ResRoom::AS{'Remove' if self.operation == 'remove' else 'Restore'}ActionSlot({self.verb});"
+
+
+def _definition(verb, color, high, dim, byte_for):
+    return [
+        f"setCurrentVerb({verb.id});",
+        "initVerb();",
+        f"setVerbName({room_notice_literal(verb.label, byte_for)});",
+        f"setVerbXY({verb.x},{verb.y});",
+        f"setVerbColor({color});",
+        f"setVerbHiColor({high});",
+        f"setVerbDimColor({dim});",
+        f"setVerbKey({verb.key or 0});",
+    ]
+
+
+def _inject_slot_actions(source, header, verbs, *, byte_for, track_availability):
+    marker, dimension, room = "    // setup the cursor", "        dimInt(invObj,8);", "room ResRoom {"
+    if any(source.count(hook) != 1 for hook in (marker, dimension)) or header.count(room) != 1:
+        raise ValueError("Unerwarteter Aufbau der nativen Aktionsleiste.")
+    copies = []
+    for verb in verbs:
+        visibility = (verb_visibility_commands(verb.id, "verbsOn") if track_availability
+                      else ("if(verbsOn) setVerbOn();", "else setVerbOff();"))
+        lines = (*_definition(verb, "VERB_COLOR", "VERB_HI_COLOR", "VERB_DIM_COLOR", byte_for),
+                 *visibility, "redrawVerb();")
+        copies.append(f"        if(action == {verb.id}) {{\n" +
+                      "".join(f"            {line}\n" for line in lines) + "        }\n")
+    scripts = (
+        "    script ASRemoveActionSlot(int action) {\n"
+        "        if(ASRemovedActionSlot[action]) return;\n"
+        "        ASRemovedActionSlot[action] = 1;\n"
+        "        if(sntcVerb == action) resetSntc(WalkTo);\n"
+        "        setCurrentVerb(action);\n"
+        "        killVerb();\n"
+        "    }\n\n"
+        "    script ASRestoreActionSlot(int action) {\n"
+        "        unless(ASRemovedActionSlot[action]) return;\n"
+        "        ASRemovedActionSlot[action] = 0;\n"
+        + "".join(copies) + "    }\n\n"
+    )
+    source = source.replace(marker, scripts + marker, 1)
+    source = source.replace(dimension, dimension + "\n        dimInt(ASRemovedActionSlot,256);", 1)
+    header = header.replace(room, "int* ASRemovedActionSlot;\n" + room
+                           + "\n    script ASRemoveActionSlot(int action);"
+                           + "\n    script ASRestoreActionSlot(int action);", 1)
+    return source, header
+
+
+def install_custom_verbs(source, header, verbs, *, byte_for=None, track_availability=False,
+                         action_bar_verbs=()):
     if not verbs:
         return source, header
     start = "        setCurrentVerb(invUp);\n"
@@ -56,24 +124,25 @@ def install_custom_verbs(source, header, verbs, *, byte_for=None, track_availabi
     init, visibility, selection = [], [], []
     for verb in verbs:
         header += f"\nverb {verb.id};"
-        init.extend((
-            f"        setCurrentVerb({verb.id});",
-            "        initVerb();",
-            f"        setVerbName({room_notice_literal(verb.label, byte_for)});",
-            f"        setVerbXY({verb.x},{verb.y});",
-            "        setVerbColor(color);",
-            "        setVerbHiColor(hiColor);",
-            "        setVerbDimColor(dimColor);",
-        ))
-        if verb.key:
-            init.append(f"        setVerbKey({verb.key});")
+        definition = _definition(verb, "color", "hiColor", "dimColor", byte_for)
+        init.extend("        " + command for command in (definition if verb.key else definition[:-1]))
         modes = (verb_visibility_commands(verb.id, "show") if track_availability else
                  ("if(show) setVerbOn();", "else setVerbOff();"))
-        visibility.extend((f"        setCurrentVerb({verb.id});",
-                           *("        " + command for command in modes), "        redrawVerb();"))
-        selection.append(f"cmd == {verb.id}")
+        refresh = (f"setCurrentVerb({verb.id});", *modes, "redrawVerb();")
+        if verb.id in action_bar_verbs:
+            visibility.append(f"        unless(ASRemovedActionSlot[{verb.id}]) {{")
+            visibility.extend("            " + command for command in refresh)
+            visibility.append("        }")
+            selection.append(f"(cmd == {verb.id} && !ASRemovedActionSlot[{verb.id}])")
+        else:
+            visibility.extend("        " + command for command in refresh)
+            selection.append(f"cmd == {verb.id}")
     source = source.replace(start, "\n".join(init) + "\n\n" + start, 1)
     source = source.replace(end, end + "\n" + "\n".join(visibility) + "\n", 1)
     # Independent comparisons leave the native isAnyOf stack list unchanged.
     source = source.replace(route, "Close, TalkTo, Pull ]) || " + " || ".join(selection) + ") {", 1)
+    if action_bar_verbs:
+        targets = tuple(verb for verb in verbs if verb.id in action_bar_verbs)
+        source, header = _inject_slot_actions(source, header, targets,
+                                              byte_for=byte_for, track_availability=track_availability)
     return source, header + "\n"

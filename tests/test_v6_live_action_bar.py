@@ -16,11 +16,40 @@ RESTORE = "Spielaktion wieder in die Leiste einsetzen"
 
 
 class NativeLiveActionBarTest(TestCase):
+    def test_native_slot_hooks_preserve_other_verbs_and_project_defaults(self):
+        from adventure_studio.scumm_custom_verbs import ActionBarSlotStep, CustomVerb, install_custom_verbs
+
+        scanner, checker = "ASCustomVerb0", "ASCustomVerb1"
+        source = ("        setCurrentVerb(invUp);\n"
+                  "        undim(vrb);\n"
+                  "        if(isAnyOf(cmd,[Close, TalkTo, Pull ])) {\n"
+                  "        dimInt(invObj,8);\n"
+                  "    // setup the cursor\n")
+        script, header = install_custom_verbs(
+            source, "room ResRoom {", (CustomVerb(scanner, "Scanner", 10, 192, 122),
+                                     CustomVerb(checker, "Pruefen", 55, 192, 118)),
+            action_bar_verbs={scanner}, track_availability=True,
+        )
+        self.assertIn("script ASRemoveActionSlot(int action);", header)
+        self.assertIn("script ASRestoreActionSlot(int action);", header)
+        self.assertIn("killVerb();", script)
+        self.assertIn("resetSntc(WalkTo);", script)
+        self.assertIn(f"unless(ASRemovedActionSlot[{scanner}])", script)
+        self.assertNotIn(f"unless(ASRemovedActionSlot[{checker}])", script)
+        restore = script.split("script ASRestoreActionSlot(int action)", 1)[1]
+        self.assertIn(f"if(action == {scanner})", restore)
+        self.assertNotIn(f"if(action == {checker})", restore)
+        for command in ('setVerbName("Scanner");', "setVerbXY(10,192);", "setVerbKey(122);",
+                        f"ASVerbAvailability[{scanner}]"):
+            self.assertIn(command, restore)
+        self.assertIn(f"ASRemoveActionSlot({scanner})", ActionBarSlotStep("remove", scanner).scummc())
+        self.assertIn(f"ASRestoreActionSlot({scanner})", ActionBarSlotStep("restore", scanner).scummc())
+
     def test_remove_and_restore_preserve_the_project_definition(self):
         with TemporaryDirectory() as work:
             story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
         raw, scanner = save_custom_verb(raw, None, "Scannen", 10, 192, ord("z"))
-        raw, unused = save_custom_verb(raw, None, "Prüfen", 55, 192, ord("v"))
+        raw, unused = save_custom_verb(raw, None, "Pruefen", 55, 192, ord("v"))
         for trigger, operation in (("Open", REMOVE), ("Close", RESTORE)):
             raw = append_sequence_step(raw, ROOM, PANEL, trigger, operation,
                                        None, None, scanner, None)
