@@ -2591,14 +2591,16 @@
       ]
     },
     "builtin:getActorFrame": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
-      "export": "Liest den nativen internen Frame-Wert der Figur; das ist nicht der COST-Animationsmarker.",
-      "offen": "Anwendungsfall, normalen Spielwertzugang und genaue Semantik mit einer animierten Figur nachweisen.",
+      "studio": "Bedingungseditor → Aktive Animation der Figur → benanntes Kostüm und Animation wählen; die Gegenbedingung ist separat auswählbar.",
+      "export": "Derselbe Desktop-/Handy-Export von Station 7 wechselt erst beim anderen Animationsslot den Rätselzweig; zwei sichtbare Bilder derselben Animation ändern das Ergebnis nicht.",
+      "offen": "Offene Fälle: ein roher Wert außerhalb dieser normalen Bedingung sowie abweichende Zielprofile. Dies ist kein Nachweis des aktuellen Einzelbilds, der laufenden Dauer oder des Endes der Animation.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L887-L888",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3354-L3358"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3354-L3358",
+        "https://github.com/nauen/adventure_studio/actions/runs/48328662809/artifacts/16298370935",
+        "https://github.com/nauen/adventure_studio/actions/runs/48559918483/artifacts/16413391859"
       ]
     },
     "builtin:getBoxFlags": {
