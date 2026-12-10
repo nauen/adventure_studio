@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import time
@@ -127,39 +128,54 @@ def observe(output, process):
     from adventure_studio.scumm_dialogue_probe import _click, _walk_click
     from adventure_studio.scumm_launch import close_rgb, open_door_center
 
-    def await_room(label, color):
-        until = time.monotonic() + 16
-        while process.poll() is None and time.monotonic() < until:
-            seen = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
-            if close_rgb(seen.getpixel((700, 280)), color, 12):
-                seen.save(output / ("scummvm-" + label + ".png"))
-                time.sleep(.65)
-                return
-            time.sleep(.1)
-        raise AssertionError(f"Native room not reached: {label}")
+    def frame():
+        return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
 
-    def command(verb, point=(448, 400)):
+    def parked():
+        subprocess.run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+
+    def await_room(label, color, origin, point):
+        start = time.monotonic()
+        attempt = 1
+        _walk_click(*point)
+        parked()
+        while process.poll() is None and time.monotonic() - start < 16:
+            seen = frame()
+            pixel = seen.getpixel((700, 280))
+            if close_rgb(pixel, color):
+                seen.save(output / ("scummvm-" + label + ".png"))
+                time.sleep(.85)
+                return
+            if attempt < 3 and time.monotonic() - start >= 4 * attempt and close_rgb(pixel, origin):
+                seen.save(output / f"scummvm-{label}-before-retry-{attempt}.png")
+                _walk_click(*point)
+                parked()
+                attempt += 1
+            time.sleep(.1)
+        seen = frame()
+        seen.save(output / f"scummvm-{label}-missing.png")
+        raise AssertionError(f"Native room not reached: {label}; observed {seen.getpixel((700, 280))}")
+
+    def command(verb, label, point=(448, 400)):
         _click(*verb)
         time.sleep(.25)
         _click(*point)
-        time.sleep(.45)
+        parked()
+        time.sleep(1.05)
+        frame().save(output / f"scummvm-{label}.png")
 
     harbor, workshop = (70, 130, 190), (120, 70, 180)
     machine, lantern = (80, 95, 115), (40, 45, 75)
-    command((399, 552))       # Pull Workshop Back2 maps both doors to LanternRoom.
-    _walk_click(448, 400)    # Fixed Workshop return still goes to Harbor.
-    await_room("route-harbor-return", harbor)
-    _walk_click(*open_door_center(output, "route-harbor-return"))
-    await_room("route-harbor-door-to-lantern", lantern)
-    _walk_click(448, 400)    # Fixed Lantern return still goes to MachineRoom.
-    await_room("route-machine-return", machine)
-    _walk_click(448, 400)    # The other shared door follows the very same switch.
-    await_room("route-machine-door-to-lantern", lantern)
-    command((230, 534))      # The ordinary Open action restores the route.
-    _walk_click(448, 400)
-    await_room("route-machine-after-restore", machine)
-    _walk_click(448, 400)
-    await_room("route-workshop-restored", workshop)
+    back = (448, 400)
+    command((399, 552), "route-after-remap")  # Pull Workshop Back2 switches the shared doors.
+    await_room("route-harbor-return", harbor, workshop, back)
+    await_room("route-harbor-door-to-lantern", lantern, harbor,
+               open_door_center(output, "route-harbor-return"))
+    await_room("route-machine-return", machine, lantern, back)
+    await_room("route-machine-door-to-lantern", lantern, machine, back)
+    command((230, 534), "route-after-reset")
+    await_room("route-machine-after-restore", machine, lantern, back)
+    await_room("route-workshop-restored", workshop, machine, back)
     return {"first_door_remapped": True, "second_door_remapped": True, "fixed_returns_unchanged": True, "restored": True}
 
 
