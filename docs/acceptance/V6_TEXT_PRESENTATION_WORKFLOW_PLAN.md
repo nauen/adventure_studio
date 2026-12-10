@@ -44,7 +44,7 @@ ScummVM Position, tatsächlichen Farbwechsel und keine unbeabsichtigte
 Änderung der Standardmeldung prüfen; vorhandene Dialoge, Enden und
 Kontrollspielstand beibehalten.
 
-Der getrennte [Quelltest](https://github.com/nauen/adventure_studio/actions/runs/48534960717) prüft
+Der getrennte [Quelltest](https://github.com/nauen/adventure_studio/actions/runs/48534960717/artifacts/16398939298) prüft
 zuvor die sichtbare Wirkung von `print` und `cursorPrint`, und dass ein
 bewusst gespeicherter Wert per Begin wieder geladen wird. Er ist **kein**
 Bedien- oder Produktnachweis.
@@ -61,3 +61,14 @@ Bedien- oder Produktnachweis.
   sprecherlosen Meldung vom Textkanal. Der [Bildtext](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L1212-L1284)
   zeichnet aus den eigenen Kanalwerten. Das [Testprotokoll und der Systemtext](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L111-L177)
   verwenden eigene Ausgabefunktionen, nicht die Koordinaten des Bildtexts.
+
+## Bestätigter Quelltest
+
+Unverändertes ScummVM zeichnet dieselben 740 Farb-Pixel zuerst links
+ab X=524 und dann zentriert ab X=454. Die dritte Meldung lädt die
+zuvor gespeicherte linke Position und Farbe wieder (dieselben Grenzen
+und dieselbe Pixelzahl). Der getrennte Bildtext verwendet seine eigene
+Position und gelbe Palettenfarbe. Das Artefakt enthält die vier
+gemessenen Frames und den exportierten Teststand. Dieser Nachweis
+ersetzt die normale UI, Speicherung und keine unbeabsichtigte Änderung
+der Spielvorgaben noch nicht.
