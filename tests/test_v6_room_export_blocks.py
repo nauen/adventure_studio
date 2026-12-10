@@ -6,6 +6,7 @@ from zipfile import ZipFile
 
 from adventure_studio.scumm_binary import parse_chunks
 from adventure_studio.scumm_export_inspection import inspect_export, read_export_archive
+from adventure_studio.studio_export_inspection_controls import download_room_block
 from test_scumm_export_inspection import encoded, make_archive
 
 
@@ -27,3 +28,11 @@ class ExportRoomBlockTest(unittest.TestCase):
             self.assertEqual(exported.data, bundle[room.offset:room.end])
             self.assertEqual(parse_chunks(encoded(exported.data))[0].tag, "LFLF")
             self.assertEqual(a.resources, inspect_export(package))
+            out = Path(download_room_block(package, "5"))
+            self.assertEqual(out.name, exported.filename)
+            self.assertEqual(out.read_bytes(), exported.data)
+            with self.assertRaisesRegex(ValueError, "nicht zum geprüften Spielpaket"):
+                download_room_block(package, "11")
+            with self.assertRaisesRegex(ValueError, "einen Raum"):
+                download_room_block(package, "")
+
