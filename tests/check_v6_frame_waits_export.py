@@ -11,9 +11,9 @@ from adventure_studio.scumm_binary import _descendants, parse_chunks
 from adventure_studio.scumm_frame_wait import FRAME_WAIT_KIND
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import compose_story_project, replace_sequence_step
+from adventure_studio.studio_sequences import compose_story_project, replace_sequence_step, sequence_choices
 from queued_game_actions_scenario import LINKED
-from station_frame_wait_scenario import PANEL, ROOM, SKIP_PANEL, VALUES, fixture
+from station_frame_wait_scenario import PANEL, ROOM, SKIP_KEY, SKIP_PANEL, VALUES, fixture
 
 WAITS = tuple((PANEL, verb, 3, frames) for verb, frames in VALUES) + ((SKIP_PANEL, "Push", 0, 180),)
 
@@ -22,7 +22,8 @@ def project():
     story, raw = fixture()
     expected = raw
     for hotspot, verb, index, frames in WAITS:
-        expected = replace_sequence_step(expected, f"{ROOM}|{hotspot}|{verb}", index,
+        key = SKIP_KEY if verb == "Push" else f"{ROOM}|{hotspot}|{verb}"
+        expected = replace_sequence_step(expected, key, index,
                                          FRAME_WAIT_KIND, None, None, None, frames)
     return story, raw, expected
 
@@ -54,7 +55,8 @@ def browser(output):
                 for hotspot, verb, index, frames in WAITS:
                     select(page, "native-hotspot", hotspot)
                     action = f"{ROOM} / {hotspot} / {verb}"
-                    select(page, "native-condition-sequence", action + " [sonst/immer]")
+                    caption = next(label for label, key in sequence_choices(raw) if key == SKIP_KEY) if verb == "Push" else action + " [sonst/immer]"
+                    select(page, "native-condition-sequence", caption)
                     expect(page.locator("#native-condition-selection textarea")).to_have_value(action)
                     wait = page.locator("#native-action-step-pick")
                     wait.get_by_role("combobox").click()
