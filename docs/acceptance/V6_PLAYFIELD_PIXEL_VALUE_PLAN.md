@@ -22,3 +22,17 @@ statt der statischen Raumgrafik.
   unterscheidet den Vordergrund vom ursprünglichen Raumhintergrund.
   Auf dem Handy wieder öffnen und denselben Export nativ abspielen.
   Die beiden bestehenden Enden und der Kontrollspielstand bleiben erhalten.
+
+## Nachweis im regulären Studio
+
+Bildpunkt und Zielwert im normalen Interaktionseditor gespeichert und
+bei 430 px wieder geöffnet. Unverändertes ScummVM liest in Station 7 am
+Punkt (110, 82) zunächst den Palettenindex 10. Das Spiel zeichnet dann
+eine Fläche an dieser Stelle; beim nächsten Ablesen liefert **derselbe
+Punkt** den Index 7. Zwei Meldungen mit bekannten Werten belegen die
+Messung im Spiel statt in der statischen Raumgrafik.
+
+Der [Laufnachweis](https://github.com/nauen/adventure_studio/actions/runs/48460397325/artifacts/16362520014) enthält das gespeicherte Projekt, die bytegleichen
+Desktop-/Handy-Exporte und die beiden bisherigen Enden samt unverändertem
+Kontrollspielstand. Eine verschobene Spielfläche und der Escape-Pfad sind
+im Modell geprüft, nicht Teil dieses nativen Spieltests.
