@@ -16,6 +16,8 @@ from .scumm_music_loop import (
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
 from .scumm_music_stop_all import STOP_ALL_MUSIC_KIND, StopAllMusicStep
+from .scumm_music_master_level import (MASTER_MUSIC_LEVEL_READ, MASTER_MUSIC_LEVEL_SET,
+                                     ReadMasterMusicLevelStep, SetMasterMusicLevelStep)
 from .scumm_project import STOP_OTHER_SCRIPTS_KIND, StopOtherScriptsStep
 from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
@@ -5430,6 +5432,10 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{QUEUE_MUSIC_KIND}: {step.source}, Schlag {step.beat} → {step.music_id}"
     if isinstance(step, SampleMusicQueueStep):
         return f"{MUSIC_QUEUE_VALUE_KIND}: {MUSIC_QUEUE_QUERIES[step.query][0]} → {step.name}"
+    if isinstance(step, ReadMasterMusicLevelStep):
+        return f"{MASTER_MUSIC_LEVEL_READ}: {step.name}"
+    if isinstance(step, SetMasterMusicLevelStep):
+        return f"{MASTER_MUSIC_LEVEL_SET}: {step.value}"
     if isinstance(step, SampleMusicStatusStep):
         return f"{MUSIC_STATUS_VALUE_KIND}: {step.music_id} → {step.name}"
     if isinstance(step, MusicCueStep):
@@ -5781,6 +5787,17 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if query is None or not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Bitte eine Abfrage zur Musikvormerkung und einen Zielwert wählen.")
         step = SampleMusicQueueStep(target_id[4:], query)
+    elif kind == MASTER_MUSIC_LEVEL_READ:
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte einen Spielwert zum Speichern des Musik-Gesamtpegels wählen.")
+        step = ReadMasterMusicLevelStep(target_id[4:])
+    elif kind == MASTER_MUSIC_LEVEL_SET:
+        if isinstance(target_id, str) and target_id.startswith("var:"):
+            step = SetMasterMusicLevelStep(target_id[4:])
+        elif target_id == "fixed" and type(amount) in (int, float) and isfinite(amount) and int(amount) == amount:
+            step = SetMasterMusicLevelStep(int(amount))
+        else:
+            raise ValueError("Bitte einen festen Pegel zwischen 0 und 127 oder einen vorhandenen Spielwert wählen.")
     elif kind == MUSIC_STATUS_VALUE_KIND:
         if not actor_id:
             raise ValueError("Bitte ein vorhandenes Musikstück wählen.")
@@ -6534,6 +6551,11 @@ def _step_fields(step):
         return (QUEUE_MUSIC_KIND, step.source, None, step.music_id, step.beat, None, None, "S")
     if isinstance(step, SampleMusicQueueStep):
         return (MUSIC_QUEUE_VALUE_KIND, MUSIC_QUEUE_QUERIES[step.query][0], None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, ReadMasterMusicLevelStep):
+        return (MASTER_MUSIC_LEVEL_READ, None, None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, SetMasterMusicLevelStep):
+        target, amount = (("var:" + step.value, None) if isinstance(step.value, str) else ("fixed", step.value))
+        return (MASTER_MUSIC_LEVEL_SET, None, None, target, amount, None, None, "S")
     if isinstance(step, SampleMusicStatusStep):
         return (MUSIC_STATUS_VALUE_KIND, step.music_id, None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, HeldKeySample):
