@@ -1,6 +1,6 @@
 # Figur sichtbar drehen, statt den Blick sofort umzuschalten
 
-**Vorbereitung.** Im normalen Editor gibt es bereits „Actor drehen“.
+**Im regulären Editor nutzbar.** Im normalen Editor gibt es bereits „Actor drehen“.
 Die Aktion setzt die Blickrichtung unmittelbar. ScummC stellt zusätzlich
 einen gestarteten Richtungswechsel bereit. Inszenierungen können damit
 auf das Ende einer natürlichen Wendung warten, statt eine feste
@@ -46,3 +46,15 @@ stale Bewegung zurückspringen. Separat beobachten, ob klassische
 Walkboxen und Richtungsbilder weitere Winkeleingaben sinnvoll
 unterscheiden, bevor freie Eingabewerte als unterstützt gelten.
 
+
+## Nachweis im regulären Studio
+
+[Der Browserlauf](https://github.com/nauen/adventure_studio/actions/runs/48531615243/artifacts/16399609743) speichert die Wendung, temporäre
+Drehsperre und ihre Freigabe über das gewöhnliche Aktionsformular.
+Wiederöffnen bei 430 px ergibt denselben ZIP-Export wie Desktop
+(SHA-256 bcdcb7a62d3c2c3a6526ee40576d80c279710f043d48e6011d4b4b79b8c027b7).
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48531615243/artifacts/16399609743) erreicht aus diesem Export Westen,
+behält bei der gesperrten Rückwendung Westen und erreicht nach
+Freigabe und Warten wieder Osten. Beide bisherigen Station-7-Endläufe
+und der Kontrollspielstand bleiben. Die genaue Wirkung innerhalb
+desselben Skriptabschnitts stammt aus der getrennten Stock-Sonde oben.
