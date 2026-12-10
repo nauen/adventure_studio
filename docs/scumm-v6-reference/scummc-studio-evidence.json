@@ -2322,14 +2322,16 @@
     "tool:rd": {
       "status": "Teilbelegt",
       "bereich": "Werkzeugkette",
-      "studio": "Normaler Exportbereich → Ressourcen im Spielpaket → gebautes oder hochgeladenes ZIP prüfen, nach Raum und Typ filtern und Originalressource einzeln oder als ZIP entnehmen.",
-      "export": "Desktop und Handy lesen fünf Räume und 144 Professor-Ressourcen. Fünf extrahierte Kostüme sind bytegleich mit Upstream-rd; ein fehlender Index wird benannt. Das nicht geänderte Paket wurde exakt so in ScummVM gespielt.",
-      "offen": "Weitere Paketprofile sowie spezifische Audio-Unterblöcke und Formatvarianten separat prüfen. Nicht der interaktive scvm-Debugger.",
+      "studio": "Normaler Exportbereich → Ressourcen im Spielpaket → gebautes oder hochgeladenes ZIP prüfen, nach Raum und Typ filtern und Originalressource einzeln oder als ZIP entnehmen. Bei SOUN eine belegte Musik- oder Tonquelle separat als wiederverwendbare Datei herunterladen.",
+      "export": "Desktop und Handy lesen fünf Räume und 144 Professor-Ressourcen. Fünf extrahierte Kostüme sind bytegleich mit Upstream-rd; ein fehlender Index wird benannt. Das nicht geänderte Paket wurde exakt so in ScummVM gespielt. Desktop und Handy entnehmen bytegleich beide Spielgerätevarianten, Raummusik und zwei VOC-Dateien. Standard-MIDI und VOC wurden unverändert wieder im Studio gespeichert.",
+      "offen": "Unbekannte Audio-Unterformate bleiben als Originalblock zugänglich. Weitere Paketprofile getrennt prüfen; nicht der interaktive scvm-Debugger.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/read.c#L1468-L1608",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47974158793",
         "https://github.com/nauen/adventure_studio/actions/runs/47975063214/artifacts/16129218051",
-        "https://github.com/nauen/adventure_studio/actions/runs/47969940079/artifacts/16127573040"
+        "https://github.com/nauen/adventure_studio/actions/runs/47969940079/artifacts/16127573040",
+        "https://github.com/nauen/adventure_studio/actions/runs/48571938310/artifacts/16417297576",
+        "https://github.com/nauen/adventure_studio/actions/runs/47242210937/artifacts/15793230675"
       ]
     },
     "builtin:abs": {
