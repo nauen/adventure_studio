@@ -2,9 +2,9 @@
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 
-from .scumm_raw_pcm_voc import encode_raw_pcm
+from .scumm_raw_pcm_voc import NativeVocEncoding, encode_raw_pcm
 from .studio_sequences import import_room_sound
 
 
@@ -45,3 +45,19 @@ def apply_raw_room_sound(raw: str, room: str, sound_id: str, payload: bytes,
             or sha256(raw.encode("utf-8")).hexdigest() != preview.project_sha256):
         raise ValueError("Die PCM-Datei oder das Projekt wurde geändert. Bitte nochmals prüfen.")
     return _checked_room_voc(raw, room, sound_id, encode_raw_pcm(payload, sample_rate).data)
+
+
+def export_raw_voc(payload: bytes, sample_rate: int, filename: str | None = None) -> tuple[str, NativeVocEncoding]:
+    """Make the exact VOC downloadable without loading a room or editing a project."""
+    if filename is not None and not isinstance(filename, str):
+        raise ValueError("Bitte einen Dateinamen für den VOC-Download eingeben.")
+    name = (filename or "").strip() or "output.voc"
+    if (name in (".", "..") or any(char in '/\\:*?"<>|' or ord(char) < 32 for char in name)
+            or name.endswith((".", " "))):
+        raise ValueError("Bitte nur einen gültigen Dateinamen ohne Verzeichnisse eingeben.")
+    if not name.lower().endswith(".voc"):
+        name += ".voc"
+    encoded = encode_raw_pcm(payload, sample_rate)
+    target = Path(mkdtemp(prefix="studio-voc-download-")) / name
+    target.write_bytes(encoded.data)
+    return str(target), encoded
