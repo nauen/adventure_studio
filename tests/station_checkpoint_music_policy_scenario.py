@@ -9,11 +9,11 @@ from PIL import ImageGrab
 
 from adventure_studio.scumm_music_stop_all import STOP_ALL_MUSIC_KIND
 from adventure_studio.scumm_station_probe import PANELS, close_rgb
-from adventure_studio.scumm_project import canonical_json, parse_document
+from adventure_studio.scumm_project import MusicAsset, canonical_json, parse_document
 from adventure_studio.studio_sequences import append_sequence_step, save_custom_verb
 from replay_station_cue_capture import VERBS
 from station_music_bus_stop_scenario import FREQUENCIES, PANEL, PLAYER_A, PLAYER_B, ROOM, seed
-from station_named_music_pcm import measure_window
+from station_named_music_pcm import measure_window, midi_track
 
 # The tested game save stays separate from the reference checkpoint and menu slots.
 SLOTS = (17, 18)
@@ -28,9 +28,16 @@ def input_project():
     doc = parse_document(raw)
     # Replace only the authored two-track contrast actions from the reusable
     # fixture. Do not edit the existing Station reference interactions.
+    contrast_tracks = (
+        MusicAsset(PLAYER_A, midi_track(((65, 480),) * 48, 0)),
+        MusicAsset(PLAYER_B, midi_track(((79, 480),) * 48, 1)),
+    )
+    # Restore may not retrigger a note that was already held across the save.
+    # A recurrent note-on tests whether the restored sequencer actually runs.
     raw = canonical_json(replace(doc, interaction_sequences=tuple(
         seq for seq in doc.interaction_sequences
-        if (seq.room, seq.hotspot_id, seq.verb) not in ((ROOM, PANEL, "Open"), (ROOM, PANEL, "Pull")))))
+        if (seq.room, seq.hotspot_id, seq.verb) not in ((ROOM, PANEL, "Open"), (ROOM, PANEL, "Pull"))),
+        music_assets=tuple(a for a in doc.music_assets if a.id not in (PLAYER_A, PLAYER_B)) + contrast_tracks))
     for verb, track, color in (("Open", PLAYER_A, A_COLOR), ("Close", PLAYER_B, B_COLOR)):
         raw = append_sequence_step(raw, ROOM, PANEL, verb, STOP_ALL_MUSIC_KIND, None, None, None, None)
         raw = append_sequence_step(raw, ROOM, PANEL, verb, "Musik starten", None, None, track, None)
