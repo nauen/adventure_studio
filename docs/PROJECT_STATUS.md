@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (10.12.):**
+- **Räume:** [Native Objektbildmaske wiederverwenden](acceptance/V6_NATIVE_OBJECT_MASK_EXCHANGE_PLAN.md#bestehenden-originalblock-erfolgreich-wieder-verwendet). Ohne externen Bildeditor; Desktop und Handy liefern den ursprünglichen Maskenblock im neuen Export.
 - **Spiel testen:** [Echten Objektzustand und Inventaranzahl messen](acceptance/V6_ROOM_STATE_INSPECTION_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt zwei tatsächliche Werte vor und nach der Übergabe, ohne Hilfsvariablen und getrennt vom Standardexport.
 - **Rätsel:** [Inventar einer Figur als Bedingung verwenden](acceptance/V6_INVENTORY_CUSTODY_CONDITIONS_PLAN.md#nachweis). Station 7 prüft den wirklichen Besitzer und die Anzahl. Beide Bedingungen reagieren auf Übergabe und Rückgabe ohne zusätzliche Spielvariable.
 - **Wertelisten und Tabellen:** [Große Rätselprojekte ohne vererbten 100-Plätze-Abbruch exportieren](acceptance/V6_LINKER_ARRAY_CAPACITY_PLAN.md). Das normale Studio öffnet und exportiert das Projekt am Handy und Desktop identisch. ScummVM liest die Werte und erreicht beide Station-7-Enden.
