@@ -4,6 +4,46 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .scumm_export_inspection import inspect_export
+from .scumm_native_soun import unpack_linked_sound
+
+
+_SOUND_SOURCES = {
+    "midi": ("Einzel-MIDI", "mid"), "gmd": ("General MIDI", "mid"),
+    "voc": ("Creative Voice", "voc"), "adl": ("AdLib", "adl"),
+    "rol": ("Roland", "rol"), "spk": ("PC Speaker", "spk"),
+}
+
+
+def sound_source_type(variant):
+    label, extension = _SOUND_SOURCES[variant.kind]
+    if extension not in ("mid", "voc") and variant.data.startswith(b"MThd"):
+        from .studio_midi_tracks import read_midi
+        try:
+            read_midi(variant.data)
+        except ValueError:
+            pass
+        else:
+            return f"{label} (MIDI-Datei)", "mid"
+    return label, extension
+
+
+def sound_sources(resources, selected):
+    match = next((row for row in resources if row.key == selected and row.tag == "SOUN"), None)
+    if match is None:
+        return None, ()
+    return match, unpack_linked_sound(match.data)
+
+
+def download_sound_source(resources, selected, kind):
+    match, variants = sound_sources(resources, selected)
+    variant = next((value for value in variants if value.kind == kind), None)
+    if not match or variant is None:
+        raise ValueError("Bitte eine verfügbare Tonquelle aus der gewählten Ressource auswählen.")
+    extension = sound_source_type(variant)[1]
+    stem = match.key.replace("/", "-")
+    target = Path(tempfile.mkdtemp(prefix="studio-v6-sound-")) / f"{stem}-{kind}.{extension}"
+    target.write_bytes(variant.data)
+    return str(target)
 
 
 def matching_resources(resources, room, tag):
@@ -49,6 +89,25 @@ def build_export_inspection_controls(gr, generated):
     download = gr.File(label="Originalressourcen herunterladen", interactive=False,
                        elem_id="native-export-inspect-download")
 
+    with gr.Group(visible=False, elem_id="native-export-sound-sources") as sound_panel:
+        gr.Markdown("**Ton aus dieser Ressource verwenden**")
+        sound_kind = gr.Dropdown(label="Tonquelle", elem_id="native-export-sound-kind")
+        sound_save = gr.Button("Tonquelle herunterladen", elem_id="native-export-sound-save")
+        sound_note = gr.Markdown(visible=False)
+        sound_download = gr.File(label="Entnommene Tonquelle", interactive=False, elem_id="native-export-sound-file")
+
+    def sound_view(resources, selected):
+        try:
+            resource, variants = sound_sources(resources or (), selected)
+            choices = [(sound_source_type(item)[0], item.kind) for item in variants]
+            return (gr.update(visible=resource is not None), gr.update(choices=choices, value=choices[0][1] if choices else None),
+                    gr.update(interactive=bool(choices)), gr.update(visible=False), None)
+        except ValueError:
+            return (gr.update(visible=True), gr.update(choices=[], value=None),
+                    gr.update(interactive=False),
+                    gr.update(visible=True, value="Dieses Tonformat kann nur als Originalressource heruntergeladen werden."),
+                    None)
+
     def labels(resource):
         number = f"Position {resource.number + 1}" if resource.in_room else f"ID {resource.number}"
         return [resource.room, resource.tag.strip(), number, len(resource.data)]
@@ -58,7 +117,7 @@ def build_export_inspection_controls(gr, generated):
         values = [labels(row) for row in rows]
         choices = [(f"Raum {room} · {tag} · {number}", row.key)
                    for row, (room, tag, number, _) in zip(rows, values, strict=True)]
-        return values, gr.update(choices=choices, value=None), None
+        return values, gr.update(choices=choices, value=None), None, *sound_view((), None)
 
     def load(archive, latest_export):
         path = archive or latest_export
@@ -79,11 +138,28 @@ def build_export_inspection_controls(gr, generated):
                 *show(rows, None, None))
 
     fields = [records, room, tag]
-    shown = [table, entry, download]
+    sound_fields = [sound_panel, sound_kind, sound_save, sound_note, sound_download]
+    shown = [table, entry, download, *sound_fields]
     inspect.click(load, [source, generated], [records, report, room, tag, *shown],
                   concurrency_id="export-inspector", concurrency_limit=1)
     for control in (room, tag):
         control.input(show, fields, shown, concurrency_id="export-inspector", concurrency_limit=1)
+
+    entry.input(lambda resources, room_number, kind, selected: sound_view(
+        matching_resources(resources or (), room_number or None, kind or None), selected),
+        [*fields, entry], sound_fields, concurrency_id="export-inspector", concurrency_limit=1)
+    sound_kind.input(lambda: None, [], [sound_download],
+                     concurrency_id="export-inspector", concurrency_limit=1)
+
+    def download_sound(resources, room_number, kind, selected, source):
+        try:
+            rows = matching_resources(resources or (), room_number or None, kind or None)
+            return download_sound_source(rows, selected, source)
+        except (ValueError, OSError) as exc:
+            raise gr.Error(str(exc)) from exc
+
+    sound_save.click(download_sound, [*fields, entry, sound_kind], [sound_download],
+                     concurrency_id="export-inspector", concurrency_limit=1)
 
     def download_filtered(resources, room_number, kind, selected=None, *, one_only=False):
         try:
