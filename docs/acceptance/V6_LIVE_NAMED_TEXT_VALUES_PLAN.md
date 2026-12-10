@@ -1,0 +1,54 @@
+# Spieltexte als Werte setzen und später verwenden
+
+Eigenständige Autorenfähigkeit: Ein Zweig setzt einen benannten
+Textwert, ein späterer Ablaufschritt verwendet ihn beispielsweise
+als Beschriftung einer vorhandenen Spielaktion. Der Titel darf im
+normalen Editor frei gesetzt werden; kein JSON, keine Ressourcennummern.
+Diese Fähigkeit ist etwas anderes als eine einmalige feste Beschriftung
+oder Typografie.
+
+## Nachgewiesene Compiler- und Engine-Eigenschaften
+
+- ScummCs [String-Zuweisung](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_code.c)
+  erzeugt den besonderen Array-Schreibbefehl. In
+  [ScummVM 2.8.0, script_v6.cpp](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp)
+  alloziert `SO_ASSIGN_STRING` den String-Puffer selbst. Das belegt
+  keinen ausdrücklich ausgegebenen `dimChar`-Opcode. Eine spätere
+  Ressourcenprüfung soll unterscheiden: gespeicherten Text zuweisen,
+  explizite Größe eines Char-Puffers, zweidimensionale Puffer, und
+  Freigabe mit `undim`.
+- [`setVerbNameString`](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setVerbNameString.xml)
+  verwendet die Textressource. Der Originalinterpreter kopiert sie
+  in die Verb-Ressource und schaltet den Platz auf Text. Null erzeugt
+  eine leere Beschriftung. Erneute Zuweisung zum Textwert verändert
+  eine bereits kopierte Beschriftung erst nach erneuter Übernahme.
+  [OpenQuests Dialogliste](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/openquest/dialog.scc)
+  ist ein reales Beispiel für diese Trennung.
+- Im klassischen Zielprofil vor HE61 wandelt der Stock-Interpreter
+  im selben `defineArray`-Code alle nicht als String allozierten
+  Arrays in native 16-Bit-Integer-Arrays um. Bit/Nibble/Byte und ihre
+  2D-Pendants ergeben deshalb keinen zusätzlichen Author-Modus.
+  Vor einer Umstufung derselben Zeilen einen Stock-Vergleich (z. B.
+  513 in 1D und 2D tatsächlich schreiben/lesen) durchführen, nicht
+  nur die Namen oder den Compiler-Opcode zählen. HE-Profile bleiben
+  getrennt.
+
+## Kleiner erster Autoren- und Spielnachweis
+
+Eine vorhandene eigene Spielaktion in Station 7 verwenden. Zwei
+alternative normale Interaktionen setzen denselben Textwert auf
+unterscheidbare Beschriftungen. Ein dritter Schritt liest den Textwert
+zur Laufzeit und beschriftet die Spielaktion. Die räumliche Position,
+Anklickbarkeit und Tastenzuordnung der Aktion bleiben bestehen.
+Den Textwert anschließend wechseln, solange die alte Beschriftung
+noch angezeigt wird; erst erneute Übernahme zeigt den neuen Text.
+Keine zweite feste Verb-Beschriftung als vermeintlichen Nachweis
+dafür verwenden. Wenn ein „Textwert leeren“-Schritt separat angeboten
+wird, den alten Speicher freigeben und die native Null-Auswirkung
+getrennt nachweisen.
+
+Normal auf Desktop anlegen, auf 430 px wieder öffnen, dasselbe ZIP
+ausführen. Vor- und Nachzustand sichtbar und per Tastenkürzel am
+unveränderten ScummVM prüfen. Beide bestehenden Enden und
+Kontrollspielstand bleiben erhalten. Den Wort-/String-Array-Quellbefund
+bis zur tatsächlichen Ausführung nicht als neue Vollabnahme ausweisen.
