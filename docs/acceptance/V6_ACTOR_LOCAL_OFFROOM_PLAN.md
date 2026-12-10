@@ -29,3 +29,14 @@ lesen; die Meldung wird sichtbar. Zielwert löschen und erneut auslesen,
 ohne den Ort zu wechseln. Die Meldung muss wiederkehren. Das verhindert,
 dass eine gecachte globale Variable den nativen Lesezugriff vortäuscht.
 Bestehender gleicher Raum und Spielstandsbeleg bleiben unabhängig.
+
+## Nachweis im regulären Studio
+
+Station 7 setzt den Wert −513 beim Techniker in Control, während die
+Spielfigur in Service bleibt. Vor dem Schreiben und nach Löschen des
+globalen Lesewerts bleibt der Hinweis aus. Beide expliziten nativen
+Lesevorgänge nach dem Schreiben bringen ihn wieder hervor.
+
+Der [Laufnachweis](https://github.com/nauen/adventure_studio/actions/runs/48480785795/artifacts/16369873051) enthält das gespeicherte Projekt, die bytegleichen
+Desktop-/Handy-Exporte und die Wiedergabe in unverändertem ScummVM.
+Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.
