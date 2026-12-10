@@ -54,7 +54,7 @@ jobs:
           from pathlib import Path
           from zipfile import ZipFile
           from check_v6_native_object_mask_exchange import open_image_mask
-          root = Path('/tmp/historical-object-mask')
+          root = Path('/tmp/historical-object-mask/native-object-zmask')
           src = root / 'secondmasked/tentacle.001'
           data = bytes(byte ^ 0x69 for byte in src.read_bytes())
           Path('/tmp/object-mask-exchange/source.ZP01').write_bytes(open_image_mask(data))
