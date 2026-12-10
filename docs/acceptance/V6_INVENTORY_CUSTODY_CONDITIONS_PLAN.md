@@ -1,8 +1,8 @@
 # Rätsel reagieren darauf, wer etwas bei sich hat
 
-**Vorbereitung; kein neuer Abnahmestand.** Im normalen
+**Im normalen Studio und unveränderten ScummVM nachgewiesen.** Im normalen
 Interaktionseditor gibt es Inventarbedingungen und die Übergabe an
-eine Figur. Bislang prüfen die Bedingungen aber nur die Spielfigur.
+eine Figur. Zuvor prüften die Bedingungen nur die Spielfigur.
 Ob eine andere Figur das Objekt tatsächlich besitzt, sollte keine
 zweite, manuell gepflegte Spielvariable benötigen.
 
@@ -27,3 +27,13 @@ zweite, manuell gepflegte Spielvariable benötigen.
   in Stock ScummVM prüfen. Beide bisherigen Enden und der
   Kontrollspielstand bleiben erhalten. Keine Umdeutung der
   Pflichtabnahme oder neue Expertenansicht.
+
+## Nachweis
+
+[Normales Studio und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48615485657/artifacts/16438724467):
+Die beiden Bedingungen werden am Desktop auf den Wartungsroboter
+umgestellt und bei 430 px wieder geöffnet. Beide Exporte sind bytegleich.
+Vor der Übergabe bleiben beide Bedingungen falsch, beim Wartungsroboter
+werden sie wahr. Nach Rückgabe ist das Relais wieder bei der Spielfigur
+und die Bedingungen für den Roboter sind falsch. Beide ursprünglichen
+Station-7-Enden und der Kontrollspielstand bleiben erhalten.
