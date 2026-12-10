@@ -21,9 +21,18 @@ AB mit einem Nullbyte in der Mitte, und zwei ausdrückliche Fehlerfälle
 bei einem Steuerbyte oder zu langem Eingabetext. Der Quellversuch allein
 ist keine reguläre Studio-Abnahme.
 
-Der reguläre Test vergleicht dieselben gewöhnlich gespeicherten
-Bezeichnungen im Spielbild mit drei bekannten Texten. Er prüft die
-unabhängige Tabellenzeile, gespeicherte Kopien bei ungültigen oder
-später geänderten Listen und erneutes Übernehmen des geänderten Codes.
+## Nachweis im regulären Studio
+
+[Die gemeinsame Chrome- und Stock-ScummVM-Prüfung](https://github.com/nauen/adventure_studio/actions/runs/48520055207/artifacts/16391733675) speichert
+die drei Schritte normal im Interaktionseditor und öffnet das Projekt
+bei 430 px wieder. Desktop und Mobil erzeugen identische ZIPs
+(SHA-256 ee80f18431ef66f3928f3ab132dddf58e3ad0fda2855f86436ff835a61c7116e). Die fertige Beschriftung entspricht
+zunächst AB14, dann AB aus der gewählten zweiten Tabellenzeile. Ein
+ungültiger Code lässt AB unverändert. Auch das Ändern der Ursprungsliste
+ändert die bestehende Kopie nicht; erneutes Übernehmen zeigt AB54.
+Alle fünf Spielbild-Vergleiche messen dieselben Zeichenformen wie
+bekannte Textwerte (Abweichungen 0, 0, 0, 0, 0 Pixel).
+Beide bisherigen Endläufe und der unveränderte Kontrollspielstand bleiben.
+
 Direkte Buchstabeneingabe für Zeichencode-Plätze und ein gesonderter
 Projektzeichensatztest bleiben offen.
