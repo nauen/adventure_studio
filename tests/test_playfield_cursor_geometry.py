@@ -8,7 +8,8 @@ class PlayfieldCursorGeometryTest(TestCase):
     def test_exact_unpadded_crop_and_hotspot(self):
         step = PlayfieldCursorStep((111, 63), (100, 54), (11, 9), 19)
         self.assertEqual(step.scummc(), [
-            "setCursorHotspot(11,9);", "grabCursor(100,54,12,10);", "setCursorTransparency(19);",
+            "setCursorHotspot(0,0);", "grabCursor(100,54,12,10);",
+            "setCursorHotspot(11,9);", "setCursorTransparency(19);",
         ])
 
     def test_active_playfield_edges(self):
@@ -20,8 +21,13 @@ class PlayfieldCursorGeometryTest(TestCase):
             step.scummc((144, 150))
 
     def test_cursor_capacity_uses_actual_pixels_not_import_padding(self):
-        self.assertEqual(PlayfieldCursorStep((0, 0), (127, 127)).scummc()[-1],
-                         "grabCursor(0,0,128,128);")
+        large = PlayfieldCursorStep((0, 0), (127, 127)).scummc()
+        self.assertEqual(large[0], "if (ASCursorVideoMode != 13) {")
+        self.assertIn("    grabCursor(0,0,128,128);", large)
+        self.assertEqual(PlayfieldCursorStep((0, 0), (63, 63)).scummc()[-1],
+                         "grabCursor(0,0,64,64);")
+        self.assertEqual(PlayfieldCursorStep((0, 0), (63, 64)).scummc()[0],
+                         "if (ASCursorVideoMode != 13) {")
         with self.assertRaisesRegex(ValueError, "Zeigerspeicher"):
             PlayfieldCursorStep((0, 0), (128, 127))
 

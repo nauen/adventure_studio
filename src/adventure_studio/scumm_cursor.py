@@ -178,7 +178,14 @@ class PlayfieldCursorStep:
         if not top <= y < y + height <= bottom:
             raise ValueError("Der Bildausschnitt muss vollständig im aktiven Spielbereich liegen.")
         hx, hy = self.hotspot
-        lines = [f"setCursorHotspot({hx},{hy});", f"grabCursor({x},{y},{width},{height});"]
+        # Zero is valid for both the outgoing and incoming native cursor.
+        lines = ["setCursorHotspot(0,0);", f"grabCursor({x},{y},{width},{height});"]
+        if self.hotspot != (0, 0):
+            lines.append(f"setCursorHotspot({hx},{hy});")
         if self.transparent != 255:
             lines.append(f"setCursorTransparency({self.transparent});")
+        if width * height * 4 > _NATIVE_CURSOR_BYTES:
+            # EGA dithering quadruples the required bytes. Mode 13 is EGA
+            # in classic v6; leave the existing cursor untouched there.
+            lines = ["if (ASCursorVideoMode != 13) {", *("    " + line for line in lines), "}"]
         return lines

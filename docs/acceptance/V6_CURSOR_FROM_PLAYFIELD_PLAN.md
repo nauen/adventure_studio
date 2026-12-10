@@ -32,3 +32,18 @@ nicht den aktuellen sichtbaren Bildausschnitt übernehmen.
   nativen Zeigernachweis prüfen, nicht aus einem leeren Screenshot auf
   das Ergebnis schließen. Speichern, bei 430 px wieder öffnen und
   denselben Export im unveränderten ScummVM testen.
+
+## Vorarbeit: Nativer Bildausschnitt
+
+Das Rechteck zählt seine Randpixel mit. Es braucht keine Auffüllung auf
+Acht-Pixel-Blöcke wie ein importiertes Zeigerbild. Entscheidend ist die
+tatsächliche Aufteilung von `setScreen`: Ein Ausschnitt bleibt vollständig
+im Spielfeld. Der Grenztest deckt die reguläre und eine verschobene
+Aufteilung sowie den Klickpunkt ab.
+
+Im DOTT-v6-Profil erlaubt VGA maximal 16.384 Pixel. ScummVM kann für dieses
+Profil auch EGA-Dithering wählen; dabei vervierfacht sich der Platzbedarf.
+Nur große Ausschnitte (> 4.096 Pixel) brauchen daher eine Modusprüfung.
+Der klassische ScummVM-Modus 13 lässt in diesem Fall den vorhandenen
+Zeiger unverändert. Kleine Ausschnitte bleiben in beiden Modi möglich.
+Diese Regel ist ein Quell- und Modellbefund, noch kein Spielnachweis.
