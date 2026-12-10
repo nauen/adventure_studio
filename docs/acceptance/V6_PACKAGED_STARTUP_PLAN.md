@@ -40,13 +40,27 @@ Spiel exportieren an. Ein bereits laufendes Studio wird nicht als
 Nachweis akzeptiert und nicht verändert. Der Zusatz prüft den Startpfad
 über HTTP, aber noch keinen gestarteten Browser und keinen nativen Export.
 
+## Installierte Paket-App bis zum nativen Spiel geprüft
+
+[Isolierte Installation, echtes Studio und ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48615266996/artifacts/16438437061):
+Ein lokal gebautes Wheel wurde in eine frische virtuelle Umgebung
+installiert. App-Modul und Anfangsbeispiel lagen dort, nicht im
+Checkout. Der unveränderte Moduleinstieg startete im leeren
+Arbeitsverzeichnis. Im normalen Studio wurde Station 7 geöffnet,
+bytegleich gespeichert und bei 430 px neu geöffnet. Beide Exporte
+waren bytegleich. Stock ScummVM spielte genau dieses Paket über
+beide bisherigen Endläufe; der Kontrollspielstand blieb unverändert.
+
+Der Lauf belegt diesen Kandidaten, nicht ein vereinbartes allgemeines
+Distributionsziel. Er baut und installiert lokal, veröffentlicht
+aber nichts. Die Pflichtabnahmen bleiben offen.
+
 ## Was bis 5-SETUP und 5-BUILD weiterhin fehlt
 
 - Vereinbartes Distributionsziel verwenden, nicht allein aus dem
   Vorhandensein des Wheels ein neues offizielles Ziel ableiten.
-- In einer frischen Umgebung den normalen Installations- und Startpfad
-  einschließlich festgelegter ScummC-Toolchain durchlaufen. Ein echtes
-  Referenzprojekt als normale Datei öffnen und exportieren.
+- Den normalen Installations- und Startpfad auf dem späteren
+  Freigabestand und im vereinbarten Distributionsprofil wiederholen.
 - Unabhängig vom Entwickler-Checkout dasselbe Projekt und Profil
   zweimal exportieren, Pakete bytegenau vergleichen und außerhalb des
   Studios in unverändertem ScummVM spielen. Bekannte Fehler verständlich
