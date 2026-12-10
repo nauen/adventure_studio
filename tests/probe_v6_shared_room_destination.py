@@ -13,25 +13,30 @@ from examples.build_lighthouse import main as build_lighthouse
 ALIAS = 240
 
 
-def checkpoint(label, room, *, actor=False):
+def checkpoint(label, room, *, actor=False, logical=None, entries=None):
     guard = f"VAR_ROOM_RESOURCE == {room}"
     if actor:
-        guard += f" && getActorRoom(VAR_EGO) == {ALIAS}"
+        identity = ALIAS if logical is None else logical
+        guard += f" && getActorRoom(VAR_EGO) == {identity}"
     else:
         guard += " && VAR_ROOM == Harbor"
-    prefix = f"{label} room %i{{VAR_ROOM}} resource %i{{VAR_ROOM_RESOURCE}} ego %i{{ProbeEgoRoom}}"
+    if entries is not None:
+        guard += f" && ProbeEntryCount == {entries}"
+    prefix = (f"{label} room %i{{VAR_ROOM}} resource %i{{VAR_ROOM_RESOURCE}} "
+              "ego %i{ProbeEgoRoom} entries %i{ProbeEntryCount}")
     return (f"        ProbeEgoRoom = getActorRoom(VAR_EGO);\n"
             f'        if ({guard}) {{ dbgPrint("AS ROUTE PASS {prefix}"); }}\n'
             f'        else {{ dbgPrint("AS ROUTE FAIL {prefix}"); }}\n')
 
 
-def arrival(room, obj, label, *, assign_actor=False):
+def arrival(room, obj, label, *, assign_actor=False, logical=None, entries=None):
     if assign_actor:
         actions = (f"        startRoom({ALIAS});\n"
                    f"        putActorAt(VAR_EGO, 90, 120, {ALIAS});\n")
     else:
         actions = f"        startRoomWithEgo({room}::{obj}, {ALIAS}, -1, -1);\n"
-    return actions + "        delaySeconds(1);\n" + checkpoint(label, room, actor=True)
+    return ("        ProbeEntryCount = 0;\n" + actions + "        delaySeconds(1);\n"
+            + checkpoint(label, room, actor=True, logical=logical, entries=entries))
 
 
 def probe_body():
@@ -60,7 +65,10 @@ def probe_body():
         + '        dbgPrint("AS ROUTE LOAD completed");\n'
         + arrival("LanternRoom", "Back4", "restored", assign_actor=True)
         + "        startRoom(Harbor);\n"
-        + arrival("LanternRoom", "Back4", "entry-object")
+        + arrival("LanternRoom", "Back4", "entry-object-default", logical="LanternRoom", entries=2)
+        + "        startRoom(Harbor);\n"
+        + "        ProbeKeepLogical = 1;\n"
+        + arrival("LanternRoom", "Back4", "entry-object-compatible", entries=1)
         + "        delaySeconds(1);\n"
         + "        shutdown();\n"
     )
@@ -83,6 +91,22 @@ def with_probe(source, header):
     return source.replace(namespace, declarations + namespace, 1).replace(marker, marker + probe_body(), 1)
 
 
+def instrument_entry(text, room):
+    before, marker, entry = text.partition("    local script entry() {\n")
+    if not marker:
+        raise ValueError(f"No fixture room entry for {room}")
+    entry, end, after = entry.partition("    }\n}")
+    if not end:
+        raise ValueError(f"No end of entry for {room}")
+    destination = re.compile(r"(putActorAt\(VAR_EGO, [^\n;]+, )" + room + r"\);")
+    entry, count = destination.subn(
+        lambda m: "if (ProbeKeepLogical) " + m[1] + "VAR_ROOM); else " + m[0], entry)
+    if not count:
+        raise ValueError(f"No standard ego placement for {room}")
+    probe = '        ProbeEntryCount++;\n        dbgPrint("AS ROUTE ENTER %i{VAR_ROOM} resource %i{VAR_ROOM_RESOURCE}");\n'
+    return before + marker + probe + entry + end + after
+
+
 def run(compiler, output):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -96,11 +120,19 @@ def run(compiler, output):
         sys.argv = original_argv
 
     def compiler_run(argv, **kwargs):
-        if Path(argv[0]).name == "scc" and Path(argv[-1]).name == "bootstrap.scc":
+        if Path(argv[0]).name == "scc":
             source = Path(argv[-1])
-            probe = with_probe(source.read_text(), source.with_name("common.sch").read_text())
-            source.write_text(probe)
-            (output / "alias-bootstrap.scc").write_text(probe)
+            header = source.with_name("common.sch")
+            if header.is_file() and "int ProbeEntryCount;" not in header.read_text():
+                with header.open("a") as out:
+                    out.write("\nint ProbeEntryCount;\nbit ProbeKeepLogical;\n")
+            if source.name in ("Workshop.scc", "LanternRoom.scc"):
+                source.write_text(instrument_entry(source.read_text(), source.stem))
+                (output / f"alias-{source.name}").write_text(source.read_text())
+            if source.name == "bootstrap.scc":
+                probe = with_probe(source.read_text(), header.read_text())
+                source.write_text(probe)
+                (output / "alias-bootstrap.scc").write_text(probe)
         return subprocess.run(argv, **kwargs)
 
     compile_story_game(seed, compiler, game, runner=compiler_run)
@@ -113,13 +145,14 @@ def run(compiler, output):
         process = subprocess.run(args, stdout=stream, stderr=subprocess.STDOUT, timeout=70,
                                  env={**os.environ, "SDL_AUDIODRIVER": "dummy"})
     raw = log.read_text(errors="replace")
-    matches = re.findall(r"AS ROUTE PASS ([a-z-]+) room (\d+) resource (\d+) ego (\d+)", raw)
+    matches = re.findall(r"AS ROUTE PASS ([a-z-]+) room (\d+) resource (\d+) ego (\d+) entries (\d+)", raw)
     labels = [v[0] for v in matches]
-    expected = ["initial", "fixed-return", "switched", "changed-after-save", "restored", "entry-object"]
+    expected = ["initial", "fixed-return", "switched", "changed-after-save", "restored",
+                "entry-object-default", "entry-object-compatible"]
     slot = saves / "tentacle.c01"
     report = {"passed": process.returncode == 0 and labels == expected and "AS ROUTE FAIL" not in raw
               and "AS ROUTE LOAD completed" in raw and slot.is_file(),
-              "seen": [dict(zip(("stage", "room_variable", "resource_room", "ego_room"), item, strict=True))
+              "seen": [dict(zip(("stage", "room_variable", "resource_room", "ego_room", "room_entries"), item, strict=True))
                        for item in matches],
               "runtime_exit_code": process.returncode,
               "scripted_save_sha256": hashlib.sha256(slot.read_bytes()).hexdigest() if slot.exists() else None,
