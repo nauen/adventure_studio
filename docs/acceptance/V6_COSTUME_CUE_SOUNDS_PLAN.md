@@ -54,3 +54,14 @@ Die Kontroll-COST-Datei ohne Tonmarken ist vor und nach dem Patch bytegleich.
 Das ist ein Compilerbeleg, keine native Audioabnahme. Die Standardverteilung
 soll den kompatiblen Compiler verwenden, ohne Autorinnen und Autoren
 einen separaten Quellcodebau aufzubürden.
+
+## Nachweis im regulären Studio
+
+Station 7 spielt aus der Bewegungsfolge der Technikerin zwei
+verschiedene kurze Töne ab. In der Entwickleransicht stehen an
+denselben Stellen Tonmarke 1 und Tonmarke 8; die Vergleichsanimation
+ohne Marke bleibt stumm. Die auslösende Aktion startet nur die
+Animation. Der [Laufnachweis](https://github.com/nauen/adventure_studio/actions/runs/48484840730/artifacts/16372367378) enthält das gespeicherte Projekt,
+die bytegleichen Desktop-/Handy-Exporte und die Audioaufnahme aus
+unverändertem ScummVM. Beide bisherigen Enden und der Kontrollspielstand
+bleiben erhalten.
