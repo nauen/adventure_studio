@@ -15,6 +15,8 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
 
 from .scumm_direction import actor_facing_angle
 from .scumm_music_stop_all import StopAllMusicStep
+from .scumm_music_master_level import (ReadMasterMusicLevelStep, SetMasterMusicLevelStep,
+                                     master_music_commands)
 from .scumm_glyph_code_copy import CopyGlyphCodeStep, glyph_code_copy_commands
 from .scumm_live_caption import SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep
 from .scumm_costume_sound import actor_costume_sound_symbol, costume_sound_table
@@ -1557,11 +1559,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 """
 
     def tracks_ordered_music(sequence):
-        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep))
+        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep,
+                                                               ReadMasterMusicLevelStep, SetMasterMusicLevelStep))
                                           for step in sequence.steps)
 
     def is_ordered_music_action(step):
-        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep))
+        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep, SetMasterMusicLevelStep))
                 or isinstance(step, MusicPositionStep) and step.operation != "wait")
 
     def pending_music_positions(sequence):
@@ -1934,6 +1937,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     f"            imQueueCommand(8, {target}, 0, 0, 0, 0, 0);\n"
                                     "            imQueueCommand(-1, 0, 0, 0, 0, 0, 0);\n"
                                     "            soundKludge([-1]);\n")
+            elif isinstance(step, (ReadMasterMusicLevelStep, SetMasterMusicLevelStep)):
+                ref = step.name if isinstance(step, ReadMasterMusicLevelStep) else step.value
+                commands = master_music_commands(step, game_value_expression)
+                if isinstance(ref, str) and (bounds := valid_list_index(ref)) is not None:
+                    commands = (f"if ({bounds}) {{", *("    " + command for command in commands), "}")
+                instructions.extend(f"            {command}\n" for command in commands)
             elif isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep)):
                 command = (f"imQueryQueue({MUSIC_QUEUE_QUERIES[step.query][1]})" if isinstance(step, SampleMusicQueueStep)
                            else f"imGetSoundStatus({music_symbol(step.music_id)})")
@@ -2046,7 +2055,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             else:
                 raise ValueError("Unsupported native interaction step")
             if ((track_variables and isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
-                                                     SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep,
+                                                     SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep,
                                                      SetCaptionValueStep, CopyGlyphCodeStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
                     or (track_variables and (ordered_control_cue(step)
                         or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)))
