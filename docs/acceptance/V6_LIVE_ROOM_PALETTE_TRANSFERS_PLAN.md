@@ -25,3 +25,12 @@ Palettenbereich möglich sein: „Raumfarbe kopieren“ und „Raumfarben tausch
   unterscheidbare Farben tauschen. Die Nachbarfarbe bleibt unangetastet.
   Desktop/Mobil speichern, erneut öffnen und das gleiche Spiel nativ
   prüfen. Escape vor und nach dem Tausch sowie die Enden mitprüfen.
+
+## Nachweis im regulären Studio
+
+[Browser- und ScummVM-Artefakt](https://github.com/nauen/adventure_studio/actions/runs/48440222767/artifacts/16351377442): Kopieren und Tauschen im
+Interaktionseditor gespeichert, bei 430 px wieder geöffnet und bytegleich
+exportiert. Unverändertes ScummVM bestätigt die geänderte Quelle, die
+Kopie und beide vertauschten Farben bei unveränderter Nachbarfarbe. Escape
+vor dem Tausch erreicht dasselbe Ergebnis; nach dem Tausch bleibt es
+erhalten. Nach Rücksetzen bestehen beide bisherigen Leuchtturm-Endläufe.
