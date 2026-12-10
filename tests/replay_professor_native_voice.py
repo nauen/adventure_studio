@@ -155,4 +155,3 @@ def run(evidence: Path):
 
 if __name__=="__main__":
     run(Path(sys.argv[1]))
-
