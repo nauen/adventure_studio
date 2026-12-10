@@ -1,6 +1,6 @@
 # Sprechtext am Kopf oder an fester Stelle anzeigen
 
-**Studio-Umsetzung zur Prüfung.** Gesprochene Zeilen und Gedanken
+**Im regulären Studio nutzbar.** Gesprochene Zeilen und Gedanken
 kennen bereits den Sprecher, normale Sprache und die Anzeige beim
 Sprecher. Eine einzelne Zeile bewusst an einer festen Stelle im Bild zu
 platzieren ist ein anderer Autorenfall als der vorhandene
@@ -64,3 +64,15 @@ Pixelgrenze ab X=352/Y=194. Der Test beobachtet die tatsächlichen
 Schriftfarben, nicht allgemeine Änderungen am Raumbild. Er testet weder
 den normalen Autorenweg noch Aufnahme und Mundmarken.
 
+
+## Nachweis im regulären Studio
+
+[Der echte Professor-Export](https://github.com/nauen/adventure_studio/actions/runs/48551271178/artifacts/16406459685) behält dieselbe VOC und drei
+Mundmarken und zeichnet die vorhandene Zeile fest bei (24, 88).
+Der normale Editor speichert die neue Position, öffnet dieselbe Datei
+bei 430 px und liefert denselben Spiel-Export wie am Desktop.
+Unverändertes ScummVM zeigt den neuen Textort, hörbare Sprache und die
+mehrfach wechselnde Mundgrafik; Escape beendet die Zeile und beide
+Professor-Endläufe bestehen. Zentrieren und Spielfigur haben zusätzlich
+den oben genannten getrennten Quellnachweis, nicht alle Varianten dieses
+aufgenommenen Browser-Exports.
