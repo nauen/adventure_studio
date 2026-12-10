@@ -25,18 +25,18 @@ from examples.build_station import EXAMPLE, author_project
 ROOM, PANEL = "Service", "StatusPanel"
 
 
-def fixture():
+def fixture(list_count=52):
     with TemporaryDirectory() as work:
-        _, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
     doc = parse_document(raw)
-    lists = tuple(StateList(f"CapacityList{i:02d}", f"Capacity List {i}", (i,)) for i in range(1, 53))
+    lists = tuple(StateList(f"CapacityList{i:02d}", f"Capacity List {i}", (i,)) for i in range(1, list_count + 1))
     grids = tuple(StateGrid(f"CapacityGrid{i:02d}", f"Capacity Grid {i}", ((-i,),)) for i in range(1, 51))
     raw = canonical_json(replace(doc, state_lists=lists, state_grids=grids))
     room = next(room for room in doc.rooms if room.name == ROOM)
     roof = room.pixels[4 * room.geometry.room_width + 104]
     raw = append_sequence_step(raw, ROOM, PANEL, "Close", "Raumfarbe setzen",
                                None, None, None, roof, subtitle="#8ab243")
-    return set_sequence_condition(raw, f"{ROOM}|{PANEL}|Close", "var:cell:CapacityList52:1", 52,
+    return story, set_sequence_condition(raw, f"{ROOM}|{PANEL}|Close", f"var:cell:CapacityList{list_count:02d}:1", list_count,
                                   second_target="var:grid:CapacityGrid50:1:1", second_value=-50)
 
 
@@ -62,7 +62,7 @@ def witness(output, proc):
 
 def run(compiler, output):
     output.mkdir(parents=True, exist_ok=True)
-    raw = fixture()
+    _, raw = fixture()
     old = output / "default"
     old.mkdir()
     bundle = output / "expanded.zip"
