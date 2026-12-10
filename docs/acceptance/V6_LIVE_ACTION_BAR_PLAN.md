@@ -51,3 +51,15 @@ Beschriftung des aktiven Modus unterbricht weder die normalen Raumwechsel
 noch beide Enden. Speicherung, Wiederöffnung bei 430 px und bytegleicher
 Export bleiben Voraussetzung. Weitere optische Varianten erst nach
 diesem Grundpfad.
+
+## Nachweis: Eine eigene Spielaktion entfernen und zurückholen
+
+Im normalen Interaktionseditor angelegt, gespeichert und bei 430 px
+wieder geöffnet. Der [Laufnachweis](https://github.com/nauen/adventure_studio/actions/runs/48456980343/artifacts/16359197916) enthält bytegleiche Desktop-
+und Handy-Exporte und prüft das verlinkte `killVerb` (0x9E83).
+Unverändertes ScummVM bestätigt in Station 7 das Entfernen, die
+wirkungslosen Klicks und Tasten währenddessen, eine weiterhin nutzbare
+zweite Aktion, den Raumwechsel ohne Wiederauftauchen und das
+Wiedereinsetzen mit ursprünglichem Klick und Kürzel. Beide bisherigen
+Enden und der Kontrollspielstand bleiben erhalten. Die Aktion bleibt als
+Definition im Projekt erhalten.
