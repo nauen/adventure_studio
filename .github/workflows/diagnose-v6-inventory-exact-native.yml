@@ -1,0 +1,39 @@
+name: Replay large inventory from the exact Studio package
+on:
+  push:
+    branches: ['diagnostics/v6-inventory-exact-native']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48606638937
+          name: v6-inventory-capacity-studio
+          path: /tmp/linked-studio
+      - name: Install unchanged interpreter and X display
+        run: |
+          python -m pip install 'Pillow>=10,<13'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
+      - name: Replay 21 held objects and the baseline in the same authored package
+        env:
+          PYTHONPATH: src:tests:.
+        run: |
+          echo "eb9c09d3949738ebbcb72ff15f6dceadbfc83ca8d9a79587c72b017c026ece42  /tmp/linked-studio/inventory-capacity/adventure.zip" | sha256sum --check
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/station_inventory_capacity_acceptance.py native /tmp/linked-studio/inventory-capacity /tmp/inventory-native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-inventory-exact-native
+          path: /tmp/inventory-native/
+          if-no-files-found: warn
