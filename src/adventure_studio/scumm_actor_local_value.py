@@ -30,3 +30,24 @@ class ActorLocalValue:
         return (f"setCurrentActor({self.actor});",
                 f"setActorAnimVar({self.slot-1},{value});",
                 "setCurrentActor(VAR_EGO);")
+
+
+@dataclass(frozen=True)
+class ActorLocalWriteStep:
+    ref: ActorLocalValue
+    value: int
+
+    def __post_init__(self):
+        if not isinstance(self.ref, ActorLocalValue):
+            raise ValueError("Bitte einen Figurenwert wählen.")
+        self.ref.write(self.value)
+
+
+@dataclass(frozen=True)
+class ActorLocalReadStep:
+    ref: ActorLocalValue
+    name: str
+
+    def __post_init__(self):
+        if not isinstance(self.ref, ActorLocalValue):
+            raise ValueError("Bitte einen Figurenwert wählen.")

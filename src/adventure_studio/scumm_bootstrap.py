@@ -18,6 +18,7 @@ from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
 from .scumm_room_box_queries import SampleRoomBoxStep
+from .scumm_actor_local_value import ActorLocalReadStep, ActorLocalWriteStep
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
 from .scumm_cursor import PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_frame_wait import WaitScriptUpdates
@@ -1642,6 +1643,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 if bounds := valid_list_index(step.name):
                     assignment = f"if ({bounds}) {{ {assignment} }}"
                 instructions.append(f"            {assignment}\n")
+            elif isinstance(step, ActorLocalWriteStep):
+                commands = " ".join(step.ref.write(step.value))
+                instructions.append(f"            if (getActorRoom({step.ref.actor}) == VAR_ROOM) {{ {commands} }}\n")
+            elif isinstance(step, ActorLocalReadStep):
+                guards = [f"getActorRoom({step.ref.actor}) == VAR_ROOM"]
+                if bounds := valid_list_index(step.name):
+                    guards.append(bounds)
+                condition = " && ".join(guards)
+                instructions.append(f"            if ({condition}) {{ {game_value_expression(step.name)} = {step.ref.read()}; }}\n")
             elif isinstance(step, SampleRoomBoxStep):
                 query = step.query.scummc(len(room_asset.walkboxes))
                 assignment = f"{game_value_expression(step.name)} = {query};"
