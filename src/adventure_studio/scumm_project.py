@@ -37,6 +37,7 @@ from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
+from .scumm_speech_placement import SpeechPlacement
 from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
 from .scumm_glyph_code_copy import CopyGlyphCodeStep, GlyphCodeSource
 from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep
@@ -806,6 +807,7 @@ class VoiceLineStep:
     variants: tuple[VoiceVariant, ...] = ()
     native_mouth_ticks: tuple[int, ...] | None = None
     thought: bool = False
+    placement: SpeechPlacement | None = None
 
 
 @dataclass(frozen=True)
@@ -1274,6 +1276,7 @@ def _step_dict(step) -> dict:
         else {"type": "voice_line", "sound_id": step.sound_id,
               "text": step.text, "actor_id": step.actor_id,
               **({"thought": True} if step.thought else {}),
+              **({"placement": asdict(step.placement)} if step.placement is not None else {}),
               **({"native_mouth_ticks": step.native_mouth_ticks}
                  if step.native_mouth_ticks is not None else {}),
               **({"variants": [_voice_variant_json(item)
@@ -2557,6 +2560,8 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, VoiceLineStep):
                 if type(step.thought) is not bool:
                     raise ValueError("Gedanken benötigen eine eindeutige Textart.")
+                if step.placement is not None and not isinstance(step.placement, SpeechPlacement):
+                    raise ValueError("Sprechtextposition braucht gültige Koordinaten und Ausrichtung.")
                 if step.thought:
                     if step.sound_id is not None or step.native_mouth_ticks is not None or step.variants:
                         raise ValueError("Gedanken verwenden keine VOC-Aufnahmen oder Mundmarken.")
@@ -3499,7 +3504,7 @@ def _parse_steps(raw_steps) -> tuple:
                                         step.get("clip_right"), step.get("value_name"), step.get("suffix", ""),
                                         step.get("imprint", True), step.get("color_index")))
         elif kind == "voice_line":
-            step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks", "thought"},
+            step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks", "thought", "placement"},
                          {"type", "sound_id", "text"})
             raw_variants = step.get("variants", [])
             if not isinstance(raw_variants, list):
@@ -3511,8 +3516,12 @@ def _parse_steps(raw_steps) -> tuple:
                 variants.append(VoiceVariant(variant_item["language"], variant_item["sound_id"],
                                              variant_item["text"],
                                              _parse_voice_ticks(variant_item.get("native_mouth_ticks"))))
+            placement = None
+            if "placement" in step:
+                fields = {"x", "y", "alignment"}
+                placement = SpeechPlacement(**_only(step["placement"], fields, fields))
             steps.append(VoiceLineStep(step["sound_id"], step["text"], step.get("actor_id"), tuple(variants),
-                                       _parse_voice_ticks(step.get("native_mouth_ticks")), step.get("thought", False)))
+                                       _parse_voice_ticks(step.get("native_mouth_ticks")), step.get("thought", False), placement))
         else:
             raise ValueError("Unsupported interaction sequence step type")
     return tuple(steps)

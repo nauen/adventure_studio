@@ -25,12 +25,13 @@ def _count(frame: Image.Image, region, color, tolerance=6):
                for pixel in frame.crop(region).getdata())
 
 
-def measure_professor_mouth(frame: Image.Image) -> MouthWitness | None:
+def measure_professor_mouth(frame: Image.Image, *, skin_control=SKIN_CONTROL) -> MouthWitness | None:
     """Reject off-anchor or occluded pixels; numeric threshold is 90% of the 48-pixel witness."""
     if frame.size != (1024,768):
         return None
     frame = frame.convert("RGB")
-    if _count(frame,SKIN_CONTROL,CLOSED) < 68 or _count(frame,COAT_CONTROL,COAT) < 920:
+    skin_size = (skin_control[2] - skin_control[0]) * (skin_control[3] - skin_control[1])
+    if _count(frame,skin_control,CLOSED) < round(0.94 * skin_size) or _count(frame,COAT_CONTROL,COAT) < 920:
         return None
     opened = _count(frame,MOUTH,OPEN)
     closed = _count(frame,MOUTH,CLOSED)

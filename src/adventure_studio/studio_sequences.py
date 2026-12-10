@@ -18,6 +18,7 @@ from .scumm_music_loop import (
 from .scumm_music_stop_all import STOP_ALL_MUSIC_KIND, StopAllMusicStep
 from .scumm_music_master_level import (MASTER_MUSIC_LEVEL_READ, MASTER_MUSIC_LEVEL_SET,
                                      ReadMasterMusicLevelStep, SetMasterMusicLevelStep)
+from .scumm_speech_placement import SpeechPlacement
 from .scumm_project import STOP_OTHER_SCRIPTS_KIND, StopOtherScriptsStep
 from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
@@ -5510,11 +5511,12 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         content = step.text if step.value_name is None else f"{step.text}[{step.value_name}]{step.suffix}"
         return f"{kind}{position}: {content}" + (" · vorübergehend" if not step.imprint else "")
     if isinstance(step, VoiceLineStep):
+        point = f" bei ({step.placement.x}, {step.placement.y})" if step.placement is not None else ""
         if step.thought:
-            return f"Gedanke ({step.actor_id or 'Spielfigur'}): {step.text}"
+            return f"Gedanke ({step.actor_id or 'Spielfigur'}{point}): {step.text}"
         native = (f"native Sprachzeile ({len(step.native_mouth_ticks)} Mundmarken)"
                   if step.native_mouth_ticks is not None else "Sprachzeile")
-        return (f"{native} {step.sound_id or 'ohne VOC'} ({step.actor_id or 'Ego'}): {step.text}"
+        return (f"{native} {step.sound_id or 'ohne VOC'} ({step.actor_id or 'Ego'}{point}): {step.text}"
                 + (" [" + ", ".join(item.language for item in step.variants) + "]"
                    if step.variants else ""))
     if isinstance(step, ShuffleStateListStep):
@@ -6080,10 +6082,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                               None if x is None else int(x), None if y is None else int(y),
                               mode, align, None if clip is None else int(clip),
                               value_name, (animation or "") if value_name is not None else "", raster_imprint, color)
-    elif kind == THOUGHT_KIND:
-        step = VoiceLineStep(None, subtitle, actor_id, thought=True)
-    elif kind == "Gesprochene Zeile":
-        step = VoiceLineStep(target_id or None, subtitle, actor_id)
+    elif kind in ("Gesprochene Zeile", THOUGHT_KIND):
+        thought = kind == THOUGHT_KIND
+        step = VoiceLineStep(None if thought else target_id or None, subtitle, actor_id,
+                             thought=thought, placement=SpeechPlacement.from_form(x, y, direction))
     elif kind == "Objekt-Zeitfenster starten":
         if any(type(value) not in (int, float) or int(value) != value for value in (amount, x, y)):
             raise ValueError("Zeitfenster benötigt ganze Sekunden und aktive/abgelaufene Bildzustände")
@@ -6562,8 +6564,10 @@ def _step_fields(step):
                 step.clip_right, step.x, step.y, step.alignment or "S", step.text,
                 *((False,) if not step.imprint else ()))
     if isinstance(step, VoiceLineStep):
+        placement = step.placement
+        point = (placement.x, placement.y, placement.alignment) if placement else (320, 100, "S")
         return (THOUGHT_KIND if step.thought else "Gesprochene Zeile", step.actor_id, None, step.sound_id,
-                1, 320, 100, "S", step.text)
+                1, *point, step.text)
     if isinstance(step, ShuffleStateListStep):
         return (SHUFFLE_STATE_LIST_KIND, None, None, step.list_id, step.first, step.last, None, "S")
     if isinstance(step, SavedActorPositionStep):
