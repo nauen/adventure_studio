@@ -51,6 +51,26 @@ def verify_fields(raw):
             if isinstance(step, ActionBarSlotStep)] == ["remove", "restore"]
 
 
+def download_game(page, path):
+    widget = page.locator("#native-game-export-file")
+    anchor = widget.locator("a[download]").first
+    old = anchor.get_attribute("href") if anchor.count() else None
+    page.locator("#native-game-export-button").click()
+    result = page.wait_for_function("""old => {
+        const widget = document.querySelector('#native-game-export-file');
+        if (!widget) return false;
+        const link = widget.querySelector('a[download]');
+        if (link && link.getAttribute('href') !== old) return 'ready';
+        if ([...widget.querySelectorAll('*')].some(item =>
+            !item.children.length && item.textContent.trim() === 'Error')) return 'error';
+        return false;
+    }""", arg=old, timeout=240000).json_value()
+    assert result == "ready", "The native export displayed an error; see gradio.log."
+    with page.expect_download() as downloaded:
+        anchor.click()
+    downloaded.value.save_as(str(path))
+
+
 def browser(output):
     from playwright.sync_api import expect, sync_playwright
     from gradio_browser_v6_costume_preload import download, open_project, select
@@ -87,7 +107,7 @@ def browser(output):
                     reopened_story, native = parse_studio_project(saved.read_text())
                     assert reopened_story == story and parse_document(native).rooms == parse_document(raw).rooms
                     verify_fields(native)
-                download(page, "native-game-export-button", "native-game-export-file", archive)
+                download_game(page, archive)
             except Exception:
                 page.screenshot(path=str(output / f"chrome-{width}-failure.png"), timeout=10000)
                 raise

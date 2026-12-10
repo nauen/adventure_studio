@@ -24,7 +24,7 @@ class NativeLiveActionBarTest(TestCase):
                   "        undim(vrb);\n"
                   "        if(isAnyOf(cmd,[Close, TalkTo, Pull ])) {\n"
                   "        dimInt(invObj,8);\n"
-                  "    // setup the cursor\n")
+                  "    script defaultAction(int vrb, int objA, int objB) {\n")
         script, header = install_custom_verbs(
             source, "room ResRoom {", (CustomVerb(scanner, "Scanner", 10, 192, 122),
                                      CustomVerb(checker, "Pruefen", 55, 192, 118)),
