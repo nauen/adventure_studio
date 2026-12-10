@@ -52,3 +52,15 @@ Mundbewegung. [Actor Talk](https://github.com/scummvm/scummvm/blob/v2.9.0/engine
 wählt bei einem realen Sprecher dessen Farbe, nicht eine frei neu
 gesetzte Raummeldungsfarbe. Diese Hinweise und reine Ausgabe-Tests
 ersetzen noch keinen echten Studio-/ScummVM-Lauf.
+
+## Bestätigte Stock-Quellsonde
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48541998332/artifacts/16403967140)
+zeigt beim selben exportierten Testprojekt (SHA-256
+750f282bcc59d65f759a35999feee94f7f56caeed62ef8da9f657b23a11f4006)
+den blauen Techniker-Text fest und zentriert ab X=442/Y=340 sowie den
+magenta Spielertext fest und links ab X=514/Y=412. Die Technikerzeile
+am Kopf liegt vor und nach den beiden festen Zeilen in derselben
+Pixelgrenze ab X=352/Y=194. Der Test beobachtet die tatsächlichen
+Schriftfarben, nicht allgemeine Änderungen am Raumbild. Er testet weder
+den normalen Autorenweg noch Aufnahme und Mundmarken.
