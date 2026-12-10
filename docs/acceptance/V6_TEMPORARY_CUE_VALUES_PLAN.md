@@ -50,10 +50,15 @@ für ausdrücklich übernommene Ergebnisse erhalten.
 
 In Station 7 dieselbe Wartungsroutine zweimal über zwei Schaltflächen
 mit den Eingaben 7 und 41 starten, bevor der erste Aufruf fertig ist.
-Die laufenden Instanzen berechnen unabhängig 8 und 42; nach Warten
-erscheinen beide Ergebnisse in zwei dafür ausdrücklich geschriebenen
-Spielwerten. Ein neuer Aufruf startet bei null, Abbruch schreibt kein
-Ergebnis. Original-Spielwerte unverändert bis zur Übernahme. Projekt
+Die laufenden Instanzen berechnen unabhängig 8 und 42. Nach jeweils
+gleicher Wartezeit schreibt jede ihr Ergebnis ausdrücklich in denselben
+Spielwert; die beiden Änderungen werden nacheinander beobachtet. Ein
+neuer Aufruf startet bei null, Abbruch schreibt kein Ergebnis.
+Original-Spielwerte unverändert bis zur Übernahme. Projekt
 am Desktop speichern, bei 430 px öffnen, normale Exporte bytegleich,
 genau dieses Paket in unverändertem ScummVM prüfen. Die bestehende
 Grenzprobe für 16 Slots mit oder ohne Schleife erhalten.
+
+Die separate Quellsonde `tests/probe_scumm_v6_cue_locals.py` setzt den
+echten Slot im ScummC-Skript ein; sie ist ausdrücklich kein Nachweis
+des künftigen Studio-Formulars und ersetzt keine Produktabnahme.
