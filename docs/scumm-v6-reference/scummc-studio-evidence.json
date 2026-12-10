@@ -156,25 +156,27 @@
     "builtin:actorPrint": {
       "status": "Teilbelegt",
       "bereich": "Text und Ton",
-      "studio": "Interaktionen → „Gedanken einer Figur anzeigen“ → Figur und Gedanken wählen.",
-      "export": "Professor am Desktop gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM mit identischem Browser-Export: Der Gedankentext erscheint ohne VOC-Aufnahme. Beide bisherigen Professor-Enden bestanden.",
-      "offen": "Gedanke einer benannten Figur belegt. Eigene Textposition, Farbe, Ausrichtung, rechte Grenze und Standardwerte sind nicht durch diesen Ablauf abgenommen; Spielfigur nur im Modell- und Quelltest.",
+      "studio": "Interaktionen → „Gedanken einer Figur anzeigen“ → Figur und Gedanken wählen. Native Interaktionsabläufe → Gesprochene Zeile oder Gedanke → Sprechtext anzeigen; für eine feste Position X und Y angeben.",
+      "export": "Professor am Desktop gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM mit identischem Browser-Export: Der Gedankentext erscheint ohne VOC-Aufnahme. Beide bisherigen Professor-Enden bestanden. Der normal bearbeitete Professor-Export verlegt die aufgezeichnete Zeile bei unveränderten Mundmarken nach (24, 88). Desktop und Handy liefern denselben Export; Escape und beide Endläufe bestehen.",
+      "offen": "Eigene rechte Grenze, dauerhafte Standardwerte und weitere Figuren-/Sprachvarianten bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L28-L132",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48322906553/artifacts/16294905837",
-        "https://github.com/nauen/adventure_studio/actions/runs/48327596439/artifacts/16296524437"
+        "https://github.com/nauen/adventure_studio/actions/runs/48327596439/artifacts/16296524437",
+        "https://github.com/nauen/adventure_studio/actions/runs/48551271178/artifacts/16406459685"
       ]
     },
     "builtin:actorPrintBegin": {
       "status": "Teilbelegt",
       "bereich": "Text und Ton",
-      "studio": "Interaktionen → „Gedanken einer Figur anzeigen“ → Figur und Gedanken wählen.",
-      "export": "Professor am Desktop gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM mit identischem Browser-Export: Die im normalen Editor gewählte Assistentin ist die Figur für den Text. Beide bisherigen Professor-Enden bestanden.",
-      "offen": "Gedanke einer benannten Figur belegt. Eigene Textposition, Farbe, Ausrichtung, rechte Grenze und Standardwerte sind nicht durch diesen Ablauf abgenommen; Spielfigur nur im Modell- und Quelltest.",
+      "studio": "Interaktionen → „Gedanken einer Figur anzeigen“ → Figur und Gedanken wählen. Native Interaktionsabläufe → Gesprochene Zeile oder Gedanke → Sprechtext anzeigen; für eine feste Position X und Y angeben.",
+      "export": "Professor am Desktop gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM mit identischem Browser-Export: Die im normalen Editor gewählte Assistentin ist die Figur für den Text. Beide bisherigen Professor-Enden bestanden. Der normal bearbeitete Professor-Export verlegt die aufgezeichnete Zeile bei unveränderten Mundmarken nach (24, 88). Desktop und Handy liefern denselben Export; Escape und beide Endläufe bestehen.",
+      "offen": "Eigene rechte Grenze, dauerhafte Standardwerte und weitere Figuren-/Sprachvarianten bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L28-L132",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48322906553/artifacts/16294905837",
-        "https://github.com/nauen/adventure_studio/actions/runs/48327596439/artifacts/16296524437"
+        "https://github.com/nauen/adventure_studio/actions/runs/48327596439/artifacts/16296524437",
+        "https://github.com/nauen/adventure_studio/actions/runs/48551271178/artifacts/16406459685"
       ]
     },
     "builtin:actorPrintOverhead": {
@@ -3687,6 +3689,50 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48534960717/artifacts/16398939298",
         "https://github.com/nauen/adventure_studio/actions/runs/48540765542/artifacts/16403513247"
       ]
+    },
+    "builtin:actorPrintAt": {
+      "status": "Teilbelegt",
+      "studio": "Native Interaktionsabläufe → Gesprochene Zeile oder Gedanke → Sprechtext anzeigen; für eine feste Position X und Y angeben.",
+      "export": "Der normal bearbeitete Professor-Export verlegt die aufgezeichnete Zeile bei unveränderten Mundmarken nach (24, 88). Desktop und Handy liefern denselben Export; Escape und beide Endläufe bestehen.",
+      "offen": "Bestätigt ist die vorübergehende Einstellung, nicht ihre dauerhafte Speicherung, freie Sprechfarbe oder rechte Begrenzung.",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48551271178/artifacts/16406459685",
+        "https://github.com/nauen/adventure_studio/actions/runs/48541998332/artifacts/16403967140"
+      ],
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L28-L132"
+    },
+    "builtin:actorPrintLeft": {
+      "status": "Teilbelegt",
+      "studio": "Native Interaktionsabläufe → Gesprochene Zeile oder Gedanke → Sprechtext anzeigen; für eine feste Position X und Y angeben.",
+      "export": "Der normal bearbeitete Professor-Export verlegt die aufgezeichnete Zeile bei unveränderten Mundmarken nach (24, 88). Desktop und Handy liefern denselben Export; Escape und beide Endläufe bestehen.",
+      "offen": "Bestätigt ist die vorübergehende Einstellung, nicht ihre dauerhafte Speicherung, freie Sprechfarbe oder rechte Begrenzung.",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48551271178/artifacts/16406459685",
+        "https://github.com/nauen/adventure_studio/actions/runs/48541998332/artifacts/16403967140"
+      ],
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L28-L132"
+    },
+    "builtin:actorPrintCenter": {
+      "status": "Teilbelegt",
+      "studio": "Native Interaktionsabläufe → Gesprochene Zeile oder Gedanke → Sprechtext anzeigen; für eine feste Position X und Y angeben.",
+      "export": "Der normale Editor exportiert die gewählte Zentrierung; die feste NPC-Zentrierung ist in einer separaten Stock-Quellsonde sichtbar.",
+      "offen": "Eigener Browser-/Spielnachweis einer aufgenommenen Spielfigur bzw. zentrierten Aufnahme bleibt offen.",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48551271178/artifacts/16406459685",
+        "https://github.com/nauen/adventure_studio/actions/runs/48541998332/artifacts/16403967140"
+      ],
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L28-L132"
+    },
+    "builtin:egoPrintBegin": {
+      "status": "Teilbelegt",
+      "studio": "Native Interaktionsabläufe → Gesprochene Zeile oder Gedanke → Sprechtext anzeigen; für eine feste Position X und Y angeben.",
+      "export": "Der normale Editor exportiert den Startkanal der Spielfigur und lädt den Sprechstandard am Ende erneut. Der getrennte Stock-Quelltest zeigt die gewählte Position der Spielfigur.",
+      "offen": "Eigener Browser-/Spielnachweis einer aufgenommenen Spielfigur bzw. zentrierten Aufnahme bleibt offen.",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48551271178/artifacts/16406459685",
+        "https://github.com/nauen/adventure_studio/actions/runs/48541998332/artifacts/16403967140"
+      ],
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L28-L132"
     }
   },
   "ressourcen": {
