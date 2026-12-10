@@ -8,7 +8,8 @@ from collections.abc import Callable
 
 from .story import (AssetRef, Chapter, Character, Dialogue, DialogueChoice,
                     DialogueNode, Item, Placement, Puzzle, Recipe, Scene)
-from .story_changes import edit_story
+from .story_changes import PutEntity, edit_story
+from .story_ai_local_image import LocalObjectImage
 from .story_document import canonical_story_json, parse_story_document
 from .story_protocol import parse_operations
 from .studio_service import StudioEdit, StudioProposal, export_warning, prepare_proposal
@@ -39,18 +40,25 @@ _ENTITY_SCHEMAS = {"chapter": Chapter, "scene": Scene, "character": Character,
                    "dialogue_choice": DialogueChoice, "asset": AssetRef}
 
 
-def proposal_messages(raw_story: str, request: str) -> tuple[str, str]:
+def proposal_messages(raw_story: str, request: str, *,
+                      image: LocalObjectImage | None = None) -> tuple[str, str]:
     """Bound and canonicalize inputs passed to any text-generation provider."""
     if not isinstance(request, str) or not request.strip() or len(request) > 8_000:
         raise ValueError("Bitte einen Änderungswunsch mit maximal 8000 Zeichen eingeben")
     canonical = canonical_story_json(parse_story_document(raw_story))
     if len(canonical) > 150_000:
         raise ValueError("Story ist für diese KI-Vorschau zu groß")
-    user = json.dumps({"story": json.loads(canonical), "request": request.strip()}, ensure_ascii=False)
+    payload = {"story": json.loads(canonical), "request": request.strip()}
+    if image is not None:
+        payload["local_object_image"] = image.metadata()
+    user = json.dumps(payload, ensure_ascii=False)
     field_guide = "\nZulässige Entity-Felder (vollständig für put):\n" + "\n".join(
         f"- {kind}: {', '.join(field.name for field in fields(cls))}"
         for kind, cls in _ENTITY_SCHEMAS.items())
-    return SYSTEM_INSTRUCTIONS + field_guide, user
+    image_guide = ("\nEine lokale Bilddatei bleibt im Studio. Verwende local_object_image nur als "
+                   "Quelle einer Objektbild-Referenz und kopiere source_id und digest unverändert. "
+                   "Weise sie nur einmal einem passenden Gegenstand zu." if image is not None else "")
+    return SYSTEM_INSTRUCTIONS + field_guide + image_guide, user
 
 
 def preview_ai_response(raw_story: str, response_json: str) -> StudioProposal:
@@ -87,10 +95,21 @@ def revise_ai_proposal(raw_story: str, original: StudioProposal, selected) -> St
 
 
 def propose_story_change(raw_story: str, request: str,
-                         generate: Callable[[str, str], str]) -> StudioProposal:
+                         generate: Callable[[str, str], str], *,
+                         image: LocalObjectImage | None = None) -> StudioProposal:
     """Provider-injected LLM request, returning a preview rather than a mutation."""
-    system, user = proposal_messages(raw_story, request)
+    system, user = proposal_messages(raw_story, request, image=image)
     response = generate(system, user)
     if not isinstance(response, str):
         raise ValueError("KI-Antwort ist kein JSON-Text")
-    return preview_ai_response(raw_story, response)
+    if image is None:
+        return preview_ai_response(raw_story, response)
+    allowed = json.loads(user)["local_object_image"]
+    operations = parse_operations(response)
+    assets = [operation.entity for operation in operations
+              if isinstance(operation, PutEntity) and operation.kind == "asset"]
+    if len(assets) > 1 or any(
+            any(getattr(asset, key) != allowed[key] for key in ("source_id", "digest", "target_kind", "asset_kind"))
+            for asset in assets):
+        raise ValueError("Die KI-Referenz passt nicht zur lokal ausgewählten Bilddatei.")
+    return _preview_ai_operations(raw_story, operations)

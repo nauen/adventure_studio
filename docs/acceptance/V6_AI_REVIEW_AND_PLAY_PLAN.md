@@ -133,3 +133,11 @@ unveränderte native Ebene und dieselbe geprüfte Auswahl. Selbst wenn die
 Story unverändert ist, blockiert eine zwischenzeitliche native Änderung die
 Übernahme. Das Modell liefert Story und native Projektgrafik zusammen oder
 gar nicht; der reguläre Browserpfad ist noch nicht angebunden.
+
+Der Provider-Adapter kann jetzt zu einer freiwillig ausgewählten lokalen
+PNG-Datei ausschließlich Typ, Abmessungen und Prüfsumme übermitteln.
+Die Datei und ihr Name/Pfad bleiben lokal. Eine vom Anbieter erfundene
+oder veränderte Referenz wird zurückgewiesen. Der Offline-Vertragstest
+führt diese Auswahl über den geprüften Vorschlag bis zur gemeinsamen
+Bild-/Story-Bestätigung aus. Sichtbare Dateiauswahl und unverändertes
+ScummVM für das neue Bild sind noch offen; keine echte Anbieteranfrage.

@@ -72,13 +72,20 @@ class AIObjectImageTests(unittest.TestCase):
         from adventure_studio.studio_ai_review import AISelectionReview
         from adventure_studio.studio_sequences import append_sequence_step
 
-        payload = {"request": REQUEST, "story": json.loads(self.raw)}
-        data = json.loads(response("", json.dumps(payload)))
-        data["operations"].append({"op": "put", "kind": "asset", "entity": {
-            "id": "NewKeyImage", "target_kind": "item", "target_id": "CopperKey",
-            "asset_kind": "object_sprite", "source_id": "local-image", "digest": sha256(self.png).hexdigest(),
-        }})
-        review = AISelectionReview.from_proposal(preview_ai_response(self.raw, json.dumps(data)))
+        from adventure_studio.story_ai import propose_story_change
+        from adventure_studio.story_ai_local_image import LocalObjectImage
+
+        def offline_provider(system, user):
+            data = json.loads(response(system, user))
+            metadata = json.loads(user)["local_object_image"]
+            data["operations"].append({"op": "put", "kind": "asset", "entity": {
+                "id": "NewKeyImage", "target_id": "CopperKey",
+                **{key: metadata[key] for key in ("target_kind", "asset_kind", "source_id", "digest")},
+            }})
+            return json.dumps(data)
+
+        review = AISelectionReview.from_proposal(
+            propose_story_change(self.raw, REQUEST, offline_provider, image=LocalObjectImage(self.png)))
         selection = list(review.selected)
         pending = stage_ai_object_image(self.raw, self.original_native, review, selection, "NewKeyImage", self.png)
 
