@@ -887,6 +887,7 @@ class RoomCue:
     allow_parallel_starts: bool = False
     handoff_to: str | None = None
     repetitions: int = 1
+    repeat_until_stopped: bool = False
 
     @property
     def controls_gameplay(self) -> bool:
@@ -923,7 +924,7 @@ def room_cue_temporaries(cue: RoomCue) -> tuple[str, ...]:
 
 def room_cue_layout(cue: RoomCue) -> CueLocalLayout:
     return CueLocalLayout(room_cue_inputs(cue), room_cue_temporaries(cue),
-                          bool(cue.steps and cue.repetitions != 1))
+                          bool(cue.steps and cue.repetitions != 1 and not cue.repeat_until_stopped))
 
 
 INTERACTION_SEQUENCE_VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo", "LookAt")
@@ -1464,6 +1465,7 @@ def document_dict(document: GameDocument) -> dict:
              **({"allow_parallel_starts": True} if cue.allow_parallel_starts else {}),
              **({"handoff_to": cue.handoff_to} if cue.handoff_to is not None else {}),
              **({"repetitions": cue.repetitions} if cue.repetitions != 1 else {}),
+             **({"repeat_until_stopped": True} if cue.repeat_until_stopped else {}),
              **({"scope": cue.scope} if cue.scope != "room" else {})}
             for cue in document.room_cues]} if document.room_cues else {}),
         **({"state_lists": [{"id": item.id, "label": item.label, "values": list(item.values),
@@ -2175,6 +2177,10 @@ def _validate_document(document: GameDocument) -> None:
         if type(cue.continue_during_scene) is not bool:
             raise ValueError("Für die Szenenpause muss Ein oder Aus gewählt werden.")
         repeat = checked_repetitions(cue.repetitions)
+        if type(cue.repeat_until_stopped) is not bool:
+            raise ValueError("Bitte wählen, ob der Ablauf bis zum Stopp wiederholt wird.")
+        if cue.repeat_until_stopped and cue.handoff_to is not None:
+            raise ValueError("Ein Ablauf ohne festen letzten Durchlauf kann nicht automatisch danach übergeben.")
         if type(cue.allow_parallel_starts) is not bool:
             raise ValueError("Für parallele Auslösungen muss Ein oder Aus gewählt werden.")
         if sum(triggers) > 1:
@@ -2234,7 +2240,7 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError(f"{room.name}/{cue.label}: Diese Aktion ist im Hintergrundablauf hier noch nicht verfügbar.")
         # limit: resource: the pinned ScummC v6 target caps readable local addresses at 0x400F.
         count = len(room_cue_inputs(cue))
-        if repeat > 1 and cue.steps and count == SCUMMC_V6_CUE_INPUTS:
+        if repeat > 1 and not cue.repeat_until_stopped and cue.steps and count == SCUMMC_V6_CUE_INPUTS:
             raise ValueError(f"{room.name}/{cue.label}: Der native Wiederholungszähler benötigt einen "
                              "freien lokalen Platz. Verwende weniger beim Start gemerkte Spielwerte.")
         if count > SCUMMC_V6_CUE_INPUTS:
@@ -4188,14 +4194,14 @@ def parse_document(source: str) -> GameDocument:
     room_cues = []
     for raw_cue in raw_cues:
         item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game", "start_on_exit",
-                               "continue_during_scene", "allow_parallel_starts", "handoff_to", "repetitions"},
+                               "continue_during_scene", "allow_parallel_starts", "handoff_to", "repetitions", "repeat_until_stopped"},
                      {"id", "room", "label", "steps"})
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
                                  _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
                                  item.get("start_on_entry", False), item.get("scope", "room"),
                                  item.get("start_on_game", False), item.get("start_on_exit", False),
                                  item.get("continue_during_scene", False), item.get("allow_parallel_starts", False),
-                                 item.get("handoff_to"), item.get("repetitions", 1)))
+                                 item.get("handoff_to"), item.get("repetitions", 1), item.get("repeat_until_stopped", False)))
     raw_state_lists = data.get("state_lists", [])
     if not isinstance(raw_state_lists, list):
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")

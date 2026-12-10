@@ -12,20 +12,28 @@ from station_cue_repeat_fixture import LABEL, ROOM, observe, seed
 
 LINKED = "project.json", "tentacle.000", "tentacle.001"
 CONTROL = "#room-cue-repetitions input"
+CONTINUOUS = "#room-cue-repeat-until-stopped input"
 
 
-def verify_authored(raw):
+def verify_authored(raw, continuous=False):
     [cue] = [row for row in parse_document(raw).room_cues if (row.room, row.label) == (ROOM, LABEL)]
-    assert cue.repetitions == 3 and len(cue.steps) == 4 and len(cue.on_cancel) == 2
+    if continuous:
+        assert cue.repeat_until_stopped and cue.repetitions == 1 and len(cue.steps) == 3 and len(cue.on_cancel) == 1
+    else:
+        assert not cue.repeat_until_stopped and cue.repetitions == 3 and len(cue.steps) == 4 and len(cue.on_cancel) == 2
 
 
-def browser(output):
+def browser(output, continuous=False):
     from playwright.sync_api import expect, sync_playwright
     from check_v6_live_action_bar import download_game
     from gradio_browser_v6_costume_preload import download, open_project, select
 
     output.mkdir(parents=True, exist_ok=True)
-    story, raw = seed()
+    if continuous:
+        from station_continuous_cue_fixture import seed as selected_seed
+    else:
+        selected_seed = seed
+    story, raw = selected_seed()
     baseline, saved, desktop, mobile = (
         output / name for name in ("seed.studio.json", "cue-repeat.studio.json", "desktop.zip", "adventure.zip")
     )
@@ -43,17 +51,25 @@ def browser(output):
                 select(page, "native-room", ROOM)
                 select(page, "room-cue-select", LABEL)
                 repetitions = page.locator(CONTROL)
-                expect(repetitions).to_have_value("1" if width == 1440 else "3")
+                forever = page.locator(CONTINUOUS)
                 if width == 1440:
-                    repetitions.fill("3")
-                    repetitions.press("Tab")
+                    if continuous:
+                        expect(forever).not_to_be_checked()
+                        forever.check()
+                    else:
+                        repetitions.fill("3")
+                        repetitions.press("Tab")
                     page.locator("#room-cue-save").click()
                     expect(page.locator("#room-cue-status textarea")).to_have_value("Hintergrundablauf gespeichert.")
-                    expect(repetitions).to_have_value("3")
                     download(page, "studio-project-save", "studio-project-download", saved)
                     saved_story, saved_raw = parse_studio_project(saved.read_text())
                     assert saved_story == story
-                    verify_authored(saved_raw)
+                    verify_authored(saved_raw, continuous)
+                if continuous:
+                    expect(forever).to_be_checked()
+                    expect(repetitions).to_be_disabled()
+                else:
+                    expect(repetitions).to_have_value("3")
                 download_game(page, archive)
             except Exception:
                 page.screenshot(path=str(output / f"chrome-{width}-failure.png"), timeout=10000)
@@ -64,7 +80,7 @@ def browser(output):
 
     assert desktop.read_bytes() == mobile.read_bytes()
     with ZipFile(mobile) as bundle:
-        verify_authored(bundle.read("project.json").decode())
+        verify_authored(bundle.read("project.json").decode(), continuous)
         hashes = {path: sha256(bundle.read(path)).hexdigest() for path in LINKED}
     (output / "browser-cue-repeat.json").write_text(json.dumps({
         "reopen_width": 430, "linked_sha256": hashes, "archive_sha256": sha256(mobile.read_bytes()).hexdigest(),
@@ -72,7 +88,11 @@ def browser(output):
     }, indent=2) + "\n")
 
 
-def native(output):
+def native(output, continuous=False):
+    if continuous:
+        from station_continuous_cue_fixture import observe as observer
+    else:
+        observer = observe
     meta = json.loads((output / "browser-cue-repeat.json").read_text())
     archive, saved, desktop = (output / f for f in ("adventure.zip", "cue-repeat.studio.json", "desktop.zip"))
     assert sha256(archive.read_bytes()).hexdigest() == meta["archive_sha256"]
@@ -84,7 +104,7 @@ def native(output):
         for name in (*LINKED, "story.json", "game-goal.json"):
             (game / name).write_bytes(linked.read(name))
     point = play_station(game, output / "cue-repeat", game / "project.json",
-                         service_check_only=True, service_observer=observe, engine_debug=True)
+                         service_check_only=True, service_observer=observer, engine_debug=True)
     assert point["service_check_passed"]
     ends = play_station(game, output / "both-endings", game / "project.json")
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
@@ -94,4 +114,4 @@ def native(output):
 
 
 if __name__ == "__main__":
-    {"browser": browser, "native": native}[sys.argv[1]](Path(sys.argv[2]))
+    {"browser": browser, "native": native}[sys.argv[1]](Path(sys.argv[2]), "--continuous" in sys.argv[3:])
