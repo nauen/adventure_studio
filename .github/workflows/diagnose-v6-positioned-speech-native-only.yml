@@ -1,0 +1,46 @@
+name: Replay exact Chrome-positioned speech in unchanged ScummVM
+on:
+  push:
+    branches: ['diagnostics/v6-positioned-speech-native-only']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  professor-voice-replay:
+    name: Verify native speech, mouth timing, Escape and both original endings
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install stock ScummVM and probe dependencies
+        run: |
+          python -m pip install -e . 'Pillow>=10'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Download the exact prior browser authoring and native export
+        uses: actions/download-artifact@v4
+        with:
+          name: v6-positioned-speech-product
+          run-id: 48549443050
+          github-token: ${{ github.token }}
+          path: /tmp/professor-existing
+      - name: Verify that the real Chrome outputs are identical and replay only
+        run: |
+          mkdir -p /tmp/professor-voice
+          cd /tmp/professor-existing
+          echo '03cb429bf66c65ac32a9bb0152be9174c07ff98f7a97e69752d14b05a0723570  adventure.zip' | sha256sum --check
+          echo '83d0e45cf98f4fcb4d6c28d6c40f9056751e968de5e28135bbc48e9c9319a838  professor-marked-voice.studio.json' | sha256sum --check
+          cmp adventure.zip adventure-mobile.zip
+          cp adventure.zip adventure-mobile.zip professor-marked-voice.studio.json browser-professor-voice.json /tmp/professor-voice
+          cd "$GITHUB_WORKSPACE"
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_professor_native_voice.py /tmp/professor-voice
+      - name: Retain the exact source and native gameplay proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v6-positioned-speech-native-only
+          path: /tmp/professor-voice/
+          if-no-files-found: ignore
