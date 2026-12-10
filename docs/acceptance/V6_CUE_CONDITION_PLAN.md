@@ -1,9 +1,9 @@
 # Einen laufenden Ablauf erst nach einer aktuellen Bedingung fortsetzen
 
-**Vorbereitung, keine Produktabnahme.** Das Studio kann den Start einer
+**Im regulären Studio nutzbar.** Das Studio kann den Start einer
 Interaktion bereits von einer Bedingung abhängig machen. Einen Spielwert
 nach einer Pause innerhalb eines bereits laufenden Hintergrundablaufs
-zu prüfen, ist ein eigener, derzeit nicht erreichbarer Autorenfall.
+zu prüfen ist jetzt ein eigener Schritt im normalen Ablaufeditor.
 Beispiel: Nach einer kurzen Druckprüfung prüft der Ablauf den *jetzigen*
 Druck. Nur wenn er noch stimmt, gibt er das Ventil frei.
 
@@ -46,3 +46,17 @@ zweite Cue läuft bis zum Ende. Beim anschließenden Versuch bleibt der
 Wert gültig und beide Cues erreichen ihren Abschluss. Die Probe ändert
 den generierten Quelltext nur für diesen Nachweis. Sie ist kein Beleg
 für die Bedienung im Studio.
+
+## Nachweis im regulären Studio
+
+[Der Browserlauf](https://github.com/nauen/adventure_studio/actions/runs/48544351724/artifacts/16403589882) speichert den Vergleich zwischen
+zwei Spielwerten direkt nach dem Wartepunkt des normalen
+Hintergrundablaufs. Desktop und Wiederöffnen bei 430 px exportieren
+bytegleich (SHA-256 fa39987ea6063acaeca11ed13d85c89ae7f1f6f11db4f91a5fb9061180d189bd).
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48544351724/artifacts/16403589882) erreicht einmal den Folgeschritt.
+Im zweiten Lauf ändert sich der Spielwert während des Wartens,
+sodass der laufende Cue seinen Folgeschritt nicht erreicht. Der zweite,
+unabhängig laufende Cue erreicht in beiden Fällen sein Ende. Beide
+bisherigen Station‑7‑Enden und der Kontrollspielstand bleiben.
+Explizite Abbruchaktionen, mehrstufige Wenn-/Sonst-Logik und weitere
+Zielprofile wurden nicht durch diesen Produktlauf neu abgenommen.
