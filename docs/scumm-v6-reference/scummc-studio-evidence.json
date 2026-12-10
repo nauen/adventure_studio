@@ -3435,6 +3435,18 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48456980343/artifacts/16359197916"
       ]
+    },
+    "builtin:stampObject": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Interaktionen → „Objekt platzieren und sofort zeichnen“. Vorhandenes Raumobjekt und Bildzustand wählen, wahlweise Ort beibehalten oder einen Punkt im nativen Acht-Pixel-Raster wählen.",
+      "export": "Unverändertes ScummVM zeichnet in Station 7 das zweite Bild am neuen Ort; der alte Klickpunkt ist weg und der neue funktioniert. Das Standardbild kann am selben Ort gezeichnet werden. Nach Speichern/Laden kehren Bildzustand und Klickziel zurück. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Der Nachweis gilt für ein gewöhnliches vorhandenes Raumobjekt. Der spezielle Actor-Zweig der Laufzeit gehört erst zu v7 und ist nicht Teil dieses klassischen Exports.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L909-L911",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48457558932/artifacts/16360052730",
+        "https://github.com/nauen/adventure_studio/actions/runs/48456830070/artifacts/16358954033"
+      ]
     }
   },
   "ressourcen": {

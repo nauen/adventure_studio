@@ -22,3 +22,18 @@ Bildzustand gemeinsam und erzeugt kein zweites Objekt.
   Klickfläche nach Speichern/Laden erhalten. Ein zweiter Test wechselt
   das Bild am selben Ort. Der Browser speichert, öffnet bei 430 px und
   exportiert bytegleich; das genaue Paket läuft in unverändertem ScummVM.
+
+## Nachweis im regulären Studio
+
+Beide Varianten im normalen Interaktionseditor gespeichert und bei
+430 px wieder geöffnet. Unverändertes ScummVM zeigt in Station 7 das
+zweite Bild am neuen Ort. Am alten Ort greift die Aktion nicht mehr;
+am neuen Ort funktioniert sie. Eine zweite Aktion zeigt das Standardbild,
+ohne das Objekt zu bewegen. Der native Zwischenstand stellt sowohl den
+vorherigen Bildzustand als auch den Klickbereich wieder her. Beide
+Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+
+[Der Browser-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/48457558932/artifacts/16360052730) und
+[das gespielte Exportpaket](https://github.com/nauen/adventure_studio/actions/runs/48456830070/artifacts/16358954033) enthalten dasselbe Projekt und
+die exakt gleichen Desktop-/Handy-Exporte (SHA-256
+`2488463520d06294f64a35d2365f28b3e6aca5475615a3a5c66cd12ddbf45b78`).
