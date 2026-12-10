@@ -438,10 +438,13 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     bootstrap, header = install_verb_graphics(
         bootstrap, header, {verb: verb_icon_object(item_id) for verb, item_id in verb_icons.items()})
     bootstrap, header = install_verb_icon_objects(bootstrap, header, verb_icons)
-    from .scumm_custom_verbs import install_custom_verbs
+    from .scumm_custom_verbs import ActionBarSlotStep, install_custom_verbs
+    action_bar_verbs = {step.verb for sequence in document.interaction_sequences
+                        for step in sequence.steps if isinstance(step, ActionBarSlotStep)}
     bootstrap, header = install_custom_verbs(bootstrap, header, document.custom_verbs,
                                              byte_for=voice_charset.byte_for if voice_charset else None,
-                                             track_availability=track_verb_availability)
+                                             track_availability=track_verb_availability,
+                                             action_bar_verbs=action_bar_verbs)
     from .scumm_cursor import RestoreProjectCursorStep, cursor_for_export, install_cursor_appearance, install_cursor_restore
     cursor = cursor_for_export(document)
     if cursor is not None:
