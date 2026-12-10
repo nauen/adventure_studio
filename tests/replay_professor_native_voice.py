@@ -41,9 +41,13 @@ def office_voice(output, process, pcm, caption_region=CAPTION_REGION):
         subprocess.run(["xdotool","mousemove","813","232"],check=True,timeout=5)
 
     def trigger():
-        _click(399,552)
-        time.sleep(0.25)
-        _click(768,400)
+        # Give SDL a full frame to read hover before each click and up.
+        for point in (("402", "563"), ("768", "400")):
+            subprocess.run(["xdotool", "mousemove", "--sync", *point], check=True, timeout=5)
+            time.sleep(.15)
+            subprocess.run(["xdotool", "mousedown", "1", "sleep", "0.12", "mouseup", "1"],
+                           check=True, timeout=5)
+            time.sleep(.22)
         cursor()
 
     cursor()
@@ -78,6 +82,7 @@ def office_voice(output, process, pcm, caption_region=CAPTION_REGION):
             caption_pixels=max(caption_pixels,difference)
             if difference >= 60 and first_caption is None:
                 first_caption = now-start
+                image.save(output/f"native-voice-{label}-first-ink.png")
             if sample and (not phases or phases[-1]["phase"]!=sample.phase):
                 phases.append({"phase":sample.phase,"time":round(now-start,3),
                                "open_pixels":sample.open_pixels,"closed_pixels":sample.closed_pixels})
@@ -95,7 +100,8 @@ def office_voice(output, process, pcm, caption_region=CAPTION_REGION):
             time.sleep(0.075)
         else:
             frame().save(output/f"native-voice-{label}-timeout.png")
-            raise AssertionError(f"Native speech did not return to a closed mouth in {label}: {phases}")
+            end_audio = pcm.stat().st_size if pcm.is_file() else 0
+            raise AssertionError(f"Timed out {label}: mouths={phases}, caption={caption_pixels}, first={first_caption}, audio={read_audio(audio_start,end_audio)}")
         audio=read_audio(audio_start,last_audio)
         if caption_pixels<60 or (not skip and audio < max(0.02,quiet+0.01)):
             raise AssertionError(f"The authored voice or its subtitle was not observed: {caption_pixels}, {audio}.")
