@@ -505,8 +505,13 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             raise ValueError(f"Native Musikressource kollidiert mit der ScummC-Vorlage: {symbol}")
         shutil.copyfile(resources / f"{music_id}.soun", target)
     bootstrap = install_named_music_resources(bootstrap, named_sounds)
-    (resources / "bootstrap.scc").write_text(
-        inject_inventory_objects(bootstrap, icon_ids, layout=document.inventory_layout), encoding="utf-8")
+    from .scumm_player_switch import SwitchPlayerStep, switchable_inventory, preserve_switch_arrival
+    switchable = any(isinstance(step, SwitchPlayerStep) for sequence in document.interaction_sequences
+                     for step in sequence.steps)
+    bootstrap = inject_inventory_objects(bootstrap, icon_ids, layout=document.inventory_layout)
+    if switchable:
+        bootstrap, header = switchable_inventory(bootstrap, header)
+    (resources / "bootstrap.scc").write_text(bootstrap, encoding="utf-8")
     global_cues = [cue for cue in document.room_cues if cue.scope == "game"]
     for room_name in sorted({cue.room for cue in global_cues}):
         if f"room {room_name};" not in header:
@@ -555,8 +560,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                 _indexed_bmp(8, 8, bytes(64), room.palette)
             )
         room_source = resources / f"{room.name}.scc"
+        raw_room = room_source.read_text(encoding="utf-8")
+        if switchable:
+            raw_room = preserve_switch_arrival(raw_room)
         rendered = inject_actor_room_animations(
-            room_source.read_text(encoding="utf-8"), room.name,
+            raw_room, room.name,
             document.actors, document.costumes)
         rendered = inject_actor_room_zclip(rendered, room.name, document.actors)
         rendered = inject_actor_talk_bindings(rendered, room.name, document.actors, room)

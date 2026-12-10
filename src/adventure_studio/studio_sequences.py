@@ -32,6 +32,7 @@ from .scumm_live_caption import (CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_A
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT, StampRoomObjectStep
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE, SamplePlayfieldPixelStep
 from .scumm_palette_lookup import PALETTE_LOOKUP_KIND, SamplePaletteColorStep
+from .scumm_player_switch import ORIGINAL_PLAYER, SWITCH_PLAYER_KIND, SwitchPlayerStep
 from .scumm_game_state_sample import GAME_STATE_VALUE_KIND, SampleGameStateStep
 from .scumm_room_box_queries import ROOM_BOX_ACTIONS, RoomBoxQuery, RoomBoxQueryKind, SampleRoomBoxStep
 from .scumm_held_key import HELD_KEY_ACTION, HELD_KEY_NAMES, HeldKeySample
@@ -5378,6 +5379,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Auf Objektablauf von {step.object_id} warten, höchstens {step.timeout_seconds} s"
     if isinstance(step, WaitAnimationMarkerStep):
         return f"Auf {step.actor_id} warten: Marker {step.marker}, höchstens {step.timeout_seconds} s"
+    if isinstance(step, SwitchPlayerStep):
+        return f"{SWITCH_PLAYER_KIND}: " + ("ursprüngliche Spielfigur" if step.actor_id == ORIGINAL_PLAYER else step.actor_id)
     if isinstance(step, FollowActorCameraStep):
         return CAMERA_FOLLOW_EGO_KIND if step.actor_id is None else f"Kamera folgt Actor {step.actor_id}"
     if isinstance(step, CameraScrollRangeStep):
@@ -6204,6 +6207,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if type(x) not in (int, float) or not isfinite(x) or int(x) != x:
             raise ValueError("Die maximale Wartezeit braucht ganze Sekunden.")
         step = WaitAnimationMarkerStep(actor_id, int(amount), int(x))
+    elif kind == SWITCH_PLAYER_KIND:
+        step = SwitchPlayerStep(actor_id)
     elif kind == CAMERA_FOLLOW_EGO_KIND:
         step = FollowActorCameraStep(None)
     elif kind == "Kamera folgt Actor":
@@ -6526,6 +6531,8 @@ def _step_fields(step):
         return (WAIT_ROOM_OBJECT_KIND, None, None, step.object_id, step.timeout_seconds, 0, 0, "S")
     if isinstance(step, WaitAnimationMarkerStep):
         return (WAIT_ANIMATION_MARKER_KIND, step.actor_id, None, None, step.marker, step.timeout_seconds, 0, "S")
+    if isinstance(step, SwitchPlayerStep):
+        return (SWITCH_PLAYER_KIND, step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, FollowActorCameraStep):
         kind = CAMERA_FOLLOW_EGO_KIND if step.actor_id is None else "Kamera folgt Actor"
         return (kind, step.actor_id, None, None, 1, 320, 100, "S")
