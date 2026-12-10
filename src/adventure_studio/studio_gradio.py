@@ -8232,12 +8232,15 @@ def make_app():
                                  [native_game_download])
         from .scumm_native_inspection import inspection_value_choices
 
-        def native_inspection_values(raw, identity, current):
+        def native_inspection_values(raw, identity):
             choices = inspection_value_choices(parse_document(raw), identity) if raw else ()
-            return gr.update(choices=list(choices), value=current if current in {v for _, v in choices} else None)
+            # Late updates from room/sequence refreshes must not overwrite
+            # the author's selection. The build revalidates it against the
+            # current interaction and project before compiling.
+            return gr.update(choices=list(choices))
 
         gr.on([native_state.change, native_sequence.change], native_inspection_values,
-              [native_state, native_sequence, native_inspection_value], [native_inspection_value],
+              [native_state, native_sequence], [native_inspection_value],
               queue=False, show_progress="hidden")
         native_inspection_build.click(native_inspection_game,
                                       [native_state, scummc_path, native_linked, state,

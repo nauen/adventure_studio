@@ -56,7 +56,7 @@ jobs:
       - name: Read actual object state and inventory from the normal test exports
         env:
           PYTHONPATH: src:tests:.
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_room_state_native_inspection.py /tmp/room-state-inspection
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_room_state_native_inspection.py /tmp/room-state-inspection --verified-normal-sha256 3c36d3b589bdfb58fcc0252f73ceb93b10baffeaf4d5b293d4efdd5c152e8098
       - uses: actions/upload-artifact@v4
         if: always()
         with:

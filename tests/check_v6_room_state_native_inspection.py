@@ -1,6 +1,7 @@
 """Measure native room and inventory state through the existing visual test route."""
+import argparse
+from hashlib import sha256
 from pathlib import Path
-import sys
 from tempfile import TemporaryDirectory
 
 from adventure_studio.scumm_project import INVENTORY_GIVE_KIND
@@ -17,7 +18,7 @@ CASES = (
 )
 
 
-def run(output):
+def run(output, verified_normal_sha256=None):
     from playwright.sync_api import expect, sync_playwright
     from gradio_browser_v6_costume_preload import download, open_project, select
 
@@ -47,6 +48,8 @@ def run(output):
                 select(page, "native-condition-sequence", f"{ROOM} / {PANEL} / Close [sonst/immer]")
                 if width == 430:
                     assert normal.read_bytes() == mobile.read_bytes()
+                    if verified_normal_sha256:
+                        assert sha256(normal.read_bytes()).hexdigest() == verified_normal_sha256
                 cases = CASES if width == 430 else CASES[:1]
                 for label, variable, readings, key in cases:
                     select(page, "native-inspection-value", label)
@@ -60,8 +63,12 @@ def run(output):
                         folder = output / key
                         folder.mkdir()
                         log = native(normal, diagnostic, folder, value=variable, readings=readings,
-                                     frame_area=(380, 240, 680, 382), run_control=key == "object")
-                        page.locator("#native-inspection-log input[type=file]").set_input_files(str(log))
+                                     frame_area=(380, 240, 680, 382),
+                                     run_control=key == "object" and verified_normal_sha256 is None)
+                        upload = page.locator("#native-inspection-log")
+                        if key != "object":
+                            upload.get_by_role("button", name="Clear", exact=True).click()
+                        upload.locator("input[type=file]").set_input_files(str(log))
                         expect(page.locator("#native-inspection-result textarea")).to_have_value(
                             f"{label}: vorher {readings[0]}, nachher {readings[1]}")
             except Exception:
@@ -73,4 +80,9 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--verified-normal-sha256",
+                        help="Reuse a prior both-endings/checkpoint result only for the exact same archive.")
+    args = parser.parse_args()
+    run(args.output, args.verified_normal_sha256)
