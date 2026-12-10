@@ -958,6 +958,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                           NativePredicate, native_predicate_source)
     from .scumm_proximity import DistancePredicate
     from .scumm_actor_reset import ActorResetStep
+    from .scumm_queued_actor_turn import ActorTurnPolicyStep, QueuedActorTurnStep
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
     from .scumm_actor_palette_mapping import ActorPaletteStep
     from .scumm_palette_transition import RoomPaletteTransition
@@ -1613,11 +1614,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # Escape must preserve action order instead of teleporting to that destination.
         return sequence.skippable and (tracks_ordered_camera(sequence) or
             any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep,
-                                  StopActorStep, ActorResetStep, SampleRoomPositionStep, SavedActorPositionStep, RemovePlacedPropStep))
+                                  StopActorStep, ActorResetStep, QueuedActorTurnStep, ActorTurnPolicyStep,
+                                  SampleRoomPositionStep, SavedActorPositionStep, RemovePlacedPropStep))
                 for step in sequence.steps))
 
     ordered_motion = (MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
-                      StopActorStep, ActorResetStep, WaitActorStep, MoveObjectStep, StampRoomObjectStep, RemovePlacedPropStep, ObjectStateStep, PickupObjectStep,
+                      StopActorStep, ActorResetStep, QueuedActorTurnStep, ActorTurnPolicyStep, WaitActorStep, MoveObjectStep, StampRoomObjectStep, RemovePlacedPropStep, ObjectStateStep, PickupObjectStep,
                       InventoryHandoffStep, CombineInventoryStep, ActorWalkPaceStep, ActorScaleStep,
                       ActorCostumeStep, ActorMovementAnimationStep, FaceActorStep,
                       FaceActorTargetStep, PlaceActorAtObjectStep)
@@ -1799,7 +1801,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, PlaceActorAtObjectStep):
                 instructions.append(place_actor_at_object_source(step, room_name, "            ",
                                                                  resource_room=bool(shared_route_aliases)))
-            elif isinstance(step, ActorResetStep):
+            elif isinstance(step, QueuedActorTurnStep):
+                instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n")
+                instructions.extend(f"                {line}\n" for line in (*step.scummc(), "setCurrentActor(VAR_EGO);"))
+                instructions.append("            }\n")
+            elif isinstance(step, (ActorResetStep, ActorTurnPolicyStep)):
                 instructions.extend(f"            {line}\n" for line in (*step.scummc(), "setCurrentActor(VAR_EGO);"))
             elif isinstance(step, StopActorStep):
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
