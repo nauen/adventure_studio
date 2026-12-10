@@ -4120,6 +4120,23 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48535621207/artifacts/16399739344",
         "https://github.com/nauen/adventure_studio/actions/runs/48538478446/artifacts/16402588203"
       ]
+    },
+    "room-cue-live-condition": {
+      "anzeige": "Laufenden Hintergrundablauf bei aktueller Bedingung fortsetzen",
+      "regeln": [
+        "ifblock",
+        "instruct"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Hintergrundablauf → Ablauf nur fortsetzen, wenn → aktuelle Spielwerte vergleichen; den Schritt hinter einem Wartepunkt einfügen.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM läuft der Folgeschritt nur bei gültigem Ergebnis. Nach Änderung während der Pause endet nur der geprüfte Ablauf. Der andere Ablauf und beide Station-7-Enden bleiben.",
+      "offen": "Allgemeines Wenn/Sonst, weitere Bedingungsformen, Verschachtelung und weitere Skriptkontexte separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1140-L1161",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48542613725/artifacts/16405065837",
+        "https://github.com/nauen/adventure_studio/actions/runs/48544351724/artifacts/16403589882"
+      ]
     }
   }
 }
