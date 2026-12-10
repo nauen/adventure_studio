@@ -78,6 +78,7 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_
 from .scumm_actor_movement_animation import (ActorMovementAnimationStep, MOVEMENT_ANIMATION_KINDS,
                                                movement_animation_choices)
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
+from .scumm_actor_reset import ACTOR_RESET_KIND, ACTOR_RESET_MODES, ActorResetStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND, RoomPaletteTransition, palette_transition_frames
@@ -5260,7 +5261,7 @@ WAIT_ANIMATION_MARKER_KIND = "Auf Animationsmarker warten"
 WAIT_ROOM_OBJECT_KIND = "Auf Objektablauf warten"
 
 
-def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch, list_labels=None, verb_labels=None, route_labels=None) -> str:
+def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorResetStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch, list_labels=None, verb_labels=None, route_labels=None) -> str:
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -5289,6 +5290,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{step.actor_id} zu {step.target_id} drehen"
     if isinstance(step, PlaceActorAtObjectStep):
         return f"{step.actor_id} bei {step.target_id} platzieren"
+    if isinstance(step, ActorResetStep):
+        return f"{step.actor_id} · {next(label for label, mode in ACTOR_RESET_MODES if mode == step.mode)}"
     if isinstance(step, StopActorStep):
         return f"Figur {step.actor_id} anhalten"
     if isinstance(step, WaitActorStep):
@@ -6057,6 +6060,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = PlaceActorAtObjectStep(actor_id, target_id)
     elif kind == STOP_ACTOR_KIND:
         step = StopActorStep(actor_id)
+    elif kind == ACTOR_RESET_KIND:
+        step = ActorResetStep(actor_id, target_id if target_id is not None else "keep_heading")
     elif kind == "Auf Actor warten":
         step = WaitActorStep(actor_id)
     elif kind == WAIT_ROOM_OBJECT_KIND:
@@ -6312,6 +6317,8 @@ def _step_fields(step):
         return (kind, step.actor_id, None, step.target_id, 0, 0, 0, "S")
     if isinstance(step, PlaceActorAtObjectStep):
         return (PLACE_OBJECT_KIND, step.actor_id, None, step.target_id, 0, 0, 0, "S")
+    if isinstance(step, ActorResetStep):
+        return (ACTOR_RESET_KIND, step.actor_id, None, step.mode, None, None, None, "S")
     if isinstance(step, StopActorStep):
         return (STOP_ACTOR_KIND, step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, WaitActorStep):

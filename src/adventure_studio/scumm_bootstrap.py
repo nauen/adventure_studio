@@ -913,6 +913,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_native_predicates import (ROOM_OBJECT_SCRIPT_RUNNING, ActorAnimationCountPredicate,
                                           NativePredicate, native_predicate_source)
     from .scumm_proximity import DistancePredicate
+    from .scumm_actor_reset import ActorResetStep
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
     from .scumm_actor_palette_mapping import ActorPaletteStep
     from .scumm_palette_transition import RoomPaletteTransition
@@ -1568,14 +1569,27 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # Escape must preserve action order instead of teleporting to that destination.
         return sequence.skippable and (tracks_ordered_camera(sequence) or
             any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep,
-                                  StopActorStep, SampleRoomPositionStep, SavedActorPositionStep, RemovePlacedPropStep))
+                                  StopActorStep, ActorResetStep, SampleRoomPositionStep, SavedActorPositionStep, RemovePlacedPropStep))
                 for step in sequence.steps))
 
     ordered_motion = (MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
-                      StopActorStep, WaitActorStep, MoveObjectStep, StampRoomObjectStep, RemovePlacedPropStep, ObjectStateStep, PickupObjectStep,
+                      StopActorStep, ActorResetStep, WaitActorStep, MoveObjectStep, StampRoomObjectStep, RemovePlacedPropStep, ObjectStateStep, PickupObjectStep,
                       InventoryHandoffStep, CombineInventoryStep, ActorWalkPaceStep, ActorScaleStep,
                       ActorCostumeStep, ActorMovementAnimationStep, FaceActorStep,
                       FaceActorTargetStep, PlaceActorAtObjectStep)
+
+    # Full resets and the settings they clear are ordered together on Escape.
+    # Otherwise a final-setting replay could undo the reset, e.g. restoring
+    # a height or force-clip that appeared before it.
+    reset_settings = (ActorDrawLayerStep, ActorElevationStep, ActorZClipStep, ActorShadowStep,
+                      ActorTalkColorStep, ActorTalkPositionStep, ActorAnimationCadenceStep)
+
+    def has_full_reset(sequence, actor):
+        return any(isinstance(item, ActorResetStep) and item.actor_id == actor
+                   and item.mode != "animation_roles" for item in sequence.steps)
+
+    def ordered_reset_setting(sequence, step):
+        return isinstance(step, reset_settings) and has_full_reset(sequence, step.actor_id)
 
     ordered_camera = (FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep)
 
@@ -1741,6 +1755,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, PlaceActorAtObjectStep):
                 instructions.append(place_actor_at_object_source(step, room_name, "            ",
                                                                  resource_room=bool(shared_route_aliases)))
+            elif isinstance(step, ActorResetStep):
+                instructions.extend(f"            {line}\n" for line in (*step.scummc(), "setCurrentActor(VAR_EGO);"))
             elif isinstance(step, StopActorStep):
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
                                     f"                setCurrentActor({step.actor_id});\n"
@@ -1982,7 +1998,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                         or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)))
                     or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep, ActionBarSlotStep, RoomActionImageStep)))
                     or (track_music and is_ordered_music_action(step))
-                    or (track_motion and isinstance(step, ordered_motion))
+                    or (track_motion and (isinstance(step, ordered_motion) or ordered_reset_setting(sequence, step)))
                     or (track_palette and isinstance(step, palette_steps))
                     or (track_camera and isinstance(step, ordered_camera))):
                 actions = instructions[start:]
@@ -2092,6 +2108,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         for step in sequence.steps:
             if track_music and is_ordered_music_action(step):
                 continue  # Escaped sequences that sample music replay only pending actions, in authored order.
+            if track_motion and ordered_reset_setting(sequence, step):
+                continue  # Already replayed in order with the full reset.
             if isinstance(step, SetGameVariableStep):
                 if not track_variables:
                     end_game_variables.setdefault(step.name, []).append(step)
@@ -2132,7 +2150,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, TransferActorZClipStep):
                 final_stands.pop(step.actor_id, None)
                 end_positions[step.actor_id] = (step.x, step.y, step.room, False)
-                end_clipping[step.actor_id] = (transfer_plane(step), False)
+                if not has_full_reset(sequence, step.actor_id):
+                    end_clipping[step.actor_id] = (transfer_plane(step), False)
             elif isinstance(step, ActorZClipStep):
                 end_clipping[step.actor_id] = (interaction_plane(step), True)
             elif isinstance(step, (ActorWalkPaceStep, ActorAnimationCadenceStep)):
