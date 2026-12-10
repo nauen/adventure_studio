@@ -155,9 +155,21 @@ def observe(output, process):
         assert peak < 70, f"Native actor value answer should not be shown at {label}: {peak}"
         return peak
 
+    from subprocess import Popen, STDOUT, TimeoutExpired
+    from adventure_studio.scumm_dialogue_probe import _click
+    from adventure_studio.scumm_save_load_probe import (
+        open_native_global_menu, verify_global_menu_ready, verify_no_original_menu_behind_gmm,
+        verify_save_menu_open,
+    )
+
+    def screenshot(label):
+        path = output / f"{label}.png"
+        ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB").save(path)
+        return path
+
     save_args = [arg.split("=", 1)[1] for arg in process.args if arg.startswith("--savepath=")]
     assert len(save_args) == 1
-    save = Path(save_args[0]) / "tentacle.s03"
+    save = Path(save_args[0]) / "tentacle.s01"
     assert not save.exists()
     verify_answer("before-values", False)
     act("Open")
@@ -165,20 +177,55 @@ def observe(output, process):
     written = verify_answer("three-values-read", True)
     act("Close")
     verify_answer("global-readbacks-cleared-before-saving", False)
-    run(["xdotool", "key", "alt+3"], check=True, timeout=5)
+    initial = screenshot("actor-values-before-menu")
+    open_native_global_menu()
+    time.sleep(2)
+    menu = screenshot("actor-values-native-save-menu")
+    verify_global_menu_ready(menu)
+    verify_no_original_menu_behind_gmm(menu)
+    verify_save_menu_open(initial, menu)
+    _click(512, 367)
+    time.sleep(2)
+    verify_save_menu_open(menu, screenshot("actor-values-native-save-picker"))
+    _click(298, 285)
+    time.sleep(2)
+    run(["xdotool", "type", "--clearmodifiers", "--delay", "60", "Station Figurenwerte"], check=True, timeout=10)
+    _click(618, 414)
     limit = time.monotonic() + 10
     while not save.is_file() and time.monotonic() < limit:
-        time.sleep(.07)
-    assert save.is_file() and save.stat().st_size > 0
+        time.sleep(.1)
+    assert save.is_file() and save.stat().st_size > 0, "ScummVM did not write its native slot"
     digest = sha256(save.read_bytes()).hexdigest()
     act("Close", "alarm")
     act("Pull")
     verify_answer("changed-actor-value-after-saving", False)
-    run(["xdotool", "key", "ctrl+3"], check=True, timeout=5)
-    time.sleep(4)
-    verify_answer("loaded-readbacks-are-still-clear", False)
-    act("Pull")
-    loaded = verify_answer("actor-values-after-loading", True)
+    args = [*process.args[:-1], "--save-slot=1", process.args[-1]]
+    process.terminate()
+    process.wait(timeout=10)
+    with (output / "actor-values-native-reload.log").open("wb") as stream:
+        process = Popen(args, stdout=stream, stderr=STDOUT, env={**os.environ, "SDL_AUDIODRIVER": "dummy"})
+        try:
+            limit = time.monotonic() + 12
+            while time.monotonic() < limit:
+                frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+                if all(abs(a - b) <= 8 for a, b in zip(frame.getpixel((208, 224)), (80, 105, 125))):
+                    frame.save(output / "actor-values-native-loaded-service.png")
+                    break
+                time.sleep(.15)
+            else:
+                raise AssertionError("The native slot did not restore Service")
+            time.sleep(2)
+            verify_answer("loaded-readbacks-are-still-clear", False)
+            act("Pull")
+            loaded = verify_answer("actor-values-after-loading", True)
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=5)
     assert sha256(save.read_bytes()).hexdigest() == digest
     return {"read_before_save_pixels": written, "read_after_load_pixels": loaded,
             "saved_globals_cleared": True, "actor_locals_changed_after_save": True,
