@@ -184,10 +184,14 @@ def native(output):
             time.sleep(.15)
             _click(*PANELS["status"][2])
 
+        # From the room entrance the actor must first reach the distant
+        # panel; an immediate second command would cancel that queued walk.
+        _click(*PANELS["status"][2])
+        time.sleep(4)
         result = {}
         for verb, (value, color) in CASES.items():
             press(verb)
-            time.sleep(2.6)
+            time.sleep(3.6)
             press("LookAt")
             expected = bytes.fromhex(color[1:])
             limit = time.monotonic() + 5
