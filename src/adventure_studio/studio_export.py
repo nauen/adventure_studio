@@ -54,6 +54,30 @@ def _publish_game_zip(game: Path, document_name: str, content: str,
             raise ValueError("Output ZIP already exists; choose a new name") from error
 
 
+def _compile_export(build, cloned, game, runner, **options):
+    def run_tool(args, **kwargs):
+        # Keep stdout available for build logs. The default editor runner
+        # captures stderr so a failed tool's own diagnostic isn't discarded.
+        if runner is subprocess.run and not {"stderr", "capture_output"} & kwargs.keys():
+            kwargs["stderr"] = subprocess.PIPE
+        return runner(args, **kwargs)
+
+    try:
+        compile_story_game(build, cloned, game, runner=run_tool, **options)
+    except subprocess.CalledProcessError as error:
+        detail = error.stderr or error.output
+        if not detail:
+            raise
+        if isinstance(detail, bytes):
+            detail = detail.decode("utf-8", errors="replace")
+        compact = detail.replace(str(build.parent) + os.sep, "").strip()
+        if not compact:
+            raise
+        cmd = error.cmd[0] if isinstance(error.cmd, (list, tuple)) else error.cmd
+        tool = Path(cmd).name if cmd else "ScummC"
+        raise RuntimeError(f"{tool}: " + "\n".join(compact.splitlines()[-4:])[:800]) from error
+
+
 def export_playable(raw: str, scummc_directory: Path, zip_path: Path,
                     runner=subprocess.run) -> Path:
     """Validate, compile, then publish one ZIP; failed builds leave no ZIP."""
@@ -74,7 +98,7 @@ def export_playable(raw: str, scummc_directory: Path, zip_path: Path,
         # protects the user's checkout from generated inventory BMPs.
         shutil.copytree(upstream, cloned)
         build_story_document(canonical, build)
-        compile_story_game(build, cloned, game, runner=runner)
+        _compile_export(build, cloned, game, runner)
         _publish_game_zip(game, "story.json", canonical,
                           "Adventure Studio SCUMM v6 research preview", zip_path)
     return zip_path
@@ -120,9 +144,9 @@ def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
             # Text-only projects need the same visible choice as voiced ones.
             screen_language_gui = len(parse_catalog(language_catalog_raw).languages) > 1
         options = {"native_inspection": native_inspection} if native_inspection is not None else {}
-        compile_story_game(build, cloned, game, runner=runner,
-                           localize_story=language_catalog_raw is not None,
-                           screen_language_gui=screen_language_gui, **options)
+        _compile_export(build, cloned, game, runner,
+                        localize_story=language_catalog_raw is not None,
+                        screen_language_gui=screen_language_gui, **options)
         if native_inspection is None:
             _publish_game_zip(game, "project.json", canonical,
                               "Adventure Studio native SCUMM v6 project", zip_path,
