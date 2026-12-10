@@ -508,6 +508,8 @@ def make_app():
             return [("Nur Untertitel", None),
                     *[(f"Sound: {name}", name) for name in room_sound_ids(raw, room)]]
         document = parse_document(raw)
+        if kind == MODAL_TEXT_KIND:
+            return [("Nicht speichern", None), *((name, f"var:{name}") for name in game_variable_names(document))]
         if kind == ACTOR_RESET_KIND:
             return list(ACTOR_RESET_MODES)
         if kind == MASTER_MUSIC_LEVEL_SET:
@@ -4015,7 +4017,7 @@ def make_app():
                             if actors and actor.id == actors[0]), None)
             return (gr.update(choices=objects, value=objects[0] if objects else None),
                     gr.update(choices=action_target_choices(raw, room, kind),
-                              value=None if kind in ("Gesprochene Zeile", THOUGHT_KIND, "Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, *ROOM_CACHE_KINDS, *NAMED_TARGET_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, QUEUE_MUSIC_KIND)
+                              value=None if kind in ("Gesprochene Zeile", THOUGHT_KIND, MODAL_TEXT_KIND, "Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, *ROOM_CACHE_KINDS, *NAMED_TARGET_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, QUEUE_MUSIC_KIND)
                               else "fixed" if kind == MASTER_MUSIC_LEVEL_SET
                               else "text-default" if kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND)
                               else objects[0] if objects else room),
@@ -4365,6 +4367,11 @@ def make_app():
                         gr.update(visible=False), gr.update(label="Spielverb", visible=True, allow_custom_value=False),
                         gr.update(visible=False), gr.update(visible=False))
             if kind in ROOM_NOTICE_KINDS:
+                if kind == MODAL_TEXT_KIND:
+                    target = gr.update(label="Gedrückte Taste speichern in (optional)", visible=True,
+                                       allow_custom_value=True, info="Einen Spielwert wählen oder benennen. Eingabe: 13; Escape: 27.")
+                    return (*[gr.update(visible=False) for _ in range(5)], target,
+                            gr.update(visible=False), gr.update(visible=False))
                 target = (gr.update(label="Farbe aus der Spielpalette", visible=True, allow_custom_value=False)
                           if kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) else gr.update(visible=False))
                 return (*[gr.update(visible=False) for _ in range(5)], target,
@@ -4614,6 +4621,8 @@ def make_app():
             updates[0].setdefault("precision", 0)
             if kind not in ("Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, SHUFFLE_STATE_LIST_KIND, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *NAMED_TARGET_KINDS, *ROOM_CUE_KINDS):
                 updates[5].setdefault("allow_custom_value", True)
+            if kind != MODAL_TEXT_KIND:
+                updates[5].setdefault("info", None)
             updates[3].setdefault("lines", 1)
             updates[7] = action_animation_choices(raw, actor, kind, animation)
             text_label = ("Text im Bild" if kind == RASTER_TEXT_KIND else
@@ -4781,6 +4790,8 @@ def make_app():
             choices = action_target_choices(raw, room, kind, source_id)
             if kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value="text-default")
+            if kind == MODAL_TEXT_KIND and current not in {value for _, value in choices}:
+                return gr.update(choices=choices, value=None)
             if kind == MASTER_MUSIC_LEVEL_SET and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value="fixed")
             if kind == ACTOR_RESET_KIND and current not in {mode for _, mode in choices}:

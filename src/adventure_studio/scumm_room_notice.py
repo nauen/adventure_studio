@@ -35,6 +35,7 @@ class RoomNoticeStep:
     suffix: str = ""
     imprint: bool = True
     color_index: int | None = None
+    response_name: str | None = None
 
     @property
     def action_kind(self):
@@ -45,6 +46,10 @@ class RoomNoticeStep:
             raise ValueError("Unbekannte Textausgabe.")
         if type(self.imprint) is not bool or (not self.imprint and self.presentation != "raster"):
             raise ValueError("Nur Bildtext kann ohne Einprägung angezeigt werden.")
+        if self.response_name is not None and (self.presentation != "modal"
+                or not isinstance(self.response_name, str)
+                or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.response_name) is None):
+            raise ValueError("Für die Bestätigung bitte einen gültigen Namen für den Antwortwert wählen.")
         live = self.value_name is not None
         if live and (self.presentation != "notice" or not isinstance(self.value_name, str)
                      or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.value_name) is None):
@@ -124,10 +129,14 @@ def _modal_banner(step, byte_for, palette):
     fg = max(range(len(palette)), key=brightness)
     bg = min(range(len(palette)), key=brightness)
     literal = room_notice_literal(step.text, byte_for, limit=MODAL_BYTES, formatted_banner=True)
-    return ["if (VAR_GUI_COLORS == 0) dimInt(VAR_GUI_COLORS,49);",
-            f"VAR_GUI_COLORS[25] = {fg};", f"VAR_GUI_COLORS[26] = {bg};",
-            *[f"VAR_GUI_COLORS[{slot}] = {bg};" for slot in range(27, 31)],
-            "sysPrintBegin();", f"sysPrint({literal});"]
+    commands = ["if (VAR_GUI_COLORS == 0) dimInt(VAR_GUI_COLORS,49);",
+                f"VAR_GUI_COLORS[25] = {fg};", f"VAR_GUI_COLORS[26] = {bg};",
+                *[f"VAR_GUI_COLORS[{slot}] = {bg};" for slot in range(27, 31)],
+                "sysPrintBegin();", f"sysPrint({literal});"]
+    if step.response_name is not None:
+        from .scumm_project import game_variable_symbol
+        commands.append(f"{game_variable_symbol(step.response_name)} = VAR_KEYPRESS;")
+    return commands
 
 
 def emit_room_notice(step, indent, byte_for=None, *, palette=None, value_symbol=None):
