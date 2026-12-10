@@ -57,3 +57,16 @@ Nachweis akzeptiert und nicht verändert. Der Zusatz prüft den Startpfad
   nicht jede dieser Entwicklerproben.
 
 Die Produktabnahmereihenfolge bleibt 2-V6, Phase 3, Phase 4, Phase 5.
+
+## Vorbereitet: konkreten ScummC-Fehler im normalen Export zeigen
+
+Beim Beispiel einer nicht deklarierten Kostümressource zeigte das
+Studio bisher nur den fehlgeschlagenen Compileraufruf. Der getrennte
+Entwicklungsvorschlag reicht den tatsächlichen ScummC-Fehler mitsamt
+Raumdatei und Zeile weiter, ohne temporäre Installationspfade in den
+Hinweis aufzunehmen. Der wiederholbare Test lässt die normale
+Studio-Exportfunktion einen Compiler mit echter Fehlerausgabe ausführen,
+prüft den Hinweis und bestätigt, dass kein unvollständiges Spielpaket
+entsteht. Bestehende Erfolgs-, Reproduzierbarkeits- und
+Datei-Bestandsschutztests bleiben grün. Noch nicht in `main` und keine
+Distribution oder vollständige Browser-Abnahme daraus ableiten.
