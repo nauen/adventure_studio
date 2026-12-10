@@ -1,6 +1,6 @@
 # Musik-Gesamtpegel für eine Szene steuern
 
-**Vorbereitung.** Der vorhandene Pegel eines Musikstücks ist nicht
+**Im regulären Editor nutzbar.** Der vorhandene Pegel eines Musikstücks ist nicht
 das gleiche wie der projektweite MIDI-Pegel. Eine Szene soll mehrere
 Musikstücke gemeinsam leiser stellen und danach auf ihren vorherigen
 Pegel zurückkehren können. Sprachausgabe und VOC-Spieltöne dürfen dabei
@@ -35,8 +35,7 @@ Routingspezifika (DOTT vs. Sam & Max) zuordnen.
 bestätigt den echten Getter hinter dem Setter: 0, 31 und 127 werden
 nativ wieder gelesen; der Anfangswert wird danach wiederhergestellt.
 Der getrennte Audiozeuge beschreibt die hörbare Prüfung von zwei
-gleichzeitig aktiven MIDI-Spuren und einem unabhängigen VOC. Diese
-Prüfung und das Öffnen/Speichern über den normalen Editor bleiben offen.
+gleichzeitig aktiven MIDI-Spuren und einem unabhängigen VOC. Die unabhängige Prüfung und das Öffnen/Speichern sind unten dokumentiert.
 
 Für den kleinsten normalen Ablauf zwei vorhandene Bedienmuster
 verwenden: Gesamtpegel setzen (fester oder aus vorhandenem Spielwert
@@ -45,3 +44,19 @@ eine Szene den echten Anfangswert später zurücksetzen, nicht nur
 starr 127. Bei einem ungültigen dynamischen Wert den bisherigen
 Pegel nicht verändern. Im übersprungenen Ablauf müssen Setzen und
 Abfragen in derselben logischen Reihenfolge erhalten bleiben.
+
+## Nachweis im regulären Studio
+
+[Der Browserlauf](https://github.com/nauen/adventure_studio/actions/runs/48534704652/artifacts/16399879797) speichert den Regler im normalen
+Interaktionseditor mit festem Wert sowie Übernahme aus einem Spielwert;
+der Wert steht nach Wiederöffnen bei 430 px unverändert zur Verfügung.
+Desktop und Handy exportieren bytegleich (SHA-256
+ce77ac503718439922505aebb4b51c9a9d5237a4280e02b1902800ca0c09961e).
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48534704652/artifacts/16399879797) bestätigt am selben Export den
+hörbaren Unterschied: Beide gleichzeitig aktiven MIDI-Spuren werden
+bei Pegel 0 leise, der getrennte VOC-Spielton bleibt hörbar, und nach
+Wiederherstellung des gelesenen Ausgangswerts sind beide Spuren wieder
+hörbar. Beide bisherigen Station-7-Endläufe und der Kontrollspielstand
+bleiben bestehen. Das belegt keine beliebigen Soundprofile, Pegelgruppen,
+Spieler-Einstellungen oder das Verhalten der Mischung beim Laden eines
+Spielstands.
