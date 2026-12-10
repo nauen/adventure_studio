@@ -1,0 +1,92 @@
+name: Include native room names in the regular Studio export
+on:
+  push:
+    branches: ['diagnostics/v6-linker-room-names-product']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  room-names:
+    name: Compare ordinary exports and enter Service in stock ScummVM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Studio browser and native tools
+        timeout-minutes: 18
+        run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Build pinned ScummC and unchanged required upstream assets
+        run: |
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+          test -s examples/road/vera-gui.char
+      - name: Check targeted regressions and start regular Studio
+        env:
+          CODESPACES: 'true'
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          PYTHONPATH: src:tests:.
+        run: |
+          for unit in test_v6_room_export_name_option test_v6_room_export_names test_scumm_toolchain test_studio_export; do
+            python -m unittest discover -s tests -p "$unit.py" -q
+          done
+          mkdir -p /tmp/room-names-proof
+          nohup python -m adventure_studio.studio_gradio >/tmp/room-names-proof/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/room-names-proof/gradio.log
+          exit 1
+      - name: Export with and without room names at desktop and phone width
+        env:
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_v6_linker_room_names.py /tmp/room-names-proof
+      - name: Play the exact Browser export in stock ScummVM
+        env:
+          PYTHONPATH: src:tests:.
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python - <<'PY'
+          from adventure_studio.scumm_station_probe import run
+          from hashlib import sha256
+          from pathlib import Path
+          from zipfile import ZipFile
+          import json
+          folder = Path("/tmp/room-names-proof")
+          authored = folder / "named-430.zip"
+          report = json.loads((folder / "browser-room-names.json").read_text())
+          assert report["passed"] and report["changed_index_chunks"] == ["RNAM"]
+          assert report["named_export_sha256"] == sha256(authored.read_bytes()).hexdigest()
+          game = folder / "game"
+          game.mkdir()
+          with ZipFile(authored) as z:
+              for name in ("tentacle.000", "tentacle.001", "game-goal.json", "project.json", "story.json"):
+                  (game / name).write_bytes(z.read(name))
+          result = run(game, folder / "runtime", game / "project.json", service_check_only=True,
+                       service_observer=lambda folder, process: {"entered": process.poll() is None})
+          assert result["service_check_passed"] and result["service_observation"]["entered"]
+          (folder / "native-room-names.json").write_text(json.dumps({
+              "passed": True, "entered_service": True, "archive_sha256": report["named_export_sha256"]
+          }, indent=2) + "\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-linker-room-names-product
+          path: /tmp/room-names-proof/
+          if-no-files-found: warn
