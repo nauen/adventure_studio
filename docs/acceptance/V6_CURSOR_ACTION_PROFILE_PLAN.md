@@ -1,0 +1,39 @@
+# Mehrere native Bedienarten für dieselben Spielaktionen (O10)
+
+**Vorbereitung, keine Produktabnahme.** Das Studio kann Spielaktionen
+mit Text, Bild, Tastenkürzel und vorübergehender Sperre gestalten.
+Noch fehlt ein regulärer Weg, dieselben Objekt-, Inventar- und
+Rätselaktionen alternativ vom Zeiger aus zu bedienen. Ziel ist eine
+nachvollziehbare Projektoption, keine zweite Spiel- oder Rätsel-Logik.
+
+## Gesicherter Ausgangspunkt
+
+[ScummVM v2.9.0, checkExecVerbs](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/verbs.cpp#L566-L669)
+unterscheidet im aktuellen DOTT-Ziel Szenen-, Tastatur- und Verbklick.
+Der Buttonwert unterscheidet dort ebenfalls links und rechts. `GID_SAMNMAX`
+leitet Mausklicks dagegen ausdrücklich ohne die vorgelagerte
+Verbtrefferprüfung als Szenenklick weiter. Das ist eine echte Profilgrenze
+und kein Ersatz für einen Autoren-Nachweis.
+Der von Adventure Studio verwendete [angepasste Road-Handler](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc#L596-L651)
+benutzt rechts derzeit für Standardaktion auf Objekten bzw. Abbruch auf
+einer freien Fläche; danach laufen die regulären Szenen- und
+Inventarsätze über denselben Verbpfad.
+
+## Nächster unabhängiger Prüfaufbau
+
+- Das klassische Projekt bleibt Standard und unverändert. Eine einzelne
+  reguläre Projektoption „Verben am Zeiger“ kann rechts durch konfigurierte,
+  freigegebene Aktionen schalten und links dieselbe reguläre Zielaktion
+  ausführen. Bevor die Reihenfolge festgeschrieben wird, klären, wie die
+  aktive Aktion erkennbar ist und wie „Gehen“, „Ansehen“ und „Benutzen“
+  wieder erreichbar sind, auch bei nur einer freigegebenen Aktion.
+- Im ersten nativen Nachweis dieselbe Tür in einer Kopie des Leuchtturms
+  über die beiden sichtbaren Bedienarten öffnen und wieder schließen;
+  das darin enthaltene zweistufige Inventar-Rätsel muss weiter funktionieren.
+  Keine Reaktion auf ein inaktives Verb oder auf außerhalb gezeichnete
+  Kulisse. Bestehende Eingabe- und Zeigersperren, Escape und Enden behalten.
+- Keine falsche Behauptung, damit sei ein eigenständiges Sam-&-Max-
+  Exportprofil mit eigener Erkennung abgenommen. Der Nachweis einer
+  zeigergesteuerten Bedienart im DOTT-Ziel und ein tatsächliches weiteres
+  v6-Profil müssen getrennt dokumentiert werden. Kein v7 und keine
+  zusätzliche Runtime.
