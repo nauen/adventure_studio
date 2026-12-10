@@ -63,3 +63,10 @@ def validate_costume_sound_track(commands: tuple[str, ...], loop: bool) -> None:
         raise ValueError("Eine Tonspur aus mehreren Marken braucht einen nachfolgenden Animationsschritt.")
     if not loop and consumed(commands[-1]):
         raise ValueError("Nach der letzten Ton- oder Zählmarke muss ein abschließender Animationsschritt folgen.")
+
+
+def costume_uses_sound_marks(costume) -> bool:
+    return any(costume_sound_slot(command) is not None
+               for animation in costume.animations for direction in animation.directions
+               for sequence in (direction.commands, *(track.commands for track in direction.layers))
+               for command in sequence)

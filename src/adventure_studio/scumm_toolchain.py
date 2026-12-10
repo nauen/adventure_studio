@@ -317,12 +317,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         used_costumes.add(document.ego_costume)
     if used_costumes:
         cost_compiler = _tool(upstream, "cost")
-        from .scumm_costume_sound import costume_sound_slot
-        if any(costume_sound_slot(command) is not None
-               for costume in document.costumes if costume.name in used_costumes
-               for animation in costume.animations for direction in animation.directions
-               for commands in (direction.commands, *(track.commands for track in direction.layers))
-               for command in commands):
+        from .scumm_costume_sound import costume_uses_sound_marks
+        if any(costume_uses_sound_marks(costume) for costume in document.costumes
+               if costume.name in used_costumes):
             from .scumm_costume_sound_profile import verify_classic_costume_sound_compiler
             verify_classic_costume_sound_compiler(cost_compiler, runner)
         for costume_name in sorted(used_costumes):
