@@ -558,12 +558,13 @@
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
       "studio": "Interaktionseditor → Testmarke protokollieren. Kennzeichnung eingeben und speichern.",
-      "export": "In Station 7 erscheint die Kennzeichnung nur bei aktiver Diagnose im ScummVM-Protokoll, ohne sichtbaren Spieltext. Der Desktop-/Handy-Export ist bytegleich zum gespielten ZIP; beide ursprünglichen Endläufe bestanden.",
+      "export": "In Station 7 erscheint die Kennzeichnung nur bei aktiver Diagnose im ScummVM-Protokoll, ohne sichtbaren Spieltext. Der Desktop-/Handy-Export ist bytegleich zum gespielten ZIP; beide ursprünglichen Endläufe bestanden. Im gezielten v6-Vergleich ändern direkt gesetzte Layoutregister weder diese Ausgabe noch die Bestätigung.",
       "offen": "Weitere Aufrufkontexte und getrennte Drucksequenzen mit zusätzlichen Parametern prüfen. Die Aktion ersetzt keinen interaktiven Debugger.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L778",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47981586338/artifacts/16132917925",
-        "https://github.com/nauen/adventure_studio/actions/runs/47979097561/artifacts/16132356180"
+        "https://github.com/nauen/adventure_studio/actions/runs/47979097561/artifacts/16132356180",
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
       ]
     },
     "builtin:cursorPrint": {
@@ -692,14 +693,15 @@
       "status": "Teilbelegt",
       "bereich": "Text und Ton",
       "studio": "Aktion „Bestätigung anzeigen“ mit Text. Die Spieloberfläche platziert das Fenster. Optional „Gedrückte Taste speichern in“ mit einem benannten Spielwert belegen.",
-      "export": "Station 7: Lesbare klassische Meldung hält den folgenden Schritt bis Enter an; beide Enden und Kontrollspielstand bleiben unverändert. Der normale Studio-Export liest nach dem Schließen die tatsächliche Taste und zeigt für Eingabe, Escape und n drei verschiedene Werte.",
+      "export": "Station 7: Lesbare klassische Meldung hält den folgenden Schritt bis Enter an; beide Enden und Kontrollspielstand bleiben unverändert. Der normale Studio-Export liest nach dem Schließen die tatsächliche Taste und zeigt für Eingabe, Escape und n drei verschiedene Werte. Im gezielten v6-Vergleich ändern direkt gesetzte Layoutregister weder diese Ausgabe noch die Bestätigung.",
       "offen": "Andere GUI- und Textvarianten und die weiteren Laufzeitkontexte bleiben separat offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L779",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47676546033/artifacts/15999645071",
         "https://github.com/nauen/adventure_studio/actions/runs/47676546033/artifacts/15999930282",
         "https://github.com/nauen/adventure_studio/actions/runs/48550090051/artifacts/16408208351",
-        "https://github.com/nauen/adventure_studio/actions/runs/48554219236/artifacts/16410222711"
+        "https://github.com/nauen/adventure_studio/actions/runs/48554219236/artifacts/16410222711",
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
       ]
     },
     "builtin:sysPrintBegin": {
@@ -3788,6 +3790,182 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48541998332/artifacts/16403967140"
       ],
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L28-L132"
+    },
+    "builtin:dbgPrintAt": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Normaler Textweg: „Testmarke protokollieren“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:dbgPrintCenter": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Normaler Textweg: „Testmarke protokollieren“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:dbgPrintClipped": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Normaler Textweg: „Testmarke protokollieren“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:dbgPrintColor": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Normaler Textweg: „Testmarke protokollieren“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:dbgPrintEnd": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Normaler Textweg: „Testmarke protokollieren“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:dbgPrintLeft": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Normaler Textweg: „Testmarke protokollieren“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:dbgPrintMumble": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Normaler Textweg: „Testmarke protokollieren“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:dbgPrintOverhead": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Normaler Textweg: „Testmarke protokollieren“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:sysPrintAt": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Normaler Textweg: „Bestätigung anzeigen“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:sysPrintCenter": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Normaler Textweg: „Bestätigung anzeigen“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:sysPrintClipped": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Normaler Textweg: „Bestätigung anzeigen“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:sysPrintColor": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Normaler Textweg: „Bestätigung anzeigen“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:sysPrintEnd": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Normaler Textweg: „Bestätigung anzeigen“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:sysPrintLeft": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Normaler Textweg: „Bestätigung anzeigen“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:sysPrintMumble": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Normaler Textweg: „Bestätigung anzeigen“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:sysPrintOverhead": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Normaler Textweg: „Bestätigung anzeigen“. Kein eigener Layoutregler für diesen Kanal.",
+      "export": "Stock ScummVM: gleiche Diagnosezeile und pixelgleiche Bestätigung trotz abweichender nativer Register.",
+      "offen": "Gilt für normalen Debugtext und Bestätigung im v6-Ziel. Figurentext und codierte Tonsignale sind separate Pfade.",
+      "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
     }
   },
   "ressourcen": {
