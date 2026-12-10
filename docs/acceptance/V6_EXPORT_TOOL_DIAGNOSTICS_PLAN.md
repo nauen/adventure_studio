@@ -1,6 +1,6 @@
 # Einen echten ScummC-Baufehler im Studio verstehen und beheben
 
-**Vorbereitung; keine Abnahme.** Der normale Export benutzt `scc` und `sld`
+**Im normalen Export belegt.** Der normale Export benutzt `scc` und `sld`
 bereits. Bei einem fehlgeschlagenen Aufruf sah man jedoch unter Umständen
 nur die Kommandozeile, nicht die Ursache des Werkzeugs. Autoren sollen den
 vorhandenen Fehlerhinweis verwenden können, statt zu einem Terminal zu wechseln.
@@ -19,3 +19,14 @@ vorhandenen Fehlerhinweis verwenden können, statt zu einem Terminal zu wechseln
   wählen; dieselbe Eingabe exportiert an beiden Breiten bytegleich.
   Zusätzlich testen, dass ein Linkerfehler korrekt benannt wird und kein
   Teilarchiv entsteht. Kein Ersatz für die spätere Paket-/Release-Abnahme.
+
+## Nachweis im regulären Studio
+
+[Chrome am Desktop und bei 430 Pixeln](https://github.com/nauen/adventure_studio/actions/runs/48572330545/artifacts/16417717879) zeigt die echte Ursache
+des gepinnten Compilers: `common.sch:89: syntax error`. Es erscheint
+kein Download für den fehlgeschlagenen Lauf. Derselbe Projektstand
+liefert nach Wahl der unveränderten Toolchain ein bytegleiches ZIP.
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48572927025/artifacts/16418732199) bestätigt aus exakt diesem Archiv, dass
+die Tür ohne Schlüssel geschlossen bleibt und mit Schlüssel der
+Zielraum erreichbar ist. Der Linkerfehler wurde getrennt durch einen
+gezielten Test belegt; er ist keine weitere Browser-Abnahme.
