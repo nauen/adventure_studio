@@ -60,7 +60,8 @@ from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_l
                                 state_list_cell, state_list_symbol)
 from .scumm_custom_verbs import ActionBarSlotStep, CustomVerb, validate_custom_verbs
 from .scumm_action_position import SampleActionPositionStep
-from .scumm_verb_presentation import SCREEN_VERBS, VerbIconBinding, VerbPresentationStep, VerbSnapshotStep
+from .scumm_verb_presentation import (SCREEN_VERBS, VerbIconBinding, VerbPresentationStep,
+                                     VerbSnapshotStep, validate_cursor_action_order)
 from .scumm_costume_sound import CostumeSoundBinding, costume_sound_table
 from .scumm_music_stop_all import StopAllMusicStep
 from .scumm_music_master_level import ReadMasterMusicLevelStep, SetMasterMusicLevelStep
@@ -987,6 +988,7 @@ class GameDocument:
     custom_verbs: tuple[CustomVerb, ...] = ()
     shared_room_routes: tuple[SharedRoomRoute, ...] = ()
     state_grids: tuple[StateGrid, ...] = ()
+    cursor_action_order: tuple[str, ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -1439,6 +1441,7 @@ def document_dict(document: GameDocument) -> dict:
         **({"verb_icons": [{"verb": icon.verb, "item_id": icon.item_id}
                            for icon in sorted(document.verb_icons, key=lambda x: x.verb)]}
            if document.verb_icons else {}),
+        **({"cursor_action_order": list(document.cursor_action_order)} if document.cursor_action_order else {}),
         **({"custom_verbs": [{"id": verb.id, "label": verb.label, "x": verb.x, "y": verb.y,
                               **({"key": verb.key} if verb.key is not None else {})}
                              for verb in document.custom_verbs]} if document.custom_verbs else {}),
@@ -1637,6 +1640,7 @@ def _validate_document(document: GameDocument) -> None:
     if document.cursor_appearance is not None and not isinstance(document.cursor_appearance, CursorAppearance):
         raise ValueError("Ungültige Zeigergrafik.")
     validate_custom_verbs(document.custom_verbs)
+    validate_cursor_action_order(document.cursor_action_order, tuple(verb.id for verb in document.custom_verbs))
 
     if not isinstance(document.verb_icons, tuple) or any(
             not isinstance(binding, VerbIconBinding) for binding in document.verb_icons):
@@ -3548,7 +3552,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -4136,6 +4140,9 @@ def parse_document(source: str) -> GameDocument:
     verb_fields = {"id", "label", "x", "y"}
     custom_verbs = tuple(CustomVerb(**_only(verb, verb_fields | {"key"}, verb_fields))
                          for verb in raw_custom_verbs)
+    cursor_action_order = data.get("cursor_action_order", [])
+    if not isinstance(cursor_action_order, list):
+        raise ValueError("Zeiger-Spielaktionen brauchen eine geordnete Liste.")
     raw_routes = data.get("shared_room_routes", [])
     if not isinstance(raw_routes, list):
         raise ValueError("Gemeinsame Raumziele brauchen eine Liste.")
@@ -4149,7 +4156,8 @@ def parse_document(source: str) -> GameDocument:
                             decode_charset_assignment(data["custom_charset"]) if "custom_charset" in data else None,
                             device_sounds, tuple(room_cues),
                             inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists), cursor,
-                            verb_icons, custom_verbs, shared_room_routes, tuple(state_grids))
+                            verb_icons, custom_verbs, shared_room_routes, tuple(state_grids),
+                            tuple(cursor_action_order))
     _validate_document(document)
     return document
 
