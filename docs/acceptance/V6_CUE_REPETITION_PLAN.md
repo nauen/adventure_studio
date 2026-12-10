@@ -58,3 +58,23 @@ unterscheidet vorgeprüfte Schleifen, zählergesteuerte Schleifen und
 nachgeprüfte Schleifen. Bedingtes Wiederholen sowie Abbruch aus einem
 verschachtelten Kontrollblock sind weitere Sprachausprägungen und
 werden durch das feste Wiederholen **nicht** als erledigt gewertet.
+
+## Compiler- und Laufzeitgrenzen, die wir prüfen
+
+[ScummC erzeugt Sprungdistanzen mit vorzeichenbehafteten 16 Bit](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_code.c#L931-L974).
+Der Wiederholungs-Export muss deshalb einen tatsächlich zu großen
+kompilierten Sprung melden, statt ihn zum falschen Ziel zu kürzen.
+Das ist eine Grenze der Bytecode-Distanz, keine pauschale Anzahl
+zulässiger Aktionen. Für gewöhnliche Folgen reicht dieselbe native
+Schleife; ein sehr großer Block kann bei Bedarf in selbstverständlich
+nutzbare kleinere Abläufe getrennt werden.
+
+[Script-Lokale sind int32](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script.h#L120-L129),
+[ein gepushter Wortoperand nur int16](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L487-L497).
+Die vorbereitete reine Codeerzeugung zerlegt große positive feste
+Zählwerte daher in kleinere positive Literale. Ein kleiner nativer
+Zahlenvertrag muss den Übergang 32.767 → 32.768 belegen, bevor dieser
+Bereich beworben wird; der reine Python-Vertrag prüft bisher nur die
+Wortbreiten der erzeugten Teilausdrücke.
+
+[Die getrennte Quellsonde](https://github.com/nauen/adventure_studio/actions/runs/48535621207) startet dieselbe native Scriptdefinition zweimal und beobachtet die getrennten Zähler. Noch keine Produktabnahme.
