@@ -78,3 +78,21 @@ unberührt, auch wenn Teile des Vorschlags gültig sind.
   Vorschlags bearbeiten und erneut prüfen, ein projektbezogenes
   Ressourcenasset durchgängig einbinden und das vereinbarte
   Providerprofil belegen, bevor 4-KI oder 4-PLAY erhöht werden.
+
+## Vorbereitung: Teilmenge vor der Übernahme erneut prüfen
+
+Ein Vorschlag darf kontrolliert verkleinert werden, ohne das laufende
+Projekt oder die originale Vorschau umzuschreiben. Auf Service-Ebene
+wird die ausgewählte Teilmenge aus den ursprünglichen typisierten
+Operationen neu aufgebaut und auf genau die ursprüngliche Story
+angewendet. Beim Weglassen des neuen Schlüssels kann die weiterhin
+angewählte Türregel nicht übernommen werden. Lässt der Autor dagegen
+einen unabhängigen Satz zur Hafenbeschreibung weg, bleiben neuer
+Schlüssel, Position und die verifizierte Rätsellösung erhalten.
+
+Ein bloßer Verweis auf eine Kupferschlüssel-Datei bleibt explizit als
+nicht exportierbar gekennzeichnet. Die Logik lässt sich nach einer
+erneut geprüften Auswahl ohne diesen fehlenden Ressourcenpfad
+übernehmen; daraus folgt keine Unterstützung von AssetRef im Export.
+Die normalen sichtbaren Auswahl-/Bestätigungsschritte sowie ein
+tatsächlich übernommenes Sprite bleiben für die Phase zu belegen.

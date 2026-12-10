@@ -55,14 +55,35 @@ def proposal_messages(raw_story: str, request: str) -> tuple[str, str]:
 
 def preview_ai_response(raw_story: str, response_json: str) -> StudioProposal:
     """Apply an untrusted response only in memory, with full deterministic gates."""
-    operations = parse_operations(response_json)
+    return _preview_ai_operations(raw_story, parse_operations(response_json))
+
+
+def _preview_ai_operations(raw_story, operations):
     if not operations:
         raise ValueError("Der Vorschlag enthält keine Änderungen")
     changed, report = edit_story(parse_story_document(raw_story), operations)
     warning = export_warning(changed)
     canonical = canonical_story_json(changed)
     parse_story_document(canonical)
-    return prepare_proposal(raw_story, StudioEdit(canonical, replace(report, export_warning=warning)))
+    preview = prepare_proposal(raw_story, StudioEdit(canonical, replace(report, export_warning=warning)))
+    return replace(preview, operations=operations)
+
+
+def revise_ai_proposal(raw_story: str, original: StudioProposal, selected) -> StudioProposal:
+    """Preview a subset of the original trusted operation list against the same base.
+
+    Do not apply a patch to the candidate story: consolidation and playability
+    must run again together for exactly what the author kept.
+    """
+    if canonical_story_json(parse_story_document(raw_story)) != original.base_json:
+        raise ValueError("Die Story hat sich seit der Vorschau geändert. Bitte neu prüfen.")
+    if (not isinstance(selected, (list, tuple)) or not selected
+            or any(type(index) is not int or not 0 <= index < len(original.operations) for index in selected)
+            or len(set(selected)) != len(selected)):
+        raise ValueError("Bitte vorhandene Änderungen aus der Vorschau auswählen.")
+    indices = set(selected)
+    return _preview_ai_operations(raw_story, tuple(
+        operation for index, operation in enumerate(original.operations) if index in indices))
 
 
 def propose_story_change(raw_story: str, request: str,

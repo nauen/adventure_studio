@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from .story import Dialogue, DialogueNode, DialogueChoice, Item, Placement, Puzzle, Recipe, Story, verify_story
-from .story_changes import PutEntity, StoryChangeReport, edit_story
+from .story_changes import DeleteEntity, PutEntity, StoryChangeReport, edit_story
 from .story_document import canonical_story_json, parse_story_document
 from .story_to_scumm import compile_story_to_scumm
 from .export_compatibility import ExportCompatibility, assess_export, format_export_warning
@@ -51,6 +51,7 @@ class StudioEdit:
 class StudioProposal:
     base_json: str
     edit: StudioEdit
+    operations: tuple[PutEntity | DeleteEntity, ...] = ()
 
 
 def describe_story(raw: str) -> StudioView:
