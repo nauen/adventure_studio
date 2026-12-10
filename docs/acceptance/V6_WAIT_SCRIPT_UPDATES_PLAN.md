@@ -24,3 +24,10 @@ Bildwiederholrate des Monitors.
   und 65.535 im kompilierten Operanden prüfen, nicht in Echtzeit abwarten.
   Normal speichern, bei 430 px wieder öffnen und denselben Export
   in unverändertem ScummVM spielen.
+
+Escape versetzt den Skriptzeiger in den eigenen Endpfad. Es setzt
+[den Framezähler nicht zurück](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script.cpp#L1571-L1588);
+deshalb dort keinen zweiten `breakXTimes` starten. Neue Interaktionen
+[beginnen mit einem leeren Slot-Zähler](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script.cpp#L122-L135).
+Im kleinen Spieltest muss nach Escape eine neue Interaktion mit kürzerem
+Wert korrekt warten und ihre Aktion erreichen.

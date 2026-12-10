@@ -20,3 +20,12 @@ class NativeWaitScriptUpdates(TestCase):
                                                document.actors, document.costumes, room,
                                                inventory_rooms=document.rooms)
         self.assertIn("breakXTimes(65535);", emitted)
+
+    def test_native_counter_accepts_exact_unsigned_bits_and_zero(self):
+        from adventure_studio.scumm_frame_wait import WaitScriptUpdates
+
+        for value in (0, 1, 32767, 32768, 65535):
+            self.assertEqual(WaitScriptUpdates(value).scummc(), f"breakXTimes({value});")
+        for value in (-1, 65536, 1.5, True):
+            with self.assertRaises(ValueError):
+                WaitScriptUpdates(value)
