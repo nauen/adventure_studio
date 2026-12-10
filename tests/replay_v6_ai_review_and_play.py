@@ -88,12 +88,22 @@ def verify(authored, output):
 
             def pickup(name, search_side):
                 color = keys[name]
-                where = wait(f"{name}-visible", lambda image: marker(image, SCENE, color),
-                             nudge=lambda: click(search_side))
-                click((328, 506))
-                time.sleep(.25)
-                click(where)
-                return wait(f"{name}-held", lambda image: marker(image, INVENTORY_REGION, color))
+                wait(f"{name}-visible", lambda image: marker(image, SCENE, color),
+                     nudge=lambda: click(search_side))
+                # Camera follows the actor. A sprite observed while walking
+                # is not a valid coordinate for a click seconds later.
+                time.sleep(2)
+
+                def pick_now():
+                    click((328, 506))
+                    time.sleep(.25)
+                    where = marker(frame(), SCENE, color)
+                    if where:
+                        click(where)
+
+                pick_now()
+                return wait(f"{name}-held", lambda image: marker(image, INVENTORY_REGION, color),
+                            timeout=18, nudge=pick_now)
 
             def use(slot, where):
                 for point in ((408, 506), slot, where):
@@ -112,7 +122,10 @@ def verify(authored, output):
             assert not marker(denied, INVENTORY_REGION, keys["CopperKey"])
             denied.save(output / "old-key-rejected.png")
             new = pickup("CopperKey", (226, 405))
-            door = wait("still-locked", lambda image: marker(image, SCENE, CLOSED),
+            wait("still-locked", lambda image: marker(image, SCENE, CLOSED),
+                 nudge=lambda: click((794, 402)))
+            time.sleep(2)
+            door = wait("steady-locked-door", lambda image: marker(image, SCENE, CLOSED),
                         nudge=lambda: click((794, 402)))
             # The inventory locations are fixed, but sample the current
             # framebuffer in case scrolling changed the visible row.
