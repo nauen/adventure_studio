@@ -115,6 +115,14 @@ def inject_gameplay_controls(source: str, header: str, *, absolute=False) -> tup
                         f"        else {hard}Off();\n"
                         "    }\n\n")
         source = source.replace(marker, helpers + marker, 1)
+        # Native counters begin disabled until Road's first showCursor.
+        # Its initial hold already exists in the engine; do not subtract
+        # another count just to register ownership for the first release.
+        start = "        VAR_CUTSCENE_START_SCRIPT = cutsceneStart;"
+        if source.count(start) != 1:
+            raise ValueError("Unexpected Road startup control ownership")
+        source = source.replace(start, f"        ASRoadHoldingInput = 1;\n"
+                                       f"        ASRoadHoldingPointer = 1;\n{start}", 1)
     return source, header
 
 
