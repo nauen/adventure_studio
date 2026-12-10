@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import sys
+import subprocess
 from tempfile import TemporaryDirectory
 import time
 from zipfile import ZipFile
@@ -82,13 +83,21 @@ def browser(output):
 def native(output):
     from adventure_studio.scumm_launch import close_rgb
     from adventure_studio.scumm_station_probe import PANELS, _measure, run as play_station
-    from adventure_studio.scumm_dialogue_probe import _click
     from replay_station_cue_capture import VERBS
     from check_v6_named_native_inspection import extract
-    from probe_station_actor_presence_two_rooms import await_measure, pull
+    from probe_station_actor_presence_two_rooms import await_measure
 
     def witness(folder, process):
         active_rgb, region, center = PANELS["status"]
+
+        def press(name):
+            # Mouse hover refreshes on a game tick; both clicks need time to
+            # select the real visible verb and the real hotspot.
+            for x, y in (VERBS[name], center):
+                subprocess.run(["xdotool", "mousemove", str(x), str(y), "sleep", "0.20",
+                                "click", "1"], timeout=5, check=True)
+            subprocess.run(["xdotool", "mousemove", "813", "232"], timeout=5, check=True)
+
         def display(active):
             def observe(image):
                 highlight = _measure(image, region, active_rgb)[0]
@@ -99,13 +108,12 @@ def native(output):
             return observe
 
         before = await_measure(folder, process, "original-player", display(False))
-        pull(center)
+        press("Pull")
         time.sleep(1.5)
         rejected = await_measure(folder, process, "original-player-rejected", display(False))
-        _click(*VERBS["Close"])
-        _click(*center)
-        time.sleep(1)
-        pull(center)
+        press("Close")
+        time.sleep(2)
+        press("Pull")
         accepted = await_measure(folder, process, "controlled-pilot-accepted", display(True))
         return dict(before=before, original_player_rejected=rejected, pilot_accepted=accepted)
 
