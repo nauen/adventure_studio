@@ -514,10 +514,13 @@ def make_app():
             return list(object_rename_target_choices(document, room))
         if kind == REMOVE_PLACED_PROP_KIND:
             return [(label, target) for label, target in object_movement_choices(document, room) if "::" in target]
-        if kind in (OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT):
-            choices = object_movement_choices(document, room)
-            return ([(label, key) for label, key in choices if "::" not in key]
-                    if kind == STAMP_ROOM_OBJECT else choices)
+        if kind == STAMP_ROOM_OBJECT:
+            available = {key for _, key in object_movement_choices(document, room)}
+            placed = next((asset for asset in document.rooms if asset.name == room), None)
+            return [(f"{obj.label or obj.id} ({obj.id})", obj.id)
+                    for obj in placed.hotspots if obj.id in available] if placed else []
+        if kind == OBJECT_MOVEMENT_KIND:
+            return object_movement_choices(document, room)
         active_room = next((item for item in document.rooms if item.name == room), document.rooms[0])
         if kind == STOP_ROOM_OBJECT_KIND:
             return room_object_stop_choices(room, active_room.hotspots, document.interaction_sequences, source_id)
