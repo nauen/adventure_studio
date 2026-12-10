@@ -22,12 +22,12 @@ class PlayfieldCursorGeometryTest(TestCase):
 
     def test_cursor_capacity_uses_actual_pixels_not_import_padding(self):
         large = PlayfieldCursorStep((0, 0), (127, 127)).scummc()
-        self.assertEqual(large[0], "if (ASCursorVideoMode != 13) {")
+        self.assertEqual(large[0], "if (VAR_VIDEOMODE != 13) {")
         self.assertIn("    grabCursor(0,0,128,128);", large)
         self.assertEqual(PlayfieldCursorStep((0, 0), (63, 63)).scummc()[-1],
                          "grabCursor(0,0,64,64);")
         self.assertEqual(PlayfieldCursorStep((0, 0), (63, 64)).scummc()[0],
-                         "if (ASCursorVideoMode != 13) {")
+                         "if (VAR_VIDEOMODE != 13) {")
         with self.assertRaisesRegex(ValueError, "Zeigerspeicher"):
             PlayfieldCursorStep((0, 0), (128, 127))
 

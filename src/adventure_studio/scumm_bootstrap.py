@@ -15,6 +15,7 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
 
 from .scumm_direction import actor_facing_angle
 from .scumm_room_routes import remap_room_route
+from .scumm_cursor import PlayfieldCursorStep
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
 
 # Bottom HUD row, below the three standard verbs and outside the room bitmap.
@@ -1563,6 +1564,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     timer="ASAnimationWaitLeft"))
             elif isinstance(step, DrawScreenRectangleStep):
                 instructions.append(f"            {step.scummc()}\n")
+            elif isinstance(step, PlayfieldCursorStep):
+                instructions.extend(f"            {line}\n" for line in step.scummc(sequence.playfield_bounds))
             elif isinstance(step, RoomPreloadStep):
                 instructions.append(f"            loadRoom({step.room});\n")
             elif isinstance(step, RoomProtectionStep):

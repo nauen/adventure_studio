@@ -187,5 +187,5 @@ class PlayfieldCursorStep:
         if width * height * 4 > _NATIVE_CURSOR_BYTES:
             # EGA dithering quadruples the required bytes. Mode 13 is EGA
             # in classic v6; leave the existing cursor untouched there.
-            lines = ["if (ASCursorVideoMode != 13) {", *("    " + line for line in lines), "}"]
+            lines = ["if (VAR_VIDEOMODE != 13) {", *("    " + line for line in lines), "}"]
         return lines
