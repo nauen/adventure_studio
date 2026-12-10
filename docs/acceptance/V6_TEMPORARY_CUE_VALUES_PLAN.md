@@ -1,6 +1,6 @@
 # Temporäre Werte in parallelen Hintergrundabläufen
 
-**Im normalen Editor umgesetzt; Browser- und nativer Produktnachweis laufen.**
+**Im normalen Studio und unveränderten ScummVM nachgewiesen; keine vollständige Phase.**
 Der Editor kann beim Start einen vorhandenen Spielwert kopieren und
 später unverändert lesen. Zwei gleichzeitig laufende Wartungsprüfungen
 sollen zusätzlich unabhängig rechnen können, ohne sich dabei denselben
@@ -60,3 +60,19 @@ genau dieses Paket in unverändertem ScummVM prüfen. Die bestehende
 Grenzprobe für 16 Slots mit oder ohne Schleife erhalten.
 
 [Die separate Quellsonde](https://github.com/nauen/adventure_studio/actions/runs/48598713774/artifacts/16430941108) setzt den echten Slot im ScummC-Skript ein. Zwei überlappende Aufrufe starten beide bei null und liefern 8 bzw. 42; ein späterer dritter startet erneut bei null. Diese Quelle ist ausdrücklich kein Nachweis des Studio-Formulars und ersetzt keine Produktabnahme.
+
+## Nachweis im regulären Studio
+
+[Chrome Desktop und 430 px, exakter Export und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48601660145/artifacts/16432912563).
+Zwei gleichzeitig laufende Wartungsprüfungen verwenden denselben
+temporären Wertnamen. Die erste berechnet 8, die zweite 42, obwohl
+sie sich zeitlich überlappen. Erst der ausdrückliche Ausgabeschritt
+schreibt den Spielwert. Zwei später gleichzeitig gestoppte Aufrufe
+lassen das letzte Ergebnis 42 unverändert. Die beiden bisherigen
+Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+Der übergreifende Vergleich und Quellbeleg haben bewusst getrennte
+[Nativevidenz](https://github.com/nauen/adventure_studio/actions/runs/48598713774/artifacts/16430941108).
+
+ZIP-SHA-256: `700b0c622e4fe57c5be54273f011fdf30deecc9f0ba0bbffb4adb9e1d0d05fd3`. Nicht durch diesen Nachweis
+abgedeckt sind Speichern/Laden einer noch laufenden Instanz oder
+allgemeine Ausdrücke mit temporären Operanden.
