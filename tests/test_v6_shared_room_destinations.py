@@ -71,7 +71,10 @@ class SharedRoomDestinationTest(TestCase):
             export_document(doc, folder)
             for name in ("Harbor", "MachineRoom"):
                 self.assertIn("startRoom(128);", (folder / f"{name}.scc").read_text())
-            self.assertIn("ASArrivalY, VAR_ROOM);", (folder / "Workshop.scc").read_text())
+            workshop_source = (folder / "Workshop.scc").read_text()
+            self.assertIn("ASArrivalY, VAR_ROOM);", workshop_source)
+            self.assertIn("pickupObject(objA,VAR_ROOM_RESOURCE);", workshop_source)
+            self.assertNotIn("pickupObject(objA,VAR_ROOM);", workshop_source)
             workshop = next(r for r in doc.rooms if r.name == "Workshop")
             emitted = inject_interaction_sequences(
                 (folder / "Workshop.scc").read_text(), workshop.name, doc.interaction_sequences,

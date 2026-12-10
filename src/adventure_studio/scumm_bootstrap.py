@@ -1381,9 +1381,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     for sequence in active:
         grouped.setdefault((sequence.hotspot_id, sequence.verb), []).append(sequence)
 
+    asset_room = "VAR_ROOM_RESOURCE" if shared_route_aliases else "VAR_ROOM"
+
     def inventory_action(step, indent):
         if isinstance(step, PickupObjectStep):
-            origin = step.hotspot_id.split("::", 1)[0] if "::" in step.hotspot_id else "VAR_ROOM"
+            origin = step.hotspot_id.split("::", 1)[0] if "::" in step.hotspot_id else asset_room
             return (f"{indent}if(getObjectOwner({step.hotspot_id}) != VAR_EGO) "
                     f"pickupObject({step.hotspot_id},{origin});\n"
                     + object_state_code(room_asset, step.hotspot_id, 0, indent))
@@ -1400,7 +1402,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 f"{indent}    setObjectOwner({recipe.first_id},0);\n"
                 f"{indent}    setObjectOwner({recipe.second_id},0);\n"
                 f"{indent}    if(getObjectOwner({recipe.result_id}) != VAR_EGO) "
-                f"pickupObject({recipe.result_id},VAR_ROOM);\n"
+                f"pickupObject({recipe.result_id},{asset_room});\n"
                 + object_state_code(room_asset, recipe.result_id, 0, indent + "    ")
                 + f"{indent}}}\n")
 

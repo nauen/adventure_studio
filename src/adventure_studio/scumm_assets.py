@@ -1058,6 +1058,9 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                        combination_bindings=None, traversed_passages=frozenset(),
                        runtime_object_names=None, object_arrival: bool = False, shared_route_aliases=None) -> str:
     shared_route_aliases = shared_route_aliases or {}
+    # Assets still belong to the physical resource, even while the actor
+    # and room scripts use a logical room number.
+    asset_room = "VAR_ROOM_RESOURCE" if shared_route_aliases else "VAR_ROOM"
     _validate(room)
     _validate_stock_v6_zplanes(room)
     _validate_native_gate_routes(room)
@@ -1285,7 +1288,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
         # all granted states, just like ordinary room pickups.
         return "".join(
             f"            if(getObjectOwner({item}) == 0xF && getObjectState({item}) == 0) {{\n"
-            f"                pickupObject({item},VAR_ROOM);\n"
+            f"                pickupObject({item},{asset_room});\n"
             + object_state_code(room, item, 0, "                ")
             + "            }\n"
             for item in hotspot.talk_rewards)
@@ -1448,7 +1451,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                               '            sntcPrepo[0] = "with";\n',
                               "            return;\n"])
             if hotspot.id not in rewards:
-                parts.extend(["        case PickUp:\n", "            pickupObject(objA,VAR_ROOM);\n",
+                parts.extend(["        case PickUp:\n", f"            pickupObject(objA,{asset_room});\n",
                               object_state_code(room, hotspot.id, 0, "            ", reference="objA"),
                               "            return;\n"])
             if hotspot.sprite_pixels is not None:
