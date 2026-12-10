@@ -1,6 +1,6 @@
 # Auf das Ergebnis einer Spielbestätigung reagieren
 
-**Studio-Umsetzung zur Prüfung.** Der vorhandene Interaktionsschritt
+**Im regulären Studio nutzbar.** Der vorhandene Interaktionsschritt
 „Bestätigung anzeigen“ zeigt den echten klassischen Spielhinweis. Nach
 dessen Schließen geht der angelegte Ablauf weiter, die auslösende Taste
 geht dem Autorenprojekt bisher verloren. Damit man z. B. eine
@@ -39,3 +39,13 @@ Tastendruck kein automatisches Ja und fügt keine eigene Dialog-Runtime hinzu.
   oder den Rückweg sehen. Negativvergleich mit einer beliebigen weiteren
   Taste, Bestand der bisherigen Enden und des Kontrollspielstands.
 
+
+## Nachweis im regulären Studio
+
+[Browser und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48554219236/artifacts/16410222711) verwenden dasselbe Spiel
+aus den bytegleichen Desktop- und Handy-Exporten. Station 7 speichert
+die gedrückte Taste im benannten Spielwert und zeigt ihn in einer
+normalen nachfolgenden Raummeldung an. Eingabe, Escape und kleines n
+erzeugen drei unterscheidbare Werte. Beide bisherigen Enden und der
+Kontrollspielstand bleiben erhalten. Ohne Ergebnisfeld schreibt der
+Bestätigungsschritt wie bisher keinen Spielwert.
