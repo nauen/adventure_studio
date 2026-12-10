@@ -1,6 +1,6 @@
 # Prüfen, welche Animation eine Figur gerade verwendet
 
-**Studio-Umsetzung zur Prüfung.** Ein Rätsel kann Sperren oder
+**Im regulären Studio nutzbar.** Ein Rätsel kann Sperren oder
 Reaktionen an eine gerade aktivierte Kostümanimation koppeln, zum Beispiel
 solange ein Techniker sich um eine Anlage kümmert. Heute kann der Autor
 auf gesetzte Animationsmarken reagieren; diese zählen Ereignisse und
@@ -39,3 +39,13 @@ Autoren-, Speicher- und Exportpfad.
   Animation den anderen Zweig. Bewegung innerhalb der ersten Folge
   verändert den Zustand nicht. Referenzenden und Kontrollspielstand
   als bestehende Regression behalten.
+
+## Nachweis im regulären Studio
+
+[Browser und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48559918483/artifacts/16413391859) spielen dasselbe
+bytegleich exportierte Station-7-Projekt. Die zwei im normalen
+Bedingungseditor gespeicherten Varianten reagieren auf das benannte
+Kostüm und die aktuelle Animation: Zwei verschiedene Bilder derselben
+Animation lösen denselben Rätselzweig aus. Nach Auswahl einer anderen
+Animation greift wieder der Gegenweg. Beide bisherigen Enden und der
+Kontrollspielstand bleiben erhalten.
