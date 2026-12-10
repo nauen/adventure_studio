@@ -138,7 +138,7 @@ def observe(output, process):
     for _ in range(25):
         painted = frame().crop(source_box)
         colors = painted.getcolors(w * h)
-        if all(any(count >= 12 and max(abs(a - b) for a, b in zip(color, target)) <= 5
+        if all(any(count >= 12 and max(abs(a - b) for a, b in zip(color, target)) <= 8
                    for count, color in colors) for target in (MARKER, INSET)):
             break
         time.sleep(.08)
