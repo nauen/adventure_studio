@@ -409,14 +409,17 @@ def make_app():
             proposal = propose_story_change(raw, request, generate_openai_operations)
             return proposal, "KI-VORSCHAU – noch nicht übernommen:\n" + report_text(proposal.edit.report)
         except ValueError as error:
-            raise gr.Error(str(error)) from error
+            return None, "Kein gültiger Vorschlag. Die Story wurde nicht geändert.\n" + str(error)
 
     def propose_imported(raw, response_json):
         try:
             proposal = preview_ai_response(raw, response_json)
             return proposal, "IMPORTIERTE VORSCHAU – noch nicht übernommen:\n" + report_text(proposal.edit.report)
         except (ValueError, TypeError) as error:
-            raise gr.Error(str(error)) from error
+            return None, "Kein gültiger Vorschlag. Die Story wurde nicht geändert.\n" + str(error)
+
+    def discard_proposal():
+        return None, "Vorschlag verworfen. Die Story wurde nicht geändert."
 
     def choose_pixel(raw, scene_id, item_id, evt: gr.SelectData):
         if not item_id or item_id not in {id_ for _, id_ in room_items(raw, scene_id)}:
@@ -2675,7 +2678,10 @@ def make_app():
             from .studio_export_inspection_controls import build_export_inspection_controls
             build_export_inspection_controls(gr, native_game_download)
         report = gr.Textbox(label="Deterministischer Änderungs- und Prüfbericht", lines=7, interactive=False, elem_id="story-change-report")
-        confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary")
+        with gr.Row():
+            discard_button = gr.Button("Vorschlag verwerfen", elem_id="story-change-discard")
+            confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary",
+                                       elem_id="story-change-confirm")
 
         refreshed = [scene_select, item_select, puzzle_select, position_item, overview, scene_title,
                      scene_description, item_name, item_description, item_giver, puzzle_title, puzzle_items,
@@ -2818,6 +2824,7 @@ def make_app():
                             [pending, report])
         ai_button.click(propose_ai, [state, ai_request], [pending, report])
         import_button.click(propose_imported, [state, imported_json], [pending, report])
+        discard_button.click(discard_proposal, outputs=[pending, report])
         confirm_button.click(confirm, [state, pending], [state, pending, *refreshed, report])
         export_button.click(export_story, inputs=[state], outputs=[download])
         translations_button.click(export_translations, inputs=[state, source_language], outputs=[translations_download])

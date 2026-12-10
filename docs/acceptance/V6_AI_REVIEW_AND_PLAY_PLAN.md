@@ -24,9 +24,12 @@ unberührt, auch wenn Teile des Vorschlags gültig sind.
   Auf diesem Plan-Branch zeigt der bestehende Bericht für Rätsel,
   Objekt und Position die betroffenen alten und neuen Werte als Text.
   Der lokale Vertrag belegt die konkrete Anforderung und Position,
-  kein Browser- oder Spielnachweis. Eine explizite Verwerfung soll nur
-  die Vorschau beseitigen, nicht die letzte gespeicherte Story, und
-  bleibt der nächste Schritt des Prüfvorgangs.
+  kein Browser- oder Spielnachweis. „Vorschlag verwerfen“ leert
+  in diesem Vorbereitungsstand nur die Vorschau; ein ungültiger
+  neuer Vorschlag oder Import leert denselben Platz und erklärt, dass
+  die Story unverändert bleibt. So kann der Autor nicht aus Versehen
+  den alten Vorschlag unter einem fehlgeschlagenen neuen Wunsch übernehmen.
+  Browser-Spielablauf und Überarbeitung der Vorgaben bleiben offen.
 - Bei einer zwischenzeitlichen Storyänderung wird ein alter Vorschlag
   bereits abgewiesen. Vor dem neuen Vorschau-/Änderungsablauf auch
   normales Speichern, Fehler und Projektwechsel mit anhängigem Vorschlag
