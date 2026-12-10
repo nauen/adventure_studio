@@ -56,6 +56,10 @@ unverändert.
    89 und 90 an den drei Koordinaten getrennt zu beobachten. Anschließend
    vor dem Ändern speichern, Zielzeichen und zweite Zeile ändern, laden
    und die ursprünglichen Bytes und sichtbare Ausgabe erneut prüfen.
+   [Testdaten für alle drei Phasen](../../tests/fixtures/character_storage_witness.json)
+   sind vorbereitet. Für die Textanzeige den bereits vorhandenen nativen
+   Weg „Spielaktion mit einem Textwert beschriften“ (`setVerbNameString`)
+   als Beobachter statt einer neuen Textausgabe verwenden.
    Ein Test mit Obergrenzen und Werteverteilung ist ausreichend; keine
    drei separaten Vollspieltests. Vorprobe allein schließt keine Zeile.
 2. **Autorenweg:** Vorhandene Wertelisten am normalen Spielzustandswerkzeug

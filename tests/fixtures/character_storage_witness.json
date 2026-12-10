@@ -1,0 +1,86 @@
+{
+  "purpose": "Stock SCUMM v6 source research, not a Studio authoring acceptance",
+  "globals": [
+    "int* ASCodeWitness;",
+    "int* ASGridWitness;"
+  ],
+  "globals_observed": [
+    "ASCodeWitness[0]",
+    "ASCodeWitness[1]",
+    "ASCodeWitness[2]",
+    "ASCodeWitness[3]",
+    "ASGridWitness[0,2]",
+    "ASGridWitness[1,0]",
+    "ASGridWitness[1,2]"
+  ],
+  "phases": [
+    {
+      "trigger": "seed then save",
+      "statements": [
+        "dimChar(ASCodeWitness,3);",
+        "ASCodeWitness[0] = 65;",
+        "ASCodeWitness[1] = 66;",
+        "ASCodeWitness[2] = 0;",
+        "ASCodeWitness[3] = 67;",
+        "dimChar2(ASGridWitness,1,2);",
+        "ASGridWitness[0,2] = 88;",
+        "ASGridWitness[1,0] = 89;",
+        "ASGridWitness[1,2] = 90;"
+      ],
+      "expected": {
+        "code": [
+          65,
+          66,
+          0,
+          67
+        ],
+        "grid": {
+          "upper_right": 88,
+          "lower_left": 89,
+          "lower_right": 90
+        },
+        "caption": "AB"
+      }
+    },
+    {
+      "trigger": "change then refresh",
+      "statements": [
+        "ASCodeWitness[1] = 52;",
+        "ASGridWitness[1,0] = 81;"
+      ],
+      "expected": {
+        "code": [
+          65,
+          52,
+          0,
+          67
+        ],
+        "grid": {
+          "upper_right": 88,
+          "lower_left": 81,
+          "lower_right": 90
+        },
+        "caption": "A4"
+      }
+    },
+    {
+      "trigger": "load previous checkpoint then refresh without mutating",
+      "statements": [],
+      "expected": {
+        "code": [
+          65,
+          66,
+          0,
+          67
+        ],
+        "grid": {
+          "upper_right": 88,
+          "lower_left": 89,
+          "lower_right": 90
+        },
+        "caption": "AB"
+      }
+    }
+  ],
+  "observe_caption": "Use the normal text-verb renderer with setVerbNameString after each stage. The C byte beyond the terminator must never be shown."
+}
