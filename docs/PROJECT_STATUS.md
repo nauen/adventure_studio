@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (10.12.):**
+- **Rätsel:** [Tatsächliche Spielzustände für den weiteren Ablauf speichern](acceptance/V6_SAVED_NATIVE_GAME_STATE_PLAN.md#nachweis-im-regulären-studio). Station 7 übernimmt nach der Übergabe Objektzustand 0 und Inventaranzahl 1 in gewöhnliche Spielwerte.
 - **Räume:** [Native Objektbildmaske wiederverwenden](acceptance/V6_NATIVE_OBJECT_MASK_EXCHANGE_PLAN.md#bestehenden-originalblock-erfolgreich-wieder-verwendet). Ohne externen Bildeditor; Desktop und Handy liefern den ursprünglichen Maskenblock im neuen Export.
 - **Spiel testen:** [Echten Objektzustand und Inventaranzahl messen](acceptance/V6_ROOM_STATE_INSPECTION_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt zwei tatsächliche Werte vor und nach der Übergabe, ohne Hilfsvariablen und getrennt vom Standardexport.
 - **Rätsel:** [Inventar einer Figur als Bedingung verwenden](acceptance/V6_INVENTORY_CUSTODY_CONDITIONS_PLAN.md#nachweis). Station 7 prüft den wirklichen Besitzer und die Anzahl. Beide Bedingungen reagieren auf Übergabe und Rückgabe ohne zusätzliche Spielvariable.

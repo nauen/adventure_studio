@@ -3,12 +3,10 @@
 from dataclasses import dataclass
 import re
 
+from .scumm_game_state_sample import game_state_expression, game_state_source_choices
 from .scumm_room_notice import RoomNoticeStep, emit_room_notice
 
 INSPECTION_SCRATCH = "ASInspectionValue"
-_OBJECT_STATE = "object-state:"
-_INVENTORY_COUNT = "inventory-count:"
-_RESOURCE = r"[A-Za-z][A-Za-z0-9_]*"
 
 
 @dataclass(frozen=True)
@@ -25,19 +23,14 @@ class NativeInspectionPoint:
             raise ValueError("Für den Test einen vorhandenen Interaktionsablauf wählen.")
         if not isinstance(self.variable, str) or not (
             re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.variable)
-            or re.fullmatch(rf"(?:{_OBJECT_STATE}|{_INVENTORY_COUNT}){_RESOURCE}", self.variable)
+            or game_state_expression(self.variable) is not None
         ):
             raise ValueError("Für den Test einen vorhandenen Messwert wählen.")
         if not isinstance(self.marker, str) or not re.fullmatch(r"[a-z0-9]{12}", self.marker):
             raise ValueError("Der Testlauf braucht eine gültige Kennung.")
 
     def expression(self) -> str | None:
-        if self.variable.startswith(_OBJECT_STATE):
-            return f"getObjectState({self.variable.removeprefix(_OBJECT_STATE)})"
-        if self.variable.startswith(_INVENTORY_COUNT):
-            owner = self.variable.removeprefix(_INVENTORY_COUNT)
-            return f"getInventoryCount({owner})"
-        return None
+        return game_state_expression(self.variable)
 
     def marker_commands(self, phase: str, indent: str) -> str:
         if phase not in ("before", "after"):
@@ -62,13 +55,9 @@ def inspection_value_choices(document, identity):
     from .scumm_project import game_variable_names
 
     room_name = identity.split("|", 1)[0] if isinstance(identity, str) else None
-    room = next((area for area in document.rooms if area.name == room_name), None)
     return (
         *((value, value) for value in game_variable_names(document)),
-        *((f"Objektzustand: {item.label or item.id}", _OBJECT_STATE + item.id)
-          for item in (() if room is None else room.hotspots) if re.fullmatch(_RESOURCE, item.id)),
-        *((f"Inventaranzahl: {actor.display_name or actor.id}", _INVENTORY_COUNT + actor.id)
-          for actor in document.actors),
+        *game_state_source_choices(document, room_name),
     )
 
 
