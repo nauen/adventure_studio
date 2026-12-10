@@ -1,5 +1,6 @@
 """Model and compiler contracts: temp values are neither globals nor call results."""
 from dataclasses import replace
+from importlib.util import find_spec
 import unittest
 
 from adventure_studio.scumm_assets import scummc_room_source
@@ -47,6 +48,19 @@ class TemporaryCueContract(unittest.TestCase):
         self.assertIn("ASCueLocal0 += 1;", src)
         self.assertIn("ASGameVar_ProbeResult = ASCueLocal0;", src)
         self.assertEqual(src.count("startScript(2,ASRoomCue0,[ASGameVar_ProbeInput]);"), 2)
+
+    @unittest.skipUnless(find_spec("gradio"), "Studio dependencies unavailable")
+    def test_changing_action_does_not_clear_a_valid_temporary_choice(self):
+        from adventure_studio.studio_gradio import make_app
+        from adventure_studio.scumm_cue_local_layout import CUE_TEMPORARY_LABELS
+        doc, cue, steps = self.fixture()
+        raw = canonical_json(replace(doc, room_cues=(replace(cue, steps=steps),)))
+        handler = next(entry.fn for entry in make_app().fns.values()
+                       if getattr(entry.fn, "__name__", "") == "refresh_temporary_operands")
+        kind = next(label for label, op in CUE_TEMPORARY_LABELS.items() if op == "add")
+        view = handler(raw, "Service", kind, cue.id, "Zwischenwert", None)
+        self.assertEqual(view[0]["value"], "Zwischenwert")
+        self.assertIn("Zwischenwert", view[0]["choices"])
 
     def test_no_read_from_missing_context_or_at_cancel(self):
         doc, cue, steps = self.fixture()
