@@ -309,9 +309,18 @@ class ObjectStateStep:
     state: int
 
 
+# A classic v6 script slot stores signed 32-bit delay ticks at 60 Hz.
+MAX_NATIVE_DELAY_SECONDS = ((1 << 31) - 1) // 60
+
+
 @dataclass(frozen=True)
 class DelayStep:
     seconds: int
+
+    def __post_init__(self):
+        if type(self.seconds) is not int or not 1 <= self.seconds <= MAX_NATIVE_DELAY_SECONDS:
+            raise ValueError(f"Warten benötigt 1 bis {MAX_NATIVE_DELAY_SECONDS} ganze Sekunden "
+                             "(Timergrenze von SCUMM v6).")
 
 
 # ScummC emits a signed 16-bit stack operand for a single numeric literal.
@@ -1973,8 +1982,7 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Ein Wert vom Ablaufstart ist beim Stoppen nicht verfügbar.")
                 check_value_step(step, cue_frame=not cancelling)
             elif isinstance(step, DelayStep) and not cancelling:
-                if type(step.seconds) is not int or step.seconds < 1:
-                    raise ValueError(f"{room.name}/{cue.label}: Die Wartezeit muss aus positiven ganzen Sekunden bestehen.")
+                pass  # DelayStep validates the native timer range.
             elif not isinstance(step, (RoomColor, RoomLight, GameplayControlStep)):
                 raise ValueError(f"{room.name}/{cue.label}: Diese Aktion ist im Hintergrundablauf hier noch nicht verfügbar.")
         # limit: resource: the pinned ScummC v6 target caps readable local addresses at 0x400F.
@@ -2368,9 +2376,6 @@ def _validate_document(document: GameDocument) -> None:
                     if variant.native_mouth_ticks is not None:
                         check_voice_marks(variant.native_mouth_ticks)
                     languages.add(variant.language)
-            elif isinstance(step, DelayStep):
-                if type(step.seconds) is not int or step.seconds < 1:
-                    raise ValueError("Interaction delay must be positive whole seconds")
             elif isinstance(step, TimedObjectStateStep):
                 if type(step.seconds) is not int or not 1 <= step.seconds <= MAX_OBJECT_WINDOW_SECONDS:
                     raise ValueError(f"Objekt-Zeitfenster benötigt 1–{MAX_OBJECT_WINDOW_SECONDS} ganze Sekunden")
@@ -2544,7 +2549,10 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, VerbSnapshotStep):
                 if not snapshot_verbs.issuperset(step.verbs):
                     raise ValueError("Der Menüsatz verweist auf eine nicht vorhandene sichtbare Spielaktion.")
-            elif not isinstance(step, (RoomNoticeStep, VerbPresentationStep, PauseGameStep, DrawScreenRectangleStep, GameplayControlStep, ScreenOverlayStep)):
+            elif isinstance(step, VerbPresentationStep):
+                if step.verb not in snapshot_verbs:
+                    raise ValueError("Die Aktion verweist auf ein nicht vorhandenes Spielverb.")
+            elif not isinstance(step, (DelayStep, RoomNoticeStep, PauseGameStep, DrawScreenRectangleStep, GameplayControlStep, ScreenOverlayStep)):
                 raise ValueError("Unsupported interaction sequence step")
     def comparison_ranges(operator, value, low=-32768, high=32767):
         if operator == "one_of":

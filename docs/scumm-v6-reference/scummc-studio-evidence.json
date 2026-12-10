@@ -975,13 +975,14 @@
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
       "studio": "Native Interaktionsabläufe → Warten; positive ganze Sekunden als Sequenzschritt speichern. Eine längere nicht blockierende Dauer ist unter „Objekt-Zeitfenster starten“ frei einstellbar.",
-      "export": "Im Leuchtturm wurde der authorierte Drei-Sekunden-Halt vor dem Raumwechsel nativ gemessen und per Escape übersprungen. Das im Studio gespeicherte Station-7-Zeitfenster mit exakt 601 Sekunden läuft in unverändertem ScummVM tatsächlich ab und sperrt die zu späte Schleusenöffnung.",
-      "offen": "Die obere Grenze eines einzelnen positiven Literals ist im Modell geprüft, nicht in Echtzeit abgespielt. Allgemeine Timeline-Abbildung und andere Warteformen bleiben getrennt.",
+      "export": "Im Leuchtturm wurde der authorierte Drei-Sekunden-Halt vor dem Raumwechsel nativ gemessen und per Escape übersprungen. Das im Studio gespeicherte Station-7-Zeitfenster mit exakt 601 Sekunden läuft in unverändertem ScummVM tatsächlich ab und sperrt die zu späte Schleusenöffnung. Der normale Studio-Export enthält für 32.768 Sekunden die geprüfte Laufzeitrechnung im selben einzelnen Sekundenopcode statt eines verkürzten 16-Bit-Literals.",
+      "offen": "Die lange Wartezeit ist an den kompilierten Bestandteilen, die v6-Timergrenze am Modell und Generator geprüft, nicht in voller Dauer abgespielt. Andere Warteformen bleiben getrennt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L764-L767",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47217103841/artifacts/15779124062",
         "https://github.com/nauen/adventure_studio/actions/runs/47683128596/artifacts/16001003794",
-        "https://github.com/nauen/adventure_studio/actions/runs/47681716934/artifacts/16001751386"
+        "https://github.com/nauen/adventure_studio/actions/runs/47681716934/artifacts/16001751386",
+        "https://github.com/nauen/adventure_studio/actions/runs/48433631975/artifacts/16350130603"
       ]
     },
     "builtin:pickupObject": {
@@ -3328,6 +3329,17 @@
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L169-L171",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857"
+      ]
+    },
+    "builtin:delayMinutes": {
+      "status": "Teilbelegt",
+      "bereich": "Spielablauf",
+      "studio": "Native Interaktionen und Hintergrundabläufe → Warten. Ganze Minuten wie bisher als Sekunden eingeben; kein separater Schalter.",
+      "export": "1440- und 430-Pixel-Editor exportieren bytegleich. Die Binärdatei enthält für 60 und 36.000 Sekunden nachweislich native Minutenoperanden 1 und 600. In unverändertem ScummVM erscheint die Folgemeldung nach 62,87 Sekunden. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Der 600-Minuten-Fall wurde am tatsächlich kompilierten Operanden belegt, nicht in Echtzeit abgespielt. Grenzen des einzelnen Timers sind in Modell und Generator geprüft.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L764-L770",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48433631975/artifacts/16350130603"
       ]
     }
   },

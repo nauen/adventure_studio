@@ -20,6 +20,7 @@ VERB_AVAILABILITY_LABELS = {"available": "Anklickbar", "disabled": "Sichtbar, ab
                             "hidden": "Ausgeblendet"}
 # Zero matches the initialized native array and the legacy default.
 VERB_AVAILABILITY_MODES = {"available": 0, "disabled": 1, "hidden": 2}
+CUSTOM_VERB_ID = re.compile(r"ASCustomVerb[0-9]+")
 SPECIAL_KEYS = {"Keine Taste": 0, "Rücktaste": 8, "Tab": 9, "Enter": 13,
                 "Leertaste": 32, "Entf": 127}
 
@@ -44,7 +45,8 @@ class VerbPresentationStep:
     availability: str | None = None
 
     def __post_init__(self):
-        if not isinstance(self.verb, str) or self.verb not in SCREEN_VERBS:
+        if (not isinstance(self.verb, str)
+                or self.verb not in SCREEN_VERBS and not CUSTOM_VERB_ID.fullmatch(self.verb)):
             raise ValueError("Bitte ein vorhandenes Spielverb wählen.")
         if self.availability is not None and (not isinstance(self.availability, str)
                                               or self.availability not in VERB_AVAILABILITY_MODES):

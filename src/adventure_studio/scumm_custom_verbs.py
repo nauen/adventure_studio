@@ -1,9 +1,7 @@
 """Additional ordinary player verbs in the classic on-screen action strip."""
 from dataclasses import dataclass
-import re
-
 from .scumm_room_notice import RoomNoticeStep, room_notice_literal
-from .scumm_verb_presentation import verb_visibility_commands
+from .scumm_verb_presentation import CUSTOM_VERB_ID, verb_visibility_commands
 
 
 # These shortcuts already select classic verbs or control the stock bootstrap.
@@ -19,7 +17,7 @@ class CustomVerb:
     key: int | None = None
 
     def __post_init__(self):
-        if not isinstance(self.id, str) or re.fullmatch(r"ASCustomVerb[0-9]+", self.id) is None:
+        if not isinstance(self.id, str) or CUSTOM_VERB_ID.fullmatch(self.id) is None:
             raise ValueError("Eigene Spielaktionen brauchen eine gültige ID.")
         if not isinstance(self.label, str) or not self.label.strip():
             raise ValueError("Bitte einen Namen für die Spielaktion eingeben.")
