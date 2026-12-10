@@ -21,11 +21,12 @@ from .story_document import build_story_document, canonical_story_json, parse_st
 
 def _publish_game_zip(game: Path, document_name: str, content: str,
                       heading: str, destination: Path,
-                      story_json: str | None = None, *, include_goal_manifest: bool = False) -> None:
+                      story_json: str | None = None, *, include_goal_manifest: bool = False,
+                      launch_command: str = "scummvm --path=. tentacle") -> None:
     files = {"tentacle.000": (game / "tentacle.000").read_bytes(),
              "tentacle.001": (game / "tentacle.001").read_bytes(),
              document_name: content.encode("utf-8"),
-             "README.txt": (heading + "\nScummVM: scummvm --path=. tentacle\n"
+             "README.txt": (heading + f"\nScummVM: {launch_command}\n"
                             "This uses a temporary DOTT compatibility identity.\n").encode("utf-8")}
     # The game directory is fresh and the native staging step has already
     # validated the exact SOU against the authored sound plan.
@@ -81,7 +82,7 @@ def export_playable(raw: str, scummc_directory: Path, zip_path: Path,
 
 def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
                           runner=subprocess.run, story_raw: str | None = None,
-                          language_catalog_raw: str | None = None) -> Path:
+                          language_catalog_raw: str | None = None, *, native_inspection=None) -> Path:
     """Build a validated GameDocument, including authored interaction sequences."""
     if story_raw is not None:
         from .studio_sequences import compose_story_project
@@ -118,10 +119,17 @@ def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
                                    _tool(cloned, "char"), resources)
             # Text-only projects need the same visible choice as voiced ones.
             screen_language_gui = len(parse_catalog(language_catalog_raw).languages) > 1
+        options = {"native_inspection": native_inspection} if native_inspection is not None else {}
         compile_story_game(build, cloned, game, runner=runner,
                            localize_story=language_catalog_raw is not None,
-                           screen_language_gui=screen_language_gui)
-        _publish_game_zip(game, "project.json", canonical,
-                          "Adventure Studio native SCUMM v6 project", zip_path,
-                          story_json=story_raw, include_goal_manifest=True)
+                           screen_language_gui=screen_language_gui, **options)
+        if native_inspection is None:
+            _publish_game_zip(game, "project.json", canonical,
+                              "Adventure Studio native SCUMM v6 project", zip_path,
+                              story_json=story_raw, include_goal_manifest=True)
+        else:
+            _publish_game_zip(game, "project.json", canonical,
+                              "Adventure Studio Diagnosetest, kein Spiel zur Weitergabe", zip_path,
+                              story_json=story_raw, include_goal_manifest=True,
+                              launch_command="scummvm --path=. --savepath=. --config=./diagnostic.ini -d1 tentacle")
     return zip_path

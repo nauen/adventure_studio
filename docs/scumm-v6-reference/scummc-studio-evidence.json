@@ -2666,25 +2666,27 @@
       ]
     },
     "builtin:getVerbX": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
-      "export": "Liest die linke Kante des sichtbaren Verb-Rechtecks, nicht die Raumkoordinate.",
-      "offen": "Zugang als Spielwert mit sichtbarem Verb und UI-Layout-Änderung prüfen.",
+      "studio": "Interaktionen → „Position einer Spielaktion als Spielwert speichern“: Spielaktion · X-Anker und Ziel-Spielwert wählen.",
+      "export": "Station 7 liest beide Koordinaten zweier Aktionsplätze. Entfernen liefert beim ersten Platz 0/0, die zweite Position bleibt unverändert. Nach Wiedereinsetzen kehren die ursprünglichen Werte zurück. Desktop/Mobil exportieren bytegleich; beide ursprünglichen Enden und der Kontrollspielstand bleiben.",
+      "offen": "Der Nachweis gilt für die normale Aktionsleiste. Nicht als linke sichtbare Textkante bei zentriertem Text lesen; deaktivierte und gesicherte Menüsätze gesondert beurteilen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L890-L891",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3359-L3362"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3359-L3362",
+        "https://github.com/nauen/adventure_studio/actions/runs/48479000074/artifacts/16369053949"
       ]
     },
     "builtin:getVerbY": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Kein regulärer Autoren-/Spielnachweis für diese separate Abfrage im Abgleich.",
-      "export": "Liest die obere Kante des sichtbaren Verb-Rechtecks, nicht die Raumkoordinate.",
-      "offen": "Zugang als Spielwert mit sichtbarem Verb und UI-Layout-Änderung prüfen.",
+      "studio": "Interaktionen → „Position einer Spielaktion als Spielwert speichern“: Spielaktion · Y-Oberkante und Ziel-Spielwert wählen.",
+      "export": "Station 7 liest beide Koordinaten zweier Aktionsplätze. Entfernen liefert beim ersten Platz 0/0, die zweite Position bleibt unverändert. Nach Wiedereinsetzen kehren die ursprünglichen Werte zurück. Desktop/Mobil exportieren bytegleich; beide ursprünglichen Enden und der Kontrollspielstand bleiben.",
+      "offen": "Der Nachweis gilt für die normale Aktionsleiste. Nicht als linke sichtbare Textkante bei zentriertem Text lesen; deaktivierte und gesicherte Menüsätze gesondert beurteilen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L893-L894",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3363-L3366"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3363-L3366",
+        "https://github.com/nauen/adventure_studio/actions/runs/48479000074/artifacts/16369053949"
       ]
     },
     "builtin:imClearQueue": {
@@ -3132,14 +3134,15 @@
     "builtin:getActorAnimVar": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Interaktionen → „Eigenen Wert einer Figur übernehmen“: Figur, Platz und Ziel-Spielwert wählen.",
-      "export": "Station 7 bestätigt getrennte Figuren und Plätze: −513 und 42 beim Techniker, 0 beim Roboter. Original-ScummVM stellt die Werte nach Änderung und Laden wieder her, obwohl die globalen Testwerte im Spielstand gelöscht waren. Desktop/Mobil exportieren bytegleich; beide Enden und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Der Nachweis gilt für Figuren im selben Raum und native Spielstände. Die Oberfläche bietet hier keine Figuren in anderen Räumen an; das ist keine nachgewiesene v6-Grenze. Kostümanimationen sowie weitere Platz- und Wertgrenzen bleiben offen.",
+      "studio": "Interaktionen → „Eigenen Wert einer Figur übernehmen“: Figur, Platz und Ziel-Spielwert wählen. Die Figur kann sich in einem anderen Raum befinden.",
+      "export": "Station 7 bestätigt getrennte Figuren und Plätze: −513 und 42 beim Techniker, 0 beim Roboter. Original-ScummVM stellt die Werte nach Änderung und Laden wieder her, obwohl die globalen Testwerte im Spielstand gelöscht waren. Desktop/Mobil exportieren bytegleich; beide Enden und der Kontrollspielstand bleiben erhalten. Zweiter Stock-Nachweis: Von Service aus den Figurenwert in Control setzen, den globalen Lesewert löschen und erneut vom Actor lesen; die Spielfigur bleibt in Service.",
+      "offen": "Eigene Kostümanimationen, weitere Platz-/Wertgrenzen und Timing rund um einen gleichzeitigen Raumwechsel bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L918-L919",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1845-L1849",
         "https://github.com/nauen/adventure_studio/actions/runs/48474363561/artifacts/16366728958",
-        "https://github.com/nauen/adventure_studio/actions/runs/48478161121/artifacts/16369119467"
+        "https://github.com/nauen/adventure_studio/actions/runs/48478161121/artifacts/16369119467",
+        "https://github.com/nauen/adventure_studio/actions/runs/48480785795/artifacts/16369873051"
       ]
     },
     "builtin:getActorWidth": {
@@ -3178,14 +3181,15 @@
     "builtin:setActorAnimVar": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Interaktionen → „Eigenen Wert einer Figur setzen“: Figur, Platz und ganze Zahl wählen.",
-      "export": "Station 7 bestätigt getrennte Figuren und Plätze: −513 und 42 beim Techniker, 0 beim Roboter. Original-ScummVM stellt die Werte nach Änderung und Laden wieder her, obwohl die globalen Testwerte im Spielstand gelöscht waren. Desktop/Mobil exportieren bytegleich; beide Enden und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Der Nachweis gilt für Figuren im selben Raum und native Spielstände. Die Oberfläche bietet hier keine Figuren in anderen Räumen an; das ist keine nachgewiesene v6-Grenze. Kostümanimationen sowie weitere Platz- und Wertgrenzen bleiben offen.",
+      "studio": "Interaktionen → „Eigenen Wert einer Figur setzen“: Figur, Platz und ganze Zahl wählen. Die Figur kann sich in einem anderen Raum befinden.",
+      "export": "Station 7 bestätigt getrennte Figuren und Plätze: −513 und 42 beim Techniker, 0 beim Roboter. Original-ScummVM stellt die Werte nach Änderung und Laden wieder her, obwohl die globalen Testwerte im Spielstand gelöscht waren. Desktop/Mobil exportieren bytegleich; beide Enden und der Kontrollspielstand bleiben erhalten. Zweiter Stock-Nachweis: Von Service aus den Figurenwert in Control setzen, den globalen Lesewert löschen und erneut vom Actor lesen; die Spielfigur bleibt in Service.",
+      "offen": "Eigene Kostümanimationen, weitere Platz-/Wertgrenzen und Timing rund um einen gleichzeitigen Raumwechsel bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L488-L489",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L3768-L3776",
         "https://github.com/nauen/adventure_studio/actions/runs/48474363561/artifacts/16366728958",
-        "https://github.com/nauen/adventure_studio/actions/runs/48478161121/artifacts/16369119467"
+        "https://github.com/nauen/adventure_studio/actions/runs/48478161121/artifacts/16369119467",
+        "https://github.com/nauen/adventure_studio/actions/runs/48480785795/artifacts/16369873051"
       ]
     },
     "builtin:setActorDefaultFrames": {

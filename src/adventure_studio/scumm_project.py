@@ -51,7 +51,9 @@ from .scumm_state_grid import StateGrid, state_grid_cell, state_grid_symbol
 from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_list_cell,
                                 state_list_cell, state_list_symbol)
 from .scumm_custom_verbs import ActionBarSlotStep, CustomVerb, validate_custom_verbs
+from .scumm_action_position import SampleActionPositionStep
 from .scumm_verb_presentation import SCREEN_VERBS, VerbIconBinding, VerbPresentationStep, VerbSnapshotStep
+from .scumm_costume_sound import CostumeSoundBinding, costume_sound_table
 from .scumm_direction import actor_facing_angle
 from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
 from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X, ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
@@ -90,6 +92,7 @@ class ActorAsset:
     talk_hotspot: str | None = None
     talk_cue: str | None = None
     walk_cue: str | None = None
+    costume_sounds: tuple[CostumeSoundBinding, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -877,7 +880,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SampleCalendarValueStep | SampleScreenActionStep | SamplePlayfieldPixelStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -992,7 +995,7 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
                 names.add(step.value)
         elif isinstance(step, MeasureGameValueGapStep):
             names.update((step.name, step.left, step.right))
-        elif isinstance(step, (SampleRoomPositionStep, SampleRoomBoxStep, HeldKeySample, ActorLocalReadStep, SampleCalendarValueStep, SampleScreenActionStep,
+        elif isinstance(step, (SampleRoomPositionStep, SampleRoomBoxStep, HeldKeySample, ActorLocalReadStep, SampleCalendarValueStep, SampleScreenActionStep, SampleActionPositionStep,
                                SamplePlayfieldPixelStep, SampleMusicStatusStep, SampleMusicQueueStep)):
             names.add(step.name)
         elif isinstance(step, RoomNoticeStep) and step.value_name is not None:
@@ -1036,6 +1039,8 @@ def _step_dict(step) -> dict:
               "name": step.name, "left": step.left, "right": step.right,
               **({"point": list(step.point)} if step.point is not None else {})}
         if isinstance(step, MeasureGameValueGapStep)
+        else {"type": "sample_action_position", **vars(step)}
+        if isinstance(step, SampleActionPositionStep)
         else {"type": "sample_screen_action", **vars(step)}
         if isinstance(step, SampleScreenActionStep)
         else {"type": "sample_playfield_pixel", **vars(step)}
@@ -1288,7 +1293,9 @@ def document_dict(document: GameDocument) -> dict:
                        **({"restore_profile_on_entry": True} if actor.restore_profile_on_entry else {}),
                        **({"talk_hotspot": actor.talk_hotspot} if actor.talk_hotspot is not None else {}),
                        **({"talk_cue": actor.talk_cue} if actor.talk_cue is not None else {}),
-                       **({"walk_cue": actor.walk_cue} if actor.walk_cue is not None else {})}
+                       **({"walk_cue": actor.walk_cue} if actor.walk_cue is not None else {}),
+                       **({"costume_sounds": [vars(item) for item in sorted(actor.costume_sounds, key=lambda b: b.slot)]}
+                          if actor.costume_sounds else {})}
                       for actor in document.actors]} if document.actors else {}),
         **({"animation_rules": [{"condition": {"actor_id": rule.condition.actor_id,
                                                "minimum_count": rule.condition.minimum_count},
@@ -1751,6 +1758,10 @@ def _validate_document(document: GameDocument) -> None:
                 or actor.id in actor_ids or actor.id in room_names or actor.id in costume_names):
             raise ValueError(f"Duplicate or invalid actor ID: {actor.id}")
         actor_ids.add(actor.id)
+        costume_sound_table(actor.costume_sounds)
+        if any(binding.sound_id not in sound_ids and all(binding.sound_id != a.id for a in document.device_sound_assets)
+               for binding in actor.costume_sounds):
+            raise ValueError(f"{actor.id}: Für jede Tonmarke einen vorhandenen Spielton auswählen.")
         if actor.costume not in costume_names:
             raise ValueError(f"Actor {actor.id} references unknown costume: {actor.costume}")
         if actor.initial_animation is not None:
@@ -2267,6 +2278,10 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, SamplePlayfieldPixelStep):
                 check_value_reference(step.name)
                 step.expression(sequence.playfield_bounds)
+            elif isinstance(step, SampleActionPositionStep):
+                check_value_reference(step.name)
+                if step.verb not in snapshot_verbs:
+                    raise ValueError("Für die Position eine vorhandene Spielaktion wählen.")
             elif isinstance(step, (SampleCalendarValueStep, SampleScreenActionStep, HeldKeySample)):
                 check_value_reference(step.name)
             elif isinstance(step, SampleRoomBoxStep):
@@ -2625,9 +2640,8 @@ def _validate_document(document: GameDocument) -> None:
                         (actor.id, room.name) not in transfer_destinations):
                     raise ValueError("Actor-Tempo erfordert eine Figur im gewählten Raum.")
             elif isinstance(step, (ActorLocalReadStep, ActorLocalWriteStep)):
-                actor = actors_by_id.get(step.ref.actor)
-                if actor is None or (actor.room != room.name and (actor.id, room.name) not in transfer_destinations):
-                    raise ValueError("Ein Figurenwert benötigt eine Figur im gewählten Raum.")
+                if step.ref.actor not in actors_by_id:
+                    raise ValueError("Ein Figurenwert benötigt eine vorhandene Figur.")
                 if isinstance(step, ActorLocalReadStep):
                     check_value_reference(step.name)
             elif isinstance(step, (ActorDrawLayerStep, ActorShadowStep, ActorElevationStep)):
@@ -2966,6 +2980,10 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "name", "x", "y"}
             step = _only(raw_step, fields, fields)
             steps.append(SamplePlayfieldPixelStep(step["name"], step["x"], step["y"]))
+        elif kind == "sample_action_position":
+            fields = {"type", "name", "verb", "axis"}
+            step = _only(raw_step, fields, fields)
+            steps.append(SampleActionPositionStep(step["name"], step["verb"], step["axis"]))
         elif kind == "sample_screen_action":
             fields = {"type", "name"}
             step = _only(raw_step, fields, fields)
@@ -3412,17 +3430,22 @@ def parse_document(source: str) -> GameDocument:
         raise ValueError("Actors must be a list")
     actors = []
     for raw_actor in raw_actors:
-        actor = _only(raw_actor, {"id", "costume", "room", "x", "y", "direction", "display_name", "initial_animation", "initial_zclip", "reset_zclip_on_room_entry", "room_zclips", "restore_profile_on_entry", "talk_hotspot", "talk_cue", "walk_cue"},
+        actor = _only(raw_actor, {"id", "costume", "room", "x", "y", "direction", "display_name", "initial_animation", "initial_zclip", "reset_zclip_on_room_entry", "room_zclips", "restore_profile_on_entry", "talk_hotspot", "talk_cue", "walk_cue", "costume_sounds"},
                       {"id", "costume", "room", "x", "y"})
         room_zclips = actor.get("room_zclips", {})
         if not isinstance(room_zclips, dict):
             raise ValueError("Actor room Z-clips must be a room-to-plane mapping")
+        raw_bindings = actor.get("costume_sounds", [])
+        if not isinstance(raw_bindings, list):
+            raise ValueError("Figurentöne müssen eine Liste von Tonplätzen sein.")
+        bindings = tuple(CostumeSoundBinding(**_only(item, {"slot", "sound_id"}, {"slot", "sound_id"}))
+                         for item in raw_bindings)
         actors.append(ActorAsset(actor["id"], actor["costume"], actor["room"],
                                  actor["x"], actor["y"], actor.get("direction", "S"),
                                  actor.get("display_name"), actor.get("initial_animation"),
                                  actor.get("initial_zclip", 0), actor.get("reset_zclip_on_room_entry", False),
                                  tuple(sorted(room_zclips.items())), actor.get("restore_profile_on_entry", False),
-                                 actor.get("talk_hotspot"), actor.get("talk_cue"), actor.get("walk_cue")))
+                                 actor.get("talk_hotspot"), actor.get("talk_cue"), actor.get("walk_cue"), bindings))
     raw_animation_rules = data.get("animation_rules", [])
     if not isinstance(raw_animation_rules, list):
         raise ValueError("Animation rules must be a list")

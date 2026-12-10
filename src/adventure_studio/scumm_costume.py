@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .scumm_assets import _indexed_bmp
+from .scumm_costume_sound import costume_sound_slot, validate_costume_sound_track
 
 _IDENTIFIER = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 _DIRECTIONS = frozenset(("N", "E", "S", "W"))
@@ -126,9 +127,11 @@ def validate_costume(costume: CostumeAsset) -> None:
                     raise ValueError("Animation layer must be declared and used only once per direction")
                 if type(track.commands) is not tuple or type(track.loop) is not bool:
                     raise ValueError("Animation layer requires a command sequence and a Boolean loop")
-                if any(not isinstance(cmd, str) or cmd not in frame_ids and cmd not in ("COUNT", "SHOW", "HIDE", "NOP")
+                if any(not isinstance(cmd, str) or (cmd not in frame_ids and cmd not in ("COUNT", "SHOW", "HIDE", "NOP")
+                                                     and costume_sound_slot(cmd) is None)
                        for cmd in track.commands):
                     raise ValueError("Unknown native costume animation command or frame")
+                validate_costume_sound_track(track.commands, track.loop)
                 active.add(track.layer)
 
 

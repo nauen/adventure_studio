@@ -473,11 +473,14 @@ def make_app():
     from .scumm_project import GAMEPLAY_CONTROL_LABELS, MUSIC_MIX_KINDS, CALENDAR_VALUE_KIND, CALENDAR_PARTS, SCREEN_ACTION_VALUE_KIND, MUSIC_STATUS_VALUE_KIND, OBJECT_IMAGE_MEASURES, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
                                      ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
+    from .scumm_action_position import ACTION_POSITION_AXES, ACTION_POSITION_KIND
+    from .scumm_costume_sound import COSTUME_SOUND_SLOTS, costume_sound_marker, costume_sound_slot
+    from .studio_actors import set_actor_costume_sound
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VERB_SNAPSHOT_LABELS
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
     value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
-                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
+                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
     from .scumm_state_grid import grid_value_choices
 
@@ -1012,6 +1015,34 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"Nativer SCUMM-Export fehlgeschlagen: {error}") from error
 
+    def native_inspection_game(raw, scummc_path, linked, story_raw, translation_file, interaction, variable):
+        if raw is None or not scummc_path.strip():
+            raise gr.Error("Bitte ein natives Projekt und die vorhandene Export-Toolchain wählen.")
+        from uuid import uuid4
+        from .scumm_native_inspection import NativeInspectionPoint
+        path = Path(tempfile.mkdtemp(prefix="adventure-studio-diagnostic-")) / "adventure-testspiel.zip"
+        try:
+            point = NativeInspectionPoint(interaction, variable, uuid4().hex[:12])
+            catalog_raw = (Path(translation_file).read_text(encoding="utf-8")
+                           if translation_file else None)
+            game = export_native_project(raw, Path(scummc_path.strip()), path,
+                                         story_raw=story_raw if linked else None, language_catalog_raw=catalog_raw,
+                                         native_inspection=point)
+        except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
+            raise gr.Error(f"Testspiel konnte nicht gebaut werden: {error}") from error
+        return str(game), point, ""
+
+    def native_inspection_read(path, point):
+        if path is None or point is None:
+            raise gr.Error("Bitte das Protokoll des gerade gebauten Testspiels wählen.")
+        from .scumm_native_inspection import inspection_value_pairs
+        try:
+            with Path(path).open(encoding="utf-8", errors="replace") as log:
+                pairs = inspection_value_pairs(log, point)
+        except (ValueError, OSError) as error:
+            raise gr.Error(str(error)) from error
+        return "\n".join(f"{point.variable}: vorher {old}, nachher {new}" for old, new in pairs)
+
     def native_animation_preview(raw, costume, animation, direction, frame_duration):
         if raw is None:
             raise gr.Error("Bitte zuerst eine native Costume erstellen oder laden")
@@ -1020,10 +1051,11 @@ def make_app():
             rendered = render_costume_preview(raw, costume, animation, direction,
                                               frame_duration, path)
             steps = costume_animation_steps(raw, costume, animation, direction)
-            pictures = sum(step not in ("COUNT", "SHOW", "HIDE", "NOP") for step in steps)
+            pictures = sum(step not in ("COUNT", "SHOW", "HIDE", "NOP")
+                           and costume_sound_slot(step) is None for step in steps)
             return (str(rendered),
                     f"{pictures} Bildframes · {int(frame_duration)} ms pro Bild (nur Editor-Vorschau). "
-                    "COUNT/SHOW/HIDE/NOP werden nicht als Engine-Timing simuliert.")
+                    "Tonmarken und andere native Befehle werden in der Bildvorschau nicht abgespielt.")
         except (ValueError, OSError) as error:
             raise gr.Error(f"Costume-Vorschau nicht möglich: {error}") from error
 
@@ -1364,7 +1396,7 @@ def make_app():
                     native_timeline_gallery = gr.Gallery(label="Frame- und Kommando-Timeline", columns=6,
                                                          object_fit="contain", height=180, elem_id="native-timeline-gallery")
                     native_timeline_step = gr.Dropdown(label="Schritt der Animation", elem_id="native-timeline-step")
-                    native_timeline_command = gr.Dropdown(label="Frame/Kommando anhängen", elem_id="native-timeline-command")
+                    native_timeline_command = gr.Dropdown(label="Frame oder Kommando hinzufügen", elem_id="native-timeline-command")
                     with gr.Row():
                         native_timeline_append = gr.Button("Anhängen", elem_id="native-timeline-append")
                         native_timeline_up = gr.Button("Nach links", elem_id="native-timeline-left")
@@ -1399,6 +1431,12 @@ def make_app():
                 native_place_preview = gr.Image(label="Actor-Position im Zielraum", height=300,
                                                 interactive=False, format="png", elem_id="native-placement-preview")
                 native_actor_move = gr.Button("Actor-Position speichern", elem_id="native-placement-save")
+                gr.Markdown("**Animationstöne:** Für den oben gewählten Actor einen Spielton mit einer Tonmarke verbinden.")
+                with gr.Row():
+                    native_actor_tone_slot = gr.Dropdown(label="Tonmarke", choices=[(f"Tonmarke {n}", n) for n in COSTUME_SOUND_SLOTS],
+                                                         value=1, elem_id="native-actor-tone-slot")
+                    native_actor_tone_asset = gr.Dropdown(label="Ton für die Marke", elem_id="native-actor-tone-asset")
+                    native_actor_tone_save = gr.Button("Animationston speichern", elem_id="native-actor-tone-save")
                 with gr.Row():
                     native_talk_cue = gr.Dropdown(label="Ablauf bei Sprechanimation",
                                                   info="Spielweiter Ablauf beim Wechsel des Sprechbilds. Das normale Sprechbild bleibt erhalten.",
@@ -2577,6 +2615,15 @@ def make_app():
             build_charset_preview_controls(gr, native_translation_file, native_state, scummc_path)
             native_game_button = gr.Button("Natives SCUMM-ZIP bauen", elem_id="native-game-export-button")
             native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
+            gr.Markdown("**Testspiel prüfen:** Einen Wert am aktuell gewählten Interaktionsablauf messen. "
+                        "Das separate Testspiel hält dort an; der normale Export bleibt unverändert.")
+            native_inspection_value = gr.Dropdown(label="Spielwert beobachten", elem_id="native-inspection-value")
+            native_inspection_build = gr.Button("Testspiel mit Messpunkt bauen", elem_id="native-inspection-build")
+            native_inspection_download = gr.File(label="Separates SCUMM-Testspiel", elem_id="native-inspection-file")
+            native_inspection_log = gr.File(label="Protokoll des Testspiels", type="filepath", elem_id="native-inspection-log")
+            native_inspection_result = gr.Textbox(label="Gemessene Spielwerte", interactive=False,
+                                                  elem_id="native-inspection-result")
+            native_inspection_point = gr.State(None)
             from .studio_export_inspection_controls import build_export_inspection_controls
             build_export_inspection_controls(gr, native_game_download)
         report = gr.Textbox(label="Deterministischer Änderungs- und Prüfbericht", lines=7, interactive=False, elem_id="story-change-report")
@@ -3662,7 +3709,9 @@ def make_app():
             costume = (next((item for item in parse_document(raw).costumes if item.name == name), None)
                        if raw and name else None)
             animations = tuple(item.name for item in costume.animations) if costume else ()
-            commands = ((*[frame.id for frame in costume.frames], "COUNT", "SHOW", "HIDE", "NOP")
+            commands = ((*((frame.id, frame.id) for frame in costume.frames),
+                         *((name, name) for name in ("COUNT", "SHOW", "HIDE", "NOP")),
+                         *((f"Tonmarke {n}", costume_sound_marker(n)) for n in COSTUME_SOUND_SLOTS))
                         if costume else ())
             selected = (current if current in animations else "gesture" if "gesture" in animations
                         else animations[0] if animations else None)
@@ -3670,7 +3719,7 @@ def make_app():
             # or frames. Do not write a stale selection back to either dropdown.
             return (gr.skip() if animations == previous[0] else gr.update(choices=list(animations), value=selected),
                     gr.skip() if commands == previous[1] else gr.update(choices=list(commands),
-                                                                       value=commands[0] if commands else None),
+                                                                       value=commands[0][1] if commands else None),
                     (animations, commands))
 
         gr.on([native_state.change, native_costume_select.change], timeline_choices,
@@ -3866,6 +3915,24 @@ def make_app():
                                [native_state], [native_state, *native_outputs, native_report])
         native_state.change(lambda raw: (parse_document(raw).ego_costume or "Standard") if raw is not None else "Standard",
                             [native_state], [native_ego_current])
+        def actor_tone_fields(raw, actor_id, slot):
+            if raw is None:
+                return gr.update(choices=[], value=None)
+            document = parse_document(raw)
+            actor = next((item for item in document.actors if item.id == actor_id), None)
+            choices = [("Ohne Ton", None), *((asset.id, asset.id)
+                       for asset in (*document.sound_assets, *document.device_sound_assets))]
+            selected = (next((binding.sound_id for binding in actor.costume_sounds if binding.slot == slot), None)
+                        if actor is not None else None)
+            return gr.update(choices=choices, value=selected)
+
+        gr.on([native_state.change, native_place_actor.change, native_actor_tone_slot.change],
+              actor_tone_fields, [native_state, native_place_actor, native_actor_tone_slot],
+              [native_actor_tone_asset], queue=False, show_progress="hidden")
+        native_actor_tone_save.click(
+            lambda raw, actor_id, slot, sound: native_asset_edit(set_actor_costume_sound, raw, actor_id, slot, sound),
+            [native_state, native_place_actor, native_actor_tone_slot, native_actor_tone_asset],
+            [native_state, *native_outputs, native_report])
         native_actor_costume_save.click(
             lambda raw, actor_id, costume: native_asset_edit(
                 set_actor_costume, raw, actor_id, costume),
@@ -3952,9 +4019,13 @@ def make_app():
             if kind == HELD_KEY_ACTION:
                 return [(label, label) for label in HELD_KEY_NAMES]
             if kind in (ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND):
-                return [(actor, actor) for actor in native_action_actor_ids(raw, room, kind)]
+                return [(actor.id, actor.id) for actor in parse_document(raw).actors]
             if kind in ROOM_BOX_ACTIONS:
                 return walkbox_condition_choices(parse_document(raw), room)
+            if kind == ACTION_POSITION_KIND:
+                actions = [*SCREEN_VERBS.items(), *((a.id, a.label) for a in parse_document(raw).custom_verbs)]
+                return [(f"{label} · {axis_label}", f"{verb}:{axis}")
+                        for verb, label in actions for axis, (axis_label, _) in ACTION_POSITION_AXES.items()]
             if kind in (SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE):
                 return []
             if kind == CALENDAR_VALUE_KIND:
@@ -4166,6 +4237,7 @@ def make_app():
                         gr.update(label={ROOM_POSITION_VALUE_KIND: "Position oder Objektmaß",
                                          OBJECT_DIRECTION_VALUE_KIND: "Raumobjekt (West 0, Ost 1, Süd 2, Nord 3)",
                                          CALENDAR_VALUE_KIND: "Teil der lokalen Spieluhr",
+                                         ACTION_POSITION_KIND: "Spielaktion und Koordinate",
                                          MUSIC_STATUS_VALUE_KIND: "Musikstück",
                                          MUSIC_QUEUE_VALUE_KIND: "Welche Vormerkungsinformation?"}.get(kind, "Wert übernehmen aus"),
                                   visible=True), gr.update(visible=False))
@@ -7868,6 +7940,18 @@ def make_app():
         native_game_button.click(native_game, [native_state, scummc_path, native_linked, state,
                                                native_translation_file],
                                  [native_game_download])
+        def native_inspection_values(raw, current):
+            choices = game_variable_names(parse_document(raw)) if raw else ()
+            return gr.update(choices=list(choices), value=current if current in choices else None)
+
+        native_state.change(native_inspection_values, [native_state, native_inspection_value],
+                            [native_inspection_value], queue=False, show_progress="hidden")
+        native_inspection_build.click(native_inspection_game,
+                                      [native_state, scummc_path, native_linked, state,
+                                       native_translation_file, native_sequence, native_inspection_value],
+                                      [native_inspection_download, native_inspection_point, native_inspection_result])
+        native_inspection_log.change(native_inspection_read, [native_inspection_log, native_inspection_point],
+                                    [native_inspection_result])
         studio_file_outputs = [state, pending, *refreshed, report,
                                native_state, native_linked, *native_outputs, native_report,
                                native_dialogue_template_select, *scal_form_outputs, native_translation_file,

@@ -3,19 +3,24 @@ set -euo pipefail
 
 # Build a separately managed profile. Never patch a user-selected ScummC.
 SCUMMC_REVISION="2f61ce0f7b5051e920876dc4b71935dc99f38fff"
-SCUMMC_PROFILE="v6-walkbox-abi1"
+SCUMMC_PROFILE="v6-walkbox-cost-abi2"
 SCUMMC_ROOT="${HOME}/.cache/adventure-studio"
 SCUMMC_DIRECTORY="$SCUMMC_ROOT/scummc-$SCUMMC_PROFILE"
-PATCH_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)/scummc-v6-geometric-walkbox.patch"
+PROFILE_PATCHES="$(cd "$(dirname "${BASH_SOURCE[0]}")/../scripts" && pwd)"
+WALKBOX_PATCH="$PROFILE_PATCHES/scummc-v6-geometric-walkbox.patch"
+COSTUME_SOUND_PATCH="$PROFILE_PATCHES/scummc-v6-classic-costume-sound.patch"
 
 verify_profile() {
-  local compiler
+  local compiler cost
   compiler="$(find "$1" -type f -name scc -executable -print -quit)"
   test -n "$compiler"
+  cost="$(find "$1" -type f -name cost -executable -print -quit)"
+  test -n "$cost"
   test -n "$(find "$1" -type f -name sld -executable -print -quit)"
   test -s "$1/examples/road/vera-gui.char"
   test -z "$(find "$1" -xtype l -print -quit)"
   python -c 'from pathlib import Path; import sys; from adventure_studio.scumm_walkbox_compiler_profile import verify_geometric_walkbox_compiler; verify_geometric_walkbox_compiler(Path(sys.argv[1]).resolve())' "$compiler"
+  python -c 'from pathlib import Path; import sys; from adventure_studio.scumm_costume_sound_profile import verify_classic_costume_sound_compiler; verify_classic_costume_sound_compiler(Path(sys.argv[1]).resolve())' "$cost"
 }
 
 if test -f "$SCUMMC_DIRECTORY/.adventure-studio-revision" && test "$(cat "$SCUMMC_DIRECTORY/.adventure-studio-revision")" = "$SCUMMC_REVISION $SCUMMC_PROFILE"; then
@@ -43,8 +48,8 @@ trap 'rm -rf -- "$stage"' EXIT
 git -C "$stage" init
 git -C "$stage" fetch --depth 1 https://github.com/AlbanBedel/scummc.git "$SCUMMC_REVISION"
 git -C "$stage" checkout --detach FETCH_HEAD
-git -C "$stage" apply --check "$PATCH_FILE"
-git -C "$stage" apply "$PATCH_FILE"
+git -C "$stage" apply --check "$WALKBOX_PATCH" "$COSTUME_SOUND_PATCH"
+git -C "$stage" apply "$WALKBOX_PATCH" "$COSTUME_SOUND_PATCH"
 
 test -f "$stage/man/tools/scc.xml"
 test -f "$stage/man/tools/header.xslt"

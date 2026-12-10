@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
+from .scumm_costume_sound import CostumeSoundBinding, costume_sound_marker, costume_sound_slot
 from .scumm_costume import CostumeAnimation, CostumeAsset, CostumeDirection, CostumeFrame, CostumeLayerTrack
 from .scumm_project import ActorAsset, canonical_json, parse_document
 
@@ -322,8 +323,10 @@ def costume_timeline_images(raw: str, costume_name: str | None,
             card.paste(enlarged, ((112 - enlarged.width) // 2, (112 - enlarged.height) // 2), enlarged)
         else:
             card = Image.new("RGB", (112, 112), (42, 45, 52))
-            ImageDraw.Draw(card).text((15, 48), command, fill=(244, 232, 155))
-        results.append((card, f"{index + 1}. {command}"))
+            slot = costume_sound_slot(command)
+            label = f"Tonmarke {slot}" if slot is not None else command
+            ImageDraw.Draw(card).text((15, 48), label, fill=(244, 232, 155))
+        results.append((card, f"{index + 1}. {label if command not in frames else command}"))
     return results
 
 
@@ -507,7 +510,12 @@ def edit_costume_timeline(raw: str, costume_name: str, animation_name: str,
     if operation == "Anhängen":
         if command is None:
             raise ValueError("Bitte ein Frame oder COST-Kommando wählen")
-        commands.append(command)
+        if costume_sound_slot(command) is not None and not track.loop and commands:
+            # The native decoder must return from its last animation tick.
+            # Keep the existing closing frame after a newly added sound.
+            commands.insert(len(commands) - 1, command)
+        else:
+            commands.append(command)
     else:
         if (step_number is None or type(step_number) not in (int, float)
                 or int(step_number) != step_number or not 0 <= int(step_number) < len(commands)):
@@ -602,6 +610,25 @@ def _set_actor_behavior(raw: str, actor_id: str, **binding) -> str:
 def set_ego_costume(raw: str, costume_name: str | None) -> str:
     """Choose an authored native COST for the existing player, or restore the default."""
     return canonical_json(replace(parse_document(raw), ego_costume=costume_name))
+
+
+def set_actor_costume_sound(raw: str, actor_id: str, slot: int, sound_id: str | None) -> str:
+    """Assign the selected classic cue to an existing named sound, or clear it."""
+    from .scumm_project import canonical_json
+
+    costume_sound_marker(slot)
+    document = parse_document(raw)
+    actor = next((item for item in document.actors if item.id == actor_id), None)
+    if actor is None:
+        raise ValueError("Bitte eine vorhandene Figur auswählen.")
+    bindings = tuple(item for item in actor.costume_sounds if item.slot != slot)
+    if sound_id is not None:
+        bindings = (*bindings, CostumeSoundBinding(slot, sound_id))
+    updated = replace(actor, costume_sounds=tuple(sorted(bindings, key=lambda binding: binding.slot)))
+    changed = canonical_json(replace(document, actors=tuple(updated if item is actor else item
+                                                          for item in document.actors)))
+    parse_document(changed)
+    return changed
 
 
 def set_actor_costume(raw: str, actor_id: str, costume_name: str) -> str:

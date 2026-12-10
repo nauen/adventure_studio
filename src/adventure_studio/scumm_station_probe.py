@@ -484,7 +484,7 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
         post_alarm_observer=None, opened_hatch_observer=None,
         service_check_only=False, alarm_stopped_by_ack=False,
         loaded_service_observer=None, post_alarm_check_only=False,
-        park_custom_cursor=False) -> dict:
+        park_custom_cursor=False, engine_debug=False) -> dict:
     # Move the live cursor away after each playback click. Only the dedicated
     # pointer observer should deliberately leave authored artwork in a sample.
     # Preserve the input cadence and exact color thresholds for all witnesses.
@@ -523,6 +523,8 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
     args = ["scummvm", f"--path={game.resolve()}", f"--savepath={saves.resolve()}",
             f"--config={saves.resolve() / 'scummvm.ini'}", "--music-driver=fluidsynth",
             f"--soundfont={soundfonts[0]}", "--music-volume=255"]
+    if engine_debug:
+        args.append("-d1")
     report = {"game": "Station7", "passed": False, "music_driver": "fluidsynth"}
     trace = []
     evacuation_traces = {}

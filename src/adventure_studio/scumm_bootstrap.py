@@ -14,6 +14,7 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
                                 face_actor_target_source, place_actor_at_object_source, walk_actor_target_source)
 
 from .scumm_direction import actor_facing_angle
+from .scumm_costume_sound import actor_costume_sound_symbol, costume_sound_table
 from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
@@ -547,6 +548,8 @@ def inject_actor_bindings(source: str, header: str, actors, costumes, room_names
     for actor in actors:
         setup.extend((f"        setCurrentActor({actor.id});\n",
                       "        initActor();\n"))
+        if sound_setup := costume_sound_table(actor.costume_sounds, symbol=actor_costume_sound_symbol):
+            setup.append(f"        {sound_setup}\n")
         # Imported NPC costumes use the same explicit native frame roles as
         # imported Ego costumes. Default slots 1..5 do not address these
         # animations. A static NPC without an init role initializes in stand.
@@ -879,7 +882,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                  default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
                                  runtime_object_names=None, room_cues=(), state_lists=(), graphic_verbs=(),
                                  music_markers=None, shared_route_aliases=None,
-                                 project_verbs=(), action_bar_verbs=()) -> str:
+                                 project_verbs=(), action_bar_verbs=(), native_inspection=None) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
@@ -899,6 +902,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                         room_object_start_source, room_object_stop_source)
     from .scumm_custom_verbs import ActionBarSlotStep
+    from .scumm_action_position import SampleActionPositionStep
     from .scumm_action_room_image import RoomActionImageStep
     from .scumm_verb_presentation import VerbPresentationStep, VerbSnapshotStep, emit_verb_presentation, verb_visibility_commands
     from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, room_object_membership_expression
@@ -1636,10 +1640,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {variable_assignment(step)}\n")
             elif isinstance(step, SampleCalendarValueStep):
                 instructions.append(f"            {sample_calendar_value(step)}\n")
-            elif isinstance(step, (SampleScreenActionStep, SamplePlayfieldPixelStep)):
-                # A live pixel is only read in the real frame, never in the Escape path.
-                query = (step.expression(sequence.playfield_bounds) if isinstance(step, SamplePlayfieldPixelStep)
-                         else "getVerbAt(VAR_MOUSE_X,VAR_MOUSE_Y)")
+            elif isinstance(step, (SampleScreenActionStep, SamplePlayfieldPixelStep, SampleActionPositionStep)):
+                # Live display state is sampled only when the step really runs.
+                if isinstance(step, SamplePlayfieldPixelStep):
+                    query = step.expression(sequence.playfield_bounds)
+                elif isinstance(step, SampleActionPositionStep):
+                    query = step.scummc()
+                else:
+                    query = "getVerbAt(VAR_MOUSE_X,VAR_MOUSE_Y)"
                 assignment = f"{game_value_expression(step.name)} = {query};"
                 if bounds := valid_list_index(step.name):
                     assignment = f"if ({bounds}) {{ {assignment} }}"
@@ -1651,13 +1659,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     else f"            {assignment}\n")
             elif isinstance(step, ActorLocalWriteStep):
                 commands = " ".join(step.ref.write(step.value))
-                instructions.append(f"            if (getActorRoom({step.ref.actor}) == VAR_ROOM) {{ {commands} }}\n")
+                instructions.append(f"            {commands}\n")
             elif isinstance(step, ActorLocalReadStep):
-                guards = [f"getActorRoom({step.ref.actor}) == VAR_ROOM"]
+                assignment = f"{game_value_expression(step.name)} = {step.ref.read()};"
                 if bounds := valid_list_index(step.name):
-                    guards.append(bounds)
-                condition = " && ".join(guards)
-                instructions.append(f"            if ({condition}) {{ {game_value_expression(step.name)} = {step.ref.read()}; }}\n")
+                    assignment = f"if ({bounds}) {{ {assignment} }}"
+                instructions.append(f"            {assignment}\n")
             elif isinstance(step, SampleRoomBoxStep):
                 query = step.query.scummc(len(room_asset.walkboxes))
                 assignment = f"{game_value_expression(step.name)} = {query};"
@@ -1976,6 +1983,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return "".join(instructions), pending
 
     def playable_sequence(sequence):
+        before_inspection, after_inspection = "", ""
+        if native_inspection is not None and sequence is native_inspection[0]:
+            _, point, label = native_inspection
+            before_inspection = point.marker_commands("before", "            ")
+            after_inspection = point.after_commands(label, room_asset.palette, "            ",
+                                                     voice_charset.byte_for if voice_charset else None)
         track_verbs = tracks_verb_snapshots(sequence)
         final_positions = pending_music_positions(sequence)
         track_motion = tracks_named_motion(sequence)
@@ -2006,7 +2019,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         track_palette = tracks_live_palette(sequence)
         actions, pending = instructions_for(sequence, final_positions, track_variables, track_motion, track_palette, restore)
         if not sequence.skippable or not actions:
-            return suspend + actions + restore + transition
+            return before_inspection + suspend + actions + restore + after_inspection + transition
         # ScummC's native try/override is backed by the SCUMM v6 override
         # opcodes. Escape jumps to override; every persistent effect must be
         # committed there even when the ordinary action list did not finish.
@@ -2438,12 +2451,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     + "".join("        " + line for line in commit.splitlines(True))
                     + "                    }\n"
                     + "                }") if commit else ""
-        return (suspend + snapshot + f"            cutscene({scene_type}) {{\n"
+        return (before_inspection + suspend + snapshot + f"            cutscene({scene_type}) {{\n"
                 + "                try {\n"
                 + "".join("        " + line for line in actions.splitlines(True))
                 + f"                }}{override}\n"
                 + "            }\n"
-                + restore + transition)
+                + restore + after_inspection + transition)
 
     def condition_expression(sequence):
         if sequence.condition_variable is not None:
