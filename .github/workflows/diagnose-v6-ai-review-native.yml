@@ -1,0 +1,39 @@
+name: Replay accepted offline AI proposal in stock ScummVM
+on:
+  push:
+    branches: ['diagnostics/phase4-review-exact-native']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48604367307
+          name: phase4-review-offline-recheck
+          path: /tmp/review-browser
+      - name: Install unchanged interpreter and X display
+        run: |
+          python -m pip install 'Pillow>=10,<13'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm xvfb xauth xdotool fonts-dejavu-core
+      - name: Replay old and new key in the exact accepted package
+        env:
+          PYTHONPATH: src
+        run: |
+          echo "920882c7e9b33ed8aa0a2c84ac9024af207755830600ac1d0c84a2b6e6983407  /tmp/review-browser/game-1440.zip" | sha256sum --check
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_v6_ai_review_and_play.py /tmp/review-browser /tmp/review-native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase4-review-native
+          path: /tmp/review-native/
+          if-no-files-found: warn
