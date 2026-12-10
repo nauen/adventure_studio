@@ -18,27 +18,32 @@ VALUES = (
     ("Objektzustand: Ersatzrelais", "object-state:Relay", "SavedRelayState", (9, 0)),
     ("Inventaranzahl: Wartungsroboter", "inventory-count:SpeakerRobot", "SavedRobotItems", (9, 1)),
 )
+CROSS_ROOM_VALUES = (
+    ("Objektzustand (Control): Werkzeug", "object-state:Control::Tool", "RemoteToolState", (9, 1)),
+)
 
 
-def seed():
+
+def seed(values=VALUES):
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
-    for _, _, var, _ in VALUES:
+    for _, _, var, _ in values:
         raw = append_sequence_step(raw, ROOM, PANEL, "Open", "Spielvariable setzen",
                                    None, None, "var:" + var, 9)
-    raw = append_sequence_step(raw, ROOM, PANEL, "Open", "Gegenstand aufnehmen",
-                               None, None, "Relay", None)
-    raw = append_sequence_step(raw, ROOM, PANEL, "Open", INVENTORY_GIVE_KIND,
-                               "SpeakerRobot", None, "Relay", None)
+    if values == VALUES:
+        raw = append_sequence_step(raw, ROOM, PANEL, "Open", "Gegenstand aufnehmen",
+                                   None, None, "Relay", None)
+        raw = append_sequence_step(raw, ROOM, PANEL, "Open", INVENTORY_GIVE_KIND,
+                                   "SpeakerRobot", None, "Relay", None)
     return story, raw
 
 
-def run(output):
+def run(output, values=VALUES):
     from playwright.sync_api import expect, sync_playwright
     from gradio_browser_v6_costume_preload import download, open_project, select
 
     output.mkdir(parents=True, exist_ok=True)
-    story, raw = seed()
+    story, raw = seed(values)
     source, saved = (output / name for name in ("seed.studio.json", "authored.studio.json"))
     desktop, phone = (output / name for name in ("desktop.zip", "phone.zip"))
     source.write_text(canonical_studio_project(story, raw))
@@ -56,7 +61,7 @@ def run(output):
                 report = page.locator("#native-action-steps textarea")
                 if width == 1440:
                     select(page, "native-action-verb", "Close")
-                    for label, _, var, _ in VALUES:
+                    for label, _, var, _ in values:
                         select(page, "native-action-kind", GAME_STATE_VALUE_KIND)
                         select(page, "native-action-actor", label)
                         select(page, "native-action-target", f"Variable: {var}")
@@ -69,11 +74,11 @@ def run(output):
                     actual, = [s for s in parse_document(saved_raw).interaction_sequences
                                if (s.room, s.hotspot_id, s.verb) == (ROOM, PANEL, "Close")]
                     assert [s for s in actual.steps if isinstance(s, SampleGameStateStep)] == [
-                        SampleGameStateStep(var, source) for _, source, var, _ in VALUES
+                        SampleGameStateStep(var, source) for _, source, var, _ in values
                     ]
                 else:
                     select(page, "native-condition-sequence", VARIANT)
-                    for _, _, var, _ in VALUES:
+                    for _, _, var, _ in values:
                         expect(report).to_have_value(re.compile(re.escape(var)))
                 download(page, "native-game-export-button", "native-game-export-file", archive)
                 if width != 430:
@@ -82,7 +87,7 @@ def run(output):
                 with ZipFile(phone) as game:
                     room_binary = bytes(n ^ 0x69 for n in game.read("tentacle.001"))
                     assert b"AS-DIAG " not in room_binary
-                for _, _, var, _ in VALUES:
+                for _, _, var, _ in values:
                     select(page, "native-inspection-value", var)
                     download(page, "native-inspection-build", "native-inspection-file", output / f"{var}-test.zip")
             except Exception:
@@ -92,7 +97,7 @@ def run(output):
                 page.close()
         browser.close()
 
-    for index, (_, _, name, readings) in enumerate(VALUES):
+    for index, (_, _, name, readings) in enumerate(values):
         out = output / name
         out.mkdir()
         native(phone, output / f"{name}-test.zip", out, value=name, readings=readings,
@@ -100,4 +105,4 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), CROSS_ROOM_VALUES if "--cross-room" in sys.argv[2:] else VALUES)

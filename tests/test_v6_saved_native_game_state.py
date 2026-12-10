@@ -37,8 +37,21 @@ class SavedNativeGameStateTests(unittest.TestCase):
         self.assertIn("ASGameVar_RobotItems = getInventoryCount(SpeakerRobot);", source)
         self.assertNotIn("AS-DIAG", source)
 
+    def test_objects_are_addressed_by_room_and_declared_before_use(self):
+        raw = self.append(self.raw, "object-state:Relay", "Here")
+        raw = self.append(raw, "object-state:Control::Tool", "Elsewhere")
+        doc = parse_document(raw)
+        room = next(r for r in doc.rooms if r.name == "Service")
+        source = inject_interaction_sequences(scummc_room_source(room), room.name,
+                         doc.interaction_sequences, doc.actors, doc.costumes, room, inventory_rooms=doc.rooms)
+        self.assertLess(source.index("    object Relay;"), source.index("    object StatusPanel {"))
+        self.assertLess(source.index("room Control;"), source.index("object Control::Tool;"))
+        self.assertLess(source.index("object Control::Tool;"), source.index("room Service {"))
+        self.assertIn("ASGameVar_Elsewhere = getObjectState(Control::Tool);", source)
+
     def test_rejects_unknown_foreign_or_untyped_values(self):
-        for source in ("object-state:Coolant", "inventory-count:UnknownActor",
+        for source in ("object-state:Coolant", "object-state:Missing::Tool",
+                       "object-state:Reactor::Tool", "inventory-count:Control::Tool", "inventory-count:UnknownActor",
                        "invented:Relay", "object-state:Relay);breakHere()"):
             with self.subTest(source=source), self.assertRaises(ValueError):
                 self.append(self.raw, source, "Result")
