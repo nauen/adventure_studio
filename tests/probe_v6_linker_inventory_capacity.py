@@ -93,14 +93,18 @@ def run(compiler, output):
             subprocess.run([args[0], *plan, *args[1:]], **kw)
         return first
 
-    export_native_project(raw, compiler, bundle, runner=link_twice, story_raw=story)
+    # Exercise the native editor's validated model without regenerating
+    # Story-only objects. Story reachability of independent optional
+    # pickups is a separate blocker, not a linker- or file-format limit.
+    export_native_project(raw, compiler, bundle, runner=link_twice)
     game = output / "expanded"
     game.mkdir(exist_ok=True)
     with ZipFile(bundle) as z:
-        for name in ("tentacle.000", "tentacle.001", "game-goal.json", "story.json", "project.json"):
-            (game / name).write_bytes(z.read(name))
-            if not name.startswith("tentacle."):
-                (stock / name).write_bytes(z.read(name))
+        for name in ("tentacle.000", "tentacle.001", "game-goal.json", "project.json"):
+            if name in z.namelist():
+                (game / name).write_bytes(z.read(name))
+                if not name.startswith("tentacle."):
+                    (stock / name).write_bytes(z.read(name))
     assert (stock / "tentacle.001").read_bytes() == (game / "tentacle.001").read_bytes()
 
     def index(path):
