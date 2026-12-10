@@ -5415,6 +5415,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{MUSIC_STATUS_VALUE_KIND}: {step.music_id} → {step.name}"
     if isinstance(step, MusicCueStep):
         label = "Musik starten" if step.operation == "start" else "Musik stoppen"
+        if step.operation == "stop" and step.music_id is None:
+            return "Musik und Spieltöne stoppen"
         return f"{label}: {step.music_id}" if step.music_id is not None else label
     if isinstance(step, MusicPositionStep):
         label = f"{MUSIC_POSITION_LABELS[step.operation]} {step.beat}"

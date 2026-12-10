@@ -4092,6 +4092,12 @@ def make_app():
                           preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def action_runtime_help(kind):
+            if kind == STOP_ALL_MUSIC_KIND:
+                return gr.update(value="Stoppt alle MIDI-Musikstücke. Spieltöne und Sprachausgabe werden nicht abgeschnitten.",
+                                 visible=True)
+            if kind == "Musik stoppen":
+                return gr.update(value="Wähle ein Musikstück für einen gezielten Stopp. Ohne Auswahl stoppt dieser bisherige Befehl auch die Spieltöne.",
+                                 visible=True)
             if kind == CHOICE_GAME_VALUE_KIND:
                 return gr.update(value="Die Auswahl 1 verwendet die erste Zeile, 2 die zweite und so weiter. "
                                        "Pro Zeile eine Zahl eingeben oder einen Spielwert hinzufügen. "
