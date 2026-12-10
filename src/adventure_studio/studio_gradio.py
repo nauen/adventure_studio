@@ -28,6 +28,7 @@ from .studio_walkbox_lifecycle import remove_room_walkbox
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND
 from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT
+from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE
 from .scumm_custom_verbs import ACTION_BAR_SLOT_LABELS
 from .scumm_frame_wait import FRAME_WAIT_KIND
 from .studio_sequences import (SCRIPT_CACHE_LABELS, ROOM_CACHE_KINDS, REMAP_SHARED_ROOM_ROUTE_KIND, ROOM_EVICTION_HINT_KIND, ROOM_PRELOAD_KIND, SOUND_EFFECT_KINDS, object_rename_target_choices,
@@ -471,7 +472,7 @@ def make_app():
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
     value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
-                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
+                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
 
     def live_value_choices(document):
@@ -3930,7 +3931,7 @@ def make_app():
         def action_source_choices(raw, room, kind):
             if kind == REMAP_SHARED_ROOM_ROUTE_KIND:
                 return [(item.label, item.id) for item in parse_document(raw).shared_room_routes]
-            if kind == SCREEN_ACTION_VALUE_KIND:
+            if kind in (SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE):
                 return []
             if kind == CALENDAR_VALUE_KIND:
                 return [(label, part) for part, (label, _) in CALENDAR_PARTS.items()]
@@ -4093,6 +4094,14 @@ def make_app():
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Abweichung speichern in", visible=True),
                         gr.update(label="Erster Spielwert", visible=True), gr.update(visible=True))
+            if kind == PLAYFIELD_PIXEL_VALUE:
+                return (gr.update(visible=False),
+                        gr.update(label="Punkt im Spielbild: X", visible=True, precision=0),
+                        gr.update(label="Punkt im Spielbild: Y", visible=True, precision=0),
+                        gr.update(visible=False), gr.update(visible=False),
+                        gr.update(label="Palettenindex speichern in (0–255)", visible=True,
+                                  allow_custom_value=True),
+                        gr.update(visible=False), gr.update(visible=False))
             if kind == SCREEN_ACTION_VALUE_KIND:
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Zielwert (neue Variable als var:Name)", visible=True,
