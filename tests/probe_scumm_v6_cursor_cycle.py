@@ -24,11 +24,14 @@ MARKER = "        // A verb was clicked\n"
 
 
 def install(source):
-    assert source.count(MARKER) == 1
+    state = "int* invObj;\n"
+    assert source.count(MARKER) == source.count(state) == 1
+    source = source.replace(state, state + "int ASCursorActiveVerb;\n", 1)
     return source.replace(MARKER,
+        "        if (area == 1 && (cmd == Open || cmd == LookAt)) ASCursorActiveVerb = cmd;\n"
         "        if (area == 2 && btn == 2) {\n"
-        "            if (selVerb == Open) resetSntc(LookAt);\n"
-        "            else resetSntc(Open);\n"
+        "            ASCursorActiveVerb = ASCursorActiveVerb == Open ? LookAt : Open;\n"
+        "            resetSntc(ASCursorActiveVerb);\n"
         "            mouseWatch();\n"
         "            return;\n"
         "        }\n\n" + MARKER, 1)
