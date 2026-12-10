@@ -44,6 +44,7 @@ from .studio_screen_overlay import ScreenOverlayStep
 from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                      validate_room_object_start, validate_room_object_stop)
 from .scumm_membership import ChoiceValue, intersect_domains, membership_ranges, membership_values
+from .scumm_state_grid import StateGrid, state_grid_cell, state_grid_symbol
 from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_list_cell,
                                 state_list_cell, state_list_symbol)
 from .scumm_custom_verbs import ActionBarSlotStep, CustomVerb, validate_custom_verbs
@@ -261,6 +262,10 @@ def game_variable_symbol(name: str) -> str:
 
 
 def game_value_expression(name: str) -> str:
+    grid = state_grid_cell(name)
+    if grid is not None:
+        key, row, column = grid
+        return f"{state_grid_symbol(key)}[{row},{column}]"
     dynamic = dynamic_state_list_cell(name)
     if dynamic is not None:
         key, variable = dynamic
@@ -277,6 +282,10 @@ def requires_ordered_value_commit(step) -> bool:
 
 
 def game_value_snapshot(name: str) -> str:
+    grid = state_grid_cell(name)
+    if grid is not None:
+        key, row, column = grid
+        return f"ASBeforeGrid_{key}_{row}_{column}"
     cell = state_list_cell(name)
     return f"ASBeforeList_{cell[0]}_{cell[1]}" if cell else f"ASBefore_{name}"
 
@@ -947,6 +956,7 @@ class GameDocument:
     verb_icons: tuple[VerbIconBinding, ...] = ()
     custom_verbs: tuple[CustomVerb, ...] = ()
     shared_room_routes: tuple[SharedRoomRoute, ...] = ()
+    state_grids: tuple[StateGrid, ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -1003,7 +1013,8 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
         dynamic = dynamic_state_list_cell(name)
         return dynamic[1] if dynamic is not None else name
 
-    return tuple(sorted({scalar(name) for name in names if state_list_cell(name) is None}))
+    return tuple(sorted({scalar(name) for name in names
+                         if state_list_cell(name) is None and state_grid_cell(name) is None}))
 
 
 def _step_dict(step) -> dict:
@@ -1329,6 +1340,8 @@ def document_dict(document: GameDocument) -> dict:
             for cue in document.room_cues]} if document.room_cues else {}),
         **({"state_lists": [{"id": item.id, "label": item.label, "values": list(item.values)}
                             for item in document.state_lists]} if document.state_lists else {}),
+        **({"state_grids": [{"id": item.id, "label": item.label, "values": [list(row) for row in item.values]}
+                            for item in document.state_grids]} if document.state_grids else {}),
         **({"inventory_layout": list(document.inventory_layout)}
            if document.inventory_layout != DEFAULT_INVENTORY_LAYOUT else {}),
         **({"cursor_appearance": {
@@ -1555,7 +1568,22 @@ def _validate_document(document: GameDocument) -> None:
             or len({item.label.strip().casefold() for item in document.state_lists}) != len(state_lists)):
         raise ValueError("Wertelisten brauchen eindeutige Namen und IDs.")
 
+    if not isinstance(document.state_grids, tuple) or any(
+            not isinstance(item, StateGrid) for item in document.state_grids):
+        raise ValueError("Wertetabellen müssen aus typisierten Einträgen bestehen.")
+    state_grids = {item.id: item for item in document.state_grids}
+    if (len(state_grids) != len(document.state_grids)
+            or len({item.label.strip().casefold() for item in state_grids.values()}) != len(state_grids)):
+        raise ValueError("Wertetabellen brauchen eindeutige Namen und IDs.")
+
     def check_value_reference(name):
+        grid = state_grid_cell(name)
+        if grid is not None:
+            key, row, column = grid
+            current = state_grids.get(key)
+            if current is None or row >= len(current.values) or column >= len(current.values[0]):
+                raise ValueError("Wähle eine vorhandene Tabellenzelle.")
+            return
         dynamic = dynamic_state_list_cell(name)
         if dynamic is not None:
             if dynamic[0] not in state_lists:
@@ -2863,7 +2891,8 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Interaction alternatives need distinct states of one object or variable and at most one fallback")
     variable_names = game_variable_names(document)
     reserved = ({game_variable_symbol(name) for name in variable_names}
-                | {state_list_symbol(name) for name in state_lists})
+                | {state_list_symbol(name) for name in state_lists}
+                | {state_grid_symbol(name) for name in state_grids})
     symbols = ({room.name for room in document.rooms}
                | {hotspot.id for room in document.rooms for hotspot in room.hotspots}
                | {actor.id for actor in document.actors})
@@ -3289,7 +3318,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -3841,6 +3870,16 @@ def parse_document(source: str) -> GameDocument:
         if not isinstance(item["values"], list):
             raise ValueError("Werte einer Werteliste müssen als Liste gespeichert sein.")
         state_lists.append(StateList(item["id"], item["label"], tuple(item["values"])))
+    raw_grids = data.get("state_grids", [])
+    if not isinstance(raw_grids, list):
+        raise ValueError("Wertetabellen müssen als Liste gespeichert sein.")
+    state_grids = []
+    for raw_grid in raw_grids:
+        keys = {"id", "label", "values"}
+        item = _only(raw_grid, keys, keys)
+        if not isinstance(item["values"], list) or any(not isinstance(row, list) for row in item["values"]):
+            raise ValueError("Eine Wertetabelle braucht Zeilen und Spalten.")
+        state_grids.append(StateGrid(item["id"], item["label"], tuple(map(tuple, item["values"]))))
     cursor = None
     if "cursor_appearance" in data:
         fields = {"width", "height", "pixels", "x", "y", "transparent"}
@@ -3870,7 +3909,7 @@ def parse_document(source: str) -> GameDocument:
                             decode_charset_assignment(data["custom_charset"]) if "custom_charset" in data else None,
                             device_sounds, tuple(room_cues),
                             inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists), cursor,
-                            verb_icons, custom_verbs, shared_room_routes)
+                            verb_icons, custom_verbs, shared_room_routes, tuple(state_grids))
     _validate_document(document)
     return document
 

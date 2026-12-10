@@ -85,6 +85,12 @@ def inject_state_lists(source, header, start_room, state_lists):
 
 
 def state_cell_label(name, labels=None):
+    from .scumm_state_grid import state_grid_cell
+
+    grid = state_grid_cell(name)
+    if grid is not None:
+        key, row, column = grid
+        return f"{(labels or {}).get(f'grid:{key}', key)} · Zeile {row+1}, Spalte {column+1}"
     cell = state_list_cell(name)
     dynamic = dynamic_state_list_cell(name)
     if dynamic is not None:

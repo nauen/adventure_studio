@@ -3026,13 +3026,14 @@
     "builtin:dimBit2": {
       "status": "Prüfbedarf",
       "bereich": "Spielablauf",
-      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
+      "studio": "Die reguläre Wertetabelle deckt das gemeinsame numerische Modell des klassischen Interpreters ab.",
       "export": "Zweidimensionale Liste; klassisches v6 normalisiert den Typ auf Wortzellen, nicht Bitpacking.",
-      "offen": "Dieselbe normale 2D-Tabelle mit gezielter Quell-/Laufzeitprobe auf Äquivalenz prüfen.",
+      "offen": "Der sichtbar geprüfte Wert 513 nutzt dimInt2. Separat erzeugte Alias-Opcode-Bytes und besondere Aufrufvarianten sind nicht geprüft.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L829-L830",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026",
+        "https://github.com/nauen/adventure_studio/actions/runs/48467364431/artifacts/16364263185"
       ]
     },
     "builtin:dimByte": {
@@ -3050,13 +3051,14 @@
     "builtin:dimByte2": {
       "status": "Prüfbedarf",
       "bereich": "Spielablauf",
-      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
+      "studio": "Die reguläre Wertetabelle deckt das gemeinsame numerische Modell des klassischen Interpreters ab.",
       "export": "Zweidimensionale Liste; klassisches v6 verwendet trotz Byte-Deklaration Wortzellen.",
-      "offen": "Dasselbe 2D-Werkzeug prüfen, einschließlich eines Werts über 255 und nach erneutem Laden.",
+      "offen": "Der sichtbar geprüfte Wert 513 nutzt dimInt2. Separat erzeugte Alias-Opcode-Bytes und besondere Aufrufvarianten sind nicht geprüft.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L835-L836",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026",
+        "https://github.com/nauen/adventure_studio/actions/runs/48467364431/artifacts/16364263185"
       ]
     },
     "builtin:dimChar": {
@@ -3084,15 +3086,16 @@
       ]
     },
     "builtin:dimInt2": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
-      "export": "Native zweidimensionale Worttabelle, mit eigener Indexgrenze je Achse im Studio.",
-      "offen": "Rechteckige Tabelle normal bearbeiten, Zeile und Spalte getrennt adressieren und Überlauf in Nachbarzelle verhindern.",
+      "studio": "Interaktionen → „Wertetabellen für Rätsel“: Zeilen und Spalten anlegen und die Zellen in Aktionen oder Bedingungen namentlich auswählen.",
+      "export": "Der Professor-Test legt nativ eine 2×3-Tabelle an. Eine Aktion schreibt 513 in Zeile 1, Spalte 3; eine zweite Zelle bleibt 0. Die daraus gesteuerte Antwort erscheint erst nach der Änderung und wieder nach nativem Laden. Desktop und Mobil exportieren bytegleich, beide bisherigen Enden bestehen fort.",
+      "offen": "Der Lauf belegt feste Zeilen-/Spalten-Auswahl und einen Wert über 255. Dynamische Zellkoordinaten, weitere Allokationsvarianten und die Freigabe einer Tabelle sind nicht abgenommen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L826-L827",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026",
+        "https://github.com/nauen/adventure_studio/actions/runs/48467364431/artifacts/16364263185"
       ]
     },
     "builtin:dimNibble": {
@@ -3110,13 +3113,14 @@
     "builtin:dimNibble2": {
       "status": "Prüfbedarf",
       "bereich": "Spielablauf",
-      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
+      "studio": "Die reguläre Wertetabelle deckt das gemeinsame numerische Modell des klassischen Interpreters ab.",
       "export": "Zweidimensionale Liste; klassisches v6 normalisiert den Typ auf Wortzellen, nicht gepackte Nibbles.",
-      "offen": "Dasselbe 2D-Werkzeug weiterverwenden. Grenzen beider Achsen und gespeicherter Werte separat nachweisen.",
+      "offen": "Der sichtbar geprüfte Wert 513 nutzt dimInt2. Separat erzeugte Alias-Opcode-Bytes und besondere Aufrufvarianten sind nicht geprüft.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L832-L833",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026",
+        "https://github.com/nauen/adventure_studio/actions/runs/48467364431/artifacts/16364263185"
       ]
     },
     "builtin:getActorAnimVar": {

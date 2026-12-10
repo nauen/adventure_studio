@@ -476,10 +476,12 @@ def make_app():
     value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
                             ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
+    from .scumm_state_grid import grid_value_choices
 
     def live_value_choices(document):
         names = game_variable_names(document)
-        return [(f"Variable: {name}", f"var:{name}") for name in names] + state_value_choices(document.state_lists, names)
+        return ([(f"Variable: {name}", f"var:{name}") for name in names]
+                + state_value_choices(document.state_lists, names) + grid_value_choices(document.state_grids))
 
     def action_target_choices(raw, room, kind=None, source_id=None):
         rooms, objects, _ = project_choices(raw, room)
@@ -502,7 +504,8 @@ def make_app():
             return [(item.label, item.id) for item in document.state_lists]
         if kind == "Spielvariable zufällig setzen":
             return [*((name, "var:" + name) for name in game_variable_names(document)),
-                    *state_value_choices(document.state_lists, game_variable_names(document))]
+                    *state_value_choices(document.state_lists, game_variable_names(document)),
+                    *grid_value_choices(document.state_grids)]
         if kind in ("Spielvariable setzen", "Spielvariable ändern", *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions):
             return live_value_choices(document)
         if kind in (*ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND):
@@ -1800,6 +1803,8 @@ def make_app():
             bind_room_cues = build_room_cue_controls(gr)
             from .studio_state_list_controls import build_state_list_controls
             bind_state_lists = build_state_list_controls(gr)
+            from .studio_state_grid_controls import build_state_grid_controls
+            bind_state_grids = build_state_grid_controls(gr)
             from .studio_sequences import (ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND,
                                             ROOM_PALETTE_ACTION_KINDS, ROOM_PALETTE_TRANSFER_LABELS, render_room_palette_action_preview,
                                             ACTOR_PALETTE_KIND, actor_palette_form_summary,
@@ -3112,6 +3117,7 @@ def make_app():
                                   native_dialogue_template_select])
         bind_room_cues(native_state, native_room)
         bind_state_lists(native_state)
+        bind_state_grids(native_state)
         bind_midi_tracks(native_state, native_room, native_music_id, native_music_import,
                          native_outputs, native_report)
         native_music_add.click(native_music_import,

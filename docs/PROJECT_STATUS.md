@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (10.12.):**
+- **Rätselwerte:** [Wertetabellen mit getrennten Zeilen und Spalten](acceptance/V6_GRID_VALUES_PLAN.md#nachweis-im-regulären-studio). Professor prüft getrennte Zellen, Wert 513, Speichern/Laden und die bisherigen Enden.
 - **Spielaktionen:** [Raumgrafik in der Aktionsleiste und Rückkehr zum Projekttext](acceptance/V6_ACTION_IMAGE_FROM_ROOM_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft Symbol und Text, Mausklick, Tastenkürzel und beide bisherigen Enden.
 - **Spielablauf:** [Palettenindex eines sichtbaren Pixels als Spielwert merken](acceptance/V6_PLAYFIELD_PIXEL_VALUE_PLAN.md#nachweis-im-regulären-studio). Station 7 erkennt zuerst den Hintergrund und nach dem Zeichnen die neue Farbe am selben Punkt. Beide Enden bleiben erhalten.
 - **Raumobjekte:** [Ein Objekt platzieren und sofort im gewünschten Bildzustand zeichnen](acceptance/V6_STAMP_ROOM_OBJECT_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt neuen statt alten Klickpunkt und den wiederhergestellten Bildzustand im nativen Zwischenstand. Beide Enden bleiben erhalten.
