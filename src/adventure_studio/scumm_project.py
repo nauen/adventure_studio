@@ -2423,7 +2423,7 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, SampleGameStateStep):
                 check_value_reference(step.name)
                 if step.source not in {value for _, value in game_state_source_choices(document, room.name)}:
-                    raise ValueError("Bitte eine vorhandene Figur oder ein Objekt aus diesem Raum wählen.")
+                    raise ValueError("Bitte eine vorhandene Figur oder ein Objekt aus dem Projekt wählen.")
             elif isinstance(step, SampleRoomPositionStep):
                 check_value_reference(step.name)
                 if step.subject_kind == "actor":
