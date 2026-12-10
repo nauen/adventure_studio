@@ -28,6 +28,7 @@ from .studio_walkbox_lifecycle import remove_room_walkbox
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND
 from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT
+from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE
 from .scumm_custom_verbs import ACTION_BAR_SLOT_LABELS
 from .scumm_action_room_image import ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND
 from .scumm_frame_wait import FRAME_WAIT_KIND
@@ -472,7 +473,7 @@ def make_app():
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
     value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
-                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
+                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
 
     def live_value_choices(document):
@@ -3931,11 +3932,14 @@ def make_app():
         def action_source_choices(raw, room, kind):
             if kind == REMAP_SHARED_ROOM_ROUTE_KIND:
                 return [(item.label, item.id) for item in parse_document(raw).shared_room_routes]
-            if kind == ACTION_ROOM_IMAGE_KIND:
+            if kind in (ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND):
+                # The control is hidden and ignored when restoring the label.
+                # Retain this room's valid sources while switching actions:
+                # a browser may still submit the previous value once.
                 area = next((item for item in parse_document(raw).rooms if item.name == room), None)
                 return [(f"{h.label or h.id} ({h.id})", h.id) for h in area.hotspots
                         if h.sprite_pixels is not None] if area else []
-            if kind in (SCREEN_ACTION_VALUE_KIND, RESTORE_ACTION_LABEL_KIND):
+            if kind in (SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE):
                 return []
             if kind == CALENDAR_VALUE_KIND:
                 return [(label, part) for part, (label, _) in CALENDAR_PARTS.items()]
@@ -3976,7 +3980,9 @@ def make_app():
             if raw is None:
                 return gr.skip()
             choices = action_source_choices(raw, room, kind)
-            if kind in (*value_source_actions, REMAP_SHARED_ROOM_ROUTE_KIND, ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND):
+            if kind == RESTORE_ACTION_LABEL_KIND:
+                return gr.update(choices=choices, value=None)
+            if kind in (*value_source_actions, REMAP_SHARED_ROOM_ROUTE_KIND, ACTION_ROOM_IMAGE_KIND):
                 return (gr.update(choices=choices) if any(value == selected for _, value in choices)
                         else gr.update(choices=choices, value=None))
             actors = [value for _, value in choices if value is not None]
@@ -4098,6 +4104,14 @@ def make_app():
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Abweichung speichern in", visible=True),
                         gr.update(label="Erster Spielwert", visible=True), gr.update(visible=True))
+            if kind == PLAYFIELD_PIXEL_VALUE:
+                return (gr.update(visible=False),
+                        gr.update(label="Punkt im Spielbild: X", visible=True, precision=0),
+                        gr.update(label="Punkt im Spielbild: Y", visible=True, precision=0),
+                        gr.update(visible=False), gr.update(visible=False),
+                        gr.update(label="Palettenindex speichern in (0–255)", visible=True,
+                                  allow_custom_value=True),
+                        gr.update(visible=False), gr.update(visible=False))
             if kind == SCREEN_ACTION_VALUE_KIND:
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Zielwert (neue Variable als var:Name)", visible=True,
@@ -4348,10 +4362,6 @@ def make_app():
                 hidden[5] = gr.update(visible=True, label="Eigene Spielaktion", allow_custom_value=False)
                 if kind == ACTION_ROOM_IMAGE_KIND:
                     hidden[6] = gr.update(visible=True, label="Bild aus diesem Raum")
-                elif kind == RESTORE_ACTION_LABEL_KIND:
-                    # Clear the image source together with hiding it. A stale
-                    # room object is otherwise sent with the restore form.
-                    hidden[6] = gr.update(visible=False, choices=[], value=None)
                 return tuple(hidden)
             if kind in (*PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), RESTORE_PROJECT_CURSOR):
                 return tuple(gr.update(visible=False) for _ in action_field_outputs)
@@ -4533,7 +4543,7 @@ def make_app():
                             [native_amount, native_move_x], queue=False, show_progress="hidden")
 
         def refresh_action_actor_options(raw, room, kind):
-            if raw is None or kind == RESTORE_ACTION_LABEL_KIND:
+            if raw is None:
                 return gr.skip()
             return gr.update(choices=action_source_choices(raw, room, kind))
 

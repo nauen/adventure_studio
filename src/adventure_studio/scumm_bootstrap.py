@@ -16,6 +16,7 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
 from .scumm_direction import actor_facing_angle
 from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
+from .scumm_playfield_pixel import SamplePlayfieldPixelStep
 from .scumm_cursor import PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_frame_wait import WaitScriptUpdates
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
@@ -1617,8 +1618,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {variable_assignment(step)}\n")
             elif isinstance(step, SampleCalendarValueStep):
                 instructions.append(f"            {sample_calendar_value(step)}\n")
-            elif isinstance(step, SampleScreenActionStep):
-                assignment = f"{game_value_expression(step.name)} = getVerbAt(VAR_MOUSE_X,VAR_MOUSE_Y);"
+            elif isinstance(step, (SampleScreenActionStep, SamplePlayfieldPixelStep)):
+                # A live pixel is only read in the real frame, never in the Escape path.
+                query = (step.expression(sequence.playfield_bounds) if isinstance(step, SamplePlayfieldPixelStep)
+                         else "getVerbAt(VAR_MOUSE_X,VAR_MOUSE_Y)")
+                assignment = f"{game_value_expression(step.name)} = {query};"
                 if bounds := valid_list_index(step.name):
                     assignment = f"if ({bounds}) {{ {assignment} }}"
                 instructions.append(f"            {assignment}\n")
