@@ -70,6 +70,10 @@ def run(archived_proof, output):
                 for room, native_id, label, name, _ in ITEMS:
                     select(page, "native-export-inspect-entry", f"Raum {room} · SOUN · ID {native_id}")
                     select(page, "native-export-sound-kind", label)
+                    # The prior link is deliberately removed when the
+                    # author changes source. Wait for that queued event,
+                    # rather than racing an old link that is about to vanish.
+                    expect(page.locator("#native-export-sound-file a[download]")).to_have_count(0)
                     delivered = target / name
                     download(page, "native-export-sound-save", "native-export-sound-file", delivered)
                     assert delivered.read_bytes() == expected[name], (width, name)
