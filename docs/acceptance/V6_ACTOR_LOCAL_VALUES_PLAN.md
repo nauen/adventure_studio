@@ -24,3 +24,24 @@ sichtbare Antwort. Desktop-Editor speichern und bei 430 px wieder
 Nach Laden bleiben die Werte unterscheidbar; beide bisherigen Enden
 bleiben spielbar. Ein Wechsel der Animationsgrafik ist kein notwendiger
 Teil dieser Grundfunktion.
+
+## Der Ladebeleg darf nicht nur globale Werte wieder anzeigen
+
+Der Zeuge verwendet den vorhandenen StatusPanel-Ablauf in Service:
+
+1. Open schreibt die zwei Figurenwerte, Pull liest die zwei Plätze der
+   Technikerin und Platz 1 des Roboters. LookAt zeigt die passende Meldung.
+2. Close am StatusPanel löscht nur die **drei globalen Ergebniswerte**
+   (mit einem vom erwarteten Ergebnis verschiedenen Startwert); danach
+   darf die Meldung nicht sichtbar sein. In einen eigenen nativen
+   Testspielstand sichern, ohne die bisherigen Endläufe zu verändern.
+3. Close am separaten AlarmPanel überschreibt nur Platz 1 der
+   Technikerin mit 0. Die danach erneut angeforderten Werte ergeben
+   noch keinen Treffer.
+4. Den Spielstand laden. Vor dem erneuten Auslesen fehlt die Meldung
+   weiterhin. Pull liest jetzt −513, 42 und 0 und stellt sie wieder her.
+   So ist weder ein zuvor gespeichertes globales Ergebnis noch
+   unveränderter Speicher nach misslungenem Laden als Beleg ausreichend.
+
+[Stock ScummVM serialisiert die 27 Einträge ab Save-Version 41](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L4580-L4584).
+Ältere Save-Versionen sind nicht Gegenstand dieses ersten Tests.
