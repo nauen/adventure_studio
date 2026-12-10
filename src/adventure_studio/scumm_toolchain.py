@@ -28,6 +28,7 @@ from .scumm_bootstrap import (inject_inventory_declarations, inject_inventory_ob
 from .scumm_font_probe import verify_char_resource
 from .scumm_room_notice import RoomNoticeStep
 from .scumm_verb_presentation import VerbPresentationStep, inject_classic_verb_availability
+from .scumm_action_room_image import RoomActionImageStep
 from .scumm_project import (VoiceLineStep, actor_palette_export_sequences, parse_document,
                             game_variable_names, game_variable_symbol)
 
@@ -431,7 +432,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if screen_language_gui or (voice_variants and not graphical_language_buttons):
             bootstrap, header = inject_screen_language_verbs(bootstrap, header,
                                                              language_catalog)
-    track_verb_availability = any(isinstance(step, VerbPresentationStep) and step.availability is not None
+    track_verb_availability = any(isinstance(step, RoomActionImageStep)
+                                  or isinstance(step, VerbPresentationStep) and step.availability is not None
                                   for sequence in document.interaction_sequences for step in sequence.steps)
     if track_verb_availability:
         bootstrap, header = inject_classic_verb_availability(bootstrap, header)
@@ -534,7 +536,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 runtime_object_names=renamed_objects.get(room.name),
                                                 room_cues=document.room_cues, state_lists=document.state_lists,
                                                 graphic_verbs=verb_icons, music_markers=music_markers,
-                                                shared_route_aliases=shared_aliases)
+                                                shared_route_aliases=shared_aliases,
+                                                project_verbs=document.custom_verbs, action_bar_verbs=action_bar_verbs)
         if shared_aliases:
             rendered = retain_room_route_actors(rendered, tuple(actor.id for actor in document.actors))
         room_source.write_text(rendered, encoding="utf-8")

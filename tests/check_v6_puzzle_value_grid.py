@@ -37,7 +37,7 @@ def proof_fields(native):
 def browser(output):
     from playwright.sync_api import expect, sync_playwright
     from check_v6_live_action_bar import download_game
-    from gradio_browser_v6_costume_preload import download, select
+    from gradio_browser_v6_costume_preload import download
 
     output.mkdir(parents=True, exist_ok=True)
     source, saved, desktop, mobile = (
@@ -68,6 +68,21 @@ def browser(output):
 
             def button(id):
                 page.locator(f"#{id}").click(no_wait_after=True)
+
+            def select(page, id, label):
+                widget = page.locator(f"#{id}")
+                field = widget.get_by_role("combobox")
+                expect(field).to_be_visible()
+                if field.input_value() == label:
+                    return
+                field.click(no_wait_after=True)
+                option = widget.get_by_role("option", name=label, exact=True)
+                if not option.count():
+                    # Menus with many action types render a window of rows.
+                    # Type the ordinary search rather than expect every row.
+                    field.fill(label)
+                option.click(no_wait_after=True)
+                expect(field).to_have_value(label)
 
             try:
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
