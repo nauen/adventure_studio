@@ -14,6 +14,8 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
                                 face_actor_target_source, place_actor_at_object_source, walk_actor_target_source)
 
 from .scumm_direction import actor_facing_angle
+from .scumm_room_routes import remap_room_route
+from .scumm_frame_wait import WaitScriptUpdates
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
 
 # Bottom HUD row, below the three standard verbs and outside the room bitmap.
@@ -869,14 +871,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                  room_asset=None, sound_assets=(), voice_charset=None,
                                  default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
                                  runtime_object_names=None, room_cues=(), state_lists=(), graphic_verbs=(),
-                                 music_markers=None) -> str:
+                                 music_markers=None, shared_route_aliases=None) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, SampleMusicStatusStep, SampleCalendarValueStep, SampleScreenActionStep, CALENDAR_PARTS, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RemovePlacedPropStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep,
-                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, GameplayControlStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RemapSharedRoomRouteStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, GameplayControlStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, SCRIPT_CACHE_OPCODES, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs,
                                 requires_ordered_value_commit)
@@ -1120,17 +1122,21 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def cue_action(step, indent, captured=None):
         if isinstance(step, AuthoredPlayerCommand):
-            return step.scummc(room_name, indent)
+            return step.scummc(room_name, indent, resource_room=bool(shared_route_aliases))
         if isinstance(step, QueuedGameActionStep):
             return step.scummc(indent)
         if isinstance(step, GameplayControlStep):
             return f"{indent}{gameplay_control_action(step)}\n"
+        if isinstance(step, RemapSharedRoomRouteStep):
+            return f"{indent}{remap_room_route(step.route_id, step.room, shared_route_aliases)}\n"
         if isinstance(step, SoundEffectStep):
             return f"{indent}{step.operation}Sound({step.sound_id});\n"
         if isinstance(step, ObjectStateStep):
             return object_state_code(room_asset, step.hotspot_id, step.state, indent)
         if isinstance(step, DelayStep):
             return f"{indent}{_native_delay_source(step.seconds)}\n"
+        if isinstance(step, WaitScriptUpdates):
+            return f"{indent}{step.scummc()}\n"
         if isinstance(step, SetGameVariableStep):
             local = captured[step.value] if captured is not None and step.capture_at_cue_start else None
             return f"{indent}{variable_assignment(step, local)}\n"
@@ -1229,7 +1235,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return actor.initial_zclip if room_name == actor.room else dict(actor.room_zclips)[room_name]
 
     destinations = {step.room for sequence in active for step in sequence.steps
-                    if isinstance(step, (TransferActorZClipStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep))}
+                    if isinstance(step, (TransferActorZClipStep, ChangeRoomStep, RemapSharedRoomRouteStep,
+                                          RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep))}
+    destinations.update(step.room for cue in cues.values() for step in (*cue.steps, *cue.on_cancel)
+                        if isinstance(step, RemapSharedRoomRouteStep))
     source = "".join(f"room {target};\n" for target in sorted(destinations)
                      if f"room {target};\n" not in source) + source
     room_sounds = tuple(asset for asset in sound_assets if asset.room == room_name)
@@ -1375,9 +1384,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     for sequence in active:
         grouped.setdefault((sequence.hotspot_id, sequence.verb), []).append(sequence)
 
+    asset_room = "VAR_ROOM_RESOURCE" if shared_route_aliases else "VAR_ROOM"
+
     def inventory_action(step, indent):
         if isinstance(step, PickupObjectStep):
-            origin = step.hotspot_id.split("::", 1)[0] if "::" in step.hotspot_id else "VAR_ROOM"
+            origin = step.hotspot_id.split("::", 1)[0] if "::" in step.hotspot_id else asset_room
             return (f"{indent}if(getObjectOwner({step.hotspot_id}) != VAR_EGO) "
                     f"pickupObject({step.hotspot_id},{origin});\n"
                     + object_state_code(room_asset, step.hotspot_id, 0, indent))
@@ -1394,7 +1405,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 f"{indent}    setObjectOwner({recipe.first_id},0);\n"
                 f"{indent}    setObjectOwner({recipe.second_id},0);\n"
                 f"{indent}    if(getObjectOwner({recipe.result_id}) != VAR_EGO) "
-                f"pickupObject({recipe.result_id},VAR_ROOM);\n"
+                f"pickupObject({recipe.result_id},{asset_room});\n"
                 + object_state_code(room_asset, recipe.result_id, 0, indent + "    ")
                 + f"{indent}}}\n")
 
@@ -1561,6 +1572,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {step.operation}Room({step.room});\n")
             elif isinstance(step, RoomEvictionHintStep):
                 instructions.append(f"            nukeRoom({step.room});\n")
+            elif isinstance(step, RemapSharedRoomRouteStep):
+                instructions.append(f"            {remap_room_route(step.route_id, step.room, shared_route_aliases)}\n")
             elif isinstance(step, AnimateActorStep):
                 actor = actors_by_id[step.actor_id]
                 animation = next(item for item in costumes_by_name[actor.costume].animations
@@ -1600,6 +1613,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(inventory_action(step, "            "))
             elif isinstance(step, DelayStep):
                 instructions.append(f"            {_native_delay_source(step.seconds)}\n")
+            elif isinstance(step, WaitScriptUpdates):
+                instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, TimedObjectStateStep):
                 name, _ = timers[step.hotspot_id]
                 guard = f"            if(getObjectState({step.hotspot_id}) == {step.active_state}) "
@@ -1633,7 +1648,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, FaceActorTargetStep):
                 instructions.extend(face_actor_target_source(step, "            "))
             elif isinstance(step, PlaceActorAtObjectStep):
-                instructions.append(place_actor_at_object_source(step, room_name, "            "))
+                instructions.append(place_actor_at_object_source(step, room_name, "            ",
+                                                                 resource_room=bool(shared_route_aliases)))
             elif isinstance(step, StopActorStep):
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
                                     f"                setCurrentActor({step.actor_id});\n"
@@ -1848,7 +1864,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-            if ((track_variables and isinstance(step, (GameplayControlStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
+            if ((track_variables and isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
                                                      SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep)))
                     or (track_variables and (ordered_control_cue(step)
                         or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)))

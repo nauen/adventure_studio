@@ -35,7 +35,7 @@ from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, M
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SavedActorPositionStep, SAVED_ACTOR_POSITION_KIND, SAVED_ACTOR_POSITION_KINDS, WALK_TO_SAVED_POSITION_KIND, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, SampleRoomPositionStep, SampleCalendarValueStep, CALENDAR_PARTS, CALENDAR_VALUE_KIND, SampleScreenActionStep, SCREEN_ACTION_VALUE_KIND, SampleMusicStatusStep, MUSIC_STATUS_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, OBJECT_IMAGE_MEASURES, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
-                            CombineInventoryStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, GameplayControlStep, GAMEPLAY_CONTROL_LABELS, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                            CombineInventoryStep, SharedRoomRoute, RemapSharedRoomRouteStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, GameplayControlStep, GAMEPLAY_CONTROL_LABELS, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
                             SpeakingSequenceTemplate, RoomCue, RoomCueStep,
@@ -64,6 +64,7 @@ from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND, RoomPaletteTransition, palette_transition_frames
+from .scumm_frame_wait import FRAME_WAIT_KIND, WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer, apply_palette_action
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
@@ -239,6 +240,7 @@ CAMERA_RELEASE_KIND = "Kamerabereich freigeben"
 PAUSE_GAME_KIND = "Spiel pausieren"
 RESTART_GAME_KIND = "Neues Spiel starten"
 PLAY_MENU_KINDS = (PAUSE_GAME_KIND, RESTART_GAME_KIND)
+REMAP_SHARED_ROOM_ROUTE_KIND = "Gemeinsames Raumziel umschalten"
 DRAW_SCREEN_RECTANGLE_KIND = "Farbfläche im Spiel zeichnen"
 CHECKPOINT_LABELS = {"save": "Zwischenstand sichern", "load": "Zwischenstand laden"}
 CAMERA_SAVED_POSITION_KIND = "Kamera auf gemerkte Position setzen"
@@ -672,7 +674,7 @@ def author_exit_connection(raw: str, room_name: str, hotspot_id: str,
         if not hotspot.authored_exit_connection:
             raise ValueError("Das Objekt hat keine freie Raumverbindung")
         updated = replace(hotspot, exit_destination=None, authored_exit_connection=False,
-                          authored_exit_position=False, arrival_position=None, arrival_object=None)
+                          authored_exit_position=False, arrival_position=None, arrival_object=None, shared_room_route=None)
     else:
         if destination == room_name or destination not in {r.name for r in document.rooms}:
             raise ValueError("Bitte einen anderen vorhandenen Zielraum wählen")
@@ -4245,7 +4247,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     if any(r.authored_background and r.name not in {item.name for item in project.rooms}
            for r in native.rooms):
         raise ValueError("Story removed room with authored background")
-    if any(any(h.authored_exit_position or h.arrival_position is not None or h.arrival_object is not None or h.authored_exit_connection for h in r.hotspots)
+    if any(any(h.authored_exit_position or h.arrival_position is not None or h.arrival_object is not None or h.authored_exit_connection or h.shared_room_route is not None for h in r.hotspots)
            and r.name not in {item.name for item in project.rooms} for r in native.rooms):
         raise ValueError("Story removed room with authored exit position")
     if any(any(rule.consume_item or rule.authored for rule in r.use_rules)
@@ -4263,7 +4265,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     def reject_removed_hotspot(room, removed):
         if removed.parent_id is not None or any(h.parent_id == removed.id for h in room.hotspots):
             raise ValueError(f"Story removed object with visibility dependency: {room.name}/{removed.id}")
-        if removed.authored_exit_position or removed.arrival_position is not None or removed.arrival_object is not None or removed.authored_exit_connection:
+        if removed.authored_exit_position or removed.arrival_position is not None or removed.arrival_object is not None or removed.authored_exit_connection or removed.shared_room_route is not None:
             raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
         if removed.authored_hotspot_position or removed.approach_direction is not None:
             raise ValueError(f"Story removed positioned or oriented native hotspot: {room.name}/{removed.id}")
@@ -4390,6 +4392,10 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                     raise ValueError(f"Story replaced free exit object: {room.name}/{hotspot.id}")
                 hotspot = replace(hotspot, exit_destination=old_hotspot.exit_destination,
                                   authored_exit_connection=True)
+            if old_hotspot.shared_room_route is not None:
+                if hotspot.exit_destination is None:
+                    raise ValueError(f"Story entfernte ein gemeinsames Raumziel: {room.name}/{hotspot.id}")
+                hotspot = replace(hotspot, shared_room_route=old_hotspot.shared_room_route)
             if (old_hotspot.authored_exit_position or old_hotspot.arrival_position is not None
                     or old_hotspot.arrival_object is not None):
                 if hotspot.exit_destination != old_hotspot.exit_destination:
@@ -4522,12 +4528,42 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        room_cues=native.room_cues,
                        inventory_layout=native.inventory_layout, cursor_appearance=native.cursor_appearance,
                        verb_icons=native.verb_icons, custom_verbs=native.custom_verbs,
+                       shared_room_routes=native.shared_room_routes,
                        state_lists=native.state_lists,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
                        speaking_sequence_templates=native.speaking_sequence_templates)
     return canonical_json(composed)
+
+
+def save_shared_room_route(raw, route_id, label, initial_room):
+    document = parse_document(raw)
+    routes = document.shared_room_routes
+    label = label.strip() if isinstance(label, str) else ""
+    if route_id is None:
+        occupied = {route.id for route in routes}
+        number = 1
+        while f"RoomRoute{number}" in occupied:
+            number += 1
+        route_id = f"RoomRoute{number}"
+        routes = (*routes, SharedRoomRoute(route_id, label, initial_room))
+    else:
+        if all(route.id != route_id for route in routes):
+            raise ValueError("Bitte ein vorhandenes gemeinsames Raumziel wählen.")
+        routes = tuple(SharedRoomRoute(route_id, label, initial_room) if route.id == route_id else route
+                       for route in routes)
+    return _checked(replace(document, shared_room_routes=routes)), route_id
+
+
+def assign_shared_room_route(raw, room_name, hotspot_id, route_id):
+    document = parse_document(raw)
+    room = next((item for item in document.rooms if item.name == room_name), None)
+    if room is None or all(h.id != hotspot_id or h.exit_destination is None for h in room.hotspots):
+        raise ValueError("Bitte einen vorhandenen Raumausgang wählen.")
+    doors = tuple(replace(h, shared_room_route=route_id) if h.id == hotspot_id else h for h in room.hotspots)
+    rooms = tuple(replace(item, hotspots=doors) if item.name == room_name else item for item in document.rooms)
+    return _checked(replace(document, rooms=rooms))
 
 
 def save_custom_verb(raw, identifier, label, x, y, key=None):
@@ -4828,9 +4864,10 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
     labels = {cue.id: cue.label for cue in available_room_cues(document.room_cues, sequence.room)}
     list_labels = {item.id: item.label for item in document.state_lists}
     verb_labels = {verb.id: verb.label for verb in document.custom_verbs}
+    route_labels = {route.id: route.label for route in document.shared_room_routes}
     return tuple(f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
                  + (f", höchstens {step.timeout_seconds} s" if step.operation == "wait" else "")
-                 if isinstance(step, RoomCueStep) else _describe(step, list_labels, verb_labels) for step in sequence.steps)
+                 if isinstance(step, RoomCueStep) else _describe(step, list_labels, verb_labels, route_labels) for step in sequence.steps)
 
 
 def sequence_condition_form(document: GameDocument, identity: str | None) -> tuple:
@@ -5167,11 +5204,13 @@ WAIT_ANIMATION_MARKER_KIND = "Auf Animationsmarker warten"
 WAIT_ROOM_OBJECT_KIND = "Auf Objektablauf warten"
 
 
-def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch, list_labels=None, verb_labels=None) -> str:
+def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch, list_labels=None, verb_labels=None, route_labels=None) -> str:
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
         return f"Warten: {step.seconds} s"
+    if isinstance(step, WaitScriptUpdates):
+        return f"Spielbilder warten: {step.frames}"
     if isinstance(step, StopRoomObjectStep):
         return f"{step.object_id}: laufende Objektaktion abbrechen"
     if isinstance(step, StartRoomObjectStep):
@@ -5256,6 +5295,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{step.hotspot_id} " + (f"an {step.actor_id} geben" if step.to_actor else f"von {step.actor_id} zurückholen")
     if isinstance(step, CombineInventoryStep):
         return f"Inventar: zu {step.result_id} kombinieren"
+    if isinstance(step, RemapSharedRoomRouteStep):
+        return f"Raumziel {(route_labels or {}).get(step.route_id, step.route_id)} → {step.room}"
     if isinstance(step, ChangeRoomStep):
         return f"Raumwechsel: {step.room}"
     if isinstance(step, RoomPreloadStep):
@@ -5679,6 +5720,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = InventoryHandoffStep(target_id, actor_id, kind == INVENTORY_GIVE_KIND)
     elif kind == "Inventar kombinieren":
         step = CombineInventoryStep(target_id)
+    elif kind == REMAP_SHARED_ROOM_ROUTE_KIND:
+        step = RemapSharedRoomRouteStep(actor_id, target_id)
     elif kind == "Raum wechseln":
         step = ChangeRoomStep(target_id)
     elif kind == ROOM_PRELOAD_KIND:
@@ -5773,6 +5816,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if any(type(value) not in (int, float) or int(value) != value for value in (amount, x, y)):
             raise ValueError("Zeitfenster benötigt ganze Sekunden und aktive/abgelaufene Bildzustände")
         step = TimedObjectStateStep(target_id, int(amount), int(x), int(y))
+    elif kind == FRAME_WAIT_KIND:
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Spielbilder brauchen eine ganze Zahl.")
+        step = WaitScriptUpdates(int(amount))
     elif kind == "Warten":
         if amount is None or type(amount) not in (int, float) or int(amount) != amount:
             raise ValueError("Wartezeit muss eine ganze Zahl sein")
@@ -6085,6 +6132,8 @@ def _step_fields(step):
     if isinstance(step, RoomCueStep):
         return (ROOM_CUE_NAMES[step.operation], None, None, step.cue_id,
                 step.timeout_seconds or 0, 0, 0, "S")
+    if isinstance(step, WaitScriptUpdates):
+        return (FRAME_WAIT_KIND, None, None, None, step.frames, 320, 100, "S")
     if isinstance(step, DelayStep):
         return ("Warten", None, None, None, step.seconds, 320, 100, "S")
     if isinstance(step, StopRoomObjectStep):
@@ -6101,6 +6150,8 @@ def _step_fields(step):
         return (kind, step.actor_id, None, step.hotspot_id, 1, 320, 100, "S")
     if isinstance(step, CombineInventoryStep):
         return ("Inventar kombinieren", None, None, step.result_id, 1, 320, 100, "S")
+    if isinstance(step, RemapSharedRoomRouteStep):
+        return (REMAP_SHARED_ROOM_ROUTE_KIND, step.route_id, None, step.room, None, 0, 0, "S")
     if isinstance(step, ChangeRoomStep):
         return ("Raum wechseln", None, None, step.room, 1, 320, 100, "S")
     if isinstance(step, RoomPreloadStep):

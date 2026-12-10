@@ -15,6 +15,7 @@ from .palette_animation import PaletteCycle, validate_cycles
 from .scumm_boxedit_compiler import NativeBoxeditLayout, native_boxedit_compiler_files
 from .scumm_boxedit_io import BoxEditEntry, BoxEditResource, decode_box_routes, write_boxedit
 from .scumm_direction import actor_facing_angle
+from .scumm_room_routes import room_route_symbol
 from .targets import RoomGeometry, validate_geometry, validate_project_room_count
 
 _IDENTIFIER = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
@@ -66,6 +67,7 @@ class RoomHotspot:
     parent_state: int | None = None
     arrival_object: str | None = None  # hotspot ID in the existing destination room
     approach_direction: str | None = None
+    shared_room_route: str | None = None
 
 
 @dataclass(frozen=True)
@@ -1054,7 +1056,11 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                        dialogue_voice_cues=(), dialogue_animation_cues=(),
                        authored_arrival: bool = False, use_source_ids=(),
                        combination_bindings=None, traversed_passages=frozenset(),
-                       runtime_object_names=None, object_arrival: bool = False) -> str:
+                       runtime_object_names=None, object_arrival: bool = False, shared_route_aliases=None) -> str:
+    shared_route_aliases = shared_route_aliases or {}
+    # Assets still belong to the physical resource, even while the actor
+    # and room scripts use a logical room number.
+    asset_room = "VAR_ROOM_RESOURCE" if shared_route_aliases else "VAR_ROOM"
     _validate(room)
     _validate_stock_v6_zplanes(room)
     _validate_native_gate_routes(room)
@@ -1282,7 +1288,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
         # all granted states, just like ordinary room pickups.
         return "".join(
             f"            if(getObjectOwner({item}) == 0xF && getObjectState({item}) == 0) {{\n"
-            f"                pickupObject({item},VAR_ROOM);\n"
+            f"                pickupObject({item},{asset_room});\n"
             + object_state_code(room, item, 0, "                ")
             + "            }\n"
             for item in hotspot.talk_rewards)
@@ -1413,11 +1419,20 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 # Zero means no pending arrival; x+1 also supports world X=0.
                 transition.extend([f"{indent}ASArrivalX = {x + 1};\n",
                                    f"{indent}ASArrivalY = {y};\n"])
+            route = hotspot.shared_room_route
+            destination = hotspot.exit_destination if route is None else shared_route_aliases[route]
             if hotspot.arrival_object is not None:
                 target = f"{hotspot.exit_destination}::{hotspot.arrival_object}"
-                transition.append(f"{indent}startRoomWithEgo({target}, {hotspot.exit_destination}, -1, -1);\n")
+                transition.append(f"{indent}startRoomWithEgo({target}, {destination}, -1, -1);\n")
             else:
-                transition.append(f"{indent}startRoom({hotspot.exit_destination});\n")
+                transition.append(f"{indent}startRoom({destination});\n")
+            if route is not None and (hotspot.arrival_object is not None or hotspot.arrival_position is not None
+                                      or reference in traversed_passages):
+                # Named routes may point somewhere other than a door's physical fallback.
+                # Apply its authored entry only when that fallback is the active resource.
+                transition = [f"{indent}if ({room_route_symbol(route)} == {hotspot.exit_destination}) {{\n",
+                              *("    " + line for line in transition),
+                              f"{indent}}} else startRoom({destination});\n"]
             if hotspot.open_sprite_pixels is not None:
                 parts.extend(["            if(getObjectState(objA) == 2) {\n",
                               *transition,
@@ -1436,7 +1451,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                               '            sntcPrepo[0] = "with";\n',
                               "            return;\n"])
             if hotspot.id not in rewards:
-                parts.extend(["        case PickUp:\n", "            pickupObject(objA,VAR_ROOM);\n",
+                parts.extend(["        case PickUp:\n", f"            pickupObject(objA,{asset_room});\n",
                               object_state_code(room, hotspot.id, 0, "            ", reference="objA"),
                               "            return;\n"])
             if hotspot.sprite_pixels is not None:
@@ -1513,13 +1528,14 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             "        }\n",
             "    }\n",
         ])
+    ego_room = "VAR_ROOM" if shared_route_aliases else room.name
     entry_placement = [
-        f"        putActorAt(VAR_EGO, {room.ego_start_x}, {room.ego_start_y}, {room.name});\n",
+        f"        putActorAt(VAR_EGO, {room.ego_start_x}, {room.ego_start_y}, {ego_room});\n",
     ]
     if authored_arrival:
         entry_placement = [
             "        if (ASArrivalX != 0) {\n",
-            f"            putActorAt(VAR_EGO, ASArrivalX - 1, ASArrivalY, {room.name});\n",
+            f"            putActorAt(VAR_EGO, ASArrivalX - 1, ASArrivalY, {ego_room});\n",
             "            ASArrivalX = 0;\n",
             "            ASArrivalY = 0;\n",
             "        } else {\n",
@@ -1577,12 +1593,13 @@ def scummc_room_source(room: RoomAsset, catalog=None,
 def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bool = False,
                        use_source_ids=(), inventory_icon_pixels: dict[str, bytes] | None = None,
                        combination_bindings=None, traversed_passages=frozenset(),
-                       verb_icon_ids=frozenset(), object_arrival: bool = False) -> tuple[Path, Path]:
+                       verb_icon_ids=frozenset(), object_arrival: bool = False, shared_route_aliases=None) -> tuple[Path, Path]:
     """Write independent ScummC room inputs, never claim a linked game."""
     binary = indexed_bmp(room)
     source = scummc_room_source(room, authored_arrival=authored_arrival, use_source_ids=use_source_ids,
                                 combination_bindings=combination_bindings,
-                                traversed_passages=traversed_passages, object_arrival=object_arrival)
+                                traversed_passages=traversed_passages, object_arrival=object_arrival,
+                                shared_route_aliases=shared_route_aliases)
     directory.mkdir(parents=True, exist_ok=True)
     bmp = directory / f"{room.name}.bmp"
     scc = directory / f"{room.name}.scc"
@@ -1809,7 +1826,7 @@ def _align_inventory_icon_palettes(rooms: tuple[RoomAsset, ...]) -> tuple[tuple[
 
 
 def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
-                       *, endings: tuple[dict, ...] = (), verb_icon_ids=frozenset()) -> tuple[tuple[Path, Path], ...]:
+                       *, endings: tuple[dict, ...] = (), verb_icon_ids=frozenset(), shared_route_aliases=None) -> tuple[tuple[Path, Path], ...]:
     """Validate all destinations before writing any linked-room source files."""
     validate_project_room_count(len(rooms))
     names = [room.name for room in rooms]
@@ -1843,7 +1860,7 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
                                         inventory_icon_pixels=icons, verb_icon_ids=verb_icon_ids,
                                         combination_bindings=room_combination_bindings(room.name, rooms),
                                         traversed_passages=traversed_passages,
-                                        object_arrival=room.name in native_arrivals)
+                                        object_arrival=room.name in native_arrivals, shared_route_aliases=shared_route_aliases)
                       for room in rooms)
     inventory = {(room.name, hotspot.id): (room, hotspot)
                  for room in rooms for hotspot in room.hotspots if hotspot.pickup}

@@ -53,4 +53,19 @@ def observe_frame_waits(output, process):
     time.sleep(1.5)
     actual = notice("Close", "measured-twelve-updates")
     assert ImageChops.difference(reference, actual).getbbox() is None, "The scheduler-count delta differed"
-    return {"actual_matches_twelve_update_difference": True}
+
+    act("Push")
+    time.sleep(.28)
+    subprocess.run(["xdotool", "key", "Escape"], check=True, timeout=5)
+    time.sleep(.3)
+    skipped = notice("LookAt", "escape-committed")
+    assert ImageChops.difference(skipped, reference).getbbox() is not None, "Escape did not commit the end state"
+
+    act("Open")
+    time.sleep(1.0)
+    act("Pull")
+    time.sleep(1.5)
+    actual = notice("Close", "measured-twelve-updates-after-escape")
+    assert ImageChops.difference(reference, actual).getbbox() is None, "A new wait after Escape differed"
+    return {"actual_matches_twelve_update_difference": True, "escape_committed": True,
+            "new_wait_after_escape": True}

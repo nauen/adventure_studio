@@ -68,12 +68,13 @@ def walk_actor_target_source(step: WalkActorTargetStep, indent: str = "") -> str
             f"{indent}    walkActorToObj({step.actor_id}, {step.target_id}, {step.distance});\n"
             f"{indent}}}\n")
 
-def place_actor_at_object_source(step: PlaceActorAtObjectStep, room: str, indent: str) -> str:
+def place_actor_at_object_source(step: PlaceActorAtObjectStep, room: str, indent: str, *, resource_room=False) -> str:
     if not all(_SYMBOL.fullmatch(symbol) for symbol in (step.actor_id, step.target_id, room)):
         raise ValueError("Invalid native placement symbols")
     # Classic v6's room owner is 0x0F. A carried or absent object must not
     # trigger the interpreter's default 160,120 placement.
-    return (f"{indent}if (VAR_ROOM == {room} && getObjectOwner({step.target_id}) == 15) {{\n"
+    room_var = "VAR_ROOM_RESOURCE" if resource_room else "VAR_ROOM"
+    return (f"{indent}if ({room_var} == {room} && getObjectOwner({step.target_id}) == 15) {{\n"
             f"{indent}    putActorAtObject({step.actor_id}, {step.target_id}, VAR_ROOM);\n"
             f"{indent}}}\n")
 

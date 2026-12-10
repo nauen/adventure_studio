@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import (
     COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_CUE_START, ROOM_CUE_STOP,
-    append_sequence_step, edit_room_cue_action, save_room_cue,
+    append_sequence_step, duplicate_sequence_variant, edit_room_cue_action, replace_sequence_step, save_room_cue, set_sequence_skippable,
 )
 from examples.build_station import EXAMPLE, author_project
 
@@ -13,6 +13,8 @@ ROOM, PANEL = "Service", "StatusPanel"
 VAR = "FramePulse"
 VALUES = (("Open", 1), ("Pull", 13))
 POS = (100, 54)
+SKIP_TEXT = "ESC committed"
+SKIP_VALUE = "FrameEscape"
 DELTA = VALUES[1][1] - VALUES[0][1]
 PREFIX = "Updates: "
 
@@ -29,6 +31,8 @@ def fixture(*, pulse_kind="Spielbilder warten"):
         # Keep the native waits authorable in the regular editor; both
         # placeholders get replaced there by "Spielbilder warten".
         raw = append_sequence_step(raw, ROOM, PANEL, verb, "Spielvariable setzen",
+                                   None, None, "var:" + SKIP_VALUE, 0)
+        raw = append_sequence_step(raw, ROOM, PANEL, verb, "Spielvariable setzen",
                                    None, None, "var:" + VAR, 0)
         raw = append_sequence_step(raw, ROOM, PANEL, verb, ROOM_CUE_START, None, None, cue, None)
         raw = append_sequence_step(raw, ROOM, PANEL, verb, "Warten", None, None, None, 1)
@@ -41,4 +45,18 @@ def fixture(*, pulse_kind="Spielbilder warten"):
                                "var:FrameDelta", "", None, None, *POS, subtitle=PREFIX)
     raw = append_sequence_step(raw, ROOM, PANEL, "LookAt", "Raummeldung anzeigen",
                                None, None, None, None, *POS, subtitle=PREFIX + str(DELTA))
+    raw = duplicate_sequence_variant(raw, f"{ROOM}|{PANEL}|LookAt", "var:" + SKIP_VALUE, 1)
+    raw = replace_sequence_step(raw, f"{ROOM}|{PANEL}|LookAt|var:{SKIP_VALUE}|1", 0,
+                                "Raummeldung anzeigen", None, None, None, None,
+                                *POS, subtitle=SKIP_TEXT)
+    raw = append_sequence_step(raw, ROOM, PANEL, "Push", "Warten", None, None, None, 1)
+    raw = append_sequence_step(raw, ROOM, PANEL, "Push", "Spielvariable setzen",
+                               None, None, "var:" + SKIP_VALUE, 1)
+    raw = set_sequence_skippable(raw, f"{ROOM}|{PANEL}|Push", True)
+    if pulse_kind == "Spielbilder warten":
+        # These unused witness actions are linked to verify full operands,
+        # not played for tens of thousands of updates.
+        for limit in (32768, 65535):
+            raw = append_sequence_step(raw, ROOM, "AlarmPanel", "Close", pulse_kind,
+                                       None, None, None, limit)
     return story, raw

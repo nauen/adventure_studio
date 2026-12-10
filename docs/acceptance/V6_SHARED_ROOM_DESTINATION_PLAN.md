@@ -62,3 +62,12 @@ zwischen aktiver Figuren-/Weg-Identität und der physischen Raumressource
 unterscheiden. Insbesondere NPCs, Raumwerte und Ein-/Austrittsauslöser
 dürfen weder verschwinden noch zweimal laufen. Keine neue Prozent- oder
 Pflichtabnahme aus dieser isolierten Probe ableiten.
+
+## Nachweis im regulären Studio
+
+[Browser- und ScummVM-Artefakt](https://github.com/nauen/adventure_studio/actions/runs/48447540498/artifacts/16356061165): Gemeinsames Ziel benannt, zwei
+vorhandene Ausgänge zugeordnet und die Umschaltaktion gespeichert.
+Bei 430 px wieder geöffnet und bytegleich exportiert. Beide Türen
+führen nach der Umschaltung zum Laternenraum, feste Rückwege bleiben
+unverändert, und die Wiederherstellung führt wieder zur Werkstatt.
+Beide bisherigen Spielenden bestehen.
