@@ -40,7 +40,7 @@ def check(upstream, output):
     code.extend(('        seen = row;', '        dbgPrint("AS-WIDTH Cleared %i{seen}");', "    }", ""))
     expected["Cleared"] = 0
     common.write_text(original.replace(before, "\n".join(code) + before).replace(boot, "        ASArrayWidthProbe();\n" + boot))
-    run(["make", "-C", str(road)], cwd=upstream, check=True, timeout=180)
+    run(["make", "-C", str(road), "tentacle.000", "tentacle.001"], cwd=upstream, check=True, timeout=180)
     assert (road / "tentacle.000").is_file() and (road / "tentacle.001").is_file()
     log = output / "classic-array-width-scummvm.log"
     command = ["scummvm", f"--path={road}", f"--savepath={output}", f"--config={output / 'scummvm.ini'}", "-d1", "tentacle"]
