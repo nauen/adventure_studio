@@ -1,6 +1,6 @@
 # Native Raumblöcke aus einem fertigen Paket entnehmen
 
-**Konfliktfreie Vorbereitung; keine Studio-Abnahme.** Wer ein
+**Im normalen Studio-Inspektor nachgewiesen; keine neue Laufzeit- oder Phasenabnahme.** Wer ein
 fertiges Spiel analysiert, kann bereits einzelne Ressourcen
 herunterladen. Der fehlende ScummC-Linker-Arbeitsweg ist der komplette
 native Raumblock einschließlich Skripten, Geräuschen, Kostümen und
@@ -29,3 +29,19 @@ am Desktop und bei 430 px anwählen, den vollständigen nativen
 Block laden und gegen den Linkernachweis prüfen. Das unangetastete
 Standardpaket bleibt spielbar; einzelne Diagnoseblöcke sind keine
 neue spielbare Distributionsform.
+
+## Nachweis im regulären Studio
+
+- [Gepinnter sld, fünf Raumblöcke](https://github.com/nauen/adventure_studio/actions/runs/48600502544/artifacts/16430483665):
+  Beide Ausgaben stammen aus genau denselben Raumobjekten. Alle fünf
+  Blöcke sind bytegleich mit den nativen Ausschnitten des Standard-ZIPs.
+- [Chrome Desktop und 430 px](https://github.com/nauen/adventure_studio/actions/runs/48601045199/artifacts/16431980786):
+  Service und ResRoom sind ohne Änderung oder Rekompilierung als ganze
+  Blöcke geladen. Wechsel des Raums löscht den alten Download; bei
+  „Alle Räume“ bleibt der einzelne Raumblock deaktiviert. Auswahl und
+  Dateinamen folgen den tatsächlichen IDs.
+- Das verwendete Standard-ZIP (SHA-256
+  `09e14c2f638a19c70f33ad7a17761bcb59fbf3de7253804ab65e3f9c7462432a`)
+  ist bytegleich mit dem [bereits in unverändertem ScummVM gespielten
+  Station-7-Export](https://github.com/nauen/adventure_studio/actions/runs/48584764734/artifacts/16423038772).
+  Ein einzelner LFLF-Block bleibt eine Diagnose-/Ressourcendatei.
