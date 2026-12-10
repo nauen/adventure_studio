@@ -5,7 +5,7 @@ import time
 
 from PIL import ImageChops, ImageGrab
 
-from adventure_studio.scumm_station_probe import PANELS, _click
+from adventure_studio.scumm_station_probe import ITEMS, PANELS, _click
 from replay_station_cue_capture import VERBS
 PUSH = (410, 534)
 
@@ -20,7 +20,7 @@ def observe_frame_waits(output, process):
     def act(verb, panel="status"):
         _click(*(PUSH if verb == "Push" else VERBS[verb]))
         time.sleep(.25)
-        x, y = PANELS[panel][2]
+        x, y = (ITEMS if panel == "relay" else PANELS)[panel][2]
         subprocess.run(["xdotool", "mousemove", str(x), str(y), "sleep", ".15", "click", "1",
                         "mousemove", "10", "10"], check=True, timeout=5)
 
