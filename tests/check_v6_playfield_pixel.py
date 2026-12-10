@@ -119,7 +119,7 @@ def observer(output, process, meta):
     from replay_station_authored_animation_marker import click
     from replay_station_cue_capture import VERBS
 
-    notice = (388, 277, 829, 342)
+    notice = (388, 277, 829, 336)  # Keep the painted witness (y >= 340) outside the text comparison.
     x, y = meta["point"]
     location = 192 + 2*x, 184 + 2*y
 
