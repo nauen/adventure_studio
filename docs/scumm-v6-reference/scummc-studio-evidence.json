@@ -3326,14 +3326,15 @@
       ]
     },
     "builtin:setActorInitFrame": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
-      "export": "Weist die native Start-/Initialisierungsanimation zu. Das sofortige Starten einer ausgewählten Animation ist etwas anderes.",
-      "offen": "Zwei verschiedene Initialisierungen je Kostüm testen und bestehende Lauf-/Standrollen unverändert lassen.",
+      "studio": "Actors und Costumes: vorhandene Animation init bearbeiten; das Kostüm mit dem normalen Interaktionsschritt wechseln.",
+      "export": "Der identische Desktop-/Handy-Export bindet die gewählte Init-Pose nativ. Unverändertes ScummVM zeigt sie beim sichtbaren Wechsel zweimal, dazwischen wieder das Originalkostüm. Die zweite Figur bleibt pixelgleich.",
+      "offen": "Verdeckter Wechsel und Speichern/Laden der Pose separat nachweisen; kein Ersatz durch die einmalige erste Raum-Startanimation.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L458-L459",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2289-L2297"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2289-L2297",
+        "https://github.com/nauen/adventure_studio/actions/runs/48597848913/artifacts/16428338846"
       ]
     },
     "builtin:setActorName": {
