@@ -1426,12 +1426,13 @@
     "builtin:getActorRoom": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Interaktionseditor → Nativer Actor-Aufenthalt → Figur und 0 (nicht hier) oder 1 (hier) wählen.",
-      "export": "Regulär gespeichert, erneut geöffnet und in unverändertem ScummVM gespielt. Derselbe Roboter löst die positive Bedingung im Service-Raum und die negative in der Luftschleuse aus. Soundprüfung und beide bisherigen Endläufe bleiben.",
-      "offen": "Der direkte Vergleich mit einem beliebigen anderen Raum oder die Weiterverwendung der numerischen Raum-ID ist damit nicht zugänglich.",
+      "studio": "Interaktionseditor → Nativer Actor-Aufenthalt → Figur und 0 (nicht hier) oder 1 (hier) wählen. Das vorhandene Feld bietet jetzt den aktuellen oder einen benannten Projektraum.",
+      "export": "Regulär gespeichert, erneut geöffnet und in unverändertem ScummVM gespielt. Derselbe Roboter löst die positive Bedingung im Service-Raum und die negative in der Luftschleuse aus. Soundprüfung und beide bisherigen Endläufe bleiben. Erneuter normaler Studio-Export: Nach dem Wechsel des Wartungsroboters von Service nach Control reagiert das Statuspult in Service; vorher bleibt es unverändert. Desktop und Handy exportieren bytegleich, beide Enden und Kontrollspielstand bestehen.",
+      "offen": "Exportierte numerische Raum-ID als eigenständigen Spielwert und weitere native Skriptkontexte gesondert prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47305212795/artifacts/15827440169"
+        "https://github.com/nauen/adventure_studio/actions/runs/47305212795/artifacts/15827440169",
+        "https://github.com/nauen/adventure_studio/actions/runs/48638474587/artifacts/16453532160"
       ]
     },
     "builtin:drawObjectAt": {

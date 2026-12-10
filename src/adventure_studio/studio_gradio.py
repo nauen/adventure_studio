@@ -5525,7 +5525,7 @@ def make_app():
         from .studio_proximity import (DISTANCE_POINT, distance_point_fields, distance_point_token,
                                        relative_distance_choices, relative_distance_selection)
         from .scumm_actor_movement_animation import movement_animation_choices
-        from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
+        from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ACTOR_IN_ROOM,
                                               ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS,
                                               INVENTORY_OWNER_SUFFIX, INVENTORY_POSSESSED_PREFIX,
                                               inventory_condition_target, is_inventory_condition,
@@ -5546,6 +5546,12 @@ def make_app():
                     or (isinstance(target, str) and target.startswith((
                         f"native:{ACTOR_FACING}:", f"native:{ROOM_OBJECT_MEMBERSHIP_KIND}:")))
                     or (is_object_class_condition(target) and target.endswith((":clickable", ":untouchable"))))
+
+        def is_actor_room_condition(target):
+            return isinstance(target, str) and target.startswith(f"native:{ACTOR_IN_ROOM}:")
+
+        def actor_room_choices(document):
+            return [("Aktueller Raum", "@current"), *((room.name, room.name) for room in document.rooms)]
 
         def is_costume_condition(target):
             return isinstance(target, str) and target.startswith(f"native:{ACTOR_COSTUME}:")
@@ -5569,6 +5575,8 @@ def make_app():
                 return "Anzahl Gegenstände"
             if isinstance(target, str) and target.startswith(INVENTORY_POSSESSED_PREFIX):
                 return "Gegenstand im Inventar (1 = Ja, 0 = Nein)"
+            if is_actor_room_condition(target):
+                return "Figur im gewählten Raum (1 = Ja, 0 = Nein)"
             if is_distance_condition(target):
                 return "Abstand in der Szene"
             if is_animation_condition(target):
@@ -5590,6 +5598,12 @@ def make_app():
             return "Wert (bei Ja/Nein-Bedingungen: 0 oder 1)"
 
         def condition_box_target(raw, target, box, room, x, y):
+            if is_actor_room_condition(target):
+                if box in (None, "@current"):
+                    return target
+                if box not in {value for _, value in actor_room_choices(parse_document(raw))}:
+                    raise gr.Error("Bitte einen vorhandenen Raum für den Figurenaufenthalt wählen.")
+                return f"{target}:{box}"
             if is_inventory_condition(target):
                 if box in (None, "player"):
                     return target
@@ -5630,6 +5644,10 @@ def make_app():
             return None
 
         def condition_resource_widget(document, boxes, target, value, room):
+            if is_actor_room_condition(target):
+                choices = actor_room_choices(document)
+                return gr.update(label="Raum für den Figurenaufenthalt", choices=choices,
+                                 value=value if value in {item for _, item in choices} else "@current")
             if is_inventory_condition(target):
                 return gr.update(label="Inventar von", choices=inventory_owner_choices(document),
                                  value=value or "player")
@@ -5755,7 +5773,7 @@ def make_app():
             choices += live_value_choices(document)
             sounds = [(f"Nativer Soundstatus: {asset.id}", f"native:sound-active:{asset.id}")
                       for asset in (*document.sound_assets, *document.device_sound_assets) if asset.room == room]
-            actor_rooms = [(f"Nativer Actor-Aufenthalt: {actor.id}", f"native:actor-in-current-room:{actor.id}")
+            actor_rooms = [(f"Nativer Actor-Aufenthalt: {actor.id}", f"native:{ACTOR_IN_ROOM}:{actor.id}")
                            for actor in document.actors]
             actor_walkboxes = [(f"Nativer Actor auf Laufbox: {actor.id}", f"native:actor-on-walkbox:{actor.id}")
                                for actor in document.actors]
@@ -5853,6 +5871,10 @@ def make_app():
             elif is_animation_condition(target):
                 target, costume, animation = target.rsplit(":", 2)
                 box = f"{costume}:{animation}"
+            elif is_actor_room_condition(target):
+                _, _, resource = target.split(":", 2)
+                actor, _, box = resource.partition(":")
+                target = f"native:{ACTOR_IN_ROOM}:{actor}"
             elif is_costume_condition(target):
                 target, _, box = target.rpartition(":")
             else:

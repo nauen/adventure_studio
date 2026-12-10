@@ -1331,6 +1331,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     destinations = {step.room for sequence in active for step in sequence.steps
                     if isinstance(step, (TransferActorZClipStep, ChangeRoomStep, RemapSharedRoomRouteStep,
                                           RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep))}
+    destinations.update(sequence.condition_native.target_room for sequence in active
+                        if isinstance(sequence.condition_native, NativePredicate)
+                        and sequence.condition_native.target_room is not None
+                        and sequence.condition_native.target_room != room_name)
     destinations.update(step.room for cue in cues.values() for step in (*cue.steps, *cue.on_cancel)
                         if isinstance(step, RemapSharedRoomRouteStep))
     source = "".join(f"room {target};\n" for target in sorted(destinations)
