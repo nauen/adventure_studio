@@ -7,7 +7,9 @@ from .studio_sequences import remove_state_grid, save_state_grid
 def reshape_grid(rows, columns, vertical, offset):
     """Grow or trim only the trailing edge; existing coordinates stay stable."""
     if vertical:
-        return [*(rows or []), [0] * columns] if offset > 0 else rows[:-1] if len(rows) > 1 else rows
+        if offset > 0:
+            return [*rows, [0] * columns]
+        return rows[:-1] if len(rows) > 1 else rows
     if offset > 0:
         return [[*row, 0] for row in rows]
     return [row[:-1] for row in rows] if columns > 1 else rows
@@ -23,7 +25,7 @@ def build_state_grid_controls(gr):
             name = gr.Textbox(label="Name der Wertetabelle", elem_id="state-grid-name")
             clear = gr.Button("Neue Wertetabelle", elem_id="state-grid-new")
         cells = gr.Dataframe(value=[[0]], headers=["Spalte 1"], datatype="number", type="array",
-                             show_row_numbers=True, interactive=True, label="Startwerte", elem_id="state-grid-values")
+                             column_count=1, show_row_numbers=True, interactive=True, label="Startwerte", elem_id="state-grid-values")
         with gr.Row():
             row_add = gr.Button("Zeile hinzufügen", elem_id="state-grid-add-row")
             col_add = gr.Button("Spalte hinzufügen", elem_id="state-grid-add-column")

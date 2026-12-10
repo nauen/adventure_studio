@@ -30,7 +30,7 @@ class StateGridModelTest(TestCase):
         from adventure_studio.scumm_project import game_variable_names, parse_document
         from adventure_studio.scumm_state_grid import inject_state_grids
         from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-        from adventure_studio.studio_sequences import append_sequence_step, save_state_grid
+        from adventure_studio.studio_sequences import append_sequence_step, save_state_grid, set_sequence_condition
         from station_live_state_notice_scenario import PANEL, ROOM, seed
 
         story, raw = seed()
@@ -39,6 +39,7 @@ class StateGridModelTest(TestCase):
                                    None, None, f"var:grid:{key}:1:3", 9)
         raw = append_sequence_step(raw, ROOM, PANEL, "Close", "Wert übernehmen",
                                    f"var:grid:{key}:2:1", None, "var:GridReadback", None)
+        raw = set_sequence_condition(raw, f"{ROOM}|{PANEL}|Close", f"var:grid:{key}:1:3", 9)
         raw, _ = save_state_grid(raw, key, "Schaltbrett", [[0, 0, 17, 0], [-3, 0, 0, 0]])
         with self.assertRaisesRegex(ValueError, "Tabellenzelle"):
             save_state_grid(raw, key, "Schaltbrett", [[0, 0, 17, 0]])
@@ -51,6 +52,7 @@ class StateGridModelTest(TestCase):
                                                doc.actors, doc.costumes, room, inventory_rooms=doc.rooms)
         self.assertIn(f"ASStateGrid_{key}[0,2] = 9;", emitted)
         self.assertIn(f"ASGameVar_GridReadback = ASStateGrid_{key}[1,0];", emitted)
+        self.assertIn(f"if(ASStateGrid_{key}[0,2] != 9) return;", emitted)
         bootstrap, header = inject_state_grids("        startRoom(Control);\n", "", "Control", doc.state_grids)
         self.assertIn(f"dimInt2(ASStateGrid_{key},1,3);", bootstrap)
         self.assertIn(f"int* ASStateGrid_{key};", header)
