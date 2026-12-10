@@ -1,6 +1,6 @@
 # SCUMM v6: Zeichen als Rätselzustand speichern
 
-**Vorbereitung, kein Abnahmenachweis.** Die Autorenaufgabe ist ein änderbarer
+**Native Semantik nachgewiesen; der reguläre Autorenweg ist noch offen.** Die Autorenaufgabe ist ein änderbarer
 Code oder kurzer Text im laufenden Spiel: Zeichen speichern, lesen und aus dem
 aktuellen Spielstand wieder anzeigen. Zum Beispiel wächst ein Archivcode in
 Professor durch zwei Interaktionen; die Reihen eines Codefelds ändern sich
@@ -84,3 +84,18 @@ unverändert.
 [parse]: https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1400-L1427
 [native]: https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2964-L3024
 [text]: https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L1734-L1790
+
+## Nachgewiesene Stock-Semantik
+
+[Die gezielte ScummVM-Vorprobe](https://github.com/nauen/adventure_studio/actions/runs/48508678190/artifacts/16384008713)
+kompiliert ein reines Forschungsprojekt mit einem bestehenden Station-7-Aktionsfeld.
+ScummVM prüft alle sieben Feldzugriffe vor und nach der Änderung und nach
+dem Laden des echten temporären Spielstands. Die angezeigte Beschriftung
+wechselt AB → A4 → AB; das C hinter dem Nullbyte wird nicht angezeigt.
+Der Ausschnitt der Verbbeschriftung ist nach dem Laden pixelgleich mit
+dem ersten Bild. Die geänderte zweite Zeile wird getrennt zurückgesetzt;
+die anderen zwei Matrixpositionen bleiben unverändert.
+
+Der Test ersetzt einzelne Exportbefehle nur im Diagnosezweig. Er weist
+keinen neuen Studio-Datentyp oder eine neue Bedienoberfläche nach;
+für den Abgleich fehlt weiterhin der reguläre Autorenweg.
