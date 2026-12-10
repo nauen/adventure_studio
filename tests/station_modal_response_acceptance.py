@@ -19,6 +19,7 @@ from adventure_studio.scumm_station_probe import PANELS, run as play_station
 from adventure_studio.studio_project import parse_studio_project
 from examples.build_station import EXAMPLE, author_project
 from gradio_browser_v6_costume_preload import download, open_project, select
+from gradio_browser_v6_script_cache import choose_action
 from replay_station_authored_animation_marker import click
 from replay_station_modal_message import BODY, FOLLOW_UP
 
@@ -50,14 +51,14 @@ def author(output):
                 target = page.locator("#native-action-target input")
                 if width == 1440:
                     select(page, "native-action-verb", "Close")
-                    select(page, "native-action-kind", MODAL_TEXT_KIND)
+                    choose_action(page, MODAL_TEXT_KIND)
                     expect(target).to_be_visible()
                     message.fill(BANNER)
                     target.fill(VAR)
                     target.press("Enter")
                     page.locator("#native-action-add").click()
                     expect(steps).to_have_value(re.compile(FIRST))
-                    select(page, "native-action-kind", ROOM_NOTICE_KIND)
+                    choose_action(page, ROOM_NOTICE_KIND)
                     message.fill("RESULT ")
                     select(page, "native-notice-value", VAR)
                     page.locator("#native-notice-x input").fill("120")
