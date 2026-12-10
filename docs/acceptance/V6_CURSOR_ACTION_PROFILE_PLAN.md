@@ -49,3 +49,16 @@ Kommando, Taste. Damit kann ein optionales System den Rechtsklick in der
 Szene getrennt behandeln, ohne die normale Verb-Leiste oder den
 Linksklick mit ihm zu verwechseln. Keine neue Oberfläche oder Funktion
 wird durch diesen Test bereits abgenommen.
+
+## Vorhandene Steuerung wiederverwenden
+
+Das bestehende [Verfügbarkeits- und Dispatch-Modell](https://github.com/nauen/adventure_studio/blob/c0c2cb93a665f2dc239e32398a249de436427002/src/adventure_studio/scumm_verb_presentation.py)
+führt gesperrte/ausgeblendete Aktionen bereits in `ASVerbAvailability`
+und prüft vor der Ausführung denselben Wert. Für einen optionalen
+Rechtsklick-Wechsel keinen zweiten Status über dieselben Verben einführen.
+Der Wechsel gehört vor die normale Rechtsklick-Standardaktion und nur
+in den geprüften Szenen-Klickpfad; der Rechtsklick in der Leiste und
+Spielskripte zur Eingabe, Inventar-Use-Paare und Figurenbewegung bleiben
+die vorhandenen Pfade. Vor Produktintegration auch keine, eine und
+mehrere gerade freigegebene Aktionen sowie Rückkehr nach einer
+vorübergehenden Änderung prüfen.
