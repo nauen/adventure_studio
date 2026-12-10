@@ -2625,9 +2625,8 @@ def _validate_document(document: GameDocument) -> None:
                         (actor.id, room.name) not in transfer_destinations):
                     raise ValueError("Actor-Tempo erfordert eine Figur im gewählten Raum.")
             elif isinstance(step, (ActorLocalReadStep, ActorLocalWriteStep)):
-                actor = actors_by_id.get(step.ref.actor)
-                if actor is None or (actor.room != room.name and (actor.id, room.name) not in transfer_destinations):
-                    raise ValueError("Ein Figurenwert benötigt eine Figur im gewählten Raum.")
+                if step.ref.actor not in actors_by_id:
+                    raise ValueError("Ein Figurenwert benötigt eine vorhandene Figur.")
                 if isinstance(step, ActorLocalReadStep):
                     check_value_reference(step.name)
             elif isinstance(step, (ActorDrawLayerStep, ActorShadowStep, ActorElevationStep)):

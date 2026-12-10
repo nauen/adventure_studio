@@ -3952,7 +3952,7 @@ def make_app():
             if kind == HELD_KEY_ACTION:
                 return [(label, label) for label in HELD_KEY_NAMES]
             if kind in (ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND):
-                return [(actor, actor) for actor in native_action_actor_ids(raw, room, kind)]
+                return [(actor.id, actor.id) for actor in parse_document(raw).actors]
             if kind in ROOM_BOX_ACTIONS:
                 return walkbox_condition_choices(parse_document(raw), room)
             if kind in (SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE):

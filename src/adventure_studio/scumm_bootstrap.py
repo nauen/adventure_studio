@@ -1651,13 +1651,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     else f"            {assignment}\n")
             elif isinstance(step, ActorLocalWriteStep):
                 commands = " ".join(step.ref.write(step.value))
-                instructions.append(f"            if (getActorRoom({step.ref.actor}) == VAR_ROOM) {{ {commands} }}\n")
+                instructions.append(f"            {commands}\n")
             elif isinstance(step, ActorLocalReadStep):
-                guards = [f"getActorRoom({step.ref.actor}) == VAR_ROOM"]
+                assignment = f"{game_value_expression(step.name)} = {step.ref.read()};"
                 if bounds := valid_list_index(step.name):
-                    guards.append(bounds)
-                condition = " && ".join(guards)
-                instructions.append(f"            if ({condition}) {{ {game_value_expression(step.name)} = {step.ref.read()}; }}\n")
+                    assignment = f"if ({bounds}) {{ {assignment} }}"
+                instructions.append(f"            {assignment}\n")
             elif isinstance(step, SampleRoomBoxStep):
                 query = step.query.scummc(len(room_asset.walkboxes))
                 assignment = f"{game_value_expression(step.name)} = {query};"
