@@ -62,3 +62,15 @@ Spielskripte zur Eingabe, Inventar-Use-Paare und Figurenbewegung bleiben
 die vorhandenen Pfade. Vor Produktintegration auch keine, eine und
 mehrere gerade freigegebene Aktionen sowie Rückkehr nach einer
 vorübergehenden Änderung prüfen.
+
+## Nachweis: Rechtsklick wechselt eine echte Spielaktion
+
+Der [isolierte, unveränderte ScummVM-Lauf](https://github.com/nauen/adventure_studio/actions/runs/48560748730/artifacts/16413401063) beweist
+sowohl die gewöhnliche Auswahl über die Aktionsleiste als auch den
+Wechsel zwischen Ansehen und Öffnen auf demselben Objekt. Ein
+Rechtsklick für sich löst keine der beiden Aktionen aus. Nach einem
+ausgeführten Satz setzt das ursprüngliche Road-Skript seine flüchtige
+Verbauswahl zurück; für den optionalen Zeigerwechsel muss nur dessen
+Auswahl erhalten bleiben. Der isolierte Nachweis hat keine
+Studio-Projektoption hinzugefügt. Das normale Autorenformular und die
+verfügbarkeitsgeprüfte Produktintegration bleiben eigene Abnahmen.
