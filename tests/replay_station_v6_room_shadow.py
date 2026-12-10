@@ -17,7 +17,8 @@ from replay_station_cue_capture import VERBS
 
 ORIGINAL = (232, 310, 280, 350)
 DESTINATION = (312, 310, 360, 350)
-ROBOT = (740, 403, 795, 451)
+# The robot's idle head animates; its torso below the animation remains a pixel control.
+ROBOT = (740, 415, 795, 451)
 AMBIENT = (380, 311, 399, 329)
 ORANGE = ACTORS["technician"][0]
 SHADOW = (39, 49, 62)
