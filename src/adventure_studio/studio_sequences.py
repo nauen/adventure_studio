@@ -55,7 +55,7 @@ from .scumm_walk_target import (
 from .scumm_project import REMOVE_PLACED_PROP_KIND, RemovePlacedPropStep, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, COSTUME_EVICTION_HINT_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep, GameDocument,
-                            InteractionSequence, ObjectStateStep, SavedActorPositionStep, SAVED_ACTOR_POSITION_KIND, SAVED_ACTOR_POSITION_KINDS, WALK_TO_SAVED_POSITION_KIND, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, SampleRoomPositionStep, SampleCalendarValueStep, CALENDAR_PARTS, CALENDAR_VALUE_KIND, SampleScreenActionStep, SCREEN_ACTION_VALUE_KIND, SampleMusicStatusStep, MUSIC_STATUS_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, OBJECT_IMAGE_MEASURES, ObjectClassStep, MoveObjectStep, RenameObjectStep, PickupObjectStep,
+                            InteractionSequence, ObjectStateStep, SavedActorPositionStep, SAVED_ACTOR_POSITION_KIND, SAVED_ACTOR_POSITION_KINDS, WALK_TO_SAVED_POSITION_KIND, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, SampleRoomPositionStep, SampleCalendarValueStep, CALENDAR_PARTS, CALENDAR_VALUE_KIND, SampleScreenActionStep, SCREEN_ACTION_VALUE_KIND, SampleMusicStatusStep, MUSIC_STATUS_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, OBJECT_IMAGE_MEASURES, ObjectClassStep, MoveObjectStep, RenameObjectStep, RenameActorStep, ACTOR_RENAME_KIND, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
                             CombineInventoryStep, SharedRoomRoute, RemapSharedRoomRouteStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, GameplayControlStep, GAMEPLAY_CONTROL_LABELS, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
@@ -5592,6 +5592,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{STAMP_ROOM_OBJECT}: {step.hotspot_id}, Bild {step.rendered_state} {position}"
     if isinstance(step, MoveObjectStep):
         return f"Objekt {step.hotspot_id}: zu ({step.x}, {step.y}) setzen (Bildzustand 1)"
+    if isinstance(step, RenameActorStep):
+        return f"Figur {step.actor_id}: Name „{step.name}“"
     if isinstance(step, RenameObjectStep):
         return f"Objekt {step.hotspot_id}: Name „{step.name}“"
     return f"Objekt {step.hotspot_id}: Zustand {step.state}"
@@ -5956,6 +5958,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             if type(amount) not in (int, float) or int(amount) != amount:
                 raise ValueError("Objektklasse muss eine ganze Zahl sein")
             step = ObjectClassStep(target_id, int(amount), kind == "Objektklasse setzen")
+    elif kind == ACTOR_RENAME_KIND:
+        step = RenameActorStep(actor_id, subtitle)
     elif kind == "Objekt umbenennen":
         step = RenameObjectStep(target_id, subtitle)
     elif kind == REMOVE_PLACED_PROP_KIND:
@@ -6716,6 +6720,8 @@ def _step_fields(step):
                 *(step.position if step.position is not None else (None, None)), "S")
     if isinstance(step, MoveObjectStep):
         return ("Objekt versetzen", None, None, step.hotspot_id, 1, step.x, step.y, "S")
+    if isinstance(step, RenameActorStep):
+        return (ACTOR_RENAME_KIND, step.actor_id, None, None, None, None, None, "S", step.name)
     if isinstance(step, RenameObjectStep):
         return ("Objekt umbenennen", None, None, step.hotspot_id, 1, 320, 100, "S", step.name)
     return ("Objektzustand setzen", None, None, step.hotspot_id, step.state, 320, 100, "S")

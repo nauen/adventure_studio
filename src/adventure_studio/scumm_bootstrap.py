@@ -937,7 +937,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
-    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, SampleMusicStatusStep, SampleCalendarValueStep, SampleScreenActionStep, CALENDAR_PARTS, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RemovePlacedPropStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
+    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, SampleMusicStatusStep, SampleCalendarValueStep, SampleScreenActionStep, CALENDAR_PARTS, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RemovePlacedPropStep, RenameObjectStep, RenameActorStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RemapSharedRoomRouteStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, StopOtherScriptsStep, GameplayControlStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
@@ -1600,6 +1600,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # ordinal, even when it operates on more than one score.
         return {index: ordinal for ordinal, index in enumerate(sorted(positions.values()), 1)}
 
+    def rename_actor_code(actor, name, indent):
+        from .scumm_room_notice import room_notice_literal
+        literal = room_notice_literal(name, voice_charset.byte_for if voice_charset else None)
+        return (f"{indent}setCurrentActor({actor});\n"
+                f"{indent}setActorName({literal});\n"
+                f"{indent}setCurrentActor(VAR_EGO);\n")
+
     def rename_object_code(hotspot, name):
         from .scumm_assets import _scumm_string, runtime_object_name_symbol
         names = (runtime_object_names or {}).get(hotspot)
@@ -1768,6 +1775,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(stamp_object_code(step, "            "))
             elif isinstance(step, MoveObjectStep):
                 instructions.append(move_object_code(step.hotspot_id, step.x, step.y, "            "))
+            elif isinstance(step, RenameActorStep):
+                instructions.append(rename_actor_code(step.actor_id, step.name, "            "))
             elif isinstance(step, RenameObjectStep):
                 instructions.append(f"            {rename_object_code(step.hotspot_id, step.name)}\n")
             elif isinstance(step, ObjectStateStep):
@@ -2150,6 +2159,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # committed there even when the ordinary action list did not finish.
         end_states = {}
         end_object_names = {}
+        end_actor_names = {}
         end_object_positions = {}
         end_object_classes = {}
         end_game_variables = {}
@@ -2217,6 +2227,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 end_states[step.hotspot_id] = 1
             elif isinstance(step, ObjectStateStep):
                 end_states[step.hotspot_id] = step.state
+            elif isinstance(step, RenameActorStep):
+                end_actor_names[step.actor_id] = step.name
             elif isinstance(step, RenameObjectStep):
                 end_object_names[step.hotspot_id] = step.name
             elif isinstance(step, AnimateActorStep):
@@ -2421,6 +2433,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += f"                setObjectClass({hotspot},[{value}]);\n"
         for hotspot, state in end_states.items():
             commit += object_state_code(room_asset, hotspot, state, "                ")
+        for actor, name in end_actor_names.items():
+            commit += rename_actor_code(actor, name, "                ")
         for hotspot, name in end_object_names.items():
             commit += f"                {rename_object_code(hotspot, name)}\n"
         for actor, (x, y, destination, require_presence) in (() if track_motion else end_positions.items()):
