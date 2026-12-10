@@ -1,6 +1,6 @@
 # Raummeldungen und Bildtexte im Spiel platzieren
 
-**Vorbereitung, keine Abnahme.** Das Studio hat getrennte Wege für
+**Im regulären Studio nutzbar.** Das Studio hat getrennte Wege für
 Raummeldung, Bildtext, gesprochene Zeile, Bestätigung und Testprotokoll.
 Die Grundlücke hier ist, dass eine Raummeldung zwar an einer Position
 erscheinen kann, aber nicht mit derselben normalen Ausrichtungs- und
@@ -72,3 +72,18 @@ Position und gelbe Palettenfarbe. Das Artefakt enthält die vier
 gemessenen Frames und den exportierten Teststand. Dieser Nachweis
 ersetzt die normale UI, Speicherung und keine unbeabsichtigte Änderung
 der Spielvorgaben noch nicht.
+
+## Nachweis im regulären Studio
+
+[Der Browserlauf](https://github.com/nauen/adventure_studio/actions/runs/48540765542/artifacts/16403513247) speichert links/zentriert und
+die jeweils gewählten Palettenplätze im normalen Interaktionseditor.
+Desktop und Wiederöffnen bei 430 px exportieren bytegleich (SHA-256
+d5d2a8c657099d6478d76f5aeba1f432e597809a571418328a2466e61db6ac98).
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48540765542/artifacts/16403513247) zeichnet den identischen Text
+linksbündig ab X=524 und zentriert ab X=454.
+Die vorhandene Standardmeldung bleibt vor und nach den beiden lokalen
+Einstellungen pixelgleich. Der getrennte Bildtext verwendet einen
+eigenen Palettenplatz. Beide bisherigen Station‑7‑Enden und der
+Kontrollspielstand bleiben. Eine explizit dauerhaft veränderte
+Standarddarstellung, weitere Textkanäle und Sprachuntertitel sind nicht
+Gegenstand dieses normalen Produkttests.
