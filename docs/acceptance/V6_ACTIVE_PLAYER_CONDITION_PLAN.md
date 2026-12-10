@@ -5,7 +5,7 @@ Im vorhandenen Interaktionseditor „Gesteuerte Figur ist Pilotin“ (bzw.
 Spielfigur werden angeboten. Kein Zahlencode, Merkwert oder zusätzliches
 Skript. Treffen die Bedingungen nicht zu, gilt wie bisher die Standardaktion.
 
-**Abnahme:** Station 7 holt die Pilotin in denselben Raum. Solange sie dort
+**Abnahme:** In der Abnahme-Fassung von Station 7 steht eine Ersatzpilotin im Technikgang. Solange sie dort
 nur anwesend ist, reagiert das Statuspult nicht. Erst wenn die Steuerung
 zur Pilotin wechselt, reagiert dieselbe Interaktion sichtbar. Die im Studio
 gespeicherte Bedingung muss beim frischen Öffnen mit 430 px unverändert
