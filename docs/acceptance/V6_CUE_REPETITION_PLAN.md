@@ -77,4 +77,4 @@ Zahlenvertrag muss den Übergang 32.767 → 32.768 belegen, bevor dieser
 Bereich beworben wird; der reine Python-Vertrag prüft bisher nur die
 Wortbreiten der erzeugten Teilausdrücke.
 
-[Die getrennte Quellsonde](https://github.com/nauen/adventure_studio/actions/runs/48535621207) startet dieselbe native Scriptdefinition zweimal und beobachtet die getrennten Zähler. Noch keine Produktabnahme.
+[Die getrennte Quellsonde](https://github.com/nauen/adventure_studio/actions/runs/48535621207/artifacts/16399739344) bestätigt in unverändertem ScummVM: Zwei parallel gestartete Slots in derselben Definition zählen getrennt (2 und 3 Durchläufe, jeder anschließend genau einmal abgeschlossen). Die normale Chrome-/Handy-Prüfung mit einem gespeicherten Ablauf, Abbruch und Neustart ist vorbereitet; erst der echte Produktexport kann sie bestehen.
