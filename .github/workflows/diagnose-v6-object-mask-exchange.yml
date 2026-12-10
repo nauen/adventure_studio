@@ -1,0 +1,95 @@
+name: Recover an original object image mask through the normal Studio
+on:
+  push:
+    branches: ['diagnostics/v6-object-mask-exchange']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  object-mask-exchange:
+    name: Check exact object-ZP recovery and a new link
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Studio browser and native tools
+        timeout-minutes: 18
+        run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev fonts-dejavu-core
+      - name: Build pinned ScummC and unchanged required upstream assets
+        run: |
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+          test -s examples/road/vera-gui.char
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 44218026305
+          artifact-ids: 14388748875
+          path: /tmp/historical-object-mask
+      - name: Check original mask and start ordinary Studio
+        env:
+          CODESPACES: 'true'
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          PYTHONPATH: src:tests:.
+        run: |
+          python -m unittest discover -s tests -p 'test_v6_native_object_mask_exchange.py' -q
+          mkdir -p /tmp/object-mask-exchange
+          python - <<'PYCODE'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from check_v6_native_object_mask_exchange import open_image_mask
+          root = Path('/tmp/historical-object-mask')
+          src = root / 'secondmasked/tentacle.001'
+          data = bytes(byte ^ 0x69 for byte in src.read_bytes())
+          Path('/tmp/object-mask-exchange/source.ZP01').write_bytes(open_image_mask(data))
+          with ZipFile('/tmp/historical-object-mask.zip', 'w') as archive:
+              for name in ('secondmasked/tentacle.001', 'secondclear-project.json', 'secondmasked-project.json'):
+                  archive.write(root / name, name)
+          PYCODE
+          /tmp/scummc-upstream/zpnn2bmp -w 64 -h 48 -o /tmp/object-mask-exchange/upstream.bmp /tmp/object-mask-exchange/source.ZP01
+          nohup python -m adventure_studio.studio_gradio >/tmp/object-mask-exchange/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/object-mask-exchange/gradio.log
+          exit 1
+      - name: Recover original open-image mask and export exact browser projects
+        env:
+          PYTHONPATH: src:tests:.
+        run: |
+          python tests/check_v6_native_object_mask_exchange.py /tmp/object-mask-exchange /tmp/historical-object-mask.zip --export-game
+          python - <<'PYCODE'
+          from pathlib import Path
+          from struct import unpack_from
+          from PIL import Image
+          root=Path('/tmp/object-mask-exchange')
+          data=(root / 'upstream.bmp').read_bytes()
+          offset,=unpack_from('<I',data,10)
+          assert unpack_from('<iiHH',data,18)==(64,48,1,8)
+          palette=[data[54+i*4:57+i*4] for i in range(2)]
+          assert palette==[bytes(3), b'\xff'*3]
+          pixels = bytes(palette[v][0] for y in range(47,-1,-1) for v in data[offset+y*64:offset+(y+1)*64])
+          assert Image.open(root / 'recovered.png').convert('L').tobytes() == pixels
+          PYCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-object-mask-exchange
+          path: /tmp/object-mask-exchange/
