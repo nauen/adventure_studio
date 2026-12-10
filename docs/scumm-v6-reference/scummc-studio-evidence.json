@@ -3311,13 +3311,15 @@
       ]
     },
     "builtin:setActorName": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Ein sichtbarer Figurenname wird bereits im Studio-Export in die native Figureninitialisierung übernommen; kein isolierter Spielnachweis für den nativen Namenskanal.",
-      "export": "Schreibt den nativen Figurennamen. Der Studio-Bootstrap emittiert bereits setActorName für den sichtbaren Figurennamen.",
-      "offen": "Nativen Figurennamen unabhängig vom Hotspot-Namen und vom Dialogtext belegen; strukturelle Existenz nicht als Laufzeittest zählen.",
+      "studio": "Interaktion: Im normalen Studio «Figur umbenennen» wählen, vorhandene Figur und neuen sichtbaren Namen festlegen.",
+      "export": "Der identische Desktop-/Handy-Export ändert den nativen Figurennamen in unverändertem ScummVM im normalen Ablauf und bei Escape. Der Name wird aus einem Spielstand wiederhergestellt; Kostüm und vorhandene Dialogbindung bleiben im kompilierten Spiel erhalten.",
+      "offen": "Namenswechsel über Raumgrenzen, zusätzliche Zeichensatzfälle und visuelles Wiederabspielen der unveränderten Dialogaktion separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L455-L456",
       "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48578392868/artifacts/16419883953",
+        "https://github.com/nauen/adventure_studio/actions/runs/48580631084/artifacts/16420814654",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2289-L2291"
       ]
     },

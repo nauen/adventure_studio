@@ -46,9 +46,11 @@ def _voice_charset(document, resources: Path, upstream: Path,
     texts = [value for step in lines
              for value in (step.text, *(item.text for item in step.variants))]
     texts += [cue.source_text for cue in dialogue_cues]
-    screen_text = (step.text if isinstance(step, RoomNoticeStep) else step.label or ""
+    from .scumm_project import RenameActorStep
+    screen_text = (step.text if isinstance(step, RoomNoticeStep) else
+                   step.name if isinstance(step, RenameActorStep) else step.label or ""
                    for sequence in document.interaction_sequences for step in sequence.steps
-                   if isinstance(step, (RoomNoticeStep, VerbPresentationStep)))
+                   if isinstance(step, (RoomNoticeStep, RenameActorStep, VerbPresentationStep)))
     notice_glyphs = sorted({char for value in screen_text for char in value if ord(char) > 126})
     texts.extend(notice_glyphs)
     if not has_variants and not any(ord(char) > 126 for text in texts for char in text):
