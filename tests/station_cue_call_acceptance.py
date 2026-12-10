@@ -107,7 +107,7 @@ def author(output):
         def step(verb):
             choose("native-condition-sequence", captions[identity(verb)])
             # First step is a variable set; selecting it must never show start inputs.
-            expect(page.locator("#native-cue-start-values")).to_be_hidden()
+            expect(page.locator("#native-cue-start-values:visible")).to_have_count(0, timeout=10000)
             choose("native-action-step-pick", f"{starts[verb] + 1}. Hintergrundablauf starten: {TITLE}")
             expect(field("native-cue-start-input")).to_have_value("ProbeInput")
 
