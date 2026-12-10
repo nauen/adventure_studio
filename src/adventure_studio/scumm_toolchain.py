@@ -26,6 +26,7 @@ from .scumm_bootstrap import (inject_inventory_declarations, inject_inventory_ob
                               inject_language_keys, inject_language_room_probe, inject_multilingual_charset,
                               inject_screen_language_verbs, retarget_upstream_bootstrap)
 from .scumm_font_probe import verify_char_resource
+from .scumm_array_capacity import array_link_options
 from .scumm_room_notice import RoomNoticeStep
 from .scumm_verb_presentation import VerbPresentationStep, inject_classic_verb_availability, inject_cursor_action_cycle
 from .scumm_action_room_image import RoomActionImageStep
@@ -632,7 +633,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         target = staged / "tentacle"
         name_options = ["-write-room-names"] if write_room_names else []
         runner([str(linker), "-o", str(target), "-key", "0x69", *name_options,
-                *floating_prop_link_options(document), str(bootstrap_object), *(str(obj) for obj in objects)], check=True, cwd=road)
+                *floating_prop_link_options(document), *array_link_options(bootstrap, document.interaction_sequences),
+                str(bootstrap_object), *(str(obj) for obj in objects)], check=True, cwd=road)
         for suffix in (".000", ".001"):
             binary = target.with_suffix(suffix)
             if not binary.is_file() or binary.stat().st_size == 0:
