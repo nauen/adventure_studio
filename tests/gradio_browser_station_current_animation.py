@@ -3,6 +3,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+from shutil import copyfile
 import sys
 from zipfile import ZipFile
 
@@ -25,18 +26,24 @@ def title(want):
     return f"{ACTION} [wenn {ACTOR}: {RESOURCE} {'aktiv' if want else 'nicht aktiv'}]"
 
 
-def run(output):
+def run(output, frozen_authoring=None):
     output.mkdir(parents=True, exist_ok=True)
     seed_path, saved, desktop, mobile = (output / name for name in
                                          ("seed.studio.json", "station-current-animation.studio.json",
                                           "adventure.zip", "mobile.zip"))
     story, raw = seed()
     target = expected(raw)
-    seed_path.write_text(canonical_studio_project(story, raw))
+    if frozen_authoring is not None:
+        frozen_story, frozen_raw = parse_studio_project(frozen_authoring.read_text())
+        assert frozen_story == story and parse_document(frozen_raw) == parse_document(target)
+        copyfile(frozen_authoring, saved)
+    else:
+        seed_path.write_text(canonical_studio_project(story, raw))
+    desktop_input = saved if frozen_authoring is not None else seed_path
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         expect.set_options(timeout=60000)
-        for width, start, archive in ((1440, seed_path, desktop), (430, saved, mobile)):
+        for width, start, archive in ((1440, desktop_input, desktop), (430, saved, mobile)):
             page = browser.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
             page.set_default_timeout(60000)
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
@@ -54,26 +61,36 @@ def run(output):
                     page.locator("#native-action-amount input").fill("9")
                     page.locator("#native-action-subtitle textarea").fill(word)
 
+                def find_option(element, option):
+                    picker = page.locator("#" + element)
+                    field = picker.get_by_role("combobox")
+                    if field.input_value() != option:
+                        field.click()
+                        field.fill(option)
+                        field.press("ArrowDown")
+                        picker.get_by_role("option", name=option, exact=True).click()
+                    expect(field).to_have_value(option)
+
                 def choose_condition(want, button):
-                    select(page, "native-condition-object", PICK)
-                    select(page, "native-condition-box", RESOURCE)
+                    find_option("native-condition-object", PICK)
+                    find_option("native-condition-box", RESOURCE)
                     active.fill(str(int(want)))
                     active.press("Tab")
                     page.locator("#" + button).click()
                     expect(selection).to_have_value(title(want))
 
-                if width == 1440:
+                if width == 1440 and frozen_authoring is None:
                     select(page, "native-action-verb", "Close")
                     color(color_hex(RESULT_COLORS[0]))
                     page.locator("#native-action-add").click()
                     expect(action_text).to_have_value(re.compile(color_hex(RESULT_COLORS[0]), re.I))
-                    select(page, "native-condition-sequence", ACTION + " [sonst/immer]")
+                    find_option("native-condition-sequence", ACTION + " [sonst/immer]")
                     choose_condition(False, "native-condition-save")
                     choose_condition(True, "native-variant-add")
                     # Loading the other branch and back confirms the editor has loaded
                     # the selected action before replacing its color.
-                    select(page, "native-condition-sequence", title(False))
-                    select(page, "native-condition-sequence", title(True))
+                    find_option("native-condition-sequence", title(False))
+                    find_option("native-condition-sequence", title(True))
                     expect(page.locator("#native-action-step-selection textarea")).to_have_value(ACTION + " / Schritt 1")
                     color(color_hex(RESULT_COLORS[1]))
                     page.locator("#native-action-replace").click()
@@ -81,7 +98,7 @@ def run(output):
                     download(page, "studio-project-save", "studio-project-download", saved)
                 else:
                     for want in (False, True):
-                        select(page, "native-condition-sequence", title(want))
+                        find_option("native-condition-sequence", title(want))
                         expect(resource).to_have_value(RESOURCE)
                         expect(active).to_have_value(str(int(want)))
                         bounds = resource.bounding_box()
@@ -107,4 +124,4 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)
