@@ -37,3 +37,24 @@ Kanal 2 die Protokollfunktion auf und keinen der grafischen Renderer.
 Die akzeptierten Layoutnamen definieren in diesem geprüften Pfad daher
 keinen zusätzlichen sichtbaren Autorenregler. Andere Textkanäle und
 abweichende Zielprofile werden nicht hiermit freigegeben.
+
+## Nach #859: 42 ungeprüfte Namen, nicht 42 fehlende Autorenfunktionen
+
+Im [Abgleich des integrierten Stands](https://github.com/nauen/adventure_studio/blob/f119d91e10e905e59b822ba861cf0a160e2fad4f/docs/scumm-v6-reference/scummc-studio-abgleich.csv)
+liegen 34 davon in bereits bekannten Textkanälen. Gruppierung für die
+weitere Prüfung; keine zusätzlichen Schalter oder Statusänderung:
+
+| Autorenaufgabe | Ungeprüfte Namen | Nächster sinnvoller Nachweis |
+| --- | ---: | --- |
+| Sprechtext von Spielfigur oder Nebenfigur | 9 Spielfigur, 3 Figur | Alle 9 Spielfigur-Namen haben dieselben Opcodes und Operanden wie die Figurvarianten. Nur das bereits erfasste `egoPrintBegin` setzt den anderen Sprecher. [Studio-Nachweis](V6_POSITIONED_SPEECH_PLAN.md) und [Quellsonde](https://github.com/nauen/adventure_studio/actions/runs/48541998332/artifacts/16403967140) weiterverwenden. |
+| Raum- und Bildtext sichtbar platzieren | 4 Raum, 2 Bildtext | Erst unterscheiden, was der Zielrenderer tatsächlich nutzt, und welche Einstellungen dauerhaft auf Folgeaktionen wirken. Kein dauerhaft gespeicherter Standard aus einem Reset-Nachweis. |
+| Spielerhinweis als Fenster | 8 | [Klassische Fenster-Quellprüfung](V6_CLASSIC_SYSTEM_BANNER_LAYOUT_SOURCE.md): eigene GUI-Fenstergeometrie und GUI-Farben; nicht die Actor-Slot-Regler anbieten. Andere Profile getrennt. |
+| Ablauf im Entwicklungsprotokoll beobachten | 8 | [Vorhandener Stock-Quelltest](https://github.com/nauen/adventure_studio/actions/runs/48545660859/artifacts/16404363863): lesbarer Debugtext ohne sichtbare Pixeländerung. Keine in dieser Ausgabe wirkungslosen Textlayout-Schalter erfinden. |
+| Übrige Autorenbereiche / Werkzeugprüfung | 8 | Schrift-/Maskenfamilie, Tondatei und Spielaktionslayout getrennt von Textrendering einordnen; eigenständige Produktlücken haben Vorrang. |
+
+Der Zähler nennt 2 vollständig, 260 teilweise, 18 Prüfbedarf, 42
+ungeprüft und 3 außerhalb des v6-Ziels. Die 6 von 13 Produktabnahmen
+sind eine separate Messung. Insbesondere zählt ein Alias nicht als
+separate neue Produktfunktion. Eine direkte normale Spielfigur-
+Abnahme für fest platzierte Sprache kann später die bestehende
+Form und den Stock-Test ergänzen, nicht ein zweites Sprecherformular.
