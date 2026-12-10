@@ -1,11 +1,10 @@
 # Viele optionale Gegenstände ohne künstlichen Story-Prüfabbruch
 
-**Vorbereitung; nicht in `main`.** Ein aufgebauter Story-Test mit
-21 unabhängig optionalen, ausdrücklich erhaltenen Inventarobjekten
-bricht heute bei 100.000 Prüfzuständen ab. Die Prüfung wartet nicht
-auf einen komplizierten Rätselweg; sie zählt allein die Kombinationen
-optionaler Aufnahmen. Das ist eine interne Prüfgrenze, kein
-SCUMM-v6-Limit und kein Beleg für ein unlösbares Spiel.
+Der bisherige Story-Test brach bei 100.000 Prüfzuständen ab, wenn
+21 unabhängig optionale Inventarobjekte bewusst erhalten blieben.
+Auslöser war kein komplizierter Rätselweg. Die Prüfung zählte die
+Kombinationen optionaler Aufnahmen. Das war eine interne Prüfgrenze,
+kein SCUMM-v6-Limit und kein Beleg für ein unlösbares Spiel.
 
 ## Was sich ändern darf
 
@@ -28,7 +27,7 @@ wirklich relevantes Zustandsmodell die vorhandene Prüfbeschränkung
 übersteigt, muss das weiterhin als nicht abgeschlossen gemeldet
 werden.
 
-## Abnahme vor Produktintegration
+## Nachweise
 
 - Kleiner direkter Grenzfall: dieselbe Mini-Story hält zusätzlich
   24 ausdrücklich optionale Pickups. Der winning path bleibt
@@ -39,6 +38,6 @@ werden.
   einem unbekannten Zustandsfeld bleiben ein Fehler.
 - Gemeinsam mit der separat behandelten Inventar-Linker-Kapazität
   ein tatsächlich großes Projekt im normalen Studio speichern,
-  mobil öffnen und reproduzierbar exportieren. In unverändertem
-  ScummVM mehr als zwanzig Objekte tatsächlich besitzen. Die
+  [mobil öffnen und reproduzierbar exportieren](https://github.com/nauen/adventure_studio/actions/runs/48606638937/artifacts/16433383348).
+  In [unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48608838500/artifacts/16435660968) sind es tatsächlich 21 aufgenommene Objekte; auch nach dem Laden. Die
   Story-Projektion ist nicht dasselbe wie die native Inventartabelle.
