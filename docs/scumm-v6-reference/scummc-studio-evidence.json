@@ -3374,6 +3374,19 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48440222767/artifacts/16351377442"
       ]
+    },
+    "builtin:drawObject": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Ein im Raum vorhandenes Objekt an Ort und Stelle mit einem anderen positiven Bildzustand zeigen: im normalen Interaktionseditor „Objektzustand setzen“ oder „Objekt-Zeitfenster starten“.",
+      "export": "Station 7 zeigt das orange Zeitfenster nach dem Wechsel von Bildzustand 1 zu 2 am selben Objekt. Die Nativevidenz enthält die kompilierte Anweisung mit Objekt 39 und Zustand 2; der Studio-Export verwendet dabei setObjectState (0x70). Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Gleicher sichtbarer Autorenfall für einen positiven Zustand, nicht derselbe Opcode. Native Zeichenwarteschlange und der drawObject-Sonderfall 0 → 1 sind nicht als abgedeckt behauptet. Sofortiges Stempeln ist separat.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L133-L135",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/46970766153/artifacts/15656745101",
+        "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L1032-L1041",
+        "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L1213-L1222"
+      ]
     }
   },
   "ressourcen": {
