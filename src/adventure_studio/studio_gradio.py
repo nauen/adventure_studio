@@ -31,6 +31,7 @@ from .scumm_stamp_room_object import STAMP_ROOM_OBJECT
 from .scumm_room_shadow import ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE
 from .scumm_room_box_queries import ROOM_BOX_ACTIONS, RoomBoxQueryKind
+from .scumm_held_key import HELD_KEY_ACTION, HELD_KEY_NAMES
 from .scumm_actor_local_value import ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND
 from .scumm_custom_verbs import ACTION_BAR_SLOT_LABELS
 from .scumm_action_room_image import ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND
@@ -476,7 +477,7 @@ def make_app():
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
     value_source_actions = (COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
-                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE, *ROOM_BOX_ACTIONS, ACTOR_VALUE_READ_KIND, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
+                            ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
     from .scumm_state_grid import grid_value_choices
 
@@ -3948,6 +3949,8 @@ def make_app():
                 area = next((item for item in parse_document(raw).rooms if item.name == room), None)
                 return [(f"{h.label or h.id} ({h.id})", h.id) for h in area.hotspots
                         if h.sprite_pixels is not None] if area else []
+            if kind == HELD_KEY_ACTION:
+                return [(label, label) for label in HELD_KEY_NAMES]
             if kind in (ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND):
                 return [(actor, actor) for actor in native_action_actor_ids(raw, room, kind)]
             if kind in ROOM_BOX_ACTIONS:
@@ -4117,6 +4120,11 @@ def make_app():
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Abweichung speichern in", visible=True),
                         gr.update(label="Erster Spielwert", visible=True), gr.update(visible=True))
+            if kind == HELD_KEY_ACTION:
+                return (*[gr.update(visible=False) for _ in range(5)],
+                        gr.update(label="Zielwert (0 = losgelassen, 1 = gehalten)", visible=True,
+                                  allow_custom_value=True),
+                        gr.update(label="Spieltaste", visible=True), gr.update(visible=False))
             if kind in (ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND):
                 read = kind == ACTOR_VALUE_READ_KIND
                 return (gr.update(label="Zahlenwert", visible=not read, precision=0),
