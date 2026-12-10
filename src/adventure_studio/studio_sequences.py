@@ -74,9 +74,9 @@ from .scumm_queued_game_actions import (
     AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS, AuthoredPlayerCommand, QueuedGameActionStep,
 )
 from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND
-from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING, ROOM_POSITION,
+from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING, ROOM_POSITION,
                                      ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
-                                     ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
+                                     ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorCurrentAnimationPredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
                                      OBJECT_CLASS, UNTOUCHABLE_CLASS, ObjectClassPredicate,
                                      INVENTORY_COUNT_TARGET, RoomPositionPredicate, InventoryCountPredicate, NativePredicate,
                                      RuntimePredicate, native_predicate_target)
@@ -4862,6 +4862,9 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
         return f"{predicate.subject}: {label}-{axis.upper()} {predicate.operator} {predicate.value}"
     if predicate.kind == INVENTORY_POSSESSED:
         return f"{predicate.subject} {'im Inventar' if predicate.want else 'nicht im Inventar'}"
+    if isinstance(predicate, ActorCurrentAnimationPredicate):
+        state = "aktiv" if predicate.want else "nicht aktiv"
+        return f"{predicate.subject}: {predicate.costume} / {predicate.animation} {state}"
     if isinstance(predicate, ActorCostumePredicate):
         return f"{predicate.subject} trägt {'nicht ' if not predicate.want else ''}{predicate.costume}"
     if predicate.kind == GEOMETRIC_WALKBOX:
@@ -5187,6 +5190,12 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
         if len(fields) != 3 or state not in (0, 1) or operator != "==":
             raise ValueError("Native Bedingung benötigt eine Ressource und 0 (nein) oder 1 (ja)")
         _, kind, subject = fields
+        if kind == ACTOR_CURRENT_ANIMATION:
+            parts = subject.split(":")
+            if len(parts) != 3 or not all(parts):
+                raise ValueError("Bitte Figur, Kostüm und Animation wählen.")
+            return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                        condition_operator="==", condition_native=ActorCurrentAnimationPredicate(*parts, bool(state)))
         if kind == ACTOR_COSTUME:
             actor, separator, costume = subject.partition(":")
             if not separator or not actor or not costume:
