@@ -21,3 +21,12 @@ Das Rätsel kann also eine eigene Aktion nicht auf dieselbe Weise steuern.
   [setzt die ID zurück und gibt die Text- bzw. Bildressource frei](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/verbs.cpp#L1261-L1277).
   Die vorhandene Verfügbarkeit daher nicht als Vollbeleg für `killVerb`
   zählen; Erzeugen und Routing dynamisch wechselnder Slots separat bewerten.
+
+## Nachweis im regulären Studio
+
+[Browser- und ScummVM-Artefakt](https://github.com/nauen/adventure_studio/actions/runs/48437900476/artifacts/16351141891): „Scannen“ wird im bestehenden
+Interaktionseditor ausgewählt. Die drei Zustände bleiben beim erneuten
+Öffnen bei 430 px erhalten, die Desktop- und Handy-Exporte sind bytegleich.
+Unverändertes ScummVM prüft Klick und Taste Z vor dem Sperren, ausgeblendet,
+sichtbar gesperrt und nach Freigabe. Die klassische Aktion „Ansehen“ und
+beide bisherigen Station-7-Enden samt Kontrollspielstand bleiben erhalten.
