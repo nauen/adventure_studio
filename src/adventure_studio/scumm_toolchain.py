@@ -153,14 +153,14 @@ def _runtime_costumes(document):
     """Costume resources whose IDs are referenced outside the bootstrap room."""
     from .scumm_actor_movement_animation import ActorMovementAnimationStep
     from .scumm_project import ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
-    from .scumm_native_predicates import ActorCostumePredicate
+    from .scumm_native_predicates import ActorCostumePredicate, ActorCurrentAnimationPredicate
     runtime_costumes = {step.costume for sequence in document.interaction_sequences
                         for step in sequence.steps
                         if isinstance(step, (ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep,
                                              CostumeEvictionHintStep))}
     runtime_costumes.update(sequence.condition_native.costume
                             for sequence in document.interaction_sequences
-                            if isinstance(sequence.condition_native, ActorCostumePredicate))
+                            if isinstance(sequence.condition_native, (ActorCostumePredicate, ActorCurrentAnimationPredicate)))
     actors = {actor.id: actor.costume for actor in document.actors}
     runtime_costumes.update(actors[step.actor_id] for sequence in document.interaction_sequences
                             for step in sequence.steps if isinstance(step, ActorMovementAnimationStep))
