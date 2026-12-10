@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (10.12.):**
+- **Spieltexte:** [Raummeldung und Bildtext sichtbar platzieren und einfärben](acceptance/V6_TEXT_PRESENTATION_WORKFLOW_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt Links-/Zentrierung, bewusst gewählte Palettenfarben und die unveränderte Standardmeldung.
 - **Abläufe:** [Benannten Hintergrundablauf mehrfach ausführen, ohne Schritte zu kopieren](acceptance/V6_CUE_REPETITION_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt drei Durchläufe, vorzeitigen Stopp mit einmaligem Aufräumen und erneuten vollständigen Start.
 - **Musik und Spieltöne:** [Gemeinsamen Musikpegel speichern, ändern und zurücksetzen](acceptance/V6_IMUSE_MASTER_MIX_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt zwei gemeinsam stummgeschaltete MIDI-Spuren, einen weiterhin hörbaren Spielton und die Rückkehr der Musik aus dem zuvor gelesenen Pegel.
 - **Figuren:** [Wendung starten, Blickrichtung sperren und wieder freigeben](acceptance/V6_QUEUED_ACTOR_TURN_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt Westen, gesperrte Rückwendung und Osten nach Freigabe im gleichen Export.
