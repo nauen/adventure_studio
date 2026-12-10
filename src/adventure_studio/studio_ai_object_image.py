@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from .studio_ai_review import AISelectionReview
 
 from .story import AssetRef
+from .story_changes import PutEntity
 from .story_document import canonical_story_json, parse_story_document
 from .studio_sequences import compose_story_project, import_object_base_image
 
@@ -67,3 +68,15 @@ def stage_ai_object_image(raw, native_raw, review, selection, asset_id, png):
     snapshot = _native_snapshot(native_raw)
     image = prepare_review_object_image(verified_candidate, snapshot, asset_id, png)
     return PendingAIObjectImage(review, snapshot, image)
+
+
+def stage_selected_ai_object_image(raw, native_raw, review, selection, png):
+    """Stage only the image operation explicitly included in the reviewed subset."""
+    images = [operation.entity for operation in review.reviewed.operations
+              if isinstance(operation, PutEntity) and operation.kind == "asset"]
+    if not images:
+        review.accept(raw, selection)
+        return None
+    if len(images) != 1 or not isinstance(png, bytes):
+        raise ValueError("Für das ausgewählte Objektbild genau eine passende lokale PNG-Datei wählen.")
+    return stage_ai_object_image(raw, native_raw, review, selection, images[0].id, png)

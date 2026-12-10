@@ -41,7 +41,12 @@ class AISelectionReview:
             if operation.kind == "placement" and entity is not None:
                 label = placed_names.get(entity.item_id, label)
             action = ("Prüfen" if diff is None else "Hinzufügen" if diff.before is None else "Bearbeiten") if put else "Entfernen"
-            result.append((f"{_LABELS[operation.kind]}: {label} · {action}", index))
+            group = _LABELS[operation.kind]
+            if operation.kind == "asset" and entity is not None and (
+                    entity.target_kind, entity.asset_kind) == ("item", "object_sprite"):
+                group = "Objektbild"
+                label = placed_names.get(entity.target_id, entity.target_id)
+            result.append((f"{group}: {label} · {action}", index))
         return result
 
     def recheck(self, raw, selected):
