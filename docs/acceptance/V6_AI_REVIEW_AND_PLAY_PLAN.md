@@ -110,3 +110,11 @@ vorhanden.
 
 Der isolierte View-Model-Test hält diesen Vertrag fest; die sichtbare
 Bedienung und der echte Browser-/ScummVM-Nachweis folgen getrennt.
+
+### Sichtbare Auswahl separat nachgewiesen
+
+Der [Chrome-Lauf](https://github.com/nauen/adventure_studio/actions/runs/48633270460/artifacts/16450307122) zeigt den optionalen Nebeltext im Bericht, verhindert nach dem Abwählen die Übernahme der veralteten Vorschau und zeigt nach „Auswahl erneut prüfen“ nur die verbliebenen Änderungen. Nach Speichern und frischem Öffnen bei 430 px taucht der abgewählte Satz nicht im Projekt auf. Beide regulären Exporte sind bytegleich und exakt identisch mit dem bereits in [unverändertem ScummVM gespielten Paket](https://github.com/nauen/adventure_studio/actions/runs/48606746938/artifacts/16433414819); SHA-256 `920882c7e9b33ed8aa0a2c84ac9024af207755830600ac1d0c84a2b6e6983407`. Alter Schlüssel abgelehnt, neuer Schlüssel öffnet den Keller. Kein echter Provideraufruf. Die Vorbereitung liegt nicht auf main und schließt 4-KI oder 4-PLAY nicht.
+
+### Nächster Ressourcennachweis
+
+Für den Kupferschlüssel eine passende existierende PNG-Datei als konkrete Eingabe bereitstellen. Die Vorschau darf Dateien nur an den vorgesehenen Gegenstand mit übereinstimmendem Inhalt binden. Fehlende oder andere Dateien bleiben ein sichtbarer Grund, den Vorschlag nicht unverändert zu übernehmen. Den vorhandenen normalen Objektbildimport für die echte Bildressource wiederverwenden. Vor der Bestätigung bleibt die laufende Grafik unverändert. Im gespeicherten Projekt müssen die tatsächlichen Objektbilddaten ohne erneute Auswahl vorhanden sein; anhand des nativen Hintergrunds das eigene Sprite unterscheiden, beide bisherigen Schlüsselpfade beibehalten.
