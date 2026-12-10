@@ -1,0 +1,69 @@
+# Buchstabencodes ohne Zeichentabelle eingeben und ausgeben
+
+**Vorbereitung.** Der technische Speichertyp für 0–255 funktioniert in
+Rätselwertelisten und -tabellen (#847). Für eine Autorenaufgabe wie
+„Ein Hinweis ändert den Archivcode MÜ17 zu MÜ47“ reicht die Einstellung
+noch nicht: Der Autor soll normale Buchstaben eingeben und den
+Spielstandscode als lesbaren Hinweis nutzen können, nicht Zahlen
+in einer Zeichentabelle nachschlagen.
+
+## Kleinster gewöhnlicher Ablauf
+
+1. Im vorhandenen Rätselwert-Werkzeug für einen Zeichenplatz das gewählte
+   Projektzeichen direkt eingeben oder aus demselben Projektzeichensatz
+   wählen. Bei mehreren Zeichen dieselbe Liste verwenden. Der
+   Zeichencode-Modus und bereits gespeicherte numerische Startwerte
+   bleiben weiter zugänglich; ein vorhandener Wert darf beim Öffnen
+   nicht zu einem anderen Zeichen umgedeutet werden.
+2. Zeichen einer Liste im bestehenden Textwerkzeug als Code einsetzen.
+   Die Ausgabe verwendet nur den ersten nullterminierten Abschnitt
+   der Liste. Für ein Raster zunächst eine einzelne Zeile bewusst
+   auswählen, nie die ganze Matrix stillschweigend wie Text lesen.
+   Kein zweiter Skripteditor, keine Spezialausgabe für jedes Element.
+3. Das Studio exportiert Schriftzeichen über denselben Projektcodec wie
+   bereits vorhandene Raummeldungen und gespeicherte Texte. Eingaben aus
+   anderen Sprachen bleiben vollständig erhalten, sofern der aktuelle
+   Projektzeichensatz sie wirklich kennt; andernfalls zeigt das Studio
+   einen überprüfbaren Fehler, keinen stillen Ersatzbuchstaben.
+
+## Sichere native Ausgabe ohne neue künstliche Grenze
+
+- In [der nativen Vorprobe][stock] trennt das erste Nullbyte den Text.
+  0 ist nicht das sichtbare Zeichen „0“. Der Rest der Liste kann
+  weiterhin für unabhängige Zahlenzustände relevant sein.
+- Rohe Byte-Listen bleiben voll nutzbar. Vor einer Textausgabe ein
+  begrenztes, eigenständig nullterminiertes Abbild des betreffenden
+  Ausschnitts erzeugen. Das verhindert, dass eine volle Liste ohne
+  Terminator über ihre Grenzen gelesen wird. Eine Stelle, die während
+  des Spiels aus einer Zahl befüllt wurde, kann ein Steuerbyte wie 255
+  enthalten; nicht als direkt eingebetteten Text interpretieren.
+- Beim normalen Text gelten die tatsächlich verwendeten Puffergrenzen
+  der Zielausgabe, nicht willkürlich die Größe eines Demos. Für
+  Spielaktionsbeschriftungen teilt sich der vorhandene normale Pfad die
+  dokumentierte native 269-Byte-Ausgabegrenze (einschließlich separatem
+  Terminator im Laufzeitpuffer). Für Fehler zur Laufzeit braucht der
+  Autor eine eindeutige Option zur Behandlung statt heimlicher
+  Kürzung. Andere Ausgabekanäle haben andere reale Grenzen.
+- Prüfen, ob ein reines, auf dem bereits bestehenden Code basierendes
+  Anzeige-Vorschaubild vor dem Export sinnvoller als ein völlig neues
+  Editorfeld ist. Keine neue Schriftverwaltung für diese Aufgabe.
+
+## Scharfe Testfälle, bevor der Editor erweitert wird
+
+- Normalen Projektzeichensatz und einen vom Projekt unterstützten
+  Nicht-ASCII-Buchstaben nutzen. Durch zwei gewöhnliche Aktionen ergibt
+  das gleiche Archivfeld AB → A4 → AB; nach Laden bleibt der native
+  Spielstand maßgebend. Zusätzlich den Buchstaben vor und nach
+  Browser-Wiederöffnung bei 430 px verifizieren, Exporte bytegleich.
+- Den Code mit echtem NUL in der Mitte ausgeben; C nach dem Terminator
+  bleibt im Rätselzustand lesbar, ist aber nicht Teil der Beschriftung.
+- Die letzte zulässige Position der Zeile ohne Nullbyte befüllen.
+  Ausgabekopie garantiert trotzdem Ende; eine mitlaufende Nachbarzeile
+  darf niemals erscheinen. Nie ungeprüft über 269 Bytes in den
+  Spielaktions-Renderer, keine stillschweigende Kürzung.
+- Ein Steuerbyte aus gewöhnlicher Spielwert-Aktion schreiben und
+  nachweisen, dass die ausdrücklich gewählte Fehlerbehandlung statt des
+  Steuerbefehls anspringt. Numerische Werte und Referenzspiel-Enden
+  bleiben unverändert. Kein versteckter Eingriff in Spielstände.
+
+[stock]: https://github.com/nauen/adventure_studio/actions/runs/48508678190/artifacts/16384008713
