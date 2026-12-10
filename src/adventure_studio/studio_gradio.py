@@ -4347,7 +4347,11 @@ def make_app():
                 hidden = [gr.update(visible=False) for _ in action_field_outputs]
                 hidden[5] = gr.update(visible=True, label="Eigene Spielaktion", allow_custom_value=False)
                 if kind == ACTION_ROOM_IMAGE_KIND:
-                    hidden[6] = gr.update(visible=True, label="Bild aus diesem Raum", allow_custom_value=False)
+                    hidden[6] = gr.update(visible=True, label="Bild aus diesem Raum")
+                elif kind == RESTORE_ACTION_LABEL_KIND:
+                    # Clear the image source together with hiding it. A stale
+                    # room object is otherwise sent with the restore form.
+                    hidden[6] = gr.update(visible=False, choices=[], value=None)
                 return tuple(hidden)
             if kind in (*PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), RESTORE_PROJECT_CURSOR):
                 return tuple(gr.update(visible=False) for _ in action_field_outputs)
@@ -4529,7 +4533,7 @@ def make_app():
                             [native_amount, native_move_x], queue=False, show_progress="hidden")
 
         def refresh_action_actor_options(raw, room, kind):
-            if raw is None:
+            if raw is None or kind == RESTORE_ACTION_LABEL_KIND:
                 return gr.skip()
             return gr.update(choices=action_source_choices(raw, room, kind))
 
