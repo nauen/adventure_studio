@@ -1,6 +1,6 @@
 # ScummC-Textfunktionen nach Autorenaufgabe prüfen
 
-**Vorbereitung, keine neue Abnahme.** 40 der 42 ungeprüften
+**Die rechte Textgrenze ist im regulären Studio abgenommen; keine vollständige Phase.** 40 der 42 ungeprüften
 Compiler-Namen gehören im aktuellen Abgleich zu Text/Ton. Sie sind
 nicht 40 fehlende Studio-Werkzeuge. Jede Zeile bleibt nachvollziehbar,
 aber die nächsten Prüfungen folgen sichtbaren Autorenaufgaben.
@@ -48,3 +48,24 @@ Vergleichszeile darf sich nach regulärem Ende oder Escape nicht ändern.
 Desktop und 430 px müssen dieselben Bytes exportieren. Die folgenden
 kleinen Quellverträge werden erst mit der Umsetzung grün und gehören
 nicht zum Raumnamen-PR.
+
+## Nachweis im regulären Studio
+
+- [Professor: Desktop, 430 px und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48590753509/artifacts/16425499456).
+  Der echte Dialog der Assistentin nutzt bei fester Position den rechten
+  Textrand. Stock ScummVM zeigt drei gemessene Schriftzeilen:
+  Die Aufnahme, zwei offene Mundphasen, Escape und die beiden
+  bisherigen Professor-Enden sind bestätigt. Desktop und Handy
+  exportieren bytegleich: `9c3ff6b39e9547655a679a9c762ad0d5ff1d2e13efe310483440c1a227d73c59`.
+- [Station 7: gleiche Raummeldung mit und ohne Rand](https://github.com/nauen/adventure_studio/actions/runs/48593836284/artifacts/16427953739).
+  Der bestehende Schritt wurde im normalen Formular bearbeitet, bei
+  430 px wieder geöffnet und bytegleich exportiert. Bei gleichem Text
+  und Startpunkt werden 3 statt 2
+  Schriftzeilen gemessen; die nächste Meldung ohne Grenze darf weiter
+  nach rechts laufen. Beide Station-7-Enden und Kontrollspielstand
+  bleiben erhalten. SHA-256 `b4d9a5f8007e52a1f2ecccbdd4db7ac8486fdf8da2146298a92560b74565b944`.
+- Dauerhafte Kanalvorgaben, echte Bildschirmfarbe für Figuren,
+  die Spielfigur als separat gemessener Sprecher und andere
+  Formate bleiben eigene Nachweise. Der Station-7-Test prüft das
+  Bearbeiten einer vorhandenen Aktion, nicht die Auswahl eines neuen
+  Aktionstyps in der großen Liste.
