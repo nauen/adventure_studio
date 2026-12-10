@@ -16,6 +16,7 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
 from .scumm_direction import actor_facing_angle
 from .scumm_room_routes import remap_room_route
 from .scumm_cursor import PlayfieldCursorStep, RestoreProjectCursorStep
+from .scumm_frame_wait import WaitScriptUpdates
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
 
 # Bottom HUD row, below the three standard verbs and outside the room bitmap.
@@ -1135,6 +1136,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return object_state_code(room_asset, step.hotspot_id, step.state, indent)
         if isinstance(step, DelayStep):
             return f"{indent}{_native_delay_source(step.seconds)}\n"
+        if isinstance(step, WaitScriptUpdates):
+            return f"{indent}{step.scummc()}\n"
         if isinstance(step, SetGameVariableStep):
             local = captured[step.value] if captured is not None and step.capture_at_cue_start else None
             return f"{indent}{variable_assignment(step, local)}\n"
@@ -1615,6 +1618,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(inventory_action(step, "            "))
             elif isinstance(step, DelayStep):
                 instructions.append(f"            {_native_delay_source(step.seconds)}\n")
+            elif isinstance(step, WaitScriptUpdates):
+                instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, TimedObjectStateStep):
                 name, _ = timers[step.hotspot_id]
                 guard = f"            if(getObjectState({step.hotspot_id}) == {step.active_state}) "

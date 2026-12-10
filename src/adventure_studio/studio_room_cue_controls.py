@@ -2,6 +2,7 @@
 
 from .scumm_cue_handoff import cue_handoff_targets
 from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS
+from .scumm_frame_wait import FRAME_WAIT_KIND
 from .scumm_project import GAMEPLAY_CONTROL_LABELS, RoomCue, game_variable_names, parse_document
 from .scumm_state_lists import state_value_choices
 from .studio_sequences import (
@@ -31,7 +32,7 @@ def build_room_cue_controls(gr):
     variable_kinds = ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen",
                       COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND)
     queue_kinds = tuple(label for label, _ in QUEUED_GAME_ACTIONS.values())
-    kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten",
+    kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten", FRAME_WAIT_KIND,
              *ROOM_PALETTE_ACTION_KINDS, *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values(),
              AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds)
     with gr.Group(elem_id="room-cue-editor"):
@@ -193,11 +194,11 @@ def build_room_cue_controls(gr):
             return (gr.update(choices=choices, label=("Spielwert wählen oder Namen eingeben" if variable else "Ton" if sound else "Objekt"),
                               allow_custom_value=variable, value=value if value in dict(choices).values() else None,
                               visible=sound or obj or variable or player_command),
-                    gr.update(label={"Warten": "Sekunden", ROOM_COLOR_KIND: "Palettenplatz",
+                    gr.update(label={"Warten": "Sekunden", FRAME_WAIT_KIND: "Spielbilder (0–65535)", ROOM_COLOR_KIND: "Palettenplatz",
                                      ROOM_BRIGHTNESS_KIND: "Helligkeitsfaktor", "Spielvariable setzen": "Neuer Wert",
                                      "Spielvariable ändern": "Änderung um", "Spielvariable zufällig setzen": "Kleinster Zufallswert"}.get(selected_kind, "Objektzustand"),
                               value=number if number is not None else (255 if selected_kind == ROOM_BRIGHTNESS_KIND else 1),
-                              visible=obj or (variable and not copy) or selected_kind in ("Warten", ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND)),
+                              visible=obj or (variable and not copy) or selected_kind in ("Warten", FRAME_WAIT_KIND, ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND)),
                     gr.update(label="Größter Zufallswert" if random else "Farbquelle" if copy_color else "Erster Palettenplatz",
                               value=0 if start is None else start, visible=lighting or random or transfer),
                     gr.update(label="Farbziel" if copy_color else "Zweiter Palettenplatz" if transfer else "Letzter Palettenplatz",

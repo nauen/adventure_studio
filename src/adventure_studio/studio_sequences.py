@@ -65,6 +65,7 @@ from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND, RoomPaletteTransition, palette_transition_frames
+from .scumm_frame_wait import FRAME_WAIT_KIND, WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer, apply_palette_action
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
@@ -5209,6 +5210,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
         return f"Warten: {step.seconds} s"
+    if isinstance(step, WaitScriptUpdates):
+        return f"Spielbilder warten: {step.frames}"
     if isinstance(step, StopRoomObjectStep):
         return f"{step.object_id}: laufende Objektaktion abbrechen"
     if isinstance(step, StartRoomObjectStep):
@@ -5829,6 +5832,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if any(type(value) not in (int, float) or int(value) != value for value in (amount, x, y)):
             raise ValueError("Zeitfenster benötigt ganze Sekunden und aktive/abgelaufene Bildzustände")
         step = TimedObjectStateStep(target_id, int(amount), int(x), int(y))
+    elif kind == FRAME_WAIT_KIND:
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Spielbilder brauchen eine ganze Zahl.")
+        step = WaitScriptUpdates(int(amount))
     elif kind == "Warten":
         if amount is None or type(amount) not in (int, float) or int(amount) != amount:
             raise ValueError("Wartezeit muss eine ganze Zahl sein")
@@ -6143,6 +6150,8 @@ def _step_fields(step):
     if isinstance(step, RoomCueStep):
         return (ROOM_CUE_NAMES[step.operation], None, None, step.cue_id,
                 step.timeout_seconds or 0, 0, 0, "S")
+    if isinstance(step, WaitScriptUpdates):
+        return (FRAME_WAIT_KIND, None, None, None, step.frames, 320, 100, "S")
     if isinstance(step, DelayStep):
         return ("Warten", None, None, None, step.seconds, 320, 100, "S")
     if isinstance(step, StopRoomObjectStep):
