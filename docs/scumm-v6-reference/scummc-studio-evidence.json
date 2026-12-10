@@ -4067,6 +4067,23 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47834810451/artifacts/16065388415",
         "https://github.com/nauen/adventure_studio/actions/runs/47840627992/artifacts/16068283846"
       ]
+    },
+    "room-cue-repetition": {
+      "anzeige": "Benannten Hintergrundablauf begrenzt wiederholen (ScummC-Schleife)",
+      "regeln": [
+        "loopblock",
+        "loophead"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Hintergrundablauf → Durchläufe → Anzahl einstellen; dieselben Aktionen behalten. Start und Stopp aus der normalen Interaktion.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM laufen drei Passagen, dann ein vorzeitig gestoppter und schließlich ein neuer vollständiger Ablauf. Das Aufräumen beim Stopp erfolgt einmal; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Bedingte und verschachtelte Schleifen, weitere Aufrufvarianten, Extremwerte und expliziter Spielnachweis zur letzten Übergabe getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1185-L1239",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48535621207/artifacts/16399739344",
+        "https://github.com/nauen/adventure_studio/actions/runs/48538478446/artifacts/16402588203"
+      ]
     }
   }
 }
