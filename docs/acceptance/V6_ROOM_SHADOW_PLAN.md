@@ -21,3 +21,18 @@ Tabelle für Schattenpixel.
   zweite normale Figur unverändert. Normale Darstellung und bisherige
   Enden nach dem Zurücksetzen prüfen. Desktop und Handy öffnen denselben
   gespeicherten Stand und liefern dieselben getesteten Exportbytes.
+
+## Nachweis im regulären Studio
+
+Station 7 zeigt dieselbe Technikerin zuerst in ihren normalen Farben,
+dann im Stand und beim Laufen als Schatten. Wandfläche und Körper des
+Roboters bleiben pixelgleich; der unabhängig animierte Roboterkopf
+liegt außerhalb der Kontrollfläche. Nach der Rückkehr zur normalen
+Darstellung sind die bisherigen Farben der Technikerin wieder sichtbar.
+
+Der [Laufnachweis](https://github.com/nauen/adventure_studio/actions/runs/48467238682/artifacts/16364701217) enthält das gespeicherte Projekt, die bytegleichen
+Desktop-/Handy-Exporte und die beiden bisherigen Enden samt unverändertem
+Kontrollspielstand. Die partielle Schattentabelle wurde nicht abgenommen.
+
+Der [Browser-Nachlauf](https://github.com/nauen/adventure_studio/actions/runs/48469043323/artifacts/16363854684) nach der Integration der Wertetabellen
+bestätigt genau denselben gespeicherten Stand und dieselben Spielbytes.
