@@ -69,7 +69,25 @@ def probe_body():
         + "        startRoom(Harbor);\n"
         + "        ProbeKeepLogical = 1;\n"
         + arrival("LanternRoom", "Back4", "entry-object-compatible", entries=1)
+        + "        startRoom(Harbor);\n"
+        + "        ProbeActorX = getActorX(SpeakerHarborMaster);\n"
+        + "        ProbeActorY = getActorY(SpeakerHarborMaster);\n"
+        + "        ProbeCarryActor = 1;\n"
+        + f"        setPseudoRooms(Harbor,[{ALIAS}]);\n"
+        + f"        startRoom({ALIAS});\n"
         + "        delaySeconds(1);\n"
+        + f"        if (VAR_ROOM == {ALIAS} && VAR_ROOM_RESOURCE == Harbor "
+          f"&& getActorRoom(SpeakerHarborMaster) == {ALIAS} && "
+          "getActorX(SpeakerHarborMaster) == ProbeActorX && getActorY(SpeakerHarborMaster) == ProbeActorY) { "
+          'dbgPrint("AS ROUTE ACTOR present with saved position in alias"); }\n'
+        + '        else { dbgPrint("AS ROUTE FAIL carried actor"); }\n'
+        + "        startRoom(Workshop);\n"
+        + "        startRoom(Harbor);\n"
+        + "        delaySeconds(1);\n"
+        + "        if (getActorRoom(SpeakerHarborMaster) == Harbor && "
+          "getActorX(SpeakerHarborMaster) == ProbeActorX && getActorY(SpeakerHarborMaster) == ProbeActorY) { "
+          'dbgPrint("AS ROUTE ACTOR returned to physical room with saved position"); }\n'
+        + '        else { dbgPrint("AS ROUTE FAIL actor after return"); }\n'
         + "        shutdown();\n"
     )
 
@@ -104,7 +122,19 @@ def instrument_entry(text, room):
     if not count:
         raise ValueError(f"No standard ego placement for {room}")
     probe = '        ProbeEntryCount++;\n        dbgPrint("AS ROUTE ENTER %i{VAR_ROOM} resource %i{VAR_ROOM_RESOURCE}");\n'
+    if room == "Harbor":
+        probe += shift_harbor_actor("Harbor", "VAR_ROOM")
+        if "    local script exit()" in text:
+            raise ValueError("Unexpected existing Harbor exit in illustrative reference entry")
+        end = "    }\n    local script exit() {\n" + shift_harbor_actor("VAR_ROOM", "Harbor") + "    }\n}"
     return before + marker + probe + entry + end + after
+
+
+def shift_harbor_actor(source, target):
+    actor = "SpeakerHarborMaster"
+    return (f"        if (ProbeCarryActor && VAR_ROOM != VAR_ROOM_RESOURCE && getActorRoom({actor}) == {source}) {{\n"
+            f"            putActorAt({actor}, getActorX({actor}), getActorY({actor}), {target});\n"
+            "        }\n")
 
 
 def run(compiler, output):
@@ -125,8 +155,9 @@ def run(compiler, output):
             header = source.with_name("common.sch")
             if header.is_file() and "int ProbeEntryCount;" not in header.read_text():
                 with header.open("a") as out:
-                    out.write("\nint ProbeEntryCount;\nbit ProbeKeepLogical;\n")
-            if source.name in ("Workshop.scc", "LanternRoom.scc"):
+                    out.write("\nint ProbeEntryCount;\nbit ProbeKeepLogical;\n"
+                              "int ProbeActorX, ProbeActorY;\nbit ProbeCarryActor;\n")
+            if source.name in ("Harbor.scc", "Workshop.scc", "LanternRoom.scc"):
                 source.write_text(instrument_entry(source.read_text(), source.stem))
                 (output / f"alias-{source.name}").write_text(source.read_text())
             if source.name == "bootstrap.scc":
@@ -150,8 +181,11 @@ def run(compiler, output):
     expected = ["initial", "fixed-return", "switched", "changed-after-save", "restored",
                 "entry-object-default", "entry-object-compatible"]
     slot = saves / "tentacle.c01"
+    carried = "AS ROUTE ACTOR present with saved position in alias" in raw
+    returned = "AS ROUTE ACTOR returned to physical room with saved position" in raw
     report = {"passed": process.returncode == 0 and labels == expected and "AS ROUTE FAIL" not in raw
-              and "AS ROUTE LOAD completed" in raw and slot.is_file(),
+              and "AS ROUTE LOAD completed" in raw and slot.is_file() and carried and returned,
+              "carried_actor": carried, "restored_actor": returned,
               "seen": [dict(zip(("stage", "room_variable", "resource_room", "ego_room", "room_entries"), item, strict=True))
                        for item in matches],
               "runtime_exit_code": process.returncode,
