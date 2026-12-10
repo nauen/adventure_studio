@@ -75,10 +75,10 @@ def with_probe(source, header):
         if f"object {room}::{obj};" not in source + header:
             declarations += f"object {room}::{obj};\n"
     declarations += "int ProbeEgoRoom;\n"
-    include = '#include "common.sch"\n'
-    if source.count(include) != 1:
-        raise ValueError("Unexpected bootstrap include")
-    return source.replace(include, include + declarations, 1).replace(marker, marker + probe_body(), 1)
+    namespace = "room ResRoom {\n"
+    if source.count(namespace) != 1:
+        raise ValueError("Unexpected bootstrap namespace")
+    return source.replace(namespace, declarations + namespace, 1).replace(marker, marker + probe_body(), 1)
 
 
 def run(compiler, output):
