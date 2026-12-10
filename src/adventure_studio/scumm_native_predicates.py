@@ -1,8 +1,10 @@
 """Typed SCUMM v6 runtime predicates. Projects never supply raw source."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 import re
 
+from .scumm_actor_movement_animation import movement_animation_choices
 from .scumm_direction import ACTOR_FACING_ANGLES, actor_facing_angle
 from .scumm_proximity import DistancePredicate, distance_source, relative_distance_target
 from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, room_object_membership_expression
@@ -12,6 +14,7 @@ INVENTORY_COUNT = "inventory-count"
 INVENTORY_COUNT_TARGET = f"native:{INVENTORY_COUNT}:Ego"
 INVENTORY_POSSESSED = "inventory-possessed"
 ACTOR_COSTUME = "actor-costume"
+ACTOR_CURRENT_ANIMATION = "actor-current-animation"
 ACTOR_MOVING = "actor-moving"
 ACTOR_ANIMATION_COUNT = "actor-animation-count"
 ACTOR_ANIMATION_COUNT_PREFIX = f"native:{ACTOR_ANIMATION_COUNT}:"
@@ -124,6 +127,23 @@ class ActorCostumePredicate:
 
 
 @dataclass(frozen=True)
+class ActorCurrentAnimationPredicate:
+    subject: str
+    costume: str
+    animation: str
+    want: bool
+
+    kind = ACTOR_CURRENT_ANIMATION
+
+
+def actor_animation_index(costume, name):
+    animation = next((item for item in movement_animation_choices(costume) if item.name == name), None)
+    if animation is None:
+        raise ValueError("Bitte eine native Kostümanimation dieses Kostüms wählen.")
+    return animation.index
+
+
+@dataclass(frozen=True)
 class RoomPositionPredicate:
     kind: str
     subject: str
@@ -164,7 +184,7 @@ class ObjectClassPredicate:
             raise ValueError("Objektklasse benötigt eine ganze Klassen-ID von 1 bis 32 und einen Klassenwert.")
 
 
-RuntimePredicate = (NativePredicate | InventoryCountPredicate | ActorCostumePredicate
+RuntimePredicate = (NativePredicate | InventoryCountPredicate | ActorCostumePredicate | ActorCurrentAnimationPredicate
                     | RoomPositionPredicate | ActorAnimationCountPredicate | ActorLayerPredicate | ActorFacingPredicate | ObjectClassPredicate | DistancePredicate)
 
 
@@ -180,6 +200,8 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
     if isinstance(predicate, InventoryCountPredicate):
         return INVENTORY_COUNT_TARGET
     base = f"native:{predicate.kind}:{predicate.subject}"
+    if isinstance(predicate, ActorCurrentAnimationPredicate):
+        return f"{base}:{predicate.costume}:{predicate.animation}"
     if isinstance(predicate, ActorCostumePredicate):
         return f"{base}:{predicate.costume}"
     if isinstance(predicate, ActorFacingPredicate):
@@ -213,6 +235,8 @@ def native_predicate_dict(predicate: RuntimePredicate) -> dict:
         return {"kind": predicate.kind, "subject": predicate.subject,
                 "class_id": predicate.class_id, "want": predicate.want}
     fields = {"kind": predicate.kind, "subject": predicate.subject, "want": predicate.want}
+    if isinstance(predicate, ActorCurrentAnimationPredicate):
+        return {**fields, "costume": predicate.costume, "animation": predicate.animation}
     if isinstance(predicate, ActorCostumePredicate):
         return {**fields, "costume": predicate.costume}
     if predicate.box_index is not None:
@@ -276,6 +300,18 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
             # Otherwise getObjectX/Y may report a carrier's location.
             present = f"getObjectOwner({subject}) == 0xF"
         return f"({present} && {builtin}({subject}) {predicate.operator} {predicate.value})"
+    if isinstance(predicate, ActorCurrentAnimationPredicate):
+        costume = (costume_ids.get(predicate.costume)
+                   if isinstance(costume_ids, Mapping) and isinstance(predicate.costume, str) else None)
+        if (not isinstance(predicate.subject, str) or predicate.subject not in actor_ids
+                or costume is None or type(predicate.want) is not bool):
+            raise ValueError("Animationsbedingung benötigt eine Figur und ein Kostüm des Projekts.")
+        index = actor_animation_index(costume, predicate.animation)
+        actor = predicate.subject
+        query = (f"(getActorRoom({actor}) == VAR_ROOM && "
+                 f"getActorCostume({actor}) == ResRoom::{predicate.costume}Cost && "
+                 f"getActorFrame({actor}) == {index})")
+        return query if predicate.want else "!" + query
     if isinstance(predicate, ActorCostumePredicate):
         if (not isinstance(predicate.subject, str) or predicate.subject not in actor_ids
                 or not isinstance(predicate.costume, str) or predicate.costume not in costume_ids

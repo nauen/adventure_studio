@@ -5494,7 +5494,8 @@ def make_app():
         from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND
         from .studio_proximity import (DISTANCE_POINT, distance_point_fields, distance_point_token,
                                        relative_distance_choices, relative_distance_selection)
-        from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
+        from .scumm_actor_movement_animation import movement_animation_choices
+        from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING,
                                               ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS,
                                               ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING)
 
@@ -5517,12 +5518,21 @@ def make_app():
         def is_costume_condition(target):
             return isinstance(target, str) and target.startswith(f"native:{ACTOR_COSTUME}:")
 
+        def is_animation_condition(target):
+            return isinstance(target, str) and target.startswith(f"native:{ACTOR_CURRENT_ANIMATION}:")
+
+        def animation_condition_choices(document):
+            return [(f"{costume.name} / {animation.name}", f"{costume.name}:{animation.name}")
+                    for costume in document.costumes for animation in movement_animation_choices(costume)]
+
         def is_distance_condition(target):
             return isinstance(target, str) and target.startswith(DISTANCE_PREFIX)
 
         def condition_value_label(target):
             if is_distance_condition(target):
                 return "Abstand in der Szene"
+            if is_animation_condition(target):
+                return "Animation aktiv (1 = Ja, 0 = Nein)"
             if is_object_class_condition(target):
                 return "Objektklasse (1–32)"
             if isinstance(target, str) and target.startswith(ACTOR_ANIMATION_COUNT_PREFIX):
@@ -5551,6 +5561,10 @@ def make_app():
                     except ValueError as error:
                         raise gr.Error(str(error)) from error
                 return f"{target}:{box}"
+            if is_animation_condition(target):
+                if box not in {value for _, value in animation_condition_choices(parse_document(raw))}:
+                    raise gr.Error("Bitte eine Kostümanimation wählen.")
+                return f"{target}:{box}"
             if is_costume_condition(target):
                 if not box or not any(item.name == box for item in parse_document(raw).costumes):
                     raise gr.Error("Bitte das getragene Kostüm wählen.")
@@ -5575,6 +5589,8 @@ def make_app():
                 choices = relative_distance_choices(area.hotspots, document.actors)
                 value, _, _ = distance_point_fields(value)
                 label = "Ziel für den Abstand"
+            elif is_animation_condition(target):
+                choices, label = animation_condition_choices(document), "Kostüm und Animation"
             elif is_costume_condition(target):
                 choices = [(costume.name, costume.name) for costume in document.costumes]
                 label = "Getragenes Kostüm"
@@ -5594,6 +5610,8 @@ def make_app():
             return variable_value(target) and operator == "one_of"
 
         def operator_choices(target):
+            if is_animation_condition(target):
+                return ["=="]
             return [*numeric_comparisons, membership_label] if variable_value(target) else numeric_comparisons
 
         def operator_control(target, operator, **kwargs):
@@ -5697,6 +5715,8 @@ def make_app():
                              for actor in document.actors]
             actor_costumes = [(f"Kostüm von {actor.display_name or actor.id}",
                                 f"native:{ACTOR_COSTUME}:{actor.id}") for actor in document.actors]
+            actor_animations = [(f"Aktive Animation von {actor.display_name or actor.id}",
+                                  f"native:{ACTOR_CURRENT_ANIMATION}:{actor.id}") for actor in document.actors]
             actor_motion = [(f"{actor.display_name or actor.id}: {label}",
                              f"native:{ACTOR_MOVING}:{actor.id}:{state}")
                             for actor in document.actors
@@ -5752,11 +5772,12 @@ def make_app():
             ]
             primary_choices = [("Immer ausführen", None), *choices,
                                ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
-                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *distances, *object_positions, *object_classes, *room_membership, *actor_facings, *actor_costumes, *cue_states, *object_scripts]
+                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *distances, *object_positions, *object_classes, *room_membership, *actor_facings, *actor_costumes, *actor_animations, *cue_states, *object_scripts]
             secondary_choices = [("Keine", None), *choices]
             extras = sequence_additional_conditions(document, identity)
             context = (identity, form, extras, tuple(primary_choices), tuple(secondary_choices),
-                       (tuple(boxes), tuple(costume.name for costume in document.costumes)))
+                       (tuple(boxes), tuple(costume.name for costume in document.costumes),
+                        tuple(animation_condition_choices(document))))
             if context == loaded:
                 return (gr.skip(),) * len(condition_outputs)
             if loaded is not None and context[:3] == loaded[:3]:
@@ -5777,6 +5798,9 @@ def make_app():
             if is_distance_condition(target):
                 prefix, kind, subject, box = target.split(":", 3)
                 target = f"{prefix}:{kind}:{subject}"
+            elif is_animation_condition(target):
+                target, costume, animation = target.rsplit(":", 2)
+                box = f"{costume}:{animation}"
             elif is_costume_condition(target):
                 target, _, box = target.rpartition(":")
             else:
@@ -5786,7 +5810,9 @@ def make_app():
             selection = action_subject(raw, identity)
             return (gr.update(choices=primary_choices, value=target),
                     {**numeric_condition(target, state, operator), "label": condition_value_label(target)},
-                    operator_control(target, operator, visible=not named_value and not is_object_class_condition(target)),
+                    operator_control(target, operator,
+                                     visible=not named_value and not is_object_class_condition(target)
+                                     and not is_animation_condition(target)),
                     gr.update(choices=secondary_choices, value=second),
                     numeric_condition(second, value, second_operator), operator_control(second, second_operator), join,
                     condition_resource_widget(document, boxes, target, box, room), context, selection,
@@ -5822,7 +5848,8 @@ def make_app():
             return (condition_resource_widget(document, walkbox_condition_choices(document, room, action_room),
                                               target, None, room),
                     gr.update(label=condition_value_label(target)),
-                    gr.update(visible=fields_visible and not is_object_class_condition(target)),
+                    gr.update(visible=fields_visible and not is_object_class_condition(target)
+                              and not is_animation_condition(target)),
                      *point_fields(None, None))
 
         native_condition_object.input(refresh_condition_resource,
@@ -5842,7 +5869,7 @@ def make_app():
 
         def choose_condition_target(target, reference, operator):
             # Leave an in-progress list alone when moving between game values.
-            if operator == "one_of" and not variable_value(target):
+            if is_animation_condition(target) or (operator == "one_of" and not variable_value(target)):
                 operator = "=="
             return (*operand_visibility(target, reference, operator), operator_control(target, operator))
 

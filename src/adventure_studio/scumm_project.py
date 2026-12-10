@@ -66,11 +66,11 @@ from .scumm_music_stop_all import StopAllMusicStep
 from .scumm_music_master_level import ReadMasterMusicLevelStep, SetMasterMusicLevelStep
 from .scumm_direction import actor_facing_angle
 from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
-from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X, ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
+from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
                                      ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, OBJECT_CLASS,
-                                     ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorFacingPredicate, ObjectClassPredicate,
+                                     ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorCurrentAnimationPredicate, ActorFacingPredicate, ObjectClassPredicate,
                                      RoomPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
-                                     native_predicate_dict, native_predicate_source)
+                                     actor_animation_index, native_predicate_dict, native_predicate_source)
 from .scumm_walk_target import FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep, validate_actor_target
 
 from .scumm_cursor import CursorAppearance, PlayfieldCursorStep, RestoreProjectCursorStep, standard_project_cursor
@@ -2889,6 +2889,20 @@ def _validate_document(document: GameDocument) -> None:
                 # the linker, not the document, assigns actual resource IDs.
                 symbol_rank = tuple(costumes_by_name).index(predicate.costume) + 1
                 left = regions(first, "==" if predicate.want else "!=", symbol_rank)
+            elif isinstance(predicate, ActorCurrentAnimationPredicate):
+                present = ("actor-in-current-room", predicate.subject)
+                costume_key = (ACTOR_COSTUME, predicate.subject)
+                costume_rank = tuple(costumes_by_name).index(predicate.costume) + 1
+                index = actor_animation_index(costumes_by_name[predicate.costume], predicate.animation)
+                same_costume = {present: ((1, 1),), costume_key: ((costume_rank, costume_rank),)}
+                if predicate.want:
+                    left = [{**same_costume, first: ((index, index),)}]
+                else:
+                    # Not present, or a different costume, or a different slot of the same costume.
+                    left = [{present: ((0, 0),)}]
+                    left += [{**region, present: ((1, 1),)}
+                             for region in regions(costume_key, "!=", costume_rank)]
+                    left += [{**region, **same_costume} for region in regions(first, "!=", index)]
             elif isinstance(predicate, ActorFacingPredicate):
                 present = ("actor-in-current-room", predicate.subject)
                 left = [{**value, present: ((1, 1),)}
@@ -3701,6 +3715,11 @@ def parse_document(source: str) -> GameDocument:
                 fields = {"kind", "subject", "direction"}
                 facing = _only(native, fields, fields)
                 condition_native = ActorFacingPredicate(facing["subject"], facing["direction"])
+            elif isinstance(native, dict) and native.get("kind") == ACTOR_CURRENT_ANIMATION:
+                fields = {"kind", "subject", "costume", "animation", "want"}
+                selection = _only(native, fields, fields)
+                condition_native = ActorCurrentAnimationPredicate(
+                    selection["subject"], selection["costume"], selection["animation"], selection["want"])
             elif isinstance(native, dict) and native.get("kind") == ACTOR_COSTUME:
                 selected = _only(native, {"kind", "subject", "costume", "want"},
                                  {"kind", "subject", "costume", "want"})
