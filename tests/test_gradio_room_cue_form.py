@@ -40,7 +40,7 @@ class RoomCueFormTest(unittest.TestCase):
         fresh = refresh(raw, "Service", None, "steps", None, None)
         self.assertEqual(fresh[1], {"__type__": "update"})
         self.assertEqual(fresh[handoff_output]["value"], "-")
-        self.assertEqual(fresh[repeat_output], 1)
+        self.assertEqual(fresh[repeat_output]["value"], 1)
         room_refresh = refresh(raw, "Control", None, "steps", None, fresh[3])
         self.assertEqual(room_refresh[handoff_output], gr.skip())
         self.assertEqual(room_refresh[repeat_output], gr.skip())
@@ -78,7 +78,7 @@ class RoomCueFormTest(unittest.TestCase):
                                          handoff_loaded, "room", False, False, target_id, repetitions=3)
         reopened_handoff = refresh(staged_handoff, "Service", cue_id, "steps", None, None)
         self.assertEqual(reopened_handoff[handoff_output]["value"], target_id)
-        self.assertEqual(reopened_handoff[repeat_output], 3)
+        self.assertEqual(reopened_handoff[repeat_output]["value"], 3)
         cleared, *_ = name_action(staged_handoff, "Service", cue_id, "Warnsignal", "steps", None, "entry",
                                   refresh(staged_handoff, "Service", cue_id, "steps", None, None)[3],
                                   "room", False, False, "-")
