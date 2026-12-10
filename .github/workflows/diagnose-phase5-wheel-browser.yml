@@ -1,0 +1,79 @@
+name: Verify installed Studio startup, browser export and native replay
+on:
+  push:
+    branches: ['diagnostics/phase5-wheel-browser']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  wheel-browser:
+    name: Install a local wheel in an isolated venv and play its export
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Studio browser and native tools
+        timeout-minutes: 18
+        run: |
+          python -m pip install 'Pillow>=10,<13' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Build pinned ScummC and unchanged required upstream assets
+        run: |
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+          test -s examples/road/vera-gui.char
+      - name: Build and install the wheel without installing the checkout
+        run: |
+          mkdir -p /tmp/studio-wheel/dist /tmp/studio-wheel/empty /tmp/wheel-browser
+          python -m pip wheel --no-deps . -w /tmp/studio-wheel/dist
+          python -m venv /tmp/studio-wheel/venv
+          wheel=$(find /tmp/studio-wheel/dist -name '*.whl' -print -quit)
+          sha256sum "$wheel" > /tmp/wheel-browser/installed-wheel.sha256
+          /tmp/studio-wheel/venv/bin/python -m pip install "${wheel}[studio]"
+          cd /tmp/studio-wheel/empty
+          /tmp/studio-wheel/venv/bin/python -I -c 'from pathlib import Path; import sys; from adventure_studio.studio_gradio import EXAMPLE, __file__ as source; root=Path(sys.prefix); assert root in Path(source).resolve().parents and root in EXAMPLE.resolve().parents; print("App and bundled sample reside in the isolated wheel install.")'
+      - name: Run the installed module from a clean working directory
+        working-directory: /tmp/studio-wheel/empty
+        env:
+          CODESPACES: 'false'
+          BROWSER: 'true'
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'false'
+        run: |
+          nohup /tmp/studio-wheel/venv/bin/python -I -m adventure_studio.studio_gradio >/tmp/wheel-browser/installed-studio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/wheel-browser/installed-studio.log
+          exit 1
+      - name: Use the installed app on desktop and phone
+        env:
+          PYTHONPATH: src:tests:.
+        run: python tests/check_packaged_studio_browser_export.py author /tmp/wheel-browser
+      - name: Play the exact linked game in stock ScummVM
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_packaged_studio_browser_export.py native /tmp/wheel-browser /tmp/wheel-native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase5-isolated-wheel-proof
+          path: |
+            /tmp/wheel-browser/
+            /tmp/wheel-native/
+          if-no-files-found: warn
