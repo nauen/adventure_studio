@@ -1,4 +1,5 @@
 """Reopen and play an interaction gated by the actually controlled figure."""
+from dataclasses import replace
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -7,21 +8,24 @@ from tempfile import TemporaryDirectory
 import time
 from zipfile import ZipFile
 
-from adventure_studio.scumm_project import parse_document
+from adventure_studio.scumm_project import ActorAsset, canonical_json, parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import append_sequence_step
 from examples.build_station import EXAMPLE, author_project
 
-ROOM, ACTOR = "Service", "SpeakerPilot"
+ROOM, ACTOR = "Service", "ReliefPilot"
 ACTION = f"{ROOM} / StatusPanel / Pull"
-LABEL = "Gesteuerte Figur ist Pilotin"
+LABEL = "Gesteuerte Figur ist Ersatzpilotin"
 
 
 def seed():
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
-    raw = append_sequence_step(raw, ROOM, "AlarmPanel", "Pull", "Actor-Raumtransfer mit Z-Clipping",
-                               ACTOR, None, ROOM, 0, 180, 130)
+    document = parse_document(raw)
+    costume = next(a.costume for a in document.actors if a.id == "SpeakerPilot")
+    # Use an independently placed second figure and leave the Airlock route alone.
+    actor = ActorAsset(ACTOR, costume, ROOM, 180, 132, display_name="Ersatzpilotin")
+    raw = canonical_json(replace(document, actors=(*document.actors, actor)))
     raw = append_sequence_step(raw, ROOM, "StatusPanel", "Close", "Spielfigur wechseln",
                                ACTOR, None, None, None)
     raw = append_sequence_step(raw, ROOM, "StatusPanel", "Pull", "Objektzustand setzen",
@@ -85,27 +89,25 @@ def native(output):
 
     def witness(folder, process):
         active_rgb, region, center = PANELS["status"]
-        def display(active, pilot_here):
+        def display(active):
             def observe(image):
                 highlight = _measure(image, region, active_rgb)[0]
                 cover = _measure(image, region, (60, 220, 90))[0]
                 pilot = _measure(image, (192, 390, 832, 488), PILOT_RGB)[0]
                 in_service = close_rgb(image.getpixel((208, 224)), (80, 105, 125), 8)
                 return (in_service and (highlight >= 512 and cover < 10 if active else highlight < 10 and cover >= 40)
-                        and (pilot >= 250 if pilot_here else pilot < 100),
+                        and pilot >= 250,
                         dict(highlight=highlight, cover=cover, pilot=pilot, service=in_service))
             return observe
 
-        before = await_measure(folder, process, "original-player", display(False, False))
-        pull(PANELS["alarm"][2])
-        await_measure(folder, process, "pilot-in-room", display(False, True))
+        before = await_measure(folder, process, "original-player-and-pilot-present", display(False))
         pull(center)
         time.sleep(1.5)
-        rejected = await_measure(folder, process, "present-but-not-controlled", display(False, True))
+        rejected = await_measure(folder, process, "present-but-not-controlled", display(False))
         _click(*VERBS["Close"])
         _click(*center)
         pull(center)
-        accepted = await_measure(folder, process, "controlled-pilot-accepted", display(True, True))
+        accepted = await_measure(folder, process, "controlled-pilot-accepted", display(True))
         return dict(before=before, original_rejected_with_pilot_present=rejected, pilot_accepted=accepted)
 
     archive = output / "game-430.zip"
