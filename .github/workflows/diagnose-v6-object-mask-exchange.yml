@@ -34,6 +34,7 @@ jobs:
           sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
           ./configure
           make -j2
+          make zpnn2bmp
           make -C examples/road
           test -s examples/road/vera-gui.char
       - uses: actions/download-artifact@v4
@@ -62,7 +63,9 @@ jobs:
               for name in ('secondmasked/tentacle.001', 'secondclear-project.json', 'secondmasked-project.json'):
                   archive.write(root / name, name)
           PYCODE
-          /tmp/scummc-upstream/zpnn2bmp -w 64 -h 48 -o /tmp/object-mask-exchange/upstream.bmp /tmp/object-mask-exchange/source.ZP01
+          converter=$(find /tmp/scummc-upstream -type f -name zpnn2bmp -executable -print -quit)
+          test -x "$converter"
+          "$converter" -w 64 -h 48 -o /tmp/object-mask-exchange/upstream.bmp /tmp/object-mask-exchange/source.ZP01
           nohup python -m adventure_studio.studio_gradio >/tmp/object-mask-exchange/gradio.log 2>&1 </dev/null &
           for attempt in $(seq 1 60); do
             if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
