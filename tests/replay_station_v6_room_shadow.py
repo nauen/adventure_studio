@@ -58,12 +58,16 @@ def observe(output, process):
     initial = expect("original-color", lambda image: ink(image, ORIGINAL, ORANGE) >= 500)
     assert ink(initial, DESTINATION, SHADOW) < 20, "shadow contrast must not be present before the input"
     act("Open")
+    expect("shadow-before-movement", lambda image: ink(image, ORIGINAL, SHADOW) >= 380
+           and ink(image, ORIGINAL, ORANGE) < 20)
     act("Pull")
     dark = expect("walk-with-room-shadow", lambda image: ink(image, DESTINATION, SHADOW) >= 380
                   and ink(image, DESTINATION, ORANGE) < 20 and ink(image, ORIGINAL, ORANGE) < 20)
     for box in (ROBOT, AMBIENT):
         assert ImageChops.difference(initial.crop(box), dark.crop(box)).getbbox() is None, "unrelated pixels changed"
     act("Close")
+    # The sentence dispatcher settles over more than one mouse event.
+    time.sleep(1.7)
     act("Push")
     restored = expect("restored-actor", lambda image: ink(image, ORIGINAL, ORANGE) >= 500
                       and ink(image, DESTINATION, SHADOW) < 20)
