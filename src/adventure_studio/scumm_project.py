@@ -70,7 +70,7 @@ from .scumm_music_stop_all import StopAllMusicStep
 from .scumm_music_master_level import ReadMasterMusicLevelStep, SetMasterMusicLevelStep
 from .scumm_direction import actor_facing_angle
 from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
-from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_MOVING, ACTOR_IN_ROOM, ROOM_POSITION,
+from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_MOVING, ACTOR_IN_ROOM, ACTIVE_PLAYER, ROOM_POSITION,
                                      ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, INVENTORY_POSSESSED, OBJECT_CLASS,
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorCurrentAnimationPredicate, ActorFacingPredicate, ObjectClassPredicate,
                                      RoomPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
@@ -2972,6 +2972,10 @@ def _validate_document(document: GameDocument) -> None:
                 # to compare authored guards, not as actual native actor IDs.
                 rank = 1 if predicate.owner is None else tuple(actors_by_id).index(predicate.owner) + 2
                 left = regions(first, "==" if predicate.want else "!=", rank)
+            elif predicate.kind == ACTIVE_PLAYER:
+                # One native controlled actor, with symbolic ranks independent of ScummC's actor IDs.
+                rank = 0 if predicate.subject == ORIGINAL_PLAYER else tuple(actors_by_id).index(predicate.subject) + 1
+                left = regions((ACTIVE_PLAYER,), "==" if predicate.want else "!=", rank)
             elif predicate.kind == ACTOR_IN_ROOM and predicate.target_room is not None:
                 # The linker's room numbers are not stable author IDs. Model the
                 # same finite location domain symbolically to detect overlaps.

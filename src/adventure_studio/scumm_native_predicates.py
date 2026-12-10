@@ -6,6 +6,7 @@ import re
 
 from .scumm_actor_movement_animation import movement_animation_choices
 from .scumm_direction import ACTOR_FACING_ANGLES, actor_facing_angle
+from .scumm_player_switch import ORIGINAL_PLAYER
 from .scumm_proximity import DistancePredicate, distance_source, relative_distance_target
 from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, room_object_membership_expression
 
@@ -18,6 +19,7 @@ INVENTORY_OWNER_SUFFIX = ":actor:"
 ACTOR_COSTUME = "actor-costume"
 ACTOR_CURRENT_ANIMATION = "actor-current-animation"
 ACTOR_MOVING = "actor-moving"
+ACTIVE_PLAYER = "active-player"
 ACTOR_IN_ROOM = "actor-in-current-room"
 ACTOR_ANIMATION_COUNT = "actor-animation-count"
 ACTOR_ANIMATION_COUNT_PREFIX = f"native:{ACTOR_ANIMATION_COUNT}:"
@@ -214,6 +216,8 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
     base = f"native:{predicate.kind}:{predicate.subject}"
     if isinstance(predicate, NativePredicate) and predicate.kind == INVENTORY_POSSESSED:
         return inventory_condition_target(base, predicate.owner)
+    if isinstance(predicate, NativePredicate) and predicate.kind == ACTIVE_PLAYER:
+        return f"{base}:{'is' if predicate.want else 'is-not'}"
     if isinstance(predicate, NativePredicate) and predicate.target_room is not None:
         return f"{base}:{predicate.target_room}"
     if isinstance(predicate, ActorCurrentAnimationPredicate):
@@ -378,7 +382,7 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
         _require_room_object(name, inventory_rooms, origin)
         return room_object_membership_expression(predicate.subject, predicate.want)
     if (not isinstance(predicate, NativePredicate) or predicate.kind not in (
-                "sound-active", ACTOR_IN_ROOM, ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING,
+                "sound-active", ACTOR_IN_ROOM, ACTOR_MOVING, ACTIVE_PLAYER, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING,
                 INVENTORY_POSSESSED, *WALKBOX_PREDICATES)
             or type(predicate.want) is not bool):
         raise ValueError("Keine unterstützte native Bedingung.")
@@ -416,6 +420,10 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
         actor = predicate.subject
         return f"(getActorRoom({actor}) == VAR_ROOM && isActorMoving({actor}) {'!=' if predicate.want else '=='} 0)"
+    if predicate.kind == ACTIVE_PLAYER:
+        if predicate.subject != ORIGINAL_PLAYER and predicate.subject not in actor_ids:
+            raise ValueError(f"Bitte eine Spielfigur des Projekts wählen: {predicate.subject}")
+        return f"VAR_EGO {'==' if predicate.want else '!='} {predicate.subject}"
     if predicate.kind == ACTOR_IN_ROOM:
         if predicate.subject not in actor_ids:
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")

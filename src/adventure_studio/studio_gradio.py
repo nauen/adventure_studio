@@ -5533,7 +5533,7 @@ def make_app():
         from .studio_proximity import (DISTANCE_POINT, distance_point_fields, distance_point_token,
                                        relative_distance_choices, relative_distance_selection)
         from .scumm_actor_movement_animation import movement_animation_choices
-        from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ACTOR_IN_ROOM,
+        from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ACTOR_IN_ROOM, ACTIVE_PLAYER,
                                               ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS,
                                               INVENTORY_OWNER_SUFFIX, INVENTORY_POSSESSED_PREFIX,
                                               inventory_condition_target, is_inventory_condition,
@@ -5552,7 +5552,7 @@ def make_app():
         def has_named_condition_value(target):
             return (is_motion_condition(target) or is_running_condition(target)
                     or (isinstance(target, str) and target.startswith((
-                        f"native:{ACTOR_FACING}:", f"native:{ROOM_OBJECT_MEMBERSHIP_KIND}:")))
+                        f"native:{ACTOR_FACING}:", f"native:{ROOM_OBJECT_MEMBERSHIP_KIND}:", f"native:{ACTIVE_PLAYER}:")))
                     or (is_object_class_condition(target) and target.endswith((":clickable", ":untouchable"))))
 
         def is_actor_room_condition(target):
@@ -5781,6 +5781,12 @@ def make_app():
             choices += live_value_choices(document)
             sounds = [(f"Nativer Soundstatus: {asset.id}", f"native:sound-active:{asset.id}")
                       for asset in (*document.sound_assets, *document.device_sound_assets) if asset.room == room]
+            player_checks = [
+                (f"Gesteuerte Figur ist {negative}{label}", f"native:{ACTIVE_PLAYER}:{actor}:{variant}")
+                for label, actor in [("ursprüngliche Spielfigur", ORIGINAL_PLAYER),
+                    *((item.display_name or item.id, item.id) for item in document.actors)]
+                for negative, variant in (("", "is"), ("nicht ", "is-not"))
+            ]
             actor_rooms = [(f"Nativer Actor-Aufenthalt: {actor.id}", f"native:{ACTOR_IN_ROOM}:{actor.id}")
                            for actor in document.actors]
             actor_walkboxes = [(f"Nativer Actor auf Laufbox: {actor.id}", f"native:actor-on-walkbox:{actor.id}")
@@ -5847,7 +5853,7 @@ def make_app():
             ]
             primary_choices = [("Immer ausführen", None), *choices,
                                ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
-                               *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *distances, *object_positions, *object_classes, *room_membership, *actor_facings, *actor_costumes, *actor_animations, *cue_states, *object_scripts]
+                               *player_checks, *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *distances, *object_positions, *object_classes, *room_membership, *actor_facings, *actor_costumes, *actor_animations, *cue_states, *object_scripts]
             secondary_choices = [("Keine", None), *choices]
             extras = sequence_additional_conditions(document, identity)
             context = (identity, form, extras, tuple(primary_choices), tuple(secondary_choices),

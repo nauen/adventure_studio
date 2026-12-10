@@ -77,7 +77,7 @@ from .scumm_queued_game_actions import (
     AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS, AuthoredPlayerCommand, QueuedGameActionStep,
 )
 from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND
-from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ACTOR_IN_ROOM, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING, ROOM_POSITION,
+from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ACTOR_IN_ROOM, ACTIVE_PLAYER, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING, ROOM_POSITION,
                                      ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorCurrentAnimationPredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
                                      OBJECT_CLASS, UNTOUCHABLE_CLASS, ObjectClassPredicate,
@@ -4899,6 +4899,9 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
         return f"Actor {predicate.subject} {'auf' if predicate.want else 'nicht auf'} Laufbox {predicate.box_index}"
     if predicate.kind == ACTOR_MOVING:
         return f"{predicate.subject} {'in Bewegung' if predicate.want else 'steht'} im Raum"
+    if predicate.kind == ACTIVE_PLAYER:
+        label = "ursprüngliche Spielfigur" if predicate.subject == ORIGINAL_PLAYER else predicate.subject
+        return f"Gesteuerte Figur ist {'nicht ' if not predicate.want else ''}{label}"
     if predicate.kind == ACTOR_IN_ROOM:
         location = f" {predicate.target_room}" if predicate.target_room is not None else ""
         return f"Actor {predicate.subject} {'im Raum' if predicate.want else 'nicht im Raum'}{location}"
@@ -5142,6 +5145,13 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
     if target is None:
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=None)
+    if isinstance(target, str) and target.startswith(f"native:{ACTIVE_PLAYER}:"):
+        _, _, selected = target.split(":", 2)
+        actor, _, variant = selected.partition(":")
+        if not actor or variant not in ("is", "is-not"):
+            raise ValueError("Bitte eine Spielfigur des Projekts wählen.")
+        return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
+                    condition_operator="==", condition_native=NativePredicate(ACTIVE_PLAYER, actor, variant == "is"))
     if isinstance(target, str) and target.startswith(f"native:{ROOM_OBJECT_MEMBERSHIP_KIND}:"):
         root, _, selected = target.rpartition(":")
         if selected not in ("loaded", "absent"):
