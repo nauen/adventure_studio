@@ -1,6 +1,6 @@
 # V6-Abnahmevorbereitung: Eine native Objektmaske wiederverwenden
 
-**Modellweg geprüft; Browser- und Spielnachweis noch offen.** Anders als
+**Mit Modellfixture im normalen Studio geprüft; nativer Spielnachweis noch offen.** Anders als
 eine Raummaske gehört der ZP0n-Block zu einem bestimmten Objektbild (zum
 Beispiel zur geöffneten Tür). Quelle ist ein im unveränderten Linker-Export
 enthaltener Bildblock, nicht per Hand erzeugtes Ersatz-SCUMM. Größe aus dem
@@ -30,7 +30,11 @@ allein für die Herkunft der Maske.
   Beschränkung auf vom Spiel lesbare Ebenen nicht mit der Standalone-
   Konvertierung weiterer ZP0n-Dateien vermischen.
 
-Der lokale Modelltest belegt die verlustfreie Übergabe des dekodierten
-PNG mit echter Projektserialisierung und selektiver Zuordnung zu IM02.
-Er ersetzt weder die Browser-Prüfung noch den Vergleich gegen einen
-Originalblock und das unveränderte Spiel.
+Der Modelltest belegt die verlustfreie Übergabe des dekodierten PNG.
+Im regulären Chromium-Studio ändert die Vorschau das Projekt nicht;
+das daraus heruntergeladene PNG lässt sich gezielt auf das offene
+Türbild anwenden. Das definierte geschlossene Bild, seine andere
+Maske und die Raummaske bleiben gleich. Speichern und frisches
+Wiederöffnen bei 430 px geben bytegleiche Projektdateien. Der
+Browserlauf mit kleiner Modellfixture ersetzt nicht den Vergleich
+gegen einen Originalblock und das unveränderte Spiel.

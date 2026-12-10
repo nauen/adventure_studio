@@ -1,0 +1,111 @@
+"""Normal Studio native-mask preview to open-object image, including a fresh phone save."""
+from dataclasses import replace
+from io import BytesIO
+from pathlib import Path
+import os
+import re
+import sys
+
+from PIL import Image
+from playwright.sync_api import expect, sync_playwright
+
+from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
+from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
+from gradio_browser_v6_costume_preload import download, select
+from test_studio_zplane_exchange import one_pixel_mask
+
+
+def run(output):
+    output.mkdir(parents=True, exist_ok=True)
+    room = scrolling_fixture()
+    door = next(item for item in room.hotspots if item.id == "Door")
+    width, height = door.width, door.height
+    room = replace(room, hotspots=tuple(
+        replace(item, object_zplane_pixels=bytes([1]) * width * height)
+        if item.id == door.id else item for item in room.hotspots))
+    raw = canonical_json(GameDocument("native_object_mask_exchange", (room, destination_fixture())))
+    seed, source = output / "fixture.json", output / "ZP01"
+    seed.write_text(raw)
+    source.write_bytes(one_pixel_mask(width, height))
+    target = b"\x01" + bytes(width * height - 1)
+    original = parse_document(raw)
+    original_room = original.rooms[0]
+    expected_room = replace(original_room, hotspots=tuple(
+        replace(item, open_object_zplane_pixels=target)
+        if item.id == door.id else item for item in original_room.hotspots))
+    expected = replace(original, rooms=(expected_room, *original.rooms[1:]))
+    with sync_playwright() as pw:
+        chrome = os.environ.get("CHROME_EXECUTABLE")
+        browser = pw.chromium.launch(**({"executable_path": chrome} if chrome else {"channel": "chrome"}),
+                                     headless=True, args=["--no-sandbox"])
+        expect.set_options(timeout=30000)
+        desktop_save = output / "desktop-saved.json"
+
+        def open_project(path, viewport):
+            page = browser.new_page(viewport={"width": viewport, "height": 900}, accept_downloads=True)
+            page.set_default_timeout(30000)
+            for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
+                page.route(f"https://{host}/**", lambda route: route.abort())
+            page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
+            tab_name = "Native Interaktionsabläufe"
+            native = page.get_by_role("tab", name=tab_name, exact=True)
+            if viewport == 430:
+                page.get_by_role("button", name="More tabs", exact=True).click()
+                page.get_by_role("button", name=tab_name, exact=True).click()
+            else:
+                native.click()
+            expect(native).to_have_attribute("aria-selected", "true")
+            page.locator("#native-project-file input[type=file]").set_input_files(str(path))
+            expect(status(page)).to_have_value("Natives Projekt geladen und validiert")
+            return page
+
+        def status(page):
+            return page.locator("#native-project-report textarea, #native-project-report input")
+
+        desktop = open_project(seed, 1440)
+        try:
+            pane = desktop.locator("#native-zplane-exchange")
+            pane.get_by_text("Native Z-Ebene als Bild öffnen", exact=True).click()
+            pane.locator("input[type=file]").set_input_files(str(source))
+            pane.get_by_role("checkbox", name="Maße des gewählten Raums verwenden").uncheck()
+            for field, number in (("width", width), ("height", height)):
+                control = pane.locator(f"#native-zplane-exchange-{field} input")
+                expect(control).to_be_enabled()
+                control.fill(str(number))
+                control.press("Tab")
+            pane.locator("#native-zplane-exchange-review").click()
+            note = pane.locator("#native-zplane-exchange-status textarea, #native-zplane-exchange-status input")
+            expect(note).to_have_value(re.compile(rf"ZP01: {width} × {height} Pixel, 1 verdeckend"))
+            expect(pane.locator("#native-zplane-exchange-adopt")).to_be_disabled()
+            png_file = output / "recovered.png"
+            with desktop.expect_download() as downloaded:
+                pane.locator("#native-zplane-exchange-png a[download]").click()
+            downloaded.value.save_as(str(png_file))
+            with Image.open(BytesIO(png_file.read_bytes())) as image:
+                assert image.size == (width, height)
+                assert image.convert("L").tobytes() == bytes(pixel * 255 for pixel in target)
+            unchanged = output / "review-only.json"
+            download(desktop, "native-project-export-button", "native-project-export-file", unchanged)
+            assert parse_document(unchanged.read_text()) == original
+            select(desktop, "native-hotspot", door.id)
+            select(desktop, "native-object-zplane-state", "Offenes Bild (2)")
+            desktop.locator("#native-object-zplane-file input[type=file]").set_input_files(str(png_file))
+            desktop.locator("#native-object-zplane-add").click()
+            expect(status(desktop)).to_have_value(re.compile("Objekt-Z-Maske für Door, Bildzustand 2 importiert"))
+            download(desktop, "native-project-export-button", "native-project-export-file", desktop_save)
+            assert parse_document(desktop_save.read_text()) == expected
+        finally:
+            desktop.close()
+        phone = open_project(desktop_save, 430)
+        try:
+            phone_save = output / "phone-saved.json"
+            download(phone, "native-project-export-button", "native-project-export-file", phone_save)
+            assert phone_save.read_bytes() == desktop_save.read_bytes()
+        finally:
+            phone.close()
+            browser.close()
+    print("Native ZP01 pixels preserved in active IM02 only; fresh 430px save is exact")
+
+
+if __name__ == "__main__":
+    run(Path(sys.argv[1]))
