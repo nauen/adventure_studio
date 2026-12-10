@@ -1187,7 +1187,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
 
+    from .scumm_cue_condition import ContinueCueIf
+
     def cue_action(step, indent, captured=None):
+        if isinstance(step, ContinueCueIf):
+            return f"{indent}{step.scummc(game_variable_symbol)}\n"
         if isinstance(step, AuthoredPlayerCommand):
             return step.scummc(room_name, indent, resource_room=bool(shared_route_aliases))
         if isinstance(step, QueuedGameActionStep):

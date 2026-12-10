@@ -41,6 +41,7 @@ from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionSt
 from .scumm_glyph_code_copy import CopyGlyphCodeStep, GlyphCodeSource
 from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep
 from .scumm_room_notice import RoomNoticeStep
+from .scumm_cue_condition import ContinueCueIf
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_action_room_image import RoomActionImageStep, verb_bitmap_position
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
@@ -844,7 +845,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = AuthoredPlayerCommand | QueuedGameActionStep | DelayStep | WaitScriptUpdates | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep
+RoomCueAction = AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | DelayStep | WaitScriptUpdates | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep
 
 
 @dataclass(frozen=True)
@@ -1014,6 +1015,10 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
             names.add(step.name)
             if isinstance(step.value, str):
                 names.add(step.value)
+        elif isinstance(step, ContinueCueIf):
+            names.add(step.name)
+            if isinstance(step.value, str):
+                names.add(step.value)
         elif isinstance(step, SetMasterMusicLevelStep) and isinstance(step.value, str):
             names.add(step.value)
         elif isinstance(step, MeasureGameValueGapStep):
@@ -1078,6 +1083,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, SampleRoomBoxStep)
         else {"type": "sample_room_position", **vars(step)}
         if isinstance(step, SampleRoomPositionStep)
+        else {"type": "continue_cue_if", **vars(step)}
+        if isinstance(step, ContinueCueIf)
         else {"type": "set_master_music_level", **vars(step)}
         if isinstance(step, SetMasterMusicLevelStep)
         else {"type": "read_master_music_level", **vars(step)}
@@ -2131,6 +2138,10 @@ def _validate_document(document: GameDocument) -> None:
         cue_actions = (*((step, False) for step in cue.steps),
                        *((step, True) for step in cue.on_cancel))
         for step, cancelling in cue_actions:
+            if isinstance(step, ContinueCueIf):
+                if cancelling:
+                    raise ValueError("Eine Ablaufbedingung gehört in den laufenden Ablauf, nicht zur Aktion beim Stoppen.")
+                continue
             if isinstance(step, AuthoredPlayerCommand):
                 if cancelling or cue.scope != "room":
                     raise ValueError("Eine Spieleraktion braucht einen laufenden Hintergrundablauf in ihrem Raum.")
@@ -3070,6 +3081,10 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "name", "query"}
             step = _only(raw_step, fields, fields)
             steps.append(SampleMusicQueueStep(step["name"], step["query"]))
+        elif kind == "continue_cue_if":
+            fields = {"type", "name", "operator", "value"}
+            step = _only(raw_step, fields, fields)
+            steps.append(ContinueCueIf(step["name"], step["operator"], step["value"]))
         elif kind == "set_master_music_level":
             fields = {"type", "value"}
             step = _only(raw_step, fields, fields)
