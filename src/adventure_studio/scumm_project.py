@@ -37,6 +37,7 @@ from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_pal
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
 from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
+from .scumm_glyph_code_copy import CopyGlyphCodeStep, GlyphCodeSource
 from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep
 from .scumm_room_notice import RoomNoticeStep
 from .scumm_stamp_room_object import StampRoomObjectStep
@@ -893,7 +894,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorResetStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorResetStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | CopyGlyphCodeStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -1076,6 +1077,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, QueueMusicStartStep)
         else {"type": "set_caption_value", "name": step.name, "text": step.text}
         if isinstance(step, SetCaptionValueStep)
+        else {"type": "copy_glyph_code", "name": step.name, "source": step.source.selection}
+        if isinstance(step, CopyGlyphCodeStep)
         else {"type": "clear_caption_value", "name": step.name}
         if isinstance(step, ClearCaptionValueStep)
         else {"type": "apply_caption_value", "name": step.name, "verb": step.verb}
@@ -2756,6 +2759,8 @@ def _validate_document(document: GameDocument) -> None:
                 if step.verb not in custom_verb_ids:
                     raise ValueError("Die Aktion verweist auf keine eigene Spielaktion in diesem Projekt.")
             elif isinstance(step, CAPTION_STEP_TYPES):
+                if isinstance(step, CopyGlyphCodeStep):
+                    step.source.values(document)
                 if isinstance(step, ApplyCaptionValueStep) and step.verb not in snapshot_verbs:
                     raise ValueError("Für den Textwert eine vorhandene Spielaktion wählen.")
             elif isinstance(step, VerbPresentationStep):
@@ -3003,6 +3008,10 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "name", "text"}
             step = _only(raw_step, fields, fields)
             steps.append(SetCaptionValueStep(step["name"], step["text"]))
+        elif kind == "copy_glyph_code":
+            fields = {"type", "name", "source"}
+            step = _only(raw_step, fields, fields)
+            steps.append(CopyGlyphCodeStep(GlyphCodeSource.from_selection(step["source"]), step["name"]))
         elif kind == "clear_caption_value":
             fields = {"type", "name"}
             step = _only(raw_step, fields, fields)

@@ -300,6 +300,13 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if symbol in header or symbol in bootstrap:
             raise ValueError(f"Native game variable symbol conflicts with bootstrap: {symbol}")
         header += f"\nint {symbol};\n"
+    from .scumm_glyph_code_copy import CopyGlyphCodeStep, GLYPH_CODE_SCRATCH
+    if any(isinstance(step, CopyGlyphCodeStep)
+           for sequence in document.interaction_sequences for step in sequence.steps):
+        for symbol in GLYPH_CODE_SCRATCH:
+            if symbol in header or symbol in bootstrap:
+                raise ValueError(f"Native Zeichencode-Variable kollidiert: {symbol}")
+            header += f"\nint {symbol};\n"
     bootstrap = inject_game_start_cues(bootstrap, start, tuple(
         (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
          cue.native_start_flags)
@@ -554,6 +561,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 music_assets=document.music_assets,
                                                 runtime_object_names=renamed_objects.get(room.name),
                                                 room_cues=document.room_cues, state_lists=document.state_lists,
+                                                state_grids=document.state_grids,
                                                 graphic_verbs=verb_icons, music_markers=music_markers,
                                                 shared_route_aliases=shared_aliases,
                                                 project_verbs=document.custom_verbs, action_bar_verbs=action_bar_verbs,

@@ -21,6 +21,7 @@ from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUS
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
+from .scumm_glyph_code_copy import CAPTION_COPY_KIND, CopyGlyphCodeStep, GlyphCodeSource
 from .scumm_live_caption import (CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND,
                                  SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep)
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT, StampRoomObjectStep
@@ -5449,6 +5450,12 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
                 else f"{RESTORE_ACTION_LABEL_KIND}: {name}")
     if isinstance(step, ActionBarSlotStep):
         return f"{ACTION_BAR_SLOT_LABELS[step.operation]}: {(verb_labels or {}).get(step.verb, step.verb)}"
+    if isinstance(step, CopyGlyphCodeStep):
+        source = step.source
+        key = source.identifier if source.row is None else f"grid:{source.identifier}"
+        chosen = (list_labels or {}).get(key, source.identifier)
+        suffix = "" if source.row is None else f" · Zeile {source.row}"
+        return f"Textwert {step.name} aus {chosen}{suffix} übernehmen"
     if isinstance(step, SetCaptionValueStep):
         return f"{CAPTION_SET_KIND}: {step.name}"
     if isinstance(step, ClearCaptionValueStep):
@@ -5993,6 +6000,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                                  target_id[5:])
     elif kind == CAPTION_SET_KIND:
         step = SetCaptionValueStep(target_id, subtitle if subtitle is not None else "")
+    elif kind == CAPTION_COPY_KIND:
+        step = CopyGlyphCodeStep(GlyphCodeSource.from_selection(actor_id), target_id)
     elif kind == CAPTION_CLEAR_KIND:
         step = ClearCaptionValueStep(target_id)
     elif kind == CAPTION_APPLY_KIND:
@@ -6475,6 +6484,8 @@ def _step_fields(step):
     if isinstance(step, ActionBarSlotStep):
         return (ACTION_BAR_SLOT_LABELS[step.operation], None, None, "verb:" + step.verb,
                 None, None, None, "S")
+    if isinstance(step, CopyGlyphCodeStep):
+        return (CAPTION_COPY_KIND, step.source.selection, None, step.name, None, None, None, "S")
     if isinstance(step, SetCaptionValueStep):
         return (CAPTION_SET_KIND, None, None, step.name, None, None, None, "S", step.text)
     if isinstance(step, ClearCaptionValueStep):

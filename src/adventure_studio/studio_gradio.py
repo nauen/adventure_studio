@@ -478,6 +478,7 @@ def make_app():
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
                                      ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
     from .scumm_action_position import ACTION_POSITION_AXES, ACTION_POSITION_KIND
+    from .scumm_glyph_code_copy import CAPTION_COPY_KIND, glyph_code_choices
     from .scumm_live_caption import CAPTION_ACTIONS, CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND, caption_value_names
     from .scumm_costume_sound import COSTUME_SOUND_SLOTS, costume_sound_marker, costume_sound_slot
     from .studio_actors import set_actor_costume_sound
@@ -519,7 +520,7 @@ def make_app():
             return [*((name, "var:" + name) for name in game_variable_names(document)),
                     *state_value_choices(document.state_lists, game_variable_names(document)),
                     *grid_value_choices(document.state_grids)]
-        if kind in (CAPTION_SET_KIND, CAPTION_CLEAR_KIND):
+        if kind in (CAPTION_SET_KIND, CAPTION_COPY_KIND, CAPTION_CLEAR_KIND):
             return [(name, name) for name in caption_value_names(document)]
         if kind == CAPTION_APPLY_KIND:
             return [*((label, "verb:" + verb) for verb, label in SCREEN_VERBS.items()),
@@ -4024,6 +4025,8 @@ def make_app():
             return actors
 
         def action_source_choices(raw, room, kind):
+            if kind == CAPTION_COPY_KIND:
+                return glyph_code_choices(parse_document(raw))
             if kind in CAPTION_ACTIONS:
                 return ([(name, name) for name in caption_value_names(parse_document(raw))]
                         if kind == CAPTION_APPLY_KIND else [])
@@ -4111,6 +4114,10 @@ def make_app():
                           preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def action_runtime_help(kind):
+            if kind == CAPTION_COPY_KIND:
+                return gr.update(value="Die Zeichen bis zum ersten leeren Codeplatz werden übernommen. "
+                                       "Bei einem Steuerzeichen oder zu langem Text bleibt der vorige Textwert unverändert.",
+                                 visible=True)
             if kind in (ACTOR_APPROACH_WIDTH_SET, ACTOR_APPROACH_WIDTH_READ):
                 return gr.update(value="Die Breite bestimmt, wie weit andere Figuren ohne ausdrücklich gewählten "
                                        "Abstand vor dieser Figur stehen bleiben. Das Kostümbild bleibt unverändert.",
@@ -4195,8 +4202,9 @@ def make_app():
                 return (*[gr.update(visible=False) for _ in range(3)],
                         gr.update(label="Text", visible=kind == CAPTION_SET_KIND), gr.update(visible=False),
                         gr.update(label="Spielaktion" if kind == CAPTION_APPLY_KIND else "Name des Textwerts",
-                                  visible=True, allow_custom_value=kind == CAPTION_SET_KIND),
-                        gr.update(label="Textwert", visible=kind == CAPTION_APPLY_KIND),
+                                  visible=True, allow_custom_value=kind in (CAPTION_SET_KIND, CAPTION_COPY_KIND)),
+                        gr.update(label="Zeichencodes aus Liste oder Tabellenzeile" if kind == CAPTION_COPY_KIND else "Textwert",
+                                  visible=kind in (CAPTION_APPLY_KIND, CAPTION_COPY_KIND)),
                         gr.update(visible=False))
             if kind == ACTOR_RESET_KIND:
                 return (*[gr.update(visible=False) for _ in range(5)],
