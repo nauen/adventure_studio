@@ -134,23 +134,38 @@ def browser(output):
 
 
 def observe(output, process):
+    from PIL import ImageGrab
+
     log = output / "scummvm.log"
     marks = []
+    panel = PANELS["status"][2]
     for verb, _, _, _, marker in CASES:
         click(VERBS[verb])
-        click(PANELS["status"][2])
-        time.sleep(.8)
-        click(VERBS["LookAt"])
-        click(PANELS["status"][2])
+        click(panel)
+        time.sleep(1.05)
+        offset = log.stat().st_size
         marks.append(marker)
-        limit = time.monotonic() + 10
-        while process.poll() is None and time.monotonic() < limit:
-            seen = re.findall(r"DEBUG: (AS_ACTOR_(?:KEEP|SOUTH|ROLES))", log.read_text(errors="replace"))
-            if seen == marks:
-                break
-            time.sleep(.10)
+        for pos in ((310, 534), (360, 534)):
+            # Use two confirmed glyph positions, not the space in the verb.
+            # Only retry a missed click; a reached fallback is a real test failure.
+            click(pos)
+            ImageGrab.grab().save(output / f"{verb}-{pos[0]}-verb.png")
+            click(panel)
+            limit = time.monotonic() + 2.5
+            while process.poll() is None and time.monotonic() < limit:
+                tail = log.read_bytes()[offset:].decode(errors="replace")
+                seen = re.findall(r"DEBUG: (AS_ACTOR_(?:KEEP|SOUTH|ROLES))", tail)
+                if seen == [marker]:
+                    break
+                time.sleep(.10)
+            else:
+                if "AS_ACTOR_BASELINE" in tail:
+                    raise AssertionError((marker, tail))
+                continue
+            break
         else:
-            raise AssertionError((marks, log.read_text(errors="replace")[-2000:]))
+            ImageGrab.grab().save(output / f"{verb}-native-failure.png")
+            raise AssertionError((marker, log.read_bytes()[offset:].decode(errors="replace")[-2500:]))
     return {"guard_markers": marks}
 
 
@@ -177,5 +192,6 @@ def native(output):
 
 if __name__ == "__main__":
     {"browser": browser, "native": native}[sys.argv[1]](Path(sys.argv[2]))
+
 
 

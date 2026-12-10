@@ -1,63 +1,45 @@
-name: Verify actor reset in ordinary Studio and stock ScummVM
+name: Reobserve the exact browser-authored actor reset archive in stock ScummVM
 on:
   push:
     branches: ['diagnostics/v6-actor-reset-studio']
 permissions:
   contents: read
+  actions: read
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 25
     env:
       PYTHONPATH: 'src:tests:.'
-      CODESPACES: 'true'
-      GRADIO_ANALYTICS_ENABLED: 'false'
-      ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-      ADVENTURE_STUDIO_SCUMMC_REVISION: 2f61ce0f7b5051e920876dc4b71935dc99f38fff
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio, Chrome dependencies and unchanged ScummVM
+      - uses: actions/download-artifact@v4
+        with:
+          name: v6-actor-reset-studio
+          path: /tmp/actor-original-browser
+          github-token: ${{ github.token }}
+          run-id: 48515854675
+      - name: Install unchanged native runtime for the exact existing archive
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
+          python -m pip install -e '.[studio]'
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Check actor reset models, Escape order and browser fixture
-        run: PYTHONWARNINGS=ignore python -m unittest -q test_actor_reset_contract test_actor_approach_width test_station_actor_motion_condition_oracle
-      - name: Build the pinned ScummC toolchain and its reference assets
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Reuse the validated Chrome exports without rebuilding or patching
         run: |
-          mkdir -p "$ADVENTURE_STUDIO_SCUMMC"
-          git -C "$ADVENTURE_STUDIO_SCUMMC" init
-          git -C "$ADVENTURE_STUDIO_SCUMMC" fetch --depth 1 https://github.com/AlbanBedel/scummc.git "$ADVENTURE_STUDIO_SCUMMC_REVISION"
-          git -C "$ADVENTURE_STUDIO_SCUMMC" checkout --detach FETCH_HEAD
-          git -C "$ADVENTURE_STUDIO_SCUMMC" apply --check "$GITHUB_WORKSPACE/scripts/scummc-v6-classic-costume-sound.patch"
-          git -C "$ADVENTURE_STUDIO_SCUMMC" apply "$GITHUB_WORKSPACE/scripts/scummc-v6-classic-costume-sound.patch"
-          cd "$ADVENTURE_STUDIO_SCUMMC"
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Author the three reset modes in the normal interaction editor
-        run: |
-          mkdir -p /tmp/actor-reset-studio-proof
-          python -m adventure_studio.studio_gradio >/tmp/actor-reset-studio-proof/gradio.log 2>&1 &
-          studio=$!
-          trap 'kill "$studio" 2>/dev/null || true' EXIT
-          for i in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then break; fi
-            sleep 1
-          done
-          curl -sf http://127.0.0.1:7860/config >/dev/null
-          python tests/check_v6_actor_reset.py browser /tmp/actor-reset-studio-proof
+          mkdir -p /tmp/actor-reset-stock-confirmation
+          cp /tmp/actor-original-browser/{adventure.zip,desktop.zip,actor-reset.studio.json,browser-actor-reset.json} /tmp/actor-reset-stock-confirmation/
+          cd /tmp/actor-reset-stock-confirmation
+          echo '3d640e3a557db4624ddbfd2dbda4f0741def55a60aad98c47ed2d1def531738c  adventure.zip' | sha256sum -c
+          echo '9d22ead0779919eb825eb2eb34d09805b269f095e61dcac4daad06d7c62137da  actor-reset.studio.json' | sha256sum -c
+          cmp desktop.zip adventure.zip
       - name: Observe authored actor reset modes and both endings
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_actor_reset.py native /tmp/actor-reset-studio-proof
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_actor_reset.py native /tmp/actor-reset-stock-confirmation
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v6-actor-reset-studio
-          path: /tmp/actor-reset-studio-proof/
+          name: v6-actor-reset-stock-confirmation
+          path: /tmp/actor-reset-stock-confirmation/
           if-no-files-found: warn
