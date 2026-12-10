@@ -33,6 +33,7 @@ class StateGrid:
     id: str
     label: str
     values: tuple[tuple[int, ...], ...]
+    byte_storage: bool = False
 
     def __post_init__(self):
         state_grid_symbol(self.id)
@@ -41,18 +42,22 @@ class StateGrid:
         if (not isinstance(self.values, tuple) or not 1 <= len(self.values) <= _MAX_AXIS
                 or not isinstance(self.values[0], tuple) or not 1 <= len(self.values[0]) <= _MAX_AXIS):
             raise ValueError("Eine Wertetabelle braucht gültige Zeilen und Spalten.")
+        if type(self.byte_storage) is not bool:
+            raise ValueError("Das Speicherformat der Wertetabelle ist ungültig.")
+        low, high = (0, 255) if self.byte_storage else (-32768, 32767)
         width = len(self.values[0])
         # The classic engine calculates byte size in a signed int (six-byte header).
-        if len(self.values) * width * 2 + 6 > (1 << 31) - 1:
+        if len(self.values) * width * (1 if self.byte_storage else 2) + 6 > (1 << 31) - 1:
             raise ValueError("Die Wertetabelle passt nicht in eine native SCUMM-Ressource.")
         if any(not isinstance(row, tuple) or len(row) != width or
-               any(type(value) is not int or not -32768 <= value <= 32767 for value in row)
+               any(type(value) is not int or not low <= value <= high for value in row)
                for row in self.values):
-            raise ValueError("Alle Zeilen brauchen gleich viele ganze SCUMM-Werte.")
+            raise ValueError(f"Alle Zeilen brauchen gleich viele ganze SCUMM-Werte von {low} bis {high}.")
 
     def scummc(self):
         symbol = state_grid_symbol(self.id)
-        return (f"dimInt2({symbol},{len(self.values)-1},{len(self.values[0])-1});", *(
+        dimension = "dimChar2" if self.byte_storage else "dimInt2"
+        return (f"{dimension}({symbol},{len(self.values)-1},{len(self.values[0])-1});", *(
             f"{symbol}[{row},{column}] = {value};"
             for row, values in enumerate(self.values) for column, value in enumerate(values) if value != 0
         ))

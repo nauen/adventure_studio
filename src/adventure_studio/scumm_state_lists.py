@@ -1,4 +1,4 @@
-"""Named authoring data for native signed-word SCUMM v6 arrays."""
+"""Named authoring data for native SCUMM v6 puzzle arrays."""
 from dataclasses import dataclass
 import re
 
@@ -20,14 +20,18 @@ class StateList:
     id: str
     label: str
     values: tuple[int, ...]
+    byte_storage: bool = False
 
     def __post_init__(self):
         state_list_symbol(self.id)
         if not isinstance(self.label, str) or not self.label.strip():
             raise ValueError("Eine Werteliste braucht einen Namen.")
+        if type(self.byte_storage) is not bool:
+            raise ValueError("Das Speicherformat der Werteliste ist ungültig.")
+        low, high = (0, 255) if self.byte_storage else (-32768, 32767)
         if (not isinstance(self.values, tuple) or not 1 <= len(self.values) <= _MAX_WORD_LIST_LENGTH
-                or any(type(value) is not int or not -32768 <= value <= 32767 for value in self.values)):
-            raise ValueError("Eine Werteliste braucht 1 bis 32768 ganze SCUMM-Werte von −32768 bis 32767.")
+                or any(type(value) is not int or not low <= value <= high for value in self.values)):
+            raise ValueError(f"Eine Werteliste braucht 1 bis 32768 ganze SCUMM-Werte von {low} bis {high}.")
 
 
 @dataclass(frozen=True)
@@ -79,7 +83,8 @@ def inject_state_lists(source, header, start_room, state_lists):
         if re.search(rf"\b{symbol}\b", header) or re.search(rf"\b{symbol}\b", source):
             raise ValueError(f"Werteliste kollidiert mit einer bestehenden Ressource: {item.id}")
         header += f"\nint* {symbol};\n"
-        blocks.append(f"        dimInt({symbol},{len(item.values)-1});\n")
+        dimension = "dimChar" if item.byte_storage else "dimInt"
+        blocks.append(f"        {dimension}({symbol},{len(item.values)-1});\n")
         blocks.extend(f"        {symbol}[{i}] = {value};\n" for i, value in enumerate(item.values))
     return source.replace(entry, "".join(blocks) + entry, 1), header
 
