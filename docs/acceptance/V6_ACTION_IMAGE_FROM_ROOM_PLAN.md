@@ -27,3 +27,17 @@ auf die sichtbare Aktion zu übernehmen.
   zeigen. Der Mauszeiger selbst, zwei andere Aktionen und beide
   Referenz-Endläufe bleiben unverändert. Speichern, bei 430 px öffnen,
   exakt denselben Export nativ abspielen.
+
+## Nachweis im regulären Studio
+
+Station 7 schaltet eine vorhandene Spielaktion auf das Bild eines
+Raumobjekts und danach zurück zum Projekttext an seiner ursprünglichen
+Position. Mausklick und Tastenkürzel funktionieren vor und nach dem
+Zurückschalten. Die Bildschirmmessung beobachtet Bild und Text direkt
+in unverändertem ScummVM; im verlinkten Spiel ist die native Operation
+`9E7C` vorhanden.
+
+Der [Laufnachweis](https://github.com/nauen/adventure_studio/actions/runs/48463774515/artifacts/16363516563) enthält das gespeicherte Projekt, die bytegleichen
+Desktop-/Handy-Exporte und die beiden bisherigen Enden samt unverändertem
+Kontrollspielstand. Der geprüfte Weg nutzt ein statisches Bild desselben
+Raums, keine andere Raumressource.

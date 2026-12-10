@@ -3470,6 +3470,17 @@
         "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L255-L260",
         "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L3408-L3427"
       ]
+    },
+    "builtin:setVerbImage": {
+      "status": "Teilbelegt",
+      "bereich": "Objekte und Inventar",
+      "studio": "Interaktionen → „Raumobjekt als Spielaktions-Symbol zeigen“: Spielaktion und Bild aus dem aktuellen Raum wählen. „Projekttext der Spielaktion wieder anzeigen“ stellt Text und Position wieder her.",
+      "export": "Unverändertes ScummVM zeigt das native Objektbild in der Aktionsleiste. Die Aktion bleibt mit Mausklick sowie Taste erreichbar und kehrt zum bisherigen Text zurück. Desktop und Mobil öffnen dasselbe Projekt und exportieren bytegleich; beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Der Nachweis gilt für eine eigene Spielaktion und ein statisches lokales Raumobjekt. Fremde Raumressourcen, schwebende Objekte und die Überladung mit explizitem Raum sind nicht abgenommen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48463774515/artifacts/16363516563"
+      ]
     }
   },
   "ressourcen": {
