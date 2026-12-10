@@ -127,11 +127,12 @@ def observe(output, process):
     def label(stage):
         frame = picture()
         frame.save(output / f"{stage}-screen.png")
-        # The two rows just above this crop belong to Close. Compare the
-        # footprint, not the native active/inactive ink colors of the slot.
-        area = frame.crop((210, 574, 281, 584))
+        # The native Close refresh can repaint through y575 on this fixture.
+        # The only non-overlapping caption strip is y576–583, established by
+        # comparing the captured full frames. Compare ink position, not color.
+        area = frame.crop((210, 576, 281, 584))
         area.save(output / f"{stage}.png")
-        plain = Image.new("RGB", area.size, frame.getpixel((300, 574)))
+        plain = Image.new("RGB", area.size, frame.getpixel((300, 576)))
         return ImageChops.difference(area, plain).convert("L").point(lambda n: 255 if n > 8 else 0)
 
     def delta(a, b):
