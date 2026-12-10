@@ -1228,6 +1228,18 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return source
     source = overlay_room_source(source, [step for sequence in active for step in sequence.steps
                                           if isinstance(step, ScreenOverlayStep)], room_name)
+    action_icons = {step.object_id for sequence in active for step in sequence.steps
+                    if isinstance(step, RoomActionImageStep) and step.object_id is not None}
+    if action_icons:
+        # The target can appear later than the interaction's own object.
+        # ScummC resolves resource names while parsing that first verb body.
+        declarations = "".join(f"    object {name};\n" for name in sorted(action_icons)
+                               if f"    object {name};\n" not in source)
+        if declarations:
+            first_object = re.search(r"^    object [A-Za-z][A-Za-z0-9_]* \{\n", source, re.M)
+            if first_object is None:
+                raise ValueError(f"No native room object definitions in {room_name}")
+            source = source[:first_object.start()] + declarations + source[first_object.start():]
 
     def transfer_plane(step):
         if step.plane != -1:
