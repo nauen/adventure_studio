@@ -52,10 +52,10 @@ class NativeLiveActionBarTest(TestCase):
         raw, unused = save_custom_verb(raw, None, "Pruefen", 55, 192, ord("v"))
         for trigger, operation in (("Open", REMOVE), ("Close", RESTORE)):
             raw = append_sequence_step(raw, ROOM, PANEL, trigger, operation,
-                                       None, None, scanner, None)
+                                       None, None, "verb:" + scanner, None)
         _, reopened = parse_studio_project(canonical_studio_project(story, raw))
-        self.assertEqual(sequence_step_fields(reopened, f"{ROOM}|{PANEL}|Open", 0)[3], scanner)
-        self.assertEqual(sequence_step_fields(reopened, f"{ROOM}|{PANEL}|Close", 0)[3], scanner)
+        self.assertEqual(sequence_step_fields(reopened, f"{ROOM}|{PANEL}|Open", 0)[3], "verb:" + scanner)
+        self.assertEqual(sequence_step_fields(reopened, f"{ROOM}|{PANEL}|Close", 0)[3], "verb:" + scanner)
         project = parse_document(reopened)
         self.assertEqual([(item.id, item.key) for item in project.custom_verbs],
                          [(scanner, ord("z")), (unused, ord("v"))])
@@ -63,6 +63,6 @@ class NativeLiveActionBarTest(TestCase):
         emitted = inject_interaction_sequences(scummc_room_source(room), ROOM, project.interaction_sequences,
                                                project.actors, project.costumes, room,
                                                inventory_rooms=project.rooms)
-        self.assertIn(f"setCurrentVerb({scanner});", emitted)
-        self.assertIn("killVerb();", emitted)
-        self.assertNotIn(f"setCurrentVerb({unused});", emitted)
+        self.assertIn(f"ResRoom::ASRemoveActionSlot({scanner});", emitted)
+        self.assertIn(f"ResRoom::ASRestoreActionSlot({scanner});", emitted)
+        self.assertNotIn(f"ResRoom::ASRemoveActionSlot({unused});", emitted)

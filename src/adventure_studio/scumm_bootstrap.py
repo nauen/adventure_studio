@@ -15,6 +15,8 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
 
 from .scumm_direction import actor_facing_angle
 from .scumm_room_routes import remap_room_route
+from .scumm_cursor import PlayfieldCursorStep, RestoreProjectCursorStep
+from .scumm_frame_wait import WaitScriptUpdates
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
 
 # Bottom HUD row, below the three standard verbs and outside the room bitmap.
@@ -889,6 +891,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .studio_screen_overlay import ScreenOverlayStep
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                         room_object_start_source, room_object_stop_source)
+    from .scumm_custom_verbs import ActionBarSlotStep
     from .scumm_verb_presentation import VerbPresentationStep, VerbSnapshotStep, emit_verb_presentation
     from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, room_object_membership_expression
     from .scumm_native_predicates import (ROOM_OBJECT_SCRIPT_RUNNING, ActorAnimationCountPredicate,
@@ -1134,6 +1137,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return object_state_code(room_asset, step.hotspot_id, step.state, indent)
         if isinstance(step, DelayStep):
             return f"{indent}{_native_delay_source(step.seconds)}\n"
+        if isinstance(step, WaitScriptUpdates):
+            return f"{indent}{step.scummc()}\n"
         if isinstance(step, SetGameVariableStep):
             local = captured[step.value] if captured is not None and step.capture_at_cue_start else None
             return f"{indent}{variable_assignment(step, local)}\n"
@@ -1563,6 +1568,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     timer="ASAnimationWaitLeft"))
             elif isinstance(step, DrawScreenRectangleStep):
                 instructions.append(f"            {step.scummc()}\n")
+            elif isinstance(step, PlayfieldCursorStep):
+                instructions.extend(f"            {line}\n" for line in step.scummc(sequence.playfield_bounds))
+            elif isinstance(step, RestoreProjectCursorStep):
+                instructions.append("            ResRoom::ASRestoreProjectCursor();\n")
             elif isinstance(step, RoomPreloadStep):
                 instructions.append(f"            loadRoom({step.room});\n")
             elif isinstance(step, RoomProtectionStep):
@@ -1610,6 +1619,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(inventory_action(step, "            "))
             elif isinstance(step, DelayStep):
                 instructions.append(f"            {_native_delay_source(step.seconds)}\n")
+            elif isinstance(step, WaitScriptUpdates):
+                instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, TimedObjectStateStep):
                 name, _ = timers[step.hotspot_id]
                 guard = f"            if(getObjectState({step.hotspot_id}) == {step.active_state}) "
@@ -1801,6 +1812,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(room_object_start_source(step, "            "))
             elif isinstance(step, SoundEffectStep):
                 instructions.append(f"            {step.operation}Sound({step.sound_id});\n")
+            elif isinstance(step, ActionBarSlotStep):
+                instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, VerbSnapshotStep):
                 instructions.append(step.scummc("            "))
             elif isinstance(step, VerbPresentationStep):
@@ -1933,6 +1946,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         end_costume_colors = {}
         end_draw_layers = {}
         end_verb_presentations = {}
+        end_action_slots = {}
         end_talk_colors = {}
         end_talk_positions = {}
         end_clipping = {}
@@ -2104,6 +2118,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 final_room_locks[step.room] = step.operation
             elif isinstance(step, CostumeProtectionStep):
                 final_costume_locks[step.costume] = step.operation
+            elif isinstance(step, ActionBarSlotStep):
+                end_action_slots[step.verb] = step
             elif isinstance(step, VerbPresentationStep) and not track_verbs:
                 old = end_verb_presentations.get(step.verb)
                 end_verb_presentations[step.verb] = VerbPresentationStep(
@@ -2127,6 +2143,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += "                printBegin();\n"
         if restore_actor_text:
             commit += "                egoPrintBegin();\n"
+        if any(isinstance(step, RestoreProjectCursorStep) for step in sequence.steps):
+            # A skipped live capture must never sample a different frame.
+            # An explicitly authored return to the project pointer is stable.
+            commit += "                ResRoom::ASRestoreProjectCursor();\n"
+        for step in end_action_slots.values():
+            commit += f"                {step.scummc()}\n"
         for settings in end_verb_presentations.values():
             commit += emit_verb_presentation(settings, "                ",
                                              voice_charset.byte_for if voice_charset else None,

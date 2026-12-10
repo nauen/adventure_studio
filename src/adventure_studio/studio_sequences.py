@@ -19,9 +19,11 @@ from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUS
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
+from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      StartRoomObjectStep, StopRoomObjectStep)
 from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, ShuffleStateListStep
+from .scumm_custom_verbs import ACTION_BAR_SLOT_LABELS, ActionBarSlotStep
 from .scumm_verb_presentation import (SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VerbPresentationStep, VERB_SNAPSHOT_LABELS, VerbSnapshotStep,
                                      key_for_form, key_from_form)
 from .scumm_walk_target import (
@@ -64,6 +66,7 @@ from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND, RoomPaletteTransition, palette_transition_frames
+from .scumm_frame_wait import FRAME_WAIT_KIND, WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer, apply_palette_action
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
@@ -4589,7 +4592,9 @@ def remove_custom_verb(raw, identifier):
     document = parse_document(raw)
     if identifier not in {verb.id for verb in document.custom_verbs}:
         raise ValueError("Bitte eine vorhandene eigene Spielaktion wählen.")
-    if any(seq.verb == identifier for seq in document.interaction_sequences):
+    if any(seq.verb == identifier or any(isinstance(step, ActionBarSlotStep) and step.verb == identifier
+                                         for step in seq.steps)
+           for seq in document.interaction_sequences):
         raise ValueError("Entferne zuerst die Interaktionen dieser Spielaktion.")
     return _checked(replace(document, custom_verbs=tuple(
         verb for verb in document.custom_verbs if verb.id != identifier)))
@@ -5208,6 +5213,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
         return f"Warten: {step.seconds} s"
+    if isinstance(step, WaitScriptUpdates):
+        return f"Spielbilder warten: {step.frames}"
     if isinstance(step, StopRoomObjectStep):
         return f"{step.object_id}: laufende Objektaktion abbrechen"
     if isinstance(step, StartRoomObjectStep):
@@ -5314,6 +5321,10 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return RESTART_GAME_KIND
     if isinstance(step, ScreenOverlayStep):
         return f"{SCREEN_OVERLAY_KIND}: {step.label}, {step.seconds} s bei ({step.x}, {step.y})"
+    if isinstance(step, RestoreProjectCursorStep):
+        return RESTORE_PROJECT_CURSOR
+    if isinstance(step, PlayfieldCursorStep):
+        return f"{CAPTURE_PLAYFIELD_CURSOR}: {step.first} – {step.second}, Klickpunkt {step.hotspot}"
     if isinstance(step, DrawScreenRectangleStep):
         return f"{DRAW_SCREEN_RECTANGLE_KIND}: {step.first} – {step.second}, Farbe {step.palette_index}"
     if isinstance(step, ScriptedCheckpointStep):
@@ -5367,6 +5378,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Sound {step.sound_id}: {SOUND_EFFECT_LABELS[step.operation].removeprefix('Sound').lstrip(' -')}"
     if isinstance(step, VerbSnapshotStep):
         return f"{VERB_SNAPSHOT_LABELS[step.operation]} {step.bank}: " + ", ".join(SCREEN_VERBS.get(v, v) for v in step.verbs)
+    if isinstance(step, ActionBarSlotStep):
+        return f"{ACTION_BAR_SLOT_LABELS[step.operation]}: {(verb_labels or {}).get(step.verb, step.verb)}"
     if isinstance(step, VerbPresentationStep):
         changes = ([f"Name: {step.label}"] if step.label is not None else [])
         if step.key is not None:
@@ -5550,7 +5563,7 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 target_id: str | None, amount: int | float | None,
                 x: int | float | None, y: int | float | None,
                 direction: str | None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None,
-                overlay_path=None, previous_overlay=None):
+                overlay_path=None, previous_overlay=None, capture_hotspot=None):
     if kind in VERB_SNAPSHOT_LABELS.values():
         if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
             raise ValueError("Ein Menüsatz braucht eine ganze Nummer von 1 bis 255.")
@@ -5565,6 +5578,17 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if isinstance(previous_overlay, ScreenOverlayStep):
             return replace(previous_overlay, x=x, y=y, seconds=seconds)
         raise ValueError("Bitte ein PNG-Bild zum Einblenden wählen.")
+    if kind == RESTORE_PROJECT_CURSOR:
+        return RestoreProjectCursorStep()
+    if kind == CAPTURE_PLAYFIELD_CURSOR:
+        corners = (x, y, *(rectangle_corner or (None, None)))
+        hotspot = (0, 0) if capture_hotspot is None else capture_hotspot
+        color = 255 if amount is None else amount
+        if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n
+               for n in (*corners, *hotspot, color)):
+            raise ValueError("Für Bildecken, Klickpunkt und Transparenzfarbe ganze Zahlen eingeben.")
+        return PlayfieldCursorStep(tuple(map(int, corners[:2])), tuple(map(int, corners[2:])),
+                                   tuple(map(int, hotspot)), int(color))
     if kind == DRAW_SCREEN_RECTANGLE_KIND:
         corners = (x, y, *(rectangle_corner or (None, None)))
         if any(type(value) not in (int, float) or not isfinite(value) or int(value) != value
@@ -5782,6 +5806,11 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                                  int(amount), target_id)
     elif kind in SOUND_EFFECT_KINDS:
         step = SoundEffectStep(target_id, next(op for op, label in SOUND_EFFECT_LABELS.items() if label == kind))
+    elif kind in ACTION_BAR_SLOT_LABELS.values():
+        if not isinstance(target_id, str) or not target_id.startswith("verb:"):
+            raise ValueError("Bitte eine eigene Spielaktion in der Aktionsleiste wählen.")
+        step = ActionBarSlotStep(next(op for op, label in ACTION_BAR_SLOT_LABELS.items() if label == kind),
+                                 target_id[5:])
     elif kind == VERB_PRESENTATION_KIND:
         if not isinstance(target_id, str) or not target_id.startswith("verb:"):
             raise ValueError("Bitte ein vorhandenes Spielverb wählen.")
@@ -5813,6 +5842,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if any(type(value) not in (int, float) or int(value) != value for value in (amount, x, y)):
             raise ValueError("Zeitfenster benötigt ganze Sekunden und aktive/abgelaufene Bildzustände")
         step = TimedObjectStateStep(target_id, int(amount), int(x), int(y))
+    elif kind == FRAME_WAIT_KIND:
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Spielbilder brauchen eine ganze Zahl.")
+        step = WaitScriptUpdates(int(amount))
     elif kind == "Warten":
         if amount is None or type(amount) not in (int, float) or int(amount) != amount:
             raise ValueError("Wartezeit muss eine ganze Zahl sein")
@@ -5934,7 +5967,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          x: int | float | None = None, y: int | float | None = None,
                          direction: str | None = None, subtitle: str | None = None,
                          condition_target: str | None = None, condition_state: int | float | str | tuple[int, ...] | None = None,
-                         use_item_id: str | None = None, *, condition_operator: str = "==", rectangle_corner=None, snapshot_verbs=None, overlay_path=None) -> str:
+                         use_item_id: str | None = None, *, condition_operator: str = "==", rectangle_corner=None, snapshot_verbs=None, overlay_path=None, capture_hotspot=None) -> str:
     """Append a step or create a sequence; TalkTo and WalkTo need an atomic guard."""
     document = parse_document(raw)
     if verb not in INTERACTION_SEQUENCE_VERBS and not any(item.id == verb for item in document.custom_verbs):
@@ -5944,7 +5977,8 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
     if verb != "Use" and use_item_id is not None:
         raise ValueError("Inventarquelle nur bei Use wählen")
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
-                       rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path)
+                       rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path,
+                       capture_hotspot=capture_hotspot)
     key = (room, hotspot_id, verb)
     sequences = list(document.interaction_sequences)
     index = next((index for index, item in enumerate(sequences)
@@ -5982,7 +6016,7 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
                                   actor_id: str | None, animation: str | None,
                                   target_id: str | None, amount: int | float | None,
                                   x: int | float | None = None, y: int | float | None = None,
-                                  direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None, overlay_path=None) -> str:
+                                  direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None, overlay_path=None, capture_hotspot=None) -> str:
     """Append to an existing guarded or unguarded variant, preserving its trigger."""
     document = parse_document(raw)
     index = next((i for i, sequence in enumerate(document.interaction_sequences)
@@ -5990,7 +6024,8 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
     if index is None:
         raise ValueError("Bitte eine vorhandene Interaktion wählen")
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
-                       rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path)
+                       rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path,
+                       capture_hotspot=capture_hotspot)
     sequences = list(document.interaction_sequences)
     sequences[index] = replace(sequences[index], steps=(*sequences[index].steps, step))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
@@ -6000,7 +6035,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
                           kind: str, actor_id: str | None, animation: str | None,
                           target_id: str | None, amount: int | float | None,
                           x: int | float | None = None, y: int | float | None = None,
-                          direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None, overlay_path=None) -> str:
+                          direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None, overlay_path=None, capture_hotspot=None) -> str:
     """Edit an existing action in place without changing its order or trigger."""
     document = parse_document(raw)
     if step_number is None or type(step_number) not in (int, float) or int(step_number) != step_number:
@@ -6015,7 +6050,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
         raise ValueError("Schritt existiert nicht")
     replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                               rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs,
-                              overlay_path=overlay_path, previous_overlay=steps[selected])
+                              overlay_path=overlay_path, previous_overlay=steps[selected], capture_hotspot=capture_hotspot)
     if isinstance(steps[selected], VoiceLineStep) and isinstance(replacement, VoiceLineStep):
         original = steps[selected]
         if replacement.thought and original.variants:
@@ -6125,6 +6160,8 @@ def _step_fields(step):
     if isinstance(step, RoomCueStep):
         return (ROOM_CUE_NAMES[step.operation], None, None, step.cue_id,
                 step.timeout_seconds or 0, 0, 0, "S")
+    if isinstance(step, WaitScriptUpdates):
+        return (FRAME_WAIT_KIND, None, None, None, step.frames, 320, 100, "S")
     if isinstance(step, DelayStep):
         return ("Warten", None, None, None, step.seconds, 320, 100, "S")
     if isinstance(step, StopRoomObjectStep):
@@ -6157,6 +6194,11 @@ def _step_fields(step):
     if isinstance(step, ScreenOverlayStep):
         return (SCREEN_OVERLAY_KIND, None, None, None, step.seconds, step.x, step.y,
                 "S", step.label, step.symbol)
+    if isinstance(step, RestoreProjectCursorStep):
+        return (RESTORE_PROJECT_CURSOR, None, None, None, None, None, None, "S")
+    if isinstance(step, PlayfieldCursorStep):
+        return (CAPTURE_PLAYFIELD_CURSOR, None, None, None, step.transparent,
+                *step.first, "S", "", *step.second, *step.hotspot)
     if isinstance(step, DrawScreenRectangleStep):
         return (DRAW_SCREEN_RECTANGLE_KIND, None, None, None, step.palette_index,
                 *step.first, "S", "", *step.second)
@@ -6204,6 +6246,9 @@ def _step_fields(step):
         return (MUSIC_LEVEL_KIND, None, None, step.music_id, step.percent, step.centiseconds / 100, 100, "S")
     if isinstance(step, SoundEffectStep):
         return (SOUND_EFFECT_LABELS[step.operation], None, None, step.sound_id, 1, 320, 100, "S")
+    if isinstance(step, ActionBarSlotStep):
+        return (ACTION_BAR_SLOT_LABELS[step.operation], None, None, "verb:" + step.verb,
+                None, None, None, "S")
     if isinstance(step, VerbPresentationStep):
         return (VERB_PRESENTATION_KIND, None, None, "verb:" + step.verb,
                 step.availability, None, None, key_for_form(step.key), step.label or "")
