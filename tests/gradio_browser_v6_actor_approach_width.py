@@ -62,7 +62,13 @@ def browser(output):
                             amount.press("Tab")
                             page.locator("#native-action-add-selected").click()
                             for current in (4, 3, 2):
-                                expect(report).to_have_value(re.compile(rf"^{current}\. .*{AUTHORED_WIDTH}", re.M))
+                                text = f"{current}. {ROBOT} · Annäherungsbreite = {AUTHORED_WIDTH}"
+                                expect(report).to_have_value(re.compile(r"^" + re.escape(text), re.M))
+                                # A reorder resets the visible selection to step one.
+                                # Select the moved card again before moving it further.
+                                select(page, "native-action-step-pick", text)
+                                expect(page.locator("#native-action-step-selection textarea")).to_have_value(
+                                    re.compile(rf"/ Schritt {current}$"))
                                 page.locator("#native-action-step-up").click()
                         else:
                             select(page, "native-action-target", f"Variable: {QUERY}")
