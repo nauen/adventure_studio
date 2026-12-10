@@ -23,13 +23,13 @@ unberührt, auch wenn Teile des Vorschlags gültig sind.
   ID. „geändert: puzzle Unlock“ reicht nicht für eine bewusste Freigabe.
   Auf diesem Plan-Branch zeigt der bestehende Bericht für Rätsel,
   Objekt und Position die betroffenen alten und neuen Werte als Text.
-  Der lokale Vertrag belegt die konkrete Anforderung und Position,
-  kein Browser- oder Spielnachweis. „Vorschlag verwerfen“ leert
+  Der lokale Vertrag belegt die konkrete Anforderung und Position.
+  Der Browser- und Spielnachweis für diese Logikänderung steht unten. „Vorschlag verwerfen“ leert
   in diesem Vorbereitungsstand nur die Vorschau; ein ungültiger
   neuer Vorschlag oder Import leert denselben Platz und erklärt, dass
   die Story unverändert bleibt. So kann der Autor nicht aus Versehen
   den alten Vorschlag unter einem fehlgeschlagenen neuen Wunsch übernehmen.
-  Browser-Spielablauf und Überarbeitung der Vorgaben bleiben offen.
+  Eine Änderung innerhalb derselben Vorschau bleibt separat offen.
 - Bei einer zwischenzeitlichen Storyänderung wird ein alter Vorschlag
   bereits abgewiesen. Vor dem neuen Vorschau-/Änderungsablauf auch
   normales Speichern, Fehler und Projektwechsel mit anhängigem Vorschlag
@@ -60,3 +60,21 @@ unberührt, auch wenn Teile des Vorschlags gültig sind.
    exakt dem Browser-Paket; kein handbearbeitetes Testspiel.
 5. Die deterministische Probe prüft Review und Übernahme, nicht
    Modellqualität oder eine direkte Verbindung zum echten Provider.
+
+
+## Offline-Teilstrecke nachgewiesen
+
+- [Normales Studio mit festem Provider-Ergebnis](https://github.com/nauen/adventure_studio/actions/runs/48604367307/artifacts/16433271400):
+  Vorher/Nachher prüfen; Verwerfen und ungültiger Vorschlag verändern
+  das gespeicherte Original nicht. Die Vorschau lässt sich nicht nach
+  einem Projektwechsel übernehmen. Übernommenes Projekt frisch bei
+  430 px öffnen; beide Exporte sind bytegleich.
+- [Unverändertes ScummVM mit genau diesem Export](https://github.com/nauen/adventure_studio/actions/runs/48606746938/artifacts/16433414819):
+  Der alte Schlüssel bleibt im Inventar und öffnet die Tür nicht.
+  Der am vorgesehenen Ort aufgenommene Kupferschlüssel öffnet sie;
+  die Figur gelangt in den Keller. Archiv-SHA-256:
+  `920882c7e9b33ed8aa0a2c84ac9024af207755830600ac1d0c84a2b6e6983407`.
+- Nur geschützter Phase-4-Plan, nicht in main. Attribute eines
+  Vorschlags bearbeiten und erneut prüfen, ein projektbezogenes
+  Ressourcenasset durchgängig einbinden und das vereinbarte
+  Providerprofil belegen, bevor 4-KI oder 4-PLAY erhöht werden.
