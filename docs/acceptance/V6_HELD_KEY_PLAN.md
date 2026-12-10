@@ -26,3 +26,11 @@ Das Projekt über das normale Studio speichern und bei 430 px wieder
 öffnen; denselben Export bytegleich in unverändertem ScummVM prüfen.
 Beide ursprünglichen Enden behalten. Noch nicht geprüfte Steuerungs-
 und Plattformvarianten separat führen.
+
+Für den gemeinsamen Halte-/Loslass-Zeugen wird Groß-A gewählt. Der
+Mausklick startet zuerst eine kurze gewöhnliche Warteaktion; die
+Taste wird während der Abfrage gehalten. Das trennt die eigentliche
+Tastenmessung von der Eingabereihenfolge im Menü. Die
+[v2.8.0-Eingabebehandlung](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/input.cpp#L194-L217)
+löscht beim Loslassen zusätzlich die Großschreibvariante. Das Verhalten
+für kleine Buchstaben und Navigationsaliasse ist gesondert nachzuweisen.

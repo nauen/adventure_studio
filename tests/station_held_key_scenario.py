@@ -4,14 +4,14 @@ from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from adventure_studio.scumm_project import InteractionSequence, canonical_json, parse_document
+from adventure_studio.scumm_project import DelayStep, InteractionSequence, canonical_json, parse_document
 from adventure_studio.scumm_room_notice import RoomNoticeStep
 from adventure_studio.studio_project import parse_studio_project
 from examples.build_station import EXAMPLE, author_project
 
 ROOM, PANEL = "Service", "StatusPanel"
 VALUE = "StationHeldA"
-KEY = "A (klein)"
+KEY = "A (groß)"
 POSITION = (110, 56)
 MESSAGES = {0: "TASTE LOSGELASSEN", 1: "TASTE GEHALTEN"}
 
@@ -26,6 +26,9 @@ def seed():
         ROOM, PANEL, "LookAt", (RoomNoticeStep(message, *POSITION),),
         condition_variable=VALUE, condition_state=state,
     ) for state, message in MESSAGES.items())
-    raw = canonical_json(replace(doc, interaction_sequences=(*doc.interaction_sequences, *choices)))
+    # Start with a short, ordinary interaction the author can extend. The
+    # later sample runs after the click, not while key repeat competes with it.
+    open_for_sample = InteractionSequence(ROOM, PANEL, "Open", (DelayStep(3),))
+    raw = canonical_json(replace(doc, interaction_sequences=(*doc.interaction_sequences, *choices, open_for_sample)))
     parse_document(raw)
     return story, raw

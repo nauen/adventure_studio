@@ -21,7 +21,8 @@ LINKED = "project.json", "tentacle.000", "tentacle.001"
 def prove_model(raw):
     doc = parse_document(raw)
     action, = (seq for seq in doc.interaction_sequences if (seq.room, seq.hotspot_id, seq.verb) == (ROOM, PANEL, "Open"))
-    assert action.steps == (HeldKeySample(VALUE, HELD_KEY_NAMES[KEY]),), action.steps
+    from adventure_studio.scumm_project import DelayStep
+    assert action.steps == (DelayStep(3), HeldKeySample(VALUE, HELD_KEY_NAMES[KEY])), action.steps
 
 
 def browser(output):
@@ -133,21 +134,19 @@ def observe(output, process):
         return delta(visible)
 
     act("Open")
-    time.sleep(1.7)
+    time.sleep(4.2)
     before = marker("released-before")
-    run(["xdotool", "keydown", "a"], check=True, timeout=5)
-    try:
-        # Keep the input down through the observable reply. The game's
-        # sentence queue can execute a clicked object action after the click.
-        time.sleep(.25)
-        act("Open")
-        time.sleep(2.4)
-        held = marker("while-key-was-held")
-    finally:
-        run(["xdotool", "keyup", "a"], check=True, timeout=5)
-    time.sleep(.25)
     act("Open")
-    time.sleep(1.7)
+    # Open is delivered before the key is held. During its authored delay,
+    # keep Shift+A physically down until the script has sampled it.
+    run(["xdotool", "keydown", "Shift_L", "keydown", "a"], check=True, timeout=5)
+    try:
+        time.sleep(4.2)
+    finally:
+        run(["xdotool", "keyup", "a", "keyup", "Shift_L"], check=True, timeout=5)
+    held = marker("while-key-was-held")
+    act("Open")
+    time.sleep(4.2)
     after = marker("released-after")
 
     assert ImageChops.difference(before, held).getbbox() is not None, "holding the key had no visible effect"

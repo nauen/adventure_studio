@@ -29,10 +29,10 @@ class HeldKeySampleTest(TestCase):
         story, raw = seed()
         raw = append_sequence_step(raw, ROOM, PANEL, "Open", HELD_KEY_ACTION, KEY, None, "var:" + VALUE, None)
         _, reopened = parse_studio_project(canonical_studio_project(story, raw))
-        fields = sequence_step_fields(reopened, f"{ROOM}|{PANEL}|Open", 0)
+        fields = sequence_step_fields(reopened, f"{ROOM}|{PANEL}|Open", 1)
         self.assertEqual((fields[0], fields[1], fields[3]), (HELD_KEY_ACTION, KEY, "var:" + VALUE))
         doc = parse_document(reopened)
         room = next(item for item in doc.rooms if item.name == ROOM)
         emitted = inject_interaction_sequences(scummc_room_source(room), ROOM, doc.interaction_sequences,
                                                doc.actors, doc.costumes, room, inventory_rooms=doc.rooms)
-        self.assertIn(f"ASGameVar_{VALUE} = getKeyState(97);", emitted)
+        self.assertIn(f"ASGameVar_{VALUE} = getKeyState(65);", emitted)
