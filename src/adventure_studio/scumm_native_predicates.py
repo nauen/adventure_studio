@@ -18,6 +18,7 @@ INVENTORY_OWNER_SUFFIX = ":actor:"
 ACTOR_COSTUME = "actor-costume"
 ACTOR_CURRENT_ANIMATION = "actor-current-animation"
 ACTOR_MOVING = "actor-moving"
+ACTOR_IN_ROOM = "actor-in-current-room"
 ACTOR_ANIMATION_COUNT = "actor-animation-count"
 ACTOR_ANIMATION_COUNT_PREFIX = f"native:{ACTOR_ANIMATION_COUNT}:"
 ACTOR_LAYER = "actor-layer"
@@ -48,8 +49,11 @@ class NativePredicate:
     want: bool
     box_index: int | None = None
     owner: str | None = None
+    target_room: str | None = None
 
     def __post_init__(self):
+        if self.target_room is not None and self.kind != ACTOR_IN_ROOM:
+            raise ValueError("Nur die Aufenthaltsbedingung kann einen Zielraum wählen.")
         if self.owner is not None and self.kind != INVENTORY_POSSESSED:
             raise ValueError("Nur eine Inventarbedingung kann einen Besitzer wählen.")
 
@@ -210,6 +214,8 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
     base = f"native:{predicate.kind}:{predicate.subject}"
     if isinstance(predicate, NativePredicate) and predicate.kind == INVENTORY_POSSESSED:
         return inventory_condition_target(base, predicate.owner)
+    if isinstance(predicate, NativePredicate) and predicate.target_room is not None:
+        return f"{base}:{predicate.target_room}"
     if isinstance(predicate, ActorCurrentAnimationPredicate):
         return f"{base}:{predicate.costume}:{predicate.animation}"
     if isinstance(predicate, ActorCostumePredicate):
@@ -254,6 +260,8 @@ def native_predicate_dict(predicate: RuntimePredicate) -> dict:
         fields["box_index"] = predicate.box_index
     if isinstance(predicate, NativePredicate) and predicate.owner is not None:
         fields["owner"] = predicate.owner
+    if isinstance(predicate, NativePredicate) and predicate.target_room is not None:
+        fields["target_room"] = predicate.target_room
     return fields
 
 
@@ -370,7 +378,7 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
         _require_room_object(name, inventory_rooms, origin)
         return room_object_membership_expression(predicate.subject, predicate.want)
     if (not isinstance(predicate, NativePredicate) or predicate.kind not in (
-                "sound-active", "actor-in-current-room", ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING,
+                "sound-active", ACTOR_IN_ROOM, ACTOR_MOVING, ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING,
                 INVENTORY_POSSESSED, *WALKBOX_PREDICATES)
             or type(predicate.want) is not bool):
         raise ValueError("Keine unterstützte native Bedingung.")
@@ -408,10 +416,15 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
         actor = predicate.subject
         return f"(getActorRoom({actor}) == VAR_ROOM && isActorMoving({actor}) {'!=' if predicate.want else '=='} 0)"
-    if predicate.kind == "actor-in-current-room":
+    if predicate.kind == ACTOR_IN_ROOM:
         if predicate.subject not in actor_ids:
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")
-        return f"getActorRoom({predicate.subject}) {'==' if predicate.want else '!='} VAR_ROOM"
+        room = predicate.target_room
+        if room is not None and (not isinstance(room, str)
+                or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", room)
+                or room not in {item.name for item in inventory_rooms}):
+            raise ValueError("Bitte einen vorhandenen Raum für den Figurenaufenthalt wählen.")
+        return f"getActorRoom({predicate.subject}) {'==' if predicate.want else '!='} {room or 'VAR_ROOM'}"
     if predicate.subject not in sound_ids:
         raise ValueError(f"Native Sound-Bedingung benötigt einen Sound dieses Raums: {predicate.subject}")
     return f"isSoundRunning({predicate.subject}) {'!=' if predicate.want else '=='} 0"
