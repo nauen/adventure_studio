@@ -11,7 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.scumm_room_notice import MODAL_TEXT_KIND, RASTER_TEXT_KIND, ROOM_NOTICE_KIND
-from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import append_sequence_step, compose_story_project
 from examples.build_station import EXAMPLE, author_project
 
@@ -38,6 +38,14 @@ def run(output, *, raster=False, modal=False, raster_layout=False, bounded=False
     with TemporaryDirectory() as work:
         source.write_text(author_project(EXAMPLE.read_text(), Path(work)), encoding="utf-8")
     initial_story, initial_native = parse_studio_project(source.read_text())
+    if bounded:
+        # Begin with two ordinary, unbounded notices. Author the tested
+        # distinction in Chrome, then verify the exact exported package.
+        baseline = initial_native
+        for verb, text in ((first_verb, "PRELIMINARY"), ("Close", second_text)):
+            baseline = append_sequence_step(baseline, ROOM, PANEL, verb, ROOM_NOTICE_KIND,
+                                            None, None, None, None, int(first_x), int(first_y), subtitle=text)
+        source.write_text(canonical_studio_project(initial_story, baseline), encoding="utf-8")
     saved = output / f"station-{artifact_kind}.studio.json"
     archive = output / "adventure.zip"
 
@@ -54,10 +62,6 @@ def run(output, *, raster=False, modal=False, raster_layout=False, bounded=False
             print(f"{id}: {label}", flush=True)
             if selection.input_value() != label:
                 selection.click()
-                if id == "native-action-kind":
-                    # Gradio renders only the first page of the action list.
-                    # Use its visible search instead of looking for an off-list option.
-                    selection.fill(label)
                 page.locator(f"#{id}").get_by_role("option", name=label, exact=True).click()
             expect(selection).to_have_value(label, timeout=30000)
 
@@ -117,8 +121,6 @@ def run(output, *, raster=False, modal=False, raster_layout=False, bounded=False
             else:
                 field("native-notice-x", x)
                 field("native-notice-y", y)
-                if bounded:
-                    field("native-raster-clip", "")
             expect(page.locator("#native-action-actor")).to_be_hidden()
             expect(page.locator("#native-action-subtitle")).to_be_hidden()
             page.locator("#native-action-add").click()
@@ -135,7 +137,12 @@ def run(output, *, raster=False, modal=False, raster_layout=False, bounded=False
 
         try:
             load(source)
-            add(first_verb, "PRELIMINARY", first_x, first_y, first_kind)
+            if bounded:
+                select_notice(first_verb)
+                expect(control("native-notice-text")).to_have_value("PRELIMINARY")
+                expect(control("native-raster-clip")).to_have_value("")
+            else:
+                add(first_verb, "PRELIMINARY", first_x, first_y, first_kind)
             if modal:
                 expect(control("native-notice-x")).to_be_hidden()
             else:
@@ -151,7 +158,8 @@ def run(output, *, raster=False, modal=False, raster_layout=False, bounded=False
                 field("native-raster-clip", "194")
             page.locator("#native-action-replace").click()
             expect(control("native-action-steps")).to_have_value(re.compile(re.escape(first_text)))
-            add("Close", second_text, second_x, second_y)
+            if not bounded:
+                add("Close", second_text, second_x, second_y)
             download("studio-project-save", "studio-project-download", saved)
             story, raw = parse_studio_project(saved.read_text())
             expected = initial_native
