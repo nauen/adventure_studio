@@ -4,6 +4,8 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from .studio_ai_review import AISelectionReview
+
 from .story import AssetRef
 from .story_document import canonical_story_json, parse_story_document
 from .studio_sequences import compose_story_project, import_object_base_image
@@ -37,3 +39,31 @@ def prepare_review_object_image(candidate_raw: str, original_native: str | None,
         path.write_bytes(png)
         native = import_object_base_image(native, item.scene_id, item.id, str(path))
     return ReviewObjectImage(asset, proposed, native)
+
+
+def _native_snapshot(raw):
+    from .scumm_project import canonical_json, parse_document
+
+    return canonical_json(parse_document(raw)) if raw is not None else None
+
+
+@dataclass(frozen=True)
+class PendingAIObjectImage:
+    review: AISelectionReview
+    base_native: str | None
+    prepared: ReviewObjectImage
+
+    def accept(self, raw, native_raw, review, selection):
+        """Return Story and native drafts together, or change neither."""
+        if review != self.review or _native_snapshot(native_raw) != self.base_native:
+            raise ValueError("Projekt oder geprüfter Vorschlag wurde geändert. Bitte das Objektbild erneut prüfen.")
+        review.accept(raw, selection)
+        return self.prepared.story, self.prepared.native
+
+
+def stage_ai_object_image(raw, native_raw, review, selection, asset_id, png):
+    """Prepare a separate candidate for a subsequent explicit confirmation."""
+    verified_candidate = review.accept(raw, selection)
+    snapshot = _native_snapshot(native_raw)
+    image = prepare_review_object_image(verified_candidate, snapshot, asset_id, png)
+    return PendingAIObjectImage(review, snapshot, image)

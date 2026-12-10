@@ -66,3 +66,37 @@ class AIObjectImageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "versioned asset references"):
             prepare_review_object_image(candidate, self.original_native, "NewKeyImage", self.png)
         self.assertIn("HarborBackdrop", candidate)
+
+    def test_confirm_requires_the_same_story_native_layer_and_checked_selection(self):
+        from adventure_studio.studio_ai_object_image import stage_ai_object_image
+        from adventure_studio.studio_ai_review import AISelectionReview
+        from adventure_studio.studio_sequences import append_sequence_step
+
+        payload = {"request": REQUEST, "story": json.loads(self.raw)}
+        data = json.loads(response("", json.dumps(payload)))
+        data["operations"].append({"op": "put", "kind": "asset", "entity": {
+            "id": "NewKeyImage", "target_kind": "item", "target_id": "CopperKey",
+            "asset_kind": "object_sprite", "source_id": "local-image", "digest": sha256(self.png).hexdigest(),
+        }})
+        review = AISelectionReview.from_proposal(preview_ai_response(self.raw, json.dumps(data)))
+        selection = list(review.selected)
+        pending = stage_ai_object_image(self.raw, self.original_native, review, selection, "NewKeyImage", self.png)
+
+        with self.assertRaisesRegex(ValueError, "erneut prüfen"):
+            pending.accept(self.raw, self.original_native, review, selection[:-1])
+        new_review = review.recheck(self.raw, selection[:-1])
+        with self.assertRaisesRegex(ValueError, "Vorschlag wurde geändert"):
+            pending.accept(self.raw, self.original_native, new_review, new_review.selected)
+        from adventure_studio.studio_service import change_scene
+        changed_story = change_scene(self.raw, "Harbor", "Neuer Titel", "Kein Nebel").story_json
+        with self.assertRaises(ValueError):
+            pending.accept(changed_story, self.original_native, review, selection)
+        changed_native = append_sequence_step(self.original_native, "Harbor", "Key", "Close",
+                                             "Spielvariable setzen", None, None, "var:NativeDraft", 1)
+        with self.assertRaisesRegex(ValueError, "Projekt oder geprüfter Vorschlag wurde geändert"):
+            pending.accept(self.raw, changed_native, review, selection)
+
+        story, native = pending.accept(self.raw, self.original_native, review, selection)
+        self.assertEqual(parse_story_document(story).puzzles[0].requires, ("CopperKey",))
+        self.assertTrue(next(h for h in parse_document(native).rooms[0].hotspots
+                             if h.id == "CopperKey").authored_sprite)

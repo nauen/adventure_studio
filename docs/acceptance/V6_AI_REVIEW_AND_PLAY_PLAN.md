@@ -127,3 +127,9 @@ Projekt unangetastet. Andere Datei, falscher Inhalt und eine zweite
 ungelöste Ressourcenreferenz werden abgewiesen. Das ist noch kein
 Browser- oder ScummVM-Nachweis für die neue Bilddatei; sichtbare
 Dateiauswahl, angezeigte Herkunft und atomare Übernahme fehlen noch.
+
+Der anschließende atomare Bestätigungsentwurf verlangt dieselbe Story,
+unveränderte native Ebene und dieselbe geprüfte Auswahl. Selbst wenn die
+Story unverändert ist, blockiert eine zwischenzeitliche native Änderung die
+Übernahme. Das Modell liefert Story und native Projektgrafik zusammen oder
+gar nicht; der reguläre Browserpfad ist noch nicht angebunden.
