@@ -15,6 +15,7 @@ from .scumm_music_loop import (
     MUSIC_POSITION_KINDS, MUSIC_POSITION_LABELS, MUSIC_WAIT_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_LOOP_KIND,
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
+from .scumm_music_stop_all import STOP_ALL_MUSIC_KIND, StopAllMusicStep
 from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
@@ -5402,6 +5403,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{ROOM_SHADOW_KIND}: {step.first_color}–{step.last_color}, {step.red}, {step.green}, {step.blue}"
     if isinstance(step, RoomLight):
         return f"Raumlicht: Plätze {step.first}–{step.last}, Faktoren {step.red}/{step.green}/{step.blue}"
+    if isinstance(step, StopAllMusicStep):
+        return STOP_ALL_MUSIC_KIND
     if isinstance(step, ClearMusicQueueStep):
         return CLEAR_MUSIC_QUEUE_KIND
     if isinstance(step, QueueMusicStartStep):
@@ -5412,6 +5415,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{MUSIC_STATUS_VALUE_KIND}: {step.music_id} → {step.name}"
     if isinstance(step, MusicCueStep):
         label = "Musik starten" if step.operation == "start" else "Musik stoppen"
+        if step.operation == "stop" and step.music_id is None:
+            return "Musik und Spieltöne stoppen"
         return f"{label}: {step.music_id}" if step.music_id is not None else label
     if isinstance(step, MusicPositionStep):
         label = f"{MUSIC_POSITION_LABELS[step.operation]} {step.beat}"
@@ -5723,6 +5728,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             raise ValueError("Für die gespeicherte Position einen X- und Y-Spielwert wählen.")
         step = SavedActorPositionStep(actor_id, target_id[4:], animation[4:],
                                       walk=kind == WALK_TO_SAVED_POSITION_KIND)
+    elif kind == STOP_ALL_MUSIC_KIND:
+        step = StopAllMusicStep()
     elif kind == CLEAR_MUSIC_QUEUE_KIND:
         step = ClearMusicQueueStep()
     elif kind == QUEUE_MUSIC_KIND:
@@ -6429,6 +6436,8 @@ def _step_fields(step):
         kind = WALK_TO_SAVED_POSITION_KIND if step.walk else SAVED_ACTOR_POSITION_KIND
         return (kind, step.actor_id, "var:" + step.y_value, "var:" + step.x_value,
                 None, None, None, "S")
+    if isinstance(step, StopAllMusicStep):
+        return (STOP_ALL_MUSIC_KIND, None, None, None, None, None, None, "S")
     if isinstance(step, ClearMusicQueueStep):
         return (CLEAR_MUSIC_QUEUE_KIND, None, None, None, None, None, None, "S")
     if isinstance(step, QueueMusicStartStep):

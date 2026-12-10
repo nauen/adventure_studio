@@ -14,6 +14,7 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
                                 face_actor_target_source, place_actor_at_object_source, walk_actor_target_source)
 
 from .scumm_direction import actor_facing_angle
+from .scumm_music_stop_all import StopAllMusicStep
 from .scumm_costume_sound import actor_costume_sound_symbol, costume_sound_table
 from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
@@ -1507,11 +1508,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 """
 
     def tracks_ordered_music(sequence):
-        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep))
+        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep))
                                           for step in sequence.steps)
 
     def is_ordered_music_action(step):
-        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep))
+        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep))
                 or isinstance(step, MusicPositionStep) and step.operation != "wait")
 
     def pending_music_positions(sequence):
@@ -1848,6 +1849,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 else:
                     instructions.append(f"            startMusic({room_asset.music_id});\n"
                                         if step.operation == "start" else "            stopMusic();\n")
+            elif isinstance(step, StopAllMusicStep):
+                instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, ClearMusicQueueStep):
                 instructions.append("            imClearQueue(); soundKludge([-1]);\n")
             elif isinstance(step, QueueMusicStartStep):
