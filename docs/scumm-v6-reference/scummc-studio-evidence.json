@@ -3101,28 +3101,30 @@
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
       "studio": "Werteliste für Rätsel → Werteformat „Zeichencodes (0–255)“. Vorhandene Aktionen und Bedingungen adressieren dieselben Plätze.",
-      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM beobachtet 255 → 52 beim Schreiben von 308; Laden stellt den ursprünglichen Wert wieder her. Beide bisherigen Station-7-Endläufe und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Direkte Buchstabeneingabe, Ausgabe dieser Liste als Text und weitere dynamische Zugriffe sind nicht in diesem Browser-Ablauf belegt.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM beobachtet 255 → 52 beim Schreiben von 308; Laden stellt den ursprünglichen Wert wieder her. Beide bisherigen Station-7-Endläufe und der Kontrollspielstand bleiben erhalten. Der reguläre Textwert-Schnappschuss liest auch eine vollständig gefüllte Liste und zeigt AB14 beziehungsweise nach erneutem Übernehmen AB54.",
+      "offen": "Direkte Buchstabeneingabe, projektlokale Nicht-ASCII-Zuordnung und weitere dynamische Zugriffe sind noch nicht belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L807-L808",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994",
         "https://github.com/nauen/adventure_studio/actions/runs/48508678190/artifacts/16384008713",
-        "https://github.com/nauen/adventure_studio/actions/runs/48512900684/artifacts/16387972538"
+        "https://github.com/nauen/adventure_studio/actions/runs/48512900684/artifacts/16387972538",
+        "https://github.com/nauen/adventure_studio/actions/runs/48520055207/artifacts/16391733675"
       ]
     },
     "builtin:dimChar2": {
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
       "studio": "Wertetabelle für Rätsel → Werteformat „Zeichencodes (0–255)“. Vorhandene Aktionen und Bedingungen adressieren dieselben Plätze.",
-      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM beobachtet 89 → 81 in Zeile 2, Spalte 1 beim Schreiben von 337; Laden stellt den ursprünglichen Wert wieder her. Beide bisherigen Station-7-Endläufe und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Weitere dynamische Zeilen-/Spaltenzugriffe und direkte Buchstabeneingabe sind nicht in diesem Browser-Ablauf belegt.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM beobachtet 89 → 81 in Zeile 2, Spalte 1 beim Schreiben von 337; Laden stellt den ursprünglichen Wert wieder her. Beide bisherigen Station-7-Endläufe und der Kontrollspielstand bleiben erhalten. Der reguläre Textwert-Schnappschuss liest ausdrücklich Zeile 2 als AB, beendet sie am Nullbyte und greift nicht auf die übrige Tabelle zu.",
+      "offen": "Weitere dynamische Zeilen-/Spaltenzugriffe, Buchstabeneingabe und zusätzliche Zeichensatzprofile bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L838-L839",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026",
         "https://github.com/nauen/adventure_studio/actions/runs/48508678190/artifacts/16384008713",
-        "https://github.com/nauen/adventure_studio/actions/runs/48512900684/artifacts/16387972538"
+        "https://github.com/nauen/adventure_studio/actions/runs/48512900684/artifacts/16387972538",
+        "https://github.com/nauen/adventure_studio/actions/runs/48520055207/artifacts/16391733675"
       ]
     },
     "builtin:dimInt2": {
@@ -3597,11 +3599,12 @@
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/setVerbNameString.xml",
       "status": "Teilbelegt",
       "studio": "Interaktionen → Textwert setzen → Spielaktion mit einem Textwert beschriften; vorhandenen Textwert und Spielaktion wählen.",
-      "export": "Unverändertes ScummVM zeigt in Station 7 nach der Übernahme zwei nacheinander gespeicherte Beschriftungen. Erneutes Speichern ändert eine schon kopierte Beschriftung nicht. Leeren des Werts ändert erst bei neuer Übernahme die Aktion; das vorhandene Tastenkürzel bleibt nutzbar. Desktop und Mobil exportieren bytegleich.",
-      "offen": "Der Nachweis gilt für die normale Text-Spielaktion. Weitere Zielvarianten und die vollständige Textspeicher-Abnahme bleiben getrennt.",
+      "export": "Unverändertes ScummVM zeigt in Station 7 nach der Übernahme zwei nacheinander gespeicherte Beschriftungen. Erneutes Speichern ändert eine schon kopierte Beschriftung nicht. Leeren des Werts ändert erst bei neuer Übernahme die Aktion; das vorhandene Tastenkürzel bleibt nutzbar. Desktop und Mobil exportieren bytegleich. Einen kopierten Textwert aus Liste oder Tabellenzeile wiederverwenden: Station 7 zeigt AB14, AB und nach einer unabhängigen Aktualisierung AB54; ein ungültiger Code behält den letzten Text.",
+      "offen": "Weitere native Aufrufkontexte und zusätzliche Schrift-/Plattformprofile bleiben offen.",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48494948018",
-        "https://github.com/nauen/adventure_studio/actions/runs/48493958784/artifacts/16375807229"
+        "https://github.com/nauen/adventure_studio/actions/runs/48493958784/artifacts/16375807229",
+        "https://github.com/nauen/adventure_studio/actions/runs/48520055207/artifacts/16391733675"
       ]
     },
     "builtin:killAllScriptsExceptCurrent": {

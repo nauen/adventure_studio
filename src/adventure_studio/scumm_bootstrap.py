@@ -15,6 +15,7 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
 
 from .scumm_direction import actor_facing_angle
 from .scumm_music_stop_all import StopAllMusicStep
+from .scumm_glyph_code_copy import CopyGlyphCodeStep, glyph_code_copy_commands
 from .scumm_live_caption import SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep
 from .scumm_costume_sound import actor_costume_sound_symbol, costume_sound_table
 from .scumm_room_routes import remap_room_route
@@ -886,7 +887,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                  default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
                                  runtime_object_names=None, room_cues=(), state_lists=(), graphic_verbs=(),
                                  music_markers=None, shared_route_aliases=None,
-                                 project_verbs=(), action_bar_verbs=(), native_inspection=None) -> str:
+                                 project_verbs=(), action_bar_verbs=(), native_inspection=None, state_grids=()) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
@@ -1928,6 +1929,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, SetCaptionValueStep):
                 commands = step.scummc(voice_charset.byte_for if voice_charset else None)
                 instructions.append(f"            {commands}\n")
+            elif isinstance(step, CopyGlyphCodeStep):
+                width = len(step.source.source_values(state_lists, state_grids))
+                instructions.extend(f"            {line}\n" for line in
+                                    glyph_code_copy_commands(step.source, width, step.name))
             elif isinstance(step, ClearCaptionValueStep):
                 instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, ApplyCaptionValueStep):
@@ -1993,7 +1998,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 raise ValueError("Unsupported native interaction step")
             if ((track_variables and isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
                                                      SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep,
-                                                     SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
+                                                     SetCaptionValueStep, CopyGlyphCodeStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
                     or (track_variables and (ordered_control_cue(step)
                         or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)))
                     or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep, ActionBarSlotStep, RoomActionImageStep)))
