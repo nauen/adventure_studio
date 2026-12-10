@@ -158,7 +158,7 @@ from .studio_actors import (add_actor, actor_summary, costume_names, costume_sum
                             set_actor_talk_cue, set_actor_walk_cue)
 
 
-EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "mini_story_chain.json"
+EXAMPLE = Path(__file__).resolve().parent / "data" / "mini_story_chain.json"
 
 
 def scene_fields(raw: str, scene_id: str) -> tuple[str, str]:
