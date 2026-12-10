@@ -22,3 +22,23 @@ class CursorFromPlayfieldTest(TestCase):
                                                document.actors, document.costumes, room,
                                                inventory_rooms=document.rooms)
         self.assertIn("grabCursor(100,54,12,10);", emitted)
+
+    def test_restore_does_not_change_input_or_pointer_visibility(self):
+        from adventure_studio.scumm_cursor import RESTORE_PROJECT_CURSOR, cursor_for_export, install_cursor_restore
+
+        _, raw = seed()
+        raw = append_sequence_step(raw, ROOM, PANEL, "Pull", RESTORE_PROJECT_CURSOR,
+                                   None, None, None, None)
+        document = parse_document(raw)
+        cursor = cursor_for_export(document)
+        self.assertEqual((cursor.x, cursor.y), (7, 6))
+        room = next(item for item in document.rooms if item.name == ROOM)
+        emitted = inject_interaction_sequences(scummc_room_source(room), ROOM, document.interaction_sequences,
+                                               document.actors, document.costumes, room,
+                                               inventory_rooms=document.rooms)
+        self.assertIn("ResRoom::ASRestoreProjectCursor();", emitted)
+        source, header = install_cursor_restore("    // setup the cursor", "room ResRoom {", cursor)
+        self.assertIn("script ASRestoreProjectCursor();", header)
+        self.assertIn("setCursorHotspot(7,6);", source)
+        self.assertNotIn("cursorOn();", source)
+        self.assertNotIn("userPutOn();", source)

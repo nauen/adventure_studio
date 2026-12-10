@@ -138,6 +138,54 @@ def validate_linked_cursor(binary):
 
 
 CAPTURE_PLAYFIELD_CURSOR = "Mauszeiger aus Spielbild übernehmen"
+RESTORE_PROJECT_CURSOR = "Projektzeiger wiederherstellen"
+
+
+@dataclass(frozen=True)
+class RestoreProjectCursorStep:
+    """Restore the project cursor graphic without changing cursor visibility."""
+
+
+def standard_project_cursor():
+    # Draw the ordinary v6 crosshair on a transparent background. An
+    # authored PNG cursor, when present, always overrides this fallback.
+    def pixel(x, y):
+        if x == 7 or (y == 6 and x < 15):
+            return 15
+        if x in (6, 8) or (y in (5, 7) and x < 15):
+            return 0
+        return 255
+    return CursorAppearance(16, 13, bytes(pixel(x, y) for y in range(13) for x in range(16)), 7, 6, 255)
+
+
+def cursor_for_export(document):
+    if document.cursor_appearance is not None:
+        return document.cursor_appearance
+    if any(isinstance(step, RestoreProjectCursorStep)
+           for sequence in document.interaction_sequences for step in sequence.steps):
+        return standard_project_cursor()
+    return None
+
+
+def install_cursor_restore(source, header, appearance):
+    room = "room ResRoom {"
+    marker = "    // setup the cursor"
+    if source.count(marker) != 1 or header.count(room) != 1:
+        raise ValueError("Die erwartete native Zeigerressource fehlt im ScummC-Exportprofil.")
+    script = f"""    script ASRestoreProjectCursor() {{
+        unless(cursorLoaded) {{
+            cursorLoaded = 1;
+            loadFlObject(cursor,ResRoom);
+        }}
+        setCursorHotspot(0,0);
+        setCursorImage(cursor,ResRoom);
+        setCursorHotspot({appearance.x},{appearance.y});
+        setCursorTransparency({appearance.transparent});
+    }}
+
+"""
+    return (source.replace(marker, script + marker, 1),
+            header.replace(room, room + "\n    script ASRestoreProjectCursor();", 1))
 
 
 @dataclass(frozen=True)

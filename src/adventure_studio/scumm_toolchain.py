@@ -169,6 +169,7 @@ def _runtime_costumes(document):
 def floating_prop_link_options(document):
     """Allocate local slots for authored first loads, including the native cursor."""
     from .scumm_project import MoveObjectStep
+    from .scumm_cursor import cursor_for_export
 
     in_room = {}
     for sequence in document.interaction_sequences:
@@ -178,7 +179,7 @@ def floating_prop_link_options(document):
     if not in_room:
         return []
     # Slot 0 is reserved; a loaded cursor can occupy another slot.
-    reserved = 1 + (document.cursor_appearance is not None)
+    reserved = 1 + (cursor_for_export(document) is not None)
     floating = max(map(len, in_room.values())) + reserved
     # limit: native: ScummVM 2.8.1 saveload.cpp:1113 saves fl_object_index as one byte.
     if floating > 256:
@@ -441,14 +442,18 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     bootstrap, header = install_custom_verbs(bootstrap, header, document.custom_verbs,
                                              byte_for=voice_charset.byte_for if voice_charset else None,
                                              track_availability=track_verb_availability)
-    if document.cursor_appearance is not None:
+    from .scumm_cursor import RestoreProjectCursorStep, cursor_for_export, install_cursor_appearance, install_cursor_restore
+    cursor = cursor_for_export(document)
+    if cursor is not None:
         from .scumm_assets import _indexed_bmp
-        from .scumm_cursor import install_cursor_appearance
-        w, h, pixels = document.cursor_appearance.padded()
+        w, h, pixels = cursor.padded()
         palette = document.rooms[0].palette
         bmp_palette = palette + ((0, 0, 0),) * (256 - len(palette))
         (road / "cursor.bmp").write_bytes(_indexed_bmp(w, h, pixels, bmp_palette))
-        bootstrap = install_cursor_appearance(bootstrap, document.cursor_appearance)
+        bootstrap = install_cursor_appearance(bootstrap, cursor)
+        if any(isinstance(step, RestoreProjectCursorStep)
+               for sequence in document.interaction_sequences for step in sequence.steps):
+            bootstrap, header = install_cursor_restore(bootstrap, header, cursor)
     if (any(isinstance(step, GameplayControlStep) for scene in document.interaction_sequences for step in scene.steps)
             or any(cue.controls_gameplay for cue in document.room_cues)):
         bootstrap, header = inject_gameplay_controls(bootstrap, header)
@@ -578,7 +583,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             binary = target.with_suffix(suffix)
             if not binary.is_file() or binary.stat().st_size == 0:
                 raise RuntimeError(f"Linker did not produce {binary.name}")
-        if document.cursor_appearance is not None:
+        if cursor is not None:
             from .scumm_cursor import validate_linked_cursor
             validate_linked_cursor(target.with_suffix(".001").read_bytes())
         sou = target.with_suffix(".sou")

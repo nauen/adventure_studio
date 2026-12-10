@@ -19,7 +19,7 @@ from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUS
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
-from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, PlayfieldCursorStep
+from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      StartRoomObjectStep, StopRoomObjectStep)
 from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, ShuffleStateListStep
@@ -5315,6 +5315,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return RESTART_GAME_KIND
     if isinstance(step, ScreenOverlayStep):
         return f"{SCREEN_OVERLAY_KIND}: {step.label}, {step.seconds} s bei ({step.x}, {step.y})"
+    if isinstance(step, RestoreProjectCursorStep):
+        return RESTORE_PROJECT_CURSOR
     if isinstance(step, PlayfieldCursorStep):
         return f"{CAPTURE_PLAYFIELD_CURSOR}: {step.first} – {step.second}, Klickpunkt {step.hotspot}"
     if isinstance(step, DrawScreenRectangleStep):
@@ -5568,6 +5570,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if isinstance(previous_overlay, ScreenOverlayStep):
             return replace(previous_overlay, x=x, y=y, seconds=seconds)
         raise ValueError("Bitte ein PNG-Bild zum Einblenden wählen.")
+    if kind == RESTORE_PROJECT_CURSOR:
+        return RestoreProjectCursorStep()
     if kind == CAPTURE_PLAYFIELD_CURSOR:
         corners = (x, y, *(rectangle_corner or (None, None)))
         hotspot = (0, 0) if capture_hotspot is None else capture_hotspot
@@ -6171,6 +6175,8 @@ def _step_fields(step):
     if isinstance(step, ScreenOverlayStep):
         return (SCREEN_OVERLAY_KIND, None, None, None, step.seconds, step.x, step.y,
                 "S", step.label, step.symbol)
+    if isinstance(step, RestoreProjectCursorStep):
+        return (RESTORE_PROJECT_CURSOR, None, None, None, None, None, None, "S")
     if isinstance(step, PlayfieldCursorStep):
         return (CAPTURE_PLAYFIELD_CURSOR, None, None, None, step.transparent,
                 *step.first, "S", "", *step.second, *step.hotspot)
