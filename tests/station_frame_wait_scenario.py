@@ -4,7 +4,8 @@ from tempfile import TemporaryDirectory
 
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import (
-    ROOM_CUE_START, ROOM_CUE_STOP, append_sequence_step, edit_room_cue_action, save_room_cue,
+    COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_CUE_START, ROOM_CUE_STOP,
+    append_sequence_step, edit_room_cue_action, save_room_cue,
 )
 from examples.build_station import EXAMPLE, author_project
 
@@ -12,6 +13,8 @@ ROOM, PANEL = "Service", "StatusPanel"
 VAR = "FramePulse"
 VALUES = (("Open", 1), ("Pull", 13))
 POS = (100, 54)
+DELTA = VALUES[1][1] - VALUES[0][1]
+PREFIX = "Updates: "
 
 
 def fixture(*, pulse_kind="Spielbilder warten"):
@@ -23,11 +26,19 @@ def fixture(*, pulse_kind="Spielbilder warten"):
         raw = edit_room_cue_action(raw, ROOM, cue, "steps", "append",
                                   kind="Spielvariable ändern", target_id="var:" + VAR, amount=1)
     for verb, _ in VALUES:
+        # Keep the native waits authorable in the regular editor; both
+        # placeholders get replaced there by "Spielbilder warten".
         raw = append_sequence_step(raw, ROOM, PANEL, verb, "Spielvariable setzen",
                                    None, None, "var:" + VAR, 0)
         raw = append_sequence_step(raw, ROOM, PANEL, verb, ROOM_CUE_START, None, None, cue, None)
         raw = append_sequence_step(raw, ROOM, PANEL, verb, "Warten", None, None, None, 1)
         raw = append_sequence_step(raw, ROOM, PANEL, verb, ROOM_CUE_STOP, None, None, cue, None)
-        raw = append_sequence_step(raw, ROOM, PANEL, verb, "Raummeldung anzeigen",
-                                   "var:" + VAR, "", None, None, *POS, subtitle="Updates: ")
+        raw = append_sequence_step(raw, ROOM, PANEL, verb, COPY_GAME_VALUE_KIND,
+                                   "var:" + VAR, None, "var:Frame" + verb, None)
+    raw = append_sequence_step(raw, ROOM, PANEL, "Close", GAME_VALUE_GAP_KIND,
+                               "var:FramePull", "var:FrameOpen", "var:FrameDelta", None)
+    raw = append_sequence_step(raw, ROOM, PANEL, "Close", "Raummeldung anzeigen",
+                               "var:FrameDelta", "", None, None, *POS, subtitle=PREFIX)
+    raw = append_sequence_step(raw, ROOM, PANEL, "LookAt", "Raummeldung anzeigen",
+                               None, None, None, None, *POS, subtitle=PREFIX + str(DELTA))
     return story, raw
