@@ -10,6 +10,8 @@ from adventure_studio.studio_sequences import (
 from examples.build_station import EXAMPLE, author_project
 
 ROOM, PANEL = "Service", "StatusPanel"
+# StatusPanel / Push belongs to Station 7’s real alarm acknowledgement.
+SKIP_PANEL = "Relay"
 VAR = "FramePulse"
 VALUES = (("Open", 1), ("Pull", 13))
 POS = (100, 54)
@@ -49,10 +51,10 @@ def fixture(*, pulse_kind="Spielbilder warten"):
     raw = replace_sequence_step(raw, f"{ROOM}|{PANEL}|LookAt|var:{SKIP_VALUE}|1", 0,
                                 "Raummeldung anzeigen", None, None, None, None,
                                 *POS, subtitle=SKIP_TEXT)
-    raw = append_sequence_step(raw, ROOM, PANEL, "Push", "Warten", None, None, None, 1)
-    raw = append_sequence_step(raw, ROOM, PANEL, "Push", "Spielvariable setzen",
+    raw = append_sequence_step(raw, ROOM, SKIP_PANEL, "Push", "Warten", None, None, None, 1)
+    raw = append_sequence_step(raw, ROOM, SKIP_PANEL, "Push", "Spielvariable setzen",
                                None, None, "var:" + SKIP_VALUE, 1)
-    raw = set_sequence_skippable(raw, f"{ROOM}|{PANEL}|Push", True)
+    raw = set_sequence_skippable(raw, f"{ROOM}|{SKIP_PANEL}|Push", True)
     if pulse_kind == "Spielbilder warten":
         # These unused witness actions are linked to verify full operands,
         # not played for tens of thousands of updates.

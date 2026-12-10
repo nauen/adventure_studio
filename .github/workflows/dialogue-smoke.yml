@@ -1,47 +1,59 @@
-name: Replay native frame waits from the exact Studio export
+name: Author and replay native frame waits
 on:
   push:
     branches: ['diagnostics/v6-frame-waits-studio']
 permissions:
   contents: read
-  actions: read
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       PYTHONPATH: 'src:tests:.'
+      CODESPACES: 'true'
+      GRADIO_ANALYTICS_ENABLED: 'false'
+      ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+      ADVENTURE_STUDIO_SCUMMC_REVISION: 2f61ce0f7b5051e920876dc4b71935dc99f38fff
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Reuse the exact desktop and mobile Studio artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: v6-frame-waits-studio
-          path: /tmp/frame-browser-original
-          run-id: 48449232704
-          github-token: ${{ github.token }}
-      - name: Pin both linked archives and the saved project
+      - name: Install Studio, Chrome dependencies and unchanged ScummVM
         run: |
-          cd /tmp/frame-browser-original
-          printf '%s\n' \
-              'd5add76919a2f60488ea35d26526cf6dc924bd0c50b8be7b3db72681c8a98c47  adventure.zip' \
-              'd5add76919a2f60488ea35d26526cf6dc924bd0c50b8be7b3db72681c8a98c47  desktop.zip' \
-              'a55e5fa5ce0f38548bd0454a6279baedc649fd847c432881ae8b28376656af1f  frame-waits.studio.json' | sha256sum -c
-          mkdir -p /tmp/frame-waits-proof
-          cp adventure.zip desktop.zip frame-waits.studio.json browser-frame-waits.json /tmp/frame-waits-proof/
-      - name: Install unchanged ScummVM and the reference input drivers
-        run: |
-          python -m pip install 'Pillow>=10,<12'
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Verify the native scheduler, Escape, and both endings
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Build the pinned ScummC toolchain and its reference assets
+        run: |
+          mkdir -p "$ADVENTURE_STUDIO_SCUMMC"
+          git -C "$ADVENTURE_STUDIO_SCUMMC" init
+          git -C "$ADVENTURE_STUDIO_SCUMMC" fetch --depth 1 https://github.com/AlbanBedel/scummc.git "$ADVENTURE_STUDIO_SCUMMC_REVISION"
+          git -C "$ADVENTURE_STUDIO_SCUMMC" checkout --detach FETCH_HEAD
+          cd "$ADVENTURE_STUDIO_SCUMMC"
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+          test -s examples/road/vera-gui.char
+      - name: Author frame-counted waits and reopen on mobile
+        run: |
+          mkdir -p /tmp/frame-waits-proof
+          python -m adventure_studio.studio_gradio >/tmp/frame-waits-proof/gradio.log 2>&1 &
+          studio=$!
+          trap 'kill "$studio" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:7860/config >/dev/null
+          python tests/check_v6_frame_waits_export.py browser /tmp/frame-waits-proof
+      - name: Verify native scheduler count, Escape and both Station 7 endings
         run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_frame_waits_export.py native /tmp/frame-waits-proof
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v6-frame-waits-replay
+          name: v6-frame-waits-studio
           path: /tmp/frame-waits-proof/
           if-no-files-found: warn

@@ -13,16 +13,16 @@ from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import compose_story_project, replace_sequence_step
 from queued_game_actions_scenario import LINKED
-from station_frame_wait_scenario import PANEL, ROOM, VALUES, fixture
+from station_frame_wait_scenario import PANEL, ROOM, SKIP_PANEL, VALUES, fixture
 
-WAITS = tuple((verb, 3, frames) for verb, frames in VALUES) + (("Push", 0, 180),)
+WAITS = tuple((PANEL, verb, 3, frames) for verb, frames in VALUES) + ((SKIP_PANEL, "Push", 0, 180),)
 
 
 def project():
     story, raw = fixture()
     expected = raw
-    for verb, index, frames in WAITS:
-        expected = replace_sequence_step(expected, f"{ROOM}|{PANEL}|{verb}", index,
+    for hotspot, verb, index, frames in WAITS:
+        expected = replace_sequence_step(expected, f"{ROOM}|{hotspot}|{verb}", index,
                                          FRAME_WAIT_KIND, None, None, None, frames)
     return story, raw, expected
 
