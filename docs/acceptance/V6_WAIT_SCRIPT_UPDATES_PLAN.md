@@ -31,3 +31,18 @@ deshalb dort keinen zweiten `breakXTimes` starten. Neue Interaktionen
 [beginnen mit einem leeren Slot-Zähler](https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script.cpp#L122-L135).
 Im kleinen Spieltest muss nach Escape eine neue Interaktion mit kürzerem
 Wert korrekt warten und ihre Aktion erreichen.
+
+## Nachweis im regulären Studio
+
+Drei Warteaktionen im normalen Interaktionseditor bearbeitet, gespeichert
+und bei 430 px wieder geöffnet. Unverändertes ScummVM zeigt zwischen den
+Warteaktionen mit 1 und 13 Spielbildern genau zwölf zusätzliche Durchläufe
+eines unabhängigen Hintergrundablaufs. Der übersprungene Ablauf erreicht
+seinen Endzustand; danach zählt eine neu gestartete Warteaktion wieder
+korrekt. Der Probelauf lässt die Alarmquittierung unverändert; beide
+Station-7-Enden und der Kontrollspielstand bestehen.
+
+Der [Laufnachweis](https://github.com/nauen/adventure_studio/actions/runs/48451974433/artifacts/16358091188) enthält das gespeicherte Projekt, beide
+bytegleichen Exporte (SHA-256 `e7c8b116e527b2eaacb5abca4a58dd7e5fa00499bfae7719814ab54fd60854be`), die native
+Zählung und die verlinkten 16-Bit-Operanden 32.768 und 65.535. Die
+Höchstwerte wurden nicht in Echtzeit abgespielt.
