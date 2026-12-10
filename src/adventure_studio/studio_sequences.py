@@ -22,6 +22,9 @@ from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT, StampRoomObjectStep
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE, SamplePlayfieldPixelStep
 from .scumm_room_box_queries import ROOM_BOX_ACTIONS, RoomBoxQuery, RoomBoxQueryKind, SampleRoomBoxStep
+from .scumm_held_key import HELD_KEY_ACTION, HELD_KEY_NAMES, HeldKeySample
+from .scumm_actor_local_value import (ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND, ActorLocalValue,
+                                      ActorLocalReadStep, ActorLocalWriteStep)
 from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      StartRoomObjectStep, StopRoomObjectStep)
@@ -5455,6 +5458,13 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, ShuffleStateListStep):
         label = (list_labels or {}).get(step.list_id, step.list_id)
         return f"{label}: Plätze {step.first} bis {step.last} mischen"
+    if isinstance(step, HeldKeySample):
+        key = next((name for name, code in HELD_KEY_NAMES.items() if code == step.code), None)
+        return f"{HELD_KEY_ACTION}: {key or 'Unbenannte Spieltaste'} → {step.name}"
+    if isinstance(step, ActorLocalReadStep):
+        return f"{step.ref.actor} · Platz {step.ref.slot} → {step.name}"
+    if isinstance(step, ActorLocalWriteStep):
+        return f"{step.ref.actor} · Platz {step.ref.slot} = {step.value}"
     if isinstance(step, SampleRoomBoxStep):
         label = next(name for name, query_kind in ROOM_BOX_ACTIONS.items() if query_kind is step.query.kind)
         point = f" ({step.query.point[0]}, {step.query.point[1]})" if step.query.point else ""
@@ -5730,6 +5740,24 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not target_id or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Spielwert zum Speichern des Musikstatus wählen.")
         step = SampleMusicStatusStep(target_id[4:], actor_id)
+    elif kind == HELD_KEY_ACTION:
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+        if not isinstance(actor_id, str) or actor_id not in HELD_KEY_NAMES:
+            raise ValueError("Bitte eine benannte Spieltaste wählen.")
+        step = HeldKeySample(target_id[4:], HELD_KEY_NAMES[actor_id])
+    elif kind in (ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND):
+        if type(x) not in (int, float) or not isfinite(x) or int(x) != x:
+            raise ValueError("Bitte einen ganzen Figurenplatz wählen.")
+        ref = ActorLocalValue(actor_id, int(x))
+        if kind == ACTOR_VALUE_READ_KIND:
+            if not isinstance(target_id, str) or not target_id.startswith("var:"):
+                raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+            step = ActorLocalReadStep(ref, target_id[4:])
+        else:
+            if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+                raise ValueError("Bitte einen ganzzahligen Figurenwert eingeben.")
+            step = ActorLocalWriteStep(ref, int(amount))
     elif kind in ROOM_BOX_ACTIONS:
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Ziel-Spielwert wählen.")
@@ -6409,6 +6437,13 @@ def _step_fields(step):
         return (MUSIC_QUEUE_VALUE_KIND, MUSIC_QUEUE_QUERIES[step.query][0], None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, SampleMusicStatusStep):
         return (MUSIC_STATUS_VALUE_KIND, step.music_id, None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, HeldKeySample):
+        key = next((name for name, code in HELD_KEY_NAMES.items() if code == step.code), None)
+        return (HELD_KEY_ACTION, key, None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, ActorLocalReadStep):
+        return (ACTOR_VALUE_READ_KIND, step.ref.actor, None, "var:" + step.name, None, step.ref.slot, None, "S")
+    if isinstance(step, ActorLocalWriteStep):
+        return (ACTOR_VALUE_SET_KIND, step.ref.actor, None, None, step.value, step.ref.slot, None, "S")
     if isinstance(step, SampleRoomBoxStep):
         kind = next(name for name, mode in ROOM_BOX_ACTIONS.items() if mode is step.query.kind)
         x, y = step.query.point or (None, None)
