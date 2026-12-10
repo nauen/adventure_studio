@@ -25,3 +25,15 @@ Systemfenster unterschiedliche Bedeutung hat.
 Die grammatikgesteuerte Ablaufwiederholung ist wiederum keine dieser
 325 Builtin-Zeilen. Die Grammatik, Ressourcen und Werkzeuge separat
 abgleichen. Produktabnahme 6/13 nicht mit diesem Arbeitsplan erhöhen.
+
+## Bestätigter Ausgabeweg für das Testprotokoll
+
+[Der Stock-Quelltest](https://github.com/nauen/adventure_studio/actions/runs/48545660859/artifacts/16404363863) schreibt sowohl den unveränderten
+als auch den mit nativen Positions-, Ausrichtungs-, Farb- und
+Default-Anweisungen aufgebauten Text in dasselbe Debug-Protokoll.
+An der angegebenen Position bleibt das Spielbild pixelgleich (0
+geänderte Pixel). Der Textpfad der klassischen Ziel-Engine ruft für
+Kanal 2 die Protokollfunktion auf und keinen der grafischen Renderer.
+Die akzeptierten Layoutnamen definieren in diesem geprüften Pfad daher
+keinen zusätzlichen sichtbaren Autorenregler. Andere Textkanäle und
+abweichende Zielprofile werden nicht hiermit freigegeben.
