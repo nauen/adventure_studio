@@ -39,7 +39,7 @@ jobs:
           sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
           ./configure
           make -j2 raw2voc
-          test -x raw2voc
+          test -n "$(find . -type f -name raw2voc -perm -111 -print -quit)"
       - name: Download a VOC in the regular desktop and mobile editor
         run: |
           mkdir -p /tmp/standalone-voc-proof
