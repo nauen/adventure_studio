@@ -74,3 +74,14 @@ Verbauswahl zurück; für den optionalen Zeigerwechsel muss nur dessen
 Auswahl erhalten bleiben. Der isolierte Nachweis hat keine
 Studio-Projektoption hinzugefügt. Das normale Autorenformular und die
 verfügbarkeitsgeprüfte Produktintegration bleiben eigene Abnahmen.
+
+## Vorhandene Spielaktionssperre bleibt wirksam
+
+[Ein gezielter Stock-ScummVM-Lauf](https://github.com/nauen/adventure_studio/actions/runs/48561486283/artifacts/16412279894) nutzt jetzt
+denselben nativen Generator, der für den regulären Editor vorgesehen
+ist. Die bereits vorhandene Spielaktions-Sperre macht Öffnen in
+Station 7 nicht anwählbar. Im Zeigerwechsel wird die gesperrte Aktion
+übersprungen, und der Linksklick löst weiterhin das nächste verfügbare
+Ansehen aus. Die normale Aktionsleiste und ein Rechtsklick ohne
+Objektaktion bleiben im Test getrennt. Das belegt den Generator im
+Zielprofil, noch nicht seine Auswahl und Speicherung im Studio.
