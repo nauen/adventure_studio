@@ -15,6 +15,7 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
 
 from .scumm_direction import actor_facing_angle
 from .scumm_room_routes import remap_room_route
+from .scumm_cursor import PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_frame_wait import WaitScriptUpdates
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
 
@@ -1566,6 +1567,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     timer="ASAnimationWaitLeft"))
             elif isinstance(step, DrawScreenRectangleStep):
                 instructions.append(f"            {step.scummc()}\n")
+            elif isinstance(step, PlayfieldCursorStep):
+                instructions.extend(f"            {line}\n" for line in step.scummc(sequence.playfield_bounds))
+            elif isinstance(step, RestoreProjectCursorStep):
+                instructions.append("            ResRoom::ASRestoreProjectCursor();\n")
             elif isinstance(step, RoomPreloadStep):
                 instructions.append(f"            loadRoom({step.room});\n")
             elif isinstance(step, RoomProtectionStep):
@@ -2132,6 +2137,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += "                printBegin();\n"
         if restore_actor_text:
             commit += "                egoPrintBegin();\n"
+        if any(isinstance(step, RestoreProjectCursorStep) for step in sequence.steps):
+            # A skipped live capture must never sample a different frame.
+            # An explicitly authored return to the project pointer is stable.
+            commit += "                ResRoom::ASRestoreProjectCursor();\n"
         for settings in end_verb_presentations.values():
             commit += emit_verb_presentation(settings, "                ",
                                              voice_charset.byte_for if voice_charset else None,
