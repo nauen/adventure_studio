@@ -43,3 +43,8 @@ class ActorAnimationConditionTest(unittest.TestCase):
         self.assertIn(f"getActorCostume({ACTOR}) == ResRoom::{COSTUME}Cost", source)
         self.assertIn(f"getActorFrame({ACTOR}) == 24", source)
         self.assertNotIn(f"getActorAnimCounter1({ACTOR})", source)
+
+        # A predicate alone must make the runtime costume symbol linkable;
+        # the test scene never selects or preloads that costume in a step.
+        from adventure_studio.scumm_toolchain import _runtime_costumes
+        self.assertIn(COSTUME, _runtime_costumes(doc))
