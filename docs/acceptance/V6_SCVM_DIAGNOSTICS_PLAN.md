@@ -1,6 +1,6 @@
 # Native Rätseldiagnose: Spielzustand an einem Autorenereignis erkennen
 
-**Quellabgleich, noch kein Nachweis einer Studio-Debuggerfunktion.**
+**Erster normaler Studio-Testweg in Station 7 nachgewiesen; der Leuchtturm-Fall unten bleibt als eigener Zeuge offen.**
 Das ScummC-Werkzeug scvm ist ein eigener Prototyp, nicht der
 unveränderte ScummVM-Spieltest des Studios. Der Quellstand bietet
 Haltepunkte mit Raum/Skript/Position, Ausführung sowie lesbare Ansichten
@@ -28,3 +28,5 @@ wiederverwenden. Eine Vorschau oder ein gefundener Compilerfehler
 allein belegt keine Laufzeitdiagnose. Kein neuer Interpreter, kein
 Debugging als versteckter Ersatz für einen normalen Autorenweg und
 kein Anspruch auf eine nicht implementierte Prototypfunktion.
+
+[Erster Station-7-Test mit echtem Vorher-/Nachher-Wert](https://github.com/nauen/adventure_studio/actions/runs/48482527407/artifacts/16371232144).
