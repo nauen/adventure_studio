@@ -80,7 +80,10 @@ def run(output):
                         else:
                             select(page, "native-action-actor", ACTOR)
                         page.locator("#native-action-add").click()
-                    select(page, "native-condition-sequence", f"{ROOM} / {PANEL} / {verb} [sonst/immer]")
+                    else:
+                        # Selecting a stored interaction loads its first step
+                        # into the editor; do not do that between appends.
+                        select(page, "native-condition-sequence", f"{ROOM} / {PANEL} / {verb} [sonst/immer]")
                     expect(page.locator("#native-action-steps textarea")).to_have_value(re.compile(re.escape(kind)))
                 if width == 1440:
                     download(page, "studio-project-save", "studio-project-download", saved)
