@@ -84,3 +84,25 @@ für dieses Spiel erzeugten oder bestätigten Zeichenzuordnung kommt.
   bleiben unverändert. Kein versteckter Eingriff in Spielstände.
 
 [stock]: https://github.com/nauen/adventure_studio/actions/runs/48508678190/artifacts/16384008713
+
+## Nachgewiesene Stock-Vorprobe zur Ausgabe
+
+[Die gezielte Stock-Sonde](https://github.com/nauen/adventure_studio/actions/runs/48517956273/artifacts/16391616931)
+kopiert einen dynamischen Code in eine separat nullterminierte Anzeige:
+Die komplett befüllte Liste wird als AB14 sichtbar. Null in der Mitte
+begrenzt die zweite Ausgabe auf AB; C bleibt in der Liste. Ein Steuerbyte
+und ein zu langer Code (270 Zeichen für die 269-Byte-Ausgabe) führen zur
+identischen, ausdrücklich gewählten Fehleranzeige INVALID, nicht zu
+Kürzung oder Interpretation des Steuerbytes. Alle vier erwarteten
+Zeichenfolgen sind nativ protokolliert und als Spielbilder erhalten.
+Dieser Lauf ändert nur den Diagnose-Quelltext; ein normaler
+Autorenablauf und ein gesonderter Projektzeichensatztest fehlen noch.
+
+Für die erste reguläre Ausgabe kann die bestehende Textwert-Funktion
+eine Zeichenwerteliste oder eine einzelne Tabellenzeile übernehmen.
+Vor der Kopie wird der gesamte zur Ausgabe gehörende Abschnitt geprüft.
+Bei ungültigem Inhalt bleibt der vorige Textwert unverändert; erlaubt
+ein späterer Autorenpfad eine Entscheidung anhand des Ergebnisses,
+soll das als gewöhnlicher Spielwert sichtbar sein. Erfolgreich geprüfte
+Zeichen werden in einen unabhängigen Textwert kopiert, nicht als
+Zeiger auf eine veränderbare Rätselliste weitergereicht.
