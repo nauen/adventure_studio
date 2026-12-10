@@ -2,7 +2,7 @@
 from dataclasses import replace
 from unittest import TestCase
 
-from adventure_studio.scumm_assets import scrolling_fixture
+from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
 from adventure_studio.scumm_project import GameDocument, InteractionSequence, canonical_json, parse_document
 from adventure_studio.scumm_room_notice import RoomNoticeStep, emit_room_notice
 
@@ -16,7 +16,7 @@ class RasterTextLifetimeTest(TestCase):
         self.assertIn('cursorPrint("Recorded");', emit_room_notice(temporary, ""))
 
         seq = InteractionSequence("Harbor", "Door", "Open", (old, temporary))
-        doc = GameDocument("RasterLifetime", (scrolling_fixture(),), interaction_sequences=(seq,))
+        doc = GameDocument("RasterLifetime", (scrolling_fixture(), destination_fixture()), interaction_sequences=(seq,))
         raw = canonical_json(doc)
         saved = parse_document(raw)
         self.assertEqual(raw, canonical_json(saved))
