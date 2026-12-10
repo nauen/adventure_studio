@@ -80,7 +80,7 @@ def _check_script_edges(code, captures, count):
 def verify_compiled_cue_repeats(roobj, plans):
     """Check exact signed branch spans in compiler output before linking.
 
-    Plans are (scope, number of captured inputs, iterations). An identical
+    Plans are (scope, number of preceding local slots, iterations). An identical
     plan may be present more than once in a room; require one matching native
     script per expected definition, not merely one matching byte string.
     """

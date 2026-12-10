@@ -942,7 +942,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RemapSharedRoomRouteStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, StopOtherScriptsStep, GameplayControlStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, SCRIPT_CACHE_OPCODES, resolve_sequence_use_rule,
-                                available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs,
+                                available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs, room_cue_layout,
                                 requires_ordered_value_commit)
     from .scumm_music_queue import MUSIC_QUEUE_QUERIES, ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep, plan_queued_music
     from .scumm_actor_movement_animation import (ActorMovementAnimationStep, movement_animation_command)
@@ -1190,7 +1190,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     from .scumm_cue_condition import ContinueCueIf, cue_call_values
 
-    def cue_action(step, indent, captured=None):
+    from .scumm_cue_local_layout import CueTemporaryValue
+
+    def cue_action(step, indent, captured=None, temporaries=None):
+        if isinstance(step, CueTemporaryValue):
+            return f"{indent}{step.scummc(temporaries[step.name], captured, game_variable_symbol)}\n"
         if isinstance(step, ContinueCueIf):
             return f"{indent}{step.scummc(game_variable_symbol)}\n"
         if isinstance(step, AuthoredPlayerCommand):
@@ -1449,7 +1453,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def cue_signature(cue):
         name = cue_symbols[cue.id].rsplit("::", 1)[-1]
         local = "local " if cue.scope == "room" else ""
-        captured = {value: f"ASCueInput{i}" for i, value in enumerate(room_cue_inputs(cue))}
+        captured = room_cue_layout(cue).argument_symbols()
         parameters = ",".join(f"int {name}" for name in captured.values())
         return f"    {local}script {name}({parameters})", captured
 
@@ -1462,8 +1466,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                             for cue in definitions.values() if cue.scope == "room")
     for cue in definitions.values():
         signature, captured = cue_signature(cue)
-        actions = "".join(cue_action(step, "        ", captured) for step in cue.steps)
-        body = emit_cue_repeat(cue.repetitions, actions, "        ")
+        layout = room_cue_layout(cue)
+        temporaries = layout.temporary_symbols()
+        actions = "".join(cue_action(step, "        ", captured, temporaries) for step in cue.steps)
+        body = layout.declarations("        ") + emit_cue_repeat(cue.repetitions, actions, "        ")
         if cue.handoff_to is not None:
             target = cues[cue.handoff_to]
             arguments = tuple(game_variable_symbol(value) for value in room_cue_inputs(target))
