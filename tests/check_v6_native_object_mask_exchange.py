@@ -1,22 +1,44 @@
 """Normal Studio native-mask preview to open-object image, including a fresh phone save."""
 from dataclasses import replace
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 import os
 import re
 import sys
+from zipfile import ZipFile
 
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
+from adventure_studio.scumm_binary import parse_chunks
 from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
 from gradio_browser_v6_costume_preload import download, select
 from test_studio_zplane_exchange import one_pixel_mask
 
 
-def run(output):
-    output.mkdir(parents=True, exist_ok=True)
+def native_fixture(path):
+    # The pinned #258 artifact contains the original linked clear/masked
+    # games, their separate Studio projects, and the stock screenshot.
+    assert sha256(path.read_bytes()).hexdigest() == (
+        "14ce1953ccb48650b1d8301b474c327c5d8816824b8e690278c4fe221d44e67a")
+    with ZipFile(path) as evidence:
+        raw = evidence.read("secondclear-project.json").decode()
+        wanted = parse_document(evidence.read("secondmasked-project.json").decode())
+        data = bytes(byte ^ 0x69 for byte in evidence.read("secondmasked/tentacle.001"))
+    root, = parse_chunks(data)
+    image, = (i for block in root.find("LFLF") for room in block.find("ROOM")
+              for obj in room.find("OBIM") for i in obj.find("IM02") if i.find("ZP01"))
+    mask, = image.find("ZP01")
+    original_zp = data[mask.offset:mask.end]
+    assert sha256(original_zp).hexdigest() == (
+        "d8eb93af1f893a4ccba0997ea744695912d80f9ae1b5319991bd55e4b2bb4970")
+    curtain = next(h for r in wanted.rooms if r.name == "Harbor" for h in r.hotspots if h.id == "Curtain")
+    return raw, "Curtain", original_zp, curtain.open_object_zplane_pixels
+
+
+def model_fixture():
     room = scrolling_fixture()
     door = next(item for item in room.hotspots if item.id == "Door")
     width, height = door.width, door.height
@@ -24,16 +46,23 @@ def run(output):
         replace(item, object_zplane_pixels=bytes([1]) * width * height)
         if item.id == door.id else item for item in room.hotspots))
     raw = canonical_json(GameDocument("native_object_mask_exchange", (room, destination_fixture())))
+    return raw, door.id, one_pixel_mask(width, height), b"\x01" + bytes(width * height - 1)
+
+
+def run(output, evidence=None):
+    output.mkdir(parents=True, exist_ok=True)
+    raw, object_id, native, target = native_fixture(evidence) if evidence else model_fixture()
     seed, source = output / "fixture.json", output / "ZP01"
     seed.write_text(raw)
-    source.write_bytes(one_pixel_mask(width, height))
-    target = b"\x01" + bytes(width * height - 1)
+    source.write_bytes(native)
     original = parse_document(raw)
-    original_room = original.rooms[0]
+    original_room = next(r for r in original.rooms if r.name == "Harbor")
+    door = next(h for h in original_room.hotspots if h.id == object_id)
+    width, height = door.width, door.height
     expected_room = replace(original_room, hotspots=tuple(
         replace(item, open_object_zplane_pixels=target)
-        if item.id == door.id else item for item in original_room.hotspots))
-    expected = replace(original, rooms=(expected_room, *original.rooms[1:]))
+        if item.id == object_id else item for item in original_room.hotspots))
+    expected = replace(original, rooms=tuple(expected_room if r.name == "Harbor" else r for r in original.rooms))
     with sync_playwright() as pw:
         chrome = os.environ.get("CHROME_EXECUTABLE")
         browser = pw.chromium.launch(**({"executable_path": chrome} if chrome else {"channel": "chrome"}),
@@ -64,6 +93,7 @@ def run(output):
 
         desktop = open_project(seed, 1440)
         try:
+            select(desktop, "native-room", "Harbor")
             pane = desktop.locator("#native-zplane-exchange")
             pane.get_by_text("Native Z-Ebene als Bild öffnen", exact=True).click()
             pane.locator("input[type=file]").set_input_files(str(source))
@@ -75,7 +105,7 @@ def run(output):
                 control.press("Tab")
             pane.locator("#native-zplane-exchange-review").click()
             note = pane.locator("#native-zplane-exchange-status textarea, #native-zplane-exchange-status input")
-            expect(note).to_have_value(re.compile(rf"ZP01: {width} × {height} Pixel, 1 verdeckend"))
+            expect(note).to_have_value(re.compile(rf"ZP01: {width} × {height} Pixel, {target.count(1)} verdeckend"))
             expect(pane.locator("#native-zplane-exchange-adopt")).to_be_disabled()
             png_file = output / "recovered.png"
             with desktop.expect_download() as downloaded:
@@ -91,7 +121,7 @@ def run(output):
             select(desktop, "native-object-zplane-state", "Offenes Bild (2)")
             desktop.locator("#native-object-zplane-file input[type=file]").set_input_files(str(png_file))
             desktop.locator("#native-object-zplane-add").click()
-            expect(status(desktop)).to_have_value(re.compile("Objekt-Z-Maske für Door, Bildzustand 2 importiert"))
+            expect(status(desktop)).to_have_value(re.compile(f"Objekt-Z-Maske für {object_id}, Bildzustand 2 importiert"))
             download(desktop, "native-project-export-button", "native-project-export-file", desktop_save)
             assert parse_document(desktop_save.read_text()) == expected
         finally:
@@ -101,6 +131,9 @@ def run(output):
             phone_save = output / "phone-saved.json"
             download(phone, "native-project-export-button", "native-project-export-file", phone_save)
             assert phone_save.read_bytes() == desktop_save.read_bytes()
+            if evidence:
+                with ZipFile(evidence) as accepted:
+                    assert phone_save.read_bytes() == accepted.read("secondmasked-project.json")
         finally:
             phone.close()
             browser.close()
@@ -108,4 +141,4 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)

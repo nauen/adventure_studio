@@ -1,6 +1,6 @@
 # V6-Abnahmevorbereitung: Eine native Objektmaske wiederverwenden
 
-**Mit Modellfixture im normalen Studio geprüft; nativer Spielnachweis noch offen.** Anders als
+**Originalquelle im normalen Studio geprüft; ein neuer Export bleibt offen.** Anders als
 eine Raummaske gehört der ZP0n-Block zu einem bestimmten Objektbild (zum
 Beispiel zur geöffneten Tür). Quelle ist ein im unveränderten Linker-Export
 enthaltener Bildblock, nicht per Hand erzeugtes Ersatz-SCUMM. Größe aus dem
@@ -38,3 +38,21 @@ Maske und die Raummaske bleiben gleich. Speichern und frisches
 Wiederöffnen bei 430 px geben bytegleiche Projektdateien. Der
 Browserlauf mit kleiner Modellfixture ersetzt nicht den Vergleich
 gegen einen Originalblock und das unveränderte Spiel.
+
+## Bestehenden Originalblock erfolgreich wieder verwendet
+
+Die unveränderte ScummC-Quelldatei ist OBIM/IM02/ZP01 aus dem
+[abgenommenen R07-Testspiel](https://github.com/nauen/adventure_studio/actions/runs/44218026305/artifacts/14388748875).
+Der 40-Byte-Block hat SHA-256
+`d8eb93af1f893a4ccba0997ea744695912d80f9ae1b5319991bd55e4b2bb4970`.
+Das aus der gepinnten Revision gebaute Originalwerkzeug und das
+Studio-PNG geben an allen 3.072 Stellen desselben 64×48-Bildes
+dasselbe Pixel aus. Der Desktop prüft nur und speichert zunächst
+das unveränderte Projekt. Nach der ausdrücklichen Übernahme auf
+das offene Bild ist die neu gespeicherte Projektdatei am Desktop
+und bei 430 px bytegleich zur Projektdatei des ursprünglichen
+Stock-ScummVM-Tests (SHA-256
+`ec2880ee58bf75618b1cae0e54ec9142497d038fb23b834346257ad23fc0459e`).
+Damit sind die Konvertierung und der Projekt-Rundlauf belegt.
+Ein mit dem aktuellen Studio neu gebauter Spiel-Export und der
+Leuchtturm-Endlauf zählen noch nicht als geprüft.
