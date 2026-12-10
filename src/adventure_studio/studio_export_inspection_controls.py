@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from .scumm_export_inspection import inspect_export
+from .scumm_export_inspection import inspect_export, read_export_archive
 from .scumm_native_soun import unpack_linked_sound
 
 
@@ -54,6 +54,18 @@ def matching_resources(resources, room, tag):
     return [r for r in resources if (room is None or r.room == int(room)) and (tag is None or r.tag == tag)]
 
 
+def download_room_block(archive, room_number):
+    if not archive or not room_number:
+        raise ValueError("Bitte ein geprüftes Spielpaket und einen Raum auswählen.")
+    room = next((entry for entry in read_export_archive(archive).rooms
+                 if str(entry.room) == str(room_number)), None)
+    if room is None:
+        raise ValueError("Der gewählte Raum gehört nicht zum geprüften Spielpaket.")
+    target = Path(tempfile.mkdtemp(prefix="studio-v6-room-")) / room.filename
+    target.write_bytes(room.data)
+    return str(target)
+
+
 def download_resources(resources, selected=None):
     if selected is not None:
         match = next((r for r in resources if r.key == selected), None)
@@ -80,9 +92,14 @@ def build_export_inspection_controls(gr, generated):
     inspect = gr.Button("Spielpaket prüfen", elem_id="native-export-inspect")
     report = gr.Textbox(label="Prüfergebnis", interactive=False, elem_id="native-export-inspect-status")
     records = gr.State()
+    checked_archive = gr.State()
     with gr.Row():
         room = gr.Dropdown(label="Raum", choices=[("Alle Räume", "")], value="", elem_id="native-export-inspect-room")
         tag = gr.Dropdown(label="Ressourcentyp", choices=[("Alle Typen", "")], value="", elem_id="native-export-inspect-kind")
+    with gr.Row():
+        room_save = gr.Button("Raumblock herunterladen", elem_id="native-export-inspect-room-block", interactive=False)
+        room_file = gr.File(label="Nativer Raumblock (.lflf, kein spielbares Paket)", interactive=False,
+                            elem_id="native-export-inspect-room-file")
     table = gr.Dataframe(headers=["Raum", "Typ", "ID / Position", "Bytes"],
                          datatype=["number", "str", "str", "number"], interactive=False,
                          elem_id="native-export-inspect-table")
@@ -121,7 +138,8 @@ def build_export_inspection_controls(gr, generated):
         values = [labels(row) for row in rows]
         choices = [(f"{room_title(row)} · {tag} · {number}", row.key)
                    for row, (_, tag, number, _) in zip(rows, values, strict=True)]
-        return values, gr.update(choices=choices, value=None), None, *sound_view((), None)
+        return (values, gr.update(choices=choices, value=None), None, *sound_view((), None),
+                gr.update(interactive=bool(room_number)), None)
 
     def load(archive, latest_export):
         path = archive or latest_export
@@ -131,20 +149,20 @@ def build_export_inspection_controls(gr, generated):
                 raise ValueError("Erst ein Spielpaket bauen oder eine ZIP-Datei wählen.")
             rows = inspect_export(path)
         except (ValueError, OSError) as exc:
-            return (None, f"Kein Spielpaket geprüft: {exc}",
+            return (None, None, f"Kein Spielpaket geprüft: {exc}",
                     gr.update(choices=reset_room, value=""), gr.update(choices=reset_kind, value=""),
                     *show(None, None, None))
         rooms = {row.room: room_title(row) for row in rows}
         kinds = sorted({row.tag for row in rows})
-        return (rows, f"{Path(path).name}: {len(rooms)} Räume, {len(rows)} Ressourcen.",
+        return (rows, str(path), f"{Path(path).name}: {len(rooms)} Räume, {len(rows)} Ressourcen.",
                 gr.update(choices=reset_room + [(rooms[r], str(r)) for r in sorted(rooms)], value=""),
                 gr.update(choices=reset_kind + [(k.strip(), k) for k in kinds], value=""),
                 *show(rows, None, None))
 
     fields = [records, room, tag]
     sound_fields = [sound_panel, sound_kind, sound_save, sound_note, sound_download]
-    shown = [table, entry, download, *sound_fields]
-    inspect.click(load, [source, generated], [records, report, room, tag, *shown],
+    shown = [table, entry, download, *sound_fields, room_save, room_file]
+    inspect.click(load, [source, generated], [records, checked_archive, report, room, tag, *shown],
                   concurrency_id="export-inspector", concurrency_limit=1)
     for control in (room, tag):
         control.input(show, fields, shown, concurrency_id="export-inspector", concurrency_limit=1)
@@ -154,6 +172,15 @@ def build_export_inspection_controls(gr, generated):
         [*fields, entry], sound_fields, concurrency_id="export-inspector", concurrency_limit=1)
     sound_kind.input(lambda: None, [], [sound_download],
                      concurrency_id="export-inspector", concurrency_limit=1)
+
+    def selected_room_block(archive, room_number):
+        try:
+            return download_room_block(archive, room_number)
+        except (ValueError, OSError) as exc:
+            raise gr.Error(str(exc)) from exc
+
+    room_save.click(selected_room_block, [checked_archive, room], [room_file],
+                    concurrency_id="export-inspector", concurrency_limit=1)
 
     def download_sound(resources, room_number, kind, selected, source):
         try:
