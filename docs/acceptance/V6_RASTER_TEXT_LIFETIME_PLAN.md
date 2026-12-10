@@ -17,3 +17,13 @@ Neuzeichnen entfernt nur den ausdrücklich vorübergehenden Text.
 Desktop und Handy sollen dasselbe gespeicherte Spielpaket ausgeben;
 beide bisherigen Endläufe bleiben Kontrollpfade. Noch kein neuer
 Autoren- oder Laufzeitnachweis.
+
+## Nachgewiesene Stock-Semantik
+
+Die [native Quellsonde](https://github.com/nauen/adventure_studio/actions/runs/48503776667/artifacts/16382341481)
+aktiviert beim zweiten Text dieselbe native Rasterausgabe ohne Einprägung.
+Vor dem Neuzeichnen sind beide Texte sichtbar (400 und 840 Textpixel im
+Vergleich zur jeweiligen Umgebung). Danach bleiben genau die ersten 400
+sichtbar; beim zweiten ist der Raum wieder pixelgleich zur Ausgangslage.
+Der Versuch injiziert nur das Flag im nativen Testquelltext und ist **noch
+kein Nachweis für Bedienung, Projektpersistenz oder ein neues Studio-Feld**.
