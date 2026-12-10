@@ -72,7 +72,12 @@ def browser(output):
                 for verb, label in (("Pull", CAPTURE_PLAYFIELD_CURSOR), ("Close", RESTORE_PROJECT_CURSOR)):
                     if width == 1440:
                         select(page, "native-action-verb", verb)
-                        select(page, "native-action-kind", label)
+                        kinds = page.locator("#native-action-kind")
+                        field = kinds.get_by_role("combobox")
+                        field.click()
+                        field.fill(label)
+                        kinds.get_by_role("option", name=label, exact=True).click()
+                        expect(field).to_have_value(label)
                         if verb == "Pull":
                             for elem, value in zip(numbers, (*RECT, *HOTSPOT, 255)):
                                 field = page.locator(f"#{elem} input")
@@ -137,7 +142,9 @@ def observe(output, process):
     source_box = (left, top, left + w, top + h)
     for _ in range(25):
         painted = frame().crop(source_box)
-        if MARKER in painted.getdata() and INSET in painted.getdata():
+        colors = painted.getcolors(w * h)
+        if all(any(count >= 12 and max(abs(a - b) for a, b in zip(color, target)) <= 5
+                   for count, color in colors) for target in (MARKER, INSET)):
             break
         time.sleep(.08)
     else:

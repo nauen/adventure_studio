@@ -42,3 +42,18 @@ class CursorFromPlayfieldTest(TestCase):
         self.assertIn("setCursorHotspot(7,6);", source)
         self.assertNotIn("cursorOn();", source)
         self.assertNotIn("userPutOn();", source)
+
+    def test_restore_cannot_read_the_cursor_across_virtual_screen_buffers(self):
+        from adventure_studio.scumm_cursor import RESTORE_PROJECT_CURSOR
+        from adventure_studio.studio_sequences import sequence_playfield_context, set_sequence_playfield
+
+        _, raw = seed()
+        raw = append_sequence_step(raw, ROOM, PANEL, "Pull", RESTORE_PROJECT_CURSOR,
+                                   None, None, None, None)
+        identity = f"{ROOM}|{PANEL}|Pull"
+        context = sequence_playfield_context(raw, identity)
+        for top, bottom in ((0, 15), (10, 90)):
+            with self.subTest(top=top, bottom=bottom), self.assertRaisesRegex(ValueError, "Projektzeiger"):
+                set_sequence_playfield(raw, identity, top, bottom, context)
+        accepted = set_sequence_playfield(raw, identity, 0, 16, context)
+        self.assertEqual(sequence_playfield_context(accepted, identity)[2], (0, 16))
