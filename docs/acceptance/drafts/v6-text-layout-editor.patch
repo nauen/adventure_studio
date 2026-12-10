@@ -1,0 +1,152 @@
+--- a/src/adventure_studio/scumm_project.py
++++ b/src/adventure_studio/scumm_project.py
+@@ -1280,7 +1280,8 @@
+               **({"clip_right": step.clip_right} if step.clip_right is not None else {}),
+               **({"value_name": step.value_name} if step.value_name is not None else {}),
+               **({"suffix": step.suffix} if step.suffix else {}),
+-              **({"imprint": False} if not step.imprint else {})}
++              **({"imprint": False} if not step.imprint else {}),
++              **({"color_index": step.color_index} if step.color_index is not None else {})}
+         if isinstance(step, RoomNoticeStep)
+         else {"type": "verb_snapshot", "operation": step.operation, "verbs": list(step.verbs), "bank": step.bank}
+         if isinstance(step, VerbSnapshotStep)
+@@ -3476,12 +3477,12 @@
+             step = _only(raw_step, {"type", "verb", "label", "key", "availability"}, {"type", "verb"})
+             steps.append(VerbPresentationStep(step["verb"], step.get("label"), step.get("key"), step.get("availability")))
+         elif kind == "room_notice":
+-            step = _only(raw_step, {"type", "text", "x", "y", "presentation", "alignment", "clip_right", "value_name", "suffix", "imprint"},
++            step = _only(raw_step, {"type", "text", "x", "y", "presentation", "alignment", "clip_right", "value_name", "suffix", "imprint", "color_index"},
+                          {"type", "text"})
+             steps.append(RoomNoticeStep(step["text"], step.get("x"), step.get("y"),
+                                         step.get("presentation", "notice"), step.get("alignment"),
+                                         step.get("clip_right"), step.get("value_name"), step.get("suffix", ""),
+-                                        step.get("imprint", True)))
++                                        step.get("imprint", True), step.get("color_index")))
+         elif kind == "voice_line":
+             step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks", "thought"},
+                          {"type", "sound_id", "text"})
+--- a/src/adventure_studio/studio_sequences.py
++++ b/src/adventure_studio/studio_sequences.py
+@@ -6048,7 +6048,13 @@
+         clip = amount if mode == "raster" else None
+         if clip is not None and (type(clip) not in (int, float) or not isfinite(clip) or int(clip) != clip):
+             raise ValueError("Die rechte Textgrenze benötigt eine ganze Pixelkoordinate.")
+-        align = direction if mode == "raster" and direction != "S" else None
++        visible_layout = mode in ("notice", "raster")
++        align = direction if visible_layout and direction not in (None, "S", "default") else None
++        color = None
++        if visible_layout and target_id not in (None, "text-default"):
++            if not isinstance(target_id, str) or re.fullmatch(r"color:\d{1,3}", target_id) is None:
++                raise ValueError("Bitte einen vorhandenen Palettenplatz oder Standard wählen.")
++            color = int(target_id.split(":", 1)[1])
+         value_name = None
+         if mode == "notice" and actor_id is not None:
+             if not isinstance(actor_id, str) or not actor_id.startswith("var:"):
+@@ -6057,7 +6063,7 @@
+         step = RoomNoticeStep(subtitle if subtitle is not None else "",
+                               None if x is None else int(x), None if y is None else int(y),
+                               mode, align, None if clip is None else int(clip),
+-                              value_name, (animation or "") if value_name is not None else "", raster_imprint)
++                              value_name, (animation or "") if value_name is not None else "", raster_imprint, color)
+     elif kind == THOUGHT_KIND:
+         step = VoiceLineStep(None, subtitle, actor_id, thought=True)
+     elif kind == "Gesprochene Zeile":
+@@ -6533,7 +6539,8 @@
+                 step.availability, None, None, key_for_form(step.key), step.label or "")
+     if isinstance(step, RoomNoticeStep):
+         return (step.action_kind, "var:" + step.value_name if step.value_name is not None else None,
+-                step.suffix or None, None, step.clip_right, step.x, step.y, step.alignment or "S", step.text,
++                step.suffix or None, f"color:{step.color_index}" if step.color_index is not None else None,
++                step.clip_right, step.x, step.y, step.alignment or "S", step.text,
+                 *((False,) if not step.imprint else ()))
+     if isinstance(step, VoiceLineStep):
+         return (THOUGHT_KIND if step.thought else "Gesprochene Zeile", step.actor_id, None, step.sound_id,
+--- a/src/adventure_studio/studio_gradio.py
++++ b/src/adventure_studio/studio_gradio.py
+@@ -499,6 +499,8 @@
+ 
+     def action_target_choices(raw, room, kind=None, source_id=None):
+         rooms, objects, _ = project_choices(raw, room)
++        if kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND):
++            return [("Standard", "text-default"), *((f"Palettenplatz {slot}", f"color:{slot}") for slot in range(256))]
+         if kind == THOUGHT_KIND:
+             return []
+         if kind == "Gesprochene Zeile":
+@@ -4006,7 +4008,9 @@
+             return (gr.update(choices=objects, value=objects[0] if objects else None),
+                     gr.update(choices=action_target_choices(raw, room, kind),
+                               value=None if kind in ("Gesprochene Zeile", THOUGHT_KIND, "Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, *ROOM_CACHE_KINDS, *NAMED_TARGET_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, QUEUE_MUSIC_KIND)
+-                              else "fixed" if kind == MASTER_MUSIC_LEVEL_SET else objects[0] if objects else room),
++                              else "fixed" if kind == MASTER_MUSIC_LEVEL_SET
++                              else "text-default" if kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND)
++                              else objects[0] if objects else room),
+                     gr.update(choices=action_source_choices(raw, room, kind),
+                               value=actors[0] if actors and kind not in (*value_source_actions, QUEUE_MUSIC_KIND, THOUGHT_KIND) else None),
+                     gr.update(choices=animations, value=animations[0] if animations else None)
+@@ -4353,7 +4357,10 @@
+                         gr.update(visible=False), gr.update(label="Spielverb", visible=True, allow_custom_value=False),
+                         gr.update(visible=False), gr.update(visible=False))
+             if kind in ROOM_NOTICE_KINDS:
+-                return tuple(gr.update(visible=False) for _ in range(8))
++                target = (gr.update(label="Farbe aus der Spielpalette", visible=True, allow_custom_value=False)
++                          if kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) else gr.update(visible=False))
++                return (*[gr.update(visible=False) for _ in range(5)], target,
++                        gr.update(visible=False), gr.update(visible=False))
+             if kind in (ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND):
+                 label = ("Höhe über dem Boden (Pixel, 0 = Bodenhöhe)" if kind == ACTOR_ELEVATION_KIND
+                          else "Zeichenreihenfolge (0 = nach Bodenhöhe)")
+@@ -4609,7 +4616,7 @@
+                     gr.update(visible=kind not in (*POSITIONLESS_NOTICE_KINDS, VERB_PRESENTATION_KIND)),
+                     gr.update(visible=kind in ROOM_NOTICE_KINDS or kind == VERB_PRESENTATION_KIND),
+                     gr.update(visible=kind == VERB_PRESENTATION_KIND),
+-                    gr.update(visible=kind == RASTER_TEXT_KIND),
++                    gr.update(visible=kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND)),
+                     gr.update(visible=False), gr.update(visible=False))
+ 
+         # Paint the selected action's fields without waiting behind preview work.
+@@ -4621,6 +4628,10 @@
+                            [native_kind, native_state, native_room, native_actor, native_animation], action_field_outputs,
+                            preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
+ 
++        native_kind.change(lambda kind: (gr.update(visible=kind == RASTER_TEXT_KIND),) * 2,
++                           [native_kind], [native_raster_clip, native_raster_imprint],
++                           preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
++
+         def notice_value_choices(raw):
+             return ([("Kein Spielwert", None),
+                      *((name, "var:" + name) for name in game_variable_names(parse_document(raw)))]
+@@ -4748,6 +4759,8 @@
+             if raw is None or kind in ROOM_CUE_KINDS:
+                 return gr.skip()
+             choices = action_target_choices(raw, room, kind, source_id)
++            if kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) and current not in {value for _, value in choices}:
++                return gr.update(choices=choices, value="text-default")
+             if kind == MASTER_MUSIC_LEVEL_SET and current not in {value for _, value in choices}:
+                 return gr.update(choices=choices, value="fixed")
+             if kind == ACTOR_RESET_KIND and current not in {mode for _, mode in choices}:
+@@ -6071,12 +6084,13 @@
+             return (fields[0], gr.update(choices=sources, value=None if live_notice else fields[1]),
+                     animation,
+                     gr.skip() if fields[0] in ROOM_CUE_KINDS else
+-                    gr.update(choices=action_target_choices(raw, sequence_room, fields[0]), value=fields[3]),
++                    gr.update(choices=action_target_choices(raw, sequence_room, fields[0]),
++                              value=(fields[3] or "text-default") if fields[0] in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) else fields[3]),
+                     cue,
+                     gr.update(value=amount, precision=2 if fields[0] == ROOM_PALETTE_TRANSITION_KIND else 0),
+                     gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0), fields[6], face, text, None,
+                     *notice, availability or "unchanged", picker, fallback,
+-                    (fields[7] if fields[0] == RASTER_TEXT_KIND and fields[7] != "S" else "default"),
++                    (fields[7] if fields[0] in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) and fields[7] != "S" else "default"),
+                     str(fields[4]) if fields[0] == RASTER_TEXT_KIND and fields[4] is not None else "",
+                     *(fields[9:11] if fields[0] in (DRAW_SCREEN_RECTANGLE_KIND, CAPTURE_PLAYFIELD_CURSOR) else (None, None)),
+                     list(fields[9]) if fields[0] in VERB_SNAPSHOT_LABELS.values() else [],
+@@ -7958,7 +7972,8 @@
+                     args = (*args[:index + 1], clip_right, notice_x, notice_y, alignment,
+                             notice_text, *args[index + 6:])
+                 else:
+-                    args = (*args[:index + 2], notice_x, notice_y, args[index + 4],
++                    align = raster_align if kind == ROOM_NOTICE_KIND and raster_align != "default" else args[index + 4]
++                    args = (*args[:index + 2], notice_x, notice_y, align,
+                             notice_text, *args[index + 6:])
+                 if kind == ROOM_NOTICE_KIND:
+                     if notice_value is not None and notice_value not in {value for _, value in notice_value_choices(raw)}:

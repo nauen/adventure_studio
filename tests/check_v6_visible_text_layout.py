@@ -14,7 +14,7 @@ from station_visible_text_layout_fixture import ACTIONS, PANEL, ROOM, TEXT, obse
 
 LINKED = "project.json", "tentacle.000", "tentacle.001"
 ALIGNS = {None: "Standard", "left": "Linksbündig", "center": "Zentriert"}
-COLOR = "native-notice-color"
+COLOR = "native-action-target"
 
 
 def verify(raw):
