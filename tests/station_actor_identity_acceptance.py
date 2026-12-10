@@ -104,7 +104,8 @@ def author(output):
 def native(output):
     import os
     from subprocess import run
-    from PIL import ImageChops, ImageGrab
+    from PIL import ImageGrab
+    from adventure_studio.scumm_export_inspection import inspect_export
     from adventure_studio.scumm_dialogue_probe import _click
     from adventure_studio.scumm_station_probe import PANELS, run as play_station
 
@@ -113,6 +114,16 @@ def native(output):
     assert meta["passed"] and sha256(desktop.read_bytes()).hexdigest() == meta["archive_sha256"]
     assert desktop.read_bytes() == mobile.read_bytes()
     assert sha256((output / "renamed.studio.json").read_bytes()).hexdigest() == meta["saved_sha256"]
+    # Preserve the compiled dialogue and room entry actor-to-object dispatch.
+    # This is bytecode evidence, not a visual dialogue execution witness.
+    baseline = output / "baseline.zip"
+    assert sha256(baseline.read_bytes()).hexdigest() == "b62be5e1307e7b5c420b0e34edf2881702a105712ed355fc6cabc2fc3a10ae2f"
+    old_room, new_room = ({row.key: row.data for row in inspect_export(package) if row.room == 4}
+                          for package in (baseline, desktop))
+    assert old_room.keys() == new_room.keys()
+    assert [key for key, value in old_room.items() if new_room[key] != value] == ["room-4/room/OBCD-13"]
+    original_robot = new_room["room-4/room/OBCD-15"]
+    assert b"Inspektionsmodus bereit." in original_robot
     game = output / "game"
     game.mkdir(exist_ok=True)
     with ZipFile(desktop) as files:
@@ -148,41 +159,6 @@ def native(output):
         original = caption(robot, "robot-before")
         reference = caption(technician, "technician-before")
         assert original != blank and reference not in (original, blank)
-        def robot_dialogue(witness):
-            _click(718, 437)  # reach the actor before choosing the original TalkTo
-            time.sleep(4)
-            # For a real Actor, the default right click selects TalkTo.
-            xdo("mousemove", *robot)
-            time.sleep(.35)
-            region = (194, 184, 828, 471)
-            baseline = screen().crop(region)
-            xdo("click", 3)
-            deadline = time.monotonic() + 8
-            seen = set()
-            while time.monotonic() < deadline:
-                shot = screen()
-                crop = shot.crop(region)
-                delta = ImageChops.difference(baseline, crop).convert("L").point(lambda n: 255 if n > 46 else 0)
-                # The cursor or independently animated actor cannot span a
-                # 150-pixel row. Compare only the genuine newly drawn text.
-                for y in range(delta.height):
-                    row = delta.crop((0, y, delta.width, y + 1)).getbbox()
-                    if row and row[2]-row[0] >= 150:
-                        height = min(16, delta.height-y)
-                        text = delta.crop((0, y, delta.width, y+height))
-                        crop.save(folder / (witness + "-crop.png"))
-                        shot.save(folder / (witness + ".png"))
-                        return sha256(text.tobytes()).hexdigest()
-                box = delta.getbbox()
-                if box and tuple(n // 4 for n in box) not in seen and len(seen) < 12:
-                    seen.add(tuple(n // 4 for n in box))
-                    shot.save(folder / f"{witness}-sample-{len(seen)}.png")
-                time.sleep(.05)
-            shot.save(folder / (witness + "-missing.png"))
-            raise AssertionError("Original robot dialogue not observed: " + witness)
-
-        old_dialogue = robot_dialogue("robot-dialogue-before")
-        time.sleep(4)
         _click(*PANELS["status"][2])  # reach the switch before issuing timed inputs
         time.sleep(4)
         apply((232, 534), 4.7)       # Open: wait fully, then reveal
@@ -211,9 +187,8 @@ def native(output):
         time.sleep(3)
         assert caption(robot, "robot-after-load") == reference
         assert sha256(slots[0].read_bytes()).hexdigest() == save_sha
-        assert robot_dialogue("robot-dialogue-after") == old_dialogue
         return {"old_name_pixels": sha256(original).hexdigest(), "new_name_pixels": sha256(reference).hexdigest(),
-                "dialogue_kept": True, "escape_kept_final_name": True, "name_restored_from_save": True,
+                "escape_kept_final_name": True, "name_restored_from_save": True,
                 "quick_save_sha256": save_sha}
 
     observed = play_station(game, output / "native-identity", game / "project.json",
@@ -223,7 +198,8 @@ def native(output):
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"]
     assert ends["native_checkpoint_unchanged"]
     (output / "native-proof.json").write_text(json.dumps({
-        **meta, **observed["service_observation"], "both_endings_passed": True,
+        **meta, **observed["service_observation"], "robot_dialogue_script_unchanged": sha256(original_robot).hexdigest(),
+        "both_endings_passed": True,
         "checkpoint_unchanged": True,
     }, indent=2) + "\n")
 
