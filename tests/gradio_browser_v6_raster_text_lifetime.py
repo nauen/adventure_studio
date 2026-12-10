@@ -44,11 +44,11 @@ def browser(output):
                 select(page, "native-hotspot", PANEL)
                 select(page, "native-condition-sequence", f"{ROOM} / {PANEL} / Open [sonst/immer]")
                 checkbox = page.locator("#" + CONTROL).get_by_role("checkbox")
-                field = page.locator("#native-action-step-pick [role=combobox]")
-                for i, (_, _, text) in enumerate(LABELS, 1):
-                    field.click()
-                    page.locator("#native-action-step-pick").get_by_role("option").filter(
-                        has_text=re.compile(rf"^{i}\. .*{re.escape(text)}")).click()
+                for i, (x, y, text) in enumerate(LABELS, 1):
+                    label = f"{i}. Bildtext ({x}, {y}): {text}"
+                    if width == 430 and i == 2:
+                        label += " · vorübergehend"
+                    select(page, "native-action-step-pick", label)
                     expect(page.locator("#native-action-step-selection textarea, #native-action-step-selection input")
                            ).to_have_value(re.compile(rf"/ Schritt {i}$"))
                     if i == 1 or width == 1440:
