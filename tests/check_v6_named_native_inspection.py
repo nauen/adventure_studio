@@ -1,0 +1,145 @@
+"""One real native diagnostic point, two named state readings, and a clean original game."""
+
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+from subprocess import run
+import sys
+import time
+from zipfile import ZipFile
+
+from adventure_studio.scumm_native_inspection import NativeInspectionPoint, inspection_value_pairs
+from adventure_studio.studio_project import canonical_studio_project
+from station_actor_local_value_scenario import CLEAR_VALUE, PANEL, READBACK, ROOM, seed
+
+VALUE = READBACK[0][2]
+LINKED = "project.json", "tentacle.000", "tentacle.001", "game-goal.json", "story.json"
+
+
+def extract(archive, dest):
+    dest.mkdir(exist_ok=True)
+    with ZipFile(archive) as z:
+        for name in LINKED:
+            (dest / name).write_bytes(z.read(name))
+    return dest
+
+
+def native(normal, diagnostic, output):
+    from PIL import ImageChops, ImageGrab
+    from adventure_studio.scumm_station_probe import PANELS, run as play_station
+    from replay_station_cue_capture import VERBS
+
+    test_game = extract(diagnostic, output / "test")
+    normal_game = extract(normal, output / "normal")
+    assert (test_game / "project.json").read_bytes() == (normal_game / "project.json").read_bytes()
+    decode = bytes(n ^ 0x69 for n in range(256))
+    test_data = (test_game / "tentacle.001").read_bytes().translate(decode)
+    normal_data = (normal_game / "tentacle.001").read_bytes().translate(decode)
+    [marker] = re.findall(rb"AS-DIAG ([a-z0-9]{12}) before", test_data)
+    marker = marker.decode()
+    assert b"AS-DIAG " not in normal_data
+    point = NativeInspectionPoint(f"{ROOM}|{PANEL}|Close", VALUE, marker)
+
+    def witness(folder, process):
+        path = folder / "scummvm.log"
+
+        def clicks(verb):
+            x, y = PANELS["status"][2]
+            run(["xdotool", "mousemove", *map(str, VERBS[verb]), "sleep", ".15", "click", "1",
+                 "sleep", ".25", "mousemove", str(x), str(y), "sleep", ".15", "click", "1",
+                 "mousemove", "813", "232"], check=True, timeout=5)
+
+        def frame():
+            assert process.poll() is None
+            return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB").crop((380, 240, 680, 460))
+
+        def delta(old, new):
+            return sum(ImageChops.difference(old, new).convert("L").histogram()[35:])
+
+        clicks("Open")
+        time.sleep(4)
+        assert f"AS-DIAG {marker}" not in path.read_text(errors="replace")
+        baseline = frame()
+        clicks("Close")
+        limit = time.monotonic() + 10
+        paused = False
+        while time.monotonic() < limit:
+            trace = path.read_text(errors="replace").splitlines()
+            shown = frame()
+            if any(f"AS-DIAG {marker} after " in line for line in trace) and delta(baseline, shown) >= 300:
+                assert inspection_value_pairs(trace, point) == ((0, CLEAR_VALUE),)
+                shown.save(folder / "named-inspection-pause.png")
+                paused = True
+                break
+            time.sleep(.1)
+        assert paused, "No native named inspection point and visible modal pause"
+        time.sleep(.7)
+        assert delta(baseline, frame()) >= 300, "The apparent pause disappeared before continuation"
+        run(["xdotool", "key", "Return"], check=True, timeout=5)
+        limit = time.monotonic() + 8
+        while time.monotonic() < limit:
+            resumed = frame()
+            if delta(baseline, resumed) < 70:
+                resumed.save(folder / "named-inspection-continued.png")
+                return dict(ignored_other_interaction=True, resumed=True, measurement=[0, CLEAR_VALUE])
+            time.sleep(.1)
+        raise AssertionError("The original VM did not resume after the test point")
+
+    p = play_station(test_game, output / "diagnostic", test_game / "project.json",
+                     service_observer=witness, service_check_only=True, engine_debug=True)
+    assert p["service_check_passed"]
+    ends = play_station(normal_game, output / "both-endings", normal_game / "project.json")
+    assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
+    (output / "native-inspection.json").write_text(json.dumps({
+        **p["service_observation"], "both_endings_passed": True, "checkpoint_unchanged": True, "marker": marker,
+        "normal_archive": sha256(normal.read_bytes()).hexdigest(),
+        "diagnostic_archive": sha256(diagnostic.read_bytes()).hexdigest(),
+    }, indent=2) + "\n")
+    return output / "diagnostic" / "scummvm.log"
+
+
+def studio(output):
+    from playwright.sync_api import expect, sync_playwright
+    from check_v6_live_action_bar import download_game
+    from gradio_browser_v6_costume_preload import download, open_project, select
+
+    output.mkdir(parents=True, exist_ok=True)
+    source, normal, mobile, diagnostic = (output / name for name in
+        ("seed.studio.json", "normal.zip", "normal-mobile.zip", "diagnostic.zip"))
+    story, raw = seed()
+    source.write_text(canonical_studio_project(story, raw))
+    with sync_playwright() as pw:
+        app = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        expect.set_options(timeout=60000)
+        phone = app.new_page(viewport={"width": 430, "height": 900}, accept_downloads=True)
+        page = app.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        for tab in (phone, page):
+            tab.set_default_timeout(60000)
+            for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
+                tab.route(f"https://{host}/**", lambda route: route.abort())
+        try:
+            open_project(phone, source, True)
+            download_game(phone, mobile)
+            open_project(page, source, False)
+            download_game(page, normal)
+            assert normal.read_bytes() == mobile.read_bytes()
+            select(page, "native-hotspot", PANEL)
+            select(page, "native-condition-sequence", f"{ROOM} / {PANEL} / Close [sonst/immer]")
+            select(page, "native-inspection-value", VALUE)
+            download(page, "native-inspection-build", "native-inspection-file", diagnostic)
+            log = native(normal, diagnostic, output)
+            upload = page.locator("#native-inspection-log input[type=file]")
+            upload.set_input_files(str(log))
+            expect(page.locator("#native-inspection-result textarea")).to_have_value(
+                f"{VALUE}: vorher 0, nachher {CLEAR_VALUE}")
+        except Exception:
+            page.screenshot(path=str(output / "chrome-failure.png"), timeout=10000)
+            raise
+        finally:
+            app.close()
+
+
+if __name__ == "__main__":
+    studio(Path(sys.argv[1]))
