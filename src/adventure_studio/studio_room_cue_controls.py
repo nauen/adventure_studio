@@ -375,7 +375,11 @@ def build_room_cue_controls(gr):
 
         for button, operation in ((add, "append"), (replace_step, "replace"), (remove, "remove"),
                                   (up, "up"), (down, "down")):
+            # Switching actions can leave a hidden dropdown holding a token
+            # from the previous action. The typed editor validates only the
+            # chosen action's operands and rejects invalid model data.
             button.click(edit_operation(operation), [native, room, cue, section, step, kind, *operand_outputs],
-                         results, concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
+                         results, preprocess=False, concurrency_id="room-cue-editor", concurrency_limit=1,
+                         show_progress="hidden")
 
     return bind
