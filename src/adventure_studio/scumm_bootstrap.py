@@ -23,6 +23,7 @@ from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
 from .scumm_room_box_queries import SampleRoomBoxStep
 from .scumm_held_key import HeldKeySample
 from .scumm_actor_local_value import ActorLocalReadStep, ActorLocalWriteStep
+from .scumm_actor_approach_width import SetActorApproachWidthStep, SampleActorApproachWidthStep
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
 from .scumm_palette_lookup import SamplePaletteColorStep
 from .scumm_cursor import PlayfieldCursorStep, RestoreProjectCursorStep
@@ -892,7 +893,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, SampleMusicStatusStep, SampleCalendarValueStep, SampleScreenActionStep, CALENDAR_PARTS, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RemovePlacedPropStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep,
-                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RemapSharedRoomRouteStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, GameplayControlStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RemapSharedRoomRouteStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, StopOtherScriptsStep, GameplayControlStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, SCRIPT_CACHE_OPCODES, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs,
                                 requires_ordered_value_commit)
@@ -1643,11 +1644,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {variable_assignment(step)}\n")
             elif isinstance(step, SampleCalendarValueStep):
                 instructions.append(f"            {sample_calendar_value(step)}\n")
-            elif isinstance(step, (SampleScreenActionStep, SamplePlayfieldPixelStep, SampleActionPositionStep, SamplePaletteColorStep)):
+            elif isinstance(step, (SampleScreenActionStep, SamplePlayfieldPixelStep, SampleActionPositionStep, SamplePaletteColorStep, SampleActorApproachWidthStep)):
                 # Live display state is sampled only when the step really runs.
                 if isinstance(step, SamplePlayfieldPixelStep):
                     query = step.expression(sequence.playfield_bounds)
-                elif isinstance(step, (SampleActionPositionStep, SamplePaletteColorStep)):
+                elif isinstance(step, (SampleActionPositionStep, SamplePaletteColorStep, SampleActorApproachWidthStep)):
                     query = step.scummc()
                 else:
                     query = "getVerbAt(VAR_MOUSE_X,VAR_MOUSE_Y)"
@@ -1660,6 +1661,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 bounds = valid_list_index(step.name)
                 instructions.append(f"            if ({bounds}) {{ {assignment} }}\n" if bounds
                                     else f"            {assignment}\n")
+            elif isinstance(step, SetActorApproachWidthStep):
+                instructions.extend(f"            {line}\n" for line in step.scummc())
             elif isinstance(step, ActorLocalWriteStep):
                 commands = " ".join(step.ref.write(step.value))
                 instructions.append(f"            {commands}\n")
@@ -1851,6 +1854,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 else:
                     instructions.append(f"            startMusic({room_asset.music_id});\n"
                                         if step.operation == "start" else "            stopMusic();\n")
+            elif isinstance(step, StopOtherScriptsStep):
+                instructions.append("            killAllScriptsExceptCurrent();\n")
             elif isinstance(step, StopAllMusicStep):
                 instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, ClearMusicQueueStep):
@@ -1972,7 +1977,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 raise ValueError("Unsupported native interaction step")
             if ((track_variables and isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
                                                      SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep,
-                                                     SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep)))
+                                                     SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
                     or (track_variables and (ordered_control_cue(step)
                         or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)))
                     or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep, ActionBarSlotStep, RoomActionImageStep)))
