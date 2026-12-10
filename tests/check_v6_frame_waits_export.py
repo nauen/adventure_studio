@@ -51,9 +51,9 @@ def browser(output):
                 page.route(f"https://{host}/**", lambda route: route.abort())
             try:
                 open_project(page, source, width == 430)
-                select(page, "native-hotspot", PANEL)
-                for verb, index, frames in WAITS:
-                    action = f"{ROOM} / {PANEL} / {verb}"
+                for hotspot, verb, index, frames in WAITS:
+                    select(page, "native-hotspot", hotspot)
+                    action = f"{ROOM} / {hotspot} / {verb}"
                     select(page, "native-condition-sequence", action + " [sonst/immer]")
                     expect(page.locator("#native-condition-selection textarea")).to_have_value(action)
                     wait = page.locator("#native-action-step-pick")

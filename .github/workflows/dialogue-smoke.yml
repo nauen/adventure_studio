@@ -2,6 +2,9 @@ name: Author and replay native frame waits
 on:
   push:
     branches: ['diagnostics/v6-frame-waits-studio']
+concurrency:
+  group: v6-frame-waits-studio
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
