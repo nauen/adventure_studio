@@ -274,12 +274,21 @@ def build_room_cue_controls(gr):
         gr.on([kind.input, room.change], operands, [native, room, kind], operand_outputs,
               trigger_mode="always_last", show_progress="hidden")
 
-        def refresh_temporary_operands(raw, selected_room, selected_kind, selected_cue):
-            if selected_kind not in CUE_TEMPORARY_LABELS:
+        def refresh_temporary_operands(raw, selected_room, selected_kind, selected_cue,
+                                        previous_target=None, previous_source=None):
+            if selected_kind not in CUE_TEMPORARY_LABELS or selected_cue is None:
                 return (gr.skip(),) * len(operand_outputs)
-            return operands(raw, selected_room, selected_kind, selected_cue=selected_cue)
+            view = operands(raw, selected_room, selected_kind, selected_cue=selected_cue)
+            target_keys = [item[1] if isinstance(item, tuple) else item for item in view[0]["choices"]]
+            source_keys = [item[1] if isinstance(item, tuple) else item for item in view[5]["choices"]]
+            # Do not silently drop a valid selected local just because the
+            # author switches from assigning it to incrementing it.
+            view[0]["value"] = (previous_target if previous_target in target_keys
+                                else target_keys[0] if len(target_keys) == 1 else None)
+            view[5]["value"] = previous_source if previous_source in source_keys else None
+            return view
 
-        gr.on([kind.input, cue.input], refresh_temporary_operands, [native, room, kind, cue],
+        gr.on([kind.input, cue.input], refresh_temporary_operands, [native, room, kind, cue, target, source_value],
               operand_outputs, queue=False, show_progress="hidden")
 
         def refresh_variable_choices(raw, selected_room, selected_kind, selected_cue):
