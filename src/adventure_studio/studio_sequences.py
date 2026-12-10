@@ -64,7 +64,7 @@ from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND, RoomPaletteTransition, palette_transition_frames
-from .scumm_room_palette_actions import RoomColor, RoomLight, apply_palette_action
+from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer, apply_palette_action
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
 from .scumm_assets import CAMERA_HOLD_MAX_TICKS, CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale, talk_opening_line_id
@@ -83,7 +83,9 @@ ROOM_PALETTE_SWITCH_KIND = "Raumpalette wechseln"
 ROOM_COLOR_KIND = "Raumfarbe setzen"
 ROOM_BRIGHTNESS_KIND = "Raumhelligkeit ändern"
 ROOM_TINT_KIND = "Raumlicht färben"
-ROOM_PALETTE_ACTION_KINDS = (ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND)
+ROOM_PALETTE_TRANSFER_LABELS = {"copy": "Raumfarbe kopieren", "swap": "Raumfarben tauschen"}
+ROOM_PALETTE_ACTION_KINDS = (ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND,
+                             *ROOM_PALETTE_TRANSFER_LABELS.values())
 
 
 def room_camera_form_values(raw: str, room_name: str) -> tuple[int, int, str, bool]:
@@ -4825,9 +4827,10 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
         return ()
     labels = {cue.id: cue.label for cue in available_room_cues(document.room_cues, sequence.room)}
     list_labels = {item.id: item.label for item in document.state_lists}
+    verb_labels = {verb.id: verb.label for verb in document.custom_verbs}
     return tuple(f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
                  + (f", höchstens {step.timeout_seconds} s" if step.operation == "wait" else "")
-                 if isinstance(step, RoomCueStep) else _describe(step, list_labels) for step in sequence.steps)
+                 if isinstance(step, RoomCueStep) else _describe(step, list_labels, verb_labels) for step in sequence.steps)
 
 
 def sequence_condition_form(document: GameDocument, identity: str | None) -> tuple:
@@ -5164,7 +5167,7 @@ WAIT_ANIMATION_MARKER_KIND = "Auf Animationsmarker warten"
 WAIT_ROOM_OBJECT_KIND = "Auf Objektablauf warten"
 
 
-def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch, list_labels=None) -> str:
+def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch, list_labels=None, verb_labels=None) -> str:
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -5296,6 +5299,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Farbzyklus {step.name}: {label}"
     if isinstance(step, RoomColor):
         return f"Raumfarbe: Platz {step.index} → #{bytes(step.rgb).hex()}"
+    if isinstance(step, RoomPaletteTransfer):
+        arrow = "→" if step.operation == "copy" else "↔"
+        return f"{ROOM_PALETTE_TRANSFER_LABELS[step.operation]}: Platz {step.source} {arrow} {step.target}"
     if isinstance(step, RoomLight):
         return f"Raumlicht: Plätze {step.first}–{step.last}, Faktoren {step.red}/{step.green}/{step.blue}"
     if isinstance(step, ClearMusicQueueStep):
@@ -5329,7 +5335,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
             changes.append(f"Taste: {key_for_form(step.key)}")
         if step.availability is not None:
             changes.append(VERB_AVAILABILITY_LABELS[step.availability])
-        return f"Spielverb {SCREEN_VERBS[step.verb]}: " + ", ".join(changes)
+        name = SCREEN_VERBS.get(step.verb, (verb_labels or {}).get(step.verb, step.verb))
+        return f"Spielverb {name}: " + ", ".join(changes)
     if isinstance(step, RoomNoticeStep):
         position = f" ({step.x}, {step.y})" if step.x is not None else ""
         kind = {"notice": "Raummeldung", "raster": "Bildtext", "modal": "Bestätigung",
@@ -5471,6 +5478,9 @@ def palette_action_from_form(kind, amount, x, y, value):
         if not isinstance(value, str) or not re.fullmatch(r"#?[0-9a-fA-F]{6}", value.strip()):
             raise ValueError("Raumfarbe als Hexwert eingeben, z. B. #c81efa.")
         return RoomColor(integer(amount, "Palettenplatz"), *bytes.fromhex(value.strip().lstrip("#")))
+    if kind in ROOM_PALETTE_TRANSFER_LABELS.values():
+        operation = next(key for key, label in ROOM_PALETTE_TRANSFER_LABELS.items() if label == kind)
+        return RoomPaletteTransfer(operation, integer(x, "Quellplatz"), integer(y, "Zielplatz"))
     if kind == ROOM_BRIGHTNESS_KIND:
         factors = (integer(amount, "Lichtfaktor"),) * 3
     elif kind == ROOM_TINT_KIND:
@@ -6130,6 +6140,9 @@ def _step_fields(step):
         return (ROOM_CYCLE_SPEED_KIND, None, None, "cycle:" + step.name, step.speed, 0, 0, "S", "")
     if isinstance(step, RoomColor):
         return (ROOM_COLOR_KIND, None, None, None, step.index, 0, 0, "S", "#" + bytes(step.rgb).hex())
+    if isinstance(step, RoomPaletteTransfer):
+        return (ROOM_PALETTE_TRANSFER_LABELS[step.operation], None, None, None, None,
+                step.source, step.target, "S", "")
     if isinstance(step, RoomLight):
         if step.red == step.green == step.blue:
             return (ROOM_BRIGHTNESS_KIND, None, None, None, step.red, step.first, step.last, "S", "")

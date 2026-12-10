@@ -5,7 +5,7 @@ from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PL
 from .scumm_project import GAMEPLAY_CONTROL_LABELS, RoomCue, game_variable_names, parse_document
 from .scumm_state_lists import state_value_choices
 from .studio_sequences import (
-    CAPTURE_CUE_VALUE_KIND, COPY_GAME_VALUE_KIND, ROOM_BRIGHTNESS_KIND, ROOM_COLOR_KIND, ROOM_TINT_KIND,
+    CAPTURE_CUE_VALUE_KIND, COPY_GAME_VALUE_KIND, ROOM_BRIGHTNESS_KIND, ROOM_COLOR_KIND, ROOM_TINT_KIND, ROOM_PALETTE_ACTION_KINDS, ROOM_PALETTE_TRANSFER_LABELS,
     SOUND_EFFECT_KINDS, _describe, _step_fields,
     edit_room_cue_action, remove_room_cue, room_action_sound_ids, save_room_cue,
 )
@@ -32,7 +32,7 @@ def build_room_cue_controls(gr):
                       COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND)
     queue_kinds = tuple(label for label, _ in QUEUED_GAME_ACTIONS.values())
     kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten",
-             ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND, *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values(),
+             *ROOM_PALETTE_ACTION_KINDS, *variable_kinds, *GAMEPLAY_CONTROL_LABELS.values(),
              AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds)
     with gr.Group(elem_id="room-cue-editor"):
         gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen unabhängig von einer Interaktion. "
@@ -178,6 +178,8 @@ def build_room_cue_controls(gr):
             sound = selected_kind in SOUND_EFFECT_KINDS
             player_command = selected_kind == AUTHORED_PLAYER_COMMAND_KIND
             obj = selected_kind == "Objektzustand setzen"
+            transfer = selected_kind in ROOM_PALETTE_TRANSFER_LABELS.values()
+            copy_color = selected_kind == ROOM_PALETTE_TRANSFER_LABELS["copy"]
             lighting = selected_kind in (ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND)
             variable = selected_kind in variable_kinds
             capture = selected_kind == CAPTURE_CUE_VALUE_KIND
@@ -196,9 +198,10 @@ def build_room_cue_controls(gr):
                                      "Spielvariable ändern": "Änderung um", "Spielvariable zufällig setzen": "Kleinster Zufallswert"}.get(selected_kind, "Objektzustand"),
                               value=number if number is not None else (255 if selected_kind == ROOM_BRIGHTNESS_KIND else 1),
                               visible=obj or (variable and not copy) or selected_kind in ("Warten", ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND)),
-                    gr.update(label="Größter Zufallswert" if random else "Erster Palettenplatz",
-                              value=0 if start is None else start, visible=lighting or random),
-                    gr.update(value=255 if end is None else end, visible=lighting),
+                    gr.update(label="Größter Zufallswert" if random else "Farbquelle" if copy_color else "Erster Palettenplatz",
+                              value=0 if start is None else start, visible=lighting or random or transfer),
+                    gr.update(label="Farbziel" if copy_color else "Zweiter Palettenplatz" if transfer else "Letzter Palettenplatz",
+                              value=255 if end is None else end, visible=lighting or transfer),
                     gr.update(label="Farbe (Hex)" if selected_kind == ROOM_COLOR_KIND else "Rot-, Grün- und Blaufaktor",
                               value=text if text is not None else ("#ffffff" if selected_kind == ROOM_COLOR_KIND else "255, 255, 255"),
                               visible=selected_kind in (ROOM_COLOR_KIND, ROOM_TINT_KIND)),
