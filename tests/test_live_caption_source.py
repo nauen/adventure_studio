@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from adventure_studio.scumm_live_caption import ApplyCaptionValueStep, ClearCaptionValueStep, SetCaptionValueStep
+from adventure_studio.scumm_live_caption import ApplyCaptionValueStep, ClearCaptionValueStep, SetCaptionValueStep, caption_variable_symbol
 
 
 class LiveCaptionSourceTest(TestCase):
@@ -19,3 +19,10 @@ class LiveCaptionSourceTest(TestCase):
             ApplyCaptionValueStep("Open);", "Okay").scummc()
         with self.assertRaisesRegex(ValueError, "269"):
             SetCaptionValueStep("Long", "x" * 270).scummc()
+
+    def test_long_text_value_names_follow_the_native_symbol_length(self):
+        name = "2_" + "Z" * 243
+        self.assertEqual(len(caption_variable_symbol(name)), 255)
+        self.assertIn(caption_variable_symbol(name), SetCaptionValueStep(name, "Ready").scummc())
+        with self.assertRaisesRegex(ValueError, "245"):
+            SetCaptionValueStep(name + "Z", "Ready")

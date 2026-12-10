@@ -12,9 +12,13 @@ CAPTION_ACTIONS = (CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND)
 
 
 def caption_variable_symbol(name: str) -> str:
-    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", name):
-        raise ValueError("Textwert braucht einen eindeutigen Namen mit Buchstaben oder Ziffern.")
-    return "ASCaption_" + name
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_]+", name):
+        raise ValueError("Textwert braucht einen Namen aus Buchstaben, Ziffern oder Unterstrichen.")
+    symbol = "ASCaption_" + name
+    # limit: native: ScummC scc_roobj.c:scc_write_sym stores the ASCII name length in one byte.
+    if len(symbol) > 255:
+        raise ValueError("Der Name des Textwerts ist für den SCUMM-Export zu lang (höchstens 245 Zeichen).")
+    return symbol
 
 
 @dataclass(frozen=True)
