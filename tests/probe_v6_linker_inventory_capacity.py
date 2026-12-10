@@ -53,21 +53,27 @@ def trigger(verb):
     subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
 
 
-def witness(output, proc):
+def witness(output, proc, *, sample=(400, 192), prior_after_pickup=None):
     def frame():
         assert proc.poll() is None, "Stock ScummVM cannot hold all selected inventory objects."
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
-    assert not close_rgb(frame().getpixel((400,192)), (138,178,67), 10)
+    assert not close_rgb(frame().getpixel(sample), (138,178,67), 10)
     trigger("Close")
     time.sleep(.6)
-    assert not close_rgb(frame().getpixel((400,192)), (138,178,67), 10)
+    assert not close_rgb(frame().getpixel(sample), (138,178,67), 10)
     trigger("Pull")
     time.sleep(.5)
+    if prior_after_pickup is not None:
+        deadline = time.monotonic() + 8
+        while not close_rgb(frame().getpixel(sample), prior_after_pickup, 10):
+            assert time.monotonic() < deadline, "The original inventory icon color did not appear"
+            time.sleep(.15)
+        frame().save(output / "inventory-before-count-condition.png")
     trigger("Close")
     stop = time.monotonic() + 8
     while time.monotonic() < stop:
         actual = frame()
-        if close_rgb(actual.getpixel((400,192)), (138,178,67), 10):
+        if close_rgb(actual.getpixel(sample), (138,178,67), 10):
             actual.save(output / "more-than-twenty-held.png")
             return {"at_least_21_held": True}
         time.sleep(.15)

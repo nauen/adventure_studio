@@ -138,7 +138,8 @@ def native(authored, output):
     for name, value in inputs["linked_sha256"].items():
         assert digest(game / name) == value
     proof = play_station(game, output / "inventory-proof", game / "project.json",
-                         service_check_only=True, service_observer=witness)
+                         service_check_only=True, service_observer=lambda folder, proc: witness(
+                             folder, proc, sample=(616, 520), prior_after_pickup=(245, 100, 60)))
     assert proof["service_check_passed"] and proof["service_observation"]["at_least_21_held"]
     end = play_station(game, output / "both-endings", game / "project.json")
     assert end["passed"] and end["native_both_endings_same_visible_consequence"]
