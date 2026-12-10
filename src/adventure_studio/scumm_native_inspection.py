@@ -1,0 +1,38 @@
+"""Small opt-in ScummVM test-session markers, separate from normal game exports."""
+
+from dataclasses import dataclass
+import re
+
+from .scumm_room_notice import RoomNoticeStep, emit_room_notice
+
+
+@dataclass(frozen=True)
+class NativeInspectionPoint:
+    """A selected Studio interaction and one scalar game value for a test session."""
+
+    interaction: str
+    variable: str
+    marker: str
+
+    def __post_init__(self):
+        if not isinstance(self.interaction, str) or not self.interaction:
+            raise ValueError("Für den Test einen vorhandenen Interaktionsablauf wählen.")
+        if not isinstance(self.variable, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.variable):
+            raise ValueError("Für den Test einen vorhandenen Spielwert wählen.")
+        if not isinstance(self.marker, str) or not re.fullmatch(r"[a-z0-9]{12}", self.marker):
+            raise ValueError("Der Testlauf braucht eine gültige Kennung.")
+
+    def marker_commands(self, phase: str, indent: str) -> str:
+        if phase not in ("before", "after"):
+            raise ValueError("Unbekannter Diagnosezeitpunkt.")
+        # Identifiers are recognized by the normal ScummC numeric variable
+        # substitution. No author text is interpreted as a compiler command.
+        return (f"{indent}dbgPrintBegin();\n"
+                f'{indent}dbgPrint("AS-DIAG {self.marker} {phase} %i{{ASGameVar_{self.variable}}}");\n')
+
+    def after_commands(self, label: str, palette, indent: str, byte_for=None) -> str:
+        # The existing native banner handles normal continuation, palette,
+        # localized authored text and percent conversion. It is not a debug
+        # console and does not ask the player to enter a native identifier.
+        step = RoomNoticeStep(label, presentation="modal")
+        return self.marker_commands("after", indent) + emit_room_notice(step, indent, byte_for, palette=palette)
