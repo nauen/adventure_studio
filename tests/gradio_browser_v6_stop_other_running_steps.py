@@ -8,7 +8,7 @@ from zipfile import ZipFile
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
-from station_stop_other_running_steps_scenario import PANEL, ROOM, seeded_project
+from station_stop_other_running_steps_scenario import PANEL, ROOM, observe, seeded_project
 
 KIND = "Andere laufende Abläufe sofort beenden"
 IDENTITY = f"{ROOM} / {PANEL} / Pull [sonst/immer]"
@@ -76,5 +76,30 @@ def run(output):
     }, indent=2) + "\n")
 
 
+def replay(output):
+    from adventure_studio.scumm_station_probe import run as play_station
+
+    meta = json.loads((output / "browser-stop-others.json").read_text())
+    archive, saved, desktop = (output / name for name in
+                              ("adventure.zip", "stop-others.studio.json", "desktop.zip"))
+    assert sha256(archive.read_bytes()).hexdigest() == meta["archive_sha256"]
+    assert sha256(saved.read_bytes()).hexdigest() == meta["saved_sha256"]
+    assert archive.read_bytes() == desktop.read_bytes()
+    game = output / "game"
+    game.mkdir(exist_ok=True)
+    with ZipFile(archive) as linked:
+        assert {path: sha256(linked.read(path)).hexdigest() for path in LINKED} == meta["linked_sha256"]
+        for path in (*LINKED, "story.json", "game-goal.json"):
+            (game / path).write_bytes(linked.read(path))
+    witness = play_station(game, output / "stop-others", game / "project.json",
+                           service_check_only=True, service_observer=observe)
+    assert witness["service_check_passed"]
+    ends = play_station(game, output / "both-endings", game / "project.json")
+    assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
+    (output / "native-stop-others.json").write_text(json.dumps({
+        **meta, **witness["service_observation"], "both_endings_passed": True, "checkpoint_unchanged": True,
+    }, indent=2) + "\n")
+
+
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    {"browser": run, "native": replay}[sys.argv[1]](Path(sys.argv[2]))
