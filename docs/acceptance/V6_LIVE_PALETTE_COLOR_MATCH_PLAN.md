@@ -30,3 +30,14 @@ Normal am Desktop authorieren, bei 430 px wieder öffnen, denselben
 Export im unveränderten ScummVM spielen. Beide bisherigen Enden und
 Kontrollspielstand bestehen weiterhin. Noch kein laufender
 Studio-/Spielnachweis in dieser Vorbereitung.
+
+## Nachweis im regulären Studio
+
+Dieselbe Suchfarbe blieb beim Speichern und Wiederöffnen am Desktop und bei
+430 px erhalten. Das bytegleiche Spielpaket ändert die Palette zur Laufzeit.
+Im unveränderten ScummVM belegt der normale Interaktionspfad die Platzfolge
+5 → 9 → 5, nicht den ursprünglichen Palettenplatz im Editor. Beide bisherigen
+Endläufe und der Kontrollspielstand bleiben erhalten.
+
+[Studio und Originalexport](https://github.com/nauen/adventure_studio/actions/runs/48497398416/artifacts/16378660032), [nativer Prüflauf](https://github.com/nauen/adventure_studio/actions/runs/48498222457/artifacts/16380351225).
+SHA-256 des ZIP: 2450e889c77eadacc65fee50f98919868d2b70c7bc660a8a600726a37b5abe99.
