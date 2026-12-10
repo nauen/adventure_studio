@@ -124,40 +124,49 @@ def observe(output, process):
         assert process.poll() is None
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
 
-    def label():
-        return picture().crop((210, 572, 281, 584))
+    def label(stage):
+        frame = picture()
+        frame.save(output / f"{stage}-screen.png")
+        # The two rows just above this crop belong to Close. Compare the
+        # footprint, not the native active/inactive ink colors of the slot.
+        area = frame.crop((210, 574, 281, 584))
+        area.save(output / f"{stage}.png")
+        plain = Image.new("RGB", area.size, frame.getpixel((300, 574)))
+        return ImageChops.difference(area, plain).convert("L").point(lambda n: 255 if n > 8 else 0)
 
     def delta(a, b):
-        return sum(ImageChops.difference(a, b).convert("L").histogram()[35:])
+        return ImageChops.difference(a, b).histogram()[255]
 
-    def act(verb, panel="status"):
+    def act(verb, stage, panel="status"):
         x, y = PANELS[panel][2]
-        run(["xdotool", "mousemove", *map(str, VERBS[verb]), "sleep", ".15", "click", "1",
-             "sleep", ".25", "mousemove", str(x), str(y), "sleep", ".15", "click", "1",
+        run(["xdotool", "mousemove", *map(str, VERBS[verb]), "sleep", ".15",
+             "mousedown", "1", "sleep", ".15", "mouseup", "1",
+             "sleep", ".25", "mousemove", str(x), str(y), "sleep", ".15",
+             "mousedown", "1", "sleep", ".15", "mouseup", "1",
              "mousemove", "813", "232"], check=True, timeout=5)
         time.sleep(1.7)
-        frame = label()
-        return frame
+        return label(stage)
 
-    first = label()
-    assert delta(first, Image.new("RGB", first.size, first.getpixel((0, 0)))) >= 70
-    stored_a = act("Open")
-    assert delta(first, stored_a) < 15
-    copied_a = act("Pull")
-    assert delta(stored_a, copied_a) >= 70
-    stored_b = act("Close")
-    assert delta(copied_a, stored_b) < 15
-    copied_b = act("LookAt")
-    assert delta(copied_a, copied_b) >= 70
-    cleared = act("Close", "alarm")
-    assert delta(copied_b, cleared) < 15
-    copied_empty = act("LookAt")
-    assert delta(copied_empty, Image.new("RGB", copied_empty.size, copied_empty.getpixel((0, 0)))) < 15
-    for name, image in (("original", first), ("first-copy", copied_a), ("second-copy", copied_b), ("cleared", copied_empty)):
-        image.save(output / f"{name}.png")
+    first = label("original")
+    blank = Image.new("L", first.size)
+    assert delta(first, blank) >= 70, "The original caption must be visible"
+    stored_a = act("Open", "first-stored")
+    copied_a = act("Pull", "first-copy")
+    stored_b = act("Close", "second-stored")
+    copied_b = act("LookAt", "second-copy")
+    cleared = act("Close", "storage-cleared", "alarm")
+    copied_empty = act("LookAt", "cleared-caption")
+    measured = (
+        delta(first, stored_a), delta(stored_a, copied_a), delta(copied_a, stored_b),
+        delta(copied_a, copied_b), delta(copied_b, cleared), delta(copied_empty, blank),
+    )
+    (output / "caption-ink-deltas.json").write_text(json.dumps(measured) + "\n")
+    assert all(value < 15 for value in measured[::2]), measured
+    assert measured[1] >= 70 and measured[3] >= 70 and measured[5] < 15, measured
 
     run(["xdotool", "key", "z", "sleep", ".25", "mousemove", *map(str, PANELS["status"][2]),
-         "sleep", ".15", "click", "1", "mousemove", "813", "232"], check=True, timeout=5)
+         "sleep", ".15", "mousedown", "1", "sleep", ".15", "mouseup", "1",
+         "mousemove", "813", "232"], check=True, timeout=5)
     limit = time.monotonic() + 8
     while time.monotonic() < limit and not close_rgb(picture().getpixel((400, 192)), GREEN, 10):
         time.sleep(.08)
