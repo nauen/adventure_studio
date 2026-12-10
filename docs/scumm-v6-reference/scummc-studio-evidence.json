@@ -3185,14 +3185,16 @@
       ]
     },
     "builtin:getActorWidth": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
-      "export": "Liest die interne Figurenbreite, nicht die Bildbreite oder den perspektivischen Skalierungswert.",
-      "offen": "Einen messbaren Rätselwert mit veränderter Figurenbreite und unveränderter Skalierung zeigen.",
+      "studio": "Interaktionen → „Annäherungsbreite einer Figur als Spielwert speichern“. Figur und Zielwert im normalen Editor wählen.",
+      "export": "Station 7 liest im bytegleichen Desktop-/Handy-Export die echte unskalierte Figurenbreite vor und nach der Änderung. Getrennte Stock-Sonde liest zusätzlich 0, 32767, 32768 und 65535 korrekt.",
+      "offen": "Die normale Abfrage für die Figur im aktiven Raum ist belegt; weitere Aufrufkontexte und native Speicherung eines solchen hohen Werts separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L617-L618",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1830-L1837"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1830-L1837",
+        "https://github.com/nauen/adventure_studio/actions/runs/48503651994/artifacts/16382677418",
+        "https://github.com/nauen/adventure_studio/actions/runs/48503106197/artifacts/16380319825"
       ]
     },
     "builtin:initActor": {
@@ -3323,14 +3325,16 @@
       ]
     },
     "builtin:setActorWidth": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
-      "export": "Schreibt die interne Figurenbreite; die Grafik bleibt in diesem Befehl unverändert.",
-      "offen": "Zusammen mit der lesenden Abfrage nachweisen und weder mit Bildbreite noch Skalierungswert zusammenlegen.",
+      "studio": "Interaktionen → „Annäherungsbreite einer Figur setzen“ → Figur und Wert wählen.",
+      "export": "Unverändertes ScummVM zeigt in Station 7 einen größeren automatischen Abstand 36 → 72, ohne die Zielfigur zu bewegen oder den ausdrücklich gewählten Abstand 24 zu ändern. Gepaarte Stock-Sonde belegt die vorzeichenlose native Grenze, kein kleinerer Studio-Deckel.",
+      "offen": "Der gewöhnliche Annäherungsablauf ist belegt; weitere Ziel-/Skalierungskombinationen und ein separater Spielstand mit hoher Breite bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L461-L462",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2292-L2297"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2292-L2297",
+        "https://github.com/nauen/adventure_studio/actions/runs/48503651994/artifacts/16382677418",
+        "https://github.com/nauen/adventure_studio/actions/runs/48503106197/artifacts/16380319825"
       ]
     },
     "builtin:undim": {
