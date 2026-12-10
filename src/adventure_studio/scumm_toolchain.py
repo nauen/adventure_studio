@@ -479,9 +479,13 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if any(isinstance(step, RestoreProjectCursorStep)
                for sequence in document.interaction_sequences for step in sequence.steps):
             bootstrap, header = install_cursor_restore(bootstrap, header, cursor)
-    if (any(isinstance(step, GameplayControlStep) for scene in document.interaction_sequences for step in scene.steps)
-            or any(cue.controls_gameplay for cue in document.room_cues)):
-        bootstrap, header = inject_gameplay_controls(bootstrap, header)
+    controls = tuple(step for steps in
+                     (*(scene.steps for scene in document.interaction_sequences),
+                      *((*cue.steps, *cue.on_cancel) for cue in document.room_cues))
+                     for step in steps if isinstance(step, GameplayControlStep))
+    absolute_controls = any(step.operation.startswith("hard_") for step in controls)
+    if controls:
+        bootstrap, header = inject_gameplay_controls(bootstrap, header, absolute=absolute_controls)
     named_tracks = named_music_bootstrap_assets(document.interaction_sequences, document.rooms)
     from .scumm_costume_sound import actor_costume_sound_symbol
     figure_sounds = {actor_costume_sound_symbol(binding.sound_id): binding.sound_id
@@ -562,6 +566,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 runtime_object_names=renamed_objects.get(room.name),
                                                 room_cues=document.room_cues, state_lists=document.state_lists,
                                                 state_grids=document.state_grids,
+                                                absolute_controls=absolute_controls,
                                                 graphic_verbs=verb_icons, music_markers=music_markers,
                                                 shared_route_aliases=shared_aliases,
                                                 project_verbs=document.custom_verbs, action_bar_verbs=action_bar_verbs,

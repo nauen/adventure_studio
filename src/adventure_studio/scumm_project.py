@@ -639,6 +639,10 @@ GAMEPLAY_CONTROL_LABELS = {
     "input_on": "Spieleingabe freigeben",
     "cursor_off": "Mauszeiger ausblenden",
     "cursor_on": "Mauszeiger einblenden",
+    "hard_input_off": "Spieleingabe verbindlich sperren",
+    "hard_input_on": "Spieleingabe verbindlich freigeben",
+    "hard_cursor_off": "Mauszeiger verbindlich ausblenden",
+    "hard_cursor_on": "Mauszeiger verbindlich einblenden",
 }
 
 

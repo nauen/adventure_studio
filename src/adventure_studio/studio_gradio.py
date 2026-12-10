@@ -4114,6 +4114,10 @@ def make_app():
                           preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def action_runtime_help(kind):
+            if any(operation.startswith("hard_") and label == kind
+                   for operation, label in GAMEPLAY_CONTROL_LABELS.items()):
+                return gr.update(value="Ersetzt ältere Sperren für genau diesen Kanal. "
+                                       "Der andere Kanal bleibt unverändert.", visible=True)
             if kind == CAPTION_COPY_KIND:
                 return gr.update(value="Die Zeichen bis zum ersten leeren Codeplatz werden übernommen. "
                                        "Bei einem Steuerzeichen oder zu langem Text bleibt der vorige Textwert unverändert.",
