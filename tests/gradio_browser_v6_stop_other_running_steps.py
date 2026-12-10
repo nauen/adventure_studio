@@ -46,9 +46,14 @@ def run(output):
                 steps = page.locator("#native-action-steps textarea")
                 if width == 1440:
                     picker = page.locator("#native-action-kind [role=combobox]")
+                    # Let the selected variant finish loading before
+                    # searching the virtualized action menu with real keys.
+                    expect(steps).to_have_value(re.compile(r"^2\. .+", re.M))
                     picker.click()
-                    picker.fill(KIND)
+                    picker.press("Control+a")
+                    picker.press_sequentially(KIND, delay=18)
                     page.locator("#native-action-kind").get_by_role("option", name=KIND, exact=True).click()
+                    expect(picker).to_have_value(KIND)
                     page.locator("#native-action-add-selected").click()
                     expect(steps).to_have_value(re.compile(r"^3\. " + re.escape(KIND), re.M))
                     page.locator("#native-action-step-up").click()
