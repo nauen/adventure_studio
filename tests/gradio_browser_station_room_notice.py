@@ -54,6 +54,10 @@ def run(output, *, raster=False, modal=False, raster_layout=False, bounded=False
             print(f"{id}: {label}", flush=True)
             if selection.input_value() != label:
                 selection.click()
+                if id == "native-action-kind":
+                    # Gradio renders only the first page of the action list.
+                    # Use its visible search instead of looking for an off-list option.
+                    selection.fill(label)
                 page.locator(f"#{id}").get_by_role("option", name=label, exact=True).click()
             expect(selection).to_have_value(label, timeout=30000)
 
