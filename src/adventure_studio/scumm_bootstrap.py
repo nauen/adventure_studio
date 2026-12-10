@@ -24,6 +24,7 @@ from .scumm_room_box_queries import SampleRoomBoxStep
 from .scumm_held_key import HeldKeySample
 from .scumm_actor_local_value import ActorLocalReadStep, ActorLocalWriteStep
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
+from .scumm_palette_lookup import SamplePaletteColorStep
 from .scumm_cursor import PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_frame_wait import WaitScriptUpdates
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
@@ -1642,11 +1643,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {variable_assignment(step)}\n")
             elif isinstance(step, SampleCalendarValueStep):
                 instructions.append(f"            {sample_calendar_value(step)}\n")
-            elif isinstance(step, (SampleScreenActionStep, SamplePlayfieldPixelStep, SampleActionPositionStep)):
+            elif isinstance(step, (SampleScreenActionStep, SamplePlayfieldPixelStep, SampleActionPositionStep, SamplePaletteColorStep)):
                 # Live display state is sampled only when the step really runs.
                 if isinstance(step, SamplePlayfieldPixelStep):
                     query = step.expression(sequence.playfield_bounds)
-                elif isinstance(step, SampleActionPositionStep):
+                elif isinstance(step, (SampleActionPositionStep, SamplePaletteColorStep)):
                     query = step.scummc()
                 else:
                     query = "getVerbAt(VAR_MOUSE_X,VAR_MOUSE_Y)"
@@ -1970,7 +1971,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             else:
                 raise ValueError("Unsupported native interaction step")
             if ((track_variables and isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
-                                                     SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep,
+                                                     SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep,
                                                      SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep)))
                     or (track_variables and (ordered_control_cue(step)
                         or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)))

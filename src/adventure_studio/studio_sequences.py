@@ -24,6 +24,7 @@ from .scumm_live_caption import (CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_A
                                  SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep)
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT, StampRoomObjectStep
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE, SamplePlayfieldPixelStep
+from .scumm_palette_lookup import PALETTE_LOOKUP_KIND, SamplePaletteColorStep
 from .scumm_room_box_queries import ROOM_BOX_ACTIONS, RoomBoxQuery, RoomBoxQueryKind, SampleRoomBoxStep
 from .scumm_held_key import HELD_KEY_ACTION, HELD_KEY_NAMES, HeldKeySample
 from .scumm_actor_local_value import (ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND, ActorLocalValue,
@@ -5486,6 +5487,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return label + point + box + f" → {step.name}"
     if isinstance(step, SamplePlayfieldPixelStep):
         return f"Bildschirmfarbe bei ({step.x}, {step.y}) → {step.name}"
+    if isinstance(step, SamplePaletteColorStep):
+        return f"Passender Palettenplatz für #{bytes(step.rgb).hex()} → {step.name}"
     if isinstance(step, SampleActionPositionStep):
         title = SCREEN_VERBS.get(step.verb, (verb_labels or {}).get(step.verb, step.verb))
         return f"{title} · {ACTION_POSITION_AXES[step.axis][0]} → {step.name}"
@@ -5790,6 +5793,14 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (x, y)):
             raise ValueError("Bitte für den Bildpunkt ganze Pixelkoordinaten eingeben.")
         step = SamplePlayfieldPixelStep(target_id[4:], int(x), int(y))
+    elif kind == PALETTE_LOOKUP_KIND:
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+        try:
+            rgb = tuple(bytes.fromhex((subtitle or "").removeprefix("#")))
+        except ValueError as error:
+            raise ValueError("Bitte eine gültige Suchfarbe wählen.") from error
+        step = SamplePaletteColorStep(target_id[4:], rgb)
     elif kind == ACTION_POSITION_KIND:
         if not isinstance(actor_id, str) or ":" not in actor_id:
             raise ValueError("Bitte eine Spielaktion und deren Koordinate wählen.")
@@ -6482,6 +6493,8 @@ def _step_fields(step):
         return (kind, None, None, "var:" + step.name, None, x, y, "S")
     if isinstance(step, SamplePlayfieldPixelStep):
         return (PLAYFIELD_PIXEL_VALUE, None, None, "var:" + step.name, None, step.x, step.y, "S")
+    if isinstance(step, SamplePaletteColorStep):
+        return (PALETTE_LOOKUP_KIND, None, None, "var:" + step.name, None, None, None, "S", "#" + bytes(step.rgb).hex())
     if isinstance(step, SampleActionPositionStep):
         return (ACTION_POSITION_KIND, f"{step.verb}:{step.axis}", None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, SampleScreenActionStep):
