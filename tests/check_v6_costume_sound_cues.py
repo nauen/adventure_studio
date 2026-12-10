@@ -119,9 +119,13 @@ def prove_linked_commands(data):
         if not 40 <= size <= len(image) - start:
             continue
         chunk = image[start:start + size]
+        # Classic COST contains four direction slots per authored native
+        # animation number; the compiler's anim @ index is not a slot index.
+        direction = {"W": 0, "E": 1, "S": 2, "N": 3}[DIRECTION]
+        by_cue = {slot: 4 * index + direction for _, _, index, slot in ACTIONS if slot is not None}
         try:
-            a = read_costume_tracks(chunk, 33)
-            b = read_costume_tracks(chunk, 37)
+            a = read_costume_tracks(chunk, by_cue[1])
+            b = read_costume_tracks(chunk, by_cue[8])
         except (ValueError, IndexError):
             continue
         if (len(a) == len(b) == 1 and a[0].commands.count(0x71) == b[0].commands.count(0x78) == 1
