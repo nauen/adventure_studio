@@ -1,6 +1,6 @@
 # Figur nach einer Szene zurücksetzen
 
-**Vorbereitung, keine neue Studio-Abnahme.** Nach einer Verkleidung,
+**Stock-Semantik nachgewiesen; regulärer Studio-Zugang noch offen.** Nach einer Verkleidung,
 Bewegungssteuerung oder einem geplanten Ortswechsel sollte der Autor eine
 Figur wieder in einen verlässlichen Zustand bringen können, ohne aus
 vielen einzelnen Figuraktionen ein manuelles Reset-Skript zu bauen.
@@ -67,3 +67,18 @@ einen verständlichen Hinweis beim Zurücksetzen.
 [scc]: https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L439-L498
 [handler]: https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2261-L2343
 [actor]: https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L161-L231
+
+## Nachgewiesene Stock-Semantik
+
+[Die gezielte Stock-Sonde](https://github.com/nauen/adventure_studio/actions/runs/48513334167/artifacts/16387826164)
+startet die Figur tatsächlich in Bewegung, prüft die Blickrichtung
+und speichert Raum, Ausgabe-Koordinaten und Kostüm-ID direkt vor dem
+Reset. Beide Voll-Resets stoppen die Bewegung und behalten die vier
+erfassten Werte, setzen Breite 48 → 24, Ebene 2 → 0 und Höhe 7 → 0.
+Die erste Variante lässt die Blickrichtung auf Osten, die zweite
+setzt sie auf 180°. Die Rollen-Sonde startet die Standrolle erst mit
+Frame 2 und nach dem expliziten Rollensatz-Reset mit Frame 3; Breite
+48, Ebene 2, Höhe 7 und Blickrichtung bleiben bei diesem Vorgang.
+Die anderen vier Rollen wurden in dieser Sonde nicht einzeln erneut
+gestartet. Die Sonde verändert nur generierten Diagnose-Quelltext;
+im normalen Studio fehlen die entsprechenden Aktionen noch.
