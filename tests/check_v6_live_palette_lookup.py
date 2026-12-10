@@ -12,7 +12,7 @@ from zipfile import ZipFile
 from adventure_studio.scumm_palette_lookup import PALETTE_LOOKUP_KIND, SamplePaletteColorStep
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from station_live_palette_lookup_scenario import INDICES, PANEL, QUERY, ROOM, TARGET, seed
+from station_live_palette_lookup_scenario import CONTROL, INDICES, PANEL, QUERY, ROOM, TARGET, seed
 
 LINKED = "project.json", "tentacle.000", "tentacle.001"
 RGB = tuple(bytes.fromhex(TARGET[1:]))
@@ -105,23 +105,27 @@ def browser(output):
 
 def observe(output, process):
     from PIL import ImageChops, ImageGrab
-    from adventure_studio.scumm_station_probe import PANELS
-    from replay_station_authored_animation_marker import click
+    from adventure_studio.scumm_station_probe import PANELS, close_rgb
     from replay_station_cue_capture import VERBS
 
     box = (416, 274, 810, 346)
 
-    def picture():
+    def screen():
         assert process.poll() is None
-        return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB").crop(box)
+        return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+
+    def picture():
+        return screen().crop(box)
 
     def changes(before, current):
         return sum(ImageChops.difference(before, current).convert("L").histogram()[35:])
 
     def act(verb):
-        click(VERBS[verb])
-        click(PANELS["status"][2])
-        run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
+        command = ["xdotool"]
+        for x, y in (VERBS[verb], PANELS["status"][2]):
+            command += ["mousemove", str(x), str(y), "sleep", ".15",
+                        "mousedown", "1", "sleep", ".15", "mouseup", "1", "sleep", ".23"]
+        run([*command, "mousemove", "813", "232"], check=True, timeout=5)
 
     def await_frame(label, ready):
         deadline = time.monotonic() + 8
@@ -136,9 +140,18 @@ def observe(output, process):
     results = []
     for iteration, (verb, index) in enumerate(zip(("Open", "Close", "Open"), (*INDICES, INDICES[0]))):
         act(verb)
-        time.sleep(.5)
-        before = picture()
+        # Background index 9 is visible along the top of Service. Prove the
+        # exact requested mutation executed before triggering the lookup.
+        expected = tuple(bytes.fromhex((TARGET if index == 9 else CONTROL)[1:]))
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline and not close_rgb(screen().getpixel((400, 192)), expected, 8):
+            time.sleep(.04)
+        frame = screen()
+        frame.save(output / f"slot9-{iteration}-screen.png")
+        assert close_rgb(frame.getpixel((400, 192)), expected, 8), (index, frame.getpixel((400, 192)))
+        before = frame.crop(box)
         act("Pull")  # The single UI-authored query; the swap just reset the variable to 999.
+        screen().save(output / f"query-{iteration}-screen.png")
         act("LookAt")  # The reference's ordinary conditional reveal checks the query result.
         visible = await_frame(f"match-{iteration}-{index}", lambda current: changes(before, current) >= 100)
         visible.save(output / f"match-{iteration}-{index}.png")
