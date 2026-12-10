@@ -25,6 +25,7 @@ from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUS
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
 from .scumm_cue_condition import CONTINUE_CUE_KIND, ContinueCueIf
+from .scumm_cue_local_layout import CUE_TEMPORARY_LABELS, CueTemporaryValue
 from .scumm_glyph_code_copy import CAPTION_COPY_KIND, CopyGlyphCodeStep, GlyphCodeSource
 from .scumm_live_caption import (CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND,
                                  SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep)
@@ -4810,6 +4811,22 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
     cue = document.room_cues[index]
     actions = list(getattr(cue, section))
     def cue_form_step():
+        if kind in CUE_TEMPORARY_LABELS:
+            mode = CUE_TEMPORARY_LABELS[kind]
+            if mode == "publish":
+                if not isinstance(source, str) or not source or not isinstance(target_id, str) or not target_id:
+                    raise ValueError("Bitte einen temporären Wert und einen Spielwert wählen.")
+                return CueTemporaryValue(source, mode, target_id.removeprefix("var:").strip())
+            if not isinstance(target_id, str) or not target_id.strip():
+                raise ValueError("Bitte einen temporären Ablaufwert wählen oder benennen.")
+            name = target_id.strip()
+            if mode == "start-value":
+                if not isinstance(source, str) or not source.startswith("var:"):
+                    raise ValueError("Bitte den zu übernehmenden Startwert wählen.")
+                return CueTemporaryValue(name, mode, source[4:])
+            if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+                raise ValueError("Bitte eine ganze Zahl wählen.")
+            return CueTemporaryValue(name, mode, int(amount))
         if kind != CONTINUE_CUE_KIND:
             return _build_step(kind, source, None, target_id, amount, x, y, None, subtitle)
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
@@ -5513,6 +5530,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
             changes.append(VERB_AVAILABILITY_LABELS[step.availability])
         name = SCREEN_VERBS.get(step.verb, (verb_labels or {}).get(step.verb, step.verb))
         return f"Spielverb {name}: " + ", ".join(changes)
+    if isinstance(step, CueTemporaryValue):
+        label = next(name for name, operation in CUE_TEMPORARY_LABELS.items() if operation == step.operation)
+        return f"{label}: {step.name} → {step.value}" if step.operation == "publish" else f"{label}: {step.name} ({step.value})"
     if isinstance(step, ContinueCueIf):
         return f"{CONTINUE_CUE_KIND} {step.name} {step.operator} {step.value}"
     if isinstance(step, RoomNoticeStep):
@@ -6428,6 +6448,15 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
 
 
 def _step_fields(step):
+    if isinstance(step, CueTemporaryValue):
+        label = next(name for name, operation in CUE_TEMPORARY_LABELS.items() if operation == step.operation)
+        if step.operation == "publish":
+            source, target, amount = step.name, "var:" + step.value, None
+        elif step.operation == "start-value":
+            source, target, amount = "var:" + step.value, step.name, None
+        else:
+            source, target, amount = None, step.name, step.value
+        return (label, source, None, target, amount, None, None, "S", "")
     if isinstance(step, ContinueCueIf):
         source, amount = (("var:" + step.value, None) if isinstance(step.value, str) else ("literal", step.value))
         return (CONTINUE_CUE_KIND, source, None, "var:" + step.name, amount, None, None, step.operator, "")

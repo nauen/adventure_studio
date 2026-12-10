@@ -252,7 +252,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
     from .scumm_bootstrap import inject_game_start_cues, inject_gameplay_controls, inject_playfield_verb_redraw
-    from .scumm_project import GameplayControlStep, RemovePlacedPropStep, RenameObjectStep, global_cue_symbol, room_cue_inputs
+    from .scumm_project import GameplayControlStep, RemovePlacedPropStep, RenameObjectStep, global_cue_symbol, room_cue_inputs, room_cue_temporaries
     bootstrap = retarget_upstream_bootstrap(original, start)
     from .scumm_room_routes import install_room_routes, retain_room_route_actors, room_route_aliases
     shared_aliases = room_route_aliases(document.shared_room_routes)
@@ -594,7 +594,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                 "-o", str(target), str(compiler_source)], check=True)
         if not target.is_file() or target.stat().st_size == 0:
             raise RuntimeError(f"ScummC did not produce {target.name}")
-        repeats = tuple((cue.scope, len(room_cue_inputs(cue)), cue.repetitions)
+        repeats = tuple((cue.scope, len(room_cue_inputs(cue)) + len(room_cue_temporaries(cue)), cue.repetitions)
                         for cue in document.room_cues
                         if cue.room == room.name and cue.steps and cue.repetitions > 1)
         if repeats:

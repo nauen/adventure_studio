@@ -43,6 +43,7 @@ from .scumm_glyph_code_copy import CopyGlyphCodeStep, GlyphCodeSource
 from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep
 from .scumm_room_notice import RoomNoticeStep
 from .scumm_cue_condition import ContinueCueIf, cue_call_values
+from .scumm_cue_local_layout import CueLocalLayout, CueTemporaryValue
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_action_room_image import RoomActionImageStep, verb_bitmap_position
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
@@ -866,7 +867,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | DelayStep | WaitScriptUpdates | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep
+RoomCueAction = CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | DelayStep | WaitScriptUpdates | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep
 
 
 @dataclass(frozen=True)
@@ -910,7 +911,18 @@ SCUMMC_V6_CUE_INPUTS = 16
 def room_cue_inputs(cue: RoomCue) -> tuple[str, ...]:
     """One native local per distinct authored source, in step order."""
     return tuple(dict.fromkeys(step.value for step in cue.steps
-                               if isinstance(step, SetGameVariableStep) and step.capture_at_cue_start))
+                               if isinstance(step, SetGameVariableStep) and step.capture_at_cue_start
+                               or isinstance(step, CueTemporaryValue) and step.operation == "start-value"))
+
+
+def room_cue_temporaries(cue: RoomCue) -> tuple[str, ...]:
+    return tuple(dict.fromkeys(step.name for step in cue.steps
+                               if isinstance(step, CueTemporaryValue) and step.operation != "publish"))
+
+
+def room_cue_layout(cue: RoomCue) -> CueLocalLayout:
+    return CueLocalLayout(room_cue_inputs(cue), room_cue_temporaries(cue),
+                          bool(cue.steps and cue.repetitions != 1))
 
 
 INTERACTION_SEQUENCE_VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo", "LookAt")
@@ -1039,6 +1051,8 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
             names.add(step.name)
             if isinstance(step.value, str):
                 names.add(step.value)
+        elif isinstance(step, CueTemporaryValue) and step.operation in ("start-value", "publish"):
+            names.add(step.value)
         elif isinstance(step, ContinueCueIf):
             names.add(step.name)
             if isinstance(step.value, str):
@@ -1333,6 +1347,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, RoomCueStep)
         else {"type": "wait_script_updates", **vars(step)}
         if isinstance(step, WaitScriptUpdates)
+        else {"type": "cue_temporary_value", **vars(step)}
+        if isinstance(step, CueTemporaryValue)
         else {"type": "delay_seconds", **vars(step)}
     )
 
@@ -2169,6 +2185,14 @@ def _validate_document(document: GameDocument) -> None:
         cue_actions = (*((step, False) for step in cue.steps),
                        *((step, True) for step in cue.on_cancel))
         for step, cancelling in cue_actions:
+            if isinstance(step, CueTemporaryValue):
+                if cancelling:
+                    raise ValueError("Temporäre Werte gehören zur laufenden Instanz, nicht zur Aktion beim Stoppen.")
+                if step.operation == "publish" and step.name not in room_cue_temporaries(cue):
+                    raise ValueError("Bitte einen temporären Wert dieses Ablaufs wählen.")
+                if step.operation in ("start-value", "publish"):
+                    game_variable_symbol(step.value)
+                continue
             if isinstance(step, ContinueCueIf):
                 if cancelling:
                     raise ValueError("Eine Ablaufbedingung gehört in den laufenden Ablauf, nicht zur Aktion beim Stoppen.")
@@ -2213,6 +2237,7 @@ def _validate_document(document: GameDocument) -> None:
         if count > SCUMMC_V6_CUE_INPUTS:
             raise ValueError(f"Das mitgelieferte ScummC v6 kann beim Ablaufstart höchstens "
                              f"{SCUMMC_V6_CUE_INPUTS} verschiedene Spielwerte übergeben.")
+        room_cue_layout(cue)
 
     global_ids = {cue.id for cue in document.room_cues if cue.scope == "game"}
     if any(sum(cue.id == identifier for cue in document.room_cues) != 1 for identifier in global_ids):
@@ -3105,6 +3130,10 @@ def _parse_steps(raw_steps) -> tuple:
                                     "capture_at_cue_start"}, {"type", "name", "value"})
             steps.append(SetGameVariableStep(step["name"], step["value"], step.get("relative", False),
                                               step.get("random_upper"), step.get("capture_at_cue_start", False)))
+        elif kind == "cue_temporary_value":
+            fields = {"type", "name", "operation", "value"}
+            step = _only(raw_step, fields, fields)
+            steps.append(CueTemporaryValue(step["name"], step["operation"], step["value"]))
         elif kind == "set_caption_value":
             fields = {"type", "name", "text"}
             step = _only(raw_step, fields, fields)

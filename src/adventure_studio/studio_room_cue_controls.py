@@ -4,7 +4,8 @@ from .scumm_cue_handoff import cue_handoff_targets
 from .scumm_cue_condition import COMPARISONS, CONTINUE_CUE_KIND, OPERATORS
 from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS
 from .scumm_frame_wait import FRAME_WAIT_KIND
-from .scumm_project import GAMEPLAY_CONTROL_LABELS, RoomCue, game_variable_names, parse_document
+from .scumm_cue_local_layout import CUE_TEMPORARY_LABELS
+from .scumm_project import GAMEPLAY_CONTROL_LABELS, RoomCue, game_variable_names, parse_document, room_cue_temporaries
 from .scumm_state_lists import state_value_choices
 from .studio_sequences import (
     CAPTURE_CUE_VALUE_KIND, COPY_GAME_VALUE_KIND, ROOM_BRIGHTNESS_KIND, ROOM_COLOR_KIND, ROOM_TINT_KIND, ROOM_PALETTE_ACTION_KINDS, ROOM_PALETTE_TRANSFER_LABELS,
@@ -34,7 +35,7 @@ def build_room_cue_controls(gr):
                       COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND)
     queue_kinds = tuple(label for label, _ in QUEUED_GAME_ACTIONS.values())
     kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten", FRAME_WAIT_KIND,
-             *ROOM_PALETTE_ACTION_KINDS, *variable_kinds, CONTINUE_CUE_KIND, *GAMEPLAY_CONTROL_LABELS.values(),
+             *ROOM_PALETTE_ACTION_KINDS, *variable_kinds, *CUE_TEMPORARY_LABELS, CONTINUE_CUE_KIND, *GAMEPLAY_CONTROL_LABELS.values(),
              AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds)
     with gr.Group(elem_id="room-cue-editor"):
         gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen unabhängig von einer Interaktion. "
@@ -162,9 +163,9 @@ def build_room_cue_controls(gr):
                     [native, room], outputs, show_progress="hidden")
 
         def scope_actions(mode, current, part):
-            actions = ("Warten", *variable_kinds, CONTINUE_CUE_KIND, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
+            actions = ("Warten", *variable_kinds, *CUE_TEMPORARY_LABELS, CONTINUE_CUE_KIND, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
             if part == "on_cancel":
-                actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, CONTINUE_CUE_KIND, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds))
+                actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, CONTINUE_CUE_KIND, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds, *CUE_TEMPORARY_LABELS))
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
 
         def scope_trigger_options(mode, previous):
@@ -182,9 +183,29 @@ def build_room_cue_controls(gr):
                     queue=False, show_progress="hidden")
 
         def operands(raw, selected_room, selected_kind, value=None, number=None, start=None, end=None, text=None,
-                     source=None, operator=None):
+                     source=None, operator=None, selected_cue=None):
             document = parse_document(raw) if raw else None
             area = next((r for r in document.rooms if r.name == selected_room), None) if document else None
+            if selected_kind in CUE_TEMPORARY_LABELS:
+                if selected_cue is None:
+                    return (gr.skip(),) * len(operand_outputs)
+                current = next((entry for entry in document.room_cues
+                                if (entry.room, entry.id) == (selected_room, selected_cue)), None) if document else None
+                local_choices = tuple(room_cue_temporaries(current)) if current else ()
+                modes = CUE_TEMPORARY_LABELS
+                mode = modes[selected_kind]
+                global_choices = [(name, "var:" + name) for name in game_variable_names(document)] if document else []
+                writing_result = mode == "publish"
+                return (gr.update(label="Spielwert speichern in" if writing_result else "Temporärer Ablaufwert",
+                                  choices=global_choices if writing_result else local_choices, value=value,
+                                  allow_custom_value=True, visible=True),
+                        gr.update(label="Änderung um" if mode == "add" else "Neuer Wert",
+                                  visible=mode in ("set", "add"), value=number if number is not None else 0),
+                        *(gr.update(visible=False) for _ in range(3)),
+                        gr.update(label="Temporärer Ablaufwert" if writing_result else "Spielwert beim Start merken",
+                                  choices=local_choices if writing_result else global_choices, value=source,
+                                  visible=mode in ("start-value", "publish")),
+                        gr.update(visible=False))
             if selected_kind == CONTINUE_CUE_KIND:
                 names = game_variable_names(document) if document else ()
                 values = [(name, "var:" + name) for name in names]
@@ -253,13 +274,33 @@ def build_room_cue_controls(gr):
         gr.on([kind.input, room.change], operands, [native, room, kind], operand_outputs,
               trigger_mode="always_last", show_progress="hidden")
 
-        def refresh_variable_choices(raw, selected_room, selected_kind):
-            if selected_kind not in (*variable_kinds, CONTINUE_CUE_KIND):
+        def refresh_temporary_operands(raw, selected_room, selected_kind, selected_cue,
+                                        previous_target=None, previous_source=None):
+            if selected_kind not in CUE_TEMPORARY_LABELS or selected_cue is None:
+                return (gr.skip(),) * len(operand_outputs)
+            view = operands(raw, selected_room, selected_kind, selected_cue=selected_cue)
+            target_keys = [item[1] if isinstance(item, tuple) else item for item in view[0]["choices"]]
+            source_keys = [item[1] if isinstance(item, tuple) else item for item in view[5]["choices"]]
+            # Do not silently drop a valid selected local just because the
+            # author switches from assigning it to incrementing it.
+            view[0]["value"] = (previous_target if previous_target in target_keys
+                                else target_keys[0] if len(target_keys) == 1 else None)
+            view[5]["value"] = previous_source if previous_source in source_keys else None
+            return view
+
+        gr.on([kind.input, cue.input], refresh_temporary_operands, [native, room, kind, cue, target, source_value],
+              operand_outputs, queue=False, show_progress="hidden")
+
+        def refresh_variable_choices(raw, selected_room, selected_kind, selected_cue):
+            if selected_kind not in (*variable_kinds, CONTINUE_CUE_KIND, *CUE_TEMPORARY_LABELS):
                 return gr.skip(), gr.skip()
-            target_values, _, _, _, _, source_values, _ = operands(raw, selected_room, selected_kind)
+            if selected_kind in CUE_TEMPORARY_LABELS and selected_cue is None:
+                return gr.skip(), gr.skip()
+            target_values, _, _, _, _, source_values, _ = operands(
+                raw, selected_room, selected_kind, selected_cue=selected_cue)
             return gr.update(choices=target_values["choices"]), gr.update(choices=source_values["choices"])
 
-        native.change(refresh_variable_choices, [native, room, kind], [target, source_value],
+        native.change(refresh_variable_choices, [native, room, kind, cue], [target, source_value],
                       trigger_mode="always_last", show_progress="hidden")
 
         def selected(raw, selected_room, selected_cue, selected_section, number):
@@ -272,7 +313,7 @@ def build_room_cue_controls(gr):
                 return (gr.skip(),) * (1 + len(operand_outputs))
             fields = _step_fields(actions[number])
             return (fields[0], *operands(raw, selected_room, fields[0], fields[3], fields[4], fields[5],
-                                         fields[6], fields[8] if len(fields) > 8 else None, fields[1], fields[7]))
+                                         fields[6], fields[8] if len(fields) > 8 else None, fields[1], fields[7], selected_cue))
 
         step.input(selected, [native, room, cue, section, step], [kind, *operand_outputs], show_progress="hidden")
 
@@ -334,7 +375,11 @@ def build_room_cue_controls(gr):
 
         for button, operation in ((add, "append"), (replace_step, "replace"), (remove, "remove"),
                                   (up, "up"), (down, "down")):
+            # Switching actions can leave a hidden dropdown holding a token
+            # from the previous action. The typed editor validates only the
+            # chosen action's operands and rejects invalid model data.
             button.click(edit_operation(operation), [native, room, cue, section, step, kind, *operand_outputs],
-                         results, concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
+                         results, preprocess=False, concurrency_id="room-cue-editor", concurrency_limit=1,
+                         show_progress="hidden")
 
     return bind
