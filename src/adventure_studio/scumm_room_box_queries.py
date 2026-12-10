@@ -1,6 +1,6 @@
 """Queries on current physical room geometry, not an actor's assigned box."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
 
@@ -32,6 +32,15 @@ class RoomBoxQuery:
             # Editor numbering starts after the implicit BOXD dummy entry.
             # SCUMM uses 255 for an invalid walkbox.
             raise ValueError("Wähle einen angelegten Laufbereich im aktuellen Raum.")
+
+    def after_box_removed(self, removed: int) -> "RoomBoxQuery":
+        # Explicit references keep their polygon when an earlier row is removed.
+        # An implicit search simply examines the newly saved room.
+        if self.box is None or self.box < removed:
+            return self
+        if self.box == removed:
+            raise ValueError(f"Laufbereich {removed} wird in einer Interaktion abgefragt.")
+        return replace(self, box=self.box - 1)
 
     def scummc(self, box_count: int) -> str:
         if type(box_count) is not int or not 0 <= box_count < 255:

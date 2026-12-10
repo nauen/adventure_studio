@@ -20,3 +20,12 @@ class RoomBoxQueriesTest(TestCase):
                      (Kind.CONTAINS, (True, 1), 1), (Kind.CONTAINS, (5, 6), 255)):
             with self.subTest(args=args), self.assertRaises(ValueError):
                 RoomBoxQuery(*args)
+
+    def test_removal_preserves_which_authored_area_is_referenced(self):
+        query = RoomBoxQuery(Kind.CONTAINS, (9, 20), 3)
+        self.assertEqual(query.after_box_removed(1).scummc(2), "isInBox(9,20,2)")
+        self.assertIs(query.after_box_removed(4), query)
+        with self.assertRaisesRegex(ValueError, "Laufbereich 3"):
+            query.after_box_removed(3)
+        search = RoomBoxQuery(Kind.FIND, (9, 20))
+        self.assertIs(search.after_box_removed(1), search)
