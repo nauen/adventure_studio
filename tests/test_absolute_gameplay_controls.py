@@ -15,12 +15,14 @@ class AbsoluteGameplayControls(TestCase):
         userPutOn();
         cursorOff();
         userPutOff();
+        VAR_CUTSCENE_START_SCRIPT = cutsceneStart;
 """
         soft, _ = inject_gameplay_controls(source, "room ResRoom {}")
         hard, header = inject_gameplay_controls(source, "room ResRoom {}", absolute=True)
         self.assertNotIn("ASControlEpoch", soft)
         self.assertIn("int ASControlEpochPointer;", header)
         self.assertIn("ASRoadHoldPointer(0);", hard)
+        self.assertIn("ASRoadHoldingInput = 1;\n        ASRoadHoldingPointer = 1;\n        VAR_CUTSCENE_START_SCRIPT", hard)
         pointer = hard.split("script ASSetPointer", 1)[1]
         self.assertIn("ASHoldingPointer = 0;", pointer)
         self.assertIn("ASRoadHoldingPointer = 0;", pointer)
@@ -47,7 +49,7 @@ class AbsoluteGameplayControls(TestCase):
         self.assertIn("int ASSceneLeaseInput;", src)
         self.assertIn("int ASSceneLeasePointer;", src)
         self.assertIn("ASSceneLeaseInput = ASControlEpochInput;", src)
-        self.assertEqual(src.count("if (ASSceneLeaseInput == ASControlEpochInput) softUserPutOn();"), 2)
-        self.assertEqual(src.count("if (ASSceneLeasePointer == ASControlEpochPointer) softCursorOn();"), 2)
+        self.assertEqual(src.count("if (ASSceneLeaseInput == ASControlEpochInput) softUserPutOn();"), 1)
+        self.assertEqual(src.count("if (ASSceneLeasePointer == ASControlEpochPointer) softCursorOn();"), 1)
         skip = src.split("case Open:", 1)[1].split("} override {", 1)[1]
         self.assertLess(skip.index("ResRoom::ASSetInput(1);"), skip.index("if (ASSceneLeaseInput"))
