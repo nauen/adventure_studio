@@ -102,6 +102,39 @@ def execute(project: Project, state: tuple[tuple[str, bool], ...], action_id: st
     return _state_tuple(values)
 
 
+def project_goal_state(project: Project) -> Project:
+    """Project a validated proof to the bits capable of affecting the goal.
+
+    No omitted action can write a retained bit. Consequently its effect
+    on a run is an ignorable stutter, and every retained action has all
+    of its guards preserved. This conserves goal reachability and the
+    existence of a reachable dead end, not the number of full states.
+    """
+    validate(project)
+    users: dict[str, list[Action]] = {}
+    for action in project.actions:
+        for effect in action.effects:
+            users.setdefault(effect.key, []).append(action)
+    live = {condition.key for condition in project.goals}
+    pending = deque(live)
+    needed: set[str] = set()
+    while pending:
+        for action in users.get(pending.popleft(), ()):
+            if action.id in needed:
+                continue
+            needed.add(action.id)
+            for guard in action.requires:
+                if guard.key not in live:
+                    live.add(guard.key)
+                    pending.append(guard.key)
+    return replace(
+        project,
+        initial=tuple(pair for pair in project.initial if pair[0] in live),
+        actions=tuple(replace(action, effects=tuple(effect for effect in action.effects if effect.key in live))
+                      for action in project.actions if action.id in needed),
+    )
+
+
 def analyze(project: Project, max_states: int = 100_000) -> Analysis:
     validate(project)
     start = _state_tuple(dict(project.initial))

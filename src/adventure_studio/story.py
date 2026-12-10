@@ -370,7 +370,9 @@ def compile_story(story: Story) -> Project:
 
 def verify_story(story: Story) -> tuple[str, ...]:
     """Reject unreachable goals and all reachable softlocks."""
-    result = analyze(compile_story(story))
+    from .core import project_goal_state
+
+    result = analyze(project_goal_state(compile_story(story)))
     if not result.solvable or result.dead_ends:
         raise ValueError(f"Unplayable story: solvable={result.solvable}, dead_ends={result.dead_ends}")
     return result.winning_path or ()
