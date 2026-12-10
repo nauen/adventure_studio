@@ -1,6 +1,6 @@
 # Im Testspiel den tatsächlichen Rätselzustand messen
 
-**Vorbereitung; nicht in main.** Im normalen Exportbereich
+Im normalen Exportbereich
 kann ein separates Testspiel einen ausgewählten Wert vor und
 nach einer Interaktion messen. Bisher waren nur manuell
 angelegte Spielvariablen auswählbar. Aus der Engine stammen
@@ -20,3 +20,16 @@ auch der Objektzustand und das Inventar einer gewählten Figur.
   Vorher-/Nachher-Werte im normalen Studio aus dem echten
   ScummVM-Protokoll einlesen. Regulärer Desktop-/Handy-Export
   bleibt bytegleich und erreicht beide unveränderten Enden.
+
+## Nachweis im regulären Studio
+
+[Browser- und Laufzeitprüfung](https://github.com/nauen/adventure_studio/actions/runs/48622496841/artifacts/16444160712): Am
+Desktop und bei 430 px stehen die Messziele unter den Namen aus dem Projekt
+zur Auswahl. Unverändertes ScummVM misst beim Ersatzrelais **1 → 0** und
+beim Wartungsroboter **0 → 1**. Nach dem Wechsel des Testprotokolls zeigt
+das Studio nacheinander beide Messpaare. Eine andere Interaktion hält
+nicht an. Die ausgewählte Interaktion lässt sich jeweils fortsetzen.
+
+Der normale Desktop-/Handy-Export ist bytegleich mit dem
+[separat geprüften Spiel](https://github.com/nauen/adventure_studio/actions/runs/48619671873/artifacts/16441671148),
+das beide Station-7-Enden erreicht und den Kontrollspielstand bewahrt.
