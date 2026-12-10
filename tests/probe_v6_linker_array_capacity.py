@@ -73,7 +73,7 @@ def run(compiler, output):
             target = Path(args[args.index("-o") + 1])
             for suffix in (".000", ".001"):
                 (old / ("tentacle" + suffix)).write_bytes(target.with_suffix(suffix).read_bytes())
-            subprocess.run([args[0], "-max-array", "112", *args[1:]], **kw)
+            subprocess.run([args[0], "-max-array", "160", *args[1:]], **kw)
         return first
 
     export_native_project(raw, compiler, bundle, runner=link_twice)
@@ -93,7 +93,7 @@ def run(compiler, output):
     a, b = index(old), index(game)
     assert a.keys() == b.keys() and [key for key in a if a[key] != b[key]] == ["MAXS"]
     assert int.from_bytes(a["MAXS"][16:18], "little") == 100
-    assert int.from_bytes(b["MAXS"][16:18], "little") == 112
+    assert int.from_bytes(b["MAXS"][16:18], "little") == 160
 
     failed = output / "default-runtime"
     try:
@@ -108,7 +108,7 @@ def run(compiler, output):
     assert seen["service_check_passed"] and seen["service_observation"]["last_list_and_grid_read"]
     (output / "native-array-capacity-source-proof.json").write_text(json.dumps({
         "passed": True, "source_probe_only": True, "authored_lists": 52, "authored_grids": 50,
-        "baseline_error": "Out of array pointers, 100 max", "expanded_array_table": 112,
+        "baseline_error": "Out of array pointers, 100 max", "expanded_array_table": 160,
         "changed_index_chunks": ["MAXS"], "same_001": True, "last_list_and_grid_read": True,
         "archive_sha256": sha256(bundle.read_bytes()).hexdigest(),
     }, indent=2) + "\n")
