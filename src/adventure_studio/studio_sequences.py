@@ -16,6 +16,7 @@ from .scumm_music_loop import (
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
 from .scumm_music_stop_all import STOP_ALL_MUSIC_KIND, StopAllMusicStep
+from .scumm_project import STOP_OTHER_SCRIPTS_KIND, StopOtherScriptsStep
 from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
@@ -5406,6 +5407,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{ROOM_SHADOW_KIND}: {step.first_color}–{step.last_color}, {step.red}, {step.green}, {step.blue}"
     if isinstance(step, RoomLight):
         return f"Raumlicht: Plätze {step.first}–{step.last}, Faktoren {step.red}/{step.green}/{step.blue}"
+    if isinstance(step, StopOtherScriptsStep):
+        return STOP_OTHER_SCRIPTS_KIND
     if isinstance(step, StopAllMusicStep):
         return STOP_ALL_MUSIC_KIND
     if isinstance(step, ClearMusicQueueStep):
@@ -5742,6 +5745,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                                       walk=kind == WALK_TO_SAVED_POSITION_KIND)
     elif kind == STOP_ALL_MUSIC_KIND:
         step = StopAllMusicStep()
+    elif kind == STOP_OTHER_SCRIPTS_KIND:
+        step = StopOtherScriptsStep()
     elif kind == CLEAR_MUSIC_QUEUE_KIND:
         step = ClearMusicQueueStep()
     elif kind == QUEUE_MUSIC_KIND:
@@ -6472,6 +6477,8 @@ def _step_fields(step):
                 None, None, None, "S")
     if isinstance(step, StopAllMusicStep):
         return (STOP_ALL_MUSIC_KIND, None, None, None, None, None, None, "S")
+    if isinstance(step, StopOtherScriptsStep):
+        return (STOP_OTHER_SCRIPTS_KIND, None, None, None, None, None, None, "S")
     if isinstance(step, ClearMusicQueueStep):
         return (CLEAR_MUSIC_QUEUE_KIND, None, None, None, None, None, None, "S")
     if isinstance(step, QueueMusicStartStep):
