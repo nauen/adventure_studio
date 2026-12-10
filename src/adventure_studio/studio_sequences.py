@@ -5509,7 +5509,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         kind = {"notice": "Raummeldung", "raster": "Bildtext", "modal": "Bestätigung",
                 "debug": "Testmarke"}[step.presentation]
         content = step.text if step.value_name is None else f"{step.text}[{step.value_name}]{step.suffix}"
-        return f"{kind}{position}: {content}" + (" · vorübergehend" if not step.imprint else "")
+        response = f" → {step.response_name}" if step.response_name is not None else ""
+        return f"{kind}{position}: {content}{response}" + (" · vorübergehend" if not step.imprint else "")
     if isinstance(step, VoiceLineStep):
         point = f" bei ({step.placement.x}, {step.placement.y})" if step.placement is not None else ""
         if step.thought:
@@ -6078,10 +6079,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             if not isinstance(actor_id, str) or not actor_id.startswith("var:"):
                 raise ValueError("Wähle eine Spielvariable für die Raummeldung.")
             value_name = actor_id[4:]
+        response = (target_id.removeprefix("var:").strip() or None
+                    if mode == "modal" and isinstance(target_id, str) else None)
         step = RoomNoticeStep(subtitle if subtitle is not None else "",
                               None if x is None else int(x), None if y is None else int(y),
                               mode, align, None if clip is None else int(clip),
-                              value_name, (animation or "") if value_name is not None else "", raster_imprint, color)
+                              value_name, (animation or "") if value_name is not None else "", raster_imprint, color, response)
     elif kind in ("Gesprochene Zeile", THOUGHT_KIND):
         thought = kind == THOUGHT_KIND
         step = VoiceLineStep(None if thought else target_id or None, subtitle, actor_id,
@@ -6559,8 +6562,10 @@ def _step_fields(step):
         return (VERB_PRESENTATION_KIND, None, None, "verb:" + step.verb,
                 step.availability, None, None, key_for_form(step.key), step.label or "")
     if isinstance(step, RoomNoticeStep):
+        target = (f"var:{step.response_name}" if step.response_name is not None else
+                  f"color:{step.color_index}" if step.color_index is not None else None)
         return (step.action_kind, "var:" + step.value_name if step.value_name is not None else None,
-                step.suffix or None, f"color:{step.color_index}" if step.color_index is not None else None,
+                step.suffix or None, target,
                 step.clip_right, step.x, step.y, step.alignment or "S", step.text,
                 *((False,) if not step.imprint else ()))
     if isinstance(step, VoiceLineStep):
