@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 
 from adventure_studio.scumm_project import SharedRoomRoute, canonical_json, parse_document
-from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import assign_shared_room_route, compose_story_project, save_shared_room_route
 from examples.build_lighthouse import EXAMPLE, author_project
 
@@ -23,6 +23,8 @@ class SharedRoomDestinationTest(TestCase):
         project = parse_document(raw)
         self.assertEqual(project.shared_room_routes, (SharedRoomRoute(route, "Werkstattweg", "Workshop"),))
         self.assertEqual(parse_document(canonical_json(project)), project)
+        _, reopened = parse_studio_project(canonical_studio_project(self.story, raw))
+        self.assertEqual(parse_document(reopened), project)
         composed = parse_document(compose_story_project(self.story, raw))
         self.assertEqual(composed.shared_room_routes, project.shared_room_routes)
         self.assertEqual(next(h for room in composed.rooms if room.name == "Harbor"
