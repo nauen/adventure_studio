@@ -26,3 +26,17 @@ verschiedenen Speicherformate. Text-Arrays sind dagegen anders und
 werden getrennt geprüft. Geometrie, dynamisch gewählte Zellen und das
 Freigeben eines Arrays nicht allein aufgrund der Allokation als belegt
 zählen.
+
+## Nachweis im regulären Studio
+
+Im Professor-Projekt legt der normale Editor eine Tabelle mit zwei
+Zeilen und drei Spalten an. Eine Aktion am Foto schreibt 513 in
+Zeile 1, Spalte 3. Eine vorhandene Antwort prüft diese Zelle und
+zusätzlich die unveränderte Zelle in Zeile 2, Spalte 1. Vor dem
+Schreiben erscheint die Antwort nicht; nach dem Schreiben und
+erneuten nativen Laden erscheint sie.
+
+Der [Laufnachweis](https://github.com/nauen/adventure_studio/actions/runs/48467364431/artifacts/16364263185) enthält das gespeicherte Projekt, die bytegleichen
+Desktop-/Handy-Exporte und die Wiedergabe in unverändertem ScummVM.
+Die beiden bisherigen Enden funktionieren unverändert. Dynamische
+Zelladressen und Texttabellen sind nicht Teil dieses Nachweises.
