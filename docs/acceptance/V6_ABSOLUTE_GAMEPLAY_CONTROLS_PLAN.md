@@ -48,3 +48,25 @@ Absolutes Setzen betrifft nur den ausgewählten Kanal, auch nach zwei
 verschachtelten Halteoperationen. Das ist noch kein normaler
 Studio-Autorenweg und testet nicht das Aufräumen eines alten
 Projekt-Halters nach dem absoluten Befehl.
+
+## Vor der Umsetzung: tatsächliche Besitzer auseinanderhalten
+
+Der aktuelle Export setzt weiche Sperren an drei verschiedenen Stellen:
+Roads Show-/Hide-Cursor-Skripte, ein im Projekt geführter Autor-Halter
+je Kanal und lokale Szenen-Sperren mit eigener Escape-/Ende-Abwicklung.
+Die Road-Route verwendet bisher eine gemeinsame Sichtbarkeitsmarke
+für beide Kanäle. Der neue absolute Befehl für genau einen Kanal darf
+diese Marke nicht global verwerfen und den anderen Kanal verändern.
+
+Eine kleine mögliche Lösung ist eine Besitzmarke je Kanal. Der
+absolute Wechsel verwirft alte Marken nur für diesen Kanal. Normale
+Szenen nehmen beim Sperren ihre aktuelle Marke mit und geben sie nur
+dann zurück, wenn sie noch gültig ist. Road und dauerhafter Autor-Halter
+müssen getrennt und über dieselbe Regel abgewickelt werden. Projektexporte
+ohne die neue Aktion behalten ihren bereits geprüften Code vollständig.
+Nicht vorab eine allgemeine neue Eingabe-Architektur oder separate
+Expertenansicht entwickeln. Vor Integration insbesondere dieselbe Szene
+zweimal ausführen, eine ältere auslaufen lassen und beobachten, dass
+sie die neuere Sperre nicht vorzeitig freigibt. Dieselbe Prüffolge
+mit bewusst absolut gesperrtem Grundzustand und anschließendem neuen
+weichen Halter durchführen: neue Freigabe endet bei 0, nicht bei 1.
