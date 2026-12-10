@@ -52,10 +52,17 @@ def build_room_route_controls(gr):
             raise gr.Error(str(error)) from error
 
     def bind(state, room, hotspot, report):
-        outputs = [route, label, initial, door_route, assign]
-        gr.on([state.change, route.input], options,
-              [state, route, room, hotspot], outputs,
-              preprocess=False, trigger_mode="always_last", show_progress="hidden")
+        def refresh(raw, selected, current_room, current_hotspot):
+            choice, _, rooms, current_door, enabled = options(raw, selected, current_room, current_hotspot)
+            # Project/room refreshes must not overwrite unfinished author input.
+            return choice, gr.update(choices=rooms["choices"]), current_door, enabled
+
+        state.change(refresh, [state, route, room, hotspot],
+                     [route, initial, door_route, assign], preprocess=False,
+                     trigger_mode="always_last", show_progress="hidden")
+        route.input(lambda *args: options(*args)[1:3], [state, route, room, hotspot],
+                    [label, initial], preprocess=False, queue=False,
+                    trigger_mode="always_last", show_progress="hidden")
         # A map selection only refreshes the selected door, not a draft name.
         gr.on([room.change, hotspot.change],
               lambda *args: options(*args)[3:],

@@ -76,6 +76,7 @@ def browser(output):
                     select(page, "studio-shared-route-start", "Workshop")
                     label.fill(LABEL)
                     label.press("Tab")
+                    expect(label).to_have_value(LABEL)
                     page.locator("#studio-shared-route-save").click()
                     expect(page.locator("#native-project-report :is(input,textarea)")).to_have_value("Gemeinsames Raumziel gespeichert.")
                     expect(page.locator("#studio-shared-route-select [role=combobox]")).to_have_value(LABEL)
