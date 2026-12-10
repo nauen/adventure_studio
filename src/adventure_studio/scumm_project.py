@@ -27,6 +27,7 @@ from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import (ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR,
                                           resolve_actor_palette_operands)
 from .scumm_palette_transition import RoomPaletteTransition
+from .scumm_room_routes import room_route_aliases
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer
 from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
@@ -264,7 +265,7 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
-    return (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (GameplayControlStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
+    return (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
                                                    or isinstance(step.value, str)
                                                    or dynamic_state_list_cell(step.name) is not None))
@@ -563,6 +564,12 @@ class ChangeRoomStep:
 
 
 @dataclass(frozen=True)
+class RemapSharedRoomRouteStep:
+    route_id: str
+    room: str
+
+
+@dataclass(frozen=True)
 class RoomPreloadStep:
     room: str
 
@@ -797,7 +804,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = AuthoredPlayerCommand | QueuedGameActionStep | DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | SetGameVariableStep | GameplayControlStep
+RoomCueAction = AuthoredPlayerCommand | QueuedGameActionStep | DelayStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep
 
 
 @dataclass(frozen=True)
@@ -853,7 +860,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleScreenActionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleScreenActionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -895,6 +902,21 @@ class SpeakingSequenceTemplate:
 
 
 @dataclass(frozen=True)
+class SharedRoomRoute:
+    id: str
+    label: str
+    initial_room: str
+
+    def __post_init__(self):
+        if not isinstance(self.id, str) or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", self.id) is None:
+            raise ValueError("Das gemeinsame Raumziel braucht eine gültige Kennung.")
+        if not isinstance(self.label, str) or not self.label.strip():
+            raise ValueError("Das gemeinsame Raumziel braucht einen Namen.")
+        if not isinstance(self.initial_room, str):
+            raise ValueError("Bitte einen vorhandenen Start-Zielraum wählen.")
+
+
+@dataclass(frozen=True)
 class GameDocument:
     id: str
     rooms: tuple[RoomAsset, ...]
@@ -919,6 +941,7 @@ class GameDocument:
     cursor_appearance: CursorAppearance | None = None
     verb_icons: tuple[VerbIconBinding, ...] = ()
     custom_verbs: tuple[CustomVerb, ...] = ()
+    shared_room_routes: tuple[SharedRoomRoute, ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -1095,6 +1118,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, CombineInventoryStep)
         else {"type": "change_room", **vars(step)}
         if isinstance(step, ChangeRoomStep)
+        else {"type": "remap_shared_room_route", **vars(step)}
+        if isinstance(step, RemapSharedRoomRouteStep)
         else {"type": "preload_room", **vars(step)}
         if isinstance(step, RoomPreloadStep)
         else {"type": "room_protection", **vars(step)}
@@ -1297,6 +1322,8 @@ def document_dict(document: GameDocument) -> dict:
         **({"custom_verbs": [{"id": verb.id, "label": verb.label, "x": verb.x, "y": verb.y,
                               **({"key": verb.key} if verb.key is not None else {})}
                              for verb in document.custom_verbs]} if document.custom_verbs else {}),
+        **({"shared_room_routes": [vars(route) for route in document.shared_room_routes]}
+           if document.shared_room_routes else {}),
         **({"music_assets": [{"id": asset.id, "midi": _encode_pixels(asset.midi)}
                               for asset in document.music_assets]}
            if document.music_assets else {}),
@@ -1384,6 +1411,7 @@ def document_dict(document: GameDocument) -> dict:
                           **({"third_object_zplane4_pixels": _encode_pixels(h.third_object_zplane4_pixels)}
                              if h.third_object_zplane4_pixels is not None else {}),
                           "exit_destination": h.exit_destination,
+                          **({"shared_room_route": h.shared_room_route} if h.shared_room_route is not None else {}),
                           **({"return_of": h.return_of} if h.return_of is not None else {}),
                           **({"authored_exit_position": True} if h.authored_exit_position else {}),
                           **({"authored_exit_connection": True} if h.authored_exit_connection else {}),
@@ -1717,6 +1745,16 @@ def _validate_document(document: GameDocument) -> None:
                 or any(ord(c) < 32 or ord(c) > 126 or c in '\\"' for c in actor.display_name))):
             raise ValueError(f"Actor {actor.id} has invalid display name")
     rooms_by_name = {room.name: room for room in document.rooms}
+    routes = document.shared_room_routes
+    if not isinstance(routes, tuple) or any(not isinstance(route, SharedRoomRoute) for route in routes):
+        raise ValueError("Gemeinsame Raumziele brauchen gültige Einträge.")
+    route_ids = {route.id for route in routes}
+    if (len(route_ids) != len(routes)
+            or len({route.label.casefold() for route in routes}) != len(routes)):
+        raise ValueError("Gemeinsame Raumziele brauchen eindeutige Namen und Kennungen.")
+    room_route_aliases(routes)
+    if any(route.initial_room not in rooms_by_name for route in routes):
+        raise ValueError("Bitte einen vorhandenen Start-Zielraum wählen.")
     for room in document.rooms:
         _validate(room)
         validate_inventory_references(room, rooms_by_name)
@@ -1733,6 +1771,10 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError(f"Unknown destination room: {destination}")
         for hotspot in room.hotspots:
             validate_exit_destination(hotspot, rooms_by_name)
+            route = hotspot.shared_room_route
+            if route is not None and (not isinstance(route, str) or route not in route_ids
+                                      or hotspot.exit_destination is None):
+                raise ValueError("Bitte einer Tür ein vorhandenes gemeinsames Raumziel zuweisen.")
     validate_combination_references(document.rooms)
     traversed_passages = tracked_passages(document.rooms)
     explicit_ending = any(isinstance(step, EndGameStep)
@@ -1969,7 +2011,7 @@ def _validate_document(document: GameDocument) -> None:
                 if cancelling:
                     raise ValueError("Geplante Spielaktionen können nur im eigenständigen Ablauf gesteuert werden.")
                 continue
-            if cue.scope == "game" and not isinstance(step, (DelayStep, SetGameVariableStep, GameplayControlStep)):
+            if cue.scope == "game" and not isinstance(step, (DelayStep, RemapSharedRoomRouteStep, SetGameVariableStep, GameplayControlStep)):
                 raise ValueError("Spielweite Abläufe brauchen Aktionen ohne Raumziel.")
             if isinstance(step, SoundEffectStep):
                 if (not isinstance(step.sound_id, str) or step.sound_id not in sound_ids
@@ -1979,6 +2021,10 @@ def _validate_document(document: GameDocument) -> None:
                 if (not isinstance(step.hotspot_id, str) or not valid_condition_object(room, step.hotspot_id, step.state)
                         or "::" in step.hotspot_id or (room.name, step.hotspot_id) in talk_targets):
                     raise ValueError(f"{room.name}/{cue.label}: Wähle einen gültigen Zustand für ein Objekt dieses Raums.")
+            elif isinstance(step, RemapSharedRoomRouteStep):
+                if (not isinstance(step.route_id, str) or step.route_id not in route_ids
+                        or not isinstance(step.room, str) or step.room not in rooms_by_name):
+                    raise ValueError("Bitte ein gemeinsames Raumziel und einen vorhandenen Zielraum wählen.")
             elif isinstance(step, SetGameVariableStep):
                 if cancelling and step.capture_at_cue_start:
                     raise ValueError("Ein Wert vom Ablaufstart ist beim Stoppen nicht verfügbar.")
@@ -2231,6 +2277,10 @@ def _validate_document(document: GameDocument) -> None:
                 if not isinstance(step.result_id, str) or step.result_id not in {
                         rule.result_id for rule in room.combine_rules}:
                     raise ValueError("Interaction combination requires an existing room recipe")
+            elif isinstance(step, RemapSharedRoomRouteStep):
+                if (not isinstance(step.route_id, str) or step.route_id not in route_ids
+                        or not isinstance(step.room, str) or step.room not in rooms_by_name):
+                    raise ValueError("Bitte ein gemeinsames Raumziel und einen vorhandenen Zielraum wählen.")
             elif isinstance(step, ChangeRoomStep):
                 if not isinstance(step.room, str) or step.room not in rooms_by_name:
                     raise ValueError("Interaction room transition requires an existing destination room")
@@ -2990,6 +3040,10 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind == "change_room":
             step = _only(raw_step, {"type", "room"}, {"type", "room"})
             steps.append(ChangeRoomStep(step["room"]))
+        elif kind == "remap_shared_room_route":
+            fields = {"type", "route_id", "room"}
+            step = _only(raw_step, fields, fields)
+            steps.append(RemapSharedRoomRouteStep(step["route_id"], step["room"]))
         elif kind == "preload_room":
             step = _only(raw_step, {"type", "room"}, {"type", "room"})
             steps.append(RoomPreloadStep(step["room"]))
@@ -3131,7 +3185,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "cursor_appearance", "verb_icons", "custom_verbs"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -3500,7 +3554,7 @@ def parse_document(source: str) -> GameDocument:
                              "third_object_zplane_pixels", "third_object_zplane2_pixels",
                              "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite", "return_of",
                              "authored_hotspot_position", "object_background_key", "indexed_sprite_states",
-                             "parent_id", "parent_state", "arrival_object", "approach_direction"},
+                             "parent_id", "parent_state", "arrival_object", "approach_direction", "shared_room_route"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
                        "sprite_pixels", "open_sprite_pixels", "exit_destination"})
             if "arrival_position" in h and not isinstance(h["arrival_position"], list):
@@ -3557,6 +3611,7 @@ def parse_document(source: str) -> GameDocument:
                 h.get("parent_state"),
                 h.get("arrival_object"),
                 h.get("approach_direction"),
+                h.get("shared_room_route"),
             ))
         rules = []
         for item in room["use_rules"]:
@@ -3698,6 +3753,11 @@ def parse_document(source: str) -> GameDocument:
     verb_fields = {"id", "label", "x", "y"}
     custom_verbs = tuple(CustomVerb(**_only(verb, verb_fields | {"key"}, verb_fields))
                          for verb in raw_custom_verbs)
+    raw_routes = data.get("shared_room_routes", [])
+    if not isinstance(raw_routes, list):
+        raise ValueError("Gemeinsame Raumziele brauchen eine Liste.")
+    route_keys = {"id", "label", "initial_room"}
+    shared_room_routes = tuple(SharedRoomRoute(**_only(item, route_keys, route_keys)) for item in raw_routes)
     document = GameDocument(data["id"], tuple(rooms), tuple(costumes), tuple(actors),
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),
@@ -3706,7 +3766,7 @@ def parse_document(source: str) -> GameDocument:
                             decode_charset_assignment(data["custom_charset"]) if "custom_charset" in data else None,
                             device_sounds, tuple(room_cues),
                             inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists), cursor,
-                            verb_icons, custom_verbs)
+                            verb_icons, custom_verbs, shared_room_routes)
     _validate_document(document)
     return document
 
@@ -3740,7 +3800,7 @@ def export_document(document: GameDocument, directory: Path) -> None:
                         if sequence.additional_conditions else {})}
                     for sequence in document.interaction_sequences
                     if isinstance(sequence.steps[-1], EndGameStep))
-    write_game_sources(rooms, directory, endings=endings,
+    write_game_sources(rooms, directory, endings=endings, shared_route_aliases=room_route_aliases(document.shared_room_routes),
                        verb_icon_ids=frozenset(binding.item_id for binding in document.verb_icons))
     _, cue_assets = plan_queued_music(document.interaction_sequences, document.music_assets)
     for asset in document.music_assets:

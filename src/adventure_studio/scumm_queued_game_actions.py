@@ -20,11 +20,12 @@ class AuthoredPlayerCommand:
         if not isinstance(self.target, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", self.target):
             raise ValueError("Bitte ein Objekt im Raum wählen.")
 
-    def scummc(self, room, indent):
+    def scummc(self, room, indent, *, resource_room=False):
         # Wait immediately before appending, so a second cue sees the occupied
         # native queue. A local cue is discarded on leaving its room.
+        room_var = "VAR_ROOM_RESOURCE" if resource_room else "VAR_ROOM"
         return (f"{indent}waitForSentence();\n"
-                f"{indent}if (VAR_ROOM == {room}) doSentence({self.verb},{self.target},0,0);\n")
+                f"{indent}if ({room_var} == {room}) doSentence({self.verb},{self.target},0,0);\n")
 
 
 QUEUED_GAME_ACTIONS = {
