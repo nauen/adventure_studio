@@ -1,6 +1,6 @@
 # Kostüm beim Einblenden einer Figur vollständig initialisieren
 
-**Quellprüfung und Abnahmeplan, noch keine Produktabnahme.**
+**Vorhandener Studio-Ablauf im sichtbaren Kostümwechsel nachgewiesen.**
 Ein Autor soll beim Kostümwechsel oder beim erstmaligen Einsetzen
 einer Figur den sichtbaren Startzustand des Kostüms bestimmen können.
 Das ist vom bisherigen einmaligen Abspielen einer Animation bei der
@@ -65,3 +65,19 @@ vorigen Kostüm fortzuführen.
   [Wiederherstellen der vorherigen Fläche](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/verbs.cpp#L1162-L1185)
   benutzt, nicht als neues immer sichtbares Rechteck und nicht als
   Bitmap-Stil. Als eigene Aufgabe einer Spielmenü-Anordnung prüfen.
+
+## Nachweis im regulären Studio
+
+[Chrome am Desktop und bei 430 px sowie unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48597848913/artifacts/16428338846)
+verifizieren denselben normalen Studio-Export. Die gewöhnliche
+`init`-Animation wurde in allen vier Ansichten bearbeitet; Wiederholung,
+andere Rollen und Figur blieben unverändert. Die Technikerin trägt vor
+dem Wechsel Orange, erscheint beim Wechsel tatsächlich mit der nur für
+`init` gewählten grünen Visierpose, kehrt zum Original zurück und zeigt
+bei der nächsten Ausrüstung erneut die Visierpose. Der Roboter bleibt
+pixelgleich. Das ist der Nachweis des bereits vorhandenen
+`setActorInitFrame`-Wegs; kein neues Bedienelement und kein zusätzlich
+abgespielter Ersatzschritt. Verdeckter Wechsel, Speichern/Laden der
+Pose und ein neuer Vollregressionslauf sind nicht Teil dieses Belegs.
+
+Archiv-SHA-256: `cd6d97fc0202502bd54702175e1d3056dd8dcb8f808da5d0a6b28f8b208ec9f1`.

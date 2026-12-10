@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (10.12.):**
+- **Kostüme:** [Vorhandene Einblendepose beim sichtbaren Kostümwechsel](acceptance/V6_ACTOR_COSTUME_INITIALIZATION_PLAN.md#nachweis-im-regulären-studio). Die normale Animation `init` steuert nachweislich beide Wechsel in Station 7.
 - **Dialog und Raummeldung:** [Text an einem rechten Rand umbrechen](acceptance/V6_TEXT_CHANNEL_COVERAGE_PLAN.md#nachweis-im-regulären-studio). Professor behält Aufnahme und Mundmarken. Station 7 belegt dieselbe Zeile mit und ohne Grenze. Beide Browserbreiten und Stock ScummVM geprüft.
 - **Export:** [Räume im eingebauten Export-Inspektor am Namen finden](acceptance/V6_LINKER_ROOM_NAMES_PLAN.md#nachweis-im-regulären-studio). Die normale Namensoption ändert nur den Index; der identische Desktop-/Handy-Export startet in ScummVM.
 - **Figuren:** [Sichtbaren Namen in einer Szene ändern](acceptance/V6_ACTOR_RUNTIME_IDENTITY_PLAN.md#nachweis-im-regulären-studio). Derselbe Desktop-/Handy-Export belegt in ScummVM normalen Ablauf, Escape, Speichern/Laden und beide Station-7-Enden.
