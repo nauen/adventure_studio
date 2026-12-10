@@ -137,12 +137,15 @@ def observe(output, process):
     before = marker("released-before")
     run(["xdotool", "keydown", "a"], check=True, timeout=5)
     try:
-        # Keep the key down while the game dispatches the same mouse action.
+        # Keep the input down through the observable reply. The game's
+        # sentence queue can execute a clicked object action after the click.
+        time.sleep(.25)
         act("Open")
-        time.sleep(1.7)
+        time.sleep(2.4)
+        held = marker("while-key-was-held")
     finally:
         run(["xdotool", "keyup", "a"], check=True, timeout=5)
-    held = marker("while-key-was-held")
+    time.sleep(.25)
     act("Open")
     time.sleep(1.7)
     after = marker("released-after")
