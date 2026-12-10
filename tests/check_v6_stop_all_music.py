@@ -48,7 +48,15 @@ def browser(output):
                 report = page.locator("#native-action-steps textarea")
                 if width == 1440:
                     select(page, "native-action-verb", "Close")
-                    select(page, "native-action-kind", STOP_ALL_MUSIC_KIND)
+                    actions = page.locator("#native-action-kind")
+                    action_field = actions.get_by_role("combobox")
+                    action_field.click(no_wait_after=True)
+                    entry = actions.get_by_role("option").filter(has_text=STOP_ALL_MUSIC_KIND)
+                    if not entry.count():
+                        action_field.press("Control+a")
+                        action_field.press_sequentially(STOP_ALL_MUSIC_KIND, delay=8)
+                    entry.click(no_wait_after=True)
+                    expect(action_field).to_have_value(STOP_ALL_MUSIC_KIND)
                     page.locator("#native-action-add").click()
                     expect(report).to_have_value(re.compile(re.escape(STOP_ALL_MUSIC_KIND)))
                     download(page, "studio-project-save", "studio-project-download", saved)
