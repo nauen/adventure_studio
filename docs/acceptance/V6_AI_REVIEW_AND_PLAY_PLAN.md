@@ -160,3 +160,11 @@ zeigen. Im unveränderten ScummVM ergänzt
 danach alte Ablehnung und neuen Zugang zum Keller belegen.
 Das Fixture und sein Prüfer sind isoliert getestet, kein Nachweis für
 den noch nicht angeschlossenen Auswahl- und Bestätigungsweg.
+
+Der vorbereitete Browservertrag in `tests/check_phase4_reviewed_image.py`
+verwendet `#story-ai-object-image` für die sichtbare PNG-Auswahl. Er muss
+das ungeprüfte Umschalten des Bild-Häkchens abweisen und nach erneuter
+Prüfung das Zielbild im Bericht nennen. Der Test erwartet exakte
+indizierte Bildbytes sowohl im gespeicherten Projekt als auch im
+linkbaren Export. Der abschließende native Test liest zusätzlich die
+zwei Farben aus dem Screenshot des Schlüssels vor dem Aufnehmen.
