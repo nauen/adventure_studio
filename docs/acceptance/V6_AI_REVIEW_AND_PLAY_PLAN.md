@@ -96,3 +96,17 @@ erneut geprüften Auswahl ohne diesen fehlenden Ressourcenpfad
 übernehmen; daraus folgt keine Unterstützung von AssetRef im Export.
 Die normalen sichtbaren Auswahl-/Bestätigungsschritte sowie ein
 tatsächlich übernommenes Sprite bleiben für die Phase zu belegen.
+
+### Vertrag für die sichtbare Auswahl
+
+Normale Prüfliste mit verständlichen Namen im Vorschlag (z. B.
+„Position: Kupferschluessel · Hinzufügen“). Das Abwählen einer Zeile allein
+darf keinen veralteten Vorschlag scharf lassen. „Auswahl erneut prüfen“
+erstellt den Prüfbericht neu; bis dahin darf „Geprüfte Änderung jetzt
+übernehmen“ die Story nicht verändern. Auch nach fehlgeschlagener
+Abhängigkeitsprüfung oder Wechsel des Projekts schlägt eine veraltete
+Bestätigung fehl. Die ursprüngliche Zeilenauswahl bleibt für Korrekturen
+vorhanden.
+
+Der isolierte View-Model-Test hält diesen Vertrag fest; die sichtbare
+Bedienung und der echte Browser-/ScummVM-Nachweis folgen getrennt.
