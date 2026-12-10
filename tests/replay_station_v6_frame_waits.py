@@ -7,6 +7,7 @@ from PIL import ImageChops, ImageGrab
 
 from adventure_studio.scumm_station_probe import PANELS, _click
 from replay_station_cue_capture import VERBS
+PUSH = (410, 534)
 
 NOTICE = (388, 277, 829, 342)
 
@@ -17,7 +18,7 @@ def observe_frame_waits(output, process):
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB").crop(NOTICE)
 
     def act(verb):
-        _click(*VERBS[verb])
+        _click(*(PUSH if verb == "Push" else VERBS[verb]))
         time.sleep(.25)
         x, y = PANELS["status"][2]
         subprocess.run(["xdotool", "mousemove", str(x), str(y), "sleep", ".15", "click", "1",
