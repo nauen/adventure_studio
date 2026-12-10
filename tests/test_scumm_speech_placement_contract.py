@@ -17,7 +17,7 @@ class SpeechPlacementTest(TestCase):
         self.assertFalse(any("Color" in line for line in commands))
 
     def test_classic_voice_prefix_is_not_rewritten(self):
-        tagged = r'"%t{VoiceA}" "Speichern"'
+        tagged = r'"%V{VoiceA}" "Speichern"'
         commands = positioned_speech_commands(SpeechPlacement(10, 30), "Guide", tagged)
         self.assertIn(f"actorPrint({tagged});", commands)
         self.assertNotIn("actorPrintMumble();", commands)
