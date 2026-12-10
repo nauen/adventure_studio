@@ -5,13 +5,14 @@ from tempfile import TemporaryDirectory
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import (
     COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_CUE_START, ROOM_CUE_STOP,
-    append_sequence_step, duplicate_sequence_variant, edit_room_cue_action, replace_sequence_step, save_room_cue, set_sequence_skippable,
+    append_sequence_step, duplicate_sequence_variant, edit_room_cue_action, replace_sequence_step, save_room_cue, set_sequence_condition, set_sequence_skippable,
 )
 from examples.build_station import EXAMPLE, author_project
 
 ROOM, PANEL = "Service", "StatusPanel"
-# StatusPanel / Push belongs to Station 7’s real alarm acknowledgement.
-SKIP_PANEL = "Relay"
+SKIP_PANEL = PANEL
+ARM = "FrameProofArmed"
+SKIP_KEY = f"{ROOM}|{PANEL}|Push|var:Alarm|0|==|and|var:{ARM}|==|1"
 VAR = "FramePulse"
 VALUES = (("Open", 1), ("Pull", 13))
 POS = (100, 54)
@@ -41,6 +42,8 @@ def fixture(*, pulse_kind="Spielbilder warten"):
         raw = append_sequence_step(raw, ROOM, PANEL, verb, ROOM_CUE_STOP, None, None, cue, None)
         raw = append_sequence_step(raw, ROOM, PANEL, verb, COPY_GAME_VALUE_KIND,
                                    "var:" + VAR, None, "var:Frame" + verb, None)
+    raw = append_sequence_step(raw, ROOM, PANEL, "Pull", "Spielvariable setzen",
+                               None, None, "var:" + ARM, 1)
     raw = append_sequence_step(raw, ROOM, PANEL, "Close", GAME_VALUE_GAP_KIND,
                                "var:FramePull", "var:FrameOpen", "var:FrameDelta", None)
     raw = append_sequence_step(raw, ROOM, PANEL, "Close", "Raummeldung anzeigen",
@@ -54,7 +57,11 @@ def fixture(*, pulse_kind="Spielbilder warten"):
     raw = append_sequence_step(raw, ROOM, SKIP_PANEL, "Push", "Warten", None, None, None, 1)
     raw = append_sequence_step(raw, ROOM, SKIP_PANEL, "Push", "Spielvariable setzen",
                                None, None, "var:" + SKIP_VALUE, 1)
-    raw = set_sequence_skippable(raw, f"{ROOM}|{SKIP_PANEL}|Push", True)
+    # The reference route’s Alarm == 1 acknowledgement stays independent.
+    # No test action runs on a normal pre-alarm push until the proof arms it.
+    raw = set_sequence_condition(raw, f"{ROOM}|{PANEL}|Push", "var:Alarm", 0,
+                                 second_target="var:" + ARM, second_value=1)
+    raw = set_sequence_skippable(raw, SKIP_KEY, True)
     if pulse_kind == "Spielbilder warten":
         # These unused witness actions are linked to verify full operands,
         # not played for tens of thousands of updates.
