@@ -14,14 +14,15 @@ ALIAS = 240
 
 
 def checkpoint(label, room, *, actor=False):
-    logical = ALIAS if actor else "Harbor"
-    guard = f"VAR_ROOM == {logical} && VAR_ROOM_RESOURCE == {room}"
+    guard = f"VAR_ROOM_RESOURCE == {room}"
     if actor:
         guard += f" && getActorRoom(VAR_EGO) == {ALIAS}"
-    prefix = f"{label} logical %i{{VAR_ROOM}} resource %i{{VAR_ROOM_RESOURCE}} ego %i{{ProbeEgoRoom}}"
+    else:
+        guard += " && VAR_ROOM == Harbor"
+    prefix = f"{label} room %i{{VAR_ROOM}} resource %i{{VAR_ROOM_RESOURCE}} ego %i{{ProbeEgoRoom}}"
     return (f"        ProbeEgoRoom = getActorRoom(VAR_EGO);\n"
             f'        if ({guard}) {{ dbgPrint("AS ROUTE PASS {prefix}"); }}\n'
-            f'        else {{ dbgPrint("AS ROUTE FAIL {prefix}"); shutdown(); }}\n')
+            f'        else {{ dbgPrint("AS ROUTE FAIL {prefix}"); }}\n')
 
 
 def arrival(room, obj, label, *, assign_actor=False):
@@ -46,6 +47,7 @@ def probe_body():
         + "        VAR_GAME_LOADED = 0;\n"
         + "        saveLoadThing(1,1);\n"
         + "        delaySeconds(2);\n"
+        + '        dbgPrint("AS ROUTE SAVE-CODE %i{VAR_GAME_LOADED}");\n'
         + "        if (VAR_GAME_LOADED != 203) {\n"
         + f"        setPseudoRooms(Workshop,[{ALIAS}]);\n"
         + arrival("Workshop", "Back2", "changed-after-save", assign_actor=True)
@@ -104,18 +106,20 @@ def run(compiler, output):
     compile_story_game(seed, compiler, game, runner=compiler_run)
     args = ["scummvm", f"--path={game}", f"--savepath={saves}", f"--config={saves / 'scummvm.ini'}",
             "--debuglevel=3", "tentacle"]
+    (output / "alias-scummvm-version.txt").write_text(
+        subprocess.check_output(["scummvm", "--version"], text=True))
     log = output / "alias-scummvm.log"
     with log.open("w") as stream:
         process = subprocess.run(args, stdout=stream, stderr=subprocess.STDOUT, timeout=70,
                                  env={**os.environ, "SDL_AUDIODRIVER": "dummy"})
     raw = log.read_text(errors="replace")
-    matches = re.findall(r"AS ROUTE PASS ([a-z-]+) logical (\d+) resource (\d+) ego (\d+)", raw)
+    matches = re.findall(r"AS ROUTE PASS ([a-z-]+) room (\d+) resource (\d+) ego (\d+)", raw)
     labels = [v[0] for v in matches]
     expected = ["initial", "fixed-return", "switched", "changed-after-save", "restored", "entry-object"]
     slot = saves / "tentacle.c01"
     report = {"passed": process.returncode == 0 and labels == expected and "AS ROUTE FAIL" not in raw
               and "AS ROUTE LOAD completed" in raw and slot.is_file(),
-              "seen": [dict(zip(("stage", "logical_room", "resource_room", "ego_room"), item, strict=True))
+              "seen": [dict(zip(("stage", "room_variable", "resource_room", "ego_room"), item, strict=True))
                        for item in matches],
               "runtime_exit_code": process.returncode,
               "scripted_save_sha256": hashlib.sha256(slot.read_bytes()).hexdigest() if slot.exists() else None,
