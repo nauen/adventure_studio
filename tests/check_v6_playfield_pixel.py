@@ -79,6 +79,8 @@ def browser(output):
                     for field, value in zip((x, y), POINT):
                         field.fill(str(value))
                         field.press("Tab")
+                    for field, value in zip((x, y), POINT):
+                        expect(field).to_have_value(str(value))
                     page.locator("#native-action-replace").click()
                 expect(page.locator("#native-action-steps textarea")).to_have_value(
                     re.compile(r"Bildschirmfarbe bei \(110, 82\) → PixelIndex"))
