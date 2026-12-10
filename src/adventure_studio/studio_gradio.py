@@ -486,7 +486,8 @@ def make_app():
     from .studio_actors import set_actor_costume_sound
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VERB_SNAPSHOT_LABELS
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
-                                   ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_WAIT, THOUGHT_KIND)
+                                   ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_START, ROOM_CUE_WAIT,
+                                   THOUGHT_KIND, cue_start_form, set_cue_start_input)
     speech_actions = ("Gesprochene Zeile", THOUGHT_KIND)
     value_source_actions = (*CAPTION_ACTIONS, COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
                             ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, PALETTE_LOOKUP_KIND, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, ACTOR_APPROACH_WIDTH_READ, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND, MASTER_MUSIC_LEVEL_READ)
@@ -2090,6 +2091,15 @@ def make_app():
             native_step_loaded = gr.State(None)
             native_step_selection = gr.Textbox(label="Geladener Aktionsschritt", interactive=False,
                                                elem_id="native-action-step-selection")
+            with gr.Group(visible=False, elem_id="native-cue-start-values") as cue_start_panel:
+                gr.Markdown("**Startwerte für diesen Aufruf**")
+                gr.Markdown("Ohne eigene Auswahl übernimmt die Eingabe ihren gewohnten Spielwert.")
+                with gr.Row():
+                    cue_start_input = gr.Dropdown(label="Eingabe", elem_id="native-cue-start-input")
+                    cue_start_source = gr.Dropdown(label="Wert beim Start", elem_id="native-cue-start-source")
+                    cue_start_number = gr.Number(label="Feste Zahl", visible=False, precision=0,
+                                                 elem_id="native-cue-start-number")
+                cue_start_save = gr.Button("Startwert speichern", elem_id="native-cue-start-save")
             native_steps = gr.Textbox(label="Geordnete Schritte", lines=6, interactive=False, elem_id="native-action-steps")
             gr.Markdown("**Mehrsprachige VOC-Zeile:** Wähle eine *Gesprochene Zeile*, dann ergänze pro Sprache einen Untertitel und eine importierte VOC-Aufnahme. Die sichtbaren Sprachkürzel im Spiel schalten die Variante um; nicht übersetzte Zeilen verwenden die Standardsprache.")
             with gr.Row():
@@ -6096,8 +6106,25 @@ def make_app():
                           [native_kind], [native_amount, native_cursor_hotspot_x, native_cursor_hotspot_y],
                           queue=False, show_progress="hidden")
 
+        def cue_start_fields(form, name):
+            inputs, bindings, variables = form
+            current = dict(bindings).get(name, "default")
+            choices = [("Standardwert der Eingabe", "default"), ("Feste Zahl", "number"),
+                       *((f"Spielwert: {key}", f"var:{key}") for key in variables)]
+            numeric = type(current) is int
+            return (gr.update(choices=choices, value="number" if numeric else current),
+                    gr.update(visible=numeric, value=current if numeric else None))
+
+        def cue_start_view(form, name=None):
+            inputs = form[0]
+            current = name if name in inputs else next(iter(inputs), None)
+            return (gr.update(visible=bool(inputs)), gr.update(choices=inputs, value=current),
+                    *cue_start_fields(form, current))
+
         def native_step_context(raw, identity, number):
-            return (identity, number, sequence_step_fields(raw, identity, number))
+            fields = sequence_step_fields(raw, identity, number)
+            cue_form = cue_start_form(raw, identity, number) if fields[0] == ROOM_CUE_START else ((), (), ())
+            return identity, number, fields, cue_form
 
         def native_step_update(raw, identity, number, loaded=None):
             context = native_step_context(raw, identity, number)
@@ -6162,7 +6189,7 @@ def make_app():
                     else gr.update(visible=False),
                     fields[9] if fields[0] == RASTER_TEXT_KIND and len(fields) > 9 else True,
                     fields[7] if fixed_speech else "default",
-                    *(fields[5:7] if fixed_speech else (None, None)))
+                    *(fields[5:7] if fixed_speech else (None, None)), *cue_start_view(context[3]))
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -6172,7 +6199,8 @@ def make_app():
                      native_snapshot_verbs, native_notice_value, native_notice_suffix,
                      native_step_loaded, native_step_selection,
                      native_overlay_file, native_overlay_name, native_cursor_hotspot_x, native_cursor_hotspot_y,
-                     native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y]
+                     native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y,
+                     cue_start_panel, cue_start_input, cue_start_source, cue_start_number]
         def native_choose_sequence(raw, identity, room=None, loaded=None):
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
@@ -6200,6 +6228,31 @@ def make_app():
             data[native_step] = gr.update(choices=choices, value=number)
             data.update(zip(step_form, native_step_update(data[native_state], identity, number)))
             return data
+
+        cue_start_input.input(
+            lambda loaded, name: cue_start_fields(loaded[3] if loaded else ((), (), ()), name),
+            [native_step_loaded, cue_start_input], [cue_start_source, cue_start_number],
+            queue=False, trigger_mode="always_last", show_progress="hidden")
+        cue_start_source.input(lambda source: gr.update(visible=source == "number"),
+                               [cue_start_source], [cue_start_number], queue=False, show_progress="hidden")
+
+        def save_cue_start_value(raw, identity, number, loaded, name, source, amount):
+            if not loaded or native_step_context(raw, identity, number) != loaded:
+                raise gr.Error("Bitte den ausgewählten Startschritt abwarten.")
+            result = publish_action(native_edit(set_cue_start_input, raw, identity, number, name, source, amount),
+                                    int(number))
+            panel_fields = (cue_start_panel, cue_start_input, cue_start_source, cue_start_number)
+            saved = result[native_step_loaded][3]
+            result.update(zip(panel_fields, cue_start_view(saved, name)))
+            value = dict(saved[1]).get(name)
+            display = "Standardwert" if value is None else value[4:] if isinstance(value, str) else value
+            result[native_report] = f"Startwert gespeichert: {name} ← {display}"
+            return result
+
+        cue_start_save.click(save_cue_start_value,
+                             [native_state, native_sequence, native_step, native_step_loaded,
+                              cue_start_input, cue_start_source, cue_start_number],
+                             action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
 
         native_condition_save.click(native_condition_save_form,
                                     [native_state, native_sequence, native_condition_object, native_condition_box, native_point_x, native_point_y,

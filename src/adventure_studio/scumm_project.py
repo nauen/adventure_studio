@@ -42,7 +42,7 @@ from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionSt
 from .scumm_glyph_code_copy import CopyGlyphCodeStep, GlyphCodeSource
 from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep
 from .scumm_room_notice import RoomNoticeStep
-from .scumm_cue_condition import ContinueCueIf
+from .scumm_cue_condition import ContinueCueIf, cue_call_values
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_action_room_image import RoomActionImageStep, verb_bitmap_position
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
@@ -838,8 +838,11 @@ class RoomCueStep:
     cue_id: str
     operation: str
     timeout_seconds: int | None = None
+    argument_bindings: tuple[tuple[str, int | str], ...] = ()
 
     def __post_init__(self):
+        if self.operation != "start" and self.argument_bindings != ():
+            raise ValueError("Nur das Starten eines Hintergrundablaufs verwendet Startwerte.")
         if self.operation not in ("start", "stop", "wait", *SCRIPT_CACHE_OPCODES):
             raise ValueError("Unbekannte Aktion für den Hintergrundablauf.")
         if self.operation == "wait":
@@ -1015,7 +1018,9 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
     from_cues = (step for cue in document.room_cues for actions in (cue.steps, cue.on_cancel) for step in actions)
     names = set()
     for step in chain(steps, from_cues):
-        if isinstance(step, SetGameVariableStep):
+        if isinstance(step, RoomCueStep):
+            names.update(value[4:] for _, value in step.argument_bindings if isinstance(value, str))
+        elif isinstance(step, SetGameVariableStep):
             names.add(step.name)
             if isinstance(step.value, str):
                 names.add(step.value)
@@ -1306,7 +1311,9 @@ def _step_dict(step) -> dict:
         else {"type": "action_bar_slot", **vars(step)} if isinstance(step, ActionBarSlotStep)
         else {"type": "room_action_image", **vars(step)} if isinstance(step, RoomActionImageStep)
         else {"type": "room_cue", "cue_id": step.cue_id, "operation": step.operation,
-              **({"timeout_seconds": step.timeout_seconds} if step.operation == "wait" else {})}
+              **({"timeout_seconds": step.timeout_seconds} if step.operation == "wait" else {}),
+              **({"argument_bindings": [list(binding) for binding in step.argument_bindings]}
+                 if step.argument_bindings else {})}
         if isinstance(step, RoomCueStep)
         else {"type": "wait_script_updates", **vars(step)}
         if isinstance(step, WaitScriptUpdates)
@@ -2558,6 +2565,13 @@ def _validate_document(document: GameDocument) -> None:
                 elif (not isinstance(step.cue_id, str)
                       or ((room.name, step.cue_id) not in room_cue_keys and step.cue_id not in global_ids)):
                     raise ValueError(f"{room.name}: Wähle einen vorhandenen Hintergrundablauf dieses Raums oder des Spiels.")
+                if step.operation == "start" and step.argument_bindings != ():
+                    target_cue = next(cue for cue in available_room_cues(document.room_cues, room.name)
+                                      if cue.id == step.cue_id)
+                    try:
+                        cue_call_values(room_cue_inputs(target_cue), step.argument_bindings)
+                    except ValueError as error:
+                        raise ValueError(f"{room.name}/{target_cue.label}: {error}") from error
                 if (sequence.skippable and step.operation in ("start", "stop")
                         and not any(cue.id == step.cue_id and cue.controls_gameplay
                                     for cue in available_room_cues(document.room_cues, room.name))):
@@ -3496,8 +3510,12 @@ def _parse_steps(raw_steps) -> tuple:
             steps.append(SoundEffectStep(step["sound_id"], step["operation"]))
         elif kind == "room_cue":
             fields = {"type", "cue_id", "operation"}
-            step = _only(raw_step, fields | {"timeout_seconds"}, fields)
-            steps.append(RoomCueStep(step["cue_id"], step["operation"], step.get("timeout_seconds")))
+            step = _only(raw_step, fields | {"timeout_seconds", "argument_bindings"}, fields)
+            bindings = step.get("argument_bindings", [])
+            if not isinstance(bindings, list) or any(not isinstance(row, list) for row in bindings):
+                raise ValueError("Startwerte müssen als Liste von Eingaben gespeichert sein.")
+            steps.append(RoomCueStep(step["cue_id"], step["operation"], step.get("timeout_seconds"),
+                                     tuple(tuple(row) for row in bindings)))
         elif kind == "verb_snapshot":
             keys = {"type", "operation", "verbs", "bank"}
             step = _only(raw_step, keys, keys)
