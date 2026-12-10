@@ -32,3 +32,23 @@ class ContinueCueIf:
         lhs = native_symbol(self.name)
         rhs = native_symbol(self.value) if isinstance(self.value, str) else self.value
         return f"unless ({lhs} {self.operator} {rhs}) return;"
+
+
+def cue_call_values(inputs, bindings):
+    """Resolve named start values without changing default global snapshots."""
+    if not isinstance(bindings, tuple):
+        raise ValueError("Für Ablauf-Startwerte bitte eine Liste von Eingaben wählen.")
+    overrides = {}
+    for pair in bindings:
+        if not isinstance(pair, tuple) or len(pair) != 2:
+            raise ValueError("Ein Startwert braucht Eingabe und Wert.")
+        name, value = pair
+        if not _identifier(name) or name not in inputs or name in overrides:
+            raise ValueError("Bitte vorhandene Eingaben des Ablaufs jeweils einmal wählen.")
+        # ScummC's signed script word encodes literal integers; a named
+        # game's existing variable is read directly at the call site.
+        if not (type(value) is int and -32768 <= value <= 32767 or
+                isinstance(value, str) and value.startswith("var:") and _identifier(value[4:])):
+            raise ValueError("Der Startwert braucht einen SCUMM-Wert oder einen vorhandenen Spielwert.")
+        overrides[name] = value
+    return tuple(overrides.get(name, f"var:{name}") for name in inputs)

@@ -1188,7 +1188,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
 
-    from .scumm_cue_condition import ContinueCueIf
+    from .scumm_cue_condition import ContinueCueIf, cue_call_values
 
     def cue_action(step, indent, captured=None):
         if isinstance(step, ContinueCueIf):
@@ -1214,10 +1214,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return f"{indent}{variable_assignment(step, local)}\n"
         return f"{indent}{palette_action_scummc(step)}\n"
 
-    def start_cue(cue_id, indent):
+    def start_cue(cue_id, indent, bindings=()):
         name = cue_symbols[cue_id]
         cue = cues[cue_id]
-        arguments = tuple(game_variable_symbol(value) for value in room_cue_inputs(cue))
+        values = cue_call_values(room_cue_inputs(cue), bindings)
+        arguments = tuple(game_variable_symbol(value[4:]) if isinstance(value, str) else str(value)
+                          for value in values)
         return indent + _cue_start(name, arguments, cue.native_start_flags) + "\n"
 
     def cancel_cue(cue_id, indent):
@@ -1974,7 +1976,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     opcode = SCRIPT_CACHE_OPCODES[step.operation]
                     instructions.append(f"            {opcode}({cue_symbols[step.cue_id]});\n")
                 elif step.operation == "start":
-                    instructions.append(start_cue(step.cue_id, "            "))
+                    instructions.append(start_cue(step.cue_id, "            ", step.argument_bindings))
                 elif step.operation == "wait":
                     instructions.append(native_bounded_wait(step.timeout_seconds, f"isScriptRunning({cue_symbols[step.cue_id]})"))
                 else:

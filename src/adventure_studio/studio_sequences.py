@@ -60,8 +60,8 @@ from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, M
                             CombineInventoryStep, SharedRoomRoute, RemapSharedRoomRouteStep, ChangeRoomStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, GameplayControlStep, GAMEPLAY_CONTROL_LABELS, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, MUSIC_LEVEL_KIND, MusicAsset, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                             SoundAsset, SoundEffectStep, VoiceLineStep, VoiceVariant,
                             DialogueVoiceCue, DialogueAnimationCue,
-                            SpeakingSequenceTemplate, RoomCue, RoomCueStep,
-                            available_room_cues, canonical_json, parse_document, resolve_sequence_use_rule)
+                            SpeakingSequenceTemplate, RoomCue, RoomCueStep, room_cue_inputs,
+                            available_room_cues, canonical_json, game_variable_names, parse_document, resolve_sequence_use_rule)
 from .story_document import parse_story_document
 from .story_to_scumm import compile_story_to_scumm
 from .studio_actors import (add_costume_frame, set_costume_speaking_pose, render_costume_frame,
@@ -6336,6 +6336,11 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                               rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs,
                               overlay_path=overlay_path, previous_overlay=steps[selected], capture_hotspot=capture_hotspot, raster_imprint=raster_imprint)
+    original = steps[selected]
+    if (isinstance(original, RoomCueStep) and original.argument_bindings and
+            isinstance(replacement, RoomCueStep) and replacement.operation == original.operation
+            and replacement.cue_id == original.cue_id):
+        replacement = replace(replacement, argument_bindings=original.argument_bindings)
     if isinstance(steps[selected], VoiceLineStep) and isinstance(replacement, VoiceLineStep):
         original = steps[selected]
         if replacement.thought and original.variants:
@@ -6349,6 +6354,53 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     steps[selected] = replacement
     sequences[index] = replace(sequences[index], steps=tuple(steps))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
+
+
+def _cue_start_selection(document, identity, number):
+    sequence = next((item for item in document.interaction_sequences if _identity(item) == identity), None)
+    if (sequence is None or type(number) not in (int, float) or not isfinite(number)
+            or int(number) != number or not 0 <= number < len(sequence.steps)):
+        return None
+    step = sequence.steps[int(number)]
+    if not isinstance(step, RoomCueStep) or step.operation != "start":
+        return None
+    cue = next(item for item in available_room_cues(document.room_cues, sequence.room) if item.id == step.cue_id)
+    return sequence, step, room_cue_inputs(cue)
+
+
+def cue_start_form(raw, identity, number):
+    """Only show inputs declared by the selected saved start step."""
+    if raw and identity and number is not None:
+        document = parse_document(raw)
+        selected = _cue_start_selection(document, identity, number)
+        if selected and selected[2]:
+            _, step, inputs = selected
+            return inputs, step.argument_bindings, game_variable_names(document)
+    return (), (), ()
+
+
+def set_cue_start_input(raw, identity, number, name, source, amount):
+    """Choose one input override, or return it to the routine's default."""
+    document = parse_document(raw)
+    selected = _cue_start_selection(document, identity, number)
+    if not selected or name not in selected[2]:
+        raise ValueError("Bitte eine vorhandene Eingabe des gewählten Startschritts auswählen.")
+    sequence, step, inputs = selected
+    bindings = dict(step.argument_bindings)
+    if source == "default":
+        bindings.pop(name, None)
+    elif source == "number":
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Bitte eine ganze Zahl als Startwert angeben.")
+        bindings[name] = int(amount)
+    elif isinstance(source, str) and source in {f"var:{key}" for key in game_variable_names(document)}:
+        bindings[name] = source
+    else:
+        raise ValueError("Bitte eine feste Zahl oder einen vorhandenen Spielwert auswählen.")
+    steps = list(sequence.steps)
+    steps[int(number)] = replace(step, argument_bindings=tuple((key, bindings[key]) for key in inputs if key in bindings))
+    return _checked(replace(document, interaction_sequences=tuple(
+        replace(item, steps=tuple(steps)) if item == sequence else item for item in document.interaction_sequences)))
 
 
 def sequence_step_fields(raw: str, identity: str | None, step_number: int | float | None) -> tuple:
