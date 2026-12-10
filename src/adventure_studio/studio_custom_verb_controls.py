@@ -1,8 +1,9 @@
 """Normal project controls for placing and naming an extra action."""
+from dataclasses import replace
 from html import escape
 
-from .scumm_project import INTERACTION_SEQUENCE_VERBS, parse_document
-from .scumm_verb_presentation import key_for_form, key_from_form
+from .scumm_project import INTERACTION_SEQUENCE_VERBS, canonical_json, parse_document
+from .scumm_verb_presentation import SCREEN_VERBS, key_for_form, key_from_form
 from .studio_sequences import remove_custom_verb, save_custom_verb, sequence_choices
 
 
@@ -26,6 +27,15 @@ def build_custom_verb_controls(gr):
             remove = gr.Button("Spielaktion entfernen", interactive=False, elem_id="studio-custom-verb-remove")
         report = gr.Textbox(label="Eigene Spielaktionen", interactive=False, elem_id="studio-custom-verb-status")
         loaded = gr.State("")
+
+    with gr.Group(elem_id="studio-cursor-actions"):
+        gr.Markdown("### Spielaktionen am Mauszeiger\n"
+                    "Rechtsklick wechselt zur nächsten Aktion, Linksklick führt sie am Ziel aus. "
+                    "Die Aktionsleiste bleibt nutzbar. Ohne Auswahl bleibt die klassische Bedienung unverändert.")
+        cursor_order = gr.Dropdown(label="Aktionen in Auswahlreihenfolge", choices=[], multiselect=True,
+                                  interactive=True, elem_id="studio-cursor-action-order")
+        save_cursor = gr.Button("Zeiger-Aktionen speichern", elem_id="studio-cursor-action-save")
+        cursor_report = gr.Textbox(label="Zeiger-Aktionen", interactive=False, elem_id="studio-cursor-action-status")
 
     def verb_list(raw):
         return parse_document(raw).custom_verbs if raw else ()
@@ -66,6 +76,28 @@ def build_custom_verb_controls(gr):
                 '<text x="202" y="26" fill="#818d9a" font-size="8">Inventarbereich</text></svg>')
 
     def bind(native, action, sequence):
+        def cursor_choices(raw):
+            document = parse_document(raw) if raw else None
+            custom = document.custom_verbs if document else ()
+            choices = [(label, name) for name, label in SCREEN_VERBS.items()]
+            choices.extend((verb.label, verb.id) for verb in custom)
+            return gr.update(choices=choices, value=list(document.cursor_action_order) if document else [])
+
+        def store_cursor(raw, order):
+            if not raw:
+                raise gr.Error("Öffne zuerst ein Studio-Projekt.")
+            if order is not None and not isinstance(order, list):
+                raise gr.Error("Bitte Aktionen in der gewünschten Reihenfolge wählen.")
+            try:
+                result = canonical_json(replace(parse_document(raw), cursor_action_order=tuple(order or ())))
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+            return result, "Zeiger-Aktionen gespeichert." if order else "Klassische Bedienung wiederhergestellt."
+
+        native.change(cursor_choices, [native], [cursor_order], queue=False, show_progress="hidden")
+        save_cursor.click(store_cursor, [native, cursor_order], [native, cursor_report],
+                          concurrency_id="native-step-editor", concurrency_limit=1)
+
         fields = [label, key, x, y, remove, loaded]
 
         def refresh(raw, current):

@@ -4189,6 +4189,24 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48542613725/artifacts/16405065837",
         "https://github.com/nauen/adventure_studio/actions/runs/48544351724/artifacts/16403589882"
       ]
+    },
+    "cursor-action-input-script": {
+      "anzeige": "Spielaktionen am Mauszeiger (natives Eingabeskript)",
+      "regeln": [
+        "scriptbody",
+        "instruct"
+      ],
+      "bereich": "Spieloberfläche",
+      "status": "Teilbelegt",
+      "studio": "Projektübersicht → Spielaktionen am Mauszeiger → normale Spielaktionen in Auswahlreihenfolge speichern. Leer behält die bisherige Bedienung.",
+      "export": "DOTT-v6 in unverändertem ScummVM: Rechtsklick in der Szene wählt, Linksklick führt aus; die Leiste bleibt nutzbar und gesperrte Auswahl wird übersprungen. Identischer Desktop-/Handy-Export sowie beide Station-7-Enden und Kontrollspielstand belegt.",
+      "offen": "Eigenständiges Sam-&-Max-Zielprofil, weitere Eingabegeräte und ein separater Nachweis eines laufenden Inventarpaares bleiben offen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc#L596-L651",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48558346300/artifacts/16409879871",
+        "https://github.com/nauen/adventure_studio/actions/runs/48561486283/artifacts/16412279894",
+        "https://github.com/nauen/adventure_studio/actions/runs/48563142461/artifacts/16415055858"
+      ]
     }
   }
 }

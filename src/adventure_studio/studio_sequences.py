@@ -4554,6 +4554,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        room_cues=native.room_cues,
                        inventory_layout=native.inventory_layout, cursor_appearance=native.cursor_appearance,
                        verb_icons=native.verb_icons, custom_verbs=native.custom_verbs,
+                       cursor_action_order=native.cursor_action_order,
                        shared_room_routes=native.shared_room_routes,
                        state_lists=native.state_lists, state_grids=native.state_grids,
                        default_voice_language=native.default_voice_language,
@@ -4620,8 +4621,9 @@ def remove_custom_verb(raw, identifier):
                                          for step in seq.steps)
            for seq in document.interaction_sequences):
         raise ValueError("Entferne zuerst die Interaktionen dieser Spielaktion.")
-    return _checked(replace(document, custom_verbs=tuple(
-        verb for verb in document.custom_verbs if verb.id != identifier)))
+    return _checked(replace(document,
+        custom_verbs=tuple(verb for verb in document.custom_verbs if verb.id != identifier),
+        cursor_action_order=tuple(verb for verb in document.cursor_action_order if verb != identifier)))
 
 
 def save_state_list(raw, identifier, label, values, *, byte_storage=False):

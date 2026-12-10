@@ -132,6 +132,70 @@ def inject_classic_verb_availability(source, header):
     return source, header.replace(header_marker, "bit verbsOn;\nint* ASVerbAvailability;\n\n" + header_marker, 1)
 
 
+def validate_cursor_action_order(order, custom_verbs=()):
+    verbs = (*SCREEN_VERBS, *custom_verbs)
+    if (not isinstance(order, tuple)
+            or any(not isinstance(verb, str) or CUSTOM_VERB_ID.fullmatch(verb) is None for verb in custom_verbs)
+            or any(not isinstance(verb, str) or verb not in verbs for verb in order)
+            or len(set(order)) != len(order)):
+        raise ValueError("Für den Zeigerwechsel unterschiedliche vorhandene Spielaktionen wählen.")
+
+
+def inject_cursor_action_cycle(source, order, custom_verbs=()):
+    """Opt-in native scene mouse routing with the normal sentence dispatcher."""
+    validate_cursor_action_order(order, custom_verbs)
+    if not order:
+        return source
+    if source.count("dimInt(ASVerbAvailability,256);") != 1:
+        raise ValueError("Der Zeigerwechsel benötigt die native Spielaktions-Verfügbarkeit.")
+    state = "int* invObj;\n"
+    init = "        VAR_MAINMENU_KEY = 319;\n"
+    input_point = "        // A verb was clicked\n"
+    locals_marker = "    script inputHandler(int area,int cmd, int btn) {\n        int vrb,obj,objB,x;\n"
+    if any(source.count(marker) != 1 for marker in (state, init, input_point, locals_marker)):
+        raise ValueError("Native Eingabestelle für den Zeigerwechsel fehlt.")
+    count = len(order)
+    source = source.replace(state, state + "int* ASCursorActions;\nint ASCursorSlot;\n", 1)
+    entries = "".join(f"        ASCursorActions[{i}] = {verb};\n" for i, verb in enumerate(order))
+    source = source.replace(init, init + f"        dimInt(ASCursorActions,{count});\n"
+                            "        ASCursorSlot = -1;\n" + entries, 1)
+    # Road resets its sentence selection after dispatch; only the cursor
+    # cycle index persists. Inventory prepositions still own their second operand.
+    toolbar = f"isAnyOf(cmd,[{','.join(SCREEN_VERBS)}])"
+    toolbar += "".join(f" || cmd == {verb}" for verb in custom_verbs)
+    hooks = (
+        f"        if (area == 1 && ({toolbar})) {{\n"
+        "            ASCursorSlot = -1;\n"
+        f"            for(x = 0; x < {count}; x++) if(ASCursorActions[x] == cmd) ASCursorSlot = x;\n"
+        "        }\n"
+        "        if (area == 2 && btn == 2) {\n"
+        f"            for(x = 0; x < {count}; x++) {{\n"
+        "                ASCursorSlot++;\n"
+        f"                if (ASCursorSlot >= {count}) ASCursorSlot = 0;\n"
+        "                vrb = ASCursorActions[ASCursorSlot];\n"
+        "                if (!ASVerbAvailability[vrb]) {\n"
+        "                    resetSntc(vrb);\n"
+        "                    mouseWatch();\n"
+        "                    return;\n"
+        "                }\n"
+        "            }\n"
+        "            ASCursorSlot = -1;\n"
+        "            resetSntc(0);\n"
+        "            mouseWatch();\n"
+        "            return;\n"
+        "        }\n"
+        "        if (area == 2 && btn == 1 && ASCursorSlot >= 0 && !sntcPrepo) {\n"
+        "            vrb = ASCursorActions[ASCursorSlot];\n"
+        "            if (!ASVerbAvailability[vrb]) resetSntc(vrb);\n"
+        "            else {\n"
+        "                ASCursorSlot = -1;\n"
+        "                resetSntc(0);\n"
+        "            }\n"
+        "        }\n\n"
+    )
+    return source.replace(input_point, hooks + input_point, 1)
+
+
 # Bitmap verbs draw to 8-pixel strips. The classic action rows are 14
 # pixels apart, so a one-strip-high symbol cannot cover the next row.
 VERB_ICON_WIDTH, VERB_ICON_HEIGHT = 24, 8
