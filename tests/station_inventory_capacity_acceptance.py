@@ -6,12 +6,14 @@ from pathlib import Path
 import re
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from adventure_studio.scumm_binary import parse_chunks
 from adventure_studio.scumm_inventory_capacity import inventory_link_options
 from adventure_studio.scumm_native_predicates import INVENTORY_COUNT_TARGET
 from adventure_studio.scumm_project import PickupObjectStep, parse_document
+from adventure_studio import scumm_station_probe as station_probe
 from adventure_studio.scumm_station_probe import run as play_station
 from adventure_studio.story import Item, Placement, verify_story
 from adventure_studio.story_document import canonical_story_json, parse_story_document
@@ -141,7 +143,19 @@ def native(authored, output):
                          service_check_only=True, service_observer=lambda folder, proc: witness(
                              folder, proc, sample=(616, 520), prior_after_pickup=(245, 100, 60)))
     assert proof["service_check_passed"] and proof["service_observation"]["at_least_21_held"]
-    end = play_station(game, output / "both-endings", game / "project.json")
+    # The Story palette deliberately assigns distinct borders by pickup
+    # order; adding twenty-one before the Reactor changes Coolant's
+    # authored border color. Keep the existing visual/behavioral regression
+    # with the exact native project's marker colors; never change the game.
+    doc = parse_document((game / "project.json").read_text())
+    colors = {spot.id.lower(): room.palette[spot.sprite_pixels[0]]
+              for room in doc.rooms for spot in room.hotspots
+              if spot.pickup and spot.id.lower() in station_probe.ITEMS}
+    assert colors.keys() == station_probe.ITEMS.keys()
+    assert len(set(colors.values())) == len(colors)
+    markers = {name: (colors[name], *fields[1:]) for name, fields in station_probe.ITEMS.items()}
+    with patch.object(station_probe, "ITEMS", markers):
+        end = play_station(game, output / "both-endings", game / "project.json")
     assert end["passed"] and end["native_both_endings_same_visible_consequence"]
     assert end["native_checkpoint_unchanged"]
     (output / "native-inventory-capacity.json").write_text(json.dumps({
