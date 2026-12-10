@@ -3202,25 +3202,29 @@
       ]
     },
     "builtin:initActor": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
-      "export": "Initialisiert Figurenparameter über initActor(0). Kein Ersatz für neues Kostüm, neue Position oder globale Rücksetzung.",
-      "offen": "Über Modell-, Speicher- und Spieltest festhalten, welche laufenden Aktionen und Werte wieder auf Standard gehen.",
+      "studio": "Interaktionen → „Figurzustand zurücksetzen“ → „Blickrichtung behalten“.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM bestätigt Breite 48 → 24 bei Osten. Die Stock-Sonde bestätigt separat Position, Kostüm, Raum und Stillstand. Beide bisherigen Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Weitere Eigenschaften und die sichtbare Wirkung beim Überspringen anderer Szenen bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L440-L441",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2261-L2270"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2261-L2270",
+        "https://github.com/nauen/adventure_studio/actions/runs/48513334167/artifacts/16387826164",
+        "https://github.com/nauen/adventure_studio/actions/runs/48517746735/artifacts/16391378005"
       ]
     },
     "builtin:initActorQuick": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
-      "export": "Initialisiert über initActor(2), einschließlich fester Standardblickrichtung. Es ist nicht bloß eine schnellere Ausführung von initActor(0).",
-      "offen": "Gegenprobe mit nicht standardmäßiger Blickrichtung bei gleicher Position und gleichem Kostüm.",
+      "studio": "Interaktionen → „Figurzustand zurücksetzen“ → „und nach Süden drehen“.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM bestätigt Breite 48 → 24 und Richtung Süden. Die Stock-Sonde bestätigt separat Position, Kostüm, Raum und Stillstand. Beide bisherigen Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Weitere Reset-Auslöser und andere Kostüme wurden nicht separat gespielt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L497-L498",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2335-L2343"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2335-L2343",
+        "https://github.com/nauen/adventure_studio/actions/runs/48513334167/artifacts/16387826164",
+        "https://github.com/nauen/adventure_studio/actions/runs/48517746735/artifacts/16391378005"
       ]
     },
     "builtin:setActorAnimVar": {
@@ -3238,14 +3242,16 @@
       ]
     },
     "builtin:setActorDefaultFrames": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
-      "export": "Setzt Aufbau-, Lauf-, Ruhe- und zwei Sprechrollen auf die festen Standardnummern 1–5.",
-      "offen": "Vorhandene Rollenwahl sicht- und wiederherstellbar machen; kein zweites Rollenmodell oder neues Expertenmenü.",
+      "studio": "Interaktionen → „Figurzustand zurücksetzen“ → „Nur Standard-Animationsrollen wiederherstellen“.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Im regulären Spiel bleiben Richtung Osten und Breite 48 unverändert. Separate Stock-Sonde bestätigt, dass nach dem Reset die Standrolle Frame 3 statt 2 aufruft. Beide bisherigen Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Die anderen vier Standardrollen wurden in dieser Sonde nicht einzeln ausgelöst.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L446-L447",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2273-L2279"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2273-L2279",
+        "https://github.com/nauen/adventure_studio/actions/runs/48513334167/artifacts/16387826164",
+        "https://github.com/nauen/adventure_studio/actions/runs/48517746735/artifacts/16391378005"
       ]
     },
     "builtin:setActorIgnoreTurnsOff": {
