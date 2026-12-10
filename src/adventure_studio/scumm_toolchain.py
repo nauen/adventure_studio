@@ -266,6 +266,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         bootstrap, header = inject_playfield_verb_redraw(bootstrap, header)
     from .scumm_state_lists import inject_state_lists
     bootstrap, header = inject_state_lists(bootstrap, header, start, document.state_lists)
+    from .scumm_state_grid import inject_state_grids
+    bootstrap, header = inject_state_grids(bootstrap, header, start, document.state_grids)
     runtime_costumes = _runtime_costumes(document)
     bootstrap, header = inject_actor_bindings(
         bootstrap, header, document.actors, document.costumes,

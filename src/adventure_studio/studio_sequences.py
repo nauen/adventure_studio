@@ -4533,7 +4533,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        inventory_layout=native.inventory_layout, cursor_appearance=native.cursor_appearance,
                        verb_icons=native.verb_icons, custom_verbs=native.custom_verbs,
                        shared_room_routes=native.shared_room_routes,
-                       state_lists=native.state_lists,
+                       state_lists=native.state_lists, state_grids=native.state_grids,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
@@ -4635,6 +4635,40 @@ def remove_state_list(raw, identifier):
     if lists == document.state_lists:
         raise ValueError("Wähle eine vorhandene Werteliste.")
     return _checked(replace(document, state_lists=lists))
+
+
+def save_state_grid(raw, identifier, label, rows):
+    from .scumm_state_grid import StateGrid
+
+    document = parse_document(raw)
+    label = label.strip() if isinstance(label, str) else ""
+    if not isinstance(rows, (tuple, list)) or any(not isinstance(row, (tuple, list)) or any(
+            type(value) not in (int, float) or not isfinite(value) or int(value) != value
+            for value in row) for row in rows):
+        raise ValueError("Jede Tabellenzelle braucht einen ganzzahligen Startwert.")
+    values = tuple(tuple(map(int, row)) for row in rows)
+    grids = list(document.state_grids)
+    if identifier is None:
+        ids = {item.id for item in grids}
+        number = 1
+        while f"Grid{number}" in ids:
+            number += 1
+        identifier = f"Grid{number}"
+        grids.append(StateGrid(identifier, label, values))
+    else:
+        index = next((i for i, item in enumerate(grids) if item.id == identifier), None)
+        if index is None:
+            raise ValueError("Bitte eine vorhandene Wertetabelle wählen.")
+        grids[index] = StateGrid(identifier, label, values)
+    return _checked(replace(document, state_grids=tuple(grids))), identifier
+
+
+def remove_state_grid(raw, identifier):
+    document = parse_document(raw)
+    grids = tuple(item for item in document.state_grids if item.id != identifier)
+    if grids == document.state_grids:
+        raise ValueError("Bitte eine vorhandene Wertetabelle wählen.")
+    return _checked(replace(document, state_grids=grids))
 
 
 COPY_GAME_VALUE_KIND = "Wert übernehmen"
@@ -4816,6 +4850,7 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
     cue_labels = {(room.name, cue.id): cue.label for room in document.rooms
                   for cue in available_room_cues(document.room_cues, room.name)}
     list_labels = {item.id: item.label for item in document.state_lists}
+    list_labels.update({f"grid:{item.id}": item.label for item in document.state_grids})
     verb_labels = {item.id: item.label for item in document.custom_verbs}
 
     def target_label(target):
@@ -4869,6 +4904,7 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
         return ()
     labels = {cue.id: cue.label for cue in available_room_cues(document.room_cues, sequence.room)}
     list_labels = {item.id: item.label for item in document.state_lists}
+    list_labels.update({f"grid:{item.id}": item.label for item in document.state_grids})
     verb_labels = {verb.id: verb.label for verb in document.custom_verbs}
     route_labels = {route.id: route.label for route in document.shared_room_routes}
     return tuple(f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
