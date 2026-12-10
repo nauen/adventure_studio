@@ -141,3 +141,22 @@ oder veränderte Referenz wird zurückgewiesen. Der Offline-Vertragstest
 führt diese Auswahl über den geprüften Vorschlag bis zur gemeinsamen
 Bild-/Story-Bestätigung aus. Sichtbare Dateiauswahl und unverändertes
 ScummVM für das neue Bild sind noch offen; keine echte Anbieteranfrage.
+
+### Konfliktfreie Vorbereitung: eigenes Bild für das vorgeschlagene Objekt
+
+Zusätzlich zur geprüften Text-/Rätseländerung ein lokales, zweifarbiges
+PNG für den vorgeschlagenen Kupferschlüssel auswählen. Der reproduzierbare
+Offline-Anbieter erhält nur die Metadaten des ausgewählten Bildes.
+Der Vorschlag zeigt das Zielobjekt und lässt seine Bildänderung abwählen.
+Nach abgewählter oder geänderter Auswahl erst erneut prüfen; bei
+abweichendem Projektstand nichts übernehmen. Bild und Story nur gemeinsam
+nach ausdrücklicher Bestätigung speichern.
+
+Der Browser-Prüfpfad muss anschließend dieselben Pixelindizes im
+wieder geöffneten Projekt und bytegleichen Handy-/Desktop-Export
+zeigen. Im unveränderten ScummVM ergänzt
+`tests/phase4_reviewed_image_fixture.py` den bestehenden Schlüssel-Replay:
+äußere und innere Bildfarbe am **sichtbaren Schlüssel im Raum** erkennen,
+danach alte Ablehnung und neuen Zugang zum Keller belegen.
+Das Fixture und sein Prüfer sind isoliert getestet, kein Nachweis für
+den noch nicht angeschlossenen Auswahl- und Bestätigungsweg.
