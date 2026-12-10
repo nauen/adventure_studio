@@ -46,6 +46,10 @@ def download_sound_source(resources, selected, kind):
     return str(target)
 
 
+def room_title(resource):
+    return f"Raum {resource.room}" + (f" ({resource.room_name})" if resource.room_name else "")
+
+
 def matching_resources(resources, room, tag):
     return [r for r in resources if (room is None or r.room == int(room)) and (tag is None or r.tag == tag)]
 
@@ -115,8 +119,8 @@ def build_export_inspection_controls(gr, generated):
     def show(resources, room_number, kind):
         rows = matching_resources(resources or (), room_number or None, kind or None)
         values = [labels(row) for row in rows]
-        choices = [(f"Raum {room} · {tag} · {number}", row.key)
-                   for row, (room, tag, number, _) in zip(rows, values, strict=True)]
+        choices = [(f"{room_title(row)} · {tag} · {number}", row.key)
+                   for row, (_, tag, number, _) in zip(rows, values, strict=True)]
         return values, gr.update(choices=choices, value=None), None, *sound_view((), None)
 
     def load(archive, latest_export):
@@ -130,10 +134,10 @@ def build_export_inspection_controls(gr, generated):
             return (None, f"Kein Spielpaket geprüft: {exc}",
                     gr.update(choices=reset_room, value=""), gr.update(choices=reset_kind, value=""),
                     *show(None, None, None))
-        rooms = sorted({row.room for row in rows})
+        rooms = {row.room: room_title(row) for row in rows}
         kinds = sorted({row.tag for row in rows})
         return (rows, f"{Path(path).name}: {len(rooms)} Räume, {len(rows)} Ressourcen.",
-                gr.update(choices=reset_room + [(f"Raum {r}", str(r)) for r in rooms], value=""),
+                gr.update(choices=reset_room + [(rooms[r], str(r)) for r in sorted(rooms)], value=""),
                 gr.update(choices=reset_kind + [(k.strip(), k) for k in kinds], value=""),
                 *show(rows, None, None))
 

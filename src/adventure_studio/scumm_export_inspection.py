@@ -16,6 +16,7 @@ class ExportResource:
     number: int
     in_room: bool
     data: bytes
+    room_name: str | None = None
 
     @property
     def key(self) -> str:
@@ -28,6 +29,29 @@ class ExportResource:
 
 def _decode(data):
     return bytes(byte ^ 0x69 for byte in data)
+
+
+def _room_names(index: bytes, chunks: tuple[Chunk, ...]) -> dict[int, str]:
+    sources = [chunk for chunk in chunks if chunk.tag == "RNAM"]
+    if not sources:   # Foreign and older v6 packages can omit this directory.
+        return {}
+    if len(sources) != 1:
+        raise ValueError("RNAM: doppeltes Raum-Namensverzeichnis.")
+    block = sources[0]
+    payload = index[block.offset + 8:block.end]
+    if not payload or payload[-1] != 0 or (len(payload) - 1) % 10:
+        raise ValueError("RNAM: ungültiges v6-Raum-Namensverzeichnis.")
+    result = {}
+    seen = set()
+    for pos in range(0, len(payload) - 1, 10):
+        number = payload[pos]
+        if number == 0 or number in seen:
+            raise ValueError("RNAM: doppelte oder ungültige Raum-ID.")
+        seen.add(number)
+        name = bytes(n ^ 0xFF for n in payload[pos + 1:pos + 10]).split(b"\0", 1)[0]
+        if name and all(32 <= value < 127 for value in name):
+            result[number] = name.decode("ascii")
+    return result
 
 
 def _regions(index: bytes, chunks: tuple[Chunk, ...]):
@@ -94,7 +118,9 @@ def inspect_export(path: str | PathLike) -> tuple[ExportResource, ...]:
     if loff.tag != "LOFF":
         raise ValueError("tentacle.001: das LOFF-Raumverzeichnis fehlt.")
     room_ids = _room_ids(binary, loff)
-    directory = _regions(index, parse_chunks(index))
+    index_chunks = parse_chunks(index)
+    labels = _room_names(index, index_chunks)
+    directory = _regions(index, index_chunks)
     found = set()
     rows = []
     unindexed = []
@@ -107,7 +133,7 @@ def inspect_export(path: str | PathLike) -> tuple[ExportResource, ...]:
             raise ValueError(f"LOFF: kein Raum für Position {room_block.offset}.")
         found.add(room_block.offset)
         for position, block in enumerate(room_block.children):
-            rows.append(ExportResource(room, block.tag, position, True, binary[block.offset:block.end]))
+            rows.append(ExportResource(room, block.tag, position, True, binary[block.offset:block.end], labels.get(room)))
         for position, block in enumerate(others):
             if block.tag in _DIRECTORY.values():
                 location = (block.tag, room, block.offset - room_block.offset)
@@ -117,7 +143,7 @@ def inspect_export(path: str | PathLike) -> tuple[ExportResource, ...]:
                     continue
             else:
                 number = position
-            rows.append(ExportResource(room, block.tag, number, False, binary[block.offset:block.end]))
+            rows.append(ExportResource(room, block.tag, number, False, binary[block.offset:block.end], labels.get(room)))
     if directory:
         (tag, room, _), number = next(iter(directory.items()))
         raise ValueError(f"{tag} {number}: Adresse aus tentacle.000 zeigt nicht auf die Ressource in Raum {room}.")

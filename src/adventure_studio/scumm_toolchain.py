@@ -201,7 +201,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                        localize_story: bool = False,
                        graphical_language_buttons: bool = False,
                        screen_language_gui: bool = False,
-                       stock_fonts_probe: bool = False, *, native_inspection=None) -> Path:
+                       stock_fonts_probe: bool = False, *, native_inspection=None,
+                       write_room_names: bool = False) -> Path:
     """Compile and link all validated rooms; return a loadable research fixture."""
     document = parse_document((build_directory / "project.json").read_text(encoding="utf-8"))
     from .scumm_native_predicates import GEOMETRIC_WALKBOX
@@ -629,7 +630,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     with tempfile.TemporaryDirectory(prefix=".scumm-link-", dir=output.parent) as tmp:
         staged = Path(tmp).resolve()
         target = staged / "tentacle"
-        runner([str(linker), "-o", str(target), "-key", "0x69",
+        name_options = ["-write-room-names"] if write_room_names else []
+        runner([str(linker), "-o", str(target), "-key", "0x69", *name_options,
                 *floating_prop_link_options(document), str(bootstrap_object), *(str(obj) for obj in objects)], check=True, cwd=road)
         for suffix in (".000", ".001"):
             binary = target.with_suffix(suffix)
