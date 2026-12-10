@@ -28,3 +28,20 @@ Die separaten Volchan-Befehle erst nach deren eigenen Profil- und
 Routingspezifika (DOTT vs. Sam & Max) zuordnen.
 
 [scc]: https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L652-L677
+
+## Nachgewiesene Stock-Semantik
+
+[Die gezielte Stock-Sonde](https://github.com/nauen/adventure_studio/actions/runs/48531815711/artifacts/16399247561)
+bestätigt den echten Getter hinter dem Setter: 0, 31 und 127 werden
+nativ wieder gelesen; der Anfangswert wird danach wiederhergestellt.
+Der getrennte Audiozeuge beschreibt die hörbare Prüfung von zwei
+gleichzeitig aktiven MIDI-Spuren und einem unabhängigen VOC. Diese
+Prüfung und das Öffnen/Speichern über den normalen Editor bleiben offen.
+
+Für den kleinsten normalen Ablauf zwei vorhandene Bedienmuster
+verwenden: Gesamtpegel setzen (fester oder aus vorhandenem Spielwert
+gewählter Pegel) und Gesamtpegel als Spielwert speichern. So kann
+eine Szene den echten Anfangswert später zurücksetzen, nicht nur
+starr 127. Bei einem ungültigen dynamischen Wert den bisherigen
+Pegel nicht verändern. Im übersprungenen Ablauf müssen Setzen und
+Abfragen in derselben logischen Reihenfolge erhalten bleiben.
