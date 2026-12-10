@@ -19,6 +19,7 @@ from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUS
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
+from .scumm_stamp_room_object import STAMP_ROOM_OBJECT, StampRoomObjectStep
 from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      StartRoomObjectStep, StopRoomObjectStep)
@@ -253,7 +254,7 @@ CAMERA_SAVED_KINDS = (CAMERA_SAVED_POSITION_KIND, CAMERA_SAVED_PAN_KIND)
 def action_movement_room(room_name: str, kind: str, target: str | None) -> str | None:
     if kind == ACTOR_TRANSFER_KIND:
         return target if target and target != room_name else None
-    return room_name if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND, *CAMERA_POSITION_KINDS) else None
+    return room_name if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_POSITION_KINDS) else None
 
 
 def transfer_plane_choices(raw: str, source: str, destination: str, actor_id: str | None):
@@ -424,9 +425,9 @@ def render_camera_pan_preview(raw: str, room_name: str, world_x: int | None = No
 
 def validate_action_movement_draft(room_name: str, kind: str, x, y, draft, *, target=None) -> None:
     """A picked point cannot be silently applied in another room or to another object."""
-    expected = (room_name, x, y, target) if kind == OBJECT_MOVEMENT_KIND else (
+    expected = (room_name, x, y, target) if kind in (OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT) else (
         (room_name, x) if kind in CAMERA_POSITION_KINDS else (room_name, x, y))
-    if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND, *CAMERA_POSITION_KINDS) and draft is not None and draft != expected:
+    if kind in (*ACTOR_MOVEMENT_KINDS, OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_POSITION_KINDS) and draft is not None and draft != expected:
         raise ValueError("Bewegungsziel erneut im vorgesehenen Raum wählen oder X/Y direkt eingeben")
 
 
@@ -5435,6 +5436,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Objekt {step.hotspot_id}: Klasse {step.class_id} {'setzen' if step.enabled else 'entfernen'}"
     if isinstance(step, RemovePlacedPropStep):
         return f"{REMOVE_PLACED_PROP_KIND}: {step.target}"
+    if isinstance(step, StampRoomObjectStep):
+        position = "am aktuellen Ort" if step.position is None else f"bei {step.position}"
+        return f"{STAMP_ROOM_OBJECT}: {step.hotspot_id}, Bild {step.rendered_state} {position}"
     if isinstance(step, MoveObjectStep):
         return f"Objekt {step.hotspot_id}: zu ({step.x}, {step.y}) setzen (Bildzustand 1)"
     if isinstance(step, RenameObjectStep):
@@ -5727,6 +5731,11 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = RenameObjectStep(target_id, subtitle)
     elif kind == REMOVE_PLACED_PROP_KIND:
         step = RemovePlacedPropStep(target_id)
+    elif kind == STAMP_ROOM_OBJECT:
+        values = (amount,) if x is None and y is None else (amount, x, y)
+        if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in values):
+            raise ValueError("Bitte einen ganzen Bildzustand und entweder beide oder keine Koordinaten eingeben.")
+        step = StampRoomObjectStep(target_id, int(amount), None if len(values) == 1 else (int(x), int(y)))
     elif kind == "Objekt versetzen":
         if any(type(value) not in (int, float) or int(value) != value for value in (x, y)):
             raise ValueError("Objektposition benötigt ganzzahlige X/Y-Pixelwerte")
@@ -6303,6 +6312,9 @@ def _step_fields(step):
         return (kind, None, None, step.hotspot_id, step.class_id, 320, 100, "S")
     if isinstance(step, RemovePlacedPropStep):
         return (REMOVE_PLACED_PROP_KIND, None, None, step.target, None, None, None, "S")
+    if isinstance(step, StampRoomObjectStep):
+        return (STAMP_ROOM_OBJECT, None, None, step.hotspot_id, step.state,
+                *(step.position if step.position is not None else (None, None)), "S")
     if isinstance(step, MoveObjectStep):
         return ("Objekt versetzen", None, None, step.hotspot_id, 1, step.x, step.y, "S")
     if isinstance(step, RenameObjectStep):
