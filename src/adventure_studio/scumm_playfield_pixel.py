@@ -1,7 +1,18 @@
 """Read one palette index from the rendered classic v6 playfield."""
+from dataclasses import dataclass
 
 
 PLAYFIELD_PIXEL_VALUE = "Bildschirmfarbe als Spielwert speichern"
+
+
+@dataclass(frozen=True)
+class SamplePlayfieldPixelStep:
+    name: str
+    x: int
+    y: int
+
+    def expression(self, bounds=None):
+        return playfield_pixel_expression(self.x, self.y, bounds)
 
 
 def playfield_pixel_expression(x, y, bounds=None):
