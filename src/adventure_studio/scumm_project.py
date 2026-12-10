@@ -52,7 +52,7 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_
                                      native_predicate_dict, native_predicate_source)
 from .scumm_walk_target import FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep, validate_actor_target
 
-from .scumm_cursor import CursorAppearance, PlayfieldCursorStep, RestoreProjectCursorStep
+from .scumm_cursor import CursorAppearance, PlayfieldCursorStep, RestoreProjectCursorStep, standard_project_cursor
 from .scumm_assets import (DEFAULT_INVENTORY_LAYOUT, inventory_layout, CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources, talk_opening_line_id)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
@@ -2610,7 +2610,14 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Die Aktion verweist auf ein nicht vorhandenes Spielverb.")
             elif isinstance(step, PlayfieldCursorStep):
                 step.scummc(sequence.playfield_bounds)
-            elif not isinstance(step, (DelayStep, RoomNoticeStep, PauseGameStep, DrawScreenRectangleStep, GameplayControlStep, ScreenOverlayStep, RestoreProjectCursorStep)):
+            elif isinstance(step, RestoreProjectCursorStep):
+                if sequence.playfield_bounds is not None:
+                    top, bottom = sequence.playfield_bounds
+                    _, height, _ = (document.cursor_appearance or standard_project_cursor()).padded()
+                    if top != 0 or height > bottom - top:
+                        raise ValueError("Projektzeiger nach dem begrenzten Spielbild wiederherstellen: "
+                                         "Dafür muss die native Zeigergrafik oben ins aktive Spielfeld passen.")
+            elif not isinstance(step, (DelayStep, RoomNoticeStep, PauseGameStep, DrawScreenRectangleStep, GameplayControlStep, ScreenOverlayStep)):
                 raise ValueError("Unsupported interaction sequence step")
     def comparison_ranges(operator, value, low=-32768, high=32767):
         if operator == "one_of":
