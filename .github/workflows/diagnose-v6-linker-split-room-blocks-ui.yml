@@ -1,0 +1,49 @@
+name: Download original native room blocks in the normal Studio
+on:
+  push:
+    branches: ['diagnostics/v6-linker-split-room-blocks-ui']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  room-blocks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: v6-linker-split-room-blocks
+          run-id: 48600502544
+          github-token: ${{ github.token }}
+          path: /tmp/split-room-proof
+      - name: Seal the previously played native package and start the normal Studio
+        env:
+          CODESPACES: 'true'
+          PYTHONPATH: src:tests:.
+        run: |
+          echo '09e14c2f638a19c70f33ad7a17761bcb59fbf3de7253804ab65e3f9c7462432a  /tmp/split-room-proof/normal.zip' | sha256sum --check
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+          python -m unittest discover -s tests -p test_v6_room_export_blocks.py -q
+          mkdir -p /tmp/split-room-chrome
+          nohup python -m adventure_studio.studio_gradio >/tmp/split-room-chrome/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/split-room-chrome/gradio.log
+          exit 1
+      - name: Extract matching rooms in Desktop and 430px Chrome
+        env:
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_v6_split_room_blocks.py /tmp/split-room-chrome /tmp/split-room-proof
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-linker-split-room-blocks-ui
+          path: /tmp/split-room-chrome/
+          if-no-files-found: warn
