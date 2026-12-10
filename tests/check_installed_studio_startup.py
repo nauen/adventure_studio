@@ -1,13 +1,60 @@
 """Load a built Studio wheel from a clean working directory; no publishing."""
+import argparse
+import json
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
+import time
+from urllib.error import URLError
+from urllib.request import ProxyHandler, build_opener
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 
-def run(wheel: Path, reference: Path | None = None) -> None:
+def check_http_entrypoint(packages, empty, env):
+    address = ("127.0.0.1", 7860)
+    try:
+        # Don't mistake an already running developer's server for this wheel.
+        with socket.create_connection(address, timeout=.2):
+            raise RuntimeError("Port 7860 is in use; close the other Studio before the installed launch check.")
+    except ConnectionRefusedError:
+        pass
+    module = (
+        "import runpy,sys; sys.path.insert(0,sys.argv[1]); "
+        'runpy.run_module("adventure_studio.studio_gradio",run_name="__main__")'
+    )
+    opener = build_opener(ProxyHandler({}))
+    with (empty / "installed-start.log").open("w+") as log:
+        proc = subprocess.Popen([sys.executable, "-I", "-c", module, str(packages)], cwd=empty,
+                                env={**env, "CODESPACES": "false", "BROWSER": "true"},
+                                stdout=log, stderr=subprocess.STDOUT)
+        try:
+            until = time.monotonic() + 30
+            while proc.poll() is None and time.monotonic() < until:
+                try:
+                    with opener.open("http://127.0.0.1:7860/config", timeout=1) as response:
+                        config = json.load(response)
+                    break
+                except (URLError, TimeoutError):
+                    time.sleep(.2)
+            else:
+                log.seek(0)
+                raise RuntimeError(f"Installed Studio HTTP startup failed:\n{log.read()}")
+            controls = {item.get("props", {}).get("elem_id") for item in config["components"]}
+            assert {"studio-project-file", "studio-project-save", "native-game-export-button"} <= controls
+            print("Installed Studio served its normal authoring controls via the module entry point.")
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(7)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+
+def run(wheel: Path, reference: Path | None = None, *, serve=False) -> None:
     with TemporaryDirectory(prefix="studio-wheel-smoke-") as work:
         root = Path(work)
         packages, empty = root / "installed", root / "empty"
@@ -53,7 +100,14 @@ if len(sys.argv) > 2:
         if reference is not None:
             args.append(str(reference.resolve()))
         subprocess.run(args, cwd=empty, env=env, check=True, timeout=90)
+        if serve:
+            check_http_entrypoint(packages, empty, env)
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]).resolve(), Path(sys.argv[2]) if len(sys.argv) > 2 else None)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("wheel", type=Path)
+    parser.add_argument("reference", type=Path, nargs="?")
+    parser.add_argument("--serve", action="store_true", help="Also launch the installed module and check its loopback HTTP configuration.")
+    args = parser.parse_args()
+    run(args.wheel.resolve(), args.reference, serve=args.serve)
