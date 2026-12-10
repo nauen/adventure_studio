@@ -3606,6 +3606,19 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48500561020/artifacts/16381625296",
         "https://github.com/nauen/adventure_studio/actions/runs/48500561020/artifacts/16381625296"
       ]
+    },
+    "builtin:cursorPrintMumble": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Interaktionen → „Bildtext zeichnen“ → „Text im Raumbild behalten“ abwählen. Ältere Projekte und die Voreinstellung behalten die bisherige Einprägung.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM zeigt zunächst beide Beschriftungen; beim Neuzeichnen durch eine laufende Figur verschwindet nur der ausdrücklich vorübergehende Bildtext. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Der Nachweis gilt für Bildtext im selben Raum; andere Textkanäle, abweichende native Zeichenprofile und Überlappungen separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L40-L49",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L1337-L1357",
+        "https://github.com/nauen/adventure_studio/actions/runs/48503776667/artifacts/16382341481",
+        "https://github.com/nauen/adventure_studio/actions/runs/48507167753/artifacts/16384298508"
+      ]
     }
   },
   "ressourcen": {

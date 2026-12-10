@@ -11,13 +11,6 @@ Die [Unterfunktion von cursorPrintMumble](https://github.com/scummvm/scummvm/blo
 setzt gerade dieses Flag; bei Rastertext geht es nicht um Mundanimation.
 Bisher gespeicherter Bildtext bleibt unverändert eingeprägt.
 
-Der vorbereitete Station-7-Zeuge zeigt zuerst zwei echte Beschriftungen
-und lässt eine Figur im selben Raum über beide Bereiche laufen. Ihr
-Neuzeichnen entfernt nur den ausdrücklich vorübergehenden Text.
-Desktop und Handy sollen dasselbe gespeicherte Spielpaket ausgeben;
-beide bisherigen Endläufe bleiben Kontrollpfade. Noch kein neuer
-Autoren- oder Laufzeitnachweis.
-
 ## Nachgewiesene Stock-Semantik
 
 Die [native Quellsonde](https://github.com/nauen/adventure_studio/actions/runs/48503776667/artifacts/16382341481)
@@ -27,3 +20,21 @@ Vergleich zur jeweiligen Umgebung). Danach bleiben genau die ersten 400
 sichtbar; beim zweiten ist der Raum wieder pixelgleich zur Ausgangslage.
 Der Versuch injiziert nur das Flag im nativen Testquelltext und ist **noch
 kein Nachweis für Bedienung, Projektpersistenz oder ein neues Studio-Feld**.
+
+## Nachweis im regulären Studio
+
+Beim Aktionstyp „Bildtext zeichnen“ die Option **Text im Raumbild behalten**
+aktiv lassen oder abwählen. Die voreingestellte Einprägung und ältere
+Projekte behalten ihr bisheriges Verhalten. Nur die ausdrücklich abgewählte
+Option wird als zusätzliche Einstellung gespeichert.
+
+[Die gemeinsame Chrome- und Stock-ScummVM-Prüfung](https://github.com/nauen/adventure_studio/actions/runs/48507167753/artifacts/16384298508)
+bearbeitet die zweite Beschriftung im normalen Editor, speichert das Projekt
+und öffnet es bei 430 px erneut. Desktop und Handy erzeugen bytegleiche
+ZIP-Dateien (SHA-256 `341984536d247650259108ea9b1089729e742b2f4fbb905e0d0db16c64a7c9fe`).
+Beide Texte sind vor dem Neuzeichnen sichtbar (400 und 840
+abweichende Pixel in den Beobachtungsbereichen). Nach dem Lauf einer Figur
+im selben Raum bleibt der eingeprägte Text erhalten; für den zweiten Text
+sieht man wieder den Raumhintergrund (400 und 0 abweichende
+Pixel). Beide bestehenden Station-7-Enden und der Kontrollspielstand
+bleiben erhalten.
