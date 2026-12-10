@@ -15,6 +15,7 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
 
 from .scumm_direction import actor_facing_angle
 from .scumm_room_routes import remap_room_route
+from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_cursor import PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_frame_wait import WaitScriptUpdates
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
@@ -891,6 +892,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .studio_screen_overlay import ScreenOverlayStep
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                         room_object_start_source, room_object_stop_source)
+    from .scumm_custom_verbs import ActionBarSlotStep
     from .scumm_verb_presentation import VerbPresentationStep, VerbSnapshotStep, emit_verb_presentation
     from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, room_object_membership_expression
     from .scumm_native_predicates import (ROOM_OBJECT_SCRIPT_RUNNING, ActorAnimationCountPredicate,
@@ -1418,6 +1420,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 f"{indent}drawObjectAt({hotspot},{x // 8},{y // 8});\n"
                 + refresh_object_children(room_asset, hotspot, indent))
 
+    def stamp_object_code(step, indent):
+        clear = f"{indent}setObjectState({step.hotspot_id},0);\n" if step.position is not None else ""
+        return (clear + f"{indent}{step.scummc()}\n"
+                + refresh_object_children(room_asset, step.hotspot_id, indent))
+
     def remove_prop_code(target, indent):
         present = room_object_membership_expression(target, True)
         # Portable props have no authored object scripts with overrides.
@@ -1535,7 +1542,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 for step in sequence.steps))
 
     ordered_motion = (MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
-                      StopActorStep, WaitActorStep, MoveObjectStep, RemovePlacedPropStep, ObjectStateStep, PickupObjectStep,
+                      StopActorStep, WaitActorStep, MoveObjectStep, StampRoomObjectStep, RemovePlacedPropStep, ObjectStateStep, PickupObjectStep,
                       InventoryHandoffStep, CombineInventoryStep, ActorWalkPaceStep, ActorScaleStep,
                       ActorCostumeStep, ActorMovementAnimationStep, FaceActorStep,
                       FaceActorTargetStep, PlaceActorAtObjectStep)
@@ -1608,6 +1615,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            setObjectClass({step.hotspot_id},[{value}]);\n")
             elif isinstance(step, RemovePlacedPropStep):
                 instructions.append(remove_prop_code(step.target, "            "))
+            elif isinstance(step, StampRoomObjectStep):
+                instructions.append(stamp_object_code(step, "            "))
             elif isinstance(step, MoveObjectStep):
                 instructions.append(move_object_code(step.hotspot_id, step.x, step.y, "            "))
             elif isinstance(step, RenameObjectStep):
@@ -1811,6 +1820,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(room_object_start_source(step, "            "))
             elif isinstance(step, SoundEffectStep):
                 instructions.append(f"            {step.operation}Sound({step.sound_id});\n")
+            elif isinstance(step, ActionBarSlotStep):
+                instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, VerbSnapshotStep):
                 instructions.append(step.scummc("            "))
             elif isinstance(step, VerbPresentationStep):
@@ -1943,6 +1954,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         end_costume_colors = {}
         end_draw_layers = {}
         end_verb_presentations = {}
+        end_action_slots = {}
         end_talk_colors = {}
         end_talk_positions = {}
         end_clipping = {}
@@ -1982,9 +1994,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     end_game_variables.setdefault(step.name, []).append(step)
             elif isinstance(step, ObjectClassStep):
                 end_object_classes[(step.hotspot_id, step.class_id)] = step.enabled
-            elif track_motion and isinstance(step, (MoveObjectStep, ObjectStateStep, PickupObjectStep,
+            elif track_motion and isinstance(step, (MoveObjectStep, StampRoomObjectStep, ObjectStateStep, PickupObjectStep,
                                                      InventoryHandoffStep, CombineInventoryStep)):
                 continue  # These effects must run in order before or after a named walk.
+            elif isinstance(step, StampRoomObjectStep):
+                if step.position is not None:
+                    end_object_positions[step.hotspot_id] = step.position
+                end_states[step.hotspot_id] = step.rendered_state
             elif isinstance(step, MoveObjectStep):
                 end_object_positions[step.hotspot_id] = (step.x, step.y)
                 # drawObjectAt always sets native image state 1. A later
@@ -2114,6 +2130,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 final_room_locks[step.room] = step.operation
             elif isinstance(step, CostumeProtectionStep):
                 final_costume_locks[step.costume] = step.operation
+            elif isinstance(step, ActionBarSlotStep):
+                end_action_slots[step.verb] = step
             elif isinstance(step, VerbPresentationStep) and not track_verbs:
                 old = end_verb_presentations.get(step.verb)
                 end_verb_presentations[step.verb] = VerbPresentationStep(
@@ -2141,6 +2159,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             # A skipped live capture must never sample a different frame.
             # An explicitly authored return to the project pointer is stable.
             commit += "                ResRoom::ASRestoreProjectCursor();\n"
+        for step in end_action_slots.values():
+            commit += f"                {step.scummc()}\n"
         for settings in end_verb_presentations.values():
             commit += emit_verb_presentation(settings, "                ",
                                              voice_charset.byte_for if voice_charset else None,
