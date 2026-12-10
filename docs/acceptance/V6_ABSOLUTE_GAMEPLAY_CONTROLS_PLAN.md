@@ -71,3 +71,16 @@ sie die neuere Sperre nicht vorzeitig freigibt. Dieselbe Prüffolge
 mit bewusst absolut gesperrtem Grundzustand und anschließendem neuen
 weichen Halter durchführen: neue Freigabe endet bei 0, nicht bei 1.
 
+
+## Nachweis im regulären Studio
+
+[Chrome](https://github.com/nauen/adventure_studio/actions/runs/48528859329/artifacts/16398911713) speichert und öffnet alle vier getrennten
+Varianten im normalen Interaktionseditor erneut. Desktop und 430 px
+erzeugen bytegleiche ZIPs (SHA-256 7e57649366c39156225ceb3f27a38e5fa38a81a603577e9d7c7ddad3b537f2c5).
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48528859329/artifacts/16398911713) spielt genau diesen Export. Eingabe
+wird trotz zwei älterer Sperren wieder benutzbar, während der Zeiger
+unsichtbar bleibt. Escape beendet nur die noch gültige Szenensperre;
+eine neu gesetzte Eingabesperre blockiert weiterhin echte Klicks und
+kann normal freigegeben werden. Separate Szenen schalten Zeiger und
+Eingabe jeweils aus und ein, ohne den anderen Kanal zu ändern.
+Beide bisherigen Station-7-Endläufe und der Kontrollspielstand bleiben.
