@@ -89,6 +89,12 @@ def run(output):
                     expect(report).to_have_value(re.compile("Vorschlag verworfen"))
                     save(discarded, "Key")
 
+                    # An unchanged project has the same Gradio download URL.
+                    # Open a fresh editor to observe a separate save after rejection.
+                    page.reload(wait_until="domcontentloaded")
+                    page.locator("#studio-project-file input[type=file]").set_input_files(str(source))
+                    expect(report).to_have_value("Gemeinsames Studio-Projekt geladen")
+                    tab("KI-Story-Regie")
                     propose(REQUEST, r"KI-VORSCHAU[\s\S]*Benötigt: Key → CopperKey")
                     propose(INVALID, r"Kein gültiger Vorschlag")
                     # An invalid follow-up must not leave the previous proposal armed.
