@@ -71,6 +71,7 @@ from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND, RoomPaletteTransition, palette_transition_frames
 from .scumm_frame_wait import FRAME_WAIT_KIND, WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer, apply_palette_action
+from .scumm_room_shadow import ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND, ActorShadowStep, RoomShadowStep
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
 from .scumm_assets import CAMERA_HOLD_MAX_TICKS, CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale, talk_opening_line_id
@@ -5322,6 +5323,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         if step.color == CLASSIC_ACTOR_SHADOW_COLOR:
             color = "→ nativer Schatten (13)"
         return f"Actor {step.actor_id}: Kostümfarbe {step.slot} {color}"
+    if isinstance(step, ActorShadowStep):
+        return f"{ACTOR_SHADOW_ON_KIND if step.enabled else ACTOR_SHADOW_OFF_KIND}: {step.actor_id}"
     if isinstance(step, ActorDrawLayerStep):
         return f"Zeichenreihenfolge {step.actor_id}: {step.layer}"
     if isinstance(step, ActorElevationStep):
@@ -5390,6 +5393,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, RoomPaletteTransfer):
         arrow = "→" if step.operation == "copy" else "↔"
         return f"{ROOM_PALETTE_TRANSFER_LABELS[step.operation]}: Platz {step.source} {arrow} {step.target}"
+    if isinstance(step, RoomShadowStep):
+        return f"{ROOM_SHADOW_KIND}: {step.first_color}–{step.last_color}, {step.red}, {step.green}, {step.blue}"
     if isinstance(step, RoomLight):
         return f"Raumlicht: Plätze {step.first}–{step.last}, Faktoren {step.red}/{step.green}/{step.blue}"
     if isinstance(step, ClearMusicQueueStep):
@@ -5679,6 +5684,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if type(amount) is not int and (type(amount) is not float or not amount.is_integer()):
             raise ValueError("Die native Zyklusgeschwindigkeit braucht eine ganze Zahl.")
         step = RoomCycleSpeed(target_id[6:], int(amount))
+    elif kind == ROOM_SHADOW_KIND:
+        if not isinstance(subtitle, str) or not re.fullmatch(r"[0-9]+\s*,\s*[0-9]+\s*,\s*[0-9]+", subtitle.strip()):
+            raise ValueError("Drei ganze Schattenfaktoren eingeben, z. B. 128, 128, 128.")
+        if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (x, y)):
+            raise ValueError("Bitte den ersten und letzten Palettenplatz wählen.")
+        step = RoomShadowStep(*(int(part) for part in subtitle.split(",")), int(x), int(y))
     elif kind in ROOM_PALETTE_ACTION_KINDS:
         step = palette_action_from_form(kind, amount, x, y, subtitle)
     elif kind == SHUFFLE_STATE_LIST_KIND:
@@ -5971,6 +5982,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = (PanCameraStep if kind == CAMERA_PAN_KIND else SetCameraStep)(int(x))
     elif kind == "Auf Kamera warten":
         step = WaitCameraStep()
+    elif kind in (ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND):
+        step = ActorShadowStep(actor_id, kind == ACTOR_SHADOW_ON_KIND)
     elif kind == ACTOR_DRAW_LAYER_KIND:
         if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
             raise ValueError("Die Zeichenreihenfolge braucht eine ganze Zahl.")
@@ -6191,6 +6204,9 @@ def _step_fields(step):
         return (CAMERA_SET_KIND, None, None, None, 1, step.x, 100, "S")
     if isinstance(step, WaitCameraStep):
         return ("Auf Kamera warten", None, None, None, 1, 320, 100, "S")
+    if isinstance(step, ActorShadowStep):
+        return (ACTOR_SHADOW_ON_KIND if step.enabled else ACTOR_SHADOW_OFF_KIND,
+                step.actor_id, None, None, None, None, None, "S")
     if isinstance(step, ActorDrawLayerStep):
         return (ACTOR_DRAW_LAYER_KIND, step.actor_id, None, None, step.layer, 0, 0, "S")
     if isinstance(step, ActorElevationStep):
@@ -6292,6 +6308,9 @@ def _step_fields(step):
     if isinstance(step, RoomPaletteTransfer):
         return (ROOM_PALETTE_TRANSFER_LABELS[step.operation], None, None, None, None,
                 step.source, step.target, "S", "")
+    if isinstance(step, RoomShadowStep):
+        return (ROOM_SHADOW_KIND, None, None, None, None, step.first_color, step.last_color, "S",
+                f"{step.red}, {step.green}, {step.blue}")
     if isinstance(step, RoomLight):
         if step.red == step.green == step.blue:
             return (ROOM_BRIGHTNESS_KIND, None, None, None, step.red, step.first, step.last, "S", "")
