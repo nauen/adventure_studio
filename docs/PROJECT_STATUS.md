@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (10.12.):**
+- **Spielpaket:** [Musik und Tonquelle aus einem fertigen Export zurückholen](acceptance/V6_EXPORT_AUDIO_RECOVERY_PLAN.md#nachweis-im-regulären-studio). Desktop und Handy liefern fünf unveränderte Originaldateien; MIDI und VOC lassen sich wieder übernehmen.
 - **Spielablauf:** [Denselben Hintergrundablauf mit unterschiedlichen Startwerten starten](acceptance/V6_ROOM_CUE_CALL_ARGUMENTS_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt eine feste Zahl, einen am Aufruf gelesenen Spielwert und den unveränderten bisherigen Standard.
 - **Spieloberfläche:** [Aktionen direkt am Mauszeiger auswählen](acceptance/V6_CURSOR_ACTION_PROFILE_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft den Wechsel per Rechtsklick, die Ausführung per Linksklick und das Überspringen einer gesperrten Aktion.
 - **Figuren und Rätsel:** [Aktive Kostümanimation als Bedingung verwenden](acceptance/V6_ACTOR_CURRENT_ANIMATION_PLAN.md#nachweis-im-regulären-studio). Station 7 beobachtet zwei Bilder derselben Animation und den Wechsel in einen anderen Rätselzweig erst beim Animationswechsel.

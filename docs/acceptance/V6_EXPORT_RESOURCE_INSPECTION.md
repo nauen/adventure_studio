@@ -62,8 +62,7 @@ Der Spiel-Export wird nicht ausgeführt oder ersetzt.
 [GitHub Actions wiederholte den Vergleich](https://github.com/nauen/adventure_studio/actions/runs/47974158793).
 Der isolierte Studio-Lesekern meldet außerdem fehlende Paketteile und
 unpassende Adressen. Station 7 liefert die drei vollständigen nativen
-SOUN-Blöcke zusätzlich, nicht die anders gerahmten Teildateien. Die
-separate Auswertung dieser Audio-Unterformate bleibt offen.
+SOUN-Blöcke zusätzlich, nicht die anders gerahmten Teildateien. Die [gezielte Entnahme belegter Audio-Quelldateien](V6_EXPORT_AUDIO_RECOVERY_PLAN.md#nachweis-im-regulären-studio) ist separat nachgewiesen.
 
 ## Nachweis im regulären Studio
 
