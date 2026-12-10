@@ -10,13 +10,14 @@ from station_named_music_pcm import measure_window
 
 # The existing fixture contains two concurrent MIDI tones and a separate
 # sustained VOC. This path doesn't stop a player or replace any asset.
-REPLACEMENTS = {"Close": 0, "LookAt": 127}
+REPLACEMENTS = ("Open", "Close", "LookAt")
 RATE = 44100
 
 
 def source():
     story, raw = seed()
-    for verb in REPLACEMENTS:
+    raw = append_sequence_step(raw, ROOM, PANEL, "Open", "Spielvariable setzen", None, None, "var:MasterBefore", 127)
+    for verb in REPLACEMENTS[1:]:
         raw = append_sequence_step(raw, ROOM, PANEL, verb, "Warten", None, None, None, 1)
     return story, raw
 
