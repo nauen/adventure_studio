@@ -52,6 +52,7 @@ from .studio_walkbox_exchange_controls import build_walkbox_exchange_controls
 from .studio_walkbox_flag_controls import build_walkbox_flag_controls
 from .studio_walkbox_scaling_controls import build_walkbox_scaling_controls
 from .story_ai import preview_ai_response, propose_story_change
+from .studio_ai_review import AISelectionReview
 from .studio_service import (accept_proposal, add_inventory_recipe, add_room_item, change_item, change_item_giver,
                              change_dialogue_line, change_dialogue_facing, extend_dialogue_line, save_dialogue_topic,
                              add_dialogue_choice, change_dialogue_choice, extend_dialogue_choice,
@@ -418,6 +419,22 @@ def make_app():
         except (ValueError, TypeError) as error:
             return None, "Kein gültiger Vorschlag. Die Story wurde nicht geändert.\n" + str(error)
 
+    def show_review_choices(proposal):
+        if proposal is None or not proposal.operations:
+            return None, gr.update(choices=[], value=[], visible=False), gr.update(visible=False)
+        review = AISelectionReview.from_proposal(proposal)
+        return review, gr.update(choices=review.choices(), value=list(review.selected), visible=True), gr.update(visible=True)
+
+    def revise_visible_selection(raw, review, selection):
+        if review is None:
+            raise gr.Error("Bitte zuerst einen KI-Vorschlag erstellen.")
+        try:
+            reviewed = review.recheck(raw, selection)
+            return reviewed, reviewed.reviewed, (
+                "AUSWAHL NEU GEPRÜFT – noch nicht übernommen:\n" + report_text(reviewed.reviewed.edit.report))
+        except ValueError as error:
+            return gr.skip(), None, "Die Auswahl wurde nicht übernommen.\n" + str(error)
+
     def discard_proposal():
         return None, "Vorschlag verworfen. Die Story wurde nicht geändert."
 
@@ -430,11 +447,16 @@ def make_app():
         width, height, *_ = scene_preview(raw, scene_id)
         return max(0, min(int(x), width - 16)), max(0, min(int(y), height - 16))
 
-    def confirm(raw, proposal):
+    def confirm(raw, proposal, review=None, selection=None):
         if proposal is None:
             raise gr.Error("Bitte zuerst eine Änderung prüfen")
         try:
-            updated = accept_proposal(raw, proposal)
+            if proposal.operations:
+                if review is None or review.reviewed != proposal:
+                    raise ValueError("Bitte zuerst die aktuelle Auswahl prüfen.")
+                updated = review.accept(raw, selection)
+            else:
+                updated = accept_proposal(raw, proposal)
             return (updated, None, *selectors(updated),
                     "ÜBERNOMMEN:\n" + report_text(proposal.edit.report))
         except ValueError as error:
@@ -1122,6 +1144,7 @@ def make_app():
         gr.Markdown("# Adventure Studio\nStory schreiben, KI-Änderungen prüfen und als SCUMM-fähige Daten speichern.")
         state = gr.State(initial)
         pending = gr.State(None)
+        ai_review = gr.State(None)
         with gr.Row():
             story_file = gr.File(label="Story-JSON öffnen", file_types=[".json"], type="filepath")
             export_button = gr.Button("Geprüfte Story exportieren", variant="primary")
@@ -1336,6 +1359,9 @@ def make_app():
             with gr.Accordion("Für andere KI-Anbieter: JSON-Operationen importieren", open=False):
                 imported_json = gr.Textbox(label="Deklarative Operations-JSON", lines=5)
                 import_button = gr.Button("JSON-Vorschlag deterministisch prüfen")
+            ai_review_selection = gr.CheckboxGroup(
+                label="Änderungen für die Übernahme auswählen", visible=False, elem_id="story-ai-selection")
+            ai_review_recheck = gr.Button("Auswahl erneut prüfen", visible=False, elem_id="story-ai-recheck")
         with gr.Tab("Native Interaktionsabläufe"):
             gr.Markdown("Objekt-Verben mit Actor-Animationen, Pausen und Objektzuständen verknüpfen. **Story synchronisieren** erzeugt Räume aus deiner aktuellen Story und überträgt ausdrücklich nur Actors, Costumes und native Aktionsregeln aus dem geladenen Projekt. Andere native Raumänderungen werden dabei nicht übernommen. Bei inkompatiblen Referenzen wird abgebrochen.")
             native_state = gr.State(None)
@@ -2693,11 +2719,13 @@ def make_app():
                      recipe_select, recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result,
                      recipe_result_scene, dialogue_topic_title, dialogue_topic_opening, dialogue_topic_items]
         app.load(selectors, inputs=[state], outputs=refreshed)
+        review_outputs = [ai_review, ai_review_selection, ai_review_recheck]
+
         def load_and_clear(file_path):
             raw, *rest = load_file(file_path)
-            return (raw, None, *rest)
+            return (raw, None, *rest, *show_review_choices(None))
 
-        story_file.change(load_and_clear, inputs=[story_file], outputs=[state, pending, *refreshed, report])
+        story_file.change(load_and_clear, inputs=[story_file], outputs=[state, pending, *refreshed, report, *review_outputs])
         scene_select.input(scene_fields, inputs=[state, scene_select], outputs=[scene_title, scene_description])
         scene_select.input(safe_render_scene, inputs=[state, scene_select], outputs=[preview])
         def update_room_objects(raw, scene_id):
@@ -2822,10 +2850,17 @@ def make_app():
                                dialogue_new_node_text, dialogue_new_speaker], [pending, report])
         save_position.click(propose_position, [state, position_item, position_x, position_y],
                             [pending, report])
-        ai_button.click(propose_ai, [state, ai_request], [pending, report])
-        import_button.click(propose_imported, [state, imported_json], [pending, report])
-        discard_button.click(discard_proposal, outputs=[pending, report])
-        confirm_button.click(confirm, [state, pending], [state, pending, *refreshed, report])
+        ai_button.click(propose_ai, [state, ai_request], [pending, report]).success(
+            show_review_choices, [pending], review_outputs)
+        import_button.click(propose_imported, [state, imported_json], [pending, report]).success(
+            show_review_choices, [pending], review_outputs)
+        ai_review_recheck.click(revise_visible_selection, [state, ai_review, ai_review_selection],
+                                [ai_review, pending, report])
+        discard_button.click(discard_proposal, outputs=[pending, report]).success(
+            show_review_choices, [pending], review_outputs)
+        confirm_button.click(confirm, [state, pending, ai_review, ai_review_selection],
+                             [state, pending, *refreshed, report]).success(
+            show_review_choices, [pending], review_outputs)
         export_button.click(export_story, inputs=[state], outputs=[download])
         translations_button.click(export_translations, inputs=[state, source_language], outputs=[translations_download])
         translation_validate_button.click(validate_translations, inputs=[state, translation_file],
@@ -8218,7 +8253,8 @@ def make_app():
         studio_file_outputs = [state, pending, *refreshed, report,
                                native_state, native_linked, *native_outputs, native_report,
                                native_dialogue_template_select, *scal_form_outputs, native_translation_file,
-                               *native_use_form, native_use_consumptions, *condition_outputs, *pointer_outputs]
+                               *native_use_form, native_use_consumptions, *condition_outputs, *pointer_outputs,
+                               *review_outputs]
 
         def studio_load_with_room_forms(path, slot):
             result = studio_load(path)
@@ -8230,7 +8266,7 @@ def make_app():
             # The selected variant and its condition should arrive in one
             # response. Do not rely on an asynchronous room refresh on open.
             condition = native_condition_update(raw, identity, room, None, None)
-            return (*result[:index], *scal, *result[index + 1:], *condition, *pointer_fields(raw))
+            return (*result[:index], *scal, *result[index + 1:], *condition, *pointer_fields(raw), *show_review_choices(None))
 
         walkbox_history.reset_on_load(studio_file.change, studio_load_with_room_forms,
                                       [studio_file, native_scal_slot], studio_file_outputs, native_state)

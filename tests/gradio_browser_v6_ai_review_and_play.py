@@ -18,11 +18,17 @@ from test_v6_ai_review_and_play_contract import STORY, REQUEST, response
 
 INVALID = "Für diese unvollständige Änderung keinen Vorschlag übernehmen."
 
+FOG = "Nicht gewünschter Nebel am Hafen."
 
 def offline_provider(system, user):
     if json.loads(user)["request"] == INVALID:
         return '{"operations":[]}'
-    return response(system, user)
+    payload = json.loads(user)
+    data = json.loads(response(system, user))
+    scene = payload["story"]["story"]["scenes"][0]
+    data["operations"].append({"op": "put", "kind": "scene",
+                               "entity": {**scene, "description": FOG}})
+    return json.dumps(data)
 
 
 def serve():
@@ -35,6 +41,7 @@ def check_project(path, required):
     story, _ = parse_studio_project(path.read_text())
     actual = parse_story_document(story)
     assert actual.puzzles[0].requires == (required,)
+    assert all(scene.description != FOG for scene in actual.scenes)
     if required == "CopperKey":
         assert {obj.id for obj in actual.items} == {"Key", "CopperKey"}
         assert any(p.item_id == "CopperKey" and (p.x, p.y) == (205,106) for p in actual.placements)
@@ -103,6 +110,17 @@ def run(output):
                     save(invalid, "Key")
 
                     propose(REQUEST, r"KI-VORSCHAU[\s\S]*Benötigt: Key → CopperKey")
+                    choices = page.locator("#story-ai-selection")
+                    fog = choices.get_by_role("checkbox", name=re.compile(r"Szene: Hafenhaus"))
+                    expect(fog).to_be_checked()
+                    expect(report).to_have_value(re.compile(FOG))
+                    fog.uncheck()
+                    page.locator("#story-change-confirm").click()
+                    expect(page.get_by_text(
+                        "Die Auswahl wurde geändert. Bitte vor der Übernahme erneut prüfen.", exact=True)).to_be_visible()
+                    page.locator("#story-ai-recheck").click()
+                    expect(report).to_have_value(re.compile(r"AUSWAHL NEU GEPRÜFT[\s\S]*CopperKey"))
+                    expect(report).not_to_have_value(re.compile(FOG))
                     page.locator("#story-change-confirm").click()
                     expect(report).to_have_value(re.compile(r"ÜBERNOMMEN:[\s\S]*CopperKey"))
                     save(saved, "CopperKey")
@@ -129,7 +147,7 @@ def run(output):
         "passed": True, "provider_mode": "fixture",
         "accepted_archive_sha256": sha256(archive.read_bytes()).hexdigest(),
         "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
-        "mobile_export_identical": True,
+        "mobile_export_identical": True, "unchecked_scene_change_absent": True,
     }, indent=2) + "\n")
 
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from .story import Dialogue, DialogueNode, DialogueChoice, Item, Placement, Puzzle, Recipe, Story, verify_story
+from .story import Dialogue, DialogueNode, DialogueChoice, Item, Placement, Puzzle, Recipe, Scene, Story, verify_story
 from .story_changes import DeleteEntity, PutEntity, StoryChangeReport, edit_story
 from .story_document import canonical_story_json, parse_story_document
 from .story_to_scumm import compile_story_to_scumm
@@ -478,6 +478,10 @@ def report_text(report: StoryChangeReport) -> str:
                     ("role", "Rolle", None), ("description", "Beschreibung", None),
                     ("given_by", "Gibt", None),
                     ("keep_unreferenced", "Ohne Rätsel behalten", lambda flag: "ja" if flag else "nein")))
+            elif isinstance(topic, Scene):
+                details = _review_fields(change.before, change.after, (
+                    ("title", "Titel", None), ("description", "Beschreibung", None),
+                    ("chapter_id", "Kapitel", None)))
             elif isinstance(topic, Placement):
                 old = None if change.before is None else (change.before.x, change.before.y)
                 new = None if change.after is None else (change.after.x, change.after.y)

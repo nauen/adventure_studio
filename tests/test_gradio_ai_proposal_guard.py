@@ -38,7 +38,9 @@ class StoryPreviewGuardTest(unittest.TestCase):
 
         with patch("adventure_studio.ai_provider.generate_openai_operations", side_effect=response):
             reviewed, _ = propose.fn(original, REQUEST)
-        changed, blank, *_ = confirm.fn(original, reviewed)
+        from adventure_studio.studio_ai_review import AISelectionReview
+        review = AISelectionReview.from_proposal(reviewed)
+        changed, blank, *_ = confirm.fn(original, reviewed, review, list(review.selected))
         self.assertIsNone(blank)
         self.assertEqual(parse_story_document(changed).puzzles[0].requires, ("CopperKey",))
 
