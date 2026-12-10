@@ -43,3 +43,14 @@ Aufnahme gemeinsam prüfen; keine Meldung allein aus dem sichtbaren
 Animationsbild ableiten. Bestehende stumme Bewegungen und beide
 Referenzendläufe bleiben unverändert. Mehrfachschleifen und
 fortgeschrittene Tonmischung nach dem Erstnachweis angehen.
+
+## Compilerbeleg, noch kein Nachweis einer hörbaren Animation
+
+Der [isolierte Prüflauf](https://github.com/nauen/adventure_studio/actions/runs/48482095578/artifacts/16371175475)
+liest den gebauten klassischen COST-Befehlsstrom mit dem vorhandenen
+Studio-Leser. Unverändertes ScummC erzeugt zwischen denselben Bildern
+112,1 sowie 112,8; der exakt begrenzte Compilerpatch erzeugt 113 bzw. 120.
+Die Kontroll-COST-Datei ohne Tonmarken ist vor und nach dem Patch bytegleich.
+Das ist ein Compilerbeleg, keine native Audioabnahme. Die Standardverteilung
+soll den kompatiblen Compiler verwenden, ohne Autorinnen und Autoren
+einen separaten Quellcodebau aufzubürden.
