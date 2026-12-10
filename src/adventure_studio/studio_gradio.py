@@ -4470,8 +4470,6 @@ def make_app():
               trigger_mode="always_last", show_progress="hidden")
 
         def native_action_initial_values(kind):
-            if kind == PLAYFIELD_PIXEL_VALUE:
-                return gr.skip(), None, None, gr.skip()
             if kind == STAMP_ROOM_OBJECT:
                 return 1, None, None, ""
             if kind == CHOICE_GAME_VALUE_KIND:
