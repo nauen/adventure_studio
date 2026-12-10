@@ -151,22 +151,32 @@ def native(output):
         def robot_dialogue(witness):
             _click(718, 437)  # reach the actor before choosing the original TalkTo
             time.sleep(4)
-            xdo("mousemove", 10, 10)
-            region = (350, 187, 828, 389)
+            # For a real Actor, the default right click selects TalkTo.
+            xdo("mousemove", *robot)
+            time.sleep(.35)
+            region = (194, 184, 828, 471)
             baseline = screen().crop(region)
-            _click(335, 561)
-            _click(*robot)
-            xdo("mousemove", 10, 10)
-            deadline = time.monotonic() + 10
+            xdo("click", 3)
+            deadline = time.monotonic() + 8
+            seen = set()
             while time.monotonic() < deadline:
                 shot = screen()
                 crop = shot.crop(region)
-                delta = ImageChops.difference(baseline, crop).convert("L").point(lambda n: 255 if n > 48 else 0)
+                delta = ImageChops.difference(baseline, crop).convert("L").point(lambda n: 255 if n > 46 else 0)
+                # The cursor or independently animated actor cannot span a
+                # 150-pixel row. Compare only the genuine newly drawn text.
+                for y in range(delta.height):
+                    row = delta.crop((0, y, delta.width, y + 1)).getbbox()
+                    if row and row[2]-row[0] >= 150:
+                        height = min(16, delta.height-y)
+                        text = delta.crop((0, y, delta.width, y+height))
+                        crop.save(folder / (witness + "-crop.png"))
+                        shot.save(folder / (witness + ".png"))
+                        return sha256(text.tobytes()).hexdigest()
                 box = delta.getbbox()
-                if box and box[2]-box[0] >= 100 and 6 <= box[3]-box[1] <= 65:
-                    crop.save(folder / (witness + "-crop.png"))
-                    shot.save(folder / (witness + ".png"))
-                    return sha256(delta.tobytes()).hexdigest()
+                if box and tuple(n // 4 for n in box) not in seen and len(seen) < 12:
+                    seen.add(tuple(n // 4 for n in box))
+                    shot.save(folder / f"{witness}-sample-{len(seen)}.png")
                 time.sleep(.05)
             shot.save(folder / (witness + "-missing.png"))
             raise AssertionError("Original robot dialogue not observed: " + witness)
