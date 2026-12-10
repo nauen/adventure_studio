@@ -94,7 +94,7 @@ def run(archived_proof, output):
                     page.locator("#native-music-file input[type=file]").set_input_files(str(target / "room.mid"))
                     page.get_by_role("button", name="MIDI dem Raum zuweisen", exact=True).click()
                     expect(field("native-project-report")).to_have_value(re.compile("MIDI RecoveredTrack für Service gespeichert"))
-                    page.locator("#native-voc-id input").fill("RecoveredSound")
+                    field("native-voc-id").fill("RecoveredSound")
                     page.locator("#native-voc-file input[type=file]").set_input_files(str(target / "siren.voc"))
                     page.locator("#native-voc-add").click()
                     expect(field("native-project-report")).to_have_value(re.compile("VOC RecoveredSound für Service gespeichert"))
