@@ -72,8 +72,8 @@ class RoomNoticeStep:
             raise ValueError("Die Testmarke braucht keine Position.")
         if self.presentation not in ("notice", "raster") and (self.alignment is not None or self.color_index is not None):
             raise ValueError("Nur Raummeldungen und Bildtexte haben hier Ausrichtung und Textfarbe.")
-        if self.presentation != "raster" and self.clip_right is not None:
-            raise ValueError("Die rechte Textgrenze ist eine Option für Bildtext.")
+        if self.presentation not in ("notice", "raster") and self.clip_right is not None:
+            raise ValueError("Die rechte Textgrenze gilt nur für Raummeldungen und Bildtexte.")
         if self.alignment not in (None, "left", "center"):
             raise ValueError("Text bitte linksbündig oder zentriert ausrichten.")
         if self.color_index is not None and (type(self.color_index) is not int or not 0 <= self.color_index <= 255):

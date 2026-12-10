@@ -13,6 +13,7 @@ from PIL import ImageChops, ImageGrab
 
 from adventure_studio.scumm_dialogue_probe import _click, run as play_professor
 from adventure_studio.scumm_station_probe import activity
+from native_text_ink import glyph_ink
 from professor_mouth_evidence import SKIN_CONTROL, measure_professor_mouth
 
 
@@ -22,7 +23,7 @@ from professor_mouth_evidence import SKIN_CONTROL, measure_professor_mouth
 CAPTION_REGION = (508, 280, 704, 322)
 
 
-def office_voice(output, process, pcm, caption_region=CAPTION_REGION, skin_control=SKIN_CONTROL):
+def office_voice(output, process, pcm, caption_region=CAPTION_REGION, skin_control=SKIN_CONTROL, *, right_edge=None):
     def frame():
         if process.poll() is not None:
             raise RuntimeError("ScummVM exited during native Professor speech.")
@@ -67,6 +68,7 @@ def office_voice(output, process, pcm, caption_region=CAPTION_REGION, skin_contr
         phases=[]
         caption_pixels=0
         first_caption=None
+        strongest = None
         sent=None
         final_since=None
         start=time.monotonic()
@@ -80,6 +82,10 @@ def office_voice(output, process, pcm, caption_region=CAPTION_REGION, skin_contr
             caption=ImageChops.difference(image.crop(caption_region),background)
             difference=sum(max(pixel)>20 for pixel in caption.getdata())
             caption_pixels=max(caption_pixels,difference)
+            if right_edge is not None and difference >= 60:
+                ink = glyph_ink(initial, image, caption_region)
+                if strongest is None or ink["pixels"] > strongest["pixels"]:
+                    strongest = ink
             if difference >= 60 and first_caption is None:
                 first_caption = now-start
                 image.save(output/f"native-voice-{label}-first-ink.png")
@@ -109,7 +115,9 @@ def office_voice(output, process, pcm, caption_region=CAPTION_REGION, skin_contr
             raise AssertionError("Escape did not promptly end the marked native speech.")
         if skip and read_audio(max(audio_start,last_audio-18000),last_audio)>max(0.02,quiet+0.01):
             raise AssertionError("Voice audio continued after the Escape end state.")
-        return {"mouth_phases":phases,"caption_delta_pixels":caption_pixels,"audio_peak":audio,
+        if right_edge is not None and not skip:
+            assert strongest and len(strongest["line_starts"]) >= 2 and strongest["right"] <= right_edge + 4, strongest
+        return {**({"bounded_ink": strongest} if right_edge is not None else {}), "mouth_phases":phases,"caption_delta_pixels":caption_pixels,"audio_peak":audio,
                 "first_caption_seconds":round(first_caption,3)}
 
     normal=observe("normal",False)
@@ -136,11 +144,12 @@ def run(evidence: Path):
         assert browser["mobile_export_identical"] and alignment == "left"
         # The unchanged ScummVM window shows the 320x200 game at scale two.
         left, top = 192 + 2*x, 184 + 2*y
-        region = (left - 3, top - 4, left + 240, top + 36)
+        right_edge = 192 + 2 * browser["right_edge"] if "right_edge" in browser else None
+        region = (left - 3, top - 4, left + 240, top + (68 if right_edge is not None else 36))
         def observer(path, process, pcm):
             # This fixed subtitle runs over the upper cheek, but not the
             # mouth, lower chin, or coat. Keep all three exact-color controls.
-            proof = office_voice(path, process, pcm, region, skin_control=(506, 386, 518, 388))
+            proof = office_voice(path, process, pcm, region, skin_control=(506, 386, 518, 388), right_edge=right_edge)
             return {"fixed_caption_region": region, **proof}
     outcome=play_professor(output,evidence/"gameplay",professor=True,professor_notebook=True,
                            professor_added_route=True, bound_actor_rgb=(195,40,45),

@@ -20,7 +20,8 @@ POINT = SpeechPlacement(24, 88, "left")
 IDENTITY = "Office / Door / Pull [sonst/immer]"
 
 
-def run(output, seed):
+def run(output, seed, *, bounded=False):
+    point = replace(POINT, clip_right=130) if bounded else POINT
     output.mkdir(parents=True, exist_ok=True)
     story, raw = parse_studio_project(seed.read_text())
     original = parse_document(raw)
@@ -44,19 +45,26 @@ def run(output, seed):
                 mode = page.get_by_role("radio", name="Fest, linksbündig")
                 fixed_x = page.locator("#native-speech-x input")
                 fixed_y = page.locator("#native-speech-y input")
+                edge = page.locator("#native-speech-right textarea")
                 if width == 1440:
                     expect(fixed_x).to_be_hidden()
                     mode.check()
                     expect(fixed_x).to_be_visible()
-                    fixed_x.fill(str(POINT.x))
-                    fixed_y.fill(str(POINT.y))
+                    fixed_x.fill(str(point.x))
+                    fixed_y.fill(str(point.y))
+                    if bounded:
+                        expect(edge).to_be_visible()
+                        edge.fill(str(point.clip_right))
+                        edge.press("Tab")
                     page.locator("#native-action-replace").click()
                     expect(steps).to_have_value(re.compile(r"3 Mundmarken.*bei \(24, 88\)"))
                     download(page, "studio-project-save", "studio-project-download", saved)
                 else:
                     expect(mode).to_be_checked()
-                    expect(fixed_x).to_have_value(str(POINT.x))
-                    expect(fixed_y).to_have_value(str(POINT.y))
+                    expect(fixed_x).to_have_value(str(point.x))
+                    expect(fixed_y).to_have_value(str(point.y))
+                    if bounded:
+                        expect(edge).to_have_value(str(point.clip_right))
                 download(page, "native-game-export-button", "native-game-export-file", archive)
                 documents.append(archive)
             except Exception:
@@ -68,7 +76,7 @@ def run(output, seed):
 
     assert documents[0].read_bytes() == documents[1].read_bytes()
     expected = replace(original, interaction_sequences=tuple(
-        replace(seq, steps=(replace(seq.steps[0], placement=POINT), *seq.steps[1:]))
+        replace(seq, steps=(replace(seq.steps[0], placement=point), *seq.steps[1:]))
         if (seq.room, seq.hotspot_id, seq.verb) == ("Office", "Door", "Pull") else seq
         for seq in original.interaction_sequences))
     saved_story, saved_raw = parse_studio_project(saved.read_text())
@@ -84,11 +92,12 @@ def run(output, seed):
                   ("tentacle.000", "tentacle.001", "tentacle.sou")}
     (output / "browser-professor-voice.json").write_text(json.dumps({
         "passed": True, "linked_sha256": hashes, "mobile_export_identical": True,
-        "placement": [POINT.x, POINT.y, POINT.alignment],
+        "placement": [point.x, point.y, point.alignment],
+        **({"right_edge": point.clip_right} if bounded else {}),
         "saved_sha256": hashlib.sha256(saved.read_bytes()).hexdigest(),
         "archive_sha256": hashlib.sha256(documents[0].read_bytes()).hexdigest(),
     }, indent=2) + "\n")
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), Path(sys.argv[2]))
+    run(Path(sys.argv[1]), Path(sys.argv[2]), bounded="--bounded" in sys.argv[3:])

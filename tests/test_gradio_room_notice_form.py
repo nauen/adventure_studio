@@ -95,6 +95,21 @@ class RoomNoticeFormTest(unittest.TestCase):
             self.changed("add_with_use_source", [None, raw, "Service", "StatusPanel", "LookAt"],
                          **raster, **{"native-raster-clip": "1.5"})
 
+    def test_bound_is_restored_for_notice_and_speech_only_on_the_selected_step(self):
+        with TemporaryDirectory() as work:
+            _, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        raw = self.changed("add_with_use_source", [None, raw, "Service", "StatusPanel", "Pull"],
+                           **{"native-raster-clip": "194", "native-notice-x": 120, "native-notice-y": 76})
+        key = "Service|StatusPanel|Pull"
+        self.assertEqual(self.form(raw, key, 0)["native-raster-clip"], "194")
+        raw = self.changed("add_with_use_source", [None, raw, "Service", "StatusPanel", "Close"],
+                           **{"native-action-kind": "Gesprochene Zeile", "native-action-subtitle": "Ready",
+                              "native-speech-position": "left", "native-speech-x": 24, "native-speech-y": 88,
+                              "native-speech-right": "130"})
+        key = "Service|StatusPanel|Close"
+        self.assertEqual(self.form(raw, key, 0)["native-speech-right"], "130")
+        self.assertEqual(self.form(raw, key, 0)["native-raster-clip"], "")
+
     def test_numeric_notice_add_replace_and_reopen_use_named_value(self):
         from station_live_state_notice_scenario import PANEL, POSITION, PREFIX, ROOM, SUFFIX, VARIABLE, seed
 
