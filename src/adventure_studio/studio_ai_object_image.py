@@ -1,0 +1,39 @@
+"""Materialize a reviewed object-image reference into an isolated native draft."""
+from dataclasses import dataclass, replace
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from .story import AssetRef
+from .story_document import canonical_story_json, parse_story_document
+from .studio_sequences import compose_story_project, import_object_base_image
+
+
+@dataclass(frozen=True)
+class ReviewObjectImage:
+    resource: AssetRef
+    story: str
+    native: str
+
+
+def prepare_review_object_image(candidate_raw: str, original_native: str | None,
+                                asset_id: str, png: bytes) -> ReviewObjectImage:
+    """Bind the selected real file only; never fetch URLs or mutate the live project."""
+    story = parse_story_document(candidate_raw)
+    asset = next((entry for entry in story.assets if entry.id == asset_id), None)
+    if asset is None or (asset.target_kind, asset.asset_kind) != ("item", "object_sprite"):
+        raise ValueError("Bitte ein vorgeschlagenes Objektbild wählen.")
+    if not isinstance(png, bytes) or sha256(png).hexdigest() != asset.digest:
+        raise ValueError("Das ausgewählte Bild entspricht nicht der geprüften Referenz.")
+    item = next(candidate for candidate in story.items if candidate.id == asset.target_id)
+    # The export adapter still rejects unresolved AssetRefs. Remove only the
+    # one this draft binds to real embedded native pixels, and keep the typed
+    # reference alongside the isolated draft for its review summary.
+    without_resolved_reference = replace(story, assets=tuple(a for a in story.assets if a.id != asset.id))
+    proposed = canonical_story_json(without_resolved_reference)
+    native = compose_story_project(proposed, original_native)
+    with TemporaryDirectory(prefix="studio-reviewed-object-") as work:
+        path = Path(work) / "review.png"
+        path.write_bytes(png)
+        native = import_object_base_image(native, item.scene_id, item.id, str(path))
+    return ReviewObjectImage(asset, proposed, native)

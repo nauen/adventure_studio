@@ -118,3 +118,12 @@ Der [Chrome-Lauf](https://github.com/nauen/adventure_studio/actions/runs/4863327
 ### Nächster Ressourcennachweis
 
 Für den Kupferschlüssel eine passende existierende PNG-Datei als konkrete Eingabe bereitstellen. Die Vorschau darf Dateien nur an den vorgesehenen Gegenstand mit übereinstimmendem Inhalt binden. Fehlende oder andere Dateien bleiben ein sichtbarer Grund, den Vorschlag nicht unverändert zu übernehmen. Den vorhandenen normalen Objektbildimport für die echte Bildressource wiederverwenden. Vor der Bestätigung bleibt die laufende Grafik unverändert. Im gespeicherten Projekt müssen die tatsächlichen Objektbilddaten ohne erneute Auswahl vorhanden sein; anhand des nativen Hintergrunds das eigene Sprite unterscheiden, beide bisherigen Schlüsselpfade beibehalten.
+
+Der isolierte Ressourcenentwurf nutzt jetzt tatsächlich den regulären
+PNG-Objektbildimport. Der Modelltest bindet die nachweislich passende Datei
+an den vorgeschlagenen Kupferschlüssel, stellt exakt die erwarteten
+Palettenpixel nach Wiederöffnung wieder her und lässt das bisherige
+Projekt unangetastet. Andere Datei, falscher Inhalt und eine zweite
+ungelöste Ressourcenreferenz werden abgewiesen. Das ist noch kein
+Browser- oder ScummVM-Nachweis für die neue Bilddatei; sichtbare
+Dateiauswahl, angezeigte Herkunft und atomare Übernahme fehlen noch.
