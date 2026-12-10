@@ -891,6 +891,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .studio_screen_overlay import ScreenOverlayStep
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                         room_object_start_source, room_object_stop_source)
+    from .scumm_custom_verbs import ActionBarSlotStep
     from .scumm_verb_presentation import VerbPresentationStep, VerbSnapshotStep, emit_verb_presentation
     from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, room_object_membership_expression
     from .scumm_native_predicates import (ROOM_OBJECT_SCRIPT_RUNNING, ActorAnimationCountPredicate,
@@ -1811,6 +1812,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(room_object_start_source(step, "            "))
             elif isinstance(step, SoundEffectStep):
                 instructions.append(f"            {step.operation}Sound({step.sound_id});\n")
+            elif isinstance(step, ActionBarSlotStep):
+                instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, VerbSnapshotStep):
                 instructions.append(step.scummc("            "))
             elif isinstance(step, VerbPresentationStep):
@@ -1943,6 +1946,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         end_costume_colors = {}
         end_draw_layers = {}
         end_verb_presentations = {}
+        end_action_slots = {}
         end_talk_colors = {}
         end_talk_positions = {}
         end_clipping = {}
@@ -2114,6 +2118,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 final_room_locks[step.room] = step.operation
             elif isinstance(step, CostumeProtectionStep):
                 final_costume_locks[step.costume] = step.operation
+            elif isinstance(step, ActionBarSlotStep):
+                end_action_slots[step.verb] = step
             elif isinstance(step, VerbPresentationStep) and not track_verbs:
                 old = end_verb_presentations.get(step.verb)
                 end_verb_presentations[step.verb] = VerbPresentationStep(
@@ -2141,6 +2147,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             # A skipped live capture must never sample a different frame.
             # An explicitly authored return to the project pointer is stable.
             commit += "                ResRoom::ASRestoreProjectCursor();\n"
+        for step in end_action_slots.values():
+            commit += f"                {step.scummc()}\n"
         for settings in end_verb_presentations.values():
             commit += emit_verb_presentation(settings, "                ",
                                              voice_charset.byte_for if voice_charset else None,
