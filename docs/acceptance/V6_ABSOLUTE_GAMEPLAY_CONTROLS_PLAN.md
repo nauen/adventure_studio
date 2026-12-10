@@ -37,3 +37,14 @@ Nicht einfach die vorhandenen, zusammensetzbaren Aktionen umdeuten.
    unverändert. Kein verstecktes Expertenmenü.
 
 [v6]: https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L1283-L1358
+
+## Nachgewiesene Stock-Semantik
+
+[Die gezielte Stock-Sonde](https://github.com/nauen/adventure_studio/actions/runs/48521069538/artifacts/16393295163)
+liest beide offiziellen Spielvariablen unmittelbar hinter jedem
+nativen Befehl. In Reihenfolge (Zeiger, Eingabe) sind die sechs
+Paarungen (-1,-1), (1,-1), (1,1), (0,1), (0,0), (1,1) bestätigt.
+Absolutes Setzen betrifft nur den ausgewählten Kanal, auch nach zwei
+verschachtelten Halteoperationen. Das ist noch kein normaler
+Studio-Autorenweg und testet nicht das Aufräumen eines alten
+Projekt-Halters nach dem absoluten Befehl.
