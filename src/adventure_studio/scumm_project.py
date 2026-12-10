@@ -30,6 +30,7 @@ from .scumm_palette_transition import RoomPaletteTransition
 from .scumm_room_routes import room_route_aliases
 from .scumm_frame_wait import WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer
+from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
 from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
@@ -862,7 +863,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleScreenActionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleCalendarValueStep | SampleScreenActionStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -1089,6 +1090,7 @@ def _step_dict(step) -> dict:
         if isinstance(step, StopRoomObjectStep)
         else {"type": "actor_draw_layer", **vars(step)}
         if isinstance(step, ActorDrawLayerStep)
+        else {"type": "actor_shadow", **vars(step)} if isinstance(step, ActorShadowStep)
         else {"type": "actor_elevation", **vars(step)}
         if isinstance(step, ActorElevationStep)
         else {"type": "actor_movement_animation", **vars(step)}
@@ -1157,6 +1159,7 @@ def _step_dict(step) -> dict:
         if isinstance(step, RoomColor)
         else {"type": "room_light", **vars(step)}
         if isinstance(step, RoomLight)
+        else {"type": "room_shadow", **vars(step)} if isinstance(step, RoomShadowStep)
         else {"type": "room_palette_transfer", **vars(step)}
         if isinstance(step, RoomPaletteTransfer)
         else {"type": "room_cycle_speed", **vars(step)}
@@ -2341,6 +2344,9 @@ def _validate_document(document: GameDocument) -> None:
                 room_palette_set_index(step.name, room.palette_sets)
             elif isinstance(step, RoomCycleSpeed):
                 cycle_speed_scummc(step, room.palette_cycles)
+            elif isinstance(step, RoomShadowStep):
+                if step.last_color >= len(room.palette):
+                    raise ValueError("Der Schatten-Vergleichsbereich muss in der Raumpalette liegen.")
             elif isinstance(step, (RoomColor, RoomLight, RoomPaletteTransfer)):
                 pass  # The immutable actions validate their native operands on creation.
             elif isinstance(step, MusicCueStep):
@@ -2567,7 +2573,7 @@ def _validate_document(document: GameDocument) -> None:
                 if actor is None or (actor.room != room.name and
                         (actor.id, room.name) not in transfer_destinations):
                     raise ValueError("Actor-Tempo erfordert eine Figur im gewählten Raum.")
-            elif isinstance(step, (ActorDrawLayerStep, ActorElevationStep)):
+            elif isinstance(step, (ActorDrawLayerStep, ActorShadowStep, ActorElevationStep)):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
                 if actor is None or (actor.room != room.name and
                         (actor.id, room.name) not in transfer_destinations):
@@ -3024,6 +3030,10 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "actor_id", "layer"}
             step = _only(raw_step, fields, fields)
             steps.append(ActorDrawLayerStep(step["actor_id"], step["layer"]))
+        elif kind == "actor_shadow":
+            keys = {"type", "actor_id", "enabled"}
+            step = _only(raw_step, keys, keys)
+            steps.append(ActorShadowStep(step["actor_id"], step["enabled"]))
         elif kind == "actor_elevation":
             fields = {"type", "actor_id", "height"}
             step = _only(raw_step, fields, fields)
@@ -3159,6 +3169,15 @@ def _parse_steps(raw_steps) -> tuple:
             keys = {"type", "first", "last", "red", "green", "blue"}
             step = _only(raw_step, keys, keys)
             steps.append(RoomLight(step["first"], step["last"], step["red"], step["green"], step["blue"]))
+        elif kind == "room_shadow":
+            keys = {"type", "first_color", "last_color", "red", "green", "blue", "source_window"}
+            step = _only(raw_step, keys, keys - {"source_window"})
+            window = step.get("source_window")
+            if window is not None and not isinstance(window, list):
+                raise ValueError("Der Schatten-Quellbereich braucht zwei Palettenplätze.")
+            steps.append(RoomShadowStep(step["red"], step["green"], step["blue"],
+                                        step["first_color"], step["last_color"],
+                                        tuple(window) if window is not None else None))
         elif kind == "room_palette_transfer":
             keys = {"type", "operation", "source", "target"}
             step = _only(raw_step, keys, keys)

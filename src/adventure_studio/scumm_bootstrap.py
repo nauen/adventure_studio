@@ -16,6 +16,7 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
 from .scumm_direction import actor_facing_angle
 from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
+from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
 from .scumm_cursor import PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_frame_wait import WaitScriptUpdates
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
@@ -1188,6 +1189,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         ))
 
     def palette_command(step):
+        if isinstance(step, RoomShadowStep):
+            return step.scummc()
         if isinstance(step, RoomPaletteTransition):
             if room_asset is None:
                 raise ValueError("Palette transitions require the native room context.")
@@ -1549,10 +1552,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     ordered_camera = (FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep)
 
-    palette_steps = (RoomColor, RoomLight, RoomPaletteTransfer, RoomPaletteSwitch, RoomPaletteTransition)
+    palette_steps = (RoomColor, RoomLight, RoomPaletteTransfer, RoomPaletteSwitch, RoomPaletteTransition, RoomShadowStep)
 
     def tracks_live_palette(sequence):
-        return sequence.skippable and any(isinstance(step, RoomPaletteTransfer) for step in sequence.steps)
+        return sequence.skippable and any(isinstance(step, (RoomPaletteTransfer, RoomShadowStep)) for step in sequence.steps)
 
     def instructions_for(sequence, final_positions, track_variables, track_motion, track_palette, restore):
         track_verbs = tracks_verb_snapshots(sequence)
@@ -1733,8 +1736,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                      f"                setActorPalette({step.slot},{color});\n",
                                      "                setCurrentActor(VAR_EGO);\n",
                                      "            }\n"))
-            elif isinstance(step, (ActorDrawLayerStep, ActorTalkColorStep, ActorTalkPositionStep)):
-                if isinstance(step, ActorDrawLayerStep):
+            elif isinstance(step, (ActorShadowStep, ActorDrawLayerStep, ActorTalkColorStep, ActorTalkPositionStep)):
+                if isinstance(step, ActorShadowStep):
+                    command = step.scummc()[1]
+                elif isinstance(step, ActorDrawLayerStep):
                     command = f"setActorLayer({step.layer});"
                 elif isinstance(step, ActorTalkColorStep):
                     command = f"setActorTalkColor({step.color});"
@@ -1953,6 +1958,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         end_costumes = {}
         end_costume_colors = {}
         end_draw_layers = {}
+        end_shadow_modes = {}
         end_verb_presentations = {}
         end_action_slots = {}
         end_talk_colors = {}
@@ -2053,6 +2059,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                         del end_costume_colors[key]
             elif isinstance(step, ActorPaletteStep):
                 end_costume_colors[step.actor_id, step.slot] = 255 if step.color is None else step.color
+            elif isinstance(step, ActorShadowStep):
+                end_shadow_modes[step.actor_id] = 32 if step.enabled else 0
             elif isinstance(step, ActorDrawLayerStep):
                 end_draw_layers[step.actor_id] = step.layer
             elif isinstance(step, ActorElevationStep):
@@ -2258,6 +2266,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                        "                    setCurrentActor(VAR_EGO);\n"
                        "                }\n")
         for values, command in ((end_draw_layers, lambda layer: f"setActorLayer({layer});"),
+                                (end_shadow_modes, lambda mode: f"setActorShadowMode({mode});"),
                                 (end_talk_colors, lambda color: f"setActorTalkColor({color});"),
                                 (end_talk_positions, lambda pos: f"setActorTalkPos({pos[0]},{pos[1]});")):
             for actor, value in values.items():

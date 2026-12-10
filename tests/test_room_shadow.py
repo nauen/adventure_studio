@@ -26,3 +26,36 @@ class RoomShadowTest(TestCase):
         self.assertEqual(ActorShadowStep("Hero", False).scummc()[1], "setActorShadowMode(0);")
         with self.assertRaises(ValueError):
             ActorShadowStep("Room::Hero", True)
+
+    def test_normal_authoring_round_trips_and_emits_the_classic_engine_calls(self):
+        from adventure_studio.scumm_assets import scummc_room_source
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_project import parse_document
+        from adventure_studio.scumm_room_shadow import ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        from adventure_studio.studio_sequences import append_sequence_step, sequence_step_fields
+        from station_live_state_notice_scenario import ROOM, PANEL, seed
+
+        story, raw = seed()
+        doc = parse_document(raw)
+        actor = next(a.id for a in doc.actors if a.room == ROOM)
+        room = next(item for item in doc.rooms if item.name == ROOM)
+        last_color = len(room.palette) - 1
+        raw = append_sequence_step(raw, ROOM, PANEL, "Open", ROOM_SHADOW_KIND,
+                                   None, None, None, None, 0, last_color, "S", "128, 128, 128")
+        raw = append_sequence_step(raw, ROOM, PANEL, "Open", ACTOR_SHADOW_ON_KIND, actor, None, None, None)
+        raw = append_sequence_step(raw, ROOM, PANEL, "Close", ACTOR_SHADOW_OFF_KIND, actor, None, None, None)
+        _, reopened = parse_studio_project(canonical_studio_project(story, raw))
+        fields = sequence_step_fields(reopened, f"{ROOM}|{PANEL}|Open", 1)
+        self.assertEqual((fields[0], fields[5], fields[6], fields[8]),
+                         (ROOM_SHADOW_KIND, 0, last_color, "128, 128, 128"))
+        self.assertEqual(sequence_step_fields(reopened, f"{ROOM}|{PANEL}|Open", 2)[:2],
+                         (ACTOR_SHADOW_ON_KIND, actor))
+        doc = parse_document(reopened)
+        emitted = inject_interaction_sequences(scummc_room_source(room), ROOM, doc.interaction_sequences,
+                                               doc.actors, doc.costumes, room, inventory_rooms=doc.rooms)
+        self.assertIn(f"setRoomShadow(128,128,128,0,{last_color});", emitted)
+        self.assertIn(f"if (getActorRoom({actor}) == VAR_ROOM)", emitted)
+        self.assertIn("setActorShadowMode(32);", emitted)
+        self.assertIn("setActorShadowMode(0);", emitted)
+        self.assertIn("setCurrentActor(VAR_EGO);", emitted)
