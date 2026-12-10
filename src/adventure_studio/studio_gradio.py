@@ -1044,10 +1044,12 @@ def make_app():
         if raw is None or not scummc_path.strip():
             raise gr.Error("Bitte ein natives Projekt und die vorhandene Export-Toolchain wählen.")
         from uuid import uuid4
-        from .scumm_native_inspection import NativeInspectionPoint
+        from .scumm_native_inspection import NativeInspectionPoint, inspection_value_choices
         path = Path(tempfile.mkdtemp(prefix="adventure-studio-diagnostic-")) / "adventure-testspiel.zip"
         try:
-            point = NativeInspectionPoint(interaction, variable, uuid4().hex[:12])
+            caption = next((name for name, value in inspection_value_choices(parse_document(raw), interaction)
+                            if value == variable), None)
+            point = NativeInspectionPoint(interaction, variable, uuid4().hex[:12], caption)
             catalog_raw = (Path(translation_file).read_text(encoding="utf-8")
                            if translation_file else None)
             game = export_native_project(raw, Path(scummc_path.strip()), path,
@@ -1066,7 +1068,7 @@ def make_app():
                 pairs = inspection_value_pairs(log, point)
         except (ValueError, OSError) as error:
             raise gr.Error(str(error)) from error
-        return "\n".join(f"{point.variable}: vorher {old}, nachher {new}" for old, new in pairs)
+        return "\n".join(f"{point.caption or point.variable}: vorher {old}, nachher {new}" for old, new in pairs)
 
     def native_animation_preview(raw, costume, animation, direction, frame_duration):
         if raw is None:
@@ -2667,7 +2669,7 @@ def make_app():
             native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
             gr.Markdown("**Testspiel prüfen:** Einen Wert am aktuell gewählten Interaktionsablauf messen. "
                         "Das separate Testspiel hält dort an; der normale Export bleibt unverändert.")
-            native_inspection_value = gr.Dropdown(label="Spielwert beobachten", elem_id="native-inspection-value")
+            native_inspection_value = gr.Dropdown(label="Messwert beobachten", elem_id="native-inspection-value")
             native_inspection_build = gr.Button("Testspiel mit Messpunkt bauen", elem_id="native-inspection-build")
             native_inspection_download = gr.File(label="Separates SCUMM-Testspiel", elem_id="native-inspection-file")
             native_inspection_log = gr.File(label="Protokoll des Testspiels", type="filepath", elem_id="native-inspection-log")
@@ -8228,12 +8230,18 @@ def make_app():
         native_game_button.click(native_game, [native_state, scummc_path, native_linked, state,
                                                native_translation_file, native_write_room_names],
                                  [native_game_download])
-        def native_inspection_values(raw, current):
-            choices = game_variable_names(parse_document(raw)) if raw else ()
-            return gr.update(choices=list(choices), value=current if current in choices else None)
+        from .scumm_native_inspection import inspection_value_choices
 
-        native_state.change(native_inspection_values, [native_state, native_inspection_value],
-                            [native_inspection_value], queue=False, show_progress="hidden")
+        def native_inspection_values(raw, identity):
+            choices = inspection_value_choices(parse_document(raw), identity) if raw else ()
+            # Late updates from room/sequence refreshes must not overwrite
+            # the author's selection. The build revalidates it against the
+            # current interaction and project before compiling.
+            return gr.update(choices=list(choices))
+
+        gr.on([native_state.change, native_sequence.change], native_inspection_values,
+              [native_state, native_sequence], [native_inspection_value],
+              queue=False, show_progress="hidden")
         native_inspection_build.click(native_inspection_game,
                                       [native_state, scummc_path, native_linked, state,
                                        native_translation_file, native_sequence, native_inspection_value],
@@ -8275,7 +8283,7 @@ def main() -> None:
                       css=("#native-dialogue-session-unsaved, "
                            "#native-dialogue-saved-sequence {display:none !important;}"
                            "#object-visibility-save, #native-layer-add {min-height:44px;}"
-                           "#native-condition-box input[role=combobox] {min-height:24px;}"))
+                           "#native-condition-box input[role=combobox], #native-inspection-value input[role=combobox] {min-height:24px;}"))
 
 
 if __name__ == "__main__":

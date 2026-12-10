@@ -26,7 +26,8 @@ def extract(archive, dest):
     return dest
 
 
-def native(normal, diagnostic, output):
+def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE),
+           frame_area=(380, 240, 680, 460), run_control=True):
     from PIL import ImageChops, ImageGrab
     from adventure_studio.scumm_station_probe import PANELS, run as play_station
     from replay_station_cue_capture import VERBS
@@ -40,7 +41,7 @@ def native(normal, diagnostic, output):
     [marker] = re.findall(rb"AS-DIAG ([a-z0-9]{12}) before", test_data)
     marker = marker.decode()
     assert b"AS-DIAG " not in normal_data
-    point = NativeInspectionPoint(f"{ROOM}|{PANEL}|Close", VALUE, marker)
+    point = NativeInspectionPoint(f"{ROOM}|{PANEL}|Close", value, marker)
 
     def witness(folder, process):
         path = folder / "scummvm.log"
@@ -53,7 +54,7 @@ def native(normal, diagnostic, output):
 
         def frame():
             assert process.poll() is None
-            return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB").crop((380, 240, 680, 460))
+            return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB").crop(frame_area)
 
         def delta(old, new):
             return sum(ImageChops.difference(old, new).convert("L").histogram()[35:])
@@ -69,7 +70,7 @@ def native(normal, diagnostic, output):
             trace = path.read_text(errors="replace").splitlines()
             shown = frame()
             if any(f"AS-DIAG {marker} after " in line for line in trace) and delta(baseline, shown) >= 300:
-                assert inspection_value_pairs(trace, point) == ((0, CLEAR_VALUE),)
+                assert inspection_value_pairs(trace, point) == (readings,)
                 shown.save(folder / "named-inspection-pause.png")
                 paused = True
                 break
@@ -83,17 +84,20 @@ def native(normal, diagnostic, output):
             resumed = frame()
             if delta(baseline, resumed) < 70:
                 resumed.save(folder / "named-inspection-continued.png")
-                return dict(ignored_other_interaction=True, resumed=True, measurement=[0, CLEAR_VALUE])
+                return dict(ignored_other_interaction=True, resumed=True, measurement=list(readings))
             time.sleep(.1)
         raise AssertionError("The original VM did not resume after the test point")
 
     p = play_station(test_game, output / "diagnostic", test_game / "project.json",
                      service_observer=witness, service_check_only=True, engine_debug=True)
     assert p["service_check_passed"]
-    ends = play_station(normal_game, output / "both-endings", normal_game / "project.json")
-    assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
+    control = {}
+    if run_control:
+        ends = play_station(normal_game, output / "both-endings", normal_game / "project.json")
+        assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
+        control = {"both_endings_passed": True, "checkpoint_unchanged": True}
     (output / "native-inspection.json").write_text(json.dumps({
-        **p["service_observation"], "both_endings_passed": True, "checkpoint_unchanged": True, "marker": marker,
+        **p["service_observation"], **control, "marker": marker,
         "normal_archive": sha256(normal.read_bytes()).hexdigest(),
         "diagnostic_archive": sha256(diagnostic.read_bytes()).hexdigest(),
     }, indent=2) + "\n")

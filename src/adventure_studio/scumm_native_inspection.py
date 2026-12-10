@@ -5,30 +5,50 @@ import re
 
 from .scumm_room_notice import RoomNoticeStep, emit_room_notice
 
+INSPECTION_SCRATCH = "ASInspectionValue"
+_OBJECT_STATE = "object-state:"
+_INVENTORY_COUNT = "inventory-count:"
+_RESOURCE = r"[A-Za-z][A-Za-z0-9_]*"
+
 
 @dataclass(frozen=True)
 class NativeInspectionPoint:
-    """A selected Studio interaction and one scalar game value for a test session."""
+    """One typed numeric observation of a selected Studio interaction."""
 
     interaction: str
     variable: str
     marker: str
+    caption: str | None = None
 
     def __post_init__(self):
         if not isinstance(self.interaction, str) or not self.interaction:
             raise ValueError("Für den Test einen vorhandenen Interaktionsablauf wählen.")
-        if not isinstance(self.variable, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.variable):
-            raise ValueError("Für den Test einen vorhandenen Spielwert wählen.")
+        if not isinstance(self.variable, str) or not (
+            re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.variable)
+            or re.fullmatch(rf"(?:{_OBJECT_STATE}|{_INVENTORY_COUNT}){_RESOURCE}", self.variable)
+        ):
+            raise ValueError("Für den Test einen vorhandenen Messwert wählen.")
         if not isinstance(self.marker, str) or not re.fullmatch(r"[a-z0-9]{12}", self.marker):
             raise ValueError("Der Testlauf braucht eine gültige Kennung.")
+
+    def expression(self) -> str | None:
+        if self.variable.startswith(_OBJECT_STATE):
+            return f"getObjectState({self.variable.removeprefix(_OBJECT_STATE)})"
+        if self.variable.startswith(_INVENTORY_COUNT):
+            owner = self.variable.removeprefix(_INVENTORY_COUNT)
+            return f"getInventoryCount({owner})"
+        return None
 
     def marker_commands(self, phase: str, indent: str) -> str:
         if phase not in ("before", "after"):
             raise ValueError("Unbekannter Diagnosezeitpunkt.")
         # Identifiers are recognized by the normal ScummC numeric variable
         # substitution. No author text is interpreted as a compiler command.
-        return (f"{indent}dbgPrintBegin();\n"
-                f'{indent}dbgPrint("AS-DIAG {self.marker} {phase} %i{{ASGameVar_{self.variable}}}");\n')
+        expression = self.expression()
+        symbol = f"ASGameVar_{self.variable}" if expression is None else INSPECTION_SCRATCH
+        sample = "" if expression is None else f"{indent}{symbol} = {expression};\n"
+        return (sample + f"{indent}dbgPrintBegin();\n"
+                f'{indent}dbgPrint("AS-DIAG {self.marker} {phase} %i{{{symbol}}}");\n')
 
     def after_commands(self, label: str, palette, indent: str, byte_for=None) -> str:
         # The existing native banner handles normal continuation, palette,
@@ -38,13 +58,28 @@ class NativeInspectionPoint:
         return self.marker_commands("after", indent) + emit_room_notice(step, indent, byte_for, palette=palette)
 
 
+def inspection_value_choices(document, identity):
+    from .scumm_project import game_variable_names
+
+    room_name = identity.split("|", 1)[0] if isinstance(identity, str) else None
+    room = next((area for area in document.rooms if area.name == room_name), None)
+    return (
+        *((value, value) for value in game_variable_names(document)),
+        *((f"Objektzustand: {item.label or item.id}", _OBJECT_STATE + item.id)
+          for item in (() if room is None else room.hotspots) if re.fullmatch(_RESOURCE, item.id)),
+        *((f"Inventaranzahl: {actor.display_name or actor.id}", _INVENTORY_COUNT + actor.id)
+          for actor in document.actors),
+    )
+
+
 def bind_inspection_point(document, sequences, point):
     """Resolve the same editing identity the Studio shows, not a bytecode ID."""
-    from .scumm_project import game_variable_names
     from .studio_sequences import _identity
 
-    if not isinstance(point, NativeInspectionPoint) or point.variable not in game_variable_names(document):
+    if not isinstance(point, NativeInspectionPoint):
         raise ValueError("Für die Diagnose einen gespeicherten Spielwert wählen.")
+    if point.variable not in {value for _, value in inspection_value_choices(document, point.interaction)}:
+        raise ValueError("Für die Diagnose einen vorhandenen Spielwert oder Raumzustand wählen.")
     matched = [sequence for sequence in sequences
                if not sequence.story_generated and _identity(sequence) == point.interaction]
     if len(matched) != 1:
