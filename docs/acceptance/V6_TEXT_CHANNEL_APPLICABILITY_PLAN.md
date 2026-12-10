@@ -1,6 +1,6 @@
 # Welche Texteinstellungen im v6-Ziel tatsächlich wirken
 
-**Gezielte Quell- und Laufzeitprüfung, kein neuer Funktionszähler.**
+**Quell- und Laufzeitprüfung abgeschlossen; keine neue Studio-Funktion.**
 Die ScummC-Printfamilien teilen Deklarationen für Position, Farbe,
 Ausrichtung, Begrenzung, Sprechbewegung und Vorgaben. Daraus folgt nicht,
 dass jeder Ausgabekanal diese Werte verwendet. Autoren sollen in
@@ -26,3 +26,20 @@ dass jeder Ausgabekanal diese Werte verwendet. Autoren sollen in
   direkt gezeichnete Texte sind eigene Autorenfähigkeiten, ebenso ein
   per Debugkanal kodierter Ton. Der Vergleich behauptet hierfür
   weder Abdeckung noch Unwirksamkeit.
+
+
+## Beobachtung im Zielprofil
+
+[Der echte ScummC-/ScummVM-Vergleich](https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296)
+zeigt bei zwei verschiedenen Spielarchiven dieselben 896 Textpixel in
+derselben bestätigbaren Meldung und genau dieselbe Diagnosezeile.
+Der instrumentierte Build setzt Koordinaten, Ausschnitt, Ausrichtung,
+Farbe und Sprechmodus, speichert diese Register und lädt sie erneut.
+Die Quellprüfung erklärt die unveränderte Ausgabe: Die Kanalroutinen
+lesen diese Register beim normalen Debugtext bzw. v6-Dialog nicht
+als Layoutoption. Das ist kein Beleg dafür, dass ein Szenentext
+oder eine Figur dieselben Einstellungen ignoriert.
+
+Der vorhandene normale Studio-Autorenweg bleibt
+„Testmarke protokollieren“ bzw. „Bestätigung anzeigen“. Es
+entsteht weder eine neue Bedieneinstellung noch eine Pflichtabnahme.
