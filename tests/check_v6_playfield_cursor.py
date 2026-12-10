@@ -72,12 +72,7 @@ def browser(output):
                 for verb, label in (("Pull", CAPTURE_PLAYFIELD_CURSOR), ("Close", RESTORE_PROJECT_CURSOR)):
                     if width == 1440:
                         select(page, "native-action-verb", verb)
-                        kinds = page.locator("#native-action-kind")
-                        field = kinds.get_by_role("combobox")
-                        field.click()
-                        field.fill(label)
-                        kinds.get_by_role("option", name=label, exact=True).click()
-                        expect(field).to_have_value(label)
+                        select(page, "native-action-kind", label)
                         if verb == "Pull":
                             for elem, value in zip(numbers, (*RECT, *HOTSPOT, 255)):
                                 field = page.locator(f"#{elem} input")
