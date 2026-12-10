@@ -35,3 +35,14 @@ die eine Abfrage nicht wirklich ausführen, dürfen keine Werte erfinden.
   Beide ursprünglichen Enden und der Kontrollspielstand bleiben
   Teil des Tests. Bis zum Lauf gilt der Nullwert als zu prüfende
   Erwartung, nicht als Nachweis.
+
+## Nachweis im regulären Studio
+
+Station 7 liest beide gewählten Positionen im verlinkten Spiel. Nach
+Entfernen und erneutem Lesen zeigt die Meldung für „Scannen“ den
+leeren Platz (0,0), während „Messen“ unverändert bleibt.
+Wiedereinsetzen stellt die erste Position wieder her.
+
+Der [Laufnachweis](https://github.com/nauen/adventure_studio/actions/runs/48479000074/artifacts/16369053949) enthält das gespeicherte Projekt, die bytegleichen
+Desktop-/Handy-Exporte und die Wiedergabe in unverändertem ScummVM.
+Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.

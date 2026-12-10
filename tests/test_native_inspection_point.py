@@ -22,3 +22,19 @@ class NativeInspectionPointTest(TestCase):
             NativeInspectionPoint("Any", "Safe", '"\nstopObject')
         with self.assertRaises(ValueError):
             NativeInspectionPoint("Any", "Safe", "lighthouse01").marker_commands("other", "")
+
+    def test_reads_more_than_one_completed_visit_without_using_other_sessions(self):
+        from adventure_studio.scumm_native_inspection import inspection_value_pairs
+        point = NativeInspectionPoint("Any", "Safe", "lighthouse01")
+        lines = [
+            "DEBUG: AS-DIAG stale0000000 before 5\n",
+            "DEBUG: AS-DIAG lighthouse01 before -12\n",
+            "DEBUG: AS-DIAG lighthouse01 after 3\n",
+            "DEBUG: AS-DIAG lighthouse01 before 3\n",
+            "DEBUG: AS-DIAG lighthouse01 after 9\n",
+        ]
+        self.assertEqual(inspection_value_pairs(lines, point), ((-12, 3), (3, 9)))
+        with self.assertRaisesRegex(ValueError, "vollständiger Messpunkt"):
+            inspection_value_pairs(lines[:2], point)
+        with self.assertRaisesRegex(ValueError, "Reihenfolge"):
+            inspection_value_pairs([lines[2], lines[1]], point)

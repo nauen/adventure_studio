@@ -53,3 +53,30 @@ def bind_inspection_point(document, sequences, point):
     room = next(item for item in document.rooms if item.name == sequence.room)
     hotspot = next(item for item in room.hotspots if item.id == sequence.hotspot_id)
     return sequence, point, f"Testpunkt: {room.name} / {hotspot.label or hotspot.id}"
+
+
+def inspection_value_pairs(lines, point: NativeInspectionPoint) -> tuple[tuple[int, int], ...]:
+    """Read any number of complete measurements of this selected test point."""
+    prefix = f"DEBUG: AS-DIAG {point.marker} "
+    measurements = []
+    before = None
+    for line in lines:
+        if prefix not in line:
+            continue
+        event = line.split(prefix, 1)[1].rstrip("\r\n")
+        match = re.fullmatch(r"(before|after) (-?(?:0|[1-9][0-9]{0,9}))", event)
+        if not match:
+            raise ValueError("Das Testprotokoll enthält einen ungültigen Messwert.")
+        value = int(match[2])
+        if not -(2**31) <= value < 2**31:
+            raise ValueError("Der Messwert passt nicht zum nativen Spielwert.")
+        if match[1] == "before" and before is None:
+            before = value
+        elif match[1] == "after" and before is not None:
+            measurements.append((before, value))
+            before = None
+        else:
+            raise ValueError("Die Messpunkte im Testprotokoll stehen nicht in der erwarteten Reihenfolge.")
+    if not measurements:
+        raise ValueError("Im Protokoll wurde kein vollständiger Messpunkt dieses Testspiels gefunden.")
+    return tuple(measurements)
