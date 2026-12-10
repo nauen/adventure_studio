@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (10.12.):**
+- **Spielentscheidungen:** [Die Taste einer Bestätigung als Spielwert speichern](acceptance/V6_MODAL_RESPONSE_PLAN.md#nachweis-im-regulären-studio). Station 7 unterscheidet Eingabe, Escape und eine andere Taste im selben regulären Desktop-/Handy-Export.
 - **Figurensprache:** [Gesprochenen Text an einer festen Bildposition platzieren](acceptance/V6_POSITIONED_SPEECH_PLAN.md#nachweis-im-regulären-studio). Professor behält Aufnahme und Mundmarken. Desktop und Handy liefern dasselbe Spielpaket; die beiden Endläufe und Escape bestehen in unverändertem ScummVM.
 - **Audiowerkzeuge:** [Rohes PCM bytegleich als eigenständige VOC-Datei herunterladen](acceptance/V6_STANDALONE_RAW_VOC_PLAN.md#nachweis-im-regulären-studio). Kein Projekt nötig; beide normalen Browserwege sind gegen den gepinnten ScummC-Konverter geprüft.
 - **Abläufe:** [Nach einem Wartepunkt nur bei weiterhin erfüllter Bedingung fortsetzen](acceptance/V6_CUE_CONDITION_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft den tatsächlichen Spielwert zur Laufzeit; ein anderer Ablauf bleibt unabhängig.
