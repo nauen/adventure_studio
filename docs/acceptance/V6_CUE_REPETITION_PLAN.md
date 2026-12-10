@@ -1,10 +1,10 @@
 # Einen Hintergrundablauf ohne Kopien wiederholen
 
-**Vorschlag für eine fehlende Grundfunktion; kein Implementierungsnachweis.**
+**Im regulären Studio nutzbar.**
 Ein benannter Hintergrundablauf kann bereits beim Betreten eines Raums oder
 bei einer Interaktion starten, warten, angehalten werden und beim Abbruch
 aufräumen. Die Anzahl, nach der der wiederverwendbare Ablauf endet, lässt
-sich im normalen Ablaufeditor noch nicht einstellen. Das ist etwas anderes
+sich jetzt im normalen Ablaufeditor einstellen. Das ist etwas anderes
 als die vorhandene Wiederholung einer Animation oder MIDI-Phrase.
 
 ## Kleinste vollständige Variante
@@ -77,6 +77,20 @@ Zahlenvertrag muss den Übergang 32.767 → 32.768 belegen, bevor dieser
 Bereich beworben wird; der reine Python-Vertrag prüft bisher nur die
 Wortbreiten der erzeugten Teilausdrücke.
 
-[Die getrennte Quellsonde](https://github.com/nauen/adventure_studio/actions/runs/48535621207/artifacts/16399739344) bestätigt in unverändertem ScummVM: Zwei parallel gestartete Slots in derselben Definition zählen getrennt (2 und 3 Durchläufe, jeder anschließend genau einmal abgeschlossen). Die normale Chrome-/Handy-Prüfung mit einem gespeicherten Ablauf, Abbruch und Neustart ist vorbereitet; erst der echte Produktexport kann sie bestehen.
+[Die getrennte Quellsonde](https://github.com/nauen/adventure_studio/actions/runs/48535621207/artifacts/16399739344) bestätigt in unverändertem ScummVM: Zwei parallel gestartete Slots in derselben Definition zählen getrennt (2 und 3 Durchläufe, jeder anschließend genau einmal abgeschlossen). Der Nachweis des echten Produktexports folgt unten.
 
-Der vorbereitete Export prüft die tatsächlichen vorwärts- und rückwärtsgerichteten Sprungdistanzen im kompilierten Raumobjekt vor dem Linken. Die bestehenden Anfangs- und Folgeanweisungen sind eindeutige Anker; keine zusätzliche Testanweisung läuft im normalen Spiel. Ein gültiger nativer Sprung und die Diagnose bei zu großem Block sind getrennt getestet. Der normale Chrome-/Handy- und Spielnachweis bleibt offen, bis der exakte GitHub-Lauf beendet ist.
+Der vorbereitete Export prüft die tatsächlichen vorwärts- und rückwärtsgerichteten Sprungdistanzen im kompilierten Raumobjekt vor dem Linken. Die bestehenden Anfangs- und Folgeanweisungen sind eindeutige Anker; keine zusätzliche Testanweisung läuft im normalen Spiel. Ein gültiger nativer Sprung und die Diagnose bei zu großem Block sind getrennt getestet. Der zusätzliche Spielnachweis ist unten verlinkt.
+
+## Nachweis im regulären Studio
+
+[Der Browserlauf](https://github.com/nauen/adventure_studio/actions/runs/48538478446/artifacts/16402588203) stellt den bestehenden Hintergrundablauf
+auf drei Durchläufe. Dieselben vier Aktionen und beide Abbruchschritte
+bleiben einmal gespeichert. Desktop und Wiederöffnen bei 430 px exportieren
+bytegleich (SHA-256 17de34711ce13aca3d11ad40576328eddb84bcfffc46735ae913a6cf36e7b8c2).
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48538478446/artifacts/16402588203) erreicht den Rätselzustand nach genau drei
+Durchläufen, stoppt einen zweiten Lauf vorzeitig mit nur einem Aufräumschritt
+für den Abbruchwert und lässt denselben Ablauf anschließend erneut vollständig
+durchlaufen. Beide bisherigen Station‑7‑Enden und der Kontrollspielstand
+bleiben. Weitere Bedingungen, verschachtelte Schleifen, die maximale Zahl
+und ein nativer Abnahmelauf mit Übergabe nach dem letzten Durchlauf sind
+durch diesen normalen Studio-Nachweis nicht abgedeckt.
