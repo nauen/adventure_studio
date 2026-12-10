@@ -30,7 +30,7 @@ def fixture():
     story = replace(original,
                     items=(*original.items, *(Item(name, f"Kit item {i + 1}", "Optional kit part.", ROOM,
                                                   keep_unreferenced=True) for i, name in enumerate(ITEMS))),
-                    placements=(*original.placements, *(Placement(name, 74 + (i % 7) * 18, 68 + (i // 7) * 19)
+                    placements=(*original.placements, *(Placement(name, 122 + (i % 7) * 18, 52 + (i // 7) * 19)
                                                          for i, name in enumerate(ITEMS))))
     assert verify_story(story) == verify_story(original)
     with TemporaryDirectory() as work:
@@ -63,6 +63,18 @@ def author(output):
     saved = output / "station-large-inventory.studio.json"
     source.write_text(canonical_studio_project(story_raw, raw))
     assert route(parse_document(raw)) == ITEMS[:-1]
+
+    def filtered(page, element, label):
+        scope = page.locator(f"#{element}")
+        field = scope.get_by_role("combobox")
+        expect(field).to_be_visible()
+        if field.input_value() != label:
+            field.click()
+            field.fill(label)
+            field.press("ArrowDown")
+            scope.get_by_role("option", name=label, exact=True).click()
+        expect(field).to_have_value(label)
+
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         expect.set_options(timeout=60000)
@@ -77,11 +89,11 @@ def author(output):
                 select(page, "native-action-verb", "Pull")
                 steps = page.locator("#native-action-steps textarea, #native-action-steps input")
                 if width == 1440:
-                    select(page, "native-action-kind", KIND)
-                    select(page, "native-action-target", f"Objekt: {ITEMS[-1]}")
+                    filtered(page, "native-action-kind", KIND)
+                    filtered(page, "native-action-target", f"Objekt: {ITEMS[-1]}")
                     page.locator("#native-action-add").click()
                 else:
-                    select(page, "native-condition-sequence", f"{ROOM} / {PANEL} / Pull [sonst/immer]")
+                    filtered(page, "native-condition-sequence", f"{ROOM} / {PANEL} / Pull [sonst/immer]")
                 expect(steps).to_have_value(re.compile(rf"21\. Inventar: {ITEMS[-1]} aufnehmen"))
                 if width == 1440:
                     download(page, "studio-project-save", "studio-project-download", saved)
