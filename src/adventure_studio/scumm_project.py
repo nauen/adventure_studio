@@ -1385,9 +1385,11 @@ def document_dict(document: GameDocument) -> dict:
              **({"handoff_to": cue.handoff_to} if cue.handoff_to is not None else {}),
              **({"scope": cue.scope} if cue.scope != "room" else {})}
             for cue in document.room_cues]} if document.room_cues else {}),
-        **({"state_lists": [{"id": item.id, "label": item.label, "values": list(item.values)}
+        **({"state_lists": [{"id": item.id, "label": item.label, "values": list(item.values),
+                            **({"byte_storage": True} if item.byte_storage else {})}
                             for item in document.state_lists]} if document.state_lists else {}),
-        **({"state_grids": [{"id": item.id, "label": item.label, "values": [list(row) for row in item.values]}
+        **({"state_grids": [{"id": item.id, "label": item.label, "values": [list(row) for row in item.values],
+                            **({"byte_storage": True} if item.byte_storage else {})}
                             for item in document.state_grids]} if document.state_grids else {}),
         **({"inventory_layout": list(document.inventory_layout)}
            if document.inventory_layout != DEFAULT_INVENTORY_LAYOUT else {}),
@@ -3992,20 +3994,20 @@ def parse_document(source: str) -> GameDocument:
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")
     state_lists = []
     for raw_list in raw_state_lists:
-        item = _only(raw_list, {"id", "label", "values"}, {"id", "label", "values"})
+        item = _only(raw_list, {"id", "label", "values", "byte_storage"}, {"id", "label", "values"})
         if not isinstance(item["values"], list):
             raise ValueError("Werte einer Werteliste müssen als Liste gespeichert sein.")
-        state_lists.append(StateList(item["id"], item["label"], tuple(item["values"])))
+        state_lists.append(StateList(item["id"], item["label"], tuple(item["values"]), item.get("byte_storage", False)))
     raw_grids = data.get("state_grids", [])
     if not isinstance(raw_grids, list):
         raise ValueError("Wertetabellen müssen als Liste gespeichert sein.")
     state_grids = []
     for raw_grid in raw_grids:
         keys = {"id", "label", "values"}
-        item = _only(raw_grid, keys, keys)
+        item = _only(raw_grid, keys | {"byte_storage"}, keys)
         if not isinstance(item["values"], list) or any(not isinstance(row, list) for row in item["values"]):
             raise ValueError("Eine Wertetabelle braucht Zeilen und Spalten.")
-        state_grids.append(StateGrid(item["id"], item["label"], tuple(map(tuple, item["values"]))))
+        state_grids.append(StateGrid(item["id"], item["label"], tuple(map(tuple, item["values"])), item.get("byte_storage", False)))
     cursor = None
     if "cursor_appearance" in data:
         fields = {"width", "height", "pixels", "x", "y", "transparent"}

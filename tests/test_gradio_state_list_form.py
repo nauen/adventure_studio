@@ -20,7 +20,7 @@ class StateListFormTest(unittest.TestCase):
         callbacks = {getattr(entry.fn, "__name__", ""): entry.fn for entry in make_app().fns.values()}
         saved, option, snapshot, status = callbacks["save_list"](raw, None, "Archivcodes", [[2], [0], [-3]], None)
         self.assertIn("gespeichert", status)
-        self.assertEqual(callbacks["show_list"](saved, option["value"]), ("Archivcodes", [[2], [0], [-3]], snapshot))
+        self.assertEqual(callbacks["show_list"](saved, option["value"]), ("Archivcodes", [[2], [0], [-3]], snapshot, "word"))
         label, target = "Werteliste: Archivcodes · Platz 2", "var:cell:List1:2"
         update = callbacks["refresh_action_target_options"](saved, "Office", "Spielvariable setzen", None)
         self.assertIn((label, target), update["choices"])

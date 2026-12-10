@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (10.12.):**
+- **Rätselzustände:** [Zeichencodes in Listen und Wertetabellen](acceptance/V6_CHARACTER_STORAGE_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt echte Byte-Werte für beide Formen und stellt beide Werte nach dem Laden wieder her.
 - **Bildtext:** [Vorübergehend anzeigen oder im Raumbild behalten](acceptance/V6_RASTER_TEXT_LIFETIME_PLAN.md#nachweis-im-regulären-studio). Station 7 zeigt im unveränderten ScummVM, dass beim Neuzeichnen nur der vorübergehende Text verschwindet.
 - **Figuren:** [Automatischen Annäherungsabstand festlegen und als Spielwert lesen](acceptance/V6_ACTOR_APPROACH_WIDTH_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt 36 und danach 72 bzw. den ausdrücklich gewählten Abstand 24; Kostüm und Zielfigur bleiben gleich.
 - **Spielablauf:** [Alle anderen laufenden Abläufe stoppen und den aktuellen fortsetzen](acceptance/V6_STOP_OTHER_RUNNING_SCRIPTS.md). Station 7 bricht zwei gleichzeitig gestartete Hintergrundabläufe ab; der nächste Schritt des aktuellen Ablaufs und spätere Neustarts funktionieren.

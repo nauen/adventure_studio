@@ -4616,7 +4616,7 @@ def remove_custom_verb(raw, identifier):
         verb for verb in document.custom_verbs if verb.id != identifier)))
 
 
-def save_state_list(raw, identifier, label, values):
+def save_state_list(raw, identifier, label, values, *, byte_storage=False):
     """Edit a typed project-wide list; the validated document owns its references."""
     from .scumm_state_lists import StateList
 
@@ -4634,12 +4634,12 @@ def save_state_list(raw, identifier, label, values):
         while f"List{number}" in ids:
             number += 1
         identifier = f"List{number}"
-        lists.append(StateList(identifier, label, initial))
+        lists.append(StateList(identifier, label, initial, byte_storage))
     else:
         index = next((i for i, item in enumerate(lists) if item.id == identifier), None)
         if index is None:
             raise ValueError("Wähle eine vorhandene Werteliste.")
-        lists[index] = StateList(identifier, label, initial)
+        lists[index] = StateList(identifier, label, initial, byte_storage)
     return _checked(replace(document, state_lists=tuple(lists))), identifier
 
 
@@ -4651,7 +4651,7 @@ def remove_state_list(raw, identifier):
     return _checked(replace(document, state_lists=lists))
 
 
-def save_state_grid(raw, identifier, label, rows):
+def save_state_grid(raw, identifier, label, rows, *, byte_storage=False):
     from .scumm_state_grid import StateGrid
 
     document = parse_document(raw)
@@ -4668,12 +4668,12 @@ def save_state_grid(raw, identifier, label, rows):
         while f"Grid{number}" in ids:
             number += 1
         identifier = f"Grid{number}"
-        grids.append(StateGrid(identifier, label, values))
+        grids.append(StateGrid(identifier, label, values, byte_storage))
     else:
         index = next((i for i, item in enumerate(grids) if item.id == identifier), None)
         if index is None:
             raise ValueError("Bitte eine vorhandene Wertetabelle wählen.")
-        grids[index] = StateGrid(identifier, label, values)
+        grids[index] = StateGrid(identifier, label, values, byte_storage)
     return _checked(replace(document, state_grids=tuple(grids))), identifier
 
 
