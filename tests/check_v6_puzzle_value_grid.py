@@ -16,6 +16,7 @@ from examples.build_professor import EXAMPLE, author_project
 
 LABEL = "Archivtafel"
 HINT = "ARCHIVTAFEL OFFEN"
+WORD_VALUE = 513
 CHOICES = {p: f"Wertetabelle: {LABEL} · Zeile {p[0]}, Spalte {p[1]}" for p in ((1, 3), (2, 1))}
 HASH_FILES = ("project.json", "tentacle.000", "tentacle.001")
 
@@ -27,8 +28,8 @@ def proof_fields(native):
     write, = (seq for seq in doc.interaction_sequences if (seq.room, seq.hotspot_id, seq.verb) == ("Office", "Photo", "Pull"))
     hint, = (seq for seq in doc.interaction_sequences if (seq.room, seq.hotspot_id, seq.verb) == ("Office", "Photo", "LookAt"))
     first, other = (f"grid:{grid.id}:{r}:{c}" for r, c in ((1, 3), (2, 1)))
-    assert (write.steps[0].name, write.steps[0].value) == (first, 7)
-    assert (hint.condition_variable, hint.condition_state) == (first, 7)
+    assert (write.steps[0].name, write.steps[0].value) == (first, WORD_VALUE)
+    assert (hint.condition_variable, hint.condition_state) == (first, WORD_VALUE)
     assert (hint.condition_second_target, hint.condition_second_value) == ("var:" + other, 0)
     assert hint.steps[0].text == HINT
 
@@ -98,9 +99,9 @@ def browser(output):
                     select(page, "native-action-verb", "Pull")
                     select(page, "native-action-kind", "Spielvariable setzen")
                     select(page, "native-action-target", CHOICES[1, 3])
-                    field("native-action-amount", "7")
+                    field("native-action-amount", str(WORD_VALUE))
                     button("native-action-add")
-                    expect(control("native-action-steps")).to_have_value(re.compile(LABEL + " · Zeile 1, Spalte 3 = 7"))
+                    expect(control("native-action-steps")).to_have_value(re.compile(LABEL + f" · Zeile 1, Spalte 3 = {WORD_VALUE}"))
                     select(page, "native-action-verb", "LookAt")
                     select(page, "native-action-kind", "Raummeldung anzeigen")
                     field("native-notice-text", HINT)
@@ -110,7 +111,7 @@ def browser(output):
                     expect(control("native-action-steps")).to_have_value(re.compile(HINT))
                     expect(control("native-condition-selection")).to_have_value("Office / Photo / LookAt")
                     select(page, "native-condition-object", CHOICES[1, 3])
-                    field("native-condition-state", "7")
+                    field("native-condition-state", str(WORD_VALUE))
                     select(page, "native-second-target", CHOICES[2, 1])
                     field("native-second-value", "0")
                     button("native-condition-save")

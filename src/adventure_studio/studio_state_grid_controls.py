@@ -44,7 +44,9 @@ def build_state_grid_controls(gr):
 
     def display(rows):
         value = [list(row) for row in rows]
-        return gr.update(value=value, headers=[f"Spalte {i}" for i in range(1, len(value[0]) + 1)])
+        columns = len(value[0])
+        return gr.update(value=value, column_count=columns,
+                         headers=[f"Spalte {i}" for i in range(1, columns + 1)])
 
     def lookup(raw, selected):
         if raw is None:
