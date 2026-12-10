@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (10.12.):**
+- **Steuerung:** [Spieleingabe und Mauszeiger getrennt verbindlich setzen](acceptance/V6_ABSOLUTE_GAMEPLAY_CONTROLS_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt, dass alte Sperren nach Escape nicht erneut freigeben und neue Sperren weiterhin funktionieren.
 - **Rätseltexte:** [Gespeicherte Codes aus Liste oder Tabellenzeile anzeigen](acceptance/V6_GLYPH_CODE_AUTHORING_PLAN.md#nachweis-im-regulären-studio). Station 7 zeigt AB14, AB und nach Änderung AB54; ein ungültiger Code ersetzt die vorherige Beschriftung nicht.
 - **Figuren:** [Figurzustand nach einer Szene zurücksetzen](acceptance/V6_ACTOR_RESET_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt eine erhaltene oder nach Süden gesetzte Blickrichtung und den getrennten Animationsrollen-Reset.
 - **Rätselzustände:** [Zeichencodes in Listen und Wertetabellen](acceptance/V6_CHARACTER_STORAGE_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt echte Byte-Werte für beide Formen und stellt beide Werte nach dem Laden wieder her.

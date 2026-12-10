@@ -3365,47 +3365,55 @@
       ]
     },
     "builtin:cursorOn": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Interaktionen und spielweite Abläufe → Mauszeiger einblenden.",
-      "export": "Der gewöhnliche, anhaltende Autorenwunsch ist in Station 7 belegt. Der Export benutzt Soft-Befehle, sodass laufende temporäre Sperren erhalten bleiben.",
-      "offen": "Der rohe harte Befehl überschreibt dagegen sämtliche Haltezustände dieses Kanals. Für dieses abweichende Verhalten ist kein normaler Studiopfad nachgewiesen.",
+      "studio": "Normaler Interaktionseditor → „Mauszeiger verbindlich einblenden“. Ersetzt ältere Sperren nur für diesen Kanal.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM: Der Mauszeiger erscheint wieder, die getrennte Eingabe bleibt aktiv. Beide bisherigen Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Weitere Kombinationen gleichzeitig aktiver Szenen und Raumwechsel separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L160-L162",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857"
+        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857",
+        "https://github.com/nauen/adventure_studio/actions/runs/48521069538/artifacts/16393295163",
+        "https://github.com/nauen/adventure_studio/actions/runs/48528859329/artifacts/16398911713"
       ]
     },
     "builtin:cursorOff": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Interaktionen und spielweite Abläufe → Mauszeiger ausblenden.",
-      "export": "Der gewöhnliche, anhaltende Autorenwunsch ist in Station 7 belegt. Der Export benutzt Soft-Befehle, sodass laufende temporäre Sperren erhalten bleiben.",
-      "offen": "Der rohe harte Befehl überschreibt dagegen sämtliche Haltezustände dieses Kanals. Für dieses abweichende Verhalten ist kein normaler Studiopfad nachgewiesen.",
+      "studio": "Normaler Interaktionseditor → „Mauszeiger verbindlich ausblenden“. Ersetzt ältere Sperren nur für diesen Kanal.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM: Der Mauszeiger verschwindet, ein Klick im Raum bleibt wirksam. Beide bisherigen Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Weitere Kombinationen gleichzeitig aktiver Szenen und Raumwechsel separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L163-L165",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857"
+        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857",
+        "https://github.com/nauen/adventure_studio/actions/runs/48521069538/artifacts/16393295163",
+        "https://github.com/nauen/adventure_studio/actions/runs/48528859329/artifacts/16398911713"
       ]
     },
     "builtin:userPutOn": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Interaktionen und spielweite Abläufe → Spieleingabe freigeben.",
-      "export": "Der gewöhnliche, anhaltende Autorenwunsch ist in Station 7 belegt. Der Export benutzt Soft-Befehle, sodass laufende temporäre Sperren erhalten bleiben.",
-      "offen": "Der rohe harte Befehl überschreibt dagegen sämtliche Haltezustände dieses Kanals. Für dieses abweichende Verhalten ist kein normaler Studiopfad nachgewiesen.",
+      "studio": "Normaler Interaktionseditor → „Spieleingabe verbindlich freigeben“. Ersetzt ältere Sperren nur für diesen Kanal.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM: Ein Klick funktioniert trotz älterer Eingabesicherheit; der Zeiger bleibt unsichtbar und jüngere Sperren bleiben wirksam. Beide bisherigen Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Weitere Kombinationen gleichzeitig aktiver Szenen und Raumwechsel separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L166-L168",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857"
+        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857",
+        "https://github.com/nauen/adventure_studio/actions/runs/48521069538/artifacts/16393295163",
+        "https://github.com/nauen/adventure_studio/actions/runs/48528859329/artifacts/16398911713"
       ]
     },
     "builtin:userPutOff": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Interaktionen und spielweite Abläufe → Spieleingabe sperren.",
-      "export": "Der gewöhnliche, anhaltende Autorenwunsch ist in Station 7 belegt. Der Export benutzt Soft-Befehle, sodass laufende temporäre Sperren erhalten bleiben.",
-      "offen": "Der rohe harte Befehl überschreibt dagegen sämtliche Haltezustände dieses Kanals. Für dieses abweichende Verhalten ist kein normaler Studiopfad nachgewiesen.",
+      "studio": "Normaler Interaktionseditor → „Spieleingabe verbindlich sperren“. Ersetzt ältere Sperren nur für diesen Kanal.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM: Ein Klick bleibt ohne Wirkung, während der Zeiger sichtbar ist. Beide bisherigen Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Weitere Kombinationen gleichzeitig aktiver Szenen und Raumwechsel separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L169-L171",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857"
+        "https://github.com/nauen/adventure_studio/actions/runs/48349450463/artifacts/16308289857",
+        "https://github.com/nauen/adventure_studio/actions/runs/48521069538/artifacts/16393295163",
+        "https://github.com/nauen/adventure_studio/actions/runs/48528859329/artifacts/16398911713"
       ]
     },
     "builtin:delayMinutes": {

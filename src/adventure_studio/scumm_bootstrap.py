@@ -59,7 +59,7 @@ def inject_playfield_verb_redraw(source: str, header: str) -> tuple[str, str]:
         "room ResRoom {", "room ResRoom {\n    script ASRedrawActiveVerbs();", 1)
 
 
-def inject_gameplay_controls(source: str, header: str) -> tuple[str, str]:
+def inject_gameplay_controls(source: str, header: str, *, absolute=False) -> tuple[str, str]:
     """Road, scenes and authoring each own one independently balanced hold."""
     marker = "    // setup the cursor"
     room = "room ResRoom {"
@@ -84,12 +84,55 @@ def inject_gameplay_controls(source: str, header: str) -> tuple[str, str]:
         if source.count(command) != 1:
             raise ValueError(f"Unexpected upstream gameplay control hook: {hard}")
         source = source.replace(command, f"        {soft}();", 1)
+    if absolute:
+        # Keep the existing logical Road cursor flag; only its two actual
+        # channel leases are independent. Reset invalidates earlier leases,
+        # not future holds or any lease on the other channel.
+        helpers = ""
+        for channel, native, hard in (("Input", "UserPut", "userPut"), ("Pointer", "Cursor", "cursor")):
+            epoch = f"ASControlEpoch{channel}"
+            road = f"ASRoadHolding{channel}"
+            header = header.replace(room, f"{room}\n    script ASSet{channel}(int enabled);", 1)
+            header += f"\nint {epoch};\n"
+            source = source.replace(flags, f"{flags}\nbit {road};", 1)
+            for direction, hold in (("On", 0), ("Off", 1)):
+                line = f"        soft{native}{direction}();"
+                if source.count(line) != 1:
+                    raise ValueError(f"Unexpected Road control ownership: {native}{direction}")
+                source = source.replace(line, f"        ASRoadHold{channel}({hold});", 1)
+            helpers += (f"    script ASRoadHold{channel}(int hold) {{\n"
+                        f"        if ({road} != hold) {{\n"
+                        f"            if (hold) soft{native}Off();\n"
+                        f"            else soft{native}On();\n"
+                        f"            {road} = hold;\n"
+                        "        }\n"
+                        "    }\n"
+                        f"    script ASSet{channel}(int enabled) {{\n"
+                        f"        {epoch}++;\n"
+                        f"        ASHolding{channel} = 0;\n"
+                        f"        {road} = 0;\n"
+                        f"        if (enabled) {hard}On();\n"
+                        f"        else {hard}Off();\n"
+                        "    }\n\n")
+        source = source.replace(marker, helpers + marker, 1)
+        # Native counters begin disabled until Road's first showCursor.
+        # Its initial hold already exists in the engine; do not subtract
+        # another count just to register ownership for the first release.
+        start = "        VAR_CUTSCENE_START_SCRIPT = cutsceneStart;"
+        if source.count(start) != 1:
+            raise ValueError("Unexpected Road startup control ownership")
+        source = source.replace(start, f"        ASRoadHoldingInput = 1;\n"
+                                       f"        ASRoadHoldingPointer = 1;\n{start}", 1)
     return source, header
 
 
 def gameplay_control_action(step) -> str:
-    channel, state = step.operation.split("_")
-    return f"ResRoom::ASHold{'Input' if channel == 'input' else 'Pointer'}({int(state == 'off')});"
+    absolute = step.operation.startswith("hard_")
+    channel, state = step.operation.removeprefix("hard_").split("_")
+    target = "Input" if channel == "input" else "Pointer"
+    if absolute:
+        return f"ResRoom::ASSet{target}({int(state == 'on')});"
+    return f"ResRoom::ASHold{target}({int(state == 'off')});"
 
 
 def inject_authored_scene_control_hooks(source: str) -> str:
@@ -887,7 +930,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                  default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
                                  runtime_object_names=None, room_cues=(), state_lists=(), graphic_verbs=(),
                                  music_markers=None, shared_route_aliases=None,
-                                 project_verbs=(), action_bar_verbs=(), native_inspection=None, state_grids=()) -> str:
+                                 project_verbs=(), action_bar_verbs=(), native_inspection=None, state_grids=(), absolute_controls=False) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
@@ -2024,6 +2067,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.extend((action, f"            ASCommittedSteps = {len(pending)};\n"))
         return "".join(instructions), pending
 
+    def scene_channels(sequence):
+        return tuple((channel, name) for channel, name, enabled in (
+            ("Input", "softUserPut", sequence.block_input or sequence.pause_background
+             or sequence.playfield_bounds is not None),
+            ("Pointer", "softCursor", sequence.hide_cursor),
+        ) if enabled)
+
     def playable_sequence(sequence):
         before_inspection, after_inspection = "", ""
         if native_inspection is not None and sequence is native_inspection[0]:
@@ -2045,11 +2095,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # Balance each native counter rather than forcing it to 0 or 1:
         # another scope may already have disabled either control.
         # A player-triggered room change must not kill our script before it can thaw.
-        controls = [name for name, enabled in (("softUserPut", sequence.block_input or sequence.pause_background
-                                                              or sequence.playfield_bounds is not None),
-                                                ("softCursor", sequence.hide_cursor)) if enabled]
-        suspend = "".join(f"            {name}Off();\n" for name in controls)
-        restore = "".join(f"            {name}On();\n" for name in reversed(controls))
+        controls = scene_channels(sequence)
+        if absolute_controls:
+            suspend = "".join(f"            ASSceneLease{channel} = ASControlEpoch{channel};\n"
+                              f"            {name}Off();\n" for channel, name in controls)
+            restore = "".join(f"            if (ASSceneLease{channel} == ASControlEpoch{channel}) {name}On();\n"
+                              for channel, name in reversed(controls))
+        else:
+            suspend = "".join(f"            {name}Off();\n" for _, name in controls)
+            restore = "".join(f"            {name}On();\n" for _, name in reversed(controls))
         if sequence.pause_background:
             suspend += "            freezeUnfreeze(1);\n"
             restore = "            freezeUnfreeze(0);\n" + restore
@@ -2650,6 +2704,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 and (ordered_value_steps(item) or tracks_named_motion(item) or tracks_live_palette(item)) for item in active)
                 and "int ASCommittedSteps;" not in segment):
             declarations += "            int ASCommittedSteps;\n"
+        if absolute_controls:
+            channels = {channel for item in active if item.hotspot_id == sequence.hotspot_id
+                        for channel, _ in scene_channels(item)}
+            for channel in sorted(channels):
+                declaration = f"            int ASSceneLease{channel};\n"
+                if declaration not in segment:
+                    declarations += declaration
         if declarations:
             segment = segment.replace(verb_marker, verb_marker + declarations, 1)
         # Keep declarations ahead of every case, including later groups.
@@ -2658,7 +2719,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                   "            int ASUseVariant;",
                                   "            int ASMusicPositionDone;", "            int ASMusicWaitBeat;",
                                   "            int ASMusicPrevious", "            int ASAnimationWaitLeft;",
-                                  "            int ASCommittedSteps;"), insertion):
+                                  "            int ASCommittedSteps;", "            int ASSceneLease"), insertion):
             insertion = segment.index("\n", insertion) + 1
         if extend_talk or extend_walk or extend_look:
             insertion = segment.index(case_marker) + len(case_marker)
