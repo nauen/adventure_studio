@@ -3650,6 +3650,42 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48503776667/artifacts/16382341481",
         "https://github.com/nauen/adventure_studio/actions/runs/48507167753/artifacts/16384298508"
       ]
+    },
+    "builtin:printCenter": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Schrift",
+      "studio": "Raummeldung → Ausrichtung am X-Punkt → Zentriert.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM: Station 7 zeigt denselben Text am gleichen X-Anker in Links- und Mittelstellung.",
+      "offen": "Weitere Zielkanäle sowie die Kombination mit bislang nicht belegten Texträndern getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L38-L43",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48534960717/artifacts/16398939298",
+        "https://github.com/nauen/adventure_studio/actions/runs/48540765542/artifacts/16403513247"
+      ]
+    },
+    "builtin:printColor": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Schrift",
+      "studio": "Raummeldung → Farbe aus der Spielpalette → Palettenplatz.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM: Station 7 zeichnet magenta und grün aus der aktuellen Spielpalette. Die nächste unveränderte Raummeldung stimmt pixelgenau mit der ersten Standardmeldung überein.",
+      "offen": "Dauerhafte Vorgaben, Live-Farbänderungen und weitere Spielprofile separat prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L31-L38",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48534960717/artifacts/16398939298",
+        "https://github.com/nauen/adventure_studio/actions/runs/48540765542/artifacts/16403513247"
+      ]
+    },
+    "builtin:cursorPrintColor": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Schrift",
+      "studio": "Bildtext → Farbe aus der Spielpalette → Palettenplatz.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM: Station 7 verwendet unabhängig von der vorherigen Raummeldung die eigene gelbe Palettenfarbe im Bildtext.",
+      "offen": "Weitere Zielprofile und die Kombination mit laufender Palettenänderung getrennt im Spiel prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L31-L38",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48534960717/artifacts/16398939298",
+        "https://github.com/nauen/adventure_studio/actions/runs/48540765542/artifacts/16403513247"
+      ]
     }
   },
   "ressourcen": {

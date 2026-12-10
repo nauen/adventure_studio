@@ -1280,7 +1280,8 @@ def _step_dict(step) -> dict:
               **({"clip_right": step.clip_right} if step.clip_right is not None else {}),
               **({"value_name": step.value_name} if step.value_name is not None else {}),
               **({"suffix": step.suffix} if step.suffix else {}),
-              **({"imprint": False} if not step.imprint else {})}
+              **({"imprint": False} if not step.imprint else {}),
+              **({"color_index": step.color_index} if step.color_index is not None else {})}
         if isinstance(step, RoomNoticeStep)
         else {"type": "verb_snapshot", "operation": step.operation, "verbs": list(step.verbs), "bank": step.bank}
         if isinstance(step, VerbSnapshotStep)
@@ -3476,12 +3477,12 @@ def _parse_steps(raw_steps) -> tuple:
             step = _only(raw_step, {"type", "verb", "label", "key", "availability"}, {"type", "verb"})
             steps.append(VerbPresentationStep(step["verb"], step.get("label"), step.get("key"), step.get("availability")))
         elif kind == "room_notice":
-            step = _only(raw_step, {"type", "text", "x", "y", "presentation", "alignment", "clip_right", "value_name", "suffix", "imprint"},
+            step = _only(raw_step, {"type", "text", "x", "y", "presentation", "alignment", "clip_right", "value_name", "suffix", "imprint", "color_index"},
                          {"type", "text"})
             steps.append(RoomNoticeStep(step["text"], step.get("x"), step.get("y"),
                                         step.get("presentation", "notice"), step.get("alignment"),
                                         step.get("clip_right"), step.get("value_name"), step.get("suffix", ""),
-                                        step.get("imprint", True)))
+                                        step.get("imprint", True), step.get("color_index")))
         elif kind == "voice_line":
             step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks", "thought"},
                          {"type", "sound_id", "text"})

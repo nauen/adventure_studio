@@ -34,6 +34,7 @@ class RoomNoticeStep:
     value_name: str | None = None
     suffix: str = ""
     imprint: bool = True
+    color_index: int | None = None
 
     @property
     def action_kind(self):
@@ -64,10 +65,14 @@ class RoomNoticeStep:
             raise ValueError("Die Position des Bestätigungsfensters legt das Spiel fest.")
         if self.presentation == "debug" and (self.x is not None or self.y is not None):
             raise ValueError("Die Testmarke braucht keine Position.")
-        if self.presentation != "raster" and (self.alignment is not None or self.clip_right is not None):
-            raise ValueError("Ausrichtung und rechte Textgrenze sind Optionen für Bildtext.")
+        if self.presentation not in ("notice", "raster") and (self.alignment is not None or self.color_index is not None):
+            raise ValueError("Nur Raummeldungen und Bildtexte haben hier Ausrichtung und Textfarbe.")
+        if self.presentation != "raster" and self.clip_right is not None:
+            raise ValueError("Die rechte Textgrenze ist eine Option für Bildtext.")
         if self.alignment not in (None, "left", "center"):
-            raise ValueError("Bildtext bitte linksbündig oder zentriert ausrichten.")
+            raise ValueError("Text bitte linksbündig oder zentriert ausrichten.")
+        if self.color_index is not None and (type(self.color_index) is not int or not 0 <= self.color_index <= 255):
+            raise ValueError("Die Textfarbe benötigt einen vorhandenen Palettenplatz zwischen 0 und 255.")
         if self.clip_right is not None and (type(self.clip_right) is not int or
                                             not -32768 <= self.clip_right <= 32767):
             raise ValueError("Die rechte Textgrenze muss ein ganzer, vorzeichenbehafteter SCUMM-Wert sein.")
@@ -139,6 +144,8 @@ def emit_room_notice(step, indent, byte_for=None, *, palette=None, value_symbol=
         commands.append(f"{channel}Left();")
     if step.clip_right is not None:
         commands.append(f"{channel}Clipped({step.clip_right});")
+    if step.color_index is not None:
+        commands.append(f"{channel}Color({step.color_index});")
     literal = room_notice_literal(step.text, byte_for, limit=TEXT_LIMITS[step.presentation])
     if step.value_name is not None:
         if value_symbol != "ASGameVar_" + step.value_name:

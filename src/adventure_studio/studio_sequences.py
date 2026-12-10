@@ -6048,7 +6048,13 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         clip = amount if mode == "raster" else None
         if clip is not None and (type(clip) not in (int, float) or not isfinite(clip) or int(clip) != clip):
             raise ValueError("Die rechte Textgrenze benötigt eine ganze Pixelkoordinate.")
-        align = direction if mode == "raster" and direction != "S" else None
+        visible_layout = mode in ("notice", "raster")
+        align = direction if visible_layout and direction not in (None, "S", "default") else None
+        color = None
+        if visible_layout and target_id not in (None, "text-default"):
+            if not isinstance(target_id, str) or re.fullmatch(r"color:\d{1,3}", target_id) is None:
+                raise ValueError("Bitte einen vorhandenen Palettenplatz oder Standard wählen.")
+            color = int(target_id.split(":", 1)[1])
         value_name = None
         if mode == "notice" and actor_id is not None:
             if not isinstance(actor_id, str) or not actor_id.startswith("var:"):
@@ -6057,7 +6063,7 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = RoomNoticeStep(subtitle if subtitle is not None else "",
                               None if x is None else int(x), None if y is None else int(y),
                               mode, align, None if clip is None else int(clip),
-                              value_name, (animation or "") if value_name is not None else "", raster_imprint)
+                              value_name, (animation or "") if value_name is not None else "", raster_imprint, color)
     elif kind == THOUGHT_KIND:
         step = VoiceLineStep(None, subtitle, actor_id, thought=True)
     elif kind == "Gesprochene Zeile":
@@ -6533,7 +6539,8 @@ def _step_fields(step):
                 step.availability, None, None, key_for_form(step.key), step.label or "")
     if isinstance(step, RoomNoticeStep):
         return (step.action_kind, "var:" + step.value_name if step.value_name is not None else None,
-                step.suffix or None, None, step.clip_right, step.x, step.y, step.alignment or "S", step.text,
+                step.suffix or None, f"color:{step.color_index}" if step.color_index is not None else None,
+                step.clip_right, step.x, step.y, step.alignment or "S", step.text,
                 *((False,) if not step.imprint else ()))
     if isinstance(step, VoiceLineStep):
         return (THOUGHT_KIND if step.thought else "Gesprochene Zeile", step.actor_id, None, step.sound_id,
