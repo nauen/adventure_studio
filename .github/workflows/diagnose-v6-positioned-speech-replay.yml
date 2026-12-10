@@ -1,0 +1,41 @@
+name: Recheck positioned speech on the exact archived stock probe
+on:
+  push:
+    branches: ['diagnostics/v6-positioned-speech-replay']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: 'src:tests:.'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged interpreter and screenshot dependencies
+        run: |
+          python -m pip install -e '.[studio]'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48541425404
+          name: v6-positioned-speech-stock
+          path: /tmp/speech-old
+      - name: Replay identical game, limit the observed pixels to actual subtitle ink
+        run: |
+          echo '750f282bcc59d65f759a35999feee94f7f56caeed62ef8da9f657b23a11f4006  /tmp/speech-old/positioned-speech.zip' | sha256sum -c
+          mkdir -p /tmp/speech-replay-proof
+          cp /tmp/speech-old/native-positioned-speech.scummc.txt /tmp/speech-replay-proof/
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_scumm_v6_positioned_speech.py --replay /tmp/speech-old/positioned-speech.zip /tmp/speech-replay-proof
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-positioned-speech-stock-replay
+          path: /tmp/speech-replay-proof/
+          if-no-files-found: warn

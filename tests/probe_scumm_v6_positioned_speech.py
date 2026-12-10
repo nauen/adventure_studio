@@ -10,7 +10,7 @@ import time
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from PIL import ImageChops, ImageGrab
+from PIL import Image, ImageGrab
 
 from adventure_studio import scumm_room_notice
 from adventure_studio.scumm_speech_placement import SpeechPlacement, positioned_speech_commands
@@ -24,7 +24,9 @@ from replay_station_cue_capture import VERBS
 
 LABEL, TEXT = "POSITIONED SPEECH SOURCE WITNESS", "RELAY READY"
 ROOM, PANEL, NPC = "Service", "StatusPanel", "SpeakerTechnician"
-HEAD = (192, 184, 369, 285)
+HEAD = (330, 186, 536, 216)
+NPC_INK = (65, 129, 189)
+PLAYER_INK = (230, 80, 180)
 NPC_POINT = SpeechPlacement(160, 78, "center")
 PLAYER_POINT = SpeechPlacement(160, 113, "left")
 
@@ -51,9 +53,6 @@ def replay(folder, process):
         click(PANELS["status"][2])
         move_away()
 
-    def ink(frame, base, box):
-        return ImageChops.difference(frame.crop(box), base.crop(box)).convert("L").point(lambda p: 255 if p > 24 else 0)
-
     def await_frame(label, test):
         until = time.monotonic() + 14
         while time.monotonic() < until:
@@ -65,8 +64,12 @@ def replay(folder, process):
         seen.save(folder / (label + "-missing.png"))
         raise AssertionError(label)
 
-    def bounds(frame, base, box):
-        mask = ink(frame, base, box)
+    def bounds(frame, base, box, color=NPC_INK):
+        image = frame.crop(box)
+        background = base.crop(box)
+        mask = Image.new("L",image.size)
+        mask.putdata([255 if before != after and max(abs(a - b) for a, b in zip(after, color)) <= 10 else 0
+                      for before, after in zip(background.getdata(), image.getdata())])
         if mask.histogram()[255] < 60:
             return None
         x1, y1, x2, y2 = mask.getbbox()
@@ -84,7 +87,7 @@ def replay(folder, process):
     clean, = await_frame("normal-cleared", lambda frame: [frame] if bounds(frame, baseline, HEAD) is None else None)
     press("Open")
     fixed_npc = await_frame("fixed-npc", lambda frame: bounds(frame, clean, region(NPC_POINT)))
-    fixed_player = await_frame("fixed-player", lambda frame: bounds(frame, clean, region(PLAYER_POINT)))
+    fixed_player = await_frame("fixed-player", lambda frame: bounds(frame, clean, region(PLAYER_POINT), PLAYER_INK))
     final = await_frame("normal-after", lambda frame: bounds(frame, clean, HEAD))
     anchor = 192 + 2 * NPC_POINT.x
     assert fixed_npc[0] < anchor - 15 and fixed_npc[2] > anchor + 15, fixed_npc
@@ -112,6 +115,11 @@ def run(upstream, output):
 
     with patch.object(scumm_room_notice, "emit_room_notice", replacement):
         archive = export_native_project(raw, upstream, output / "positioned-speech.zip", story_raw=story)
+    replay_archive(archive, output)
+
+
+def replay_archive(archive, output):
+    output.mkdir(parents=True, exist_ok=True)
     game = output / "game"
     game.mkdir(exist_ok=True)
     with ZipFile(archive) as linked:
@@ -129,4 +137,7 @@ def run(upstream, output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())
+    if sys.argv[1] == "--replay":
+        replay_archive(Path(sys.argv[2]).resolve(), Path(sys.argv[3]).resolve())
+    else:
+        run(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())
