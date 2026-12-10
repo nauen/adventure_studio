@@ -1,0 +1,39 @@
+name: Replay the exact accepted v6 cue input export in stock ScummVM
+on:
+  push:
+    branches: ['diagnostics/v6-cue-call-inputs-native-replay']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Seal the already accepted browser export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/nauen/adventure_studio/actions/artifacts/16415607419/zip > /tmp/accepted-browser.zip
+          echo '3f03a463fb183e66fe54f4dc7200f2b2e999e27a9a243f4ea266229ad6a03648  /tmp/accepted-browser.zip' | sha256sum -c
+          mkdir -p /tmp/cue-input-replay
+          unzip -q /tmp/accepted-browser.zip desktop.zip mobile.zip saved.studio.json browser-proof.json -d /tmp/cue-input-replay
+      - name: Install unchanged native engine and playback harness
+        run: |
+          python -m pip install 'Pillow>=11,<13'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick
+      - name: Test the three inputs, both endings and untouched checkpoint
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/station_cue_call_acceptance.py native /tmp/cue-input-replay
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-cue-call-inputs-replay
+          path: /tmp/cue-input-replay/
+          if-no-files-found: warn
