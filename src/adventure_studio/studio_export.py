@@ -106,7 +106,8 @@ def export_playable(raw: str, scummc_directory: Path, zip_path: Path,
 
 def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
                           runner=subprocess.run, story_raw: str | None = None,
-                          language_catalog_raw: str | None = None, *, native_inspection=None) -> Path:
+                          language_catalog_raw: str | None = None, *, native_inspection=None,
+                          write_room_names: bool = False) -> Path:
     """Build a validated GameDocument, including authored interaction sequences."""
     if story_raw is not None:
         from .studio_sequences import compose_story_project
@@ -144,6 +145,8 @@ def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
             # Text-only projects need the same visible choice as voiced ones.
             screen_language_gui = len(parse_catalog(language_catalog_raw).languages) > 1
         options = {"native_inspection": native_inspection} if native_inspection is not None else {}
+        if write_room_names:
+            options["write_room_names"] = True
         _compile_export(build, cloned, game, runner,
                         localize_story=language_catalog_raw is not None,
                         screen_language_gui=screen_language_gui, **options)
