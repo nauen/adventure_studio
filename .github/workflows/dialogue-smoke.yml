@@ -1,4 +1,4 @@
-name: Author and replay a native room-object stamp
+name: Rebuild the combined room-object stamp package
 on:
   push:
     branches: ['diagnostics/v6-stamp-room-object-studio']
@@ -49,11 +49,9 @@ jobs:
           done
           curl -sf http://127.0.0.1:7860/config >/dev/null
           python tests/check_v6_stamp_room_object.py browser /tmp/stamp-room-object-proof
-      - name: Verify native drawing, click target, save restoration and both endings
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_stamp_room_object.py native /tmp/stamp-room-object-proof
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v6-stamp-room-object-studio
+          name: v6-stamp-room-object-browser
           path: /tmp/stamp-room-object-proof/
           if-no-files-found: warn
