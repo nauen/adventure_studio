@@ -54,9 +54,19 @@ def run(output):
                     page.locator("#native-action-amount input").fill("9")
                     page.locator("#native-action-subtitle textarea").fill(word)
 
+                def find_option(element, option):
+                    picker = page.locator("#" + element)
+                    field = picker.get_by_role("combobox")
+                    if field.input_value() != option:
+                        field.click()
+                        field.fill(option)
+                        field.press("ArrowDown")
+                        picker.get_by_role("option", name=option, exact=True).click()
+                    expect(field).to_have_value(option)
+
                 def choose_condition(want, button):
-                    select(page, "native-condition-object", PICK)
-                    select(page, "native-condition-box", RESOURCE)
+                    find_option("native-condition-object", PICK)
+                    find_option("native-condition-box", RESOURCE)
                     active.fill(str(int(want)))
                     active.press("Tab")
                     page.locator("#" + button).click()
@@ -67,13 +77,13 @@ def run(output):
                     color(color_hex(RESULT_COLORS[0]))
                     page.locator("#native-action-add").click()
                     expect(action_text).to_have_value(re.compile(color_hex(RESULT_COLORS[0]), re.I))
-                    select(page, "native-condition-sequence", ACTION + " [sonst/immer]")
+                    find_option("native-condition-sequence", ACTION + " [sonst/immer]")
                     choose_condition(False, "native-condition-save")
                     choose_condition(True, "native-variant-add")
                     # Loading the other branch and back confirms the editor has loaded
                     # the selected action before replacing its color.
-                    select(page, "native-condition-sequence", title(False))
-                    select(page, "native-condition-sequence", title(True))
+                    find_option("native-condition-sequence", title(False))
+                    find_option("native-condition-sequence", title(True))
                     expect(page.locator("#native-action-step-selection textarea")).to_have_value(ACTION + " / Schritt 1")
                     color(color_hex(RESULT_COLORS[1]))
                     page.locator("#native-action-replace").click()
@@ -81,7 +91,7 @@ def run(output):
                     download(page, "studio-project-save", "studio-project-download", saved)
                 else:
                     for want in (False, True):
-                        select(page, "native-condition-sequence", title(want))
+                        find_option("native-condition-sequence", title(want))
                         expect(resource).to_have_value(RESOURCE)
                         expect(active).to_have_value(str(int(want)))
                         bounds = resource.bounding_box()
