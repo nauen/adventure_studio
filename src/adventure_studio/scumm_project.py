@@ -42,6 +42,7 @@ from .scumm_action_room_image import RoomActionImageStep, verb_bitmap_position
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
 from .scumm_room_box_queries import RoomBoxQuery, SampleRoomBoxStep
 from .scumm_held_key import HeldKeySample
+from .scumm_actor_local_value import ActorLocalValue, ActorLocalReadStep, ActorLocalWriteStep
 from .studio_screen_overlay import ScreenOverlayStep
 from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                      validate_room_object_start, validate_room_object_stop)
@@ -277,7 +278,7 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
-    return (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleRoomBoxStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
+    return (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleRoomBoxStep, ActorLocalReadStep, ActorLocalWriteStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep)) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
                                                    or isinstance(step.value, str)
                                                    or dynamic_state_list_cell(step.name) is not None))
@@ -876,7 +877,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | SampleCalendarValueStep | SampleScreenActionStep | SamplePlayfieldPixelStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SampleCalendarValueStep | SampleScreenActionStep | SamplePlayfieldPixelStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -991,7 +992,7 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
                 names.add(step.value)
         elif isinstance(step, MeasureGameValueGapStep):
             names.update((step.name, step.left, step.right))
-        elif isinstance(step, (SampleRoomPositionStep, SampleRoomBoxStep, HeldKeySample, SampleCalendarValueStep, SampleScreenActionStep,
+        elif isinstance(step, (SampleRoomPositionStep, SampleRoomBoxStep, HeldKeySample, ActorLocalReadStep, SampleCalendarValueStep, SampleScreenActionStep,
                                SamplePlayfieldPixelStep, SampleMusicStatusStep, SampleMusicQueueStep)):
             names.add(step.name)
         elif isinstance(step, RoomNoticeStep) and step.value_name is not None:
@@ -1112,6 +1113,10 @@ def _step_dict(step) -> dict:
         if isinstance(step, StopRoomObjectStep)
         else {"type": "actor_draw_layer", **vars(step)}
         if isinstance(step, ActorDrawLayerStep)
+        else {"type": "actor_local_read", **vars(step.ref), "name": step.name}
+        if isinstance(step, ActorLocalReadStep)
+        else {"type": "actor_local_write", **vars(step.ref), "value": step.value}
+        if isinstance(step, ActorLocalWriteStep)
         else {"type": "actor_shadow", **vars(step)} if isinstance(step, ActorShadowStep)
         else {"type": "actor_elevation", **vars(step)}
         if isinstance(step, ActorElevationStep)
@@ -2619,6 +2624,12 @@ def _validate_document(document: GameDocument) -> None:
                 if actor is None or (actor.room != room.name and
                         (actor.id, room.name) not in transfer_destinations):
                     raise ValueError("Actor-Tempo erfordert eine Figur im gewählten Raum.")
+            elif isinstance(step, (ActorLocalReadStep, ActorLocalWriteStep)):
+                actor = actors_by_id.get(step.ref.actor)
+                if actor is None or (actor.room != room.name and (actor.id, room.name) not in transfer_destinations):
+                    raise ValueError("Ein Figurenwert benötigt eine Figur im gewählten Raum.")
+                if isinstance(step, ActorLocalReadStep):
+                    check_value_reference(step.name)
             elif isinstance(step, (ActorDrawLayerStep, ActorShadowStep, ActorElevationStep)):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
                 if actor is None or (actor.room != room.name and
@@ -3099,6 +3110,13 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "actor_id", "layer"}
             step = _only(raw_step, fields, fields)
             steps.append(ActorDrawLayerStep(step["actor_id"], step["layer"]))
+        elif kind in ("actor_local_read", "actor_local_write"):
+            field = "name" if kind == "actor_local_read" else "value"
+            keys = {"type", "actor", "slot", field}
+            step = _only(raw_step, keys, keys)
+            ref = ActorLocalValue(step["actor"], step["slot"])
+            steps.append(ActorLocalReadStep(ref, step[field]) if kind == "actor_local_read"
+                         else ActorLocalWriteStep(ref, step[field]))
         elif kind == "actor_shadow":
             keys = {"type", "actor_id", "enabled"}
             step = _only(raw_step, keys, keys)
