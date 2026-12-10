@@ -135,3 +135,50 @@ def validate_linked_cursor(binary):
         raise ValueError("Die native Zeigergrafik konnte im Export nicht eindeutig bestätigt werden.")
     if found[0].size > _NATIVE_CURSOR_BYTES:
         raise ValueError("Das codierte Zeigerbild überschreitet den nativen Speicher; weniger Bildfläche oder Farbdetails verwenden.")
+
+
+CAPTURE_PLAYFIELD_CURSOR = "Mauszeiger aus Spielbild übernehmen"
+
+
+@dataclass(frozen=True)
+class PlayfieldCursorStep:
+    """A classic VGA cursor copied from the rendered game, not a room asset."""
+
+    first: tuple[int, int]
+    second: tuple[int, int]
+    hotspot: tuple[int, int] = (0, 0)
+    transparent: int = 255
+
+    def __post_init__(self):
+        if any(not isinstance(point, tuple) or len(point) != 2 or any(
+                type(value) is not int for value in point
+        ) for point in (self.first, self.second, self.hotspot)):
+            raise ValueError("Für Bildausschnitt und Klickpunkt ganze Pixelkoordinaten eingeben.")
+        x, y, width, height = self.rectangle
+        if not (0 <= x < x + width <= _VIEWPORT[0] and 0 <= y < y + height <= 200):
+            raise ValueError("Der Bildausschnitt muss innerhalb des Spielbildschirms liegen.")
+        if width * height > _NATIVE_CURSOR_BYTES:
+            raise ValueError("Der Bildausschnitt überschreitet den nativen Zeigerspeicher.")
+        if not (0 <= self.hotspot[0] < width and 0 <= self.hotspot[1] < height):
+            raise ValueError("Der Klickpunkt muss innerhalb des Bildausschnitts liegen.")
+        if type(self.transparent) is not int or not 0 <= self.transparent <= 255:
+            raise ValueError("Ungültige Transparenzfarbe der Zeigergrafik.")
+
+    @property
+    def rectangle(self):
+        x1, x2 = sorted((self.first[0], self.second[0]))
+        y1, y2 = sorted((self.first[1], self.second[1]))
+        return x1, y1, x2 - x1 + 1, y2 - y1 + 1
+
+    def scummc(self, playfield_bounds=None):
+        x, y, width, height = self.rectangle
+        top, bottom = (0, _VIEWPORT[1]) if playfield_bounds is None else playfield_bounds
+        # The engine locates the buffer by the starting Y only, then reads
+        # every row. Do not copy across the active game's screen boundary.
+        if not top <= y < y + height <= bottom:
+            raise ValueError("Der Bildausschnitt muss vollständig im aktiven Spielbereich liegen.")
+        hx, hy = self.hotspot
+        lines = [f"setCursorHotspot({hx},{hy});", f"grabCursor({x},{y},{width},{height});"]
+        if self.transparent != 255:
+            lines.append(f"setCursorTransparency({self.transparent});")
+        return lines
