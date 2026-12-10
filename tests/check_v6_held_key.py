@@ -77,6 +77,7 @@ def browser(output):
                 else:
                     choose("native-condition-sequence", f"{ROOM} / {PANEL} / Open [sonst/immer]")
                     expect(report).to_have_value(re.compile(re.escape(KEY)))
+                    choose("native-action-step-pick", f"2. {HELD_KEY_ACTION}: {KEY} → {VALUE}")
                     expect(page.locator("#native-action-actor").get_by_role("combobox")).to_have_value(KEY)
                 download_game(page, archive)
             except Exception:
