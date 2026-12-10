@@ -3098,27 +3098,31 @@
       ]
     },
     "builtin:dimChar": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
-      "export": "Echte Byte-/Zeichenliste; sie bleibt anders als die numerischen Typen eine String-Ressource.",
-      "offen": "Zeichen aus dem Projektzeichensatz sicher speichern, lesen und für ein sichtbares Rätsel verwenden. Terminierung getrennt prüfen.",
+      "studio": "Werteliste für Rätsel → Werteformat „Zeichencodes (0–255)“. Vorhandene Aktionen und Bedingungen adressieren dieselben Plätze.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM beobachtet 255 → 52 beim Schreiben von 308; Laden stellt den ursprünglichen Wert wieder her. Beide bisherigen Station-7-Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Direkte Buchstabeneingabe, Ausgabe dieser Liste als Text und weitere dynamische Zugriffe sind nicht in diesem Browser-Ablauf belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L807-L808",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2965-L2994",
+        "https://github.com/nauen/adventure_studio/actions/runs/48508678190/artifacts/16384008713",
+        "https://github.com/nauen/adventure_studio/actions/runs/48512900684/artifacts/16387972538"
       ]
     },
     "builtin:dimChar2": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Studio speichert bereits numerische 1D-Wertelisten. Diese eigene Variante ist nicht durch denselben Spielnachweis belegt.",
-      "export": "Zweidimensionale Byte-/Zeichenressource; nicht auf Wortwerte normalisiert.",
-      "offen": "Mehrzeiligen Zeichenspeicher mit sichtbarer Ausgabe und unabhängigen Zeilen-/Spalten-Grenzfällen prüfen.",
+      "studio": "Wertetabelle für Rätsel → Werteformat „Zeichencodes (0–255)“. Vorhandene Aktionen und Bedingungen adressieren dieselben Plätze.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM beobachtet 89 → 81 in Zeile 2, Spalte 1 beim Schreiben von 337; Laden stellt den ursprünglichen Wert wieder her. Beide bisherigen Station-7-Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Weitere dynamische Zeilen-/Spaltenzugriffe und direkte Buchstabeneingabe sind nicht in diesem Browser-Ablauf belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L838-L839",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L283-L338",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2999-L3026",
+        "https://github.com/nauen/adventure_studio/actions/runs/48508678190/artifacts/16384008713",
+        "https://github.com/nauen/adventure_studio/actions/runs/48512900684/artifacts/16387972538"
       ]
     },
     "builtin:dimInt2": {

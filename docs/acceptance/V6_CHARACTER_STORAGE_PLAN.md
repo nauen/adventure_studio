@@ -22,7 +22,13 @@ sichtbare Zeichenfolge korrekt am Nullbyte (AB → A4 → AB; ein späteres
 C wird nicht dargestellt). Die Vorprobe allein schließt keinen
 regulären Studio-Ablauf.
 
-Der gezielte Browser-/Spieltest schaltet beide Formen im normalen
-Studio um. Nach dem Wiederöffnen bei 430 px müssen die Exporte identisch
-sein. Station 7 prüft Werte vor und nach zwei Änderungen, beide
-Ausgangswerte nach dem Laden sowie beide bisherigen Endläufe.
+## Nachweis im regulären Studio
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48512900684/artifacts/16387972538) öffnen und speichern beide
+Werteformen regulär. Die bei 430 px wieder geöffnete Fassung erzeugt
+denselben ZIP-Export wie Desktop (SHA-256 `d619f276f478eb2a0f4421c36f7b63074569627081d70338d4ddaff82aa7aae4`).
+Station 7 beobachtet 255 → 52 in der Liste und 89 → 81 in Zeile 2,
+Spalte 1 der Tabelle. Die Auslöser schreiben 308 bzw. 337, sodass nur
+Byte-Speicherung die beobachteten Werte ergibt. Nach dem Laden des
+temporären Spielstands werden beide Startwerte erneut bestätigt. Beide
+bisherigen Endläufe und der unveränderte Kontrollspielstand bleiben erhalten.
