@@ -666,13 +666,15 @@
     "builtin:sysPrint": {
       "status": "Teilbelegt",
       "bereich": "Text und Ton",
-      "studio": "Aktion „Bestätigung anzeigen“ mit Text. Die Spieloberfläche platziert das Fenster.",
-      "export": "Station 7: Lesbare klassische Meldung hält den folgenden Schritt bis Enter an; beide Enden und Kontrollspielstand bleiben unverändert.",
-      "offen": "Andere GUI- und Textvarianten, weitere Laufzeitkontexte und Eingabereaktionen separat prüfen.",
+      "studio": "Aktion „Bestätigung anzeigen“ mit Text. Die Spieloberfläche platziert das Fenster. Optional „Gedrückte Taste speichern in“ mit einem benannten Spielwert belegen.",
+      "export": "Station 7: Lesbare klassische Meldung hält den folgenden Schritt bis Enter an; beide Enden und Kontrollspielstand bleiben unverändert. Der normale Studio-Export liest nach dem Schließen die tatsächliche Taste und zeigt für Eingabe, Escape und n drei verschiedene Werte.",
+      "offen": "Andere GUI- und Textvarianten und die weiteren Laufzeitkontexte bleiben separat offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L779",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47676546033/artifacts/15999645071",
-        "https://github.com/nauen/adventure_studio/actions/runs/47676546033/artifacts/15999930282"
+        "https://github.com/nauen/adventure_studio/actions/runs/47676546033/artifacts/15999930282",
+        "https://github.com/nauen/adventure_studio/actions/runs/48550090051/artifacts/16408208351",
+        "https://github.com/nauen/adventure_studio/actions/runs/48554219236/artifacts/16410222711"
       ]
     },
     "builtin:sysPrintBegin": {
@@ -4065,7 +4067,7 @@
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
       "studio": "Im Interaktionseditor Spielvariable setzen und denselben Namen als Bedingung verwenden. „Wert übernehmen“ kopiert den aktuellen Quellwert, etwa aus dem gewählten Platz einer Werteliste. In einer Bedingung lässt sich statt einer festen Zahl ein zweiter laufender Spielwert wählen. Auch ein normaler Hintergrundablauf kann getrennt bei Abschluss und beim Stoppen Werte setzen.",
-      "export": "Die 129. Autorenvariable wird als globales Symbol verlinkt und steuert das Schleusenrätsel nach einem Raumwechsel und erneut nach Laden in Station 7. Professor übernimmt im normalen Editor aus Fach 2 oder 4; der gespeicherte Wert bleibt nach Auswahlwechsel, ungültiger Quelle und Laden erhalten. Professor vergleicht Eingabe und gewählten Archivcode. Passender und falscher Code sowie ungültige Auswahl und erneutes Laden sind nativ nachgewiesen. Station 7 zeigt je einen sichtbaren Befund nach natürlichem Ende und nach Quittierung oder Raumwechsel. Beides nutzt denselben Browser-Export.",
+      "export": "Die 129. Autorenvariable wird als globales Symbol verlinkt und steuert das Schleusenrätsel nach einem Raumwechsel und erneut nach Laden in Station 7. Professor übernimmt im normalen Editor aus Fach 2 oder 4; der gespeicherte Wert bleibt nach Auswahlwechsel, ungültiger Quelle und Laden erhalten. Professor vergleicht Eingabe und gewählten Archivcode. Passender und falscher Code sowie ungültige Auswahl und erneutes Laden sind nativ nachgewiesen. Station 7 zeigt je einen sichtbaren Befund nach natürlichem Ende und nach Quittierung oder Raumwechsel. Beides nutzt denselben Browser-Export. Ein weiterer regulärer Pfad schreibt unmittelbar nach einem Bestätigungsfenster den nativen Antwortwert in einen benannten Spielwert.",
       "offen": "Bitvariablen, Arrays, feste native Adressen und lokale Deklarationen sind eigene Funktionsfälle.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L360-L389",
       "belege": [
@@ -4076,7 +4078,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47799358143/artifacts/16051475527",
         "https://github.com/nauen/adventure_studio/actions/runs/47798839755/artifacts/16050986484",
         "https://github.com/nauen/adventure_studio/actions/runs/47801936207/artifacts/16052355733",
-        "https://github.com/nauen/adventure_studio/actions/runs/47801936207/artifacts/16053245387"
+        "https://github.com/nauen/adventure_studio/actions/runs/47801936207/artifacts/16053245387",
+        "https://github.com/nauen/adventure_studio/actions/runs/48554219236/artifacts/16410222711"
       ]
     },
     "cutscene-and-override": {
