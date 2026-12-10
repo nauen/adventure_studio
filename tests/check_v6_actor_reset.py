@@ -41,7 +41,7 @@ def source():
                                    ACTOR, None, None, 48)
         raw = append_sequence_step(raw, ROOM, PANEL, verb, "Actor drehen",
                                    ACTOR, None, None, None, direction="E")
-        raw = append_sequence_step(raw, ROOM, PANEL, verb, "Warten", None, None, None, .1)
+        raw = append_sequence_step(raw, ROOM, PANEL, verb, "Warten", None, None, None, 1)
         raw = append_sequence_step(raw, ROOM, PANEL, verb, ACTOR_APPROACH_WIDTH_READ,
                                    ACTOR, None, f"var:{WIDTH}", None)
     # Independent existing conditions report what the authored action actually did.
@@ -177,4 +177,5 @@ def native(output):
 
 if __name__ == "__main__":
     {"browser": browser, "native": native}[sys.argv[1]](Path(sys.argv[2]))
+
 
