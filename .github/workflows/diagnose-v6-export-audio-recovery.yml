@@ -1,0 +1,50 @@
+name: Recover editable sounds from an already played v6 export
+on:
+  push:
+    branches: ['diagnostics/v6-export-audio-recovery-browser']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Use the existing exact playable Station 7 package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/sound-recovery-proof
+          gh api repos/nauen/adventure_studio/actions/artifacts/15789872259/zip > /tmp/rd-audio-reference.zip
+          echo 'c0d058605cb580e9bb78501cb1b4336c4b62f73fa11301fdb7a0882ad42c5f47  /tmp/rd-audio-reference.zip' | sha256sum -c
+      - name: Test the ordinary export inspector and start Studio
+        env:
+          CODESPACES: 'true'
+          PYTHONPATH: src:tests:.
+        run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+          for unit in test_v6_rd_audio_recovery test_scumm_export_inspection test_scumm_native_soun; do
+            python -m unittest discover -s tests -p "$unit.py" -q
+          done
+          nohup python -m adventure_studio.studio_gradio >/tmp/sound-recovery-proof/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/sound-recovery-proof/gradio.log
+          exit 1
+      - name: Download original sources on Desktop and phone and reimport MIDI and VOC
+        env:
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_v6_export_audio_recovery.py /tmp/rd-audio-reference.zip /tmp/sound-recovery-proof
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-export-audio-recovery-browser
+          path: /tmp/sound-recovery-proof/
+          if-no-files-found: warn
