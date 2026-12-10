@@ -44,8 +44,11 @@ def seed(folder):
 
 
 def expected(raw):
+    costume = next(item for item in parse_document(raw).costumes if item.name == COSTUME)
+    init = next(animation for animation in costume.animations if animation.name == "init")
     for direction in DIRECTIONS:
-        raw = set_costume_animation(raw, COSTUME, "init", 4, direction, POSE, False)
+        track = next(item for item in init.directions if item.direction == direction)
+        raw = set_costume_animation(raw, COSTUME, "init", init.index, direction, POSE, track.loop)
     return parse_document(raw)
 
 
