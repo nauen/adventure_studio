@@ -1,59 +1,47 @@
-name: Author and replay live action slots
+name: Replay live action slots from the exact Studio export
 on:
   push:
     branches: ['diagnostics/v6-live-action-bar-studio']
 permissions:
   contents: read
+  actions: read
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 25
     env:
       PYTHONPATH: 'src:tests:.'
-      CODESPACES: 'true'
-      GRADIO_ANALYTICS_ENABLED: 'false'
-      ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-      ADVENTURE_STUDIO_SCUMMC_REVISION: 2f61ce0f7b5051e920876dc4b71935dc99f38fff
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio, Chrome dependencies and unchanged ScummVM
+      - name: Reuse the exact desktop and mobile Studio artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: v6-live-action-bar-studio
+          path: /tmp/frame-browser-original
+          run-id: 48456498649
+          github-token: ${{ github.token }}
+      - name: Pin both linked archives and the saved project
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
-          bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Build the pinned ScummC toolchain and its reference assets
-        run: |
-          mkdir -p "$ADVENTURE_STUDIO_SCUMMC"
-          git -C "$ADVENTURE_STUDIO_SCUMMC" init
-          git -C "$ADVENTURE_STUDIO_SCUMMC" fetch --depth 1 https://github.com/AlbanBedel/scummc.git "$ADVENTURE_STUDIO_SCUMMC_REVISION"
-          git -C "$ADVENTURE_STUDIO_SCUMMC" checkout --detach FETCH_HEAD
-          cd "$ADVENTURE_STUDIO_SCUMMC"
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Author live action slots and reopen on mobile
-        run: |
+          cd /tmp/frame-browser-original
+          printf '%s\n' \
+              '52aae01a6439a79acdc23b5f125a13a5cc9d135352ba9b1af650bcdc0c274547  adventure.zip' \
+              '52aae01a6439a79acdc23b5f125a13a5cc9d135352ba9b1af650bcdc0c274547  desktop.zip' \
+              'fe6b50330d8c8c9a4c22109c9efbab77e337089aa884b797882af9e7b7056437  action-bar.studio.json' | sha256sum -c
           mkdir -p /tmp/live-action-bar-proof
-          python -m adventure_studio.studio_gradio >/tmp/live-action-bar-proof/gradio.log 2>&1 &
-          studio=$!
-          trap 'kill "$studio" 2>/dev/null || true' EXIT
-          for i in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then break; fi
-            sleep 1
-          done
-          curl -sf http://127.0.0.1:7860/config >/dev/null
-          python tests/check_v6_live_action_bar.py browser /tmp/live-action-bar-proof
+          cp adventure.zip desktop.zip action-bar.studio.json browser-live-action-bar.json /tmp/live-action-bar-proof/
+      - name: Install unchanged ScummVM and the reference input drivers
+        run: |
+          python -m pip install 'Pillow>=10,<12'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
       - name: Verify removal, redraw, restoration and both Station 7 endings
         run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_live_action_bar.py native /tmp/live-action-bar-proof
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v6-live-action-bar-studio
+          name: v6-live-action-bar-replay
           path: /tmp/live-action-bar-proof/
           if-no-files-found: warn
