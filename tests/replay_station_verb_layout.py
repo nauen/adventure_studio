@@ -1,6 +1,7 @@
 """Observe the old and new native keys in the exact Studio download."""
 from hashlib import sha256
 import json
+from functools import partial
 import os
 from pathlib import Path
 import subprocess
@@ -90,8 +91,9 @@ def observe(output, process):
             "new_key_during": new_x, "old_key_after": restored_o, "new_key_after": stale_x}
 
 
-def observe_availability(output, process):
-    look_strip = (294, 525, 378, 545)
+def observe_availability(output, process, *, custom=False):
+    look_strip = (212, 572, 278, 584) if custom else (294, 525, 378, 545)
+    target_button, target_key = ((236, 577), "z") if custom else ((337, 534), "l")
     sentence = (388, 473, 641, 497)
     panel = PANELS["status"][2]
 
@@ -120,15 +122,15 @@ def observe_availability(output, process):
         seen.save(output / f"{label}-missing.png")
         raise AssertionError(f"Native verb visibility not observed: {label}")
 
-    def command(label, how, active):
+    def command(label, how, active, button=target_button, key=target_key):
         xdo("key", "w")
         parked()
         before = shot()
         if how in ("keyboard", "verb-bar"):
             if how == "keyboard":
-                xdo("key", "l")
+                xdo("key", key)
             else:
-                click((337, 534))
+                click(button)
                 parked()
             if active:
                 # The game's input script and sentence redraw run on native
@@ -164,7 +166,7 @@ def observe_availability(output, process):
         parked()
 
     def ink(image):
-        bg = image.getpixel((288, 544))
+        bg = image.getpixel((290, 578) if custom else (288, 544))
         return sum(max(abs(a-b) for a,b in zip(pixel, bg)) >= 30
                    for pixel in image.crop(look_strip).getdata())
 
@@ -174,8 +176,8 @@ def observe_availability(output, process):
     parked()
     time.sleep(2)
     normal = shot()
-    assert ink(normal) >= 70, "Initially the Look at verb must be visible"
-    modes = ("verb-bar", "keyboard", "right-click")
+    assert ink(normal) >= 70, "Initially the chosen verb must be visible"
+    modes = ("verb-bar", "keyboard") if custom else ("verb-bar", "keyboard", "right-click")
     results = {"before": {m: command("enabled-before-"+m, m, True) for m in modes}}
     switch((399, 552))  # Pull at the StatusPanel hides Look at.
     hidden = sample("look-hidden", lambda frame: ink(frame) < 30)
@@ -186,6 +188,8 @@ def observe_availability(output, process):
     switch((232, 565))  # Close enables Look at again.
     active = sample("look-enabled-again", lambda frame: ink(frame) >= 70 and diff(normal, frame, look_strip) < 40)
     results["restored"] = {m: command("enabled-again-"+m, m, True) for m in modes}
+    if custom:
+        results["classic"] = {"keyboard": command("classic-still-active", "keyboard", True, key="l")}
     return {"commands": results, "visible_ink": [ink(normal), ink(hidden), ink(disabled), ink(active)]}
 
 
@@ -195,6 +199,10 @@ def play(browser, output):
     report = json.loads((browser / "browser-verb-layout.json").read_text())
     assert report["passed"] and sha256(saved.read_bytes()).hexdigest() == report["saved_sha256"]
     assert sha256(archive.read_bytes()).hexdigest() == report["archive_sha256"]
+    custom = report.get("custom", False)
+    if custom:
+        assert report["reopen_width"] == 430
+        assert archive.read_bytes() == (browser / "mobile.zip").read_bytes()
     output.mkdir(parents=True, exist_ok=True)
     game = output / "game"
     game.mkdir()
@@ -202,9 +210,10 @@ def play(browser, output):
         for name in ("tentacle.000", "tentacle.001", "game-goal.json", "project.json", "story.json"):
             (game / name).write_bytes(linked.read(name))
     assert {name: sha256((game / name).read_bytes()).hexdigest()
-            for name in ("tentacle.000", "tentacle.001")} == report["linked_sha256"]
+            for name in report["linked_sha256"]} == report["linked_sha256"]
+    observer = partial(observe_availability, custom=custom) if report.get("availability") else observe
     service = play_station(game, output / "verb", game / "project.json",
-                           service_check_only=True, service_observer=observe_availability if report.get("availability") else observe)
+                           service_check_only=True, service_observer=observer)
     assert service["service_check_passed"]
     ends = play_station(game, output / "both-endings", game / "project.json")
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
