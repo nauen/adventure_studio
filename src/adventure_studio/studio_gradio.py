@@ -27,6 +27,7 @@ from .studio_charset_preview_controls import build_charset_preview_controls
 from .studio_walkbox_lifecycle import remove_room_walkbox
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND
 from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR
+from .scumm_stamp_room_object import STAMP_ROOM_OBJECT
 from .scumm_frame_wait import FRAME_WAIT_KIND
 from .studio_sequences import (SCRIPT_CACHE_LABELS, ROOM_CACHE_KINDS, REMAP_SHARED_ROOM_ROUTE_KIND, ROOM_EVICTION_HINT_KIND, ROOM_PRELOAD_KIND, SOUND_EFFECT_KINDS, object_rename_target_choices,
                                sequence_additional_conditions, sequence_condition_form)
@@ -513,8 +514,10 @@ def make_app():
             return list(object_rename_target_choices(document, room))
         if kind == REMOVE_PLACED_PROP_KIND:
             return [(label, target) for label, target in object_movement_choices(document, room) if "::" in target]
-        if kind == OBJECT_MOVEMENT_KIND:
-            return object_movement_choices(document, room)
+        if kind in (OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT):
+            choices = object_movement_choices(document, room)
+            return ([(label, key) for label, key in choices if "::" not in key]
+                    if kind == STAMP_ROOM_OBJECT else choices)
         active_room = next((item for item in document.rooms if item.name == room), document.rooms[0])
         if kind == STOP_ROOM_OBJECT_KIND:
             return room_object_stop_choices(room, active_room.hotspots, document.interaction_sequences, source_id)
@@ -1794,7 +1797,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, VERB_PRESENTATION_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, VERB_PRESENTATION_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -3895,7 +3898,7 @@ def make_app():
                             if actors and actor.id == actors[0]), None)
             return (gr.update(choices=objects, value=objects[0] if objects else None),
                     gr.update(choices=action_target_choices(raw, room, kind),
-                              value=None if kind in ("Gesprochene Zeile", THOUGHT_KIND, "Objekt umbenennen", OBJECT_MOVEMENT_KIND, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, *ROOM_CACHE_KINDS, *NAMED_TARGET_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, QUEUE_MUSIC_KIND)
+                              value=None if kind in ("Gesprochene Zeile", THOUGHT_KIND, "Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, *ROOM_CACHE_KINDS, *NAMED_TARGET_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, QUEUE_MUSIC_KIND)
                               else objects[0] if objects else room),
                     gr.update(choices=action_source_choices(raw, room, kind),
                               value=actors[0] if actors and kind not in (*value_source_actions, QUEUE_MUSIC_KIND, THOUGHT_KIND) else None),
@@ -4143,6 +4146,14 @@ def make_app():
                                         "Eingesetzte Requisite" if kind == REMOVE_PLACED_PROP_KIND else
                                         "Anderes Objekt im Raum", visible=True, allow_custom_value=False),
                         gr.update(visible=False), gr.update(visible=False))
+            if kind == STAMP_ROOM_OBJECT:
+                return (gr.update(label="Bildzustand (0 = Standardbild)", visible=True,
+                                  info="X und Y leer lassen, um am aktuellen Ort zu zeichnen."),
+                        gr.update(label="Ziel-X im Acht-Pixel-Raster", precision=0, visible=True),
+                        gr.update(label="Ziel-Y im Acht-Pixel-Raster", precision=0, visible=True),
+                        gr.update(visible=False), gr.update(visible=False),
+                        gr.update(label="Raumobjekt mit Bild", visible=True, allow_custom_value=False),
+                        gr.update(visible=False), gr.update(visible=False))
             if kind == OBJECT_MOVEMENT_KIND:
                 return (gr.update(visible=False), gr.update(label="Ziel-X", precision=0, visible=True),
                         gr.update(label="Ziel-Y", precision=0, visible=True),
@@ -4331,7 +4342,7 @@ def make_app():
             updates = list(native_action_field_labels(kind))
             updates[0].setdefault("info", None)
             updates[0].setdefault("precision", 0)
-            if kind not in ("Objekt umbenennen", OBJECT_MOVEMENT_KIND, SHUFFLE_STATE_LIST_KIND, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *NAMED_TARGET_KINDS, *ROOM_CUE_KINDS):
+            if kind not in ("Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, SHUFFLE_STATE_LIST_KIND, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *NAMED_TARGET_KINDS, *ROOM_CUE_KINDS):
                 updates[5].setdefault("allow_custom_value", True)
             updates[3].setdefault("lines", 1)
             updates[7] = action_animation_choices(raw, actor, kind, animation)
@@ -4340,7 +4351,7 @@ def make_app():
                           "Text im Testprotokoll" if kind == DEBUG_CHECKPOINT_KIND else
                           "Taste (leer: unverändert)" if kind == VERB_PRESENTATION_KIND else "Text der Raummeldung")
             text_placeholder = "Zum Beispiel x; Keine Taste entfernt die Belegung" if kind == VERB_PRESENTATION_KIND else ""
-            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", OBJECT_MOVEMENT_KIND, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, *MOVEMENT_ANIMATION_KINDS, VERB_PRESENTATION_KIND, *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, STOP_ACTOR_KIND, *ROOM_NOTICE_KINDS, *ROOM_CUE_KINDS, *NAMED_TARGET_KINDS)),
+            return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, *MOVEMENT_ANIMATION_KINDS, VERB_PRESENTATION_KIND, *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, STOP_ACTOR_KIND, *ROOM_NOTICE_KINDS, *ROOM_CUE_KINDS, *NAMED_TARGET_KINDS)),
                     native_cue_options(raw, room, kind),
                     gr.update(label=text_label, placeholder=text_placeholder),
                     gr.update(visible=kind not in (*POSITIONLESS_NOTICE_KINDS, VERB_PRESENTATION_KIND)),
@@ -4440,6 +4451,8 @@ def make_app():
               trigger_mode="always_last", show_progress="hidden")
 
         def native_action_initial_values(kind):
+            if kind == STAMP_ROOM_OBJECT:
+                return 1, None, None, ""
             if kind == CHOICE_GAME_VALUE_KIND:
                 return None, gr.skip(), gr.skip(), ""
             # Marker waits keep the editable numbers. A queued default after
@@ -4479,7 +4492,7 @@ def make_app():
             if raw is None or kind in ROOM_CUE_KINDS:
                 return gr.skip()
             choices = action_target_choices(raw, room, kind, source_id)
-            if kind in ("Gesprochene Zeile", THOUGHT_KIND, "Objekt umbenennen", OBJECT_MOVEMENT_KIND, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, *MUSIC_MIX_KINDS, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND) and current not in {value for _, value in choices}:
+            if kind in ("Gesprochene Zeile", THOUGHT_KIND, "Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, *MUSIC_MIX_KINDS, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 
@@ -7563,19 +7576,19 @@ def make_app():
                         gr.update(value=info, visible=image is not None),
                         selection if image is not None else "")
             draft = None
-            expected = (destination, x, y, target) if kind == OBJECT_MOVEMENT_KIND else (destination, x, y)
+            expected = (destination, x, y, target) if kind in (OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT) else (destination, x, y)
             if ((picked is None or picked == expected)
                     and all(type(v) in (int, float) and isfinite(v) and v == int(v) for v in (x, y))):
                 try:
                     point = (int(x), int(y))
-                    if kind == OBJECT_MOVEMENT_KIND:
+                    if kind in (OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT):
                         snapped = object_movement_click_position(raw, destination, target, point)
                         draft = point if snapped == point else None
                     else:
                         draft = action_movement_click_position(raw, destination, kind, point)
                 except ValueError:
                     pass
-            if kind == OBJECT_MOVEMENT_KIND:
+            if kind in (OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT):
                 image = render_object_movement_preview(raw, destination, target, draft)
                 return (gr.update(value=image, visible=image is not None),
                         (destination, kind, target) if image is not None else None,
@@ -7623,14 +7636,14 @@ def make_app():
 
         def movement_pick(raw, room, kind, target, view, evt: gr.SelectData):
             destination = action_movement_room(room, kind, target)
-            expected = (destination, kind, target) if kind == OBJECT_MOVEMENT_KIND else (destination, kind)
+            expected = (destination, kind, target) if kind in (OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT) else (destination, kind)
             if not raw or not destination or view != expected:
                 raise gr.Error("Bitte zuerst Raum, Bewegungsaktion und gegebenenfalls Zielobjekt auswählen")
             try:
                 if kind in CAMERA_POSITION_KINDS:
                     x = camera_pan_click_x(raw, destination, evt.index)
                     return x, gr.skip(), (destination, x)
-                if kind == OBJECT_MOVEMENT_KIND:
+                if kind in (OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT):
                     x, y = object_movement_click_position(raw, destination, target, evt.index)
                     return x, y, (destination, x, y, target)
                 x, y = action_movement_click_position(raw, destination, kind, evt.index)
