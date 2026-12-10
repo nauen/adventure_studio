@@ -19,12 +19,14 @@ unberührt, auch wenn Teile des Vorschlags gültig sind.
   ausschließlich deklarative Operationen, prüft Modell und Spielbarkeit
   und liefert eine gebundene Vorschau. Die normale Schaltfläche verwendet
   diesen Pfad; Daten werden erst durch `accept_proposal` übernommen.
-- Der heutige Vorschautext nennt bei den meisten Änderungen nur Typ und
+- Die Ausgangsvorschau nennt bei den meisten Änderungen nur Typ und
   ID. „geändert: puzzle Unlock“ reicht nicht für eine bewusste Freigabe.
-  Vor der Übernahme müssen die maßgeblichen Werte stehen: alter/neuer
-  benötigter Gegenstand, neues Objekt, Raum und Position. Keine rohe
-  JSON-Liste als Ersatz. Eine explizite Verwerfung soll nur die
-  Vorschau beseitigen, nicht die letzte gespeicherte Story.
+  Auf diesem Plan-Branch zeigt der bestehende Bericht für Rätsel,
+  Objekt und Position die betroffenen alten und neuen Werte als Text.
+  Der lokale Vertrag belegt die konkrete Anforderung und Position,
+  kein Browser- oder Spielnachweis. Eine explizite Verwerfung soll nur
+  die Vorschau beseitigen, nicht die letzte gespeicherte Story, und
+  bleibt der nächste Schritt des Prüfvorgangs.
 - Bei einer zwischenzeitlichen Storyänderung wird ein alter Vorschlag
   bereits abgewiesen. Vor dem neuen Vorschau-/Änderungsablauf auch
   normales Speichern, Fehler und Projektwechsel mit anhängigem Vorschlag

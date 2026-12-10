@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from .story import Dialogue, DialogueNode, DialogueChoice, Item, Placement, Recipe, Story, verify_story
+from .story import Dialogue, DialogueNode, DialogueChoice, Item, Placement, Puzzle, Recipe, Story, verify_story
 from .story_changes import PutEntity, StoryChangeReport, edit_story
 from .story_document import canonical_story_json, parse_story_document
 from .story_to_scumm import compile_story_to_scumm
@@ -436,6 +436,24 @@ def validate_translation_draft(raw: str, translated_json: str) -> str:
     return canonical_catalog_json(catalog)
 
 
+def _review_value(value, show=None):
+    if value is None:
+        return "—"
+    if show is not None:
+        return show(value)
+    return str(value)
+
+
+def _review_fields(before, after, spec):
+    fields = []
+    for attr, label, show in spec:
+        old = getattr(before, attr, None)
+        new = getattr(after, attr, None)
+        if old != new:
+            fields.append(f"{label}: {_review_value(old, show)} → {_review_value(new, show)}")
+    return "; ".join(fields)
+
+
 def report_text(report: StoryChangeReport) -> str:
     """Human-readable and deterministic consolidation result."""
     labels = []
@@ -447,7 +465,25 @@ def report_text(report: StoryChangeReport) -> str:
             detail = f" (benötigt: {required})" if required else ""
             labels.append(f"{action}: Gesprächsthema „{topic.topic_title}“{detail}")
         else:
-            labels.append(f"{action}: {change.kind} {change.id}")
+            summary = f"{action}: {change.kind} {change.id}"
+            if isinstance(topic, Puzzle):
+                details = _review_fields(change.before, change.after, (
+                    ("title", "Titel", None), ("scene_id", "Raum", None),
+                    ("requires", "Benötigt", lambda ids: ", ".join(ids) or "nichts"),
+                    ("opens_scene_id", "Öffnet", None)))
+            elif isinstance(topic, Item):
+                details = _review_fields(change.before, change.after, (
+                    ("name", "Name", None), ("scene_id", "Raum", None),
+                    ("role", "Rolle", None), ("description", "Beschreibung", None),
+                    ("given_by", "Gibt", None),
+                    ("keep_unreferenced", "Ohne Rätsel behalten", lambda flag: "ja" if flag else "nein")))
+            elif isinstance(topic, Placement):
+                old = None if change.before is None else (change.before.x, change.before.y)
+                new = None if change.after is None else (change.after.x, change.after.y)
+                details = f"Position: {_review_value(old)} → {_review_value(new)}"
+            else:
+                details = ""
+            labels.append(f"{summary} ({details})" if details else summary)
     for removed in report.consolidated:
         labels.append(f"konsolidiert: {removed}")
     labels.append("Spielbarer Pfad: " + " → ".join(report.playable_path))
