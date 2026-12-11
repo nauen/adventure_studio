@@ -21,7 +21,9 @@ from check_v6_named_actor_room import ACTOR
 CONTROL = (65, 88, 120)
 SERVICE = (80, 105, 125)
 CONTROL_FLOOR = (98, 101, 115)
-ACTOR_AREA = (530, 320, 647, 424)
+# The authored arrival is x=200 at 2× scale (screen x=592). Keep the
+# right edge clear of the player's blue costume highlights on room entry.
+ACTOR_AREA = (545, 320, 635, 424)
 CAPTION_AREA = (440, 240, 772, 336)
 
 
