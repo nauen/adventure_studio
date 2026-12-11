@@ -127,3 +127,16 @@ Quellwerte unverändert ausgeben. Die Vorder-/Hinterebene und eine
 unveränderte zweite Richtung im echten Export prüfen. Die
 laufende Aktionsleistenänderung berührt dieselbe zentrale
 Projektdatei; ihre getesteten Produktionsblobs nicht überschreiben.
+
+[ScummC-Quellnachweis](https://github.com/nauen/adventure_studio/actions/runs/48862960609/artifacts/16563127162):
+Vier native Ausgaben isolieren Spiegelung und den signierten Vorschub.
+[Wiederkompilierter Modell-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/48863302961/artifacts/16564400966):
+Das unverändert übernommene native Ausgangskostüm mit beiden
+Eigenschaften hat SHA-256
+`22d7378a8b2d2125b094743bd8b8358d212f32882d373a372f6773f655973a84`.
+Aus der bearbeitbaren Modellkopie erzeugt ScummC
+`7d0ec36b2e1b750cdbb9e6ec777496a18c252892f4a73680b7cce3058ef162a3`.
+Die Vordergrundebene hat genau den bearbeiteten X-Anker (+4).
+West-Spiegelung, Vorschub (6, -3), hintere Ebene, originale
+Palettenplätze und beide Richtungsspuren bleiben erhalten. Keine
+Aussage über Speicherung im Projekt oder einen Studio-Spieltest.
