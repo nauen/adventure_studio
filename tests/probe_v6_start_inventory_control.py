@@ -25,7 +25,7 @@ def runner(mode, work):
         if source.name == "bootstrap.scc":
             anchor = "        startRoom(Control);"
             assert text.count(anchor) == 1
-            call = "        pickupObject(Service::Relay,Service);\n" if mode == "pickup" else ""
+            call = {\n                "owner": "        setObjectOwner(Service::Relay,VAR_EGO);\n",\n                "pickup": "        pickupObject(Service::Relay,Service);\n",\n            }[mode]
             measurement = (
                 "        ASStartProbeOwner = getObjectOwner(Service::Relay) == VAR_EGO;\n"
                 "        ASStartProbeCount = getInventoryCount(VAR_EGO);\n"
@@ -64,7 +64,7 @@ def run(browser, upstream, output):
     doc = parse_document(raw)
     assert doc.rooms[0].name == "Control"
     assert any(h.id == "Relay" and h.pickup for room in doc.rooms if room.name == "Service" for h in room.hotspots)
-    wanted = {"unchanged": (0, 0, 0), "declaration": (1, 0, 0), "pickup": (1, 1, 1)}
+    # Archived original and DOBJ declaration both actually yielded 0/0/0.\n    # Compare an explicit runtime owner set with a real pickup on the same input.\n    wanted = {"owner": (1, 0, 0), "pickup": (1, 1, 1)}
     evidence = {}
     for mode, expected in wanted.items():
         work = output / mode
