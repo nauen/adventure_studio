@@ -1,7 +1,25 @@
 """One native dispatch for a saved game value, with no case fall-through."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+import re
 
 from .scumm_cue_condition import CueComparison
+
+
+CASES_CUE_KIND = "Nach Spielwert verzweigen"
+
+
+def cue_cases_from_form(name, text, previous=None):
+    if not isinstance(text, str):
+        raise ValueError("Für jeden Fall eine ganze Zahl eingeben.")
+    tokens = [part.strip() for part in text.split(",")] if text.strip() else []
+    if any(not re.fullmatch(r"[+-]?[0-9]+", token) for token in tokens):
+        raise ValueError("Fallwerte als ganze Zahlen eingeben, getrennt durch Kommas.")
+    values = tuple(int(token) for token in tokens)
+    existing = {case.value: case for case in previous.cases} if isinstance(previous, CueCases) else {}
+    if any(case.steps and key not in values for key, case in existing.items()):
+        raise ValueError("Entferne zuerst die Aktionen aus dem Fall, den du löschen willst.")
+    return CueCases(name, tuple(existing.get(value, CueCase(value, ())) for value in values),
+                    previous.otherwise if isinstance(previous, CueCases) else ())
 
 
 @dataclass(frozen=True)
@@ -31,6 +49,19 @@ class CueCases:
             raise ValueError("Jeder Spielwert darf in der Fallauswahl nur einmal vorkommen.")
         if not isinstance(self.otherwise, tuple):
             raise ValueError("Für den Sonst-Fall eine geordnete Schrittliste wählen.")
+
+    def arm_lists(self):
+        return (*((f"case={case.value}", f"Bei {case.value}", case.steps) for case in self.cases),
+                ("otherwise", "Sonst", self.otherwise))
+
+    def edit_arm(self, arm, edit):
+        if arm == "otherwise":
+            return replace(self, otherwise=edit(self.otherwise))
+        for index, case in enumerate(self.cases):
+            if arm == f"case={case.value}":
+                changed = replace(case, steps=edit(case.steps))
+                return replace(self, cases=(*self.cases[:index], changed, *self.cases[index + 1:]))
+        raise ValueError("Wähle einen vorhandenen Fall.")
 
     def scummc(self, native_symbol, emit_steps, indent):
         """Delegate normal case actions to the existing step emitter."""

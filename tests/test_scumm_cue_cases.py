@@ -99,3 +99,38 @@ class SavedCueCasesTests(TestCase):
             parse_document(canonical_json(self.replace_cue((cases,))))
         with self.assertRaisesRegex(ValueError, "Aktion beim Stoppen"):
             parse_document(canonical_json(self.replace_cue((cases,), cancelling=True)))
+
+
+class CaseEditorTests(TestCase):
+    setUp = SavedCueCasesTests.setUp
+    replace_cue = SavedCueCasesTests.replace_cue
+    def test_normal_editor_lists_nested_cases_preserves_actions_and_rejects_bad_edits(self):
+        from adventure_studio.scumm_cue_cases import CASES_CUE_KIND
+        from adventure_studio.scumm_project import DelayStep, canonical_json, parse_document
+        from adventure_studio.studio_room_cue_controls import _branch_lists
+        from adventure_studio.studio_sequences import _step_fields, edit_room_cue_action
+
+        cu = self.original.room_cues[self.index]
+        raw = canonical_json(self.replace_cue(()))
+
+        def edit(raw, operation, position=None, *, cases=None, path=(), selector="Pressure"):
+            return edit_room_cue_action(raw, cu.room, cu.id, "steps", operation, position,
+                                        kind=CASES_CUE_KIND, target_id="var:" + selector,
+                                        subtitle=cases, branch_path=path)
+        raw = edit(raw, "append", cases="-2, 1, 3")
+        case_steps = ((0, "case=-2"),)
+        raw = edit(raw, "append", cases="8", path=case_steps)
+        default = ((0, "otherwise"),)
+        raw = edit_room_cue_action(raw, cu.room, cu.id, "steps", "append", kind="Warten", amount=2,
+                                   branch_path=default)
+        raw = edit(raw, "replace", 0, cases="3, -2, 1", selector="Other")
+        parent, = parse_document(raw).room_cues[self.index].steps
+        self.assertEqual(_step_fields(parent)[8], "3, -2, 1")
+        choices = _branch_lists((parent,))
+        self.assertEqual(list(choices), ["main", "0:case=3", "0:case=-2", "0:case=-2/0:case=8",
+                                         "0:case=-2/0:otherwise", "0:case=1", "0:otherwise"])
+        self.assertEqual(choices["0:otherwise"][2], (DelayStep(2),))
+        with self.assertRaisesRegex(ValueError, "Entferne zuerst"):
+            edit(raw, "replace", 0, cases="1, 3")
+        with self.assertRaisesRegex(ValueError, "nur einmal"):
+            edit(raw, "replace", 0, cases="1, -2, -2")
