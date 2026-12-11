@@ -32,7 +32,7 @@ jobs:
           PYTHONPATH: src:tests:.
         run: |
           set +e
-          python tests/probe_costume_group_ids.py /tmp/scummc-upstream/cost > /tmp/group-check.txt 2>&1
+          python tests/probe_costume_group_ids.py /tmp/scummc-upstream > /tmp/group-check.txt 2>&1
           rc=$?
           set -e
           cat /tmp/group-check.txt

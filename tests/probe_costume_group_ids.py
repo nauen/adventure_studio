@@ -7,11 +7,12 @@ from tempfile import TemporaryDirectory
 from adventure_studio.scumm_costume import write_costume_sources
 from adventure_studio.scumm_costume_recovery import recover_costume
 from adventure_studio.scumm_costume_tracks import costume_animation_slots, read_costume_tracks
+from adventure_studio.scumm_toolchain import _tool
 from test_native_costume_layer_writer import primitive_costume
 
 
 def main():
-    compiler = Path(sys.argv[1]).resolve(strict=True)
+    compiler = _tool(Path(sys.argv[1]).resolve(strict=True), "cost")
     costume = primitive_costume()
     with TemporaryDirectory() as work:
         root = Path(work)
