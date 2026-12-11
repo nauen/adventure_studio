@@ -25,7 +25,9 @@ CONTROL_FLOOR = (98, 101, 115)
 # The authored arrival is x=200 at 2× scale (screen x=592). Keep the
 # right edge clear of the player's blue costume highlights on room entry.
 ACTOR_AREA = (545, 320, 635, 424)
-CAPTION_AREA = (192, 184, 832, 336)
+# The cursor rests at x=813 and Ego's head reaches y=328 at the tool.
+# The playfield crop covers the transferred speaker's overhead text.
+CAPTION_AREA = (270, 184, 790, 326)
 
 
 def observe(output, process):
