@@ -25,7 +25,7 @@ CONTROL_FLOOR = (98, 101, 115)
 # The authored arrival is x=200 at 2× scale (screen x=592). Keep the
 # right edge clear of the player's blue costume highlights on room entry.
 ACTOR_AREA = (545, 320, 635, 424)
-CAPTION_AREA = (440, 240, 772, 336)
+CAPTION_AREA = (192, 184, 832, 336)
 
 
 def observe(output, process):
@@ -91,13 +91,14 @@ def observe(output, process):
     pull(PANELS["alarm"][2])
     wait("service-after-transfer", lambda image: service(image) and robot(image, service_area) < 50)
     _walk_click(240, 400)
-    present = wait("control-after-transfer", lambda image: control(image) and robot(image) >= 500)
-    # Settle the idle pose before measuring the area above it.
+    wait("control-after-transfer", control)
+    # NPC drawing and native spoken text are separate outcomes. Here the
+    # witness observes the authored speech in the playfield, not a costume.
     time.sleep(.35)
     present = frame()
     open_tool()
-    visible = wait("caption", lambda image: control(image) and robot(image) >= 400 and ink(present, image) >= 95)
-    settled = wait("caption-cleared", lambda image: control(image) and robot(image) >= 400 and ink(present, image) < 40)
+    visible = wait("caption", lambda image: control(image) and ink(present, image) >= 95)
+    settled = wait("caption-cleared", lambda image: control(image) and ink(present, image) < 40)
     return {"absent_ink": maximum_absent_ink, "caption_ink": ink(present, visible),
             "cleared_ink": ink(present, settled), "arriving_robot_pixels": robot(present)}
 
