@@ -1069,19 +1069,24 @@ def make_app():
             raise gr.Error("Bitte das Protokoll des gerade gebauten Testspiels wählen.")
         from .scumm_native_inspection import inspection_value_pairs
         from .scumm_inspection_watches import NativeInspectionWatches, inspection_watch_groups
+
+        def format_reading(watch, old, new):
+            name = watch.caption or watch.variable
+            return f"{name}: vorher {watch.display_value(old)}, nachher {watch.display_value(new)}"
+
         try:
             with Path(path).open(encoding="utf-8", errors="replace") as log:
                 if isinstance(point, NativeInspectionWatches):
                     groups = inspection_watch_groups(log, point)
-                    captions = {watch.variable: watch.caption or watch.variable for watch in point.points}
+                    watches = {watch.variable: watch for watch in point.points}
                     return "\n\n".join(
-                        f"Messung {i}\n" + "\n".join(f"{captions[name]}: vorher {old}, nachher {new}"
-                                                       for name, old, new in row)
+                        f"Messung {i}\n" + "\n".join(
+                            format_reading(watches[name], old, new) for name, old, new in row)
                         for i, row in enumerate(groups, 1))
                 pairs = inspection_value_pairs(log, point)
         except (ValueError, OSError) as error:
             raise gr.Error(str(error)) from error
-        return "\n".join(f"{point.caption or point.variable}: vorher {old}, nachher {new}" for old, new in pairs)
+        return "\n".join(format_reading(point, old, new) for old, new in pairs)
 
     def native_animation_preview(raw, costume, animation, direction, frame_duration):
         if raw is None:

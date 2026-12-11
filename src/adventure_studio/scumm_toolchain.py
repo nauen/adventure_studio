@@ -528,7 +528,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     if native_inspection is not None:
         from .scumm_native_inspection import INSPECTION_SCRATCH, bind_inspection_point, inspection_points
         inspection = bind_inspection_point(document, sequences, native_inspection)
-        if any(point.expression() is not None for point in inspection_points(native_inspection)):
+        if any(point.uses_scratch for point in inspection_points(native_inspection)):
             # Only the separate test export carries this measurement slot.
             if INSPECTION_SCRATCH in header or INSPECTION_SCRATCH in bootstrap:
                 raise ValueError("Nativer Messwert kollidiert mit der Spielvorlage.")

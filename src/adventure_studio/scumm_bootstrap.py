@@ -2169,9 +2169,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         before_inspection, after_inspection = "", ""
         if native_inspection is not None and sequence is native_inspection[0]:
             _, point, label = native_inspection
-            before_inspection = point.marker_commands("before", "            ")
+            before_inspection = point.marker_commands("before", "            ", cue_symbols=cue_symbols)
             after_inspection = point.after_commands(label, room_asset.palette, "            ",
-                                                     voice_charset.byte_for if voice_charset else None)
+                                                     voice_charset.byte_for if voice_charset else None,
+                                                     cue_symbols=cue_symbols)
         track_verbs = tracks_verb_snapshots(sequence)
         final_positions = pending_music_positions(sequence)
         track_motion = tracks_named_motion(sequence)
