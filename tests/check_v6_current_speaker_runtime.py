@@ -9,25 +9,26 @@ import time
 
 from PIL import ImageChops, ImageGrab
 
-from adventure_studio.scumm_dialogue_probe import _click
+from adventure_studio.scumm_dialogue_probe import _click, _walk_click, color_mask
 from adventure_studio.scumm_launch import close_rgb
 from adventure_studio.scumm_station_probe import (
-    PANELS, PILOT_RGB, ROOM_COLORS, WINDOW_CLICK, _measure, run as station,
+    PANELS, PILOT_RGB, ROOM_COLORS, WINDOW_CLICK, run as station,
 )
 from check_v6_current_speaker import NAMES, signature
 from check_v6_named_native_inspection import extract
 from probe_station_actor_presence_two_rooms import await_measure
 from replay_station_cue_capture import VERBS
 
-CAPTIONS = (212, 290, 805, 382)
-BODY = (192, 390, 832, 488)
+PICTURE = (192, 184, 832, 472)
 
 
 def witness(output, process):
     def pilot(image):
-        count, x = _measure(image, BODY, PILOT_RGB)
+        mask = color_mask(image, PICTURE, PILOT_RGB, 18)
+        count = mask.histogram()[255]
+        bounds = mask.getbbox()
         is_airlock = close_rgb(image.getpixel((208, 224)), ROOM_COLORS["airlock"], 8)
-        return is_airlock and count >= 250 and x is not None, {"count": count, "actor_x": x}
+        return is_airlock and count >= 250 and bounds is not None, {"count": count, "bounds": bounds}
 
     def screenshot():
         assert process.poll() is None, "ScummVM stopped during speaker observation"
@@ -37,7 +38,18 @@ def witness(output, process):
     _click(*PANELS["status"][2])
     await_measure(output, process, "controlled-pilot", pilot)
     subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
-    time.sleep(.35)
+    # Pull walks the active Pilot to the window near the top of the playfield.
+    # Take the clean background there, not at the player-switch arrival point.
+    _walk_click(*WINDOW_CLICK)
+    subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
+
+    def at_window(img):
+        ok, metrics = pilot(img)
+        box = metrics["bounds"]
+        return ok and box is not None and 50 < (box[0] + box[2]) / 2 < 125 and box[1] < 115, metrics
+
+    await_measure(output, process, "pilot-near-window", at_window)
+    time.sleep(.4)
     before = screenshot()
     before.save(output / "current-speaker-before.png")
 
@@ -49,20 +61,26 @@ def witness(output, process):
             ok, metrics = pilot(img)
             bbox = None
             if ok:
-                change = ImageChops.difference(before.crop(CAPTIONS), img.crop(CAPTIONS))
+                actor = metrics["bounds"]
+                actor_screen_x = PICTURE[0] + (actor[0] + actor[2]) / 2
+                top_of_costume = PICTURE[1] + actor[1]
+                crop = (max(PICTURE[0], int(actor_screen_x) - 155), PICTURE[1],
+                        min(PICTURE[2], int(actor_screen_x) + 155), max(PICTURE[1] + 1, top_of_costume - 13))
+                change = ImageChops.difference(before.crop(crop), img.crop(crop))
                 mask = change.convert("L").point(lambda x: 255 if x > 45 else 0)
                 bbox = mask.getbbox()
                 if bbox:
                     left, top, right, bottom = bbox
-                    center = CAPTIONS[0] + (left + right) / 2
-                    actor_screen_x = 192 + 2 * metrics["actor_x"]
+                    center = crop[0] + (left + right) / 2
                     pixels = mask.histogram()[255]
                     key = (bbox, pixels)
                     close_to_pilot = abs(center - actor_screen_x) < 70
                     if 35 < right-left and 6 < bottom-top < 48 and close_to_pilot and key != seen:
                         if stable == key and (seen is None or abs(pixels - seen[1]) >= 15):
                             img.save(output / f"current-speaker-{label}.png")
-                            return key, {"bounds": bbox, "ink": pixels, "actor_x": metrics["actor_x"]}
+                            return key, {"caption_bounds": [crop[0]+left, crop[1]+top,
+                                                            crop[0]+right, crop[1]+bottom],
+                                         "ink": pixels, "actor_screen_x": actor_screen_x}
                         stable = key
                     else:
                         stable = None
@@ -71,6 +89,7 @@ def witness(output, process):
         raise AssertionError(f"Native caption not observed: {label}, actor={metrics}, bounds={bbox}")
 
     _click(*VERBS["Pull"])
+    time.sleep(.25)
     _click(*WINDOW_CLICK)
     subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
     thought, observed_thought = get_caption("thought")
