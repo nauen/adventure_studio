@@ -53,11 +53,17 @@ class BranchCue(CueComparison):
 
 
 def walk_cue_actions(steps):
+    from .scumm_cue_cases import CueCases
+
     for step in steps:
         yield step
         if isinstance(step, BranchCue):
             yield from walk_cue_actions(step.when_true)
             yield from walk_cue_actions(step.when_false)
+        elif isinstance(step, CueCases):
+            for case in step.cases:
+                yield from walk_cue_actions(case.steps)
+            yield from walk_cue_actions(step.otherwise)
 
 
 def cue_call_values(inputs, bindings):

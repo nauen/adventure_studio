@@ -35,3 +35,10 @@ Vorbereitung: Eine kleine Auswahlprojektion für den nativen Export und
 Tests für Eindeutigkeit, genau einen gelesenen Wert und expliziten
 Abschluss jedes Treffers. Modell, Editorintegration, Kompilierung und
 nativer Spielnachweis sind noch offen.
+
+Der native Projektvertrag speichert die Falllisten, öffnet sie wieder
+und prüft verschachtelte Ressourcen mit demselben Durchlauf wie
+Wenn/Sonst. Der Export baut die Fallarme aus den normalen Aktionen
+und setzt die gemeinsame Fortsetzung hinter die Auswahl. Modelltests
+belegen den erzeugten Quelltext. Das ist noch kein Compiler- oder
+Spielnachweis; der sichtbare Editor ist der nächste Schritt.

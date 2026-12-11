@@ -1191,6 +1191,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
 
+    from .scumm_cue_cases import CueCases
     from .scumm_cue_condition import BranchCue, ContinueCueIf, cue_call_values, walk_cue_actions
 
     from .scumm_cue_local_layout import CueTemporaryValue
@@ -1209,6 +1210,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             if no:
                 code += f" else {{\n{no}{indent}}}"
             return code + "\n"
+        if isinstance(step, CueCases):
+            def render_actions(steps, level):
+                return "".join(cue_action(child, level, captured, temporaries) for child in steps)
+            return step.scummc(game_variable_symbol, render_actions, indent)
         if isinstance(step, ContinueCueIf):
             return f"{indent}{step.scummc(game_variable_symbol)}\n"
         if isinstance(step, AuthoredPlayerCommand):
