@@ -1,6 +1,7 @@
 """Normal room interaction controls for a named background action list."""
 
 from .scumm_cue_handoff import cue_handoff_targets
+from .scumm_cue_cases import CASES_CUE_KIND, CueCases
 from .scumm_cue_condition import BRANCH_CUE_KIND, COMPARISONS, CONTINUE_CUE_KIND, OPERATORS, BranchCue
 from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS
 from .scumm_frame_wait import FRAME_WAIT_KIND
@@ -16,6 +17,7 @@ from .studio_sequences import (
 
 ROOT_BRANCH = "main"
 CONDITION_ACTIONS = (CONTINUE_CUE_KIND, BRANCH_CUE_KIND)
+DECISION_ACTIONS = (*CONDITION_ACTIONS, CASES_CUE_KIND)
 
 
 def _branch_lists(actions):
@@ -23,13 +25,18 @@ def _branch_lists(actions):
 
     def find(children, path=(), location=""):
         for i, action in enumerate(children):
-            if not isinstance(action, BranchCue):
+            if isinstance(action, BranchCue):
+                arms = (("when_true", "Dann", action.when_true), ("when_false", "Sonst", action.when_false))
+                condition = f"{action.name} {action.operator} {action.value}"
+            elif isinstance(action, CueCases):
+                arms = action.arm_lists()
+                condition = action.name
+            else:
                 continue
-            for arm, name in (("when_true", "Dann"), ("when_false", "Sonst")):
+            for arm, name, steps in arms:
                 address = (*path, (i, arm))
                 token = "/".join(f"{index}:{side}" for index, side in address)
-                label = f"{location}{i+1} · {name}: {action.name} {action.operator} {action.value}"
-                steps = getattr(action, arm)
+                label = f"{location}{i+1} · {name}: {condition}"
                 lists[token] = (label, address, steps)
                 find(steps, address, label + " / ")
 
@@ -64,7 +71,7 @@ def build_room_cue_controls(gr):
                       COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND)
     queue_kinds = tuple(label for label, _ in QUEUED_GAME_ACTIONS.values())
     kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten", FRAME_WAIT_KIND,
-             *ROOM_PALETTE_ACTION_KINDS, *variable_kinds, *CUE_TEMPORARY_LABELS, *CONDITION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(),
+             *ROOM_PALETTE_ACTION_KINDS, *variable_kinds, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(),
              AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds)
     with gr.Group(elem_id="room-cue-editor"):
         gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen unabhängig von einer Interaktion. "
@@ -101,7 +108,7 @@ def build_room_cue_controls(gr):
                            value="steps", label="Aktionen bearbeiten", elem_id="room-cue-section")
         branch = gr.Dropdown(choices=[("Hauptablauf", ROOT_BRANCH)], value=ROOT_BRANCH,
                              label="Hauptablauf oder Zweig", elem_id="room-cue-branch",
-                             info="Wähle Dann oder Sonst und bearbeite darunter die Schritte.", visible=False)
+                             info="Wähle den passenden Zweig oder Fall und bearbeite darunter die Aktionen.", visible=False)
         step = gr.Dropdown(label="Vorhandener Schritt", elem_id="room-cue-step")
         with gr.Row():
             kind = gr.Dropdown(choices=kinds, value=kinds[0], label="Aktion im Hintergrundablauf",
@@ -212,9 +219,9 @@ def build_room_cue_controls(gr):
                     [native, room], outputs, show_progress="hidden")
 
         def scope_actions(mode, current, part):
-            actions = ("Warten", *variable_kinds, *CUE_TEMPORARY_LABELS, *CONDITION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
+            actions = ("Warten", *variable_kinds, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
             if part == "on_cancel":
-                actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, *CONDITION_ACTIONS, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds, *CUE_TEMPORARY_LABELS))
+                actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, *DECISION_ACTIONS, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds, *CUE_TEMPORARY_LABELS))
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
 
         def scope_trigger_options(mode, previous):
@@ -255,6 +262,15 @@ def build_room_cue_controls(gr):
                                   choices=local_choices if writing_result else global_choices, value=source,
                                   visible=mode in ("start-value", "publish")),
                         gr.update(visible=False))
+            if selected_kind == CASES_CUE_KIND:
+                names = game_variable_names(document) if document else ()
+                values = [(name, "var:" + name) for name in names]
+                return (gr.update(label="Spielwert prüfen", choices=values, value=value,
+                                  allow_custom_value=False, visible=True),
+                        *(gr.update(visible=False) for _ in range(3)),
+                        gr.update(label="Fallwerte, durch Kommas getrennt",
+                                  placeholder="Zum Beispiel: 1, 2, 3", value=text or "", visible=True),
+                        gr.update(choices=[], visible=False), gr.update(visible=False))
             if selected_kind in CONDITION_ACTIONS:
                 names = game_variable_names(document) if document else ()
                 values = [(name, "var:" + name) for name in names]
@@ -296,6 +312,7 @@ def build_room_cue_controls(gr):
                               value=255 if end is None else end, visible=lighting or transfer),
                     gr.update(label="Farbe (Hex)" if selected_kind == ROOM_COLOR_KIND else "Rot-, Grün- und Blaufaktor",
                               value=text if text is not None else ("#ffffff" if selected_kind == ROOM_COLOR_KIND else "255, 255, 255"),
+                              placeholder=None,
                               visible=selected_kind in (ROOM_COLOR_KIND, ROOM_TINT_KIND)),
                     gr.update(label="Spielverb" if player_command
                               else "Spielwert beim Start merken" if capture else "Wert übernehmen aus",
@@ -341,7 +358,7 @@ def build_room_cue_controls(gr):
               operand_outputs, queue=False, show_progress="hidden")
 
         def refresh_variable_choices(raw, selected_room, selected_kind, selected_cue):
-            if selected_kind not in (*variable_kinds, *CONDITION_ACTIONS, *CUE_TEMPORARY_LABELS):
+            if selected_kind not in (*variable_kinds, *DECISION_ACTIONS, *CUE_TEMPORARY_LABELS):
                 return gr.skip(), gr.skip()
             if selected_kind in CUE_TEMPORARY_LABELS and selected_cue is None:
                 return gr.skip(), gr.skip()
