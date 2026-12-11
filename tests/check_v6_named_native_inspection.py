@@ -61,7 +61,7 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
             x, y = PANELS["status"][2]
             run(["xdotool", "mousemove", *map(str, VERBS[verb]), "sleep", ".15", "click", "1",
                  "sleep", ".25", "mousemove", str(x), str(y), "sleep", ".15", "click", "1",
-                 "mousemove", "813", "232"], check=True, timeout=5)
+                 "sleep", ".20", "mousemove", "10", "10"], check=True, timeout=5)
 
         def frame():
             assert process.poll() is None
@@ -70,23 +70,33 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
         def delta(old, new):
             return sum(ImageChops.difference(old, new).convert("L").histogram()[35:])
 
-        clicks(warmup_verb)
-        time.sleep(warmup_seconds)
+        if warmup_verb is not None:
+            clicks(warmup_verb)
+            time.sleep(warmup_seconds)
         assert not any(f"AS-DIAG {m}" in path.read_text(errors="replace") for m in markers)
         baseline = frame()
+        baseline.save(folder / "named-inspection-before.png")
         clicks(target_verb)
         limit = time.monotonic() + 10
         paused = False
+        peak = 0
         while time.monotonic() < limit:
             trace = path.read_text(errors="replace").splitlines()
             shown = frame()
-            if any(f"AS-DIAG {marker} after " in line for line in trace) and delta(baseline, shown) >= 300:
+            changed = delta(baseline, shown)
+            if changed > peak:
+                peak = changed
+                shown.save(folder / "named-inspection-peak.png")
+            if any(f"AS-DIAG {marker} after " in line for line in trace) and changed >= 300:
                 verify(trace)
                 shown.save(folder / "named-inspection-pause.png")
                 paused = True
                 break
             time.sleep(.1)
-        assert paused, "No native named inspection point and visible modal pause"
+        if not paused:
+            ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).save(folder / "named-inspection-timeout.png")
+            markers_seen = [line for line in trace if "AS-DIAG" in line]
+            raise AssertionError(f"No native point and visible modal pause: peak={peak}, markers={markers_seen}")
         time.sleep(.7)
         assert delta(baseline, frame()) >= 300, "The apparent pause disappeared before continuation"
         run(["xdotool", "key", "Return"], check=True, timeout=5)
