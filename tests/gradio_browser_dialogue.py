@@ -455,13 +455,59 @@ def main() -> None:
             expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
             expect(draft_save_status).to_contain_text(
                 "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
-            sequence_input.fill("SpeakAlt, Speak, SpeakAlt")
-            page.locator("#native-dialogue-sequence-apply").click()
-            expect(sequence_input).to_have_value("SpeakAlt, Speak, SpeakAlt", timeout=20000)
-            expect(draft_save_status).to_contain_text(
-                "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
-            select_option(page, "native-dialogue-line", first[0])
-            expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
+            page.evaluate("""() => {
+                const selectors = {
+                    line: '#native-dialogue-line input',
+                    sequence: '#native-dialogue-speaking-sequence textarea',
+                    saved: '#native-dialogue-saved-sequence textarea',
+                    direction: '#native-dialogue-direction input',
+                };
+                const trace = [];
+                const snapshot = () => Object.fromEntries(
+                    Object.entries(selectors).map(([field, sel]) => [field, document.querySelector(sel)?.value]));
+                const mark = (label) => trace.push({label, time: performance.now(), ...snapshot()});
+                let previous;
+                const timer = setInterval(() => {
+                    const state = JSON.stringify(snapshot());
+                    if (state !== previous) {
+                        mark('field values changed');
+                        previous = state;
+                    }
+                }, 12);
+                window.poseTrace = {trace, mark, stop: () => clearInterval(timer)};
+            }""")
+            # Record actual callback ordering, not request payloads or project data.
+            calls = []
+            def record_callback(request):
+                if request.method == 'POST' and '/queue/join' in request.url:
+                    body = request.post_data_json
+                    if isinstance(body, dict):
+                        calls.append({'fn_index': body.get('fn_index'),
+                                      'trigger_id': body.get('trigger_id')})
+            page.on('request', record_callback)
+            try:
+                sequence_input.fill("SpeakAlt, Speak, SpeakAlt")
+                page.evaluate("() => window.poseTrace.mark('second draft entered')")
+                page.locator("#native-dialogue-sequence-apply").click()
+                expect(sequence_input).to_have_value("SpeakAlt, Speak, SpeakAlt", timeout=20000)
+                expect(draft_save_status).to_contain_text(
+                    "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
+                page.evaluate("() => window.poseTrace.mark('second save confirmed')")
+                select_option(page, "native-dialogue-line", first[0])
+                page.evaluate("() => window.poseTrace.mark('first line selected')")
+                expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
+            finally:
+                page.remove_listener('request', record_callback)
+                trace = page.evaluate("() => {window.poseTrace.stop(); return window.poseTrace.trace}")
+                cfg = page.request.get(urljoin(page.url, '/config')).json()
+                invoked = {item['fn_index'] for item in calls}
+                dependencies = [{'id': d.get('id'), 'targets': d.get('targets'),
+                                 'inputs': d.get('inputs'), 'outputs': d.get('outputs')}
+                                for d in cfg.get('dependencies', ()) if d.get('id') in invoked]
+                (evidence / 'dialogue-line-switch.json').write_text(json.dumps({
+                    'expected_line': first[0], 'previous_line': second[0], 'fields': trace,
+                    'invocations': calls, 'dependency_graph': dependencies,
+                }, ensure_ascii=False, indent=2) + '\n')
             page.screenshot(path=str(evidence / "line-sequences-authored.png"), full_page=True)
             page.locator("#native-project-export-button").click()
             sequence_link = page.locator("#native-project-export-file a[download]")
