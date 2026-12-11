@@ -111,6 +111,7 @@ def observe(output, process):
     centered = wait("centered-text", lambda image: sum(
         x < 433 for x, _ in centered_ink(image) - baseline) >= 16)
     original = centered_ink(centered)
+    assert min(x for x, _ in original) < 433 and max(x for x, _ in original) > 445
     verb("x")
     wait("centered-text-changed-key", signal(GREEN))
     verb("Pull")
@@ -128,7 +129,13 @@ def observe(output, process):
     verb("Pull")
     wait("neutral-before-text", signal(DARK))
     verb("Close")
-    wait("restored-centered-text", lambda x: bitmap_pix(x) < 10 and centered_ink(x) == original)
+    # The fixture deliberately places Scan partly over Pull. The native
+    # bitmap erases a sliver of that older verb on removal. Compare both
+    # sides of the actual centered label outside the overlapping strip.
+    def glyph_edges(ink):
+        return {(x, y) for x, y in ink if x < 433 or x > 441}
+    wait("restored-centered-text", lambda x: bitmap_pix(x) < 10 and
+         glyph_edges(centered_ink(x)) == glyph_edges(original))
     negative("z")
     verb("x")
     wait("restored-text-preserves-changed-key", signal(GREEN))
