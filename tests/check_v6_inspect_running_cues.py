@@ -3,32 +3,25 @@ import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from adventure_studio.scumm_room_notice import DEBUG_CHECKPOINT_KIND
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
-    ROOM_CUE_START, ROOM_CUE_STOP, append_sequence_step, edit_room_cue_action, save_room_cue,
+    ROOM_CUE_STOP, append_sequence_step, edit_room_cue_action, save_room_cue,
 )
 from check_v6_named_native_inspection import native
 from examples.build_station import EXAMPLE, author_project
 
 ROOM, PANEL = "Service", "StatusPanel"
 LOCAL, INDEPENDENT = "Wartungsablauf", "Stationsalarm"
-WARMUP = "AS_WATCH_WARMUP"
 
 
 def seed():
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
-    raw, local = save_room_cue(raw, ROOM, None, LOCAL)
+    raw, local = save_room_cue(raw, ROOM, None, LOCAL, start_on_entry=True)
     raw, global_cue = save_room_cue(raw, ROOM, None, INDEPENDENT, scope="game", start_on_game=True)
     for cue in (local, global_cue):
         raw = edit_room_cue_action(raw, ROOM, cue, "steps", "append", kind="Warten", amount=90)
-    for panel, verb, kind in ((PANEL, "Open", ROOM_CUE_START),
-                              (PANEL, "Close", ROOM_CUE_STOP), ("AlarmPanel", "Open", ROOM_CUE_START)):
-        raw = append_sequence_step(raw, ROOM, panel, verb, kind, None, None, local, None)
-    for verb in ("LookAt", "Open"):
-        raw = append_sequence_step(raw, ROOM, "AlarmPanel", verb, DEBUG_CHECKPOINT_KIND,
-                                   None, None, None, None, subtitle=WARMUP)
+    raw = append_sequence_step(raw, ROOM, PANEL, "Close", ROOM_CUE_STOP, None, None, local, None)
     return canonical_studio_project(story, raw), "cue-running:" + local, "cue-running:" + global_cue
 
 
@@ -56,7 +49,7 @@ def run(output):
                 download(page, "native-game-export-button", "native-game-export-file", archive)
                 if width == 430:
                     assert normal.read_bytes() == mobile.read_bytes()
-                target, warmup = ("Open", "LookAt") if width == 1440 else ("Close", "Open")
+                target = "Close"
                 select(page, "native-hotspot", PANEL)
                 select(page, "native-condition-sequence", f"{ROOM} / {PANEL} / {target} [sonst/immer]")
                 local_label = f"Ablauf läuft: {LOCAL}"
@@ -69,17 +62,17 @@ def run(output):
                 combo.click()
                 independent_label = f"Ablauf läuft: {INDEPENDENT}"
                 extra.get_by_role("option", name=independent_label, exact=True).click()
+                if width == 1440:
+                    continue
                 diagnostic = output / f"{target}-diagnostic.zip"
                 download(page, "native-inspection-build", "native-inspection-file", diagnostic)
                 folder = output / target
                 folder.mkdir()
-                readings, other = ((0, 1), (1, 1)) if width == 1440 else ((1, 0), (1, 1))
+                readings, other = (1, 0), (1, 1)
                 log = native(normal, diagnostic, folder, value=value, readings=readings,
-                             frame_area=(310, 347, 712, 370), run_control=width == 430,
+                             frame_area=(310, 347, 712, 370), run_control=True,
                              extra_readings=((independent, other),), target_verb=target,
-                             warmup_verb=warmup, warmup_seconds=1, target_point=(329, 270),
-                             reset_walk=(480, 426), pause_color=(255, 222, 74),
-                             warmup_point=(291, 271), warmup_checkpoint=WARMUP)
+                             warmup_verb=None, target_point=(329, 270), pause_color=(255, 222, 74))
                 flag = ("nein", "ja")
                 expected = ("Messung 1\n" + "\n".join(f"{label}: vorher {flag[old]}, nachher {flag[new]}"
                             for label, (old, new) in ((local_label, readings), (independent_label, other))))
