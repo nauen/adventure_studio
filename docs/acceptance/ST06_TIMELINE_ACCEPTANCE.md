@@ -106,3 +106,11 @@ hinten“ und „Verschieben rückgängig“ aktualisiert dieselbe native
 Schrittauswahl. Ein Wechsel der Interaktion verwirft den temporären
 Undo-Eintrag. Der Bindungstest ist grün; die Steuerelemente sind noch
 nicht im regulären Studio eingebunden.
+
+Der vorbereitete [Browser-Test](../../tests/gradio_browser_st06_timeline.py)
+öffnet die vorhandene Evakuierung, bearbeitet die vier vorgesehenen
+Schritte, prüft sichtbare Spurwerte und die beiden Ereignis-Wartepunkte,
+macht eine absichtliche Schrittverschiebung rückgängig und prüft das
+erneut geöffnete Projekt und die bytegleichen Exporte. Der Test ist
+noch nicht im Browser gelaufen; er benötigt zuerst die montierte
+Timeline in der regulären Oberfläche.
