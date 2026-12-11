@@ -34,14 +34,15 @@ class NativeInspectionWatches:
     def interaction(self):
         return self.points[0].interaction
 
-    def marker_commands(self, phase, indent):
-        return "".join(point.marker_commands(phase, indent) for point in self.points)
+    def marker_commands(self, phase, indent, *, cue_symbols=None):
+        return "".join(point.marker_commands(phase, indent, cue_symbols=cue_symbols) for point in self.points)
 
-    def after_commands(self, label, palette, indent, byte_for=None):
+    def after_commands(self, label, palette, indent, byte_for=None, *, cue_symbols=None):
         # The existing single-value implementation produces the normal
         # Continue prompt. Show it only once, after all reads.
-        return ("".join(point.marker_commands("after", indent) for point in self.points[:-1])
-                + self.points[-1].after_commands(label, palette, indent, byte_for))
+        return ("".join(point.marker_commands("after", indent, cue_symbols=cue_symbols)
+                        for point in self.points[:-1])
+                + self.points[-1].after_commands(label, palette, indent, byte_for, cue_symbols=cue_symbols))
 
 
 def inspection_watch_groups(lines, watches):

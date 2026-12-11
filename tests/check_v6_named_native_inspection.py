@@ -27,7 +27,8 @@ def extract(archive, dest):
 
 
 def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE),
-           frame_area=(380, 240, 680, 460), run_control=True, extra_readings=()):
+           frame_area=(380, 240, 680, 460), run_control=True, extra_readings=(),
+           target_verb="Close", warmup_verb="Open", warmup_seconds=4):
     from PIL import ImageChops, ImageGrab
     from adventure_studio.scumm_station_probe import PANELS, run as play_station
     from replay_station_cue_capture import VERBS
@@ -41,7 +42,7 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
     markers = tuple(m.decode() for m in re.findall(rb"AS-DIAG ([a-z0-9]{12}) before", test_data))
     assert b"AS-DIAG " not in normal_data
     values = (value, *(name for name, _ in extra_readings))
-    points = tuple(NativeInspectionPoint(f"{ROOM}|{PANEL}|Close", name, marker)
+    points = tuple(NativeInspectionPoint(f"{ROOM}|{PANEL}|{target_verb}", name, marker)
                    for name, marker in zip(values, markers, strict=True))
     marker = markers[-1]
 
@@ -69,11 +70,11 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
         def delta(old, new):
             return sum(ImageChops.difference(old, new).convert("L").histogram()[35:])
 
-        clicks("Open")
-        time.sleep(4)
+        clicks(warmup_verb)
+        time.sleep(warmup_seconds)
         assert not any(f"AS-DIAG {m}" in path.read_text(errors="replace") for m in markers)
         baseline = frame()
-        clicks("Close")
+        clicks(target_verb)
         limit = time.monotonic() + 10
         paused = False
         while time.monotonic() < limit:
