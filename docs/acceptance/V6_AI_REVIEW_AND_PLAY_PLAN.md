@@ -168,3 +168,9 @@ Prüfung das Zielbild im Bericht nennen. Der Test erwartet exakte
 indizierte Bildbytes sowohl im gespeicherten Projekt als auch im
 linkbaren Export. Der abschließende native Test liest zusätzlich die
 zwei Farben aus dem Screenshot des Schlüssels vor dem Aufnehmen.
+
+### Lokales Bild im normalen Studio und im Spiel nachgewiesen
+
+Der [eingefrorene Browser- und ScummVM-Lauf](https://github.com/nauen/adventure_studio/actions/runs/48680090204/artifacts/16471758503) bestätigt das sichtbare Auswählen eines lokalen PNG, das erneute Prüfen nach Abwahl und das gemeinsame Speichern von Story und Objektbild. Nach frischem Öffnen sind die Exporte aus Chrome mit 1440 und 430 Pixeln bytegleich (SHA-256 `1b25ea5e4b3ee248d032cb2a6802770176eda63ca055cd445c4af63f520affeb`). In unverändertem ScummVM sind die zwei Farben des eigenen Schlüssels vor der Aufnahme sichtbar. Der alte Schlüssel wird abgelehnt; der neue öffnet die Tür, und der Keller wird betreten.
+
+Der reproduzierbare Anbieter ist ein Offline-Fixture. Die Vorbereitung bleibt getrennt von main und nimmt weder 4-KI noch 4-PLAY formal ab. Ein echter Anbieteraufruf wurde weder durchgeführt noch nachgewiesen.
