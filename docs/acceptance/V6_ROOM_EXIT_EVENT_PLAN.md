@@ -45,3 +45,31 @@ Studio lassen eine automatische Startart je Ablauf zu.
 Das belegt einen spielweiten Ablauf beim Verlassen. Freie lokale
 Exit-Aktionen und Wiederherstellung eines gerade wartenden Ablaufs
 sind nicht Teil dieses Nachweises.
+
+## Vorbereitung: Etwas im Quellraum beim Verlassen ändern
+
+Zum Beispiel im abgelaufenen Labor eine kleine Anzeige zurücksetzen,
+unabhängig davon, welche Tür benutzt oder ob ein Hintergrundablauf
+gestartet wurde. Heute kann ein spielweiter Ablauf nach der Abfahrt
+weiterlaufen, aber er kann keine lokalen Objekte adressieren. Die Aktion
+„Beim Stoppen“ ist kein Ersatz: Sie wird nur ausgeführt, wenn der
+entsprechende Ablauf beim Raumwechsel wirklich lief.
+
+Der [Classic-v6-Raumwechsel in ScummVM](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/room.cpp#L75-L82)
+führt das native Exit-Skript vor dem Freigeben der lokalen Skripte und
+Ressourcen aus. Eine sofortige Objektänderung gehört in dieses Exit-Skript,
+bevor der Quellraum verschwindet. Ein Ablauf, der im Zielraum weiter
+warten soll, bleibt dagegen spielweit. Die Regeln der bisherigen lokalen
+Abbruchaktion und spielweiten Nachbereitung bleiben erhalten. Die jetzt
+rote Modellprüfung macht die fehlende lokale Startauslösung sichtbar;
+sie beweist noch kein Interpreterverhalten.
+
+Für den Spielnachweis einen separaten zweistufigen sichtbaren Marker im
+Technikgang nutzen, nicht das bestehende Alarm- oder Statuspult der
+Stationsrätsel. Vor dem Verlassen ist seine erste Grafik sichtbar;
+ein anderer Raumwechsel verändert sie nicht, beim Wiederbetreten des
+Technikgangs ist der zweite Zustand sichtbar. Prüfen, dass ein regulärer
+spielweiter Ablauf weiterläuft und die beiden bisherigen Enden erhalten
+bleiben. Erst wenn die native Probe trägt, den Ablauf im normalen
+Werkzeug mit „Beim Verlassen“ und raumlokalem Ziel anbieten, speichern,
+mobil neu öffnen und den tatsächlichen Studio-Export prüfen.
