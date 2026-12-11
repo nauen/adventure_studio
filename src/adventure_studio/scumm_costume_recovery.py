@@ -8,7 +8,10 @@ from .scumm_costume_tracks import costume_animation_slots, read_costume_tracks
 from .scumm_costume_view import _picture_offsets, read_costume_picture
 
 _DIRECTIONS = ("W", "E", "S", "N")
-_ROLES = {4: "init", 8: "walk", 12: "stand", 16: "talk_start", 20: "talk_stop", 24: "gesture"}
+_STUDIO_ROLES = {4: "init", 8: "walk", 12: "stand", 16: "talk_start", 20: "talk_stop", 24: "gesture"}
+# Source names are not present in the COST file. Standard roles 1–5
+# follow the classic Actor defaults; legacy Studio files used 4, 8, … .
+_CLASSIC_ROLES = {1: "init", 2: "walk", 3: "stand", 4: "talk_start", 5: "talk_stop"}
 _ACTIONS = {0x79: "HIDE", 0x7A: "SHOW", 0x7B: "NOP", 0x7C: "COUNT"}
 
 
@@ -52,10 +55,12 @@ def recover_costume(costume: bytes, room_palette, name: str) -> CostumeAsset:
             raise ValueError("Eine Kostümspur verwendet einen nicht darstellbaren Animationsschritt.")
         return _ACTIONS[command]
 
+    groups = {slot // 4 for slot in tracks_by_slot}
+    roles = _CLASSIC_ROLES if groups & {1, 2, 3} else _STUDIO_ROLES
     directions = {}
     for slot, tracks in tracks_by_slot.items():
         native_index, direction = divmod(slot, 4)
-        if native_index % 4:
+        if native_index >= 63:
             raise ValueError("Eine Animationsnummer lässt sich im Studio noch nicht ohne Umnummerierung übernehmen.")
         tracks = tuple(CostumeLayerTrack(layers[t.limb], tuple(command_for(t.limb, c) for c in t.commands), t.loop)
                        for t in tracks)
@@ -64,7 +69,7 @@ def recover_costume(costume: bytes, room_palette, name: str) -> CostumeAsset:
             _DIRECTIONS[direction], body.commands if body else (), body.loop if body else True,
             tuple(t for t in tracks if t.layer != "body")))
     recovered = CostumeAsset(name, palette, tuple(frames.values()), tuple(
-        CostumeAnimation(_ROLES.get(index, f"Animation{index}"), tuple(group), index)
+        CostumeAnimation(roles.get(index, f"Animation{index}"), tuple(group), index)
         for index, group in directions.items()), layer_order=layers)
     validate_costume(recovered)
     return recovered

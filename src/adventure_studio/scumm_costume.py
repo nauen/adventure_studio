@@ -103,8 +103,8 @@ def validate_costume(costume: CostumeAsset) -> None:
         animation_names.add(anim.name)
         if anim.index is not None:
             if (type(anim.index) is not int or not 0 <= anim.index <= 252
-                    or anim.index % 4 or anim.index in animation_indices):
-                raise ValueError("Explicit COST animation ID must be unique and aligned to four")
+                    or (anim.index >= 63 and anim.index % 4) or anim.index in animation_indices):
+                raise ValueError("Explicit COST animation ID must be unique and within the supported range")
             animation_indices.add(anim.index)
         if not anim.directions:
             raise ValueError("Animation requires at least one direction")
