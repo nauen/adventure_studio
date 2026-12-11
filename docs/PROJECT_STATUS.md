@@ -19,6 +19,11 @@ speichert „Spielfigur“ auch nach vorheriger Auswahl einer benannten Figur.
 nach dem Figurenwechsel, eine fest zentrierte Zeile und beide Enden.
 [Belegter Umfang](acceptance/V6_CURRENT_PLAYER_SPEECH.md).
 
+**Originalnummern bei COST-Kopien:** Die klassischen Animationsgruppen
+bleiben beim Übernehmen erhalten. [Station 7 im Browser und unveränderten
+ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48829976327/artifacts/16547576169) bestätigt die bearbeitete Laufgruppe 2 und die
+Geste in Gruppe 11 ohne Umnummerierung.
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise
