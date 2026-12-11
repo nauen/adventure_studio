@@ -21,7 +21,7 @@ jobs:
           python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
           command -v google-chrome || command -v google-chrome-stable
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
       - name: Build pinned ScummC and unchanged required upstream assets
         run: |
           git init /tmp/scummc-upstream
@@ -57,6 +57,10 @@ jobs:
         env:
           PYTHONPATH: src:tests:.
         run: python tests/check_v6_live_cue_cases.py /tmp/live-cue-cases
+      - name: Observe the four case paths and replay both original endings in stock ScummVM
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_live_cue_cases_runtime.py /tmp/live-cue-cases
       - uses: actions/upload-artifact@v4
         if: always()
         with:
