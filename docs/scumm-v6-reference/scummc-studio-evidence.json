@@ -3801,14 +3801,16 @@
     },
     "builtin:egoPrintBegin": {
       "status": "Teilbelegt",
-      "studio": "Native Interaktionsabläufe → Gesprochene Zeile oder Gedanke → Sprechtext anzeigen; für eine feste Position X und Y angeben.",
-      "export": "Der normale Editor exportiert den Startkanal der Spielfigur und lädt den Sprechstandard am Ende erneut. Der getrennte Stock-Quelltest zeigt die gewählte Position der Spielfigur.",
-      "offen": "Eigener Browser-/Spielnachweis einer aufgenommenen Spielfigur bzw. zentrierten Aufnahme bleibt offen.",
+      "bereich": "Text und Dialog",
+      "studio": "Native Interaktionsabläufe → Gesprochene Zeile oder Gedanke → Sprechtext anzeigen; für eine feste Position X und Y angeben. Interaktionen → Gesprochene Zeile oder Gedanke → „Spielfigur“ statt einer benannten Figur auswählen.",
+      "export": "Der normale Editor exportiert den Startkanal der Spielfigur und lädt den Sprechstandard am Ende erneut. Der getrennte Stock-Quelltest zeigt die gewählte Position der Spielfigur. Station 7: Projekt mobil neu geöffnet und bytegleich exportiert. Unverändertes ScummVM: Gedanke folgt der aktiven Figur vor dem Wechsel, danach und nach Rückkehr; die feste Zeile nutzt ebenfalls die aktive Figur. Export nutzt nach der Sprecherauswahl die gemeinsamen Textbefehle; nicht jede Alias-Schreibweise ist separat getestet.",
+      "offen": "Aufgenommene Stimme nach Spielfigurenwechsel, rechte Textgrenze, Farbe und dauerhafte Vorgaben separat belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L772-L785",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48551271178/artifacts/16406459685",
-        "https://github.com/nauen/adventure_studio/actions/runs/48541998332/artifacts/16403967140"
-      ],
-      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L28-L132"
+        "https://github.com/nauen/adventure_studio/actions/runs/48541998332/artifacts/16403967140",
+        "https://github.com/nauen/adventure_studio/actions/runs/48817401579/artifacts/16538129740"
+      ]
     },
     "builtin:dbgPrintAt": {
       "status": "Teilbelegt",
@@ -3984,6 +3986,61 @@
       "quelle": "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/string.cpp#L106-L169",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48615013434/artifacts/16438950296"
+      ]
+    },
+    "builtin:egoPrint": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Dialog",
+      "studio": "Interaktionen → Gesprochene Zeile oder Gedanke → „Spielfigur“ statt einer benannten Figur auswählen.",
+      "export": "Station 7: Projekt mobil neu geöffnet und bytegleich exportiert. Unverändertes ScummVM: Unvertonte Zeile und Gedanke erscheinen nach einem Spielfigurenwechsel. Export nutzt nach der Sprecherauswahl die gemeinsamen Textbefehle; nicht jede Alias-Schreibweise ist separat getestet.",
+      "offen": "Aufgenommene Stimme nach Spielfigurenwechsel, rechte Textgrenze, Farbe und dauerhafte Vorgaben separat belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L60-L120",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48817401579/artifacts/16538129740"
+      ]
+    },
+    "builtin:egoPrintAt": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Dialog",
+      "studio": "Interaktionen → Gesprochene Zeile oder Gedanke → „Spielfigur“ statt einer benannten Figur auswählen.",
+      "export": "Station 7: Projekt mobil neu geöffnet und bytegleich exportiert. Unverändertes ScummVM: Die fest positionierte Zeile ist am gewählten Punkt gezeichnet. Export nutzt nach der Sprecherauswahl die gemeinsamen Textbefehle; nicht jede Alias-Schreibweise ist separat getestet.",
+      "offen": "Aufgenommene Stimme nach Spielfigurenwechsel, rechte Textgrenze, Farbe und dauerhafte Vorgaben separat belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L60-L120",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48817401579/artifacts/16538129740"
+      ]
+    },
+    "builtin:egoPrintCenter": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Dialog",
+      "studio": "Interaktionen → Gesprochene Zeile oder Gedanke → „Spielfigur“ statt einer benannten Figur auswählen.",
+      "export": "Station 7: Projekt mobil neu geöffnet und bytegleich exportiert. Unverändertes ScummVM: Die Zeile erscheint zentriert am gewählten Punkt. Export nutzt nach der Sprecherauswahl die gemeinsamen Textbefehle; nicht jede Alias-Schreibweise ist separat getestet.",
+      "offen": "Aufgenommene Stimme nach Spielfigurenwechsel, rechte Textgrenze, Farbe und dauerhafte Vorgaben separat belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L60-L120",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48817401579/artifacts/16538129740"
+      ]
+    },
+    "builtin:egoPrintMumble": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Dialog",
+      "studio": "Interaktionen → Gesprochene Zeile oder Gedanke → „Spielfigur“ statt einer benannten Figur auswählen.",
+      "export": "Station 7: Projekt mobil neu geöffnet und bytegleich exportiert. Unverändertes ScummVM: Ein als Gedanke angelegter Text wird über den gemeinsamen nativen Gedankenpfad ausgegeben. Export nutzt nach der Sprecherauswahl die gemeinsamen Textbefehle; nicht jede Alias-Schreibweise ist separat getestet.",
+      "offen": "Aufgenommene Stimme nach Spielfigurenwechsel, rechte Textgrenze, Farbe und dauerhafte Vorgaben separat belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L60-L120",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48817401579/artifacts/16538129740"
+      ]
+    },
+    "builtin:egoPrintOverhead": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Dialog",
+      "studio": "Interaktionen → Gesprochene Zeile oder Gedanke → „Spielfigur“ statt einer benannten Figur auswählen.",
+      "export": "Station 7: Projekt mobil neu geöffnet und bytegleich exportiert. Unverändertes ScummVM: Der Text steht nach dem Figurenwechsel über der jeweils aktiven Figur. Export nutzt nach der Sprecherauswahl die gemeinsamen Textbefehle; nicht jede Alias-Schreibweise ist separat getestet.",
+      "offen": "Aufgenommene Stimme nach Spielfigurenwechsel, rechte Textgrenze, Farbe und dauerhafte Vorgaben separat belegen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L60-L120",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48817401579/artifacts/16538129740"
       ]
     }
   },
