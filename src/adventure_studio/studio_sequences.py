@@ -27,7 +27,10 @@ from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUS
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
 from .scumm_room_notice import ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RoomNoticeStep
 from .scumm_cue_cases import CASES_CUE_KIND, CueCases, cue_cases_from_form
-from .scumm_cue_condition import BRANCH_CUE_KIND, CONTINUE_CUE_KIND, BranchCue, ContinueCueIf
+from .scumm_cue_condition import (
+    BRANCH_CUE_KIND, CONTINUE_CUE_KIND, BranchCue, ContinueCueIf,
+    cue_operand_description, cue_operand_from_form, cue_operand_to_form,
+)
 from .scumm_cue_local_layout import CUE_TEMPORARY_LABELS, CueTemporaryValue
 from .scumm_glyph_code_copy import CAPTION_COPY_KIND, CopyGlyphCodeStep, GlyphCodeSource
 from .scumm_live_caption import (CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND,
@@ -4839,24 +4842,21 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
         if kind == ROOM_NOTICE_KIND:
             return RoomNoticeStep(subtitle if subtitle is not None else "")
         if kind == CASES_CUE_KIND:
-            if not isinstance(target_id, str) or not target_id.startswith("var:"):
-                raise ValueError("Bitte einen Spielwert für die Fallauswahl wählen.")
-            return cue_cases_from_form(target_id[4:], subtitle, previous)
+            return cue_cases_from_form(cue_operand_from_form(target_id), subtitle, previous)
         if kind not in (CONTINUE_CUE_KIND, BRANCH_CUE_KIND):
             return _build_step(kind, source, None, target_id, amount, x, y, None, subtitle)
-        if not isinstance(target_id, str) or not target_id.startswith("var:"):
-            raise ValueError("Bitte einen Spielwert für die Ablaufbedingung wählen.")
-        if isinstance(source, str) and source.startswith("var:"):
-            right = source[4:]
-        elif source in (None, "literal") and type(amount) in (int, float) and isfinite(amount) and int(amount) == amount:
+        left = cue_operand_from_form(target_id)
+        if source in (None, "literal"):
+            if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+                raise ValueError("Eine ganze Zahl oder einen Vergleichswert wählen.")
             right = int(amount)
         else:
-            raise ValueError("Eine ganze Zahl oder einen Vergleichs-Spielwert wählen.")
+            right = cue_operand_from_form(source)
         if kind == BRANCH_CUE_KIND:
             if isinstance(previous, BranchCue):
-                return replace(previous, name=target_id[4:], operator=comparison, value=right)
-            return BranchCue(target_id[4:], comparison, right)
-        return ContinueCueIf(target_id[4:], comparison, right)
+                return replace(previous, name=left, operator=comparison, value=right)
+            return BranchCue(left, comparison, right)
+        return ContinueCueIf(left, comparison, right)
 
     def revise(current, path):
         actions = list(current)
@@ -5606,11 +5606,11 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{label}: {step.name} → {step.value}" if step.operation == "publish" else f"{label}: {step.name} ({step.value})"
     if isinstance(step, CueCases):
         values = ", ".join(str(case.value) for case in step.cases)
-        return f"Nach {step.name} verzweigen: {values + ' / ' if values else ''}Sonst"
+        return f"Nach {cue_operand_description(step.name)} verzweigen: {values + ' / ' if values else ''}Sonst"
     if isinstance(step, BranchCue):
-        return f"Wenn {step.name} {step.operator} {step.value} · dann / sonst"
+        return f"Wenn {cue_operand_description(step.name)} {step.operator} {cue_operand_description(step.value)} · dann / sonst"
     if isinstance(step, ContinueCueIf):
-        return f"{CONTINUE_CUE_KIND} {step.name} {step.operator} {step.value}"
+        return f"{CONTINUE_CUE_KIND} {cue_operand_description(step.name)} {step.operator} {cue_operand_description(step.value)}"
     if isinstance(step, RoomNoticeStep):
         position = f" ({step.x}, {step.y})" if step.x is not None else ""
         kind = {"notice": "Raummeldung", "raster": "Bildtext", "modal": "Bestätigung",
@@ -6551,11 +6551,11 @@ def _step_fields(step):
             source, target, amount = None, step.name, step.value
         return (label, source, None, target, amount, None, None, "S", "")
     if isinstance(step, CueCases):
-        return (CASES_CUE_KIND, None, None, "var:" + step.name, None, None, None, None,
+        return (CASES_CUE_KIND, None, None, cue_operand_to_form(step.name), None, None, None, None,
                 ", ".join(str(case.value) for case in step.cases))
     if isinstance(step, (BranchCue, ContinueCueIf)):
-        source, amount = (("var:" + step.value, None) if isinstance(step.value, str) else ("literal", step.value))
-        return (BRANCH_CUE_KIND if isinstance(step, BranchCue) else CONTINUE_CUE_KIND, source, None, "var:" + step.name, amount, None, None, step.operator, "")
+        source, amount = ((cue_operand_to_form(step.value), None) if isinstance(step.value, str) else ("literal", step.value))
+        return (BRANCH_CUE_KIND if isinstance(step, BranchCue) else CONTINUE_CUE_KIND, source, None, cue_operand_to_form(step.name), amount, None, None, step.operator, "")
     if isinstance(step, AuthoredPlayerCommand):
         return (AUTHORED_PLAYER_COMMAND_KIND, step.verb, None, step.target, None, None, None, "S")
     if isinstance(step, QueuedGameActionStep):

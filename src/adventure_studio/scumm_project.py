@@ -43,7 +43,7 @@ from .scumm_glyph_code_copy import CopyGlyphCodeStep, GlyphCodeSource
 from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep, caption_value_names
 from .scumm_room_notice import RoomNoticeStep
 from .scumm_cue_cases import CueCase, CueCases
-from .scumm_cue_condition import BranchCue, ContinueCueIf, CueComparison, cue_call_values, walk_cue_actions
+from .scumm_cue_condition import BranchCue, ContinueCueIf, CueComparison, cue_call_values, local_cue_value, walk_cue_actions
 from .scumm_cue_local_layout import CueLocalLayout, CueTemporaryValue
 from .scumm_value_calculation import CalculateGameValueStep
 from .scumm_stamp_room_object import StampRoomObjectStep
@@ -1059,8 +1059,9 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
         elif isinstance(step, CueTemporaryValue) and step.operation in ("start-value", "publish"):
             names.add(step.value)
         elif isinstance(step, (CueComparison, CueCases)):
-            names.add(step.name)
-            if isinstance(step, CueComparison) and isinstance(step.value, str):
+            if local_cue_value(step.name) is None:
+                names.add(step.name)
+            if isinstance(step, CueComparison) and isinstance(step.value, str) and local_cue_value(step.value) is None:
                 names.add(step.value)
         elif isinstance(step, SetMasterMusicLevelStep) and isinstance(step.value, str):
             names.add(step.value)
@@ -2212,13 +2213,14 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Ein Hintergrundablauf braucht geordnete Aktionen.")
         sound_ids = {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
                      if asset.room == room.name}
+        local_names = set(room_cue_temporaries(cue))
         cue_actions = (*((step, False) for step in walk_cue_actions(cue.steps)),
                        *((step, True) for step in walk_cue_actions(cue.on_cancel)))
         for step, cancelling in cue_actions:
             if isinstance(step, CueTemporaryValue):
                 if cancelling:
                     raise ValueError("Temporäre Werte gehören zur laufenden Instanz, nicht zur Aktion beim Stoppen.")
-                if step.operation == "publish" and step.name not in room_cue_temporaries(cue):
+                if step.operation == "publish" and step.name not in local_names:
                     raise ValueError("Bitte einen temporären Wert dieses Ablaufs wählen.")
                 if step.operation in ("start-value", "publish"):
                     game_variable_symbol(step.value)
@@ -2226,6 +2228,10 @@ def _validate_document(document: GameDocument) -> None:
             if isinstance(step, (CueComparison, CueCases)):
                 if cancelling:
                     raise ValueError("Eine Ablaufbedingung gehört in den laufenden Ablauf, nicht zur Aktion beim Stoppen.")
+                operands = (step.name, step.value) if isinstance(step, CueComparison) else (step.name,)
+                if any(name is not None and name not in local_names
+                       for name in map(local_cue_value, operands)):
+                    raise ValueError("Bitte einen temporären Wert dieses Ablaufs wählen.")
                 continue
             if isinstance(step, AuthoredPlayerCommand):
                 if cancelling or cue.scope != "room":

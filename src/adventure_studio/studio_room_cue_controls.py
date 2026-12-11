@@ -2,7 +2,7 @@
 
 from .scumm_cue_handoff import cue_handoff_targets
 from .scumm_cue_cases import CASES_CUE_KIND, CueCases
-from .scumm_cue_condition import BRANCH_CUE_KIND, COMPARISONS, CONTINUE_CUE_KIND, OPERATORS, BranchCue
+from .scumm_cue_condition import BRANCH_CUE_KIND, COMPARISONS, CONTINUE_CUE_KIND, LOCAL_CUE_VALUE_PREFIX, OPERATORS, BranchCue, cue_operand_description
 from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS
 from .scumm_frame_wait import FRAME_WAIT_KIND
 from .scumm_room_notice import ROOM_NOTICE_KIND
@@ -23,6 +23,18 @@ CONDITION_ACTIONS = (CONTINUE_CUE_KIND, BRANCH_CUE_KIND)
 DECISION_ACTIONS = (*CONDITION_ACTIONS, CASES_CUE_KIND)
 
 
+def cue_decision_choices(document, room_name, cue_id):
+    if document is None:
+        return []
+    choices = [(name, "var:" + name) for name in game_variable_names(document)]
+    current = next((cue for cue in document.room_cues
+                    if (cue.room, cue.id) == (room_name, cue_id)), None)
+    if current is not None:
+        choices.extend((f"Temporär: {name}", LOCAL_CUE_VALUE_PREFIX + name)
+                       for name in room_cue_temporaries(current))
+    return choices
+
+
 def _branch_lists(actions):
     lists = {ROOT_BRANCH: ("Hauptablauf", (), actions)}
 
@@ -30,10 +42,10 @@ def _branch_lists(actions):
         for i, action in enumerate(children):
             if isinstance(action, BranchCue):
                 arms = (("when_true", "Dann", action.when_true), ("when_false", "Sonst", action.when_false))
-                condition = f"{action.name} {action.operator} {action.value}"
+                condition = f"{cue_operand_description(action.name)} {action.operator} {cue_operand_description(action.value)}"
             elif isinstance(action, CueCases):
                 arms = action.arm_lists()
-                condition = action.name
+                condition = cue_operand_description(action.name)
             else:
                 continue
             for arm, name, steps in arms:
@@ -267,21 +279,19 @@ def build_room_cue_controls(gr):
                                   choices=local_choices if writing_result else global_choices, value=source, allow_custom_value=False,
                                   visible=mode in ("start-value", "publish")),
                         gr.update(visible=False))
+            if selected_kind in DECISION_ACTIONS:
+                values = cue_decision_choices(document, selected_room, selected_cue)
             if selected_kind == CASES_CUE_KIND:
-                names = game_variable_names(document) if document else ()
-                values = [(name, "var:" + name) for name in names]
-                return (gr.update(label="Spielwert prüfen", choices=values, value=value,
+                return (gr.update(label="Wert prüfen", choices=values, value=value,
                                   allow_custom_value=False, visible=True),
                         *(gr.update(visible=False) for _ in range(3)),
                         gr.update(label="Fallwerte, durch Kommas getrennt",
                                   placeholder="Zum Beispiel: 1, 2, 3", value=text or "", visible=True),
                         gr.update(choices=[], visible=False), gr.update(visible=False))
             if selected_kind in CONDITION_ACTIONS:
-                names = game_variable_names(document) if document else ()
-                values = [(name, "var:" + name) for name in names]
                 choices = [("Feste Zahl", "literal"), *values]
                 rhs = source if source in dict(choices).values() else "literal"
-                return (gr.update(label="Spielwert prüfen", choices=values, value=value,
+                return (gr.update(label="Wert prüfen", choices=values, value=value,
                                   allow_custom_value=False, visible=True),
                         gr.update(label="Vergleichszahl", value=number if number is not None else 0,
                                   visible=rhs == "literal"),
@@ -355,16 +365,28 @@ def build_room_cue_controls(gr):
         source_value.change(condition_number_visibility, [kind, source_value], [amount],
                             queue=False, show_progress="hidden")
 
-        def refresh_action_scope(raw, selected_room, mode, current, part):
+        def refresh_action_scope(raw, selected_room, mode, current, part, selected_cue):
             update = scope_actions(mode, current, part)
             next_kind = update.get("value")
-            return (update, *(operands(raw, selected_room, next_kind) if next_kind else
+            return (update, *(operands(raw, selected_room, next_kind, selected_cue=selected_cue) if next_kind else
                               (gr.skip(),) * len(operand_outputs)))
 
-        gr.on([scope.change, section.input], refresh_action_scope, [native, room, scope, kind, section],
+        gr.on([scope.change, section.input], refresh_action_scope, [native, room, scope, kind, section, cue],
               [kind, *operand_outputs], queue=False, show_progress="hidden")
-        gr.on([kind.input, room.change], operands, [native, room, kind], operand_outputs,
+        def select_action_kind(raw, selected_room, selected_kind, selected_cue):
+            if selected_kind in CUE_TEMPORARY_LABELS:
+                return (gr.skip(),) * len(operand_outputs)
+            return operands(raw, selected_room, selected_kind, selected_cue=selected_cue)
+
+        gr.on([kind.input, room.change], select_action_kind, [native, room, kind, cue], operand_outputs,
               trigger_mode="always_last", show_progress="hidden")
+
+        def select_decision_cue(raw, selected_room, selected_kind, selected_cue):
+            if selected_kind not in DECISION_ACTIONS:
+                return (gr.skip(),) * len(operand_outputs)
+            return operands(raw, selected_room, selected_kind, selected_cue=selected_cue)
+
+        cue.input(select_decision_cue, [native, room, kind, cue], operand_outputs, show_progress="hidden")
 
         def refresh_temporary_operands(raw, selected_room, selected_kind, selected_cue,
                                         previous_target=None, previous_source=None):
