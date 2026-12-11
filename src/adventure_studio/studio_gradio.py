@@ -491,8 +491,9 @@ def make_app():
                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_START, ROOM_CUE_WAIT,
                                    THOUGHT_KIND, cue_start_form, set_cue_start_input)
     from .scumm_project import ACTOR_RENAME_KIND
+    from .scumm_value_calculation import CALCULATE_GAME_VALUE_KIND, CALCULATION_OPERATORS
     speech_actions = ("Gesprochene Zeile", THOUGHT_KIND)
-    value_source_actions = (*CAPTION_ACTIONS, COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND,
+    value_source_actions = (*CAPTION_ACTIONS, COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, CALCULATE_GAME_VALUE_KIND,
                             GAME_STATE_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, PALETTE_LOOKUP_KIND, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, ACTOR_APPROACH_WIDTH_READ, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND, MASTER_MUSIC_LEVEL_READ)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
     from .scumm_state_grid import grid_value_choices
@@ -4056,7 +4057,7 @@ def make_app():
                     gr.update(choices=action_source_choices(raw, room, kind),
                               value=actors[0] if actors and kind not in (*value_source_actions, QUEUE_MUSIC_KIND, THOUGHT_KIND) else None),
                     gr.update(choices=animations, value=animations[0] if animations else None)
-                    if kind not in (GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND) else gr.skip(),
+                    if kind not in (CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND) else gr.skip(),
                     gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
                               value=initial))
 
@@ -4314,6 +4315,11 @@ def make_app():
                         gr.update(visible=False), gr.update(visible=False),
                         gr.update(label="Abstand speichern in", visible=True),
                         gr.update(label="Gemerkter Raumpunkt: X-Spielwert", visible=True),
+                        gr.update(visible=True))
+            if kind == CALCULATE_GAME_VALUE_KIND:
+                return (*[gr.update(visible=False) for _ in range(5)],
+                        gr.update(label="Ergebnis speichern in", visible=True, allow_custom_value=False),
+                        gr.update(label="Erster Spielwert oder Zahl", visible=True, allow_custom_value=True),
                         gr.update(visible=True))
             if kind == GAME_VALUE_GAP_KIND:
                 return (*[gr.update(visible=False) for _ in range(5)],
@@ -4576,7 +4582,11 @@ def make_app():
                              else "Hintergrundablauf")
 
         def action_animation_choices(raw, actor, kind, current):
-            if kind in (GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, *SAVED_ACTOR_POSITION_KINDS):
+            if kind == CALCULATE_GAME_VALUE_KIND:
+                choices = live_value_choices(parse_document(raw)) if raw is not None else []
+                return gr.update(label="Zweiter Spielwert oder Zahl", visible=True,
+                                 allow_custom_value=True, choices=choices, value=current)
+            if kind in (CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, *SAVED_ACTOR_POSITION_KINDS):
                 choices = live_value_choices(parse_document(raw)) if raw is not None else []
                 return gr.update(label=("Gemerkter Raumpunkt: Y-Spielwert" if kind == ROOM_POINT_DISTANCE_KIND else
                                         "Y-Spielwert" if kind in SAVED_ACTOR_POSITION_KINDS else "Zweiter Spielwert"),
@@ -4673,6 +4683,7 @@ def make_app():
             if kind != MODAL_TEXT_KIND:
                 updates[5].setdefault("info", None)
             updates[3].setdefault("lines", 1)
+            updates[6].setdefault("allow_custom_value", kind == CALCULATE_GAME_VALUE_KIND)
             updates[7] = action_animation_choices(raw, actor, kind, animation)
             text_label = ("Text im Bild" if kind == RASTER_TEXT_KIND else
                           "Text des Bestätigungsfensters" if kind == MODAL_TEXT_KIND else
@@ -5508,7 +5519,7 @@ def make_app():
             concurrency_id="scal-preview", show_progress="hidden")
 
         def native_actor_update(raw, actor, kind, animation):
-            if kind in (GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND):
+            if kind in (CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND):
                 return gr.skip(), gr.skip()
             animations = actor_animations(raw, actor) if raw is not None else ()
             initial = next((item.initial_animation for item in parse_document(raw).actors
@@ -6171,21 +6182,25 @@ def make_app():
             return publish_condition(publish_action(result, 0), action_room)
 
         def action_choice_pickers(raw, kind):
+            if kind == CALCULATE_GAME_VALUE_KIND:
+                return (gr.update(visible=False),
+                        gr.update(label="Rechenart", choices=CALCULATION_OPERATORS, visible=True))
             visible = raw is not None and kind == CHOICE_GAME_VALUE_KIND
             choices = live_value_choices(parse_document(raw)) if visible else ()
             return (gr.update(choices=choices, visible=visible),
-                    gr.update(choices=[("Kein Spielwert", None), *choices], visible=visible))
+                    gr.update(label="Spielwert als Ersatzwert", choices=[("Kein Spielwert", None), *choices], visible=visible))
 
         gr.on([native_state.change, native_kind.change], action_choice_pickers, [native_state, native_kind],
               [native_choice_picker, native_choice_fallback], queue=False,
               trigger_mode="always_last", show_progress="hidden")
-        native_kind.input(lambda: None, [], [native_choice_fallback], queue=False, show_progress="hidden")
+        native_kind.input(lambda kind: "+" if kind == CALCULATE_GAME_VALUE_KIND else None,
+                          [native_kind], [native_choice_fallback], queue=False, show_progress="hidden")
         native_choice_picker.input(
             lambda raw, ref, text: (append_live_value(raw, ref, text), None),
             [native_state, native_choice_picker, native_subtitle], [native_subtitle, native_choice_picker],
             queue=False, trigger_mode="once", show_progress="hidden")
-        native_choice_fallback.input(lambda ref: None if ref is not None else gr.skip(),
-                                     [native_choice_fallback], [native_amount], queue=False, show_progress="hidden")
+        native_choice_fallback.input(lambda kind, ref: None if kind == CHOICE_GAME_VALUE_KIND and ref is not None else gr.skip(),
+                                     [native_kind, native_choice_fallback], [native_amount], queue=False, show_progress="hidden")
         native_amount.input(lambda kind: None if kind == CHOICE_GAME_VALUE_KIND else gr.skip(),
                             [native_kind], [native_choice_fallback], queue=False, show_progress="hidden")
 
@@ -6227,7 +6242,7 @@ def make_app():
                          if identity and number is not None else "")
             sequence_room = identity.split("|", 1)[0] if identity else None
             sources = action_source_choices(raw, sequence_room, fields[0])
-            if fields[0] in (GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, *SAVED_ACTOR_POSITION_KINDS):
+            if fields[0] in (CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, *SAVED_ACTOR_POSITION_KINDS):
                 animation = action_animation_choices(raw, fields[1], fields[0], fields[2])
             else:
                 animations = actor_animations(raw, fields[1]) if fields[1] and fields[0] not in (*value_source_actions, QUEUE_MUSIC_KIND, ROOM_NOTICE_KIND, REMAP_SHARED_ROOM_ROUTE_KIND) else ()
@@ -6242,6 +6257,8 @@ def make_app():
             amount, availability = fields[4], None
             text = fields[8] if len(fields) > 8 else ""
             picker, fallback = action_choice_pickers(raw, fields[0])
+            if fields[0] == CALCULATE_GAME_VALUE_KIND:
+                fallback["value"] = text
             if fields[0] == CHOICE_GAME_VALUE_KIND:
                 text = choices_text(text.splitlines(), sources)
                 if variable_value(amount):
@@ -8160,6 +8177,8 @@ def make_app():
                 kind = args[index - 3]
             if kind == PALETTE_LOOKUP_KIND:
                 args = (*args[:index + 5], palette_color, *args[index + 6:])
+            if kind == CALCULATE_GAME_VALUE_KIND:
+                args = (*args[:index + 5], choice_fallback, *args[index + 6:])
             if kind == CHOICE_GAME_VALUE_KIND and raw:
                 choices = live_value_choices(parse_document(raw))
                 entries = parse_choice_editor(args[index + 5], choices)

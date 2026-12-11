@@ -197,6 +197,6 @@ class RoomCueFormTest(unittest.TestCase):
         select, = (f.fn for f in app.fns.values() if getattr(f.fn, "__name__", "") == "select_cue")
         first = view(raw, ROOM, cues[QUEUE_WAIT].id, "steps", 1, None, activate=True)
         self.assertEqual(first[2]["value"], 1)
-        second = select(raw, ROOM, cues[QUEUE_STOP].id, "steps", 1, first[3])
+        second = select(raw, ROOM, cues[QUEUE_STOP].id, "steps", 1, first[3], "main")
         self.assertIsNone(second[2]["value"])
         self.assertEqual(second[2]["choices"][1][0], "2. Geplante Spielaktionen abbrechen")
