@@ -123,3 +123,40 @@ Ausrichtung noch Hintergrund sind damit im Studio abgenommen. Ein
 Diagnoseexport mit eingesetzten Befehlen kommt vor der UI-Erweiterung;
 die eigentliche Produktabnahme braucht danach den echten Studio-Export
 mit Desktop/Handy-Wiederöffnung und Regression beider Enden.
+
+## Nativer Diagnosenachweis und nächster Produktvertrag
+
+Der [Stock-Lauf](https://github.com/nauen/adventure_studio/actions/runs/48851563129/artifacts/16558956341)
+benutzte denselben Diagnoseexport (`5270684e6c1ff91938c972d14fce2f1ada1e89c61e9d5b216fb0b16cbd0cbb46`)
+ohne Neubauen. Der erste Lauf war rot, weil sein Messbereich die reguläre
+Verbzeile und den Scrollpfeil mitgezählt hatte. Im isolierten Textbereich
+auf dem 2×-Bild wechselte die Begrenzung von X 458–542 auf 414–498. Die
+lange Beschriftung lag bei 340–570, die kürzere bei 432–478. Während der
+neuen Darstellung traf (436, 579), (520, 579) dagegen nicht mehr.
+Das unveränderte Kürzel und die benachbarte Kontrollaktion funktionierten.
+Nach dem Verkürzen waren 860 statt null Pixel der neu gewählten Farbe
+im alten Textbereich zu sehen; außerhalb änderte sich der Kontrollpunkt
+nicht. Diese Werte zeigen natives Verhalten, **keinen** Studio-Nachweis.
+
+**Vor einer Produktintegration den Wechsel Text → Grafik → Text testen.**
+Der native Bildzeichner zeichnet ab seiner linken X-Kante und setzt die
+rechte Kante auf X plus Bitmapbreite
+([ScummVM 2.9.0, Verb-Bitmap](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/verbs.cpp#L1248-L1259)).
+Die Trefferprüfung verwendet bei gesetztem Center-Flag trotzdem links
+`2 * X - rechts`. Einfach `verbCenter` im bisherigen Editor nachzurüsten
+kann beim späteren Bildwechsel also eine leere Zone links vom Symbol
+anklickbar machen. Ein bloßer sichtbarer Bildwechsel reicht nicht.
+Auf dem vorhandenen Station-7-Objektsymbol-Test aufbauen: ein Klick
+innerhalb muss auslösen, einer unmittelbar links nicht; danach müssen
+die Textmitte und die wirksame Taste wieder stimmen. Dieselbe Aktion
+während des Wechsels mindestens einmal sperren und wieder freigeben.
+Ein Reinitialisieren darf Namen, Tastenzuordnung, Menüsatz oder
+Klickbarkeit nicht versehentlich verlieren. Eine bisher mögliche
+Bildaktion nicht als Abkürzung künstlich verbieten.
+
+**Normale Oberfläche:** Auswahl des Textankers am vorhandenen
+Aktionslayout, nicht an einer zweiten Seite; bei Text „Linke Kante“ bzw.
+„Mitte“ verständlich mit X-Bezug anzeigen. Die Option für die Farbe des
+alten Textbereichs erst bei tatsächlicher Textänderung anbieten und
+nicht als Hintergrund der ganzen Leiste bezeichnen. Die gespeicherten
+Felder müssen ohne neue Angaben identisch zu alten Projekten bleiben.
