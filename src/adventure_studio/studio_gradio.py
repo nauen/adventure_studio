@@ -1042,16 +1042,18 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"Nativer SCUMM-Export fehlgeschlagen: {error}") from error
 
-    def native_inspection_game(raw, scummc_path, linked, story_raw, translation_file, interaction, variable):
+    def native_inspection_game(raw, scummc_path, linked, story_raw, translation_file, interaction, variable, extra_values=None):
         if raw is None or not scummc_path.strip():
             raise gr.Error("Bitte ein natives Projekt und die vorhandene Export-Toolchain wählen.")
         from uuid import uuid4
         from .scumm_native_inspection import NativeInspectionPoint, inspection_value_choices
+        from .scumm_inspection_watches import NativeInspectionWatches
         path = Path(tempfile.mkdtemp(prefix="adventure-studio-diagnostic-")) / "adventure-testspiel.zip"
         try:
-            caption = next((name for name, value in inspection_value_choices(parse_document(raw), interaction)
-                            if value == variable), None)
-            point = NativeInspectionPoint(interaction, variable, uuid4().hex[:12], caption)
+            captions = {value: name for name, value in inspection_value_choices(parse_document(raw), interaction)}
+            nonce = uuid4().hex[:12]
+            point = (NativeInspectionWatches.from_selection(interaction, (variable, *extra_values), nonce, captions)
+                     if extra_values else NativeInspectionPoint(interaction, variable, nonce, captions.get(variable)))
             catalog_raw = (Path(translation_file).read_text(encoding="utf-8")
                            if translation_file else None)
             game = export_native_project(raw, Path(scummc_path.strip()), path,
@@ -1065,8 +1067,16 @@ def make_app():
         if path is None or point is None:
             raise gr.Error("Bitte das Protokoll des gerade gebauten Testspiels wählen.")
         from .scumm_native_inspection import inspection_value_pairs
+        from .scumm_inspection_watches import NativeInspectionWatches, inspection_watch_groups
         try:
             with Path(path).open(encoding="utf-8", errors="replace") as log:
+                if isinstance(point, NativeInspectionWatches):
+                    groups = inspection_watch_groups(log, point)
+                    captions = {watch.variable: watch.caption or watch.variable for watch in point.points}
+                    return "\n\n".join(
+                        f"Messung {i}\n" + "\n".join(f"{captions[name]}: vorher {old}, nachher {new}"
+                                                       for name, old, new in row)
+                        for i, row in enumerate(groups, 1))
                 pairs = inspection_value_pairs(log, point)
         except (ValueError, OSError) as error:
             raise gr.Error(str(error)) from error
@@ -2669,9 +2679,11 @@ def make_app():
                 label="Raumnamen im Paket mitgeben", value=False, elem_id="native-export-write-room-names")
             native_game_button = gr.Button("Natives SCUMM-ZIP bauen", elem_id="native-game-export-button")
             native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
-            gr.Markdown("**Testspiel prüfen:** Einen Wert am aktuell gewählten Interaktionsablauf messen. "
+            gr.Markdown("**Testspiel prüfen:** Spielwerte am aktuell gewählten Interaktionsablauf messen. "
                         "Das separate Testspiel hält dort an; der normale Export bleibt unverändert.")
             native_inspection_value = gr.Dropdown(label="Messwert beobachten", elem_id="native-inspection-value")
+            native_inspection_extra = gr.Dropdown(label="Weitere Messwerte", multiselect=True,
+                                                   elem_id="native-inspection-extra")
             native_inspection_build = gr.Button("Testspiel mit Messpunkt bauen", elem_id="native-inspection-build")
             native_inspection_download = gr.File(label="Separates SCUMM-Testspiel", elem_id="native-inspection-file")
             native_inspection_log = gr.File(label="Protokoll des Testspiels", type="filepath", elem_id="native-inspection-log")
@@ -8272,19 +8284,22 @@ def make_app():
                                  [native_game_download])
         from .scumm_native_inspection import inspection_value_choices
 
-        def native_inspection_values(raw, identity):
+        def native_inspection_values(raw, identity, primary):
             choices = inspection_value_choices(parse_document(raw), identity) if raw else ()
             # Late updates from room/sequence refreshes must not overwrite
             # the author's selection. The build revalidates it against the
             # current interaction and project before compiling.
-            return gr.update(choices=list(choices))
+            return (gr.update(choices=list(choices)),
+                    gr.update(choices=[pair for pair in choices if pair[1] != primary]))
 
-        gr.on([native_state.change, native_sequence.change], native_inspection_values,
-              [native_state, native_sequence], [native_inspection_value],
+        gr.on([native_state.change, native_sequence.change, native_inspection_value.input], native_inspection_values,
+              [native_state, native_sequence, native_inspection_value],
+              [native_inspection_value, native_inspection_extra],
               queue=False, show_progress="hidden")
         native_inspection_build.click(native_inspection_game,
                                       [native_state, scummc_path, native_linked, state,
-                                       native_translation_file, native_sequence, native_inspection_value],
+                                       native_translation_file, native_sequence, native_inspection_value,
+                                       native_inspection_extra],
                                       [native_inspection_download, native_inspection_point, native_inspection_result])
         native_inspection_log.change(native_inspection_read, [native_inspection_log, native_inspection_point],
                                     [native_inspection_result])

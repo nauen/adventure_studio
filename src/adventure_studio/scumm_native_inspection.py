@@ -61,13 +61,23 @@ def inspection_value_choices(document, identity):
     )
 
 
+def inspection_points(point):
+    from .scumm_inspection_watches import NativeInspectionWatches
+
+    if isinstance(point, NativeInspectionWatches):
+        return point.points
+    if isinstance(point, NativeInspectionPoint):
+        return (point,)
+    raise ValueError("Für die Diagnose einen gespeicherten Spielwert wählen.")
+
+
 def bind_inspection_point(document, sequences, point):
     """Resolve the same editing identity the Studio shows, not a bytecode ID."""
     from .studio_sequences import _identity
 
-    if not isinstance(point, NativeInspectionPoint):
-        raise ValueError("Für die Diagnose einen gespeicherten Spielwert wählen.")
-    if point.variable not in {value for _, value in inspection_value_choices(document, point.interaction)}:
+    points = inspection_points(point)
+    allowed = {value for _, value in inspection_value_choices(document, point.interaction)}
+    if any(watch.variable not in allowed for watch in points):
         raise ValueError("Für die Diagnose einen vorhandenen Spielwert oder Raumzustand wählen.")
     matched = [sequence for sequence in sequences
                if not sequence.story_generated and _identity(sequence) == point.interaction]

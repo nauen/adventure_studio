@@ -1406,7 +1406,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 later_action_targets.add(predicate.subject)
         state_sources = [step.source for step in sequence.steps if isinstance(step, SampleGameStateStep)]
         if native_inspection is not None and sequence is native_inspection[0]:
-            state_sources.append(native_inspection[1].variable)
+            from .scumm_native_inspection import inspection_points
+            state_sources.extend(point.variable for point in inspection_points(native_inspection[1]))
         for reference in state_sources:
             if subject := object_state_subject(reference):
                 (targets if "::" in subject else later_action_targets).add(subject)
