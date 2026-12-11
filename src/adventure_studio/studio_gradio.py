@@ -148,7 +148,7 @@ from .scumm_project import game_variable_names, VALUE_COMPARISON_OPERATORS
 from .scumm_membership import choice_label, choices_text, membership_text
 from .studio_room_workspace import room_workspace_preview
 from .studio_project import canonical_studio_project, parse_studio_project_with_catalog
-from .studio_actors import (add_actor, actor_summary, costume_names, costume_summary,
+from .studio_actors import (add_actor, add_recovered_costume, actor_summary, costume_names, costume_summary,
                             create_costume, add_costume_frame, add_costume_layer, costume_layer_names, set_costume_animation,
                             costume_frame_names, set_costume_speaking_pose,
                             set_costume_direction_speaking_pose, set_costume_direction_speaking_sequence,
@@ -689,7 +689,7 @@ def make_app():
         try:
             updated = action(raw, *args, **kwargs)
             chosen = (args[1] if action is create_costume else args[0]
-                      if action in (add_costume_frame, add_costume_layer, set_costume_animation,
+                      if action in (add_costume_frame, add_costume_layer, add_recovered_costume, set_costume_animation,
                                     set_costume_speaking_pose,
                                     set_costume_direction_speaking_pose,
                                     edit_costume_timeline) else
@@ -1390,7 +1390,8 @@ def make_app():
                 from .studio_costume_resource_controls import build_costume_resource_controls
                 build_costume_resource_controls(gr, native_state, native_costume_select, scummc_path)
                 from .studio_costume_view_controls import build_costume_view_controls
-                build_costume_view_controls(gr)
+                costume_recovery, costume_recovery_name, costume_source_file, costume_palette_file = (
+                    build_costume_view_controls(gr))
                 with gr.Row():
                     native_ego_current = gr.Textbox(label="Aktuelle Spielfigur-Costume", interactive=False, elem_id="native-ego-current")
                     native_ego_save = gr.Button("Gewählte Costume als Spielfigur", elem_id="native-ego-save")
@@ -3693,6 +3694,9 @@ def make_app():
         native_costume_button.click(lambda *args: native_asset_edit(create_costume, *args),
                                     [native_state, native_costume_file, native_costume_name, native_costume_playable],
                                     [native_state, *native_outputs, native_report])
+        costume_recovery.click(lambda *args: native_asset_edit(add_recovered_costume, *args),
+                               [native_state, costume_recovery_name, costume_source_file, costume_palette_file],
+                               [native_state, *native_outputs, native_report])
         native_frame_button.click(lambda *args: native_asset_edit(add_costume_frame, *args),
                                   [native_state, native_costume_select, native_frame_file, native_frame_id],
                                   [native_state, *native_outputs, native_report])
@@ -3734,13 +3738,14 @@ def make_app():
                                      [native_speaking_frame])
         def costume_layers(raw, name, selected, before):
             layers = costume_layer_names(raw, name) if raw and name else ()
+            default = "body" if "body" in layers else (layers[0] if layers else None)
             named = [("Körper" if key == "body" else key, key) for key in layers]
             positions = [(f"Vor {label}", key) for label, key in named]
             selection = (gr.update(choices=named) if selected in layers
-                         else gr.update(choices=named, value="body" if layers else None))
+                         else gr.update(choices=named, value=default))
             before_choices = [*positions, ("Ganz hinten", "")]
             insertion = (gr.update(choices=before_choices) if before in (*layers, "")
-                         else gr.update(choices=before_choices, value="body" if layers else ""))
+                         else gr.update(choices=before_choices, value=default or ""))
             return selection, insertion
 
         gr.on([native_state.change, native_costume_select.change],
