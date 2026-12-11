@@ -22,7 +22,7 @@ jobs:
           command -v google-chrome || command -v google-chrome-stable
           bash .github/scripts/prepare-native-apt.sh
           sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
-      - name: Build pinned ScummC and unchanged required upstream assets
+      - name: Build the original pinned imgremap tool
         run: |
           git init /tmp/scummc-upstream
           cd /tmp/scummc-upstream
@@ -33,7 +33,7 @@ jobs:
           grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
           sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
           ./configure
-          make -j2
+          make -j2 imgremap
       - name: Verify recorded Lighthouse project evidence
         env:
           GH_TOKEN: ${{ github.token }}
