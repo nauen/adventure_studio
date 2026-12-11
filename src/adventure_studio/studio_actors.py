@@ -87,6 +87,21 @@ def create_costume(raw: str, png_path: str, name: str, playable: bool = False) -
     return canonical_json(replace(document, costumes=(*document.costumes, costume)))
 
 
+def add_recovered_costume(raw: str, name: str, costume_file: str, palette_file: str) -> str:
+    """Add an editable copy using the existing native costume model and checks."""
+    from .scumm_costume_recovery import recover_costume
+    from .scumm_costume_view import read_costume_palette
+
+    if not name or not costume_file or not palette_file:
+        raise ValueError("Für die Kostümkopie Name, COST-Datei und passende Palette wählen.")
+    document = parse_document(raw)
+    if any(item.name.casefold() == name.casefold() for item in document.costumes):
+        raise ValueError("Dieser Kostümname wird bereits verwendet. Bitte einen anderen Namen wählen.")
+    costume = recover_costume(Path(costume_file).read_bytes(),
+                              read_costume_palette(Path(palette_file).read_bytes()), name)
+    return canonical_json(replace(document, costumes=(*document.costumes, costume)))
+
+
 def costume_summary(raw: str, name: str | None) -> str:
     document = parse_document(raw)
     costume = next((costume for costume in document.costumes if costume.name == name), None)
