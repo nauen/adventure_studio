@@ -63,3 +63,63 @@ zweite Aktion, den Raumwechsel ohne Wiederauftauchen und das
 Wiedereinsetzen mit ursprünglichem Klick und Kürzel. Beide bisherigen
 Enden und der Kontrollspielstand bleiben erhalten. Die Aktion bleibt als
 Definition im Projekt erhalten.
+
+## Zwei noch fehlende Fähigkeiten im normalen Aktionswerkzeug
+
+### Platzierung einer Textaktion als echte Layout-Aufgabe
+
+Die linke Kante und die Mitte sind zwei unterschiedliche Anker derselben
+Textaktion. Bei einer mittigen Aktion bleibt die Mitte auch nach einer
+längeren Übersetzung unverändert. Die normale Vorschau soll den
+resultierenden Platz neben den anderen Aktionen zeigen. Die vorhandenen
+X/Y-Felder und die sichtbare Aktionsbeschriftung dafür wiederverwenden,
+keine zweite Werkzeugseite erstellen.
+
+[ScummC](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L542-L582)
+kennt `verbCenter` (0x9E88) ohne Argument.
+[ScummVM 2.9.0](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2412-L2489)
+setzt damit das Flag nur auf 1. `setVerbXY` verschiebt den Anker, löscht
+die Ausrichtung aber nicht. `initVerb` setzt sie auf 0, setzt zugleich
+Taste, Farben und Modus zurück; es ist **kein** harmloser Rückschalter.
+Eine dynamische Rückkehr nach links braucht daher eine Rekonstruktion aus
+der normalen Aktionsdefinition mit erhaltener relevanter Laufzeitlogik.
+[Zeichnen und Trefferprüfung](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/verbs.cpp#L989-L1013)
+benutzen die Ausrichtung getrennt. Symbole folgen dem Bitmap-Pfad
+und sind keine zentrierten Textaktionen.
+
+**Erstnachweis:** In der vorhandenen Station-7-Aktionsleiste „Scannen“
+am selben X/Y links und mittig zeichnen; der Anfang wandert bei mittiger
+Ausrichtung nach links, die Mitte bleibt bei zwei unterschiedlich
+langen Beschriftungen stabil. Die gemessenen Textrechtecke müssen
+mindestens einen ausschließlich alten und einen ausschließlich neuen
+Trefferpunkt liefern. Prüfen, dass nur der jeweils gültige Klick
+„Scannen“ ausführt, das Kürzel unverändert funktioniert und „Prüfen“
+unberührt bleibt. Die bereits verwendeten grünen und cyanfarbenen
+Raumsignale in `tests/check_v6_live_action_bar.py` bleiben der
+fachliche Beleg, nicht bloß eine Positionsmessung.
+
+### Hintergrund einer Textaktion beim Neuzeichnen
+
+`setVerbBackColor` (0x9E8C) setzt die Palette für das Entfernen des
+**bisherigen** Textbereichs, nicht für die gesamte Leiste. Beim
+[Neuzeichnen](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/verbs.cpp#L1101-L1187)
+räumt ScummVM zuerst dieses Rechteck, ehe es Text neu zeichnet. Je nach
+[virtuellem Bildbereich](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/gfx.cpp#L1185-L1259)
+kann stattdessen der vorhandene Hintergrund kopiert werden. Ein Opcode
+oder ein Palettenfeld im Projekt genügt daher nicht.
+
+**Erstnachweis:** Auf demselben Textplatz in Station 7 eine längere
+Beschriftung durch eine deutlich kürzere ersetzen. Zuerst Referenz ohne
+neue Farbe, dann mit einem im Spiel sichtbar abweichenden Palettenplatz.
+Im vorigen Textrechteck muss hinter der neuen Beschriftung der Unterschied
+sichtbar sein, an einem Kontrollpixel zwischen zwei Aktionen nicht. Auf
+gleichem Kamera-/Raumzustand messen, Maus aus der Leiste entfernen
+und `redrawVerb` im verlinkten Ablauf belegen. Keine Aussage über
+Flächen hinter Bitmap-Aktionen oder die gesamte Leiste. Die UI-Benennung
+und der gültige Platz stehen erst nach diesem nativen Ersttest fest.
+
+Für beide Punkte gilt: Diese Quellprüfung ist Vorbereitung. Weder
+Ausrichtung noch Hintergrund sind damit im Studio abgenommen. Ein
+Diagnoseexport mit eingesetzten Befehlen kommt vor der UI-Erweiterung;
+die eigentliche Produktabnahme braucht danach den echten Studio-Export
+mit Desktop/Handy-Wiederöffnung und Regression beider Enden.
