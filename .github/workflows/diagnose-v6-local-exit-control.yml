@@ -1,0 +1,55 @@
+name: Prove a local room operation in the native exit hook
+on:
+  push:
+    branches: ['diagnostics/v6-local-exit-control']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  calculate:
+    name: Localized room state witness in stock ScummVM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned compiler dependencies and stock game tools
+        timeout-minutes: 18
+        run: |
+          python -m pip install -e . 'Pillow>=10'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
+      - name: Build pinned ScummC and unchanged required upstream assets
+        run: |
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+          test -s examples/road/vera-gui.char
+      - name: Verify the original Station fixture before adding a local marker
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16568762642/zip > /tmp/retained-costume.zip
+          echo '482a269d5adc6d9b0ec86bfed19d32a4ade29b3ee490d3d3839c7e2c2dd01d5d  /tmp/retained-costume.zip' | sha256sum -c
+          unzip -p /tmp/retained-costume.zip game-430.zip > /tmp/native-station.zip
+          echo '2db75b9690869568218596256900cc90b30773356b3f7b737e282f013a08f0a7  /tmp/native-station.zip' | sha256sum -c
+      - name: Observe the old room's object before leaving and after returning
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_v6_local_exit_control.py /tmp/native-station.zip /tmp/scummc-upstream /tmp/local-exit-control
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-local-exit-source-control
+          path: /tmp/local-exit-control/
+          if-no-files-found: warn
