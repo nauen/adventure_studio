@@ -1,0 +1,35 @@
+name: Verify the already authored startup inventory in stock ScummVM
+on:
+  push:
+    branches: ['diagnostics/v6-starting-inventory-replay']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install only the native replay tools
+        run: |
+          python -m pip install -e . 'Pillow>=10'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 install scummvm xvfb xauth xdotool imagemagick
+      - name: Authenticate the frozen Studio export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16577828382/zip > /tmp/starting-inventory-browser.zip
+          echo 'fc262a1ced29848f97a97333828144b41a0f1d20010a84522105e0dfe4e21c15  /tmp/starting-inventory-browser.zip' | sha256sum -c
+      - name: Observe the settled first room before issuing any input
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_v6_starting_inventory.py /tmp/starting-inventory-browser.zip /tmp/starting-inventory-replay
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-starting-inventory-replay
+          path: /tmp/starting-inventory-replay/
+          if-no-files-found: warn
