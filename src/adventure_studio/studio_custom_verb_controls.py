@@ -21,6 +21,9 @@ def build_custom_verb_controls(gr):
         with gr.Row():
             x = gr.Number(label="Position von links (X)", value=10, precision=0, elem_id="studio-custom-verb-x")
             y = gr.Number(label="Position von oben (Y)", value=192, precision=0, elem_id="studio-custom-verb-y")
+        anchor = gr.Radio(label="Beschriftung am X-Punkt",
+                          choices=[("Linke Kante", "left"), ("Mitte", "center")],
+                          value="left", elem_id="studio-custom-verb-anchor")
         preview = gr.HTML(elem_id="studio-custom-verb-preview")
         with gr.Row():
             save = gr.Button("Spielaktion speichern", elem_id="studio-custom-verb-save")
@@ -52,21 +55,23 @@ def build_custom_verb_controls(gr):
     def draft(raw, identifier):
         action = next((verb for verb in verb_list(raw) if verb.id == identifier), None)
         if action is None:
-            return ("", "", 10, 192, gr.update(interactive=False), "")
+            return ("", "", 10, 192, "left", gr.update(interactive=False), "")
         return (action.label, key_for_form(action.key) or "", action.x, action.y,
-                gr.update(interactive=True), action.id)
+                "center" if action.centered else "left", gr.update(interactive=True), action.id)
 
-    def picture(raw, identifier, text, left, top):
+    def picture(raw, identifier, text, left, top, text_anchor):
         classic = [(10, 156, "Give"), (50, 156, "Pick up"), (100, 156, "Use"),
                    (10, 170, "Open"), (50, 170, "Look at"), (100, 170, "Push"),
                    (10, 184, "Close"), (50, 184, "Talk to"), (100, 184, "Pull")]
-        labels = [*classic, *((verb.x, verb.y, verb.label) for verb in verb_list(raw)
-                              if verb.id != identifier)]
-        marks = [f'<text x="{xx}" y="{yy-144+7}" fill="#bbb">{escape(caption)}</text>'
-                 for xx, yy, caption in labels]
+        labels = [*((xx, yy, caption, "start") for xx, yy, caption in classic),
+                  *((verb.x, verb.y, verb.label, "middle" if verb.centered else "start")
+                    for verb in verb_list(raw) if verb.id != identifier)]
+        marks = [f'<text x="{xx}" y="{yy-144+7}" text-anchor="{align}" fill="#bbb">{escape(caption)}</text>'
+                 for xx, yy, caption, align in labels]
         if (type(left) in (int, float) and type(top) in (int, float)
                 and 0 <= left < 320 and 144 <= top < 200):
-            marks.append(f'<text x="{left}" y="{top-144+7}" fill="#ffb982">'
+            align = "middle" if text_anchor == "center" else "start"
+            marks.append(f'<text x="{left}" y="{top-144+7}" text-anchor="{align}" fill="#ffb982">'
                          f'{escape(text or "Eigene Aktion")}</text>')
         return ('<svg viewBox="0 0 320 56" role="img" aria-label="Positionsvorschau der Aktionsleiste" '
                 'style="width:640px;max-width:100%;display:block">'
@@ -98,7 +103,7 @@ def build_custom_verb_controls(gr):
         save_cursor.click(store_cursor, [native, cursor_order], [native, cursor_report],
                           concurrency_id="native-step-editor", concurrency_limit=1)
 
-        fields = [label, key, x, y, remove, loaded]
+        fields = [label, key, x, y, anchor, remove, loaded]
 
         def refresh(raw, current):
             # Refresh choices from the saved model, not an unsaved form.
@@ -107,22 +112,24 @@ def build_custom_verb_controls(gr):
         native.change(refresh, [native, action], [selected, action],
                       concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
         selected.input(draft, [native, selected], fields, queue=False, show_progress="hidden")
-        analysis_inputs = [native, selected, label, x, y]
-        gr.on([native.change, selected.input, label.change, x.change, y.change], picture,
+        analysis_inputs = [native, selected, label, x, y, anchor]
+        gr.on([native.change, selected.input, label.change, x.change, y.change, anchor.change], picture,
               analysis_inputs, [preview], queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def published(raw, identifier, current, message):
             return (raw, gr.update(choices=options(raw), value=identifier), *draft(raw, identifier),
                     interaction_options(raw, current), gr.update(choices=sequence_choices(raw)), message)
 
-        def store(raw, identifier, context, name, left, top, shortcut, current):
+        def store(raw, identifier, context, name, left, top, shortcut, text_anchor, current):
             if not raw:
                 raise gr.Error("Öffne zuerst ein Studio-Projekt.")
             if (identifier or "") != context:
                 raise gr.Error("Bitte warten, bis die gewählte Spielaktion geladen ist.")
             try:
+                if text_anchor not in ("left", "center"):
+                    raise ValueError("Für die Textposition linke Kante oder Mitte wählen.")
                 result, keep = save_custom_verb(raw, identifier or None, name, left, top,
-                                                key_from_form(shortcut))
+                                                key_from_form(shortcut), centered=text_anchor == "center")
                 return published(result, keep, current, f"Spielaktion gespeichert: {name}.")
             except ValueError as error:
                 raise gr.Error(str(error)) from error
@@ -137,7 +144,7 @@ def build_custom_verb_controls(gr):
                 raise gr.Error(str(error)) from error
 
         outputs = [native, selected, *fields, action, sequence, report]
-        save.click(store, [native, selected, loaded, label, x, y, key, action], outputs,
+        save.click(store, [native, selected, loaded, label, x, y, key, anchor, action], outputs,
                    concurrency_id="native-step-editor", concurrency_limit=1)
         remove.click(delete, [native, selected, loaded, action], outputs,
                      concurrency_id="native-step-editor", concurrency_limit=1)

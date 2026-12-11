@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from .scumm_room_notice import RoomNoticeStep, room_notice_literal
 from .scumm_verb_presentation import CUSTOM_VERB_ID, verb_visibility_commands
+from .scumm_verb_text_layout import TextLayoutSlots
 
 
 # These shortcuts already select classic verbs or control the stock bootstrap.
@@ -15,6 +16,7 @@ class CustomVerb:
     x: int
     y: int
     key: int | None = None
+    centered: bool = False
 
     def __post_init__(self):
         if not isinstance(self.id, str) or CUSTOM_VERB_ID.fullmatch(self.id) is None:
@@ -29,6 +31,8 @@ class CustomVerb:
             raise ValueError("Bitte eine Position in der sichtbaren Aktionsleiste wählen (X 0–319, Y 144–199).")
         if self.key is not None and (type(self.key) is not int or not 0 <= self.key <= 255):
             raise ValueError("Bitte eine darstellbare Taste für die Spielaktion wählen.")
+        if type(self.centered) is not bool:
+            raise ValueError("Für die Textposition linke Kante oder Mitte wählen.")
         if self.key in CLASSIC_KEYS:
             raise ValueError("Diese Taste wird bereits von der klassischen Bedienung verwendet.")
 
@@ -72,6 +76,7 @@ def _definition(verb, color, high, dim, byte_for):
         "initVerb();",
         f"setVerbName({room_notice_literal(verb.label, byte_for)});",
         f"setVerbXY({verb.x},{verb.y});",
+        *(("verbCenter();",) if verb.centered else ()),
         f"setVerbColor({color});",
         f"setVerbHiColor({high});",
         f"setVerbDimColor({dim});",
@@ -79,7 +84,7 @@ def _definition(verb, color, high, dim, byte_for):
     ]
 
 
-def _inject_slot_actions(source, header, verbs, *, byte_for, track_availability):
+def _inject_slot_actions(source, header, verbs, *, byte_for, track_availability, text_slots):
     marker = "    script defaultAction(int vrb, int objA, int objB) {"
     dimension, room = "        dimInt(invObj,8);", "room ResRoom {"
     if any(source.count(hook) != 1 for hook in (marker, dimension)) or header.count(room) != 1:
@@ -89,13 +94,15 @@ def _inject_slot_actions(source, header, verbs, *, byte_for, track_availability)
         visibility = (verb_visibility_commands(verb.id, "verbsOn") if track_availability
                       else ("if(verbsOn) setVerbOn();", "else setVerbOff();"))
         lines = (*_definition(verb, "VERB_COLOR", "VERB_HI_COLOR", "VERB_DIM_COLOR", byte_for),
-                 *visibility, "redrawVerb();")
+                 *text_slots.publish(verb.id, verb.key), *visibility, "redrawVerb();")
         copies.append(f"        if(action == {verb.id}) {{\n" +
                       "".join(f"            {line}\n" for line in lines) + "        }\n")
+    on_remove = "".join(f"        {line}\n" for line in text_slots.removal({verb.id for verb in verbs}))
     scripts = (
         "    script ASRemoveActionSlot(int action) {\n"
         "        if(ASRemovedActionSlot[action]) return;\n"
         "        ASRemovedActionSlot[action] = 1;\n"
+        + on_remove +
         "        if(sntcVerb == action || selVerb == action) {\n"
         "            sntcVerb = WalkTo;\n"
         "            resetSntc(WalkTo);\n"
@@ -117,7 +124,7 @@ def _inject_slot_actions(source, header, verbs, *, byte_for, track_availability)
 
 
 def install_custom_verbs(source, header, verbs, *, byte_for=None, track_availability=False,
-                         action_bar_verbs=()):
+                         action_bar_verbs=(), text_slots=TextLayoutSlots()):
     if not verbs:
         return source, header
     start = "        setCurrentVerb(invUp);\n"
@@ -130,6 +137,7 @@ def install_custom_verbs(source, header, verbs, *, byte_for=None, track_availabi
         header += f"\nverb {verb.id};"
         definition = _definition(verb, "color", "hiColor", "dimColor", byte_for)
         init.extend("        " + command for command in (definition if verb.key else definition[:-1]))
+        init.extend("        " + command for command in text_slots.publish(verb.id, verb.key))
         modes = (verb_visibility_commands(verb.id, "show") if track_availability else
                  ("if(show) setVerbOn();", "else setVerbOff();"))
         refresh = (f"setCurrentVerb({verb.id});", *modes, "redrawVerb();")
@@ -148,5 +156,6 @@ def install_custom_verbs(source, header, verbs, *, byte_for=None, track_availabi
     if action_bar_verbs:
         targets = tuple(verb for verb in verbs if verb.id in action_bar_verbs)
         source, header = _inject_slot_actions(source, header, targets,
-                                              byte_for=byte_for, track_availability=track_availability)
-    return source, header + "\n"
+                                              byte_for=byte_for, track_availability=track_availability,
+                                              text_slots=text_slots)
+    return source, header + text_slots.declarations() + "\n"
