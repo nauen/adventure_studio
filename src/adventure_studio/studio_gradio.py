@@ -6504,8 +6504,11 @@ def make_app():
             # Project refresh is not a user target switch. Never replace an
             # existing draft for this facing with the persisted sequence.
             restored = drafts.get(target, view[-2])
-            return (gr.update(choices=lines, value=current),
-                    *view[:-2], restored, view[-1])
+            # The save/state refresh may arrive after the author has chosen
+            # another line. Update available rows, not a still-valid selection.
+            # Only a line removed from the project needs to be cleared here.
+            picker = gr.update(choices=lines) if current is not None else gr.update(choices=lines, value=None)
+            return (picker, *view[:-2], restored, view[-1])
 
         def refresh_dialogue_after_state(raw, line, direction, session, displayed_saved):
             lines = dialogue_animation_lines(raw) if raw else ()

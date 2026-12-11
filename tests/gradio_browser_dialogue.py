@@ -450,11 +450,14 @@ def main() -> None:
             expect(page.locator("#native-dialogue-template-status")).to_contain_text(
                 "Begrüßung", timeout=20000)
             select_option(page, "native-dialogue-line", second[0])
+            line_picker = page.locator("#native-dialogue-line [role=combobox]")
+            expect(line_picker).to_have_value(second[0], timeout=20000)
             expect(sequence_input).to_have_value("Speak", timeout=20000)
             page.locator("#native-dialogue-template-apply").click()
             expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
             expect(draft_save_status).to_contain_text(
                 "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
+            expect(line_picker).to_have_value(second[0], timeout=20000)
             sequence_input.fill("SpeakAlt, Speak, SpeakAlt")
             page.locator("#native-dialogue-sequence-apply").click()
             expect(sequence_input).to_have_value("SpeakAlt, Speak, SpeakAlt", timeout=20000)

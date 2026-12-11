@@ -1,0 +1,45 @@
+name: Verify Studio keeps the selected speaker line after saving
+on:
+  push:
+    branches: ['diagnostics/dialogue-draft-choice']
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      CODESPACES: 'true'
+      GRADIO_ANALYTICS_ENABLED: 'False'
+      ADVENTURE_STUDIO_BROWSER_PROJECT: /tmp/studio-browser-story/project.json
+      ADVENTURE_STUDIO_BROWSER_EVIDENCE: /tmp/studio-browser-evidence
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Studio and Chrome tooling
+        run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+      - name: Start Studio and prepare the original fixture
+        run: |
+          python -m adventure_studio.dialogue_demo examples/mini_story.json /tmp/studio-browser-story --linear-multispeaker
+          python -m adventure_studio.dialogue_animation_fixture /tmp/studio-browser-story --two-poses
+          bash .devcontainer/start-studio.sh
+          for n in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Verify the existing dialogue case including both saved rows
+        run: python tests/gradio_browser_dialogue.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dialogue-line-switch-evidence
+          path: |
+            /tmp/studio-browser-evidence/*.json
+            /tmp/studio-browser-evidence/*.png
+            /tmp/adventure-studio/gradio.log
+          if-no-files-found: warn
