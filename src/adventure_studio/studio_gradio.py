@@ -1978,6 +1978,11 @@ def make_app():
                     choices=[("Unverändert", "unchanged"),
                              *[(label, mode) for mode, label in VERB_AVAILABILITY_LABELS.items()]],
                     value="unchanged", visible=False, elem_id="native-verb-availability")
+                native_verb_background = gr.Textbox(
+                    label="Texthintergrund beim Neuzeichnen (Palettenplatz)",
+                    placeholder="Leer: unverändert", visible=False,
+                    info="Färbt nur den bisherigen Bereich der Textbeschriftung, nicht die ganze Leiste.",
+                    elem_id="native-verb-background")
                 with gr.Group() as native_notice_position:
                     gr.Markdown("Ohne Position erscheint der Text am Standardort. Für einen eigenen Ort beide Werte eintragen.")
                     with gr.Row():
@@ -4719,6 +4724,7 @@ def make_app():
                     gr.update(visible=kind not in (*POSITIONLESS_NOTICE_KINDS, VERB_PRESENTATION_KIND)),
                     gr.update(visible=kind in ROOM_NOTICE_KINDS or kind == VERB_PRESENTATION_KIND),
                     gr.update(visible=kind == VERB_PRESENTATION_KIND),
+                    gr.update(visible=kind == VERB_PRESENTATION_KIND),
                     gr.update(visible=kind in ROOM_TEXT_LAYOUT_KINDS),
                     gr.update(visible=False), gr.update(visible=False))
 
@@ -4726,7 +4732,7 @@ def make_app():
         action_field_outputs = [native_amount, native_move_x, native_move_y, native_subtitle, native_room_light,
                                 native_target, native_actor, native_animation, native_face_direction, native_cue_target,
                                 native_notice_text, native_notice_position, native_notice, native_verb_availability,
-                                native_raster_layout, native_rectangle_end, native_snapshot_verbs]
+                                native_verb_background, native_raster_layout, native_rectangle_end, native_snapshot_verbs]
         native_kind.change(native_action_labels,
                            [native_kind, native_state, native_room, native_actor, native_animation], action_field_outputs,
                            preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
@@ -6317,9 +6323,12 @@ def make_app():
                               value=(fields[3] or "text-default") if fields[0] in ROOM_TEXT_LAYOUT_KINDS else fields[3]),
                     cue,
                     gr.update(value=amount, precision=2 if fields[0] == ROOM_PALETTE_TRANSITION_KIND else 0),
-                    gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0),
+                    gr.update(value=None if fields[0] == VERB_PRESENTATION_KIND else fields[5],
+                              precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0),
                     fields[6], "S" if fixed_speech else face, text, None,
-                    *notice, availability or "unchanged", picker, fallback,
+                    *notice, availability or "unchanged",
+                    str(fields[5]) if fields[0] == VERB_PRESENTATION_KIND and fields[5] is not None else "",
+                    picker, fallback,
                     (fields[7] if fields[0] in ROOM_TEXT_LAYOUT_KINDS and fields[7] != "S" else "default"),
                     str(fields[4]) if fields[0] in ROOM_TEXT_LAYOUT_KINDS and fields[4] is not None else "",
                     *(fields[9:11] if fields[0] in (DRAW_SCREEN_RECTANGLE_KIND, CAPTURE_PLAYFIELD_CURSOR) else (None, None)),
@@ -6338,7 +6347,7 @@ def make_app():
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
                      native_subtitle, native_movement_draft, native_notice_text, native_notice_x, native_notice_y,
-                     native_verb_availability, native_choice_picker, native_choice_fallback,
+                     native_verb_availability, native_verb_background, native_choice_picker, native_choice_fallback,
                      native_raster_alignment, native_raster_clip, native_rectangle_x, native_rectangle_y,
                      native_snapshot_verbs, native_notice_value, native_notice_suffix,
                      native_step_loaded, native_step_selection,
@@ -8202,7 +8211,7 @@ def make_app():
                 raise gr.Error("Bitte eine ganze Zahl als rechten Textrand eingeben.") from error
 
         def movement_guarded_edit(action, draft, raw, *form, **options):
-            *args, cue, notice_text, notice_x, notice_y, verb_availability, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path, notice_value, notice_suffix, cursor_x, cursor_y, palette_color, raster_imprint, speech_align, speech_left, speech_top, speech_edge = form
+            *args, cue, notice_text, notice_x, notice_y, verb_availability, verb_background, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path, notice_value, notice_suffix, cursor_x, cursor_y, palette_color, raster_imprint, speech_align, speech_left, speech_top, speech_edge = form
             if action is append_sequence_step:
                 room, kind, index = args[0], args[3], 6
             else:
@@ -8253,7 +8262,12 @@ def make_app():
                 args = (*args[:index + 2], speech_left, speech_top, speech_align, *args[index + 5:])
             elif kind == VERB_PRESENTATION_KIND:
                 availability = None if verb_availability == "unchanged" else verb_availability
-                args = (*args[:index + 1], availability, *args[index + 2:index + 4],
+                background = (verb_background or "").strip()
+                try:
+                    background_index = int(background) if background else None
+                except ValueError as error:
+                    raise gr.Error("Bitte einen ganzen Palettenplatz von 0 bis 255 eingeben.") from error
+                args = (*args[:index + 1], availability, background_index, None,
                         notice_text, *args[index + 5:])
             if kind in (DRAW_SCREEN_RECTANGLE_KIND, CAPTURE_PLAYFIELD_CURSOR):
                 options["rectangle_corner"] = (rect_x, rect_y)
@@ -8298,7 +8312,7 @@ def make_app():
                               [native_state, native_sequence, native_use_source],
                               [native_state, *native_outputs, native_report])
         notice_inputs = [native_notice_text, native_notice_x, native_notice_y, native_verb_availability,
-                         native_choice_fallback, native_raster_alignment, native_raster_clip,
+                         native_verb_background, native_choice_fallback, native_raster_alignment, native_raster_clip,
                          native_rectangle_x, native_rectangle_y, native_snapshot_verbs, native_overlay_file,
                          native_notice_value, native_notice_suffix, native_cursor_hotspot_x, native_cursor_hotspot_y,
                          native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right]
