@@ -28,7 +28,9 @@ def extract(archive, dest):
 
 def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE),
            frame_area=(380, 240, 680, 460), run_control=True, extra_readings=(),
-           target_verb="Close", warmup_verb="Open", warmup_seconds=4):
+           target_verb="Close", warmup_verb="Open", warmup_seconds=4,
+           target_point=None, reset_walk=None, pause_color=None,
+           warmup_point=None, warmup_checkpoint=None):
     from PIL import ImageChops, ImageGrab
     from adventure_studio.scumm_station_probe import PANELS, run as play_station
     from replay_station_cue_capture import VERBS
@@ -52,16 +54,17 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
         else:
             from adventure_studio.scumm_inspection_watches import NativeInspectionWatches, inspection_watch_groups
             expected = ((value, *readings), *((name, *pair) for name, pair in extra_readings))
-            assert inspection_watch_groups(trace, NativeInspectionWatches(points)) == (expected,)
+            observed = inspection_watch_groups(trace, NativeInspectionWatches(points))
+            assert observed == (expected,), (observed, expected)
 
     def witness(folder, process):
         path = folder / "scummvm.log"
 
-        def clicks(verb):
-            x, y = PANELS["status"][2]
+        def clicks(verb, point=None):
+            x, y = point or PANELS["status"][2]
             run(["xdotool", "mousemove", *map(str, VERBS[verb]), "sleep", ".15", "click", "1",
                  "sleep", ".25", "mousemove", str(x), str(y), "sleep", ".15", "click", "1",
-                 "mousemove", "813", "232"], check=True, timeout=5)
+                 "sleep", ".20", "mousemove", "10", "10"], check=True, timeout=5)
 
         def frame():
             assert process.poll() is None
@@ -70,30 +73,58 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
         def delta(old, new):
             return sum(ImageChops.difference(old, new).convert("L").histogram()[35:])
 
-        clicks(warmup_verb)
-        time.sleep(warmup_seconds)
-        assert not any(f"AS-DIAG {m}" in path.read_text(errors="replace") for m in markers)
+        def signal(current):
+            if pause_color is None:
+                return None
+            return sum(color == pause_color for color in current.getdata())
+
+        if warmup_verb is not None:
+            clicks(warmup_verb, warmup_point)
+            time.sleep(warmup_seconds)
+            if reset_walk is not None:
+                from adventure_studio.scumm_station_probe import _walk_click
+                _walk_click(*reset_walk)
+                run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+                time.sleep(2)
+        log = path.read_text(errors="replace")
+        if warmup_checkpoint is not None:
+            assert f"DEBUG: {warmup_checkpoint}" in log, "The preceding authored interaction did not run"
+        assert not any(f"AS-DIAG {m}" in log for m in markers)
         baseline = frame()
-        clicks(target_verb)
+        baseline.save(folder / "named-inspection-before.png")
+        if pause_color is not None:
+            assert signal(baseline) < 70, "The test-point message was unexpectedly visible before the action"
+        clicks(target_verb, target_point)
         limit = time.monotonic() + 10
         paused = False
+        peak = 0
         while time.monotonic() < limit:
             trace = path.read_text(errors="replace").splitlines()
             shown = frame()
-            if any(f"AS-DIAG {marker} after " in line for line in trace) and delta(baseline, shown) >= 300:
+            changed = signal(shown) if pause_color is not None else delta(baseline, shown)
+            if changed > peak:
+                peak = changed
+                shown.save(folder / "named-inspection-peak.png")
+            if any(f"AS-DIAG {marker} after " in line for line in trace) and changed >= 300:
                 verify(trace)
                 shown.save(folder / "named-inspection-pause.png")
                 paused = True
                 break
             time.sleep(.1)
-        assert paused, "No native named inspection point and visible modal pause"
+        if not paused:
+            ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).save(folder / "named-inspection-timeout.png")
+            markers_seen = [line for line in trace if "AS-DIAG" in line]
+            raise AssertionError(f"No native point and visible modal pause: peak={peak}, markers={markers_seen}")
         time.sleep(.7)
-        assert delta(baseline, frame()) >= 300, "The apparent pause disappeared before continuation"
+        still = frame()
+        visible = signal(still) if pause_color is not None else delta(baseline, still)
+        assert visible >= 300, "The apparent pause disappeared before continuation"
         run(["xdotool", "key", "Return"], check=True, timeout=5)
         limit = time.monotonic() + 8
         while time.monotonic() < limit:
             resumed = frame()
-            if delta(baseline, resumed) < 70:
+            visible = signal(resumed) if pause_color is not None else delta(baseline, resumed)
+            if visible < 70:
                 resumed.save(folder / "named-inspection-continued.png")
                 return dict(ignored_other_interaction=True, resumed=True, measurement=list(readings))
             time.sleep(.1)
