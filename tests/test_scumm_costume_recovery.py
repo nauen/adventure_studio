@@ -29,10 +29,29 @@ class CostumeRecoveryTest(TestCase):
         palette = read_costume_palette(PALS)
         with self.assertRaisesRegex(ValueError, "Raumpalette"):
             recover_costume(PILOT, palette[:16], "PilotCopy")
-        mirrored = bytearray(PILOT)
-        mirrored[15] &= 0x7f
-        with self.assertRaisesRegex(ValueError, "spiegelt"):
-            recover_costume(bytes(mirrored), palette, "PilotCopy")
+
+    def test_mirror_and_signed_layer_advance_remain_in_compiler_inputs(self):
+        from struct import pack_into
+        from adventure_studio.scumm_costume_view import _picture_offsets
+
+        palette = read_costume_palette(PALS)
+        original = recover_costume(PILOT, palette, "PilotCopy")
+        modified = bytearray(PILOT)
+        modified[15] &= 0x7f
+        _, _, offsets = _picture_offsets(PILOT)
+        pack_into("<hh", modified, 8 + offsets[0, 0] + 8, 6, -3)
+        changed = recover_costume(bytes(modified), palette, "PilotCopy")
+        self.assertTrue(changed.mirror_west)
+        self.assertFalse(original.mirror_west)
+        self.assertEqual((changed.frames[0].advance_x, changed.frames[0].advance_y), (6, -3))
+        self.assertEqual(changed.frames[0].pixels, original.frames[0].pixels)
+        self.assertEqual(changed.frames[1:], original.frames[1:])
+        self.assertEqual(changed.animations, original.animations)
+        self.assertNotIn("flags = FLIP", costume_source(original))
+        self.assertNotIn("move =", costume_source(original))
+        source = costume_source(changed)
+        self.assertIn("flags = FLIP;", source)
+        self.assertIn("move = { 6, -3 }", source)
 
     def test_live_archive_can_keep_the_selected_rooms_colors(self):
         import os

@@ -18,8 +18,7 @@ _ACTIONS = {0x79: "HIDE", 0x7A: "SHOW", 0x7B: "NOP", 0x7C: "COUNT"}
 def recover_costume(costume: bytes, room_palette, name: str) -> CostumeAsset:
     """Rebuild frames and tracks without modifying either source or existing project."""
     payload, slots, offsets = _picture_offsets(costume)
-    if not payload[7] & 0x80:
-        raise ValueError("Das Kostüm spiegelt West-Bilder automatisch; der Editor kann diese Vorgabe noch nicht übernehmen.")
+    mirror_west = not (payload[7] & 0x80)
     if max(slots) >= len(room_palette):
         raise ValueError("Die gewählte Raumpalette enthält nicht alle im Kostüm benötigten Plätze.")
     # Retain transparent zero and all distinct local indices, even when two RGB
@@ -30,9 +29,8 @@ def recover_costume(costume: bytes, room_palette, name: str) -> CostumeAsset:
     frames = {}
     for limb, picture in offsets:
         image = read_costume_picture(costume, limb, picture)
-        if image.advance_x or image.advance_y:
-            raise ValueError("Dieses Kostümbild verwendet einen Bildvorschub, den der Editor noch nicht speichert.")
-        frame = CostumeFrame(f"Bild{limb}_{picture}", image.width, image.height, image.pixels, image.x, image.y)
+        frame = CostumeFrame(f"Bild{limb}_{picture}", image.width, image.height, image.pixels,
+                             image.x, image.y, image.advance_x, image.advance_y)
         frames[limb, picture] = frame
 
     tracks_by_slot = {slot: read_costume_tracks(costume, slot) for slot in costume_animation_slots(costume)}
@@ -72,6 +70,6 @@ def recover_costume(costume: bytes, room_palette, name: str) -> CostumeAsset:
             tuple(t for t in tracks if t.layer != "body")))
     recovered = CostumeAsset(name, palette, tuple(frames.values()), tuple(
         CostumeAnimation(roles.get(index, f"Animation{index}"), tuple(group), index)
-        for index, group in directions.items()), layer_order=layers)
+        for index, group in directions.items()), layer_order=layers, mirror_west=mirror_west)
     validate_costume(recovered)
     return recovered

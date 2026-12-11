@@ -94,3 +94,36 @@ begründet abgelehnt. Die Zuordnung klassischer Gruppen zu den separaten
 Projektfunktionen „Als Spielfigur“ und dialoggebundenen Posen ist nicht
 Teil dieser Abnahme. Die klassische Laufzeit reserviert Gruppe 62;
 das ist keine nutzbare Animationsgruppe.
+
+## Vorbereitung: Spiegelung und Verschiebung der folgenden Ebene
+
+Der gepinnte [ScummC-Parser](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/cost_parse.y#L719-L760)
+kennt `flags = FLIP;` und im Bildblock `move = { X, Y }`. Für klassische
+PC-COSTs setzt ein klarer Flag-Wert die West-Spiegelung; der bisherige
+Standard ohne Flag bleibt beim unveränderten Projekt gleich.
+
+Der Vorschub verschiebt nicht das aktuelle Bild, den Actor-Standort oder
+das nächste Animationsbild. [ScummVM zeichnet die Ebenen nacheinander](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/base-costume.cpp#L47-L56)
+und [addiert dabei X bzw. subtrahiert Y für die folgenden sichtbaren Ebenen](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/costume.cpp#L883-L936).
+Die gespeicherten Werte sind vorzeichenbehaftete 16-Bit-Zahlen. Eine
+ausgeblendete oder leere Ebene darf nicht verschieben. Die Kosten der
+Vorschau begrenzt nur der bisherige Bildspeichervertrag; das ist kein
+Limit für den Dateiinhalt.
+
+Dieser Vorbereitungsbranch ergänzt native Leser/Schreiber und
+Vorschau-Geometrie. Ein 2-Ebenen-Test zeigt +6 rechts und +3 unten
+bei `move = {6,-3}`; bei versteckter rückwärtiger Ebene entfällt
+die Verschiebung. In West spiegelt auch der versetzte Bildbereich.
+Die bisherige Darstellung nullwertiger, nicht spiegelnder Dateien
+bleibt in den unveränderten Pixeltests gleich.
+
+**Noch keine Studio-Abnahme.** Vor Integration in den normalen
+Import müssen die Projektdatei und die normalen Formulare die
+Importwerte beim Speichern, Öffnen und Ändern erhalten. Die UI
+soll „West-Richtung spiegeln“ als Kostümeinstellung und den
+Versatz der folgenden Ebene dort anbieten, wo der Bildanker
+bearbeitet wird. Y im Editor in Bildschirmrichtung erklären; die
+Quellwerte unverändert ausgeben. Die Vorder-/Hinterebene und eine
+unveränderte zweite Richtung im echten Export prüfen. Die
+laufende Aktionsleistenänderung berührt dieselbe zentrale
+Projektdatei; ihre getesteten Produktionsblobs nicht überschreiben.
