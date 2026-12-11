@@ -1,0 +1,52 @@
+name: Recompile the retained mirrored costume after changing its front layer
+on:
+  push:
+    branches: ['diagnostics/v6-costume-layout-roundtrip']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compiler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      PYTHONPATH: src:tests:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the pinned classic ScummC tools
+        run: |
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 install build-essential bison flex xsltproc pkg-config libglib2.0-dev
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+      - name: Retrieve the exact classic resource from the verified compiler fixture
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16563127162/zip > /tmp/fields.zip
+          echo '78e576174aed36d85cfa83380fa947210358e88fca7a7e283ad1b42a4df02f2f  /tmp/fields.zip' | sha256sum -c
+          mkdir -p /tmp/to-edit
+          unzip -j /tmp/fields.zip both/fixture.cost -d /tmp/to-edit
+          echo '22d7378a8b2d2125b094743bd8b8358d212f32882d373a372f6773f655973a84  /tmp/to-edit/fixture.cost' | sha256sum -c
+      - name: Recover editable data, recompile a single changed frame, and test the layer geometry
+        run: |
+          python -m pip install -e . 'Pillow>=10'
+          python -m unittest test_scumm_costume_recovery test_scumm_costume_tracks test_scumm_costume_pose_session
+          python tests/probe_v6_costume_layout_roundtrip.py /tmp/scummc-upstream /tmp/to-edit/fixture.cost /tmp/costume-fields
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-costume-layout-roundtrip
+          path: /tmp/costume-fields/
+          if-no-files-found: warn
