@@ -1195,6 +1195,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_cue_condition import BranchCue, ContinueCueIf, cue_call_values, walk_cue_actions
 
     from .scumm_cue_local_layout import CueTemporaryValue
+    from .scumm_value_calculation import CalculateGameValueStep
 
     def cue_action(step, indent, captured=None, temporaries=None):
         if isinstance(step, CueTemporaryValue):
@@ -1232,6 +1233,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return f"{indent}{_native_delay_source(step.seconds)}\n"
         if isinstance(step, WaitScriptUpdates):
             return f"{indent}{step.scummc()}\n"
+        if isinstance(step, CalculateGameValueStep):
+            return f"{indent}{step.scummc(game_value_expression, valid_list_index)}\n"
         if isinstance(step, SetGameVariableStep):
             local = captured[step.value] if captured is not None and step.capture_at_cue_start else None
             return f"{indent}{variable_assignment(step, local)}\n"
@@ -1804,6 +1807,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            if ({condition}) {{ {assignment} }}\n")
             elif isinstance(step, SampleRoomPositionStep):
                 instructions.append(f"            {sample_room_position(step)}\n")
+            elif isinstance(step, CalculateGameValueStep):
+                instructions.append(f"            {step.scummc(game_value_expression, valid_list_index)}\n")
             elif isinstance(step, MeasureGameValueGapStep):
                 instructions.append(f"            {measure_gap_assignment(step)}\n")
             elif isinstance(step, SelectGameValueStep):
@@ -2121,7 +2126,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-            if ((track_variables and isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
+            if ((track_variables and isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
                                                      SampleGameStateStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep,
                                                      SetCaptionValueStep, CopyGlyphCodeStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
                     or (track_variables and (ordered_control_cue(step)

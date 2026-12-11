@@ -30,3 +30,49 @@ class GameValueCalculationTests(unittest.TestCase):
             with self.subTest(left=left, op=op, right=right):
                 with self.assertRaises(ValueError):
                     CalculateGameValueStep("Result", left, op, right)
+
+
+class SavedGameValueCalculationTests(unittest.TestCase):
+    def test_roundtrip_compiles_one_calculation_in_a_game_cue_and_replays_pending_interaction(self):
+        from dataclasses import replace
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from examples.build_professor import EXAMPLE, author_project
+        from adventure_studio.scumm_assets import scummc_room_source
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_project import (
+            InteractionSequence, RoomCue, SetGameVariableStep, canonical_json,
+            game_variable_names, parse_document,
+        )
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        from adventure_studio.studio_sequences import save_state_list
+
+        with TemporaryDirectory() as work:
+            story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        raw, key = save_state_list(raw, None, "Archivfächer", [3, 11, -7, 45])
+        doc = parse_document(raw)
+        init = SetGameVariableStep("Fach", 1)
+        calc = CalculateGameValueStep("Gemerkt", -7, "/", f"var:cellvar:{key}:Fach")
+        cue_calc = CalculateGameValueStep("Faktor", "var:Gemerkt", "*", 10)
+        seq = InteractionSequence("Office", "Photo", "Pull", (init, calc), skippable=True)
+        changed = replace(doc, interaction_sequences=(*doc.interaction_sequences, seq),
+                          room_cues=(*doc.room_cues, RoomCue("Office", "Math", "Rechnen", (cue_calc,), scope="game")))
+        saved_story, raw = parse_studio_project(canonical_studio_project(story, canonical_json(changed)))
+        reopened = parse_document(raw)
+        self.assertEqual(story, saved_story)
+        self.assertEqual(reopened.interaction_sequences[-1].steps, (init, calc))
+        self.assertEqual(reopened.room_cues[-1].steps, (cue_calc,))
+        self.assertTrue({"Faktor", "Gemerkt", "Fach"} <= set(game_variable_names(reopened)))
+        room = next(item for item in reopened.rooms if item.name == "Office")
+        source = inject_interaction_sequences(
+            scummc_room_source(room), room.name, reopened.interaction_sequences, reopened.actors,
+            reopened.costumes, room, reopened.sound_assets, room_cues=reopened.room_cues,
+            inventory_rooms=reopened.rooms, state_lists=reopened.state_lists)
+        index = "ASGameVar_Fach"
+        divisor = f"ASStateList_{key}[{index} - 1]"
+        command = f"ASGameVar_Gemerkt = -7 / {divisor};"
+        self.assertEqual(source.count(f"if ({index} >= 1 && {index} <= 4) {{ if ({divisor} != 0) {{ {command} }} }}"), 2)
+        self.assertIn("ASGameVar_Faktor = ASGameVar_Gemerkt * 10;", source)
+        self.assertIn("if (ASCommittedSteps < 2)", source)
+        with self.assertRaisesRegex(ValueError, "vorhandene Werteliste"):
+            canonical_json(replace(changed, state_lists=()))

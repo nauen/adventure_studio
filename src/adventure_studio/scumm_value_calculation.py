@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from .scumm_membership import ChoiceValue, membership_values
 
 
+CALCULATE_GAME_VALUE_KIND = "Spielwert berechnen"
 CALCULATION_OPERATORS = (("Addieren", "+"), ("Subtrahieren", "-"),
                          ("Multiplizieren", "*"), ("Ganzzahlig teilen", "/"))
 
@@ -24,6 +25,9 @@ class CalculateGameValueStep:
         if self.operator == "/" and self.right == 0:
             raise ValueError("Der feste Teiler darf nicht null sein.")
 
+    def references(self):
+        return (self.name, *(v[4:] for v in (self.left, self.right) if isinstance(v, str)))
+
     def scummc(self, expression, bounds):
         left, right = (expression(value[4:]) if isinstance(value, str) else str(value)
                        for value in (self.left, self.right))
@@ -31,7 +35,6 @@ class CalculateGameValueStep:
         if self.operator == "/" and isinstance(self.right, str):
             # A native zero division aborts; leave the target untouched.
             assignment = f"if ({right} != 0) {{ {assignment} }}"
-        names = (self.name, *(v[4:] for v in (self.left, self.right) if isinstance(v, str)))
         # Guard list positions before reading them, including the zero check.
-        checks = " && ".join(dict.fromkeys(check for name in names if (check := bounds(name))))
+        checks = " && ".join(dict.fromkeys(check for name in self.references() if (check := bounds(name))))
         return f"if ({checks}) {{ {assignment} }}" if checks else assignment
