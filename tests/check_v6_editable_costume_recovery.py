@@ -1,4 +1,5 @@
 """Recover a real animated costume, edit and assign it, and replay the Studio build."""
+from dataclasses import replace
 from hashlib import sha256
 import json
 import os
@@ -17,6 +18,17 @@ COSTUME = "room-2/COST-2"
 PALETTE = "room-5/room/PALS-3"
 ARTIFACT_SHA = "78d3c3c3707920774aeac6d59bc93047741fafa9c5143689b267ff33b52942fd"
 ARCHIVE_SHA = "12475b66ad91bb0505d1d7513dc8359d4353d5df72fdd4ad05171ecbbb8e52a8"
+
+
+def by_direction(document):
+    # The visual reorder edits a track in place; the form service may move
+    # the edited direction to the end of the tuple. Native slots use names.
+    def sorted_directions(clip):
+        return (replace(clip, directions=tuple(sorted(clip.directions, key=lambda pose: pose.direction)))
+                if clip.name == "walk" else clip)
+    return replace(document, costumes=tuple(
+        replace(c, animations=tuple(map(sorted_directions, c.animations))) if c.name == NAME else c
+        for c in document.costumes))
 
 
 def author(evidence, output, author_only=False):
@@ -75,7 +87,7 @@ def author(evidence, output, author_only=False):
                     expect(report).to_have_value("Actor-/Costume-Daten geändert und validiert")
                     download(page, "studio-project-save", "studio-project-download", saved)
                     saved_story, saved_raw = parse_studio_project(saved.read_text())
-                    assert saved_story == story and parse_document(saved_raw) == parse_document(target)
+                    assert saved_story == story and by_direction(parse_document(saved_raw)) == by_direction(parse_document(target))
                 else:
                     expect(page.locator("#native-timeline-step input")).to_have_value("1. Bild0_1")
                 if not author_only:
