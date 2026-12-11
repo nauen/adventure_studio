@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from math import isfinite
 from pathlib import Path
 
 from .scumm_costume_sound import CostumeSoundBinding, costume_sound_marker, costume_sound_slot
@@ -100,6 +101,38 @@ def add_recovered_costume(raw: str, name: str, costume_file: str, palette_file: 
     costume = recover_costume(Path(costume_file).read_bytes(),
                               read_costume_palette(Path(palette_file).read_bytes()), name)
     return canonical_json(replace(document, costumes=(*document.costumes, costume)))
+
+
+def _costume_layout_context(document, name, frame_id):
+    costume = next((item for item in document.costumes if item.name == name), None)
+    if costume is None:
+        raise ValueError("Bitte ein vorhandenes Kostüm auswählen.")
+    choices = tuple(item.id for item in costume.frames)
+    frame = next((item for item in costume.frames if item.id == frame_id), costume.frames[0])
+    return costume, choices, (name, frame.id, frame.offset_x, frame.offset_y,
+                              frame.advance_x, -frame.advance_y, costume.mirror_west)
+
+
+def costume_layout_context(raw: str, name: str, frame_id: str | None):
+    _, choices, context = _costume_layout_context(parse_document(raw), name, frame_id)
+    return choices, context
+
+
+def set_costume_layout(raw, name, frame_id, x, y, next_x, next_y, mirror_west, loaded):
+    """Edit a picture's anchor and where later, visible layers are drawn."""
+    document = parse_document(raw)
+    costume, _, current = _costume_layout_context(document, name, frame_id)
+    if frame_id != current[1] or tuple(loaded or ()) != current:
+        raise ValueError("Das ausgewählte Kostümbild hat sich geändert. Bitte die aktuellen Werte verwenden.")
+    if any(type(n) not in (int, float) or not isfinite(n) or n != int(n)
+           for n in (x, y, next_x, next_y)):
+        raise ValueError("Position und Ebenenversatz brauchen ganze Pixelwerte.")
+    frames = tuple(replace(frame, offset_x=int(x), offset_y=int(y),
+                           advance_x=int(next_x), advance_y=-int(next_y))
+                   if frame.id == frame_id else frame for frame in costume.frames)
+    updated = replace(costume, frames=frames, mirror_west=mirror_west)
+    return canonical_json(replace(document, costumes=tuple(
+        updated if item.name == name else item for item in document.costumes)))
 
 
 def costume_summary(raw: str, name: str | None) -> str:

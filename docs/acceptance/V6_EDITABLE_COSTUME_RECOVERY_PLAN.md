@@ -33,8 +33,7 @@ nicht, welche Raumpalette die gewünschten Farben enthält.
 - Klassisches West-Spiegeln und Bildvorschub stehen in der Ressource.
   Der [ScummC-Decoder](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_cost.c#L679-L698)
   nutzt das Flag und den Richtungsslot. Vor Annahme eines nicht verlustfrei
-  darstellbaren Kostüms den konkreten Grund zeigen. Diese Varianten bleiben
-  offene Abdeckung, keine v6- oder Scope-Grenze.
+  darstellbaren Kostüms den konkreten Grund zeigen. Der abgedeckte Umfang ist unten getrennt dokumentiert.
 
 ## Geprüfte Ausgangsfixture und Abnahme
 
@@ -89,8 +88,36 @@ Bereits bestehende Kostüme werden dabei nicht umnummeriert. Fremde Namen
 und abweichende Rollen, die nur in Skripten des Quellspiels stehen,
 lassen sich aus einer isolierten COST-Datei nicht wiederherstellen.
 
-**Noch offen:** Automatisches West-Spiegeln und Bildvorschub werden
-begründet abgelehnt. Die Zuordnung klassischer Gruppen zu den separaten
-Projektfunktionen „Als Spielfigur“ und dialoggebundenen Posen ist nicht
-Teil dieser Abnahme. Die klassische Laufzeit reserviert Gruppe 62;
+**Noch offen in dieser Gruppenabnahme:** Die Zuordnung klassischer
+Gruppen zu den separaten Projektfunktionen „Als Spielfigur“ und
+dialoggebundenen Posen. Die Geometrie ist unten separat belegt. Die klassische Laufzeit reserviert Gruppe 62;
 das ist keine nutzbare Animationsgruppe.
+
+## West-Spiegelung und Versatz zwischen Ebenen erhalten
+
+Im normalen Kostümwerkzeug eine vorhandene klassische COST-Datei mit
+passender Palette als bearbeitbare Kopie übernehmen. **Bildposition im
+Kostüm** bearbeitet den Anker des gewählten Bilds und den Versatz für
+danach gezeichnete Ebenen. Positive Werte gehen im Editor nach rechts
+und unten. **West-Ansicht spiegeln** ist eine Eigenschaft des Kostüms.
+Keine dieser Optionen bewegt die Figur durch den Raum.
+
+[Desktop und 430 px](https://github.com/nauen/adventure_studio/actions/runs/48873659414/artifacts/16568762642): Ein originales COST mit zwei Ebenen und
+zwei Richtungen übernommen. Nur den X-Anker des Vordergrundbilds um vier
+Pixel geändert. West-Spiegelung und ursprünglicher Versatz der hinteren
+Ebene (+6 rechts, +3 unten) blieben erhalten. Für die Spielprobe wurde
+nur die Figur im normalen Positionswerkzeug aus dem Vordergrundmaskenbereich
+verschoben; nach der Wiederöffnung war auch dieser Export bytegleich:
+`4174dd136a471fec25d7ab281e6e2de624f0a328058ce6dfc7052aa90362ce90`.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48876217245/artifacts/16568804666) spielte dieselben Spieldateien. In der
+West-Pose lag die Vordergrundebene 16 Bildschirmpixel links und
+8 Pixel tiefer als die hintere (2×-Darstellung). Beide Station-7-
+Enden und der Kontrollspielstand blieben erhalten.
+
+Der gepinnte [ScummC-Parser](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/cost_parse.y#L719-L760)
+kennt `flags = FLIP;` und `move = { X, Y }`. [ScummVM](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/costume.cpp#L883-L936)
+addiert X und subtrahiert Y für die folgenden sichtbaren Ebenen.
+Ältere Projekte behalten ihre bisherigen Standardwerte und gespeicherten
+Felder. Andere COST-Profile, aus Skripten stammende Rollen sowie nicht
+belegte Varianten bleiben separat offen.

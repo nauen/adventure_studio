@@ -44,6 +44,12 @@ trennt Raumgrafik und transparente Einblendung desselben Objektzustands.
 [Leuchtturm am Desktop und Handy](acceptance/V6_TEMPORARY_IMAGE_OVERLAY_PLAN.md#transparente-grafik-aus-einem-spielpaket-wiederverwenden)
 belegt den PNG-Download und Wiederimport mit unveränderten Spieldateien.
 
+**Kostümgeometrie weiterverwenden:** Beim Übernehmen klassischer Kostüme
+bleiben West-Spiegelung und Versatz folgender Ebenen erhalten. Ein Bildanker
+lässt sich im normalen Kostümeditor ändern. [Desktop, Handy und unverändertes
+ScummVM](acceptance/V6_EDITABLE_COSTUME_RECOVERY_PLAN.md#west-spiegelung-und-versatz-zwischen-ebenen-erhalten)
+belegen die gestapelte Pose und beide Station-7-Enden.
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise
