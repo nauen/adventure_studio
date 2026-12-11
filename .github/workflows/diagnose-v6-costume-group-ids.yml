@@ -1,0 +1,45 @@
+name: Check true native COST group numbering
+on:
+  push:
+    branches: ['diagnostics/v6-costume-group-ids']
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the pinned classic costume tool
+        run: |
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install build-essential bison flex xsltproc pkg-config libglib2.0-dev
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+      - name: Confirm that pinned ScummC accepts the group currently rejected by Studio
+        env:
+          PYTHONPATH: src:tests:.
+        run: |
+          set +e
+          python tests/probe_costume_group_ids.py /tmp/scummc-upstream/cost > /tmp/group-check.txt 2>&1
+          rc=$?
+          set -e
+          cat /tmp/group-check.txt
+          test "$rc" -eq 1
+          grep -Fx 'Native group 2, South slot 10 is valid, but the Studio rejects it: Eine Animationsnummer lässt sich im Studio noch nicht ohne Umnummerierung übernehmen.' /tmp/group-check.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-costume-group-baseline
+          path: /tmp/group-check.txt
