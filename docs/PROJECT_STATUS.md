@@ -29,6 +29,11 @@ im Ablauf gesetzte Position. Einzelne Meldungen können abweichen.
 [Browser und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48845199089/artifacts/16555633575) bestätigen gleichen Export
 und beide Station-7-Enden. [Belegter Umfang](acceptance/V6_SHARED_TEXT_LAYOUT.md).
 
+**Texthintergrund einer Spielaktion:** Im normalen Interaktionseditor
+kann ein Palettenplatz den bisherigen Textbereich beim Neuzeichnen
+färben. [Desktop, Handy und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48857406825/artifacts/16562687026) bestätigen
+Textänderung, bestehende Tasten und beide Station-7-Enden.
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise
