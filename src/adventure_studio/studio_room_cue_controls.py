@@ -5,6 +5,7 @@ from .scumm_cue_cases import CASES_CUE_KIND, CueCases
 from .scumm_cue_condition import BRANCH_CUE_KIND, COMPARISONS, CONTINUE_CUE_KIND, OPERATORS, BranchCue
 from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS
 from .scumm_frame_wait import FRAME_WAIT_KIND
+from .scumm_room_notice import ROOM_NOTICE_KIND
 from .scumm_cue_local_layout import CUE_TEMPORARY_LABELS
 from .scumm_project import GAMEPLAY_CONTROL_LABELS, RoomCue, game_variable_names, parse_document, room_cue_temporaries
 from .scumm_state_lists import state_value_choices
@@ -72,7 +73,7 @@ def build_room_cue_controls(gr):
     variable_kinds = ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen",
                       COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND, CALCULATE_GAME_VALUE_KIND)
     queue_kinds = tuple(label for label, _ in QUEUED_GAME_ACTIONS.values())
-    kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten", FRAME_WAIT_KIND,
+    kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten", FRAME_WAIT_KIND, ROOM_NOTICE_KIND,
              *ROOM_PALETTE_ACTION_KINDS, *variable_kinds, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(),
              AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds)
     with gr.Group(elem_id="room-cue-editor"):
@@ -225,7 +226,7 @@ def build_room_cue_controls(gr):
         def scope_actions(mode, current, part):
             actions = ("Warten", *variable_kinds, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
             if part == "on_cancel":
-                actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, *DECISION_ACTIONS, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds, *CUE_TEMPORARY_LABELS))
+                actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, *DECISION_ACTIONS, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds, *CUE_TEMPORARY_LABELS, ROOM_NOTICE_KIND))
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
 
         def scope_trigger_options(mode, previous):
@@ -314,10 +315,12 @@ def build_room_cue_controls(gr):
                               value=0 if start is None else start, visible=lighting or random or transfer),
                     gr.update(label="Farbziel" if copy_color else "Zweiter Palettenplatz" if transfer else "Letzter Palettenplatz",
                               value=255 if end is None else end, visible=lighting or transfer),
-                    gr.update(label="Farbe (Hex)" if selected_kind == ROOM_COLOR_KIND else "Rot-, Grün- und Blaufaktor",
-                              value=text if text is not None else ("#ffffff" if selected_kind == ROOM_COLOR_KIND else "255, 255, 255"),
+                    gr.update(label="Meldungstext" if selected_kind == ROOM_NOTICE_KIND else
+                              "Farbe (Hex)" if selected_kind == ROOM_COLOR_KIND else "Rot-, Grün- und Blaufaktor",
+                              value=text if text is not None else ("" if selected_kind == ROOM_NOTICE_KIND else
+                                                                   "#ffffff" if selected_kind == ROOM_COLOR_KIND else "255, 255, 255"),
                               placeholder=None,
-                              visible=selected_kind in (ROOM_COLOR_KIND, ROOM_TINT_KIND)),
+                              visible=selected_kind in (ROOM_COLOR_KIND, ROOM_TINT_KIND, ROOM_NOTICE_KIND)),
                     gr.update(label="Spielverb" if player_command
                               else "Spielwert beim Start merken" if capture else "Wert übernehmen aus",
                               choices=[(label, name) for name, label in AUTHORED_PLAYER_VERBS.items()] if player_command

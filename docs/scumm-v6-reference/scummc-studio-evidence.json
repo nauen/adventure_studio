@@ -2020,15 +2020,16 @@
     "builtin:print": {
       "status": "Teilbelegt",
       "bereich": "Dialog und Ton",
-      "studio": "Raummeldung anzeigen: Text ohne Figur/Aufnahme, optional mit eigener Bildschirmposition. Eine vorhandene Spielvariable kann zwischen normalem Text davor und danach erscheinen.",
-      "export": "Station 7: Standard- und eigene Position, unveränderte NPC-Bilder, beide Enden und Kontrollspielstand. Station 7 zeigt im bytegleichen Desktop-/Handyexport eine aktuelle Spielvariable mit 37 und -2; ein echtes Prozentzeichen bleibt erhalten.",
+      "studio": "Raummeldung anzeigen: Text ohne Figur/Aufnahme, optional mit eigener Bildschirmposition. Eine vorhandene Spielvariable kann zwischen normalem Text davor und danach erscheinen. Im Raumablauf kann eine nichtmodale Meldung nach einer Wartezeit erscheinen.",
+      "export": "Station 7: Standard- und eigene Position, unveränderte NPC-Bilder, beide Enden und Kontrollspielstand. Station 7 zeigt im bytegleichen Desktop-/Handyexport eine aktuelle Spielvariable mit 37 und -2; ein echtes Prozentzeichen bleibt erhalten. Der Raumablauf zeigt den Text ohne weiteren Klick und nur wenn er nicht vorher gestoppt wird.",
       "offen": "Übersetzung, weitere Textzustände und Laufzeitkontexte separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L776",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47672908116/artifacts/15997558061",
         "https://github.com/nauen/adventure_studio/actions/runs/47669708791/artifacts/15996298781",
         "https://github.com/nauen/adventure_studio/actions/runs/48407587535/artifacts/16335488684",
-        "https://github.com/nauen/adventure_studio/actions/runs/48412493820/artifacts/16340395128"
+        "https://github.com/nauen/adventure_studio/actions/runs/48412493820/artifacts/16340395128",
+        "https://github.com/nauen/adventure_studio/actions/runs/48780523900/artifacts/16521463896"
       ]
     },
     "builtin:printAt": {
