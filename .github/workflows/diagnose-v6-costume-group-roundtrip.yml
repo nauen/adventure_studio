@@ -32,6 +32,7 @@ jobs:
           PYTHONPATH: src:tests:.
         run: |
           set -o pipefail
+          python -m pip install -e . 'Pillow>=10'
           python -m unittest test_v6_costume_group_ids_candidate test_scumm_costume_recovery test_native_actor_talk_behavior test_native_costume_layer_writer
           python tests/probe_v6_costume_group_roundtrip.py /tmp/scummc-upstream | tee /tmp/group-check.txt
       - uses: actions/upload-artifact@v4
