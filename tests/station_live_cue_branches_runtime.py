@@ -12,7 +12,7 @@ from adventure_studio.studio_sequences import (
 )
 from replay_station_authored_animation_marker import click
 from replay_station_cue_capture import VERBS
-from station_live_cue_condition_fixture import CUE, NEEDED, PANEL, REACHED, ROOM, seed
+from station_live_cue_condition_fixture import CHANGED, CUE, NEEDED, PANEL, REACHED, ROOM, START, seed
 
 MARK = "AS_BRANCH_"
 
@@ -58,37 +58,55 @@ def observe_branch_completion(folder, process):
         time.sleep(.15)
         click(PANELS["status"][2])
 
-    def markers():
+    def debug_marks():
         assert process.poll() is None
-        return re.findall(r"DEBUG: (AS_BRANCH_[A-Z]+)", log.read_text(errors="replace"))
+        return re.findall(r"DEBUG: (AS_(?:BRANCH|CUE_CONDITION)_[A-Z]+)", log.read_text(errors="replace"))
+
+    def markers():
+        return [mark for mark in debug_marks() if mark.startswith(MARK)]
+
+    def confirm_input(verb, wanted):
+        previous = len(debug_marks())
+        press(verb)
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            if wanted in debug_marks()[previous:]:
+                return
+            time.sleep(.08)
+        raise AssertionError(f"{verb} did not reach the native marker {wanted}: {debug_marks()}")
 
     def pull_until(wanted, rejected=()):
         previous = len(markers())
         limit = time.monotonic() + 10
         while time.monotonic() < limit:
             press("Pull")
-            time.sleep(.24)
-            names = markers()[previous:]
-            assert not set(names).intersection(rejected), names
-            if MARK + wanted in names:
-                return
+            # Give the selected verb time to execute before another input
+            # can replace a pending native walk-to-object interaction.
+            wait = time.monotonic() + 1.1
+            while time.monotonic() < wait:
+                names = markers()[previous:]
+                assert not set(names).intersection(rejected), names
+                if MARK + wanted in names:
+                    return
+                time.sleep(.08)
         raise AssertionError((wanted, markers()))
 
-    press("Open")
+    confirm_input("Open", START)
+    time.sleep(2.85)
     pull_until("YESWAIT", (MARK + "NOWAIT", MARK + "YESDONE"))
     pull_until("YESDONE", (MARK + "NOWAIT", MARK + "NODONE"))
 
-    press("Open")
-    press("Close")
+    confirm_input("Open", START)
+    confirm_input("Close", CHANGED)
+    time.sleep(2.85)
     pull_until("NOWAIT", (MARK + "YESWAIT", MARK + "NODONE"))
     pull_until("NODONE", (MARK + "YESWAIT", MARK + "YESDONE"))
 
-    press("Open")
+    confirm_input("Open", START)
+    time.sleep(2.85)
     pull_until("YESWAIT", (MARK + "NOWAIT", MARK + "YESDONE"))
-    before_stop = len(markers())
-    press("LookAt")
+    confirm_input("LookAt", MARK + "STOP")
     time.sleep(3.5)
-    assert MARK + "STOP" in markers()[before_stop:]
     after_stop = len(markers())
     pull_until("YESWAIT", (MARK + "YESDONE", MARK + "NODONE"))
     assert markers()[after_stop:] == [MARK + "YESWAIT"]
