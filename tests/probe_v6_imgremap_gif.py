@@ -18,7 +18,8 @@ def run(imgremap, out):
     picture.putpalette([part for color in COLORS for part in color])
     other = Image.frombytes("P", picture.size, bytes(reversed(PHOTO.indices)))
     other.putpalette(picture.getpalette())
-    picture.save(file, format="GIF", save_all=True, append_images=[other], optimize=False)
+    picture.save(file, format="GIF", save_all=True, append_images=[other], optimize=False, duration=[40, 40])
+    assert file.read_bytes().startswith(b"GIF89a")
     before = sha256(file.read_bytes()).hexdigest()
     with Image.open(file) as frames:
         assert frames.n_frames == 2 and frames.tobytes() == PHOTO.indices
