@@ -141,3 +141,15 @@ misst Kamera 480, Pilotin X 503,75 und 5,992 s bzw. 1,567 s beim Abbruch;
 Kamera jeweils zurück bei 160. Der unveränderte Schnitt scheitert
 bewusst, wenn er als neuer Schnitt (Kamera 472, Pilotin X 496)
 übergeben wird. Weiterhin kein Nachweis für eine bearbeitete Timeline.
+
+### Kontrolle nach Übernahme klassischer Kostümgruppen
+
+Auch [der echte Export aus #898](https://github.com/nauen/adventure_studio/actions/runs/48829976327/artifacts/16547576169)
+hat den unveränderten Schnitt: in `native-station/station-evacuation-traces.json`
+(SHA-256 `a62de34dd240322176334d8f0df1135f2c4eec84ac362874f9eaa1a4b1536512`)
+misst derselbe Prüfer mit der jetzt klassisch nummerierten Laufgruppe der
+Pilotin Kamera 480, Pilotin X 503,75 und den Gestenhalt 6,070 s normal /
+1,564 s bei Escape. Die Kamera kehrt beide Male zu 160 zurück. Der Prüfer
+lehnt diese beiden Spuren für das bearbeitete Ziel 472/496 ab. Damit ist
+der aktuellere Kontrollschnitt unabhängig vom alten Kostümprofil belegt,
+nicht die bearbeitete Timeline.
