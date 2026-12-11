@@ -1,0 +1,43 @@
+name: Replay exact layered costume import from the Studio browser
+on:
+  push:
+    branches: ['diagnostics/v6-costume-layout-stock']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  witness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: src:tests:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install stock ScummVM and supporting tools
+        run: |
+          python -m pip install -e . 'Pillow>=10'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Verify exact desktop and handheld exports without rebuilding
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/costume-browser /tmp/costume-stock
+          gh api repos/${{ github.repository }}/actions/artifacts/16568762642/zip > /tmp/retained.zip
+          echo '482a269d5adc6d9b0ec86bfed19d32a4ade29b3ee490d3d3839c7e2c2dd01d5d  /tmp/retained.zip' | sha256sum -c
+          unzip -j /tmp/retained.zip layout-browser.json layout.studio.json game-1440.zip game-430.zip -d /tmp/costume-browser
+          echo '2db75b9690869568218596256900cc90b30773356b3f7b737e282f013a08f0a7  /tmp/costume-browser/game-430.zip' | sha256sum -c
+          cmp /tmp/costume-browser/game-1440.zip /tmp/costume-browser/game-430.zip
+      - name: Observe layered WEST pose and play both reference endings in stock ScummVM
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_costume_layout_stock.py /tmp/costume-browser /tmp/costume-stock
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-costume-layout-stock
+          path: |
+            /tmp/costume-stock/
+            /tmp/costume-browser/
+          if-no-files-found: warn
