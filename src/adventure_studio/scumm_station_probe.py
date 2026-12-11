@@ -467,7 +467,7 @@ def measure_airlock_shake(output: Path, prefix: str, *, skip: bool) -> dict:
 
 
 def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
-        raw_pcm: bool = False) -> dict:
+        raw_pcm: bool = False, expected_evacuation_goal: tuple[int, int] = (480, 504)) -> dict:
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("ST01 requires Xvfb DISPLAY")
     if any(not (game / f"tentacle.{part}").is_file() for part in ("000", "001")):
@@ -480,6 +480,7 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
     from .scumm_project import parse_document
     document = parse_document(project_path.read_text(encoding="utf-8"))
     airlock = next(room for room in document.rooms if room.name == "Airlock")
+    target_camera, target_pilot_x = expected_evacuation_goal
     output.mkdir(parents=True, exist_ok=True)
     pcm_path = output / "station-alarm.raw"
     soundfonts = sorted(Path("/usr/share/sounds").rglob("*.sf2"))
@@ -942,8 +943,8 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                     frame["seconds"] = round(time.monotonic() - started, 3)
                     samples.append(frame)
                     item = frame["evacuation"]
-                    if (item["camera"] is not None and item["camera"] >= 460
-                            and item["pilot_x"] is not None and abs(item["pilot_x"] - 504) <= 6
+                    if (item["camera"] == target_camera
+                            and item["pilot_x"] is not None and abs(item["pilot_x"] - target_pilot_x) <= 2
                             and item["signal_pixels"] >= 120):
                         if gesture_start is None:
                             gesture_start = frame
@@ -968,7 +969,7 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                                   and 180 < f["evacuation"]["pilot_x"] < 440
                                   and 175 < f["evacuation"]["camera"] < 460
                                   and f["evacuation"]["pilot_pixels"] >= 500]
-                if len(moving_samples) < 2 or max(camera_samples) < 470:
+                if len(moving_samples) < 2 or target_camera not in camera_samples:
                     raise RuntimeError(f"{prefix}: no measured camera follow and right-hand bay")
                 signal_end = next((f for f in reversed(samples)
                                    if f["seconds"] <= gesture_start["seconds"] - 2), None)
