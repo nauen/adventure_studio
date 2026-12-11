@@ -196,3 +196,25 @@ Bild vor/nach Textzentrierung; 2. native Gegenprobe mit geänderter eigener
 Taste, ausgeschlossener linker Zone und erneuter Textmitte; 3. erst dann
 reguläre Oberfläche, Speicherung/Wiederöffnung und ein echter Export,
 inklusive kurzer Regression für eine gesperrte Aktion und einen Menüsatz.
+
+## Native Gegenprobe: Zentrum zurück, Symbol ohne falsche Klickfläche
+
+Die [unveränderte ScummVM-Gegenprobe](https://github.com/nauen/adventure_studio/actions/runs/48857585957/artifacts/16561191591)
+verwendet exakt denselben Diagnoseexport nach gezielter Slot-Erneuerung
+(`a7fd10f5dfdbc6f4ca509b7d67b6f99d9c21e13042cc69f2ceacfccb26e35bd1`).
+(418, 550) löst links neben dem Bild nicht aus, (448, 550) innerhalb
+schon. Die während des Spiels geänderte Taste X wirkt vor dem Wechsel,
+beim Symbol und nach der Rückkehr zur zentrierten Beschriftung.
+Die alte Taste Z wird nicht reaktiviert. Zwei getrennte Bildstreifen
+der Beschriftung bestätigen die ursprüngliche Mitte; eine absichtliche
+Überlappung im Diagnoseaufbau mit „Pull“ bleibt aus der Messung
+ausgenommen. Nicht behauptet: allgemein unverändertes Rendering
+überlappender Verben, Wiederherstellung aus dem Spielstand oder
+Menüsatz-Verhalten. Es war ein Compiler-Diagnosetest, kein Studio-Export.
+
+Damit ist der kleinste Reparaturmechanismus belegt. Für die Produktlösung
+nur für davon betroffene Spielaktionen aktuell geänderte Einstellungen
+vorhalten. Die bestehende Verfügbarkeit nutzen und vor dem
+Rekonstruieren zwischen vorhandenem, entferntem und in einem
+Menüsatz abgelegtem Slot unterscheiden; nicht versehentlich einen
+entfernten Slot neu erzeugen. Danach erst UI und echten Export prüfen.

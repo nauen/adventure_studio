@@ -68,7 +68,10 @@ def observe(output, process):
         if button in ("x", "z"):
             subprocess.run(["xdotool", "key", button], check=True, timeout=5)
         else:
-            _click(*(VERBS[button] if isinstance(button, str) else button))
+            # The centered control partly overlaps Pull's usual click point.
+            # Its western-most letters remain outside both possible hit boxes.
+            point = (396, 565) if button == "Pull" else VERBS[button] if isinstance(button, str) else button
+            _click(*point)
         time.sleep(.16)
         _click(*PANELS["status"][2])
         subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
@@ -108,6 +111,7 @@ def observe(output, process):
     centered = wait("centered-text", lambda image: sum(
         x < 433 for x, _ in centered_ink(image) - baseline) >= 16)
     original = centered_ink(centered)
+    assert min(x for x, _ in original) < 433 and max(x for x, _ in original) > 445
     verb("x")
     wait("centered-text-changed-key", signal(GREEN))
     verb("Pull")
@@ -125,7 +129,13 @@ def observe(output, process):
     verb("Pull")
     wait("neutral-before-text", signal(DARK))
     verb("Close")
-    wait("restored-centered-text", lambda x: bitmap_pix(x) < 10 and centered_ink(x) == original)
+    # The fixture deliberately places Scan partly over Pull. The native
+    # bitmap erases a sliver of that older verb on removal. Compare both
+    # sides of the actual centered label outside the overlapping strip.
+    def glyph_edges(ink):
+        return {(x, y) for x, y in ink if x < 433 or x > 441}
+    wait("restored-centered-text", lambda x: bitmap_pix(x) < 10 and
+         glyph_edges(centered_ink(x)) == glyph_edges(original))
     negative("z")
     verb("x")
     wait("restored-text-preserves-changed-key", signal(GREEN))
@@ -134,9 +144,14 @@ def observe(output, process):
 
 
 if __name__ == "__main__":
-    upstream, output = map(Path, sys.argv[1:])
+    upstream, folder = sys.argv[1:]
+    output = Path(folder)
     output.mkdir(parents=True, exist_ok=True)
-    game, archive = build(upstream, output)
+    if upstream == "--retained":
+        archive = output / "centered-text-icon-diagnostic.zip"
+        game = extract(archive, output)
+    else:
+        game, archive = build(Path(upstream), output)
     result = station(game, output / "observe", game / "project.json", service_check_only=True,
                      service_observer=observe)
     assert result["service_check_passed"]
