@@ -97,8 +97,8 @@ def run(reference, evidence, compiler):
                     expect(field("native-soun-status")).to_have_value(
                         f"{ROOM}: {REUSED}, 2 Tonvariante(n). Noch nicht übernommen.")
                     table = page.locator("#native-soun-variants")
-                    expect(table.get_by_text("General MIDI", exact=True)).to_be_visible()
-                    expect(table.get_by_text("AdLib", exact=True)).to_be_visible()
+                    expect(table.locator("span").get_by_text("General MIDI", exact=True)).to_be_visible()
+                    expect(table.locator("span").get_by_text("AdLib", exact=True)).to_be_visible()
                     page.locator("#native-soun-adopt").click()
                     expect(field("native-project-report")).to_have_value(f"Gerätesound {REUSED} in {ROOM} gespeichert.")
                     select(page, "native-condition-sequence", IDENTITY)
