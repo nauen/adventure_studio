@@ -81,9 +81,14 @@ class VerbSnapshotStep:
         if type(self.bank) is not int or not 1 <= self.bank <= 255:
             raise ValueError("Ein Menüsatz braucht eine ganze Nummer von 1 bis 255.")
 
-    def scummc(self, indent):
+    def scummc(self, indent, text_slots=None):
         command = VERB_SNAPSHOT_COMMANDS[self.operation]
-        return "".join(f"{indent}{command}({verb},{verb},{self.bank});\n" for verb in self.verbs)
+        lines = []
+        for verb in self.verbs:
+            if text_slots is not None:
+                lines.extend(text_slots.snapshot(self.operation, verb, self.bank))
+            lines.append(f"{command}({verb},{verb},{self.bank});")
+        return "".join(indent + line + "\n" for line in lines)
 
 
 def key_from_form(value):
@@ -301,7 +306,7 @@ def install_verb_graphics(source, header, objects):
     return source, header + "\n" + "\n".join(declarations) + "\n"
 
 
-def emit_verb_presentation(step, indent, byte_for=None, *, graphic_verbs=()):
+def emit_verb_presentation(step, indent, byte_for=None, *, graphic_verbs=(), text_slots=None):
     verb = f"setCurrentVerb({step.verb});"
     label = None if step.label is None else f"setVerbName({room_notice_literal(step.label, byte_for)});"
     if label is not None and step.verb in graphic_verbs:
@@ -309,6 +314,8 @@ def emit_verb_presentation(step, indent, byte_for=None, *, graphic_verbs=()):
     else:
         commands = [verb] if label is None else [verb, label]
     if step.key is not None:
+        if text_slots is not None:
+            commands.extend(text_slots.update_key(step.verb, step.key))
         commands.append(f"setVerbKey({step.key});")
     if step.background_index is not None:
         commands.append(f"setVerbBackColor({step.background_index});")

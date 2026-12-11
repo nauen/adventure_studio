@@ -4602,7 +4602,7 @@ def assign_shared_room_route(raw, room_name, hotspot_id, route_id):
     return _checked(replace(document, rooms=rooms))
 
 
-def save_custom_verb(raw, identifier, label, x, y, key=None):
+def save_custom_verb(raw, identifier, label, x, y, key=None, *, centered=None):
     """Update an action label/layout without rebinding its interactions."""
     from .scumm_custom_verbs import CustomVerb
 
@@ -4613,12 +4613,13 @@ def save_custom_verb(raw, identifier, label, x, y, key=None):
         while f"ASCustomVerb{number}" in previous:
             number += 1
         identifier = f"ASCustomVerb{number}"
-        verbs = (*document.custom_verbs, CustomVerb(identifier, label, x, y, key))
+        verbs = (*document.custom_verbs, CustomVerb(identifier, label, x, y, key,
+                                                  False if centered is None else centered))
     else:
         if all(verb.id != identifier for verb in document.custom_verbs):
             raise ValueError("Bitte eine vorhandene eigene Spielaktion wählen.")
-        verbs = tuple(CustomVerb(identifier, label, x, y, key) if verb.id == identifier else verb
-                      for verb in document.custom_verbs)
+        verbs = tuple(CustomVerb(identifier, label, x, y, key, verb.centered if centered is None else centered)
+                      if verb.id == identifier else verb for verb in document.custom_verbs)
     return _checked(replace(document, custom_verbs=verbs)), identifier
 
 
