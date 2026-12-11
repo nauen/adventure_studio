@@ -9,9 +9,9 @@ import sys
 from zipfile import ZipFile
 
 from adventure_studio.scumm_export_inspection import inspect_export
-from adventure_studio.scumm_project import parse_document
+from adventure_studio.scumm_project import canonical_json, parse_document
 from adventure_studio.studio_actors import add_recovered_costume, set_actor_costume, set_costume_animation
-from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 
 NAME = "WiederverwendetePilotin"
 COSTUME = "room-2/COST-2"
@@ -31,7 +31,31 @@ def by_direction(document):
         for c in document.costumes))
 
 
-def author(evidence, output, author_only=False):
+def grouped_reference_source(story, raw):
+    # A test-fixture label only: the existing Pilot keeps group 24 and its
+    # gesture. The new COST has the same gesture named Animation11 (no source
+    # names are stored). Keep the reference sequence name compatible so the
+    # real UI can switch costumes atomically without orphaning an action.
+    doc = parse_document(raw)
+    actor = next(a for a in doc.actors if a.id == "SpeakerPilot")
+    prior = next(c for c in doc.costumes if c.name == actor.costume)
+    renamed = replace(prior, animations=tuple(
+        replace(a, name="Animation11") if a.name == "gesture" else a for a in prior.animations
+    ))
+    def replace_step(step):
+        return replace(step, animation="Animation11") if (
+            getattr(step, "actor_id", None) == actor.id
+            and getattr(step, "animation", None) == "gesture"
+        ) else step
+    updated = replace(doc, costumes=tuple(renamed if c == prior else c for c in doc.costumes),
+                      interaction_sequences=tuple(replace(s, steps=tuple(map(replace_step, s.steps)))
+                                                  for s in doc.interaction_sequences))
+    raw = canonical_json(updated)
+    parse_document(raw)
+    return raw
+
+
+def author(evidence, output, author_only=False, *, classic_file=None):
     from playwright.sync_api import expect, sync_playwright
     from gradio_browser_v6_costume_preload import download, open_project, select
 
@@ -43,11 +67,15 @@ def author(evidence, output, author_only=False):
         source.write_bytes(package.read("station-existing.studio.json"))
     assert sha256(archive.read_bytes()).hexdigest() == ARCHIVE_SHA
     assets = {row.key: row.data for row in inspect_export(archive)}
-    costume.write_bytes(assets[COSTUME])
+    costume.write_bytes(assets[COSTUME] if classic_file is None else classic_file.read_bytes())
     palette.write_bytes(assets[PALETTE])
     story, raw = parse_studio_project(source.read_text())
+    if classic_file is not None:
+        raw = grouped_reference_source(story, raw)
+        source.write_text(canonical_studio_project(story, raw))
+    walk_group = 8 if classic_file is None else 2
     target = add_recovered_costume(raw, NAME, str(costume), str(palette))
-    target = set_costume_animation(target, NAME, "walk", 8, "E", "Bild0_1,Bild0_0", True)
+    target = set_costume_animation(target, NAME, "walk", walk_group, "E", "Bild0_1,Bild0_0", True)
     target = set_actor_costume(target, "SpeakerPilot", NAME)
 
     with sync_playwright() as pw:
@@ -101,7 +129,7 @@ def author(evidence, output, author_only=False):
         browser.close()
 
 
-def native(output):
+def native(output, *, classic_groups=False):
     from adventure_studio.scumm_costume_tracks import read_costume_tracks
     from adventure_studio.scumm_costume_view import read_costume_palette, read_costume_picture
     from adventure_studio.scumm_station_probe import run as station
@@ -113,6 +141,7 @@ def native(output):
     palette = read_costume_palette((output / "airlock.pals").read_bytes())
     original = [read_costume_picture(source, 0, i).preview(palette).tobytes() for i in (0, 1, 2)]
     assert len(set(original)) == 3
+    walk, gesture = (2, 11) if classic_groups else (8, 24)
     rows = inspect_export(package)
     room_palette, = (read_costume_palette(row.data) for row in rows
                      if row.room == 5 and row.tag == "PALS" and row.in_room)
@@ -124,9 +153,9 @@ def native(output):
             t, = read_costume_tracks(row.data, slot)
             return [read_costume_picture(row.data, t.limb, i).preview(room_palette).tobytes() for i in t.commands], t.loop
         try:
-            if (track(33) == ([original[1], original[0]], True)
-                and track(32) == (original[:2], True)
-                and track(97) == ([original[2]], False)):
+            if (track(walk * 4 + 1) == ([original[1], original[0]], True)
+                and track(walk * 4) == (original[:2], True)
+                and track(gesture * 4 + 1) == ([original[2]], False)):
                 rebuilt = row.key
                 break
         except ValueError:
@@ -146,6 +175,8 @@ if __name__ == "__main__":
     output = Path(sys.argv[2])
     output.mkdir(parents=True, exist_ok=True)
     if "--native" in sys.argv[3:]:
-        native(output)
+        native(output, classic_groups="--classic-groups" in sys.argv[3:])
     else:
-        author(Path(sys.argv[1]), output, "--author-only" in sys.argv[3:])
+        custom = next((Path(arg.split("=", 1)[1]) for arg in sys.argv[3:]
+                       if arg.startswith("--classic-source=")), None)
+        author(Path(sys.argv[1]), output, "--author-only" in sys.argv[3:], classic_file=custom)
