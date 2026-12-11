@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import re
 
 CONTINUE_CUE_KIND = "Ablauf nur fortsetzen, wenn"
+BRANCH_CUE_KIND = "Wenn …, sonst …"
 COMPARISONS = (("gleich", "=="), ("ungleich", "!="),
                ("kleiner als", "<"), ("höchstens", "<="),
                ("größer als", ">"), ("mindestens", ">="))
@@ -14,7 +15,7 @@ def _identifier(name):
 
 
 @dataclass(frozen=True)
-class ContinueCueIf:
+class CueComparison:
     name: str
     operator: str
     value: int | str
@@ -27,11 +28,36 @@ class ContinueCueIf:
         if not (type(self.value) is int and -32768 <= self.value <= 32767 or _identifier(self.value)):
             raise ValueError("Einen darstellbaren SCUMM-Wert oder einen zweiten Spielwert wählen.")
 
-    def scummc(self, native_symbol):
-        """A false check ends only this invocation, without cancel hooks."""
+    def expression(self, native_symbol):
         lhs = native_symbol(self.name)
         rhs = native_symbol(self.value) if isinstance(self.value, str) else self.value
-        return f"unless ({lhs} {self.operator} {rhs}) return;"
+        return f"{lhs} {self.operator} {rhs}"
+
+
+@dataclass(frozen=True)
+class ContinueCueIf(CueComparison):
+    def scummc(self, native_symbol):
+        """A false check ends only this invocation, without cancel hooks."""
+        return f"unless ({self.expression(native_symbol)}) return;"
+
+
+@dataclass(frozen=True)
+class BranchCue(CueComparison):
+    when_true: tuple = ()
+    when_false: tuple = ()
+
+    def __post_init__(self):
+        super().__post_init__()
+        if not isinstance(self.when_true, tuple) or not isinstance(self.when_false, tuple):
+            raise ValueError("Für jeden Zweig eine geordnete Schrittliste wählen.")
+
+
+def walk_cue_actions(steps):
+    for step in steps:
+        yield step
+        if isinstance(step, BranchCue):
+            yield from walk_cue_actions(step.when_true)
+            yield from walk_cue_actions(step.when_false)
 
 
 def cue_call_values(inputs, bindings):

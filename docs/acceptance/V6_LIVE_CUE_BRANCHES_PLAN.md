@@ -49,3 +49,14 @@ prüft bereits den aktuellen Wert nach einem Wartepunkt;
 Verlassen ohne Rückkehr. Diese Nachweise belegen keine echte
 Wenn-/Sonst-Fortsetzung. Die Quellinventur führt `ifblock` und
 `switchblock` getrennt.
+
+## Vorbereiteter Nachweispfad
+
+Der Modelltest speichert zwei Zweiglisten über denselben Editorvertrag.
+Er prüft den wirklichen Lesepunkt nach dem ursprünglichen Warten und
+den gemeinsamen Folgeauftrag nach der nativen Verzweigung. Verschachtelte
+Zweige benutzen dieselbe Aktionsliste; deren Referenzen werden ebenfalls
+geprüft, etwa beim Verweis auf einen Ton aus einem anderen Raum.
+Der sichtbare Editor lässt Hauptablauf, Dann und Sonst auswählen.
+Ein eigenständiger Browserlauf bearbeitet beide Zweige und prüft das
+exportierte Paket. Der native Spieltest folgt mit genau diesem ZIP.

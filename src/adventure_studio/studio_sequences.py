@@ -24,7 +24,7 @@ from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUS
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
 from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
-from .scumm_cue_condition import CONTINUE_CUE_KIND, ContinueCueIf
+from .scumm_cue_condition import BRANCH_CUE_KIND, CONTINUE_CUE_KIND, BranchCue, ContinueCueIf
 from .scumm_cue_local_layout import CUE_TEMPORARY_LABELS, CueTemporaryValue
 from .scumm_glyph_code_copy import CAPTION_COPY_KIND, CopyGlyphCodeStep, GlyphCodeSource
 from .scumm_live_caption import (CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND,
@@ -4804,7 +4804,8 @@ def remove_room_cue(raw: str, room: str, cue_id: str) -> str:
 
 
 def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *,
-                         kind=None, target_id=None, amount=None, x=None, y=None, subtitle=None, source=None, comparison="=="):
+                         kind=None, target_id=None, amount=None, x=None, y=None, subtitle=None, source=None, comparison="==",
+                         branch_path=()):
     """Edit the chosen ordered action list without changing other cue data."""
     document = parse_document(raw)
     index = _room_cue_index(document, room, cue_id)
@@ -4813,8 +4814,7 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
     if section not in ("steps", "on_cancel"):
         raise ValueError("Wähle, wann die Aktionen ausgeführt werden.")
     cue = document.room_cues[index]
-    actions = list(getattr(cue, section))
-    def cue_form_step():
+    def cue_form_step(previous=None):
         if kind in CUE_TEMPORARY_LABELS:
             mode = CUE_TEMPORARY_LABELS[kind]
             if mode == "publish":
@@ -4831,7 +4831,7 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
             if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
                 raise ValueError("Bitte eine ganze Zahl wählen.")
             return CueTemporaryValue(name, mode, int(amount))
-        if kind != CONTINUE_CUE_KIND:
+        if kind not in (CONTINUE_CUE_KIND, BRANCH_CUE_KIND):
             return _build_step(kind, source, None, target_id, amount, x, y, None, subtitle)
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Spielwert für die Ablaufbedingung wählen.")
@@ -4841,23 +4841,41 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
             right = int(amount)
         else:
             raise ValueError("Eine ganze Zahl oder einen Vergleichs-Spielwert wählen.")
+        if kind == BRANCH_CUE_KIND:
+            if isinstance(previous, BranchCue):
+                return replace(previous, name=target_id[4:], operator=comparison, value=right)
+            return BranchCue(target_id[4:], comparison, right)
         return ContinueCueIf(target_id[4:], comparison, right)
 
-    if operation == "append":
-        actions.append(cue_form_step())
-    elif type(position) is not int or not 0 <= position < len(actions):
-        raise ValueError("Wähle einen vorhandenen Schritt.")
-    elif operation == "replace":
-        actions[position] = cue_form_step()
-    elif operation == "remove":
-        actions.pop(position)
-    elif operation in ("up", "down"):
-        target = position + (-1 if operation == "up" else 1)
-        if 0 <= target < len(actions):
-            actions[position], actions[target] = actions[target], actions[position]
-    else:
-        raise ValueError("Unbekannte Aktion für den Hintergrundablauf.")
-    updated = replace(cue, **{section: tuple(actions)})
+    def revise(current, path):
+        actions = list(current)
+        if path:
+            ((index, arm), *rest) = path
+            if (type(index) is not int or not 0 <= index < len(actions)
+                    or not isinstance(actions[index], BranchCue) or arm not in ("when_true", "when_false")):
+                raise ValueError("Wähle einen vorhandenen Zweig.")
+            branch = actions[index]
+            actions[index] = replace(branch, **{arm: revise(getattr(branch, arm), rest)})
+        elif operation == "append":
+            actions.append(cue_form_step())
+        elif type(position) is not int or not 0 <= position < len(actions):
+            raise ValueError("Wähle einen vorhandenen Schritt.")
+        elif operation == "replace":
+            action = actions[position]
+            if isinstance(action, BranchCue) and (action.when_true or action.when_false) and kind != BRANCH_CUE_KIND:
+                raise ValueError("Entferne zuerst die Zweigschritte, bevor du den Schritttyp änderst.")
+            actions[position] = cue_form_step(action)
+        elif operation == "remove":
+            actions.pop(position)
+        elif operation in ("up", "down"):
+            target = position + (-1 if operation == "up" else 1)
+            if 0 <= target < len(actions):
+                actions[position], actions[target] = actions[target], actions[position]
+        else:
+            raise ValueError("Unbekannte Aktion für den Hintergrundablauf.")
+        return tuple(actions)
+
+    updated = replace(cue, **{section: revise(getattr(cue, section), branch_path)})
     cues = (*document.room_cues[:index], updated, *document.room_cues[index+1:])
     return _checked(replace(document, room_cues=cues))
 
@@ -5568,6 +5586,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, CueTemporaryValue):
         label = next(name for name, operation in CUE_TEMPORARY_LABELS.items() if operation == step.operation)
         return f"{label}: {step.name} → {step.value}" if step.operation == "publish" else f"{label}: {step.name} ({step.value})"
+    if isinstance(step, BranchCue):
+        return f"Wenn {step.name} {step.operator} {step.value} · dann / sonst"
     if isinstance(step, ContinueCueIf):
         return f"{CONTINUE_CUE_KIND} {step.name} {step.operator} {step.value}"
     if isinstance(step, RoomNoticeStep):
@@ -6500,9 +6520,9 @@ def _step_fields(step):
         else:
             source, target, amount = None, step.name, step.value
         return (label, source, None, target, amount, None, None, "S", "")
-    if isinstance(step, ContinueCueIf):
+    if isinstance(step, (BranchCue, ContinueCueIf)):
         source, amount = (("var:" + step.value, None) if isinstance(step.value, str) else ("literal", step.value))
-        return (CONTINUE_CUE_KIND, source, None, "var:" + step.name, amount, None, None, step.operator, "")
+        return (BRANCH_CUE_KIND if isinstance(step, BranchCue) else CONTINUE_CUE_KIND, source, None, "var:" + step.name, amount, None, None, step.operator, "")
     if isinstance(step, AuthoredPlayerCommand):
         return (AUTHORED_PLAYER_COMMAND_KIND, step.verb, None, step.target, None, None, None, "S")
     if isinstance(step, QueuedGameActionStep):
