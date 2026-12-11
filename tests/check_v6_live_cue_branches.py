@@ -9,7 +9,8 @@ from zipfile import ZipFile
 from adventure_studio.scumm_cue_condition import BRANCH_CUE_KIND, BranchCue
 from adventure_studio.scumm_project import DelayStep, SetGameVariableStep, parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from station_live_cue_condition_fixture import CUE, CURRENT, NEEDED, REACHED, ROOM, seed
+from station_live_cue_condition_fixture import CUE, CURRENT, NEEDED, REACHED, ROOM
+from station_live_cue_branches_runtime import seed_branch_observers
 
 YES = f"2 · Dann: {CURRENT} == {NEEDED}"
 NO = f"2 · Sonst: {CURRENT} == {NEEDED}"
@@ -29,7 +30,7 @@ def browser(output):
     from gradio_browser_v6_costume_preload import download, open_project, select
 
     output.mkdir(parents=True, exist_ok=True)
-    story, raw = seed()
+    story, raw = seed_branch_observers()
     baseline, saved, desktop, mobile = (
         output / name for name in ("seed.studio.json", "live-cue-branches.studio.json",
                                   "desktop.zip", "adventure.zip")
@@ -51,6 +52,7 @@ def browser(output):
                 kind = page.locator("#room-cue-action [role=combobox]")
                 status = page.locator("#room-cue-status textarea")
                 value = page.locator("#room-cue-value input")
+                target = page.locator("#room-cue-target [role=combobox]")
                 switcher = page.locator("#room-cue-branch [role=combobox]")
 
                 def pick_step(number):
@@ -75,12 +77,15 @@ def browser(output):
                     select(page, "room-cue-branch", arm)
                     if width == 1440:
                         select(page, "room-cue-action", "Spielvariable setzen")
-                        select(page, "room-cue-target", NEEDED)
+                        expect(page.locator("#room-cue-value")).to_contain_text("Neuer Wert")
                         value.fill(str(number))
                         value.press("Tab")
+                        select(page, "room-cue-target", NEEDED)
+                        expect(target).to_have_value(NEEDED)
                         add()
                         expect(status).to_have_value("Aktionen gespeichert: 1 Schritt.")
                         select(page, "room-cue-action", "Warten")
+                        expect(page.locator("#room-cue-value")).to_contain_text("Sekunden")
                         value.fill("3")
                         value.press("Tab")
                         add()
