@@ -1,0 +1,49 @@
+name: Verify the selected figure owns its startup animation
+on:
+  push:
+    branches: ['diagnostics/v6-start-animation-figure-picker']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      CODESPACES: 'true'
+      GRADIO_ANALYTICS_ENABLED: 'False'
+      PYTHONPATH: src:tests:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Studio browser and run the focused selection contract
+        run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+          python -m unittest -q test_studio_actor_start_controls
+      - name: Retain the exact already-authored Studio project
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16568762642/zip > /tmp/actor-original.zip
+          echo '482a269d5adc6d9b0ec86bfed19d32a4ade29b3ee490d3d3839c7e2c2dd01d5d  /tmp/actor-original.zip' | sha256sum -c
+      - name: Start Studio without rebuilding the fixture
+        run: |
+          mkdir -p /tmp/actor-start
+          nohup python -m adventure_studio.studio_gradio >/tmp/actor-start/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/actor-start/gradio.log
+          exit 1
+      - name: Switch figures, change only one animation, save and reopen at 430 px
+        run: python tests/check_v6_actor_start_selection.py /tmp/actor-original.zip /tmp/actor-start
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-actor-start-selection
+          path: /tmp/actor-start/
+          if-no-files-found: warn
