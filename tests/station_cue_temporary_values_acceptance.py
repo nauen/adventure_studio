@@ -54,21 +54,27 @@ def author(output, decisions=False):
     if decisions:
         raw = append_sequence_step(raw, ROOM, PANEL, "Open", "Spielvariable setzen",
                                    None, None, "var:" + TEMP, 20)
-    steps = (*STEPS[:3], (BRANCH_CUE_KIND, "local:" + TEMP, 20, None)) if decisions else STEPS
+        for kind, name, amount, from_value in STEPS[:3]:
+            raw = edit_room_cue_action(raw, ROOM, cue, "steps", "append", kind=kind,
+                                       target_id=name, amount=amount, source=from_value)
+        raw = edit_room_cue_action(raw, ROOM, cue, "steps", "append", kind=BRANCH_CUE_KIND,
+                                   target_id="var:" + TEMP, amount=20, comparison="<")
+        for arm, result in (("when_true", 8), ("when_false", 42)):
+            raw = edit_room_cue_action(raw, ROOM, cue, "steps", "append",
+                                       branch_path=((3, arm),), kind="Spielvariable setzen",
+                                       target_id="var:ProbeResult", amount=result)
     source = output / "station-existing.studio.json"
     saved = output / "station-cue-capture.studio.json"
     source.write_text(canonical_studio_project(story, raw), encoding="utf-8")
     initial_story, initial_raw = parse_studio_project(source.read_text())
     target = initial_raw
-    for kind, name, amount, from_value in steps:
-        target = edit_room_cue_action(target, ROOM, cue, "steps", "append", kind=kind,
-                                      target_id=name, amount=amount, source=from_value,
-                                      comparison="<" if kind == BRANCH_CUE_KIND else "==")
     if decisions:
-        for arm, result in (("when_true", 8), ("when_false", 42)):
-            target = edit_room_cue_action(target, ROOM, cue, "steps", "append",
-                                          branch_path=((3, arm),), kind="Spielvariable setzen",
-                                          target_id="var:ProbeResult", amount=result)
+        target = edit_room_cue_action(target, ROOM, cue, "steps", "replace", 3, kind=BRANCH_CUE_KIND,
+                                      target_id="local:" + TEMP, amount=20, comparison="<")
+    else:
+        for kind, name, amount, from_value in STEPS:
+            target = edit_room_cue_action(target, ROOM, cue, "steps", "append", kind=kind,
+                                          target_id=name, amount=amount, source=from_value)
     expected = parse_document(target)
 
     with sync_playwright() as pw:
@@ -112,39 +118,32 @@ def author(output, decisions=False):
                 choose("room-cue-select", CUE_TITLE)
                 expect(page.locator("#room-cue-parallel-starts input")).to_be_checked()
                 if width == 1440:
-                    for index, (kind, name, amount, from_value) in enumerate(steps, 1):
-                        choose("room-cue-action", kind, filter_options=True)
-                        if name == TEMP and index == 1:
-                            box = field("room-cue-target")
-                            box.fill(TEMP)
-                            box.press("Enter")
-                            expect(box).to_have_value(TEMP)
-                        elif name:
-                            label = f"Temporär: {TEMP}" if kind == BRANCH_CUE_KIND else name.removeprefix("var:")
-                            choose("room-cue-target", label)
-                        if kind == BRANCH_CUE_KIND:
-                            choose("room-cue-comparison", "kleiner als")
-                        if from_value:
-                            choose("room-cue-source", from_value.removeprefix("var:"))
-                        if amount is not None:
-                            box = field("room-cue-value")
-                            box.fill(str(amount))
-                            box.press("Tab")
-                        page.locator("#room-cue-add").click()
-                        expect(field("room-cue-status")).to_have_value(re.compile(rf"Aktionen gespeichert: {index} Schritt"))
                     if decisions:
-                        for branch, result in (("Dann", 8), ("Sonst", 42)):
-                            choose("room-cue-branch", f"4 · {branch}: temporär: {TEMP} < 20")
-                            empty_steps = page.locator("#room-cue-step [role=combobox]")
-                            expect(empty_steps).to_have_value("")
-                            choose("room-cue-action", "Spielvariable setzen", filter_options=True)
-                            expect(page.locator("#room-cue-value")).to_contain_text("Neuer Wert")
-                            field("room-cue-value").fill(str(result))
-                            field("room-cue-value").press("Tab")
-                            choose("room-cue-target", "ProbeResult", filter_options=True)
-                            expect(field("room-cue-target")).to_have_value("ProbeResult")
+                        choose("room-cue-step", f"4. Wenn {TEMP} < 20 · dann / sonst")
+                        expect(field("room-cue-action")).to_have_value(BRANCH_CUE_KIND)
+                        expect(field("room-cue-target")).to_have_value(TEMP)
+                        expect(field("room-cue-value")).to_have_value("20")
+                        choose("room-cue-target", f"Temporär: {TEMP}")
+                        page.locator("#room-cue-replace").click()
+                        expect(field("room-cue-step")).to_have_value(f"4. Wenn temporär: {TEMP} < 20 · dann / sonst")
+                    else:
+                        for index, (kind, name, amount, from_value) in enumerate(STEPS, 1):
+                            choose("room-cue-action", kind, filter_options=True)
+                            if name == TEMP and index == 1:
+                                box = field("room-cue-target")
+                                box.fill(TEMP)
+                                box.press("Enter")
+                                expect(box).to_have_value(TEMP)
+                            elif name:
+                                choose("room-cue-target", name.removeprefix("var:"))
+                            if from_value:
+                                choose("room-cue-source", from_value.removeprefix("var:"))
+                            if amount is not None:
+                                box = field("room-cue-value")
+                                box.fill(str(amount))
+                                box.press("Tab")
                             page.locator("#room-cue-add").click()
-                            expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 1 Schritt.")
+                            expect(field("room-cue-status")).to_have_value(re.compile(rf"Aktionen gespeichert: {index} Schritt"))
                     download(page, "studio-project-save", "studio-project-download", saved)
                     stored_story, stored_raw = parse_studio_project(saved.read_text())
                     assert stored_story == initial_story and parse_document(stored_raw) == expected
