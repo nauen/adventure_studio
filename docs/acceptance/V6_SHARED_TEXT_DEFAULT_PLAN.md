@@ -40,3 +40,24 @@ Zu prüfen bleiben native Reset-Initialwerte des Zielprofils, Escape beim
 noch offenen Text und konkurrierende Textabläufe. Erst gemeinsamer und
 getrennter Slot, dann Stilvarianten. Noch keine neuen Schrift- oder
 Farbfelder, solange breitere nicht belegte Autorenfunktionen offen sind.
+
+## Belegter nativer Teil
+
+[Instrumentierter Quelltest im unveränderten ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48829642736/artifacts/16546917875):
+Zuerst Raumtext an der Referenzposition (168,22), dann neuer gemeinsamer
+Standard (168,50). Eine gewöhnliche gesprochene Zeile über `egoSay` ohne
+eigene Position erscheint pixelgenau an diesem neuen Standard. Eine
+einzelne Meldung weicht vorübergehend auf (168,78) aus; die darauffolgende
+Meldung erbt wieder (168,50). Der explizite Rückwechsel stellt (168,22)
+wieder her. Im Artefakt sind sechs unterscheidbare sichtbare Schritte,
+einschließlich der längeren Sprechzeile, dokumentiert. Probe-ZIP SHA-256:
+`791f323634274d3c4725b69ecb4be1c70f6bad6099b1f4b24435c277702c73f3`.
+
+Die Probe enthält absichtlich keine Studio-Implementierung, kein echtes
+Speichern/Laden zwischen den Texten und keine Prüfung des Rasterkanals.
+Ein erneutes `Begin()` lädt die zuletzt gesetzte Vorgabe; es schaltet
+sie nicht auf Werkseinstellungen zurück. Die kleinste vollständige UI
+muss daher die Herkunft des Rücksetz-Werts kenntlich machen (z. B. eine
+bewusste Projektvorgabe), statt eine zweite unsichtbare Speicherlogik
+oder einen Knopf je ScummC-Alias einzubauen. Für bestehende Projekte
+ohne solche Aktion unveränderte Kompilereingabe/Export belegen.
