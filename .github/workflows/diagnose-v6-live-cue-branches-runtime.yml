@@ -1,0 +1,69 @@
+name: Verify live cue branches in Studio and ScummVM
+on:
+  push:
+    branches: ['diagnostics/v6-live-cue-branches-runtime']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  cue-branches:
+    name: Author branches in Chrome, then play the exact native export
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Studio browser and native tools
+        timeout-minutes: 18
+        run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Build pinned ScummC and unchanged required upstream assets
+        run: |
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+          test -s examples/road/vera-gui.char
+      - name: Check the cue contracts and start Studio
+        env:
+          CODESPACES: 'true'
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:tests:.
+        run: |
+          python -m unittest discover -s tests -p '*cue_condition*.py' -q
+          python -m unittest discover -s tests -p test_scumm_live_cue_branches.py -q
+          mkdir -p /tmp/live-cue-branches
+          nohup python -m adventure_studio.studio_gradio >/tmp/live-cue-branches/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/live-cue-branches/gradio.log
+          exit 1
+      - name: Author and reopen both arms and export at 1440 and 430 pixels
+        env:
+          PYTHONPATH: src:tests:.
+        run: python tests/check_v6_live_cue_branches.py /tmp/live-cue-branches
+      - name: Observe both branches, their common continuation and a stopped arm in stock ScummVM
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_live_cue_branches_runtime.py /tmp/live-cue-branches
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-live-cue-branches-runtime
+          path: /tmp/live-cue-branches/
+          if-no-files-found: warn
