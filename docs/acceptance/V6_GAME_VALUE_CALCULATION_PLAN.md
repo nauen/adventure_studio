@@ -1,12 +1,11 @@
 # Mit aktuellen Spielwerten rechnen
 
-**Vorbereitung, keine Studio-Abnahme.** Der vorhandene Werteschritt kann
+Der vorhandene Werteschritt kann
 kopieren, einen Zielwert verändern oder die absolute Abweichung zweier
 Werte bestimmen. Ein Rätsel soll auch zwei unabhängige Eingaben addieren,
 subtrahieren, multiplizieren oder ganzzahlig teilen und das Ergebnis
 in einen vorhandenen Wert speichern, ohne die Eingaben zu ändern.
-Zum Beispiel berechnet dieselbe Aktion in der Professor-Archivwerkstatt
-den Prüfwert der aktuell gewählten beiden Archivwerte.
+In Station 7 berechnet die Wartungsroutine damit mehrere Prüfwerte.
 
 - Im regulären Editor für Interaktions- und Hintergrundschritte
   **Spielwert berechnen** mit Ziel, Rechenart und zwei Eingaben anbieten.
@@ -24,5 +23,20 @@ den Prüfwert der aktuell gewählten beiden Archivwerte.
   `-7 - 3 = -10`, `-7 × 3 = -21`, `-7 ÷ 3 = -2` sowie unverändertes
   Ziel bei einem Teiler null und ungültigem Listenplatz beobachten.
   Quellwerte, beide bisherigen Enden und Kontrollspielstand bleiben erhalten.
-  Der erste Baustein erzeugt und prüft nur native Anweisungen. Modell-,
-  Speicher-/Lade-, UI- und echte Laufzeitintegration stehen noch aus.
+
+
+## Nachweis im regulären Studio
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48743695413/artifacts/16499898734):
+Im Station-7-Editor wurden alle vier Rechenarten im Hintergrundablauf
+und zwei geschützte Divisionen direkt an einer Interaktion angelegt.
+Die vier Rechenschritte zeigen nach Wiederöffnung bei 430 Pixeln Ziel,
+Eingaben und Rechenart wieder an. Die beiden normalen Exporte sind
+bei 1440 und 430 Pixeln bytegleich (SHA-256
+`38e840b116bbccc83500c73d5b48ec53738fff472ce4aeb3b979ab451a3346ba`).
+
+Im nativen Spiel liefern −7 und der aktuelle Teiler 3 die Ergebnisse
+−4, −10, −21 und −2. Ein aktueller Teiler null und ein ungültiger
+Listenplatz lassen die bisherigen Zielwerte 17 und 27 unverändert.
+Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+Weder beliebig verschachtelte Formeln noch andere Operatoren sind belegt.
