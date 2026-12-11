@@ -135,7 +135,19 @@ def observe(output, process):
                    any(x < 433 for x, _ in glyph_edges(image)))
     edges = glyph_edges(initial)
     verb("LookAt")
-    time.sleep(.6)
+    # Looking at the remote panel can walk first. Wait for the actor to
+    # settle near it before probing whether the new shortcut dispatches.
+    crop = (272, 255, 330, 350)
+    stable = None
+    samples = 0
+    before = initial.crop(crop).tobytes()
+    def arrived(image):
+        nonlocal stable, samples
+        pixels = image.crop(crop).tobytes()
+        samples = samples + 1 if pixels == stable else 1
+        stable = pixels
+        return pixels != before and samples >= 6
+    wait("actor-reached-status-panel", arrived)
     verb("x")
     wait("new-key-on-text", signal(GREEN))
     verb("Pull")

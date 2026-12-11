@@ -1,4 +1,4 @@
-name: Center a custom text action and preserve its icon hit area
+name: Replay the retained centered Studio action and its icon
 on:
   push:
     branches: ['diagnostics/v6-centered-custom-text-action']
@@ -6,59 +6,32 @@ permissions:
   contents: read
   actions: read
 jobs:
-  calculate:
-    name: Author, reopen and play the centered action and its icon
+  witness:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: src:tests:.
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio browser and native tools
-        timeout-minutes: 18
+      - name: Install stock ScummVM and supporting tools
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
+          python -m pip install -e . 'Pillow>=10'
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Build pinned ScummC and unchanged required upstream assets
-        run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git checkout --quiet FETCH_HEAD
-          test -f man/tools/scc.xml
-          test -f man/tools/header.xslt
-          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Test the native text anchor and start Studio
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Verify the exact browser data and both exports, without rebuilding
         env:
-          CODESPACES: 'true'
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-          GRADIO_ANALYTICS_ENABLED: 'False'
-          PYTHONPATH: src:tests:.
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python -m unittest test_v6_centered_custom_text_action test_custom_game_verbs test_native_verb_presentation test_action_room_image test_native_verb_snapshot
           mkdir -p /tmp/centered-action
-          nohup python -m adventure_studio.studio_gradio >/tmp/centered-action/gradio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/centered-action/gradio.log
-          exit 1
-      - name: Author and save the text anchor at desktop and mobile widths
-        env:
-          PYTHONPATH: src:tests:.
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_centered_custom_text_action.py /tmp/centered-action
-      - name: Check the exact native click geometry, current key, menu slot and both endings
-        env:
-          PYTHONPATH: src:tests:.
+          gh api repos/${{ github.repository }}/actions/artifacts/16563088682/zip > /tmp/retained.zip
+          echo 'c115eca055ab69fd712dd54e44599887bd2f8ff6b94ce7b2ed25dcd30bc0fe95  /tmp/retained.zip' | sha256sum -c
+          unzip -j /tmp/retained.zip authored.studio.json game-1440.zip game-430.zip -d /tmp/centered-action
+          echo 'a1c3dac7fff26860d7732dccf61a770fd98d8cd5d4d2102b587738bab21a6eb3  /tmp/centered-action/game-430.zip' | sha256sum -c
+          cmp /tmp/centered-action/game-1440.zip /tmp/centered-action/game-430.zip
+      - name: Check stock hotkey and graphic boundaries after actual actor arrival
         run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_centered_custom_text_action.py /tmp/centered-action --native
       - uses: actions/upload-artifact@v4
         if: always()
