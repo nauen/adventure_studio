@@ -144,7 +144,7 @@ from .studio_sequences import (dialogue_ending_animation_selection,
                                dialogue_costume_isolation_preview,
                                isolate_dialogue_speaker_costume)
 from .scumm_project import canonical_json as canonical_project_json, parse_document
-from .scumm_project import game_variable_names, VALUE_COMPARISON_OPERATORS
+from .scumm_project import game_variable_names, starting_inventory_choices, VALUE_COMPARISON_OPERATORS
 from .scumm_membership import choice_label, choices_text, membership_text
 from .studio_room_workspace import room_workspace_preview
 from .studio_project import canonical_studio_project, parse_studio_project_with_catalog
@@ -1263,6 +1263,14 @@ def make_app():
             new_role = gr.Dropdown(label="Objektart", choices=[("Dekoration", "decoration"),
                                    ("Inventargegenstand", "pickup")], value="decoration")
             add_item = gr.Button("Objekt hinzufügen: Vorschau")
+            gr.Markdown("### Startinventar\nDiese Gegenstände hat die Spielfigur schon beim neuen Spiel. "
+                        "Ihr Herkunftsraum bleibt erhalten, aber sie liegen dort nicht mehr zum Aufnehmen.")
+            inventory_start_items = gr.Dropdown(label="Gegenstände beim Spielstart", multiselect=True,
+                                                interactive=False, elem_id="starting-inventory-items")
+            inventory_start_save = gr.Button("Startinventar übernehmen", interactive=False,
+                                             elem_id="starting-inventory-save")
+            inventory_start_report = gr.Markdown("Öffne zuerst ein Studio-Projekt.",
+                                                 elem_id="starting-inventory-report")
             gr.Markdown("### Inventarraster im Spiel")
             with gr.Row():
                 inventory_columns = gr.Dropdown(label="Spalten", choices=list(range(1, DEFAULT_INVENTORY_LAYOUT[0]+1)),
@@ -2861,6 +2869,31 @@ def make_app():
         translation_validate_button.click(validate_translations, inputs=[state, translation_file],
                                           outputs=[translation_validated_download])
         game_export_button.click(export_scumm, inputs=[state, scummc_path], outputs=[game_download])
+        def inventory_start_loaded(raw):
+            document = parse_document(raw) if raw else None
+            if document is None:
+                return gr.update(choices=[], value=[], interactive=False), gr.update(interactive=False), "Öffne zuerst ein Studio-Projekt."
+            choices = starting_inventory_choices(document)
+            labels = dict((ref, label) for label, ref in choices)
+            stored = ", ".join(labels[ref] for ref in document.starting_inventory)
+            return (gr.update(choices=choices, value=list(document.starting_inventory), interactive=bool(choices)),
+                    gr.update(interactive=bool(choices)),
+                    f"Gespeichertes Startinventar: {stored}" if stored else "Gespeichertes Startinventar: leer.")
+
+        def save_inventory_start(raw, items):
+            if not raw:
+                raise gr.Error("Öffne zuerst ein Studio-Projekt.")
+            try:
+                return canonical_project_json(replace(parse_document(raw), starting_inventory=tuple(items or ())))
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+
+        native_state.change(inventory_start_loaded, [native_state],
+                            [inventory_start_items, inventory_start_save, inventory_start_report],
+                            show_progress="hidden", concurrency_id="native-step-editor", concurrency_limit=1)
+        inventory_start_save.click(save_inventory_start, [native_state, inventory_start_items],
+                                   [native_state], concurrency_id="native-step-editor", concurrency_limit=1)
+
         def inventory_layout_loaded(raw):
             columns, rows = (parse_document(raw).inventory_layout if raw else DEFAULT_INVENTORY_LAYOUT)
             return (gr.update(value=columns, interactive=bool(raw)),

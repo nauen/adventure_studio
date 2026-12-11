@@ -257,7 +257,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     original = (road / "common.scc").read_text(encoding="utf-8")
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
-    from .scumm_bootstrap import inject_game_start_cues, inject_gameplay_controls, inject_playfield_verb_redraw
+    from .scumm_bootstrap import inject_game_start_cues, inject_gameplay_controls, inject_playfield_verb_redraw, inject_starting_inventory
     from .scumm_project import GameplayControlStep, RemovePlacedPropStep, RenameObjectStep, global_cue_symbol, room_cue_inputs, room_cue_temporaries
     bootstrap = retarget_upstream_bootstrap(original, start)
     from .scumm_room_routes import install_room_routes, retain_room_route_actors, room_route_aliases
@@ -316,6 +316,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             if symbol in header or symbol in bootstrap:
                 raise ValueError(f"Native Zeichencode-Variable kollidiert: {symbol}")
             header += f"\nint {symbol};\n"
+    bootstrap, header = inject_starting_inventory(bootstrap, header, start, document.starting_inventory)
     bootstrap = inject_game_start_cues(bootstrap, start, tuple(
         (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
          cue.native_start_flags)

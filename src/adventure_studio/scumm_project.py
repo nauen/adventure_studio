@@ -1024,6 +1024,7 @@ class GameDocument:
     shared_room_routes: tuple[SharedRoomRoute, ...] = ()
     state_grids: tuple[StateGrid, ...] = ()
     cursor_action_order: tuple[str, ...] = ()
+    starting_inventory: tuple[str, ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -1498,6 +1499,7 @@ def document_dict(document: GameDocument) -> dict:
         **({"state_grids": [{"id": item.id, "label": item.label, "values": [list(row) for row in item.values],
                             **({"byte_storage": True} if item.byte_storage else {})}
                             for item in document.state_grids]} if document.state_grids else {}),
+        **({"starting_inventory": list(document.starting_inventory)} if document.starting_inventory else {}),
         **({"inventory_layout": list(document.inventory_layout)}
            if document.inventory_layout != DEFAULT_INVENTORY_LAYOUT else {}),
         **({"cursor_appearance": {
@@ -1704,8 +1706,21 @@ def resolve_sequence_use_rule(rules, sequence: InteractionSequence):
     return matches[0]
 
 
+def starting_inventory_choices(document: GameDocument):
+    return tuple((f"{spot.label or spot.id} ({room.name})", f"{room.name}::{spot.id}")
+                 for room in document.rooms for spot in room.hotspots if spot.pickup)
+
+
 def _validate_document(document: GameDocument) -> None:
     inventory_layout(document.inventory_layout)
+    items = document.starting_inventory
+    if not isinstance(items, tuple):
+        raise ValueError("Für das Startinventar eine Liste vorhandener Gegenstände wählen.")
+    if items:
+        choices = {ref for _, ref in starting_inventory_choices(document)}
+        if (any(not isinstance(item, str) or item not in choices for item in items)
+                or len(set(items)) != len(items)):
+            raise ValueError("Für das Startinventar jeden vorhandenen Inventargegenstand höchstens einmal wählen.")
     if document.cursor_appearance is not None and not isinstance(document.cursor_appearance, CursorAppearance):
         raise ValueError("Ungültige Zeigergrafik.")
     validate_custom_verbs(document.custom_verbs)
@@ -3733,7 +3748,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -4332,6 +4347,9 @@ def parse_document(source: str) -> GameDocument:
         raise ValueError("Gemeinsame Raumziele brauchen eine Liste.")
     route_keys = {"id", "label", "initial_room"}
     shared_room_routes = tuple(SharedRoomRoute(**_only(item, route_keys, route_keys)) for item in raw_routes)
+    starting_inventory = data.get("starting_inventory", [])
+    if not isinstance(starting_inventory, list):
+        raise ValueError("Für das Startinventar eine Liste vorhandener Gegenstände wählen.")
     document = GameDocument(data["id"], tuple(rooms), tuple(costumes), tuple(actors),
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),
@@ -4341,7 +4359,7 @@ def parse_document(source: str) -> GameDocument:
                             device_sounds, tuple(room_cues),
                             inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists), cursor,
                             verb_icons, custom_verbs, shared_room_routes, tuple(state_grids),
-                            tuple(cursor_action_order))
+                            tuple(cursor_action_order), tuple(starting_inventory))
     _validate_document(document)
     return document
 

@@ -181,6 +181,24 @@ def _cue_start(name: str, arguments: tuple[str, ...], flags: int) -> str:
     return call if flags & 2 else f"if (!isScriptRunning({name})) {call}"
 
 
+def inject_starting_inventory(source: str, header: str, room_name: str, items):
+    if not items:
+        return source, header
+    start = f"startRoom({room_name});"
+    if source.count(start) != 1:
+        raise ValueError("Der Spielstart für das Startinventar ist nicht eindeutig.")
+    calls = []
+    for item in items:
+        room, _ = item.split("::")
+        declaration = f"room {room};"
+        if declaration not in header.splitlines():
+            header += "\n" + declaration
+        header += f"\nobject {item};\n"
+        # Ownership alone does not populate the engine's inventory array.
+        calls.append(f"pickupObject({item},{room});\n        ")
+    return source.replace(start, "".join(calls) + start, 1), header
+
+
 def inject_game_start_cues(source: str, room_name: str, cues: tuple[tuple[str, tuple[str, ...], int], ...]) -> str:
     if not cues:
         return source

@@ -1,0 +1,74 @@
+name: Set initial player inventory in ordinary Studio
+on:
+  push:
+    branches: ['diagnostics/v6-starting-inventory-studio']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  calculate:
+    name: Starting inventory on desktop, mobile and stock ScummVM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Studio browser and native tools
+        timeout-minutes: 18
+        run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
+      - name: Build pinned ScummC and unchanged required upstream assets
+        run: |
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+          test -s examples/road/vera-gui.char
+      - name: Verify the exact Station model for the authored witness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16568762642/zip > /tmp/retained-costume.zip
+          echo '482a269d5adc6d9b0ec86bfed19d32a4ade29b3ee490d3d3839c7e2c2dd01d5d  /tmp/retained-costume.zip' | sha256sum -c
+      - name: Verify inventory contracts and start the regular Studio
+        env:
+          CODESPACES: 'true'
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:tests:.
+        run: |
+          mkdir -p /tmp/starting-inventory-studio
+          python -m unittest -q test_v6_starting_inventory test_studio_inventory_layout test_scumm_bootstrap
+          nohup python -m adventure_studio.studio_gradio >/tmp/starting-inventory-studio/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/starting-inventory-studio/gradio.log
+          exit 1
+      - name: Save and reopen starting items in regular Chrome Studio
+        env:
+          PYTHONPATH: src:tests:.
+        run: python tests/check_v6_starting_inventory_from_studio.py /tmp/retained-costume.zip /tmp/starting-inventory-studio
+      - name: Observe both owned items from the first room and after moving
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_starting_inventory_from_studio.py --native /tmp/starting-inventory-studio
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-starting-inventory-studio
+          path: /tmp/starting-inventory-studio/
+          if-no-files-found: warn
