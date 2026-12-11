@@ -1,13 +1,14 @@
-name: Observe bitmap hit boundaries after centered text in stock ScummVM
+name: Replay the exact bitmap boundary diagnostic in stock ScummVM
 on:
   push:
     branches: ['diagnostics/v6-centered-text-icon-boundary']
 permissions:
   contents: read
+  actions: read
 jobs:
   witness:
     runs-on: ubuntu-24.04
-    timeout-minutes: 24
+    timeout-minutes: 18
     env:
       PYTHONPATH: src:tests:.
     steps:
@@ -15,27 +16,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install native ScummVM and build prerequisites
+      - name: Install native ScummVM
         run: |
           python -m pip install -e . 'Pillow>=10'
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Build pinned ScummC and unchanged required upstream assets
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Verify the stored artifact and game, with no rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git checkout --quiet FETCH_HEAD
-          test -f man/tools/scc.xml
-          test -f man/tools/header.xslt
-          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Run stock witness on the isolated diagnostic export
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_v6_centered_text_icon_boundary.py /tmp/scummc-upstream /tmp/action-bar
+          mkdir -p /tmp/action-bar
+          gh api repos/${{ github.repository }}/actions/artifacts/16558763760/zip > /tmp/retained.zip
+          echo '2546010f96f45846be3bc693a6a9ccde7fc17db9d308de0983e576722ef465d8  /tmp/retained.zip' | sha256sum -c
+          unzip -j /tmp/retained.zip centered-text-icon-diagnostic.zip -d /tmp/action-bar
+          echo '91bf16d940ae52a751a52e4b37216f353c12df4f279a76f22839b401eb6ac33b  /tmp/action-bar/centered-text-icon-diagnostic.zip' | sha256sum -c
+      - name: Compare the same bitmap before and after the prior text centering
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_v6_centered_text_icon_boundary.py --retained /tmp/action-bar
       - uses: actions/upload-artifact@v4
         if: always()
         with:
