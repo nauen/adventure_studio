@@ -1398,10 +1398,13 @@ def document_dict(document: GameDocument) -> dict:
             "palette": [list(rgb) for rgb in costume.palette],
             "palette_first": costume.palette_first,
             "palette_last": costume.palette_last,
+            **({"mirror_west": True} if costume.mirror_west else {}),
             **({"layer_order": list(costume.layer_order)} if costume.layer_order != ("body",) else {}),
             "frames": [{"id": frame.id, "width": frame.width, "height": frame.height,
                         "pixels": _encode_pixels(frame.pixels),
-                        "offset_x": frame.offset_x, "offset_y": frame.offset_y}
+                        "offset_x": frame.offset_x, "offset_y": frame.offset_y,
+                        **({"advance_x": frame.advance_x} if frame.advance_x else {}),
+                        **({"advance_y": frame.advance_y} if frame.advance_y else {})}
                        for frame in costume.frames],
             "animations": [{"name": animation.name,
                             **({"index": animation.index} if animation.index is not None else {}),
@@ -3735,17 +3738,19 @@ def parse_document(source: str) -> GameDocument:
     costumes = []
     for raw_costume in raw_costumes:
         costume = _only(raw_costume, {"name", "palette", "palette_first", "palette_last",
-                                     "frames", "animations", "layer_order"},
+                                     "frames", "animations", "layer_order", "mirror_west"},
                         {"name", "palette", "frames", "animations"})
         if not isinstance(costume["frames"], list) or not isinstance(costume["animations"], list):
             raise ValueError("Costume frames and animations must be lists")
         frames = []
         for raw_frame in costume["frames"]:
-            frame = _only(raw_frame, {"id", "width", "height", "pixels", "offset_x", "offset_y"},
+            frame = _only(raw_frame, {"id", "width", "height", "pixels", "offset_x", "offset_y",
+                                     "advance_x", "advance_y"},
                           {"id", "width", "height", "pixels"})
             frames.append(CostumeFrame(frame["id"], frame["width"], frame["height"],
                                       _decode_pixels(frame["pixels"]),
-                                      frame.get("offset_x", 0), frame.get("offset_y", 0)))
+                                      frame.get("offset_x", 0), frame.get("offset_y", 0),
+                                      frame.get("advance_x", 0), frame.get("advance_y", 0)))
         animations = []
         for raw_animation in costume["animations"]:
             animation = _only(raw_animation, {"name", "index", "directions"},
@@ -3775,7 +3780,7 @@ def parse_document(source: str) -> GameDocument:
         costumes.append(CostumeAsset(costume["name"], tuple(tuple(rgb) for rgb in costume["palette"]),
                                      tuple(frames), tuple(animations),
                                      costume.get("palette_first", 16), costume.get("palette_last", 47),
-                                     tuple(layer_order)))
+                                     tuple(layer_order), mirror_west=costume.get("mirror_west", False)))
     raw_actors = data.get("actors", [])
     if not isinstance(raw_actors, list):
         raise ValueError("Actors must be a list")

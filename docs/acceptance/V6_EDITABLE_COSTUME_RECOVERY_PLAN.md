@@ -94,3 +94,48 @@ begründet abgelehnt. Die Zuordnung klassischer Gruppen zu den separaten
 Projektfunktionen „Als Spielfigur“ und dialoggebundenen Posen ist nicht
 Teil dieser Abnahme. Die klassische Laufzeit reserviert Gruppe 62;
 das ist keine nutzbare Animationsgruppe.
+
+## Vorbereitung: Spiegelung und Verschiebung der folgenden Ebene
+
+Der gepinnte [ScummC-Parser](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/cost_parse.y#L719-L760)
+kennt `flags = FLIP;` und im Bildblock `move = { X, Y }`. Für klassische
+PC-COSTs setzt ein klarer Flag-Wert die West-Spiegelung; der bisherige
+Standard ohne Flag bleibt beim unveränderten Projekt gleich.
+
+Der Vorschub verschiebt nicht das aktuelle Bild, den Actor-Standort oder
+das nächste Animationsbild. [ScummVM zeichnet die Ebenen nacheinander](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/base-costume.cpp#L47-L56)
+und [addiert dabei X bzw. subtrahiert Y für die folgenden sichtbaren Ebenen](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/costume.cpp#L883-L936).
+Die gespeicherten Werte sind vorzeichenbehaftete 16-Bit-Zahlen. Eine
+ausgeblendete oder leere Ebene darf nicht verschieben. Die Kosten der
+Vorschau begrenzt nur der bisherige Bildspeichervertrag; das ist kein
+Limit für den Dateiinhalt.
+
+Dieser Vorbereitungsbranch ergänzt native Leser/Schreiber und
+Vorschau-Geometrie. Ein 2-Ebenen-Test zeigt +6 rechts und +3 unten
+bei `move = {6,-3}`; bei versteckter rückwärtiger Ebene entfällt
+die Verschiebung. In West spiegelt auch der versetzte Bildbereich.
+Die bisherige Darstellung nullwertiger, nicht spiegelnder Dateien
+bleibt in den unveränderten Pixeltests gleich.
+
+**Noch keine Studio-Abnahme.** Die Projektdatei hält das Spiegelungsflag
+und beide Versatzachsen jetzt fest; Altdateien brauchen keine neuen
+Standardfelder. Im normalen Kostümwerkzeug lassen sich Anker und
+Versatz der folgenden Ebenen am ausgewählten Bild ändern. Positive
+Y-Werte gehen an der Oberfläche nach unten und werden beim nativen
+Export mit dem richtigen Vorzeichen gespeichert. Ein lokaler Test
+bestätigt die Wiederöffnung sowie die unveränderten Daten am anderen
+Bild. Der Browser-/Exporttest mit Vorder-/Hinterebene und zwei
+Richtungen ist getrennt von der noch offenen Prüfung in ScummVM.
+
+[ScummC-Quellnachweis](https://github.com/nauen/adventure_studio/actions/runs/48862960609/artifacts/16563127162):
+Vier native Ausgaben isolieren Spiegelung und den signierten Vorschub.
+[Wiederkompilierter Modell-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/48863302961/artifacts/16564400966):
+Das unverändert übernommene native Ausgangskostüm mit beiden
+Eigenschaften hat SHA-256
+`22d7378a8b2d2125b094743bd8b8358d212f32882d373a372f6773f655973a84`.
+Aus der bearbeitbaren Modellkopie erzeugt ScummC
+`7d0ec36b2e1b750cdbb9e6ec777496a18c252892f4a73680b7cce3058ef162a3`.
+Die Vordergrundebene hat genau den bearbeiteten X-Anker (+4).
+West-Spiegelung, Vorschub (6, -3), hintere Ebene, originale
+Palettenplätze und beide Richtungsspuren bleiben erhalten. Keine
+Aussage über Speicherung im Projekt oder einen Studio-Spieltest.
