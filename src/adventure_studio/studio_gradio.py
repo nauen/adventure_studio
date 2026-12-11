@@ -6504,8 +6504,11 @@ def make_app():
             # Project refresh is not a user target switch. Never replace an
             # existing draft for this facing with the persisted sequence.
             restored = drafts.get(target, view[-2])
-            return (gr.update(choices=lines, value=current),
-                    *view[:-2], restored, view[-1])
+            # The save/state refresh may arrive after the author has chosen
+            # another line. Update available rows, not a still-valid selection.
+            # Only a line removed from the project needs to be cleared here.
+            picker = gr.update(choices=lines) if current is not None else gr.update(choices=lines, value=None)
+            return (picker, *view[:-2], restored, view[-1])
 
         def refresh_dialogue_after_state(raw, line, direction, session, displayed_saved):
             lines = dialogue_animation_lines(raw) if raw else ()
@@ -6743,23 +6746,18 @@ def make_app():
             try:
                 rendered = dialogue_speaking_template_animation_preview(
                     raw, line, name, duration, path)
-                return str(rendered), (f"{int(duration)} ms pro Bild nur im Editor; "
+                return str(rendered), (f"Zuletzt abgespielt: {name} · {int(duration)} ms pro Bild nur im Editor; "
                                        "ScummVM bestimmt die tatsächliche COST-Abspielrate.")
             except (ValueError, OSError) as error:
                 raise gr.Error(f"Vorlagenanimation nicht möglich: {error}") from error
 
+        # The GIF displays the last explicit playback, identified in its
+        # caption. A queued input-change clear can erase a just-rendered GIF.
         native_dialogue_template_play.click(
             play_dialogue_template,
             [native_state, native_dialogue_animation_line,
              native_dialogue_template_select, native_dialogue_template_duration],
-            [native_dialogue_template_animation,
-             native_dialogue_template_animation_status])
-        for source in (native_state, native_dialogue_animation_line,
-                       native_dialogue_template_select,
-                       native_dialogue_template_duration):
-            source.change(lambda: (None, ""),
-                          outputs=[native_dialogue_template_animation,
-                                   native_dialogue_template_animation_status])
+            [native_dialogue_template_animation, native_dialogue_template_animation_status])
 
         def speaking_draft_frame_choices(raw, line):
             if not raw or not line:
