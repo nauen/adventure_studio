@@ -81,3 +81,35 @@ class CostumeLayoutProjectAcceptance(TestCase):
         self.assertEqual(fill.fn(raw, mixed.name, front, None)[-1][:2], (mixed.name, front))
         self.assertTrue(all(c.elem_id != "native-costume-layout-frame" for c in fill.outputs
                             if hasattr(c, "elem_id")))
+
+    def test_registered_startup_form_only_uses_the_selected_figure(self):
+        try:
+            import gradio as gr
+        except ImportError:
+            self.skipTest("Gradio ist für den Formularvertrag erforderlich")
+        from adventure_studio.studio_actors import add_actor
+        from adventure_studio.studio_gradio import make_app
+
+        baseline = primitive_costume()
+        distinct = replace(baseline, name="AnderePose", animations=(baseline.animations[0],))
+        d = GameDocument("LayeredAsset", (scrolling_fixture(), destination_fixture()),
+                         costumes=(baseline, distinct))
+        room = d.rooms[0].name
+        raw = add_actor(canonical_json(d), "ErsterActor", baseline.name, room, 160, 100, "S", "")
+        raw = add_actor(raw, "ZweiterActor", distinct.name, room, 180, 100, "S", "")
+        app = make_app()
+        writers = [f for f in app.fns.values() if
+                   any(getattr(component, "elem_id", None) == "native-actor-initial-animation"
+                       for component in f.outputs)]
+        self.assertEqual(len(writers), 1)
+        form = writers[0].fn
+        first, _, prior = form(raw, "ErsterActor", None)
+        second, _, current = form(raw, "ZweiterActor", prior)
+        self.assertIn(("gesture", "gesture"), first["choices"])
+        self.assertEqual(second["choices"], [("Keine Startanimation", None), ("walk", "walk")])
+        self.assertEqual(form(raw, "ZweiterActor", current), (gr.skip(),) * 3)
+        save, = (f.fn for f in app.fns.values() if getattr(f.fn, "__name__", "") == "save_initial_animation")
+        with self.assertRaisesRegex(gr.Error, "aktuell ausgewählten"):
+            save(raw, "ZweiterActor", "walk", prior)
+        revised = parse_document(save(raw, "ZweiterActor", "walk", current)[0])
+        self.assertEqual([actor.initial_animation for actor in revised.actors], [None, "walk"])

@@ -613,8 +613,6 @@ def make_app():
         steps = sequence_steps(raw, identity) if identity else ()
         chosen_actor = selected_actor if selected_actor in actors else (actors[0] if actors else None)
         animations = actor_animations(raw, chosen_actor)
-        initial = next((actor.initial_animation for actor in parse_document(raw).actors
-                        if actor.id == chosen_actor), None)
         return (gr.update(choices=rooms, value=room),
                 gr.update(choices=objects, value=selected_hotspot if selected_hotspot in objects
                           else objects[0] if objects else None),
@@ -628,9 +626,7 @@ def make_app():
                           value=0 if steps else None),
                 "\n".join(f"{i+1}. {text}" for i, text in enumerate(steps)) or "Noch keine Schritte",
                 gr.update(choices=costumes, value=chosen_costume),
-                actor_summary(raw), costume_summary(raw, chosen_costume),
-                gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
-                          value=initial))
+                actor_summary(raw), costume_summary(raw, chosen_costume))
 
     def native_load(file_path):
         if not file_path:
@@ -1503,8 +1499,10 @@ def make_app():
                 native_actor_list = gr.Textbox(label="Actors im Projekt", lines=4, interactive=False)
                 with gr.Row():
                     native_actor_initial = gr.Dropdown(label="Startanimation des ausgewählten Actors",
-                                                       choices=[("Keine Startanimation", None)])
-                    native_actor_initial_save = gr.Button("Startanimation speichern")
+                                                       choices=[("Keine Startanimation", None)],
+                                                       interactive=False, elem_id="native-actor-initial-animation")
+                    native_actor_initial_save = gr.Button("Startanimation speichern", interactive=False)
+                native_actor_initial_context = gr.State(None)
                 with gr.Row():
                     native_actor_zclip = gr.Dropdown(label="Initiale Actor-Z-Verdeckung", choices=[("Walkbox-Automatik", 0), *[(f"ZP{i:02d}", i) for i in range(1, 5)]], value=0)
                     native_actor_zclip_reset = gr.Checkbox(label="Z-Verdeckung bei jedem Raumbetreten zurücksetzen", value=False)
@@ -3023,8 +3021,7 @@ def make_app():
                             concurrency_id="native-step-editor", concurrency_limit=1)
         native_outputs = [native_room, native_hotspot, native_actor, native_animation,
                           native_target, native_sequence, native_step, native_steps,
-                          native_costume_select, native_actor_list, native_costume_summary,
-                          native_actor_initial]
+                          native_costume_select, native_actor_list, native_costume_summary]
         scal_form_outputs = [native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes,
                              native_scal_loaded, native_scal_sample]
 
@@ -4043,11 +4040,6 @@ def make_app():
             lambda raw, actor_id: native_asset_edit(set_actor_talk_target, raw, actor_id, None, None),
             [native_state, native_actor],
             [native_state, *native_outputs, native_report])
-        native_actor_initial_save.click(
-            lambda raw, actor_id, animation: native_asset_edit(
-                set_actor_initial_animation, raw, actor_id, animation),
-            [native_state, native_actor, native_actor_initial],
-            [native_state, *native_outputs, native_report])
         native_actor_zclip_save.click(
             lambda raw, actor_id, plane, reset: native_asset_edit(set_actor_initial_zclip, raw, actor_id, plane, reset),
             [native_state, native_actor, native_actor_zclip, native_actor_zclip_reset],
@@ -4072,11 +4064,9 @@ def make_app():
                                   [native_state, *native_outputs, native_report])
         def native_room_update(raw, room, kind):
             if raw is None:
-                return gr.update(), gr.update(), gr.update(), gr.update(), gr.update()
+                return gr.update(), gr.update(), gr.update(), gr.update()
             rooms, objects, actors = project_choices(raw, room)
             animations = actor_animations(raw, actors[0] if actors else None)
-            initial = next((actor.initial_animation for actor in parse_document(raw).actors
-                            if actors and actor.id == actors[0]), None)
             return (gr.update(choices=objects, value=objects[0] if objects else None),
                     gr.update(choices=action_target_choices(raw, room, kind),
                               value=None if kind in ("Gesprochene Zeile", THOUGHT_KIND, MODAL_TEXT_KIND, "Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, *ROOM_CACHE_KINDS, *NAMED_TARGET_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, QUEUE_MUSIC_KIND)
@@ -4086,9 +4076,7 @@ def make_app():
                     gr.update(choices=action_source_choices(raw, room, kind),
                               value=actors[0] if actors and kind not in (*value_source_actions, QUEUE_MUSIC_KIND, THOUGHT_KIND) else None),
                     gr.update(choices=animations, value=animations[0] if animations else None)
-                    if kind not in (CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND) else gr.skip(),
-                    gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
-                              value=initial))
+                    if kind not in (CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND) else gr.skip())
 
         def native_action_actor_ids(raw, room, kind):
             document = parse_document(raw)
@@ -4930,7 +4918,7 @@ def make_app():
         # A queued duplicate refresh can overwrite the next user hotspot selection.
         native_room_selection = native_room.input(
             native_room_update, [native_state, native_room, native_kind],
-            [native_hotspot, native_target, native_actor, native_animation, native_actor_initial])
+            [native_hotspot, native_target, native_actor, native_animation])
         native_room_selection.then(
             native_transfer_actor_choices, [native_state, native_room, native_kind, native_actor],
             [native_actor], preprocess=False, show_progress="hidden")
@@ -5561,17 +5549,49 @@ def make_app():
 
         def native_actor_update(raw, actor, kind, animation):
             if kind in (CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND):
-                return gr.skip(), gr.skip()
-            animations = actor_animations(raw, actor) if raw is not None else ()
-            initial = next((item.initial_animation for item in parse_document(raw).actors
-                            if item.id == actor), None) if raw is not None else None
-            return (action_animation_choices(raw, actor, kind, animation),
-                    gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
-                              value=initial))
+                return gr.skip()
+            return action_animation_choices(raw, actor, kind, animation)
 
         native_actor.change(native_actor_update, [native_state, native_actor, native_kind, native_animation],
-                            [native_animation, native_actor_initial], preprocess=False,
+                            [native_animation], preprocess=False,
                             trigger_mode="always_last", show_progress="hidden")
+
+        def initial_animation_context(raw, actor_id):
+            actor = next((actor for actor in parse_document(raw).actors
+                          if actor.id == actor_id), None) if raw is not None else None
+            if actor is None:
+                return None
+            return actor.id, actor_animations(raw, actor.id), actor.initial_animation
+
+        def native_initial_animation_form(raw, actor_id, previous):
+            choice = initial_animation_context(raw, actor_id)
+            if choice == previous:
+                return gr.skip(), gr.skip(), gr.skip()
+            animations, saved = choice[1:] if choice else ((), None)
+            return (gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
+                              value=saved, interactive=bool(choice)),
+                    gr.update(interactive=bool(choice)), choice)
+
+        # Only the displayed Actor owns the startup selection. Generic room
+        # and action refreshes must not rebuild it for the first room actor.
+        gr.on([native_actor.change, native_state.change], native_initial_animation_form,
+              [native_state, native_actor, native_actor_initial_context],
+              [native_actor_initial, native_actor_initial_save, native_actor_initial_context],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden",
+              concurrency_id="actor-start-animation")
+
+        def save_initial_animation(raw, actor_id, animation, previous):
+            current = initial_animation_context(raw, actor_id)
+            if current is None or current != previous:
+                raise gr.Error("Bitte Startanimation für den aktuell ausgewählten Actor laden.")
+            if animation is not None and animation not in current[1]:
+                raise gr.Error("Die Startanimation gehört nicht zum ausgewählten Actor.")
+            return native_asset_edit(set_actor_initial_animation, raw, actor_id, animation)
+
+        native_actor_initial_save.click(
+            save_initial_animation, [native_state, native_actor, native_actor_initial, native_actor_initial_context],
+            [native_state, *native_outputs, native_report], concurrency_id="actor-start-animation")
+
         def native_actor_zclip_update(raw, actor_id):
             actor = next((actor for actor in parse_document(raw).actors if actor.id == actor_id), None) if raw is not None else None
             return (actor.initial_zclip, actor.reset_zclip_on_room_entry) if actor else (0, False)
