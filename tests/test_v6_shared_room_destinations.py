@@ -35,6 +35,14 @@ class SharedRoomDestinationTest(TestCase):
         self.assertIsNone(rooms["Workshop"]["Back2"].shared_room_route)
         self.assertEqual(rooms["Workshop"]["Back2"].exit_destination, "Harbor")
 
+    def test_aliases_stop_before_native_keep_room_sentinel(self):
+        from adventure_studio.scumm_room_routes import room_route_aliases
+
+        routes = tuple(SharedRoomRoute(f"Route{i}", f"Ziel {i}", "Harbor") for i in range(128))
+        self.assertEqual(list(room_route_aliases(routes[:-1]).values()), list(range(128, 255)))
+        with self.assertRaisesRegex(ValueError, "127"):
+            room_route_aliases(routes)
+
     def test_invalid_existing_room_and_non_door_are_not_silently_accepted(self):
         with self.assertRaises(ValueError):
             save_shared_room_route(self.original, None, "Werkstattweg", "UnknownRoom")

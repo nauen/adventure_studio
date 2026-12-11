@@ -1,0 +1,28 @@
+name: Confirm classic costume groups and the two native format boundaries
+on:
+  push:
+    branches: ['diagnostics/v6-core-boundaries']
+permissions:
+  contents: read
+jobs:
+  boundaries:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test classic groups, room aliases and BOMP row prefix
+        env:
+          PYTHONPATH: src:tests:.
+        run: |
+          python -m pip install -e . 'Pillow>=10'
+          python -m unittest -v test_scumm_costume test_v6_shared_room_destinations test_v6_bomp_overlay_roobj_probe
+      - name: Check the real baseline without changing it
+        run: |
+          python .github/scripts/check_completion.py --self-test
+          python .github/scripts/check_completion.py
+          python .agents/skills/continuous-development/scripts/check_limits.py --self-test
+          git fetch --no-tags --depth=1 origin 10c9182a8caa46d219212024aadde788467c5a5a
+          python .agents/skills/continuous-development/scripts/check_limits.py --baseline 10c9182a8caa46d219212024aadde788467c5a5a --directory src/adventure_studio --strict
