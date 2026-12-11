@@ -14,13 +14,18 @@ enthält Raum 3 genau je einen BOXD-, BOXM- und SCAL-Block. Der vorhandene
 Datei-Assembler kombiniert die drei Originalblöcke; vorhandenes Lesen und
 Schreiben liefern dieselben 106 Bytes, SHA-256
 `99a41396bfb1004931a0bf514399c0f65edd9d5aeea07daf8790bf1d8fcd1138`.
-Keine Raum- oder Ausgabedatei wurde dabei geändert.
+Der unveränderte Zielpfad des Laufbereichswerkzeugs nimmt das Bündel im
+Modell für „Service“ an und gibt dieselben 106 Bytes wieder aus. Keine
+Originaldatei wurde dabei geändert; Browser und Laufzeit sind noch offen.
 Reproduzierbar mit `PYTHONPATH=src python scripts/probe_linked_walkbox_reuse.py recorded-baseline.zip`.
 
 Die vier anderen Räume enthalten den [ungefüllten ScummC-Standardblock](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L1566-L1574)
 mit **20 Null-Nutzbytes**, nicht die 32 Nutzbytes der vollständigen
 v6-Perspektivtabelle. Der aktuelle Austausch-Parser lehnt die Kombination
-ab. Dieses Ergebnis schließt weder den Raum noch alle verkürzten Dateien
+ab. Das Projektmodell enthält nur in „Service“ eigens angelegte
+Laufbereiche; die Ersatzgeometrie der übrigen Räume ist die winzige
+ScummC-Standardbox statt einer Autorenentscheidung. Dieses Ergebnis
+schließt weder den Raum noch alle verkürzten Dateien
 aus dem Ziel aus. In [ScummVM v2.9.0](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/room.cpp#L584-L611)
 liest der klassische Pfad feste Acht-Byte-Sätze; deshalb nicht
 beliebige kürzere Blöcke zulassen oder nicht vorhandene Perspektive
