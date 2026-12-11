@@ -194,8 +194,9 @@ def inject_starting_inventory(source: str, header: str, room_name: str, items):
         if declaration not in header.splitlines():
             header += "\n" + declaration
         header += f"\nobject {item};\n"
-        # Ownership alone does not populate the engine's inventory array.
-        calls.append(f"pickupObject({item},{room});\n        ")
+        # Pickup supplies the native inventory resource; like a room pickup,
+        # clear the room image before that room can be entered.
+        calls.append(f"pickupObject({item},{room});\n        setObjectState({item},0);\n        ")
     return source.replace(start, "".join(calls) + start, 1), header
 
 

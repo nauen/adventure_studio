@@ -24,7 +24,9 @@ class StartingInventoryTest(unittest.TestCase):
         actual, declarations = inject_starting_inventory(
             boot, header, "Control", ("Service::Relay", "Control::Tool"))
         self.assertEqual(actual, "setupActors();\n        pickupObject(Service::Relay,Service);\n"
-                                 "        pickupObject(Control::Tool,Control);\n        startRoom(Control);")
+                                 "        setObjectState(Service::Relay,0);\n"
+                                 "        pickupObject(Control::Tool,Control);\n"
+                                 "        setObjectState(Control::Tool,0);\n        startRoom(Control);")
         self.assertEqual(declarations.count("room Service;"), 1)
         self.assertIn("object Service::Relay;", declarations)
         self.assertIn("object Control::Tool;", declarations)
