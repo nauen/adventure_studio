@@ -60,6 +60,8 @@ def recover_costume(costume: bytes, room_palette, name: str) -> CostumeAsset:
     directions = {}
     for slot, tracks in tracks_by_slot.items():
         native_index, direction = divmod(slot, 4)
+        if native_index == 62:
+            raise ValueError("Animationsgruppe 62 ist in der klassischen Laufzeit reserviert.")
         if native_index >= 63:
             raise ValueError("Eine Animationsnummer lässt sich im Studio noch nicht ohne Umnummerierung übernehmen.")
         tracks = tuple(CostumeLayerTrack(layers[t.limb], tuple(command_for(t.limb, c) for c in t.commands), t.loop)
