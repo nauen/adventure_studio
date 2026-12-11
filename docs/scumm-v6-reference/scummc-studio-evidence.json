@@ -3060,15 +3060,16 @@
     "tool:scvm": {
       "status": "Teilbelegt",
       "bereich": "Werkzeugkette",
-      "studio": "Native Interaktionsabläufe → gewählten Ablauf und Spielwert, Raumobjektzustand oder Inventaranzahl einer Figur als separates Testspiel exportieren, danach sein Protokoll im normalen Studio auswerten. Kein nativer Objekt- oder Variablencode nötig.",
-      "export": "Station 7 hält im unveränderten ScummVM am gewählten Testpunkt an. Im normalen Studio zeigt das echte Protokoll vorher 0 und nachher 32767; andere Aktionen halten nicht an. Fortsetzen per Enter. Der separate normale Spiel-Export enthält keine Testmarken, ist auf Desktop und Mobil identisch und besteht beide Enden samt Kontrollspielstand. Weitere echte Testwerte in Station 7: Relais 1 → 0 und Inventar beim Wartungsroboter 0 → 1.",
+      "studio": "Native Interaktionsabläufe → gewählten Ablauf und einen oder mehrere Spielwerte, Raumobjektzustände oder Inventaranzahlen als separates Testspiel exportieren, danach sein Protokoll im normalen Studio auswerten. Kein nativer Objekt- oder Variablencode nötig.",
+      "export": "Station 7 hält im unveränderten ScummVM am gewählten Testpunkt an. Im normalen Studio zeigt das echte Protokoll vorher 0 und nachher 32767; andere Aktionen halten nicht an. Fortsetzen per Enter. Der separate normale Spiel-Export enthält keine Testmarken, ist auf Desktop und Mobil identisch und besteht beide Enden samt Kontrollspielstand. Gemeinsam am selben Testpunkt vor und nach der Aktion beobachtet: Relais 1 → 0 und Inventar beim Wartungsroboter 0 → 1; beide Messungen erscheinen zusammen nach Protokollimport.",
       "offen": "Die Nachweise gelten für benannte Interaktionsabläufe und ausgewählte Zustandswerte im normalen Testexport, nicht für den kompletten ScummC-VM-Prototyp. Weitere Zustandsansichten, Startparameter und der Leuchtturm-Autorenfall bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scvm.c#L1160-L1184",
       "belege": [
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/README.md#L28-L36",
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scvm_dbg.c#L596-L661",
         "https://github.com/nauen/adventure_studio/actions/runs/48482527407/artifacts/16371232144",
-        "https://github.com/nauen/adventure_studio/actions/runs/48622496841/artifacts/16444160712"
+        "https://github.com/nauen/adventure_studio/actions/runs/48622496841/artifacts/16444160712",
+        "https://github.com/nauen/adventure_studio/actions/runs/48734812535/artifacts/16496442726"
       ]
     },
     "builtin:actorNeverZClip": {
