@@ -15,6 +15,7 @@ KEY = f"{DESTINATION}|Tool|Open"
 def browser(output):
     from playwright.sync_api import expect, sync_playwright
     from gradio_browser_v6_costume_preload import download, open_project, select
+    from gradio_browser_v6_script_cache import choose_action
 
     output.mkdir(parents=True, exist_ok=True)
     story, raw = seed()
@@ -36,10 +37,11 @@ def browser(output):
                 select(page, "native-hotspot", "Tool")
                 if width == 1440:
                     select(page, "native-action-verb", "Open")
-                    select(page, "native-action-kind", "Gesprochene Zeile")
+                    choose_action(page, "Gesprochene Zeile")
                     select(page, "native-action-actor", name)
                     page.locator("#native-action-subtitle input, #native-action-subtitle textarea").fill(SUBTITLE)
-                    page.locator("#native-action-add").press("Enter", no_wait_after=True)
+                    page.locator("#native-action-add").click()
+                    select(page, "native-condition-sequence", f"{DESTINATION} / Tool / Open [sonst/immer]")
                     expect(page.locator("#native-action-steps textarea")).to_have_value(re.compile(re.escape(SUBTITLE)))
                     download(page, "studio-project-save", "studio-project-download", saved)
                     stored_story, reopened = parse_studio_project(saved.read_text())
