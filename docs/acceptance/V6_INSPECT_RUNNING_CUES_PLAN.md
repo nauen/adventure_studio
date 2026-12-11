@@ -30,4 +30,27 @@ Export bleibt bytegleich und erreicht die bisherigen Enden. Mehrere
 gleichzeitige Instanzen werden hier nicht gezählt: Die native Frage lautet
 nur, ob mindestens eine passende Instanz läuft.
 
-Dies ist ein Prüfplan und kein bereits ausgelieferter Autorenweg.
+## Nachweis im regulären Studio
+
+Im bestehenden **Testspiel** einen Interaktionsablauf und unter den
+Messwerten „Ablauf läuft: …“ auswählen. Die Ausgabe sagt „ja“ oder
+„nein“ statt einer Skriptnummer. Ein Raumablauf ist nur in seinem Raum
+verfügbar; spielweite Abläufe sind auch in anderen Räumen auswählbar.
+
+[Desktop-Start und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48790727975/artifacts/16524249518):
+Der dort erhaltene unvorbereitete Einzeltest spielt das vorher
+in [Chrome gebaute Testspiel](https://github.com/nauen/adventure_studio/actions/runs/48785686122/artifacts/16524120493).
+Er misst den lokalen Start von nein zu ja, einen zweiten inaktiven
+Ablauf unverändert nein und das Fortsetzen per Enter. Der weitere
+Versuch im selben Lauf hat keinen aktiven Vergleichsablauf belegt.
+
+[Desktop-/Handy-Export und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48795667899/artifacts/16528506574):
+Im Technikgang sind zum Testpunkt ein Raum- und ein spielweiter Ablauf
+aktiv. Beim Schließen stoppt nur der Raumablauf (ja → nein); der
+spielweite Ablauf bleibt aktiv (ja → ja). Chrome zeigt beide
+Ergebnisse aus dem echten Protokoll nach dem Import. Das normale
+Spielpaket ist für Desktop und Handy bytegleich (SHA-256
+`12475b66ad91bb0505d1d7513dc8359d4353d5df72fdd4ad05171ecbbb8e52a8`),
+enthält keine Testmarken und besteht beide bisherigen Spielenden sowie
+den Kontrollspielstand. Die reguläre Autorendatei wurde für die
+Messung nicht um ein Hilfsfeld erweitert.
