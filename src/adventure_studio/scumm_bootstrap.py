@@ -140,6 +140,26 @@ def gameplay_control_action(step) -> str:
     return f"ResRoom::ASHold{target}({int(state == 'off')});"
 
 
+def inject_object_fallback(source: str, header: str) -> tuple[str, str]:
+    from .scumm_project import OBJECT_FALLBACK_VERB
+
+    marker = """            do breakScript() until(cursorOn);
+        } else {
+            //otherwise use our default:
+"""
+    if source.count(marker) != 1:
+        raise ValueError("Unexpected ScummC sentence fallback hook")
+    # Resolve explicit verbs first. A native FF would also answer internal
+    # Preposition, Icon and SetBoxes lookups and alter ordinary controls.
+    branch = (f"            do breakScript() until(cursorOn);\n"
+              f"        }} else if(vrb != WalkTo && vrb != PickUp"
+              f" && getObjectVerbEntrypoint(objA,{OBJECT_FALLBACK_VERB})) {{\n"
+              f"            startObject(2,objA,{OBJECT_FALLBACK_VERB},[ vrb, objA, objB ]);\n"
+              "            do breakScript() until(cursorOn);\n"
+              "        } else {\n            //otherwise use our default:\n")
+    return source.replace(marker, branch, 1), header + f"\nverb {OBJECT_FALLBACK_VERB};\n"
+
+
 def inject_authored_scene_control_hooks(source: str) -> str:
     """Let opted-in scenes balance input/cursor themselves, not Road's hooks."""
     for name in ("cutsceneStart", "cutsceneEnd"):

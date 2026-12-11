@@ -481,6 +481,10 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                              byte_for=voice_charset.byte_for if voice_charset else None,
                                              track_availability=track_verb_availability,
                                              action_bar_verbs=action_bar_verbs, text_slots=text_slots)
+    from .scumm_project import OBJECT_FALLBACK_VERB
+    if any(item.verb == OBJECT_FALLBACK_VERB for item in document.interaction_sequences):
+        from .scumm_bootstrap import inject_object_fallback
+        bootstrap, header = inject_object_fallback(bootstrap, header)
     from .scumm_cursor import RestoreProjectCursorStep, cursor_for_export, install_cursor_appearance, install_cursor_restore
     cursor = cursor_for_export(document)
     if cursor is not None:

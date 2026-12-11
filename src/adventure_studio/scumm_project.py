@@ -930,7 +930,11 @@ def room_cue_layout(cue: RoomCue) -> CueLocalLayout:
                           bool(cue.steps and cue.repetitions != 1 and not cue.repeat_until_stopped))
 
 
-INTERACTION_SEQUENCE_VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo", "LookAt")
+OBJECT_FALLBACK_VERB = "ASUnhandledObjectAction"
+OBJECT_FALLBACK_LABEL = "Andere Objektaktionen"
+INTERACTION_SEQUENCE_VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo", "LookAt",
+                              OBJECT_FALLBACK_VERB)
+INTERACTION_SEQUENCE_CHOICES = (*INTERACTION_SEQUENCE_VERBS[:-1], (OBJECT_FALLBACK_LABEL, OBJECT_FALLBACK_VERB))
 
 
 @dataclass(frozen=True)
