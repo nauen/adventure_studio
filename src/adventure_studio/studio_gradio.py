@@ -4069,7 +4069,7 @@ def make_app():
             document = parse_document(raw)
             if kind in ("Actor-Raumtransfer mit Z-Clipping", ACTOR_COSTUME_CHANGE_KIND, PLACE_OBJECT_KIND, *SAVED_ACTOR_POSITION_KINDS, *INVENTORY_HANDOFF_KINDS):
                 actors = tuple(a.id for a in document.actors)
-            elif kind in (THOUGHT_KIND, "Actor Z-Clipping", "Actor laufen lassen", *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Actor animieren", *MOVEMENT_ANIMATION_KINDS, "Actor drehen", TURN_FIGURE_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
+            elif kind in (*speech_actions, "Actor Z-Clipping", "Actor laufen lassen", *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, "Actor animieren", *MOVEMENT_ANIMATION_KINDS, "Actor drehen", TURN_FIGURE_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIND, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Kamera folgt Actor", "Actor versetzen"):
                 from .scumm_project import TransferActorZClipStep
                 transferred = {step.actor_id for sequence in document.interaction_sequences
                                for step in sequence.steps

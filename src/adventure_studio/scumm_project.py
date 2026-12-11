@@ -2670,14 +2670,14 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Gedanken benötigen eine eindeutige Textart.")
                 if step.placement is not None and not isinstance(step.placement, SpeechPlacement):
                     raise ValueError("Sprechtextposition braucht gültige Koordinaten und Ausrichtung.")
+                actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
+                if step.actor_id is not None and (actor is None or
+                        (actor.room != room.name and (actor.id, room.name) not in transfer_destinations)):
+                    raise ValueError("Wähle die Spielfigur oder eine vorhandene Figur dieses Raums.")
                 if step.thought:
                     if step.sound_id is not None or step.native_mouth_ticks is not None or step.variants:
                         raise ValueError("Gedanken verwenden keine VOC-Aufnahmen oder Mundmarken.")
                     RoomNoticeStep(step.text)
-                    actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
-                    if step.actor_id is not None and (actor is None or
-                            (actor.room != room.name and (actor.id, room.name) not in transfer_destinations)):
-                        raise ValueError("Wähle die Spielfigur oder eine vorhandene Figur dieses Raums.")
                     continue
                 if ((step.sound_id is not None and
                      (not isinstance(step.sound_id, str)
@@ -2685,12 +2685,8 @@ def _validate_document(document: GameDocument) -> None:
                                                if asset.room == room.name}))
                         or not isinstance(step.text, str) or not 1 <= len(step.text) <= 160
                         or any(ord(char) < 32 or 0x7F <= ord(char) <= 0x9F or char in '\\"'
-                               for char in step.text)
-                        or (step.actor_id is not None and
-                            (not isinstance(step.actor_id, str)
-                             or step.actor_id not in {actor.id for actor in document.actors
-                                                     if actor.room == room.name}))):
-                    raise ValueError("Voice line requires a safe subtitle, optional room VOC and optional room Actor")
+                               for char in step.text)):
+                    raise ValueError("Voice line requires a safe subtitle and optional room VOC")
                 if step.native_mouth_ticks is not None:
                     if step.sound_id is None:
                         raise ValueError("Native Sprachzeilen benötigen eine VOC-Ressource.")

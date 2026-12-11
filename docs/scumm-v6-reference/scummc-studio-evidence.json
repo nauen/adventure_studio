@@ -754,14 +754,15 @@
     "builtin:actorSay": {
       "status": "Teilbelegt",
       "bereich": "Dialog und Sprache",
-      "studio": "VOC-Aufnahmen an NPC-Zeilen und Antworten binden. In nativen Interaktionen zusätzlich eigene Mundmarken für Gesprochene Zeile setzen.",
-      "export": "Verlinkter Professor-Export: Aufnahme und Untertitel laufen nativ, und bei geänderten Mundmarken ändern sich die tatsächlichen Sprechzeitpunkte des Kostüms. Beide bisherigen Endläufe bestanden.",
+      "studio": "VOC-Aufnahmen an NPC-Zeilen und Antworten binden. In nativen Interaktionen zusätzlich eigene Mundmarken für Gesprochene Zeile setzen. Eine Figur nach einem gültigen Transfer im Zielraum als Sprecher wählen.",
+      "export": "Verlinkter Professor-Export: Aufnahme und Untertitel laufen nativ, und bei geänderten Mundmarken ändern sich die tatsächlichen Sprechzeitpunkte des Kostüms. Beide bisherigen Endläufe bestanden. Station 7 zeigt den Text derselben Interaktion erst nach dem Figurentransfer.",
       "offen": "Eigene Mundmarken in verzweigten Antworten und mehrere Sprachvarianten im Stock-ScummVM getrennt nachweisen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/actorSay.xml",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/42533774527",
         "https://github.com/nauen/adventure_studio/actions/runs/47280428806/artifacts/15815536646",
-        "https://github.com/nauen/adventure_studio/actions/runs/47282618324/artifacts/15816014625"
+        "https://github.com/nauen/adventure_studio/actions/runs/47282618324/artifacts/15816014625",
+        "https://github.com/nauen/adventure_studio/actions/runs/48776199411/artifacts/16519417594"
       ]
     },
     "builtin:setActorTalkFrame": {
