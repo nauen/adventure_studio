@@ -1,6 +1,6 @@
 # Eingabedateien des Spielpakets nachvollziehen
 
-**Browser-Abnahme ausstehend.** Im normalen Export kann ein Autor
+Im normalen Export kann ein Autor
 einen lesbaren Abhängigkeitsbericht mitgeben. Er zeigt je Raum und
 Spielstart, welche Skripte und Ressourcen der tatsächliche Compiler
 eingelesen hat. Der Bericht kann helfen, zwei Builds zu vergleichen
@@ -23,3 +23,16 @@ gemeinsamen Quelltext. Jedes Mitglied des normalen Archivs ist
 bytegleich; hinzu kommt allein der Bericht. Gleichheit der nativen
 Dateien erlaubt, die vorhandene unveränderte ScummVM-Evidenz ohne
 erneutes Spielen zu verwenden.
+
+## Nachweis im regulären Studio
+
+[Chrome 1440/430](https://github.com/nauen/adventure_studio/actions/runs/48757522511/artifacts/16507648727)
+öffnete dasselbe gespeicherte Station-7-Projekt. Die ZIPs mit ausgewählter
+Option sind bytegleich. Der erste Lauf erwartete fälschlich ein in diesem
+Projekt nicht genutztes `common.scc`. Die tatsächlichen Eingaben sind
+`Projekt/common.sch`, `ScummC/include/scummVars6.s` und beim Spielstart
+unter anderem das Kostüm der Pilotin. Der [gezielte Prüflauf](https://github.com/nauen/adventure_studio/actions/runs/48761858043)
+verifiziert die unveränderten Browser-Artefakte: Beide ZIPs unterscheiden
+sich vom bereits in unverändertem ScummVM gespielten Standardpaket allein
+durch die Textdatei. Damit gelten dessen zwei Spielenden und unveränderter
+Kontrollspielstand auch für die identischen Spieldateien.

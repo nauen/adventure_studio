@@ -1,2541 +1,182 @@
-# Adventure Studio â€“ aktiver Projektstatus und Chat-Ãœbergabe
-
-**Stand: 11.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
-[Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
-[Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
-lesen. Live-GitHub-Status auf aktuellem Head prÃ¼fen, nicht historische
-Paketnummern aus einem alten Chat Ã¼bernehmen.
-
-## Produktphasen â€“ Abnahmestand
-
-Kanonischer Phasenstatus fÃ¼r die Roadmap; konkrete Teilpakete und Nachweise
-unten. Nur nach tatsÃ¤chlich belegter Phasenabnahme auf `abgenommen` setzen.
-
-| Phase | Status | Nachweis bzw. offenes Ziel |
-| --- | --- | --- |
-| 1 | abgenommen | [LH/PF/Vollregression](https://github.com/nauen/adventure_studio/actions/runs/46968475873), [ST/Core-Recheck](https://github.com/nauen/adventure_studio/actions/runs/46970766153), [Integration](https://github.com/nauen/adventure_studio/commit/7b1f448769056c8244dafe96bb0d2371fc12ddf5). |
-| 2 | in Arbeit | Die erfassten visuellen AutorenablÃ¤ufe sind abgenommen; vollstÃ¤ndige ScummC-v6-Abdeckung bleibt offen. |
-| 3 | offen | Cineastischer Editor als Gesamtphase nicht abgenommen. |
-| 4 | offen | KI-gestÃ¼tzter Gesamtworkflow nicht abgenommen. |
-| 5 | offen | Produktreife, Distribution und Release-Abnahme offen. |
-
-**1 von 5 Produktphasen vollstÃ¤ndig abgenommen.**
-FÃ¼r die detaillierte ZÃ¤hlung gilt die [Liste der Pflichtabnahmen](PRODUCT_ACCEPTANCE.md).
-`python .github/scripts/check_completion.py --progress` zÃ¤hlt die abgenommenen
-AblÃ¤ufe je Phase. Beide ZÃ¤hlungen sind keine SchÃ¤tzung des verbleibenden Aufwands
-oder der Kalenderzeit bis zur Fertigstellung.
-
-FÃ¼r die **technische ScummC-v6-Abdeckung** gibt es noch keinen belastbaren
-Prozentwert. Die [Quellinventur](scumm-v6-reference/SCUMMC_COVERAGE.md)
-ist die Grundlage, enthÃ¤lt aber noch keine vollstÃ¤ndige Zuordnung von
-Autorenschritten und Nachweisen. Erst danach gilt: belegte und im Studio
-nutzbare PflichtfÃ¤higkeiten geteilt durch alle PflichtfÃ¤higkeiten des
-v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
-
-## Jetzt â€“ Phase 2: ScummC-v6-LÃ¼cken entlang von AutorenablÃ¤ufen schlieÃŸen
-
-[Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte FÃ¤higkeiten in sinnvollen AutorenablÃ¤ufen bearbeiten. Station 7 fÃ¼r Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung fÃ¼r den Phasenwechsel.
-
-**Aktuelle Abnahmen und nÃ¤chste Arbeit (11.12.):**
-- **Raummeldungen:** [Gespeicherten Text zur Laufzeit anzeigen](acceptance/V6_ROOM_NOTICE_CAPTION_SOURCE_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 zeigt denselben Meldeschritt ohne Textquelle und mit zwei unterschiedlichen gespeicherten Inhalten.
-- **Spielpaket:** [RaumhintergrÃ¼nde als indizierte PNGs wiederverwenden](acceptance/V6_EXPORT_ROOM_BACKGROUND_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 belegt zwei extrahierte Bilder und den Wiederimport der Schleuse; beide nativen Spieldateien bleiben bytegleich.
-- **RÃ¤tselwerte:** [Mit aktuellen Spielwerten rechnen](acceptance/V6_GAME_VALUE_CALCULATION_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 belegt vier Rechenarten und unverÃ¤nderte Zielwerte bei Teiler null oder ungÃ¼ltigem Listenplatz.
-- **Testspiel:** [ZusammengehÃ¶rige Spielwerte am selben Testpunkt beobachten](acceptance/V6_RUNTIME_WATCH_GROUP_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 zeigt Relaiszustand und Roboterinventar vor und nach derselben Aktion gemeinsam im Studio-Protokoll. Der normale Export bleibt unverÃ¤ndert.
-- **AblÃ¤ufe:** [Nach einem Spielwert verzweigen](acceptance/V6_CUE_CASES_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 belegt zwei gefÃ¼llte FÃ¤lle, den leeren Treffer, den Sonst-Weg und die gemeinsame Fortsetzung.
-- **AblÃ¤ufe:** [Wenn/Sonst im selben Hintergrundablauf](acceptance/V6_LIVE_CUE_BRANCHES_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 belegt beide Zweige, ihre gemeinsame Fortsetzung und den Stopp vor der Fortsetzung.
-- **Spielpaket:** [Kompletten GerÃ¤tesound wiederverwenden](acceptance/V6_WHOLE_DEVICE_SOUND_REUSE_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 spielt AdLib und General MIDI aus einem ungeteilten, wieder importierten Block; beide Spielenden und Kontrollspielstand bleiben erhalten.
-- **Figuren und RÃ¤tsel:** [Auf die gerade gesteuerte Figur reagieren](acceptance/V6_ACTIVE_PLAYER_CONDITION_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt: Der anwesende Roboter allein reicht nicht; erst die tatsÃ¤chlich Ã¼bernommene Steuerung aktiviert dieselbe Relaisinteraktion.
-- **Figuren:** [Spielfigur mitten im Spiel wechseln](acceptance/V6_PLAYER_SWITCH_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 Ã¼bernimmt die Pilotin in einem anderen Raum und verwendet ihr eigenes Inventar; beim RÃ¼ckwechsel bleibt das Relais erhalten. Der normale Desktop-/Handy-Export ist bytegleich.
-- **AblÃ¤ufe:** [Bis zur Spielbedingung oder zum Stopp wiederholen](acceptance/V6_CONTINUOUS_CUE_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 belegt beide Endarten ohne zugewiesene Durchlaufzahl und ohne blockierte Eingaben.
-- **Figuren und RÃ¤tsel:** [Auf einen benannten Aufenthaltsraum einer Figur reagieren](acceptance/V6_NAMED_ACTOR_ROOM_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 aktiviert das Statuspult erst nach dem tatsÃ¤chlichen Wechsel des Roboters in den Kontrollraum.
-- **RÃ¤tsel:** [ObjektzustÃ¤nde aus anderen RÃ¤umen als Spielwert speichern](acceptance/V6_CROSS_ROOM_OBJECT_STATE_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 liest im Technikgang den echten Zustand des Werkzeugs im Kontrollraum.
-- **RÃ¤tsel:** [TatsÃ¤chliche SpielzustÃ¤nde fÃ¼r den weiteren Ablauf speichern](acceptance/V6_SAVED_NATIVE_GAME_STATE_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 Ã¼bernimmt nach der Ãœbergabe Objektzustand 0 und Inventaranzahl 1 in gewÃ¶hnliche Spielwerte.
-- **RÃ¤ume:** [Native Objektbildmaske wiederverwenden](acceptance/V6_NATIVE_OBJECT_MASK_EXCHANGE_PLAN.md#bestehenden-originalblock-erfolgreich-wieder-verwendet). Ohne externen Bildeditor; Desktop und Handy liefern den ursprÃ¼nglichen Maskenblock im neuen Export.
-- **Spiel testen:** [Echten Objektzustand und Inventaranzahl messen](acceptance/V6_ROOM_STATE_INSPECTION_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 belegt zwei tatsÃ¤chliche Werte vor und nach der Ãœbergabe, ohne Hilfsvariablen und getrennt vom Standardexport.
-- **RÃ¤tsel:** [Inventar einer Figur als Bedingung verwenden](acceptance/V6_INVENTORY_CUSTODY_CONDITIONS_PLAN.md#nachweis). Station 7 prÃ¼ft den wirklichen Besitzer und die Anzahl. Beide Bedingungen reagieren auf Ãœbergabe und RÃ¼ckgabe ohne zusÃ¤tzliche Spielvariable.
-- **Wertelisten und Tabellen:** [GroÃŸe RÃ¤tselprojekte ohne vererbten 100-PlÃ¤tze-Abbruch exportieren](acceptance/V6_LINKER_ARRAY_CAPACITY_PLAN.md). Das normale Studio Ã¶ffnet und exportiert das Projekt am Handy und Desktop identisch. ScummVM liest die Werte und erreicht beide Station-7-Enden.
-- **Inventar:** [Mehr als 20 GegenstÃ¤nde ohne Sonderoption exportieren](acceptance/V6_LINKER_INVENTORY_CAPACITY_PLAN.md#nachweise). 21 in einem regulÃ¤ren Station-7-Export, auch nach nativem Laden. Die Story-PrÃ¼fung lÃ¤sst optionale Aufnahmen im Spiel bestehen.
-- **Export:** [Ganzen Raumblock unverÃ¤ndert herunterladen](acceptance/V6_LINKER_SPLIT_ROOM_BLOCKS_PLAN.md#nachweis-im-regulÃ¤ren-studio). Desktop und Handy geben die originalen LinkerblÃ¶cke aus; der bisherige spielbare Standardexport bleibt unverÃ¤ndert.
-- **AblÃ¤ufe:** [TemporÃ¤re Werte pro Aufruf berechnen](acceptance/V6_TEMPORARY_CUE_VALUES_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 belegt 8 und 42 aus Ã¼berlappenden Aufrufen; gestoppte Instanzen verÃ¤ndern das Ergebnis nicht.
-- **KostÃ¼me:** [Vorhandene Einblendepose beim sichtbaren KostÃ¼mwechsel](acceptance/V6_ACTOR_COSTUME_INITIALIZATION_PLAN.md#nachweis-im-regulÃ¤ren-studio). Die normale Animation `init` steuert nachweislich beide Wechsel in Station 7.
-- **Dialog und Raummeldung:** [Text an einem rechten Rand umbrechen](acceptance/V6_TEXT_CHANNEL_COVERAGE_PLAN.md#nachweis-im-regulÃ¤ren-studio). Professor behÃ¤lt Aufnahme und Mundmarken. Station 7 belegt dieselbe Zeile mit und ohne Grenze. Beide Browserbreiten und Stock ScummVM geprÃ¼ft.
-- **Export:** [RÃ¤ume im eingebauten Export-Inspektor am Namen finden](acceptance/V6_LINKER_ROOM_NAMES_PLAN.md#nachweis-im-regulÃ¤ren-studio). Die normale Namensoption Ã¤ndert nur den Index; der identische Desktop-/Handy-Export startet in ScummVM.
-- **Figuren:** [Sichtbaren Namen in einer Szene Ã¤ndern](acceptance/V6_ACTOR_RUNTIME_IDENTITY_PLAN.md#nachweis-im-regulÃ¤ren-studio). Derselbe Desktop-/Handy-Export belegt in ScummVM normalen Ablauf, Escape, Speichern/Laden und beide Station-7-Enden.
-- **Export:** [Compilerursache im normalen Studio sehen](acceptance/V6_EXPORT_TOOL_DIAGNOSTICS_PLAN.md#nachweis-im-regulÃ¤ren-studio). Desktop und Handy zeigen den echten Fehler mit Datei und Zeile; derselbe korrigiert gebaute Export ist in ScummVM spielbar.
-- **Spielpaket:** [Musik und Tonquelle aus einem fertigen Export zurÃ¼ckholen](acceptance/V6_EXPORT_AUDIO_RECOVERY_PLAN.md#nachweis-im-regulÃ¤ren-studio). Desktop und Handy liefern fÃ¼nf unverÃ¤nderte Originaldateien; MIDI und VOC lassen sich wieder Ã¼bernehmen.
-- **Spielablauf:** [Denselben Hintergrundablauf mit unterschiedlichen Startwerten starten](acceptance/V6_ROOM_CUE_CALL_ARGUMENTS_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 belegt eine feste Zahl, einen am Aufruf gelesenen Spielwert und den unverÃ¤nderten bisherigen Standard.
-- **SpieloberflÃ¤che:** [Aktionen direkt am Mauszeiger auswÃ¤hlen](acceptance/V6_CURSOR_ACTION_PROFILE_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 prÃ¼ft den Wechsel per Rechtsklick, die AusfÃ¼hrung per Linksklick und das Ãœberspringen einer gesperrten Aktion.
-- **Figuren und RÃ¤tsel:** [Aktive KostÃ¼manimation als Bedingung verwenden](acceptance/V6_ACTOR_CURRENT_ANIMATION_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 beobachtet zwei Bilder derselben Animation und den Wechsel in einen anderen RÃ¤tselzweig erst beim Animationswechsel.
-- **Spielentscheidungen:** [Die Taste einer BestÃ¤tigung als Spielwert speichern](acceptance/V6_MODAL_RESPONSE_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 unterscheidet Eingabe, Escape und eine andere Taste im selben regulÃ¤ren Desktop-/Handy-Export.
-- **Figurensprache:** [Gesprochenen Text an einer festen Bildposition platzieren](acceptance/V6_POSITIONED_SPEECH_PLAN.md#nachweis-im-regulÃ¤ren-studio). Professor behÃ¤lt Aufnahme und Mundmarken. Desktop und Handy liefern dasselbe Spielpaket; die beiden EndlÃ¤ufe und Escape bestehen in unverÃ¤ndertem ScummVM.
-- **Audiowerkzeuge:** [Rohes PCM bytegleich als eigenstÃ¤ndige VOC-Datei herunterladen](acceptance/V6_STANDALONE_RAW_VOC_PLAN.md#nachweis-im-regulÃ¤ren-studio). Kein Projekt nÃ¶tig; beide normalen Browserwege sind gegen den gepinnten ScummC-Konverter geprÃ¼ft.
-- **AblÃ¤ufe:** [Nach einem Wartepunkt nur bei weiterhin erfÃ¼llter Bedingung fortsetzen](acceptance/V6_CUE_CONDITION_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 prÃ¼ft den tatsÃ¤chlichen Spielwert zur Laufzeit; ein anderer Ablauf bleibt unabhÃ¤ngig.
-- **Spieltexte:** [Raummeldung und Bildtext sichtbar platzieren und einfÃ¤rben](acceptance/V6_TEXT_PRESENTATION_WORKFLOW_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt Links-/Zentrierung, bewusst gewÃ¤hlte Palettenfarben und die unverÃ¤nderte Standardmeldung.
-- **AblÃ¤ufe:** [Benannten Hintergrundablauf mehrfach ausfÃ¼hren, ohne Schritte zu kopieren](acceptance/V6_CUE_REPETITION_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt drei DurchlÃ¤ufe, vorzeitigen Stopp mit einmaligem AufrÃ¤umen und erneuten vollstÃ¤ndigen Start.
-- **Musik und SpieltÃ¶ne:** [Gemeinsamen Musikpegel speichern, Ã¤ndern und zurÃ¼cksetzen](acceptance/V6_IMUSE_MASTER_MIX_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt zwei gemeinsam stummgeschaltete MIDI-Spuren, einen weiterhin hÃ¶rbaren Spielton und die RÃ¼ckkehr der Musik aus dem zuvor gelesenen Pegel.
-- **Figuren:** [Wendung starten, Blickrichtung sperren und wieder freigeben](acceptance/V6_QUEUED_ACTOR_TURN_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt Westen, gesperrte RÃ¼ckwendung und Osten nach Freigabe im gleichen Export.
-- **Steuerung:** [Spieleingabe und Mauszeiger getrennt verbindlich setzen](acceptance/V6_ABSOLUTE_GAMEPLAY_CONTROLS_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt, dass alte Sperren nach Escape nicht erneut freigeben und neue Sperren weiterhin funktionieren.
-- **RÃ¤tseltexte:** [Gespeicherte Codes aus Liste oder Tabellenzeile anzeigen](acceptance/V6_GLYPH_CODE_AUTHORING_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 zeigt AB14, AB und nach Ã„nderung AB54; ein ungÃ¼ltiger Code ersetzt die vorherige Beschriftung nicht.
-- **Figuren:** [Figurzustand nach einer Szene zurÃ¼cksetzen](acceptance/V6_ACTOR_RESET_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt eine erhaltene oder nach SÃ¼den gesetzte Blickrichtung und den getrennten Animationsrollen-Reset.
-- **RÃ¤tselzustÃ¤nde:** [Zeichencodes in Listen und Wertetabellen](acceptance/V6_CHARACTER_STORAGE_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt echte Byte-Werte fÃ¼r beide Formen und stellt beide Werte nach dem Laden wieder her.
-- **Bildtext:** [VorÃ¼bergehend anzeigen oder im Raumbild behalten](acceptance/V6_RASTER_TEXT_LIFETIME_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 zeigt im unverÃ¤nderten ScummVM, dass beim Neuzeichnen nur der vorÃ¼bergehende Text verschwindet.
-- **Figuren:** [Automatischen AnnÃ¤herungsabstand festlegen und als Spielwert lesen](acceptance/V6_ACTOR_APPROACH_WIDTH_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt 36 und danach 72 bzw. den ausdrÃ¼cklich gewÃ¤hlten Abstand 24; KostÃ¼m und Zielfigur bleiben gleich.
-- **Spielablauf:** [Alle anderen laufenden AblÃ¤ufe stoppen und den aktuellen fortsetzen](acceptance/V6_STOP_OTHER_RUNNING_SCRIPTS.md). Station 7 bricht zwei gleichzeitig gestartete HintergrundablÃ¤ufe ab; der nÃ¤chste Schritt des aktuellen Ablaufs und spÃ¤tere Neustarts funktionieren.
-- **Raumpalette:** [Zu einer Farbe den passenden Platz im laufenden Spiel finden](acceptance/V6_LIVE_PALETTE_COLOR_MATCH_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 fragt dieselbe Farbe ab und erkennt den wechselnden Palettenplatz als Spielwert; beide bisherigen Enden bleiben erhalten.
-- **Spielaktionen:** [Einen gespeicherten Spieltext als wechselnde Beschriftung nutzen](acceptance/V6_LIVE_NAMED_TEXT_VALUES_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt zwei nacheinander Ã¼bernommene Texte, bewusst getrennte Speicherung und Anzeige, eine leere Beschriftung mit weiter funktionierender Taste und beide bisherigen EndlÃ¤ufe.
-- **Musik und SpieltÃ¶ne:** [Alle MusikstÃ¼cke stoppen, Spielton behalten](acceptance/V6_STOP_ALL_MUSIC_WITH_EFFECTS.md#nachweis-im-regulÃ¤ren-studio). Station 7 misst zwei gestoppte Spuren und einen bewusst weiterlaufenden dritten Ton.
-- **AnimationstÃ¶ne:** [TÃ¶ne direkt an die Figurenanimation binden](acceptance/V6_COSTUME_CUE_SOUNDS_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt zwei hÃ¶rbar verschiedene Marken und die stumme Vergleichsfolge.
-- **Spiel testen:** [Einen benannten RÃ¤tselwert vor und nach einer Interaktion messen](acceptance/V6_NAMED_RUNTIME_INSPECTION_WITNESS.md#tatsÃ¤chlicher-erstnachweis-in-station-7). Separater Testexport; unverÃ¤ndertes ScummVM hÃ¤lt am gewÃ¤hlten Punkt und das Studio zeigt die realen Werte.
-- **Figurenwerte:** [AuÃŸerhalb des aktuellen Raums schreiben und lesen](acceptance/V6_ACTOR_LOCAL_OFFROOM_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 prÃ¼ft den Wert ohne Raumwechsel und unabhÃ¤ngig vom globalen Lesewert.
-- **Spielaktionen:** [Laufende Position einer Spielaktion abfragen](acceptance/V6_ACTION_POSITION_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt Koordinaten vor, wÃ¤hrend und nach dem Entfernen eines Platzes.
-- **Figurenwerte:** [Getrennte Werte pro Figur setzen und lesen](acceptance/V6_ACTOR_LOCAL_VALUES_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 prÃ¼ft zwei PlÃ¤tze, zwei Figuren und den nativen Spielstand.
-- **Spieleingabe:** [Eine gehaltene Taste als RÃ¤tselwert abfragen](acceptance/V6_HELD_KEY_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 prÃ¼ft Halten und Loslassen beim selben Mausklick und beide bisherigen Enden.
-- **Laufbereiche:** [Raumpunkt prÃ¼fen, Bereichsnummer und Eigenschaften abfragen](acceptance/V6_ROOM_POINT_QUERIES_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 prÃ¼ft innen, Kante, auÃŸen, Flags und beide bisherigen Enden.
-- **Figuren und Grafik:** [Eine Figur als Schatten inszenieren und wieder normal zeichnen](acceptance/V6_ROOM_SHADOW_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 prÃ¼ft den wandernden Schatten, unverÃ¤nderte Umgebung und beide bisherigen Enden.
-- **RÃ¤tselwerte:** [Wertetabellen mit getrennten Zeilen und Spalten](acceptance/V6_GRID_VALUES_PLAN.md#nachweis-im-regulÃ¤ren-studio). Professor prÃ¼ft getrennte Zellen, Wert 513, Speichern/Laden und die bisherigen Enden.
-- **Spielaktionen:** [Raumgrafik in der Aktionsleiste und RÃ¼ckkehr zum Projekttext](acceptance/V6_ACTION_IMAGE_FROM_ROOM_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 prÃ¼ft Symbol und Text, Mausklick, TastenkÃ¼rzel und beide bisherigen Enden.
-- **Spielablauf:** [Palettenindex eines sichtbaren Pixels als Spielwert merken](acceptance/V6_PLAYFIELD_PIXEL_VALUE_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 erkennt zuerst den Hintergrund und nach dem Zeichnen die neue Farbe am selben Punkt. Beide Enden bleiben erhalten.
-- **Raumobjekte:** [Ein Objekt platzieren und sofort im gewÃ¼nschten Bildzustand zeichnen](acceptance/V6_STAMP_ROOM_OBJECT_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt neuen statt alten Klickpunkt und den wiederhergestellten Bildzustand im nativen Zwischenstand. Beide Enden bleiben erhalten.
-- **Spielaktionen:** [Aus der laufenden Leiste entfernen und wieder einsetzen](acceptance/V6_LIVE_ACTION_BAR_PLAN.md#nachweis-eine-eigene-spielaktion-entfernen-und-zurÃ¼ckholen). Station 7 bestÃ¤tigt den freien Slot, Maus und Taste, Raumwechsel und RÃ¼ckkehr. Beide Enden bleiben erhalten.
-- **Spieleingabe:** [Einen Ausschnitt aus dem laufenden Spiel zum Zeiger machen](acceptance/V6_CURSOR_FROM_PLAYFIELD_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt pixelgenaue Ãœbernahme, versetzten Klickpunkt und RÃ¼ckkehr zum Projektzeiger; beide Enden bleiben erhalten.
-- **Spielablauf:** [Auf eine feste Zahl Spielbilder warten](acceptance/V6_WAIT_SCRIPT_UPDATES_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt den Unterschied von zwÃ¶lf DurchlÃ¤ufen sowie Escape, eine neue Warteaktion und beide Enden im bytegleichen Studio-Export.
-- **Raumverbindungen:** [Mehrere TÃ¼ren auf ein gemeinsames Ziel umschalten](acceptance/V6_SHARED_ROOM_DESTINATION_PLAN.md#nachweis-im-regulÃ¤ren-studio). Leuchtturm bestÃ¤tigt zwei echte AusgÃ¤nge, Umschalten und RÃ¼ckwege im selben gespeicherten Studio-Export. Beide Enden bleiben erhalten.
-- **Raumpalette:** [Laufende Farben kopieren oder tauschen](acceptance/V6_LIVE_ROOM_PALETTE_TRANSFERS_PLAN.md#nachweis-im-regulÃ¤ren-studio). Leuchtturm bestÃ¤tigt die geÃ¤nderte Quellfarbe, den Tausch genau einmal, Escape und beide Enden.
-- **Spielaktionen:** [Auch eigene Aktionen im RÃ¤tsel sperren oder freigeben](acceptance/V6_CUSTOM_ACTION_AVAILABILITY_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt ausgeblendet, sichtbar gesperrt und wieder freigegeben, jeweils mit Maus und Taste. Beide Enden und der Kontrollspielstand bleiben erhalten.
-- **Spielablauf:** [Lange Wartezeiten ohne stillen Ãœberlauf exportieren](acceptance/V6_EXACT_LONG_WAIT_PLAN.md#nachweis-im-regulÃ¤ren-studio). Drei Eingaben blieben nach mobilem WiederÃ¶ffnen erhalten; die kompilierten Operanden sind geprÃ¼ft. UnverÃ¤ndertes ScummVM bestÃ¤tigt die Fortsetzung nach einer Minute und beide Station-7-Enden.
-- **Raumobjekte:** [Ausrichtung festlegen und im Spiel abfragen](acceptance/V6_OBJECT_APPROACH_DIRECTION_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt West und Nord in unverÃ¤ndertem ScummVM; beide Enden bleiben erhalten.
-- **Raummeldungen:** [Aktuellen Spielwert anzeigen](acceptance/V6_LIVE_STATE_IN_ROOM_NOTICE_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 zeigt dieselbe Meldung mit 37 und -2 in unverÃ¤ndertem ScummVM; das Prozentzeichen im Autorentext bleibt erhalten. Beide Enden bleiben erhalten.
-- **Spielaktionen:** [Aktive Spielaktion unter dem Mauszeiger als Spielwert speichern](acceptance/V6_ACTIVE_SCREEN_ACTION_QUERY_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt Treffer, gesperrte Aktion und freie FlÃ¤che ohne Klick auf die geprÃ¼fte Stelle. Beide Enden bleiben erhalten.
-- **Requisiten:** [Eine eingesetzte Requisite wieder entfernen](acceptance/V6_REMOVE_PLACED_ROOM_PROP_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt: Bild, Klickziel und Raumeintrag verschwinden im selben Raum. Die Requisite kann wieder eingesetzt werden; das Original und beide Enden bleiben erhalten.
-- **Spielaktionen:** [Eine Spieleraktion automatisch einplanen](acceptance/V6_AUTHORED_PLAYER_COMMAND_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt: Die Figur lÃ¤uft zur entfernten TÃ¼r und sieht sie an, ohne einen zusÃ¤tzlichen Klick auf die TÃ¼r. Beide Enden und der Kontrollspielstand bleiben erhalten.
-- **Raumgestaltung:** [Die Raumpalette im laufenden Spiel Ã¼berblenden](acceptance/V6_PALETTE_TRANSITION_PLAN.md#nachweis-im-regulÃ¤ren-studio). Leuchtturm zeigt im unverÃ¤nderten ScummVM den tatsÃ¤chlichen FarbÃ¼bergang, eine unverÃ¤nderte Nachbarfarbe und den korrekten Endzustand bei Escape. Beide Enden bleiben erhalten.
-- **Spielaktionen:** [Geplante Spielaktionen in einem Hintergrundablauf abwarten oder abbrechen](acceptance/V6_QUEUED_GAME_ACTIONS_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 bestÃ¤tigt in unverÃ¤ndertem ScummVM, dass ein angefangener Klick vor dem Fortsetzen abgeschlossen wird oder beim Abbruch nicht mehr ausgefÃ¼hrt wird. Ein neuer Klick, beide Enden und der Kontrollspielstand bleiben erhalten.
-- **Requisiten:** [PrÃ¼fen, ob eine Requisite im aktuellen Raum geladen ist](acceptance/V6_LIVE_ROOM_OBJECT_MEMBERSHIP_PLAN.md#nachweis-im-regulÃ¤ren-studio). Station 7 unterscheidet im unverÃ¤nderten ScummVM vor Platzierung, nach Platzierung und nach RÃ¼ckkehr. Beide Enden und der Kontrollspielstand bleiben erhalten.
-- **Spielablauf:** [Einen Hintergrundablauf an einen anderen Ã¼bergeben](acceptance/V6_CUE_HANDOFF_PLAN.md#nachweis-im-regulÃ¤ren-studio). Im normalen Ablaufeditor gespeichert und bei 430 px wieder geÃ¶ffnet. UnverÃ¤ndertes ScummVM Ã¼bergibt in Station 7 den aktuellen Spielwert beim Wechsel; ein vorheriger Abbruch lÃ¤sst die nachfolgende Auswertung unberÃ¼hrt. Beide Enden und der Kontrollspielstand bleiben erhalten.
-- **Spielbild:** [Ein transparentes Bild vorÃ¼bergehend einblenden](acceptance/V6_TEMPORARY_IMAGE_OVERLAY_PLAN.md#nachweis-im-regulÃ¤ren-studio). Im normalen Editor als Interaktionsaktion gespeichert und bei 430 px wieder geÃ¶ffnet. UnverÃ¤ndertes ScummVM zeigt die Grafik Ã¼ber dem Spiel, entfernt sie bei Ende oder Escape und bestÃ¤tigt beide Leuchtturm-Enden.
-- **Figurenverhalten:** [Beim Laufen einer Figur einen spielweiten Ablauf auslÃ¶sen](acceptance/V6_ACTOR_BEHAVIOR_SCRIPT_BASELINE_PLAN.md#nachweis-im-regulÃ¤ren-studio). Die Laufbindung bleibt bei 430 px erhalten und lÃ¤sst sich getrennt vom Sprechverhalten entfernen. UnverÃ¤ndertes ScummVM bestÃ¤tigt den Rundlauf vor und nach einem Raumwechsel und die fehlende Zusatzreaktion ohne Bindung. Beide Station-7-Enden und der Kontrollspielstand bestehen.
-- **Station 7:** [Spieleingabe und Mauszeiger getrennt Ã¼ber eine Szene hinaus steuern](acceptance/V6_GAMEPLAY_CONTROL_POLICY_PLAN.md#nachweis-im-regulÃ¤ren-studio). Im Interaktionseditor gespeichert und bei 430 px wieder geÃ¶ffnet. UnverÃ¤ndertes ScummVM bestÃ¤tigt gesperrte Eingaben bei sichtbarem Zeiger, wirksame Klicks mit unsichtbarem Zeiger und die getrennte temporÃ¤re Szenensperre; beide Enden und der Kontrollspielstand bleiben erhalten. Als nÃ¤chster Grundpfad folgt ein benannter Ablauf beim Laufen einer Figur.
-- **Leuchtturm:** [Spielbild einer Szene vorÃ¼bergehend begrenzen](acceptance/V6_PLAYFIELD_BOUNDS_PLAN.md#nachweis-im-regulÃ¤ren-studio). Im normalen Interaktionseditor gespeichert und mobil wieder geÃ¶ffnet. UnverÃ¤ndertes ScummVM zeigt die neue Bildschirmaufteilung; Ende und Escape stellen die normale Ansicht zurÃ¼ck, ohne eine zuvor ausgeblendete Aktion einzublenden. Beide Leuchtturm-EndlÃ¤ufe bestehen.
-- **Professor:** [Gedanken Ã¼ber einer Figur anzeigen](acceptance/V6_ACTOR_THOUGHT_PLAN.md#nachweis-im-regulÃ¤ren-studio). Im Interaktionseditor gespeichert und bei 430 px wieder geÃ¶ffnet. Der identische Export zeigt den Gedanken Ã¼ber der Assistentin, ohne ihren Mund zu bewegen. Die nÃ¤chste gesprochene Zeile zeigt die normale Sprechbewegung; beide Professor-Enden bestehen.
-- **Station 7:** [Spielweite AblÃ¤ufe vorladen, im Speicher halten und freigeben](acceptance/V6_SCRIPT_CACHE_PLAN.md#nachweis-im-regulÃ¤ren-studio). Im normalen Interaktionseditor gespeichert und bei 430 px geÃ¶ffnet. UnverÃ¤ndertes ScummVM bestÃ¤tigt Vorladen ohne Start, Schutz beim ersten Speicherschub und erst nach Freigabe die VerdrÃ¤ngung beim zweiten. Der explizite spÃ¤tere Start, beide bisherigen EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Datum und Uhrzeit:** [Lokale Spieluhr als RÃ¤tselwert verwenden](https://github.com/nauen/adventure_studio/actions/runs/48300002862/artifacts/16284805435). Im normalen Interaktionseditor angelegt und bei 430 px wieder geÃ¶ffnet. Im gleichen Export zeigt unverÃ¤ndertes ScummVM den Hinweis erst nach dem Speichern des tatsÃ¤chlichen Kalendermonats. Beide bisherigen Leuchtturm-EndlÃ¤ufe bestehen.
-- **Spielaktionen:** [AusgewÃ¤hlte Aktionen vorÃ¼bergehend aus der Spielleiste nehmen, zurÃ¼ckholen oder den gespeicherten Satz verwerfen](https://github.com/nauen/adventure_studio/actions/runs/48294443164/artifacts/16281005133). Im normalen Editor am Desktop angelegt und bei 430 px wieder geÃ¶ffnet. UnverÃ¤ndertes ScummVM bestÃ¤tigt die Auswahl, die Wiederherstellung mit TastenkÃ¼rzel und beide Leuchtturm-EndlÃ¤ufe.
-- **Direkte Spielgrafik:** [FarbflÃ¤che im laufenden Spiel zeichnen](https://github.com/nauen/adventure_studio/actions/runs/48284193839/artifacts/16274480968), regulÃ¤r gespeichert, bei 430 px wieder geÃ¶ffnet und nativ exportiert. UnverÃ¤ndertes ScummVM zeigt die inklusive FlÃ¤che mit 1.972 Bildpunkten, unverÃ¤ndertem Rand und beiden bisherigen Leuchtturm-EndlÃ¤ufen.
-- **Spielgesteuertes Sichern/Laden:** [ZwischenstÃ¤nde im normalen Interaktionseditor](https://github.com/nauen/adventure_studio/actions/runs/48274285359/artifacts/16269159754) bei 430 px wieder geÃ¶ffnet. UnverÃ¤ndertes ScummVM stellt den Ã¤lteren RÃ¤tselzustand wieder her; der gleich nummerierte manuelle Spielstand bleibt bytegleich und lÃ¤dt weiterhin den spÃ¤teren Zustand. Beide Leuchtturm-EndlÃ¤ufe bestÃ¤tigt.
-- **Figurenverhalten:** [Einen Hintergrundablauf an die Sprechanimation einer Figur binden](https://github.com/nauen/adventure_studio/actions/runs/48270281216/artifacts/16267903787). Im normalen Figurenformular gespeichert, bei 430 px wieder geÃ¶ffnet und wieder entfernt. UnverÃ¤ndertes ScummVM bestÃ¤tigt die ausgelÃ¶ste Spielreaktion, beide normalen Sprechbilder und beide bestehenden Professor-EndlÃ¤ufe.
-- **SpielmenÃ¼:** [Pause und â€žNeues Spielâ€œ im normalen Interaktionseditor](https://github.com/nauen/adventure_studio/actions/runs/48263876225/artifacts/16265620570). Beide Aktionen bei 430 px erneut geÃ¶ffnet. UnverÃ¤ndertes ScummVM zeigt die Pause und setzt mit erhaltenem SchlÃ¼ssel fort. Ein neues Spiel beginnt ohne SchlÃ¼ssel; er kann erneut erworben werden. Beide bisherigen Leuchtturm-EndlÃ¤ufe bestanden.
-- **Leuchtturm:** [Eintrittsobjekt einer normalen TÃ¼r wÃ¤hlen](https://github.com/nauen/adventure_studio/actions/runs/48259142237/artifacts/16261739022). Im Raumeditor gespeichert und bei 430 px wieder geÃ¶ffnet. Derselbe Export setzt die Spielfigur in unverÃ¤ndertem ScummVM am gewÃ¤hlten Werkstattobjekt ab (X120 oder X280). Verschlossener Zweig, RÃ¼ckweg und beide bisherigen EndlÃ¤ufe bleiben intakt.
-- **Leuchtturm:** [Kameragrenzen setzen und freigeben](https://github.com/nauen/adventure_studio/actions/runs/48246174356/artifacts/16257385701). Im bei 430 px wieder geÃ¶ffneten Leuchtturm-Export bleibt die Kamera bei X224 und X384, wÃ¤hrend die Spielfigur Ã¼ber beide Grenzen hinauslÃ¤uft. Nach der Freigabe fÃ¤hrt die Kamera wieder bis X160 und X480. Escape gibt die Bedienung nach 0,189 s statt 3,266 s zurÃ¼ck; beide bisherigen EndlÃ¤ufe bestanden.
-- **Station 7:** [Zwei wartende MusikeinsÃ¤tze nach einem Spiel-Neustart erhalten](https://github.com/nauen/adventure_studio/actions/runs/48234564888/artifacts/16252425659). Im regulÃ¤ren SpeichermenÃ¼ von ScummVM gespeichert und in einem neuen Prozess mit demselben unverÃ¤nderten Editor-Export geladen. Beide EinsÃ¤tze warten wieder, der erste wird hÃ¶rbar ausgelÃ¶st und der zweite bleibt einzeln vorgemerkt. Verwerfen leert den Rest, ohne den gespeicherten Slot zu verÃ¤ndern.
-- **Station 7:** [Anzahl, auslÃ¶sendes StÃ¼ck oder Marke der ersten Musikvormerkung als Spielwert speichern](https://github.com/nauen/adventure_studio/actions/runs/48230763409/artifacts/16249714237). Drei Felder im normalen Studio authoriert und bei 430 px wieder geÃ¶ffnet. UnverÃ¤ndertes ScummVM zeigt im gleichen Export zuerst zwei wartende EintrÃ¤ge, nach der ersten Marke nur den zweiten und nach Verwerfen die drei Leerwerte. Beide Enden und der Kontrollspielstand bleiben erhalten. Der getrennte Kaltladetest steht oben.
-- **Station 7:** [Vorgemerkte MusikeinsÃ¤tze verwerfen, ohne das laufende StÃ¼ck zu stoppen](https://github.com/nauen/adventure_studio/actions/runs/48223489268/artifacts/16247057283). Die Aktion ist im normalen Interaktionseditor gespeichert und bei 430 px wieder geÃ¶ffnet. UnverÃ¤ndertes ScummVM verwirft nach Escape beide Vormerkungen; an ihren alten Marken startet nichts. Nur das neu vorgemerkte StÃ¼ck startet an der neuen Marke. Grundthema, beide Enden und Kontrollspielstand bleiben erhalten. Queue-Abfragen und Speichern/Laden einer wartenden Queue bleiben offen.
-- **Station 7:** [Ein zweites StÃ¼ck fÃ¼r einen Schlag vormerken](https://github.com/nauen/adventure_studio/actions/runs/48220796837/artifacts/16245906586). Der bei 430 px wieder geÃ¶ffnete Studio-Export speichert Quelle, Schlag und Ziel. In unverÃ¤ndertem ScummVM bleibt das StÃ¼ck nach Escape vorgemerkt (2); ein MIDI-Textmarker und die gleich nummerierte Marke eines anderen StÃ¼cks werden ignoriert. Erst am ausgewÃ¤hlten Schlag startet die Zusatzmusik (1), wÃ¤hrend das Grundthema weiterspielt. Beide Spielenden und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Status eines ausgewÃ¤hlten MusikstÃ¼cks als RÃ¤tselwert speichern](https://github.com/nauen/adventure_studio/actions/runs/48216561847/artifacts/16243419282). Die Zusatzspur liefert in unverÃ¤ndertem ScummVM vor Start 0, beim Abspielen 1 und nach eigenem Stopp wieder 0. Das Grundthema bleibt hÃ¶rbar. Der bei 430 px wieder geÃ¶ffnete Export bestÃ¤tigt Escape, beide bisherigen Spielenden und den Kontrollspielstand. Der wartende Start (2) bleibt separat offen.
-- **Station 7:** [Eine Szene auf den Takt eines ausgewÃ¤hlten MusikstÃ¼cks abstimmen](https://github.com/nauen/adventure_studio/actions/runs/48212827934/artifacts/16242508137). Warten, Springen und Fortsetzen im normalen Interaktionseditor eingestellt, bei 430 px wieder geÃ¶ffnet und exportiert. In unverÃ¤ndertem ScummVM lÃ¶st nur der gewÃ¤hlte Musikschlag die Szene aus; eine bereits gestoppte Spur blockiert nicht. Escape erreicht denselben sichtbaren Endzustand. Beide bisherigen Spielenden und der Kontrollspielstand bleiben erhalten. Echte MIDI-Marker sind separat offen.
-- **Station 7:** [Ein zweites MusikstÃ¼ck getrennt steuern](https://github.com/nauen/adventure_studio/actions/runs/48209562115/artifacts/16240019007). Im normalen Editor importiert, Start, Pegel und Stopp eingestellt und bei 430 px wieder geÃ¶ffnet. Im bytegleichen ScummVM-Export bleibt das erste Thema beim Absenken und Stoppen der Zusatzspur unverÃ¤ndert und setzt seine Melodie zum ursprÃ¼nglichen Zeitpunkt fort. Escape, beide bisherigen EndlÃ¤ufe und Kontrollspielstand bestÃ¤tigt.
-- **Station 7:** [Bildkanten und MaÃŸe von Raumobjekten als RÃ¤tselwerte speichern](https://github.com/nauen/adventure_studio/actions/runs/48204205742/artifacts/16238330903). Im normalen Interaktionseditor angelegt, bei 430 px wieder geÃ¶ffnet und exportiert. UnverÃ¤ndertes ScummVM misst die TÃ¼r vor und nach dem Versetzen; die Werte eines aufgenommenen Relais Ã¤ndern sich nicht mehr. Ein [ergÃ¤nzender nativer Kurztest](https://github.com/nauen/adventure_studio/actions/runs/48204287494/artifacts/16237294636) unterscheidet Breite 24 von HÃ¶he 16. Beide bisherigen EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Abstand eines gemerkten Raumpunkts als Spielwert speichern](https://github.com/nauen/adventure_studio/actions/runs/48198760406/artifacts/16236910074). Im normalen Interaktionseditor angelegt und bei 430 px wieder geÃ¶ffnet. UnverÃ¤ndertes ScummVM bestÃ¤tigt die RÃ¤tselwerte 40 und 55, behÃ¤lt bei einem ungÃ¼ltigen Punkt 55 und misst bei Escape 40. Beide bisherigen EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Leuchtturm:** [Kamera zu einer gemerkten Position schwenken](https://github.com/nauen/adventure_studio/actions/runs/48190882492/artifacts/16230808118). Zwei Schwenks im normalen Editor auf einen Spielwert umgestellt und bei 430 px erneut geÃ¶ffnet. UnverÃ¤ndertes ScummVM zeigt 39 Zwischenpositionen, verwirft das ungÃ¼ltige zweite Ziel und erreicht nach Escape denselben Endausschnitt. Vordergrundverdeckung und beide bisherigen EndlÃ¤ufe bleiben erhalten.
-- **Leuchtturm:** [Kamera auf eine gemerkte Position schneiden](https://github.com/nauen/adventure_studio/actions/runs/48189681020/artifacts/16231941971). Vier feste Schnitte im normalen Interaktionseditor auf einen Spielwert umgestellt, bei 430 px erneut geÃ¶ffnet und exportiert. UnverÃ¤ndertes ScummVM bestÃ¤tigt die Bildwechsel, einen unverÃ¤nderten Ausschnitt bei ungÃ¼ltigem X und denselben Endausschnitt nach Escape. Vordergrundverdeckung und beide bisherigen EndlÃ¤ufe bleiben erhalten.
-- **Station 7:** [Eine Figur sichtbar zu einer gemerkten Position laufen lassen](https://github.com/nauen/adventure_studio/actions/runs/48168838469/artifacts/16221839240). Im normalen Interaktionseditor Lauf und Wartepunkt ergÃ¤nzt, bei 430 px frisch geÃ¶ffnet und exportiert. UnverÃ¤ndertes ScummVM zeigt sichtbare Zwischenpositionen auf dem Weg zu zwei verschiedenen Zielpunkten, auch nach Escape. Negatives X startet keinen Lauf; beide bisherigen EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Eine Figur an eine gemerkte Position zurÃ¼cksetzen](https://github.com/nauen/adventure_studio/actions/runs/48157760147/artifacts/16213179172). Im normalen Interaktionseditor angelegt und bei 430 px frisch geÃ¶ffnet. Derselbe Export setzt die Figur in unverÃ¤ndertem ScummVM normal an den ersten und nach Escape an den zweiten gespeicherten Punkt. Ein ungÃ¼ltiges Ziel lÃ¤sst sie stehen; beide bisherigen EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Aktuelle Raumkoordinaten als RÃ¤tselwerte speichern](https://github.com/nauen/adventure_studio/actions/runs/48152071826/artifacts/16210964009). X der Figur und Y des Raumobjekts bleiben beim Verschieben unverÃ¤ndert gespeichert. Erst die nÃ¤chste Messung lÃ¤sst in ScummVM beide getrennten RÃ¤tselzweige wechseln. Bei 430 px erneut geÃ¶ffnet; beide bisherigen EndlÃ¤ufe und der Kontrollspielstand sind unverÃ¤ndert.
-- **Station 7:** [Wartungsanforderungen unabhÃ¤ngig voneinander starten](https://github.com/nauen/adventure_studio/actions/runs/48146334528/artifacts/16210425750). Dieselbe Abfrage merkt sich bei parallelen Starts je einen Wert und liefert in ScummVM nacheinander 7 und 41. Ein einziger Stopp beendet beide erneuten Aufrufe. Im normalen Studio gespeichert und bei 430 px erneut geÃ¶ffnet; beide bisherigen EndlÃ¤ufe und der Kontrollspielstand sind unverÃ¤ndert.
-- **Station 7:** [Eine laufende Objektaktion vom Statuspult aus abbrechen](https://github.com/nauen/adventure_studio/actions/runs/48140214745/artifacts/16208685163). Nach mobilem WiederÃ¶ffnen bestÃ¤tigt unverÃ¤ndertes ScummVM: Die zweite Anzeige lÃ¤uft weiter, die abgebrochene PrÃ¼fung kann neu starten. Auch spÃ¤ter definierte Zielobjekte werden korrekt exportiert. Beide bisherigen EndlÃ¤ufe und der Kontrollspielstand sind unverÃ¤ndert.
-- **Station 7:** [Eine Wartungsanzeige wÃ¤hrend einer Szenenpause weiterlaufen lassen](https://github.com/nauen/adventure_studio/actions/runs/48128645254/artifacts/16200466050). Die normale Einstellung bleibt nach mobilem WiederÃ¶ffnen erhalten. In unverÃ¤ndertem ScummVM endet die Wartungsanzeige mitten in der Einspielung; die getrennte Schaltfrist lÃ¤uft erst mit der Restzeit weiter. Beide bisherigen EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Laufende RÃ¤tselzeit wÃ¤hrend einer Einspielung anhalten](https://github.com/nauen/adventure_studio/actions/runs/48123225418/artifacts/16198005876). Im normalen Szeneneditor eingestellt und bei 430 px erneut geÃ¶ffnet. In unverÃ¤ndertem ScummVM lÃ¤uft der Timer nach normalem Ende und Escape mit seiner Ã¼brigen Zeit weiter. Bedienung und RÃ¼ckweg funktionieren wieder; beide bisherigen EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Eine Requisite aus einem anderen Raum einsetzen](https://github.com/nauen/adventure_studio/actions/runs/48117161330/artifacts/16193797308). Die normale Objektplatzierung lÃ¤dt die PrÃ¼flampe samt Klickziel am Statuspult. Der Ursprungsplatz bleibt erhalten; erneutes Betreten braucht erneutes AuslÃ¶sen. Im Studio gespeichert, bei 430 px wieder geÃ¶ffnet und bytegleich in unverÃ¤ndertem ScummVM samt beiden EndlÃ¤ufen und Kontrollspielstand geprÃ¼ft.
-- **SpieloberflÃ¤che:** [Eigene Aktion zusÃ¤tzlich zu den klassischen Spielaktionen anlegen](https://github.com/nauen/adventure_studio/actions/runs/48105439476/artifacts/16187633528). In Station 7 lÃ¶st â€žScannenâ€œ am Statuspult dieselbe Aktion per Klick und Z aus; â€žSchlieÃŸenâ€œ bleibt getrennt. Im normalen Studio gespeichert, bei 430 px wieder geÃ¶ffnet und im bytegleichen ScummVM-Export mit beiden bisherigen EndlÃ¤ufen und Kontrollspielstand geprÃ¼ft.
-- **Station 7:** [Beim Start gemerkten Spielwert spÃ¤ter verwenden](https://github.com/nauen/adventure_studio/actions/runs/48100156366/artifacts/16187705037). Normal bearbeitet und bei 430 px wieder geÃ¶ffnet. UnverÃ¤ndertes ScummVM zeigt zuerst 7 trotz Wechsel auf 41; erst der nÃ¤chste Aufruf Ã¼bernimmt 41. Beide bisherigen EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Bildtext ausrichten und rechts begrenzen](https://github.com/nauen/adventure_studio/actions/runs/48091981678/artifacts/16183281086). Im normalen Editor bearbeitet, bei 430 px geÃ¶ffnet und mit demselben Export in unverÃ¤ndertem ScummVM geprÃ¼ft. Die getrennte Raummeldung, beide EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Leuchtturm:** [Browser- und SpielprÃ¼fung der raumÃ¼bergreifenden Bedingungen](https://github.com/nauen/adventure_studio/actions/runs/48081410257/artifacts/16177774332) bestanden. Der Browsertest wartet auf die tatsÃ¤chlich abgeschlossene Story-Ãœbernahme; die PrÃ¼fungen bleiben unverÃ¤ndert. Derselbe Export erreicht beide EndlÃ¤ufe.
-- **Raumeditor:** [Raumverbindungen anlegen, umleiten und lÃ¶schen](https://github.com/nauen/adventure_studio/actions/runs/48074871247/artifacts/16175320190) funktioniert auch nach der verzÃ¶gerten Formularaktualisierung. Chrome prÃ¼ft die gespeicherten Projektdateien fÃ¼r alle drei FÃ¤lle.
-- **Station 7:** [Eine laufende Figur an ihrer aktuellen Position anhalten](https://github.com/nauen/adventure_studio/actions/runs/48068168850/artifacts/16171188021). Im normalen Interaktionsablauf bearbeitet und mobil wieder geÃ¶ffnet. UnverÃ¤ndertes ScummVM hÃ¤lt den Roboter ohne Versetzen an; ein neuer Lauf bleibt mÃ¶glich. Beide bisherigen Enden, der Kontrollspielstand und die separat geprÃ¼ften Lauf- und Ruheanimationen bleiben erhalten.
-- **Station 7:** [Lauf- und Ruheanimationen einer Figur wechseln](https://github.com/nauen/adventure_studio/actions/runs/48063268300/artifacts/16170550200). Der regulÃ¤re Editor wÃ¤hlt zwei vorhandene KostÃ¼manimationen; im selben wieder geÃ¶ffneten Export verwendet der Pilot sie beim Gehen und am Ziel. Kein KostÃ¼mwechsel erforderlich. Beide bisherigen Enden und der Kontrollspielstand sind in unverÃ¤ndertem ScummVM bestÃ¤tigt.
-- **Station 7:** [RÃ¤tsel auf die aktuelle FigurengrÃ¶ÃŸe reagieren lassen](https://github.com/nauen/adventure_studio/actions/runs/48058350051/artifacts/16168086823). Der regulÃ¤re Bedingungseditor speichert zwei Zweige ohne zusÃ¤tzliche Spielvariable. Im unverÃ¤nderten Export wechselt die Anzeige passend zur tatsÃ¤chlichen GrÃ¶ÃŸe, obwohl der Roboter am selben Platz bleibt. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Andere Objektaktionen vom Bedienpult auslÃ¶sen](https://github.com/nauen/adventure_studio/actions/runs/48052844313/artifacts/16164308968). Der mobil wieder geÃ¶ffnete Export startet die Zielaktion in unverÃ¤ndertem ScummVM, ohne sie bei erneutem AuslÃ¶sen neu zu starten. Beide bisherigen Enden und der Kontrollspielstand sind fÃ¼r diesen Export bestÃ¤tigt. Der zusÃ¤tzliche Warteexport blieb bytegleich zum bereits vollstÃ¤ndig abgenommenen #758; seine gezielte Warteprobe war erneut grÃ¼n, die doppelte Enden-PrÃ¼fung wurde vom CI-Zeitlimit beendet.
-- **Station 7:** [Auf eine andere Objektaktion warten](https://github.com/nauen/adventure_studio/actions/runs/48048461869/artifacts/16163226959). Der regulÃ¤re Editor speichert Ziel und HÃ¶chstdauer. Derselbe mobil geÃ¶ffnete Export setzt in unverÃ¤ndertem ScummVM sofort, nach natÃ¼rlichem Abschluss oder bei Fristablauf fort; das Ziel wird nicht gestoppt. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [RÃ¤tsel auf laufende Objektaktionen reagieren lassen](https://github.com/nauen/adventure_studio/actions/runs/48038483886/artifacts/16156804169). Die Bedingung wird im regulÃ¤ren Interaktionseditor gespeichert und mobil wieder geÃ¶ffnet. Dasselbe Statuspult zeigt in unverÃ¤ndertem ScummVM vor, wÃ¤hrend und nach einem fremden Objektablauf die jeweils passende Meldung. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.
-- **SpieloberflÃ¤che:** [Bilder statt Text fÃ¼r klassische Spielaktionen](acceptance/V6_VERB_ICONS_PLAN.md#nachweis-im-regulÃ¤ren-studio). Zwei Zuordnungen lassen sich unabhÃ¤ngig Ã¤ndern und auf Handy und Desktop bytegleich exportieren. ScummVM bestÃ¤tigt Klick, Taste, Beschriftung sowie gesperrte, ausgeblendete und wieder freigegebene Aktionen. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.
-- **SpieloberflÃ¤che:** [Eigenen Mauszeiger gestalten](acceptance/V6_PROJECT_POINTER_PLAN.md#nachweis-im-regulÃ¤ren-studio). PNG importieren, Klickpunkt in der Vorschau setzen und auf dem Handy wieder Ã¶ffnen. Der bytegleiche Export zeigt die Grafik mit Transparenz in unverÃ¤ndertem ScummVM; beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Eingabe und Mauszeiger wÃ¤hrend einer Szene getrennt steuern](acceptance/V6_STATION_SCENE_INPUT_PLAN.md#nachweis-im-regulÃ¤ren-studio). Der regulÃ¤re Editor speichert beide Optionen getrennt. UnverÃ¤ndertes ScummVM bestÃ¤tigt gesperrte Klicks bei sichtbarem Zeiger, getrenntes Ausblenden und freigegebene Bedienung nach normalem Ende, Escape und Raumwechsel. Beide bisherigen EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Im Testprotokoll sehen, ob eine Verzweigung erreicht wurde](acceptance/V6_STATION_DEBUG_CHECKPOINT.md#nachweis-im-regulÃ¤ren-studio). Die normale Interaktionsaktion speichert eine Testmarke ohne Spielfenstertext; ScummVM protokolliert sie nur bei aktiver Diagnose. Beide bisherigen EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Abweichung zweier verÃ¤nderlicher Relaiswerte](acceptance/V6_STATION_RELAY_OFFSET_PLAN.md#nachweis-im-regulÃ¤ren-studio). Die normale Aktion speichert den Abstand unabhÃ¤ngig vom fÃ¼hrenden Signal. ScummVM bestÃ¤tigt die Freigabe fÃ¼r gleiche Werte und Abstand 3 in beiden Richtungen, keine Freigabe bei Abstand 4. Desktop und Handy exportieren bytegleich; beide bisherigen EndlÃ¤ufe bleiben.
-- **Export:** [Ressourcen im Spielpaket prÃ¼fen](acceptance/V6_EXPORT_RESOURCE_INSPECTION.md#nachweis-im-regulÃ¤ren-studio). Ein bestehendes SCUMM-ZIP Ã¶ffnet sich ohne neuen Build; Desktop und Handy zeigen 144 Professor-Ressourcen. FÃ¼nf KostÃ¼me kÃ¶nnen einzeln oder gesammelt in ihren Originalbytes entnommen werden. Ein fehlender Dateiindex wird klar gemeldet.
-- **Professor:** [Aktuelle Spielwerte in Archivlisten](acceptance/V6_LIVE_SELECTION_OPERANDS_PLAN.md#nachweis-im-regulÃ¤ren-studio). Wenn der Archivcode von 41 auf 7 wechselt, passt 41 nicht mehr. Die nummerierte Auswahl Ã¼bernimmt aktuelle Werte oder den festgelegten Ersatz; ein ungÃ¼ltiger Registerplatz zÃ¤hlt nie als 0. Desktop und Handy exportieren bytegleich; beide bisherigen EndlÃ¤ufe bestanden.
-- **Professor:** [Mehrere erlaubte Archivcodes in einer Bedingung](acceptance/V6_PROFESSOR_CHOICE_CODES.md#mehrere-erlaubte-archivcodes). Der normale Vergleich akzeptiert 41, 7 oder 83, wÃ¤hrend 12 einen getrennten Zweig nimmt. UngÃ¼ltige RegisterplÃ¤tze lÃ¶sen die Bedingung nicht aus; eine leere Auswahl folgt dem ausdrÃ¼cklich gewÃ¤hlten Ersatzwert oder Ã¤ndert nichts. Am Desktop und Handy bytegleich und mit beiden bisherigen EndlÃ¤ufen bestÃ¤tigt.
-- **Professor:** [Archivwerte per Platznummer zuordnen](acceptance/V6_PROFESSOR_CHOICE_CODES.md). Desktop und Handy exportieren bytegleich. In unverÃ¤ndertem ScummVM bleibt ohne Ersatzwert der vorige Code erhalten; mit Ersatzwert wird dieser auch nach dem Laden nachgewiesen. Beide Enden bleiben erhalten.
-- **Station 7:** [KostÃ¼m fÃ¼r die nÃ¤chste Speicherfreigabe vormerken](acceptance/V6_COSTUME_RESOURCE_PLAN.md#reihenfolge-bei-speicherdruck). Im bytegleichen Desktop-/Handy-Export kehrt ScummVM die VerdrÃ¤ngungsreihenfolge zweier ungetragener KostÃ¼me um. Keines wird sofort entladen. Beide EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Vorgeladenes KostÃ¼m schÃ¼tzen und wieder freigeben](acceptance/V6_COSTUME_RESOURCE_PLAN.md#speicherschutz-und-freigabe). Im bytegleichen Desktop-/Handy-Export bleibt das geschÃ¼tzte KostÃ¼m beim ersten Speicherschub erhalten; nach der Freigabe verdrÃ¤ngt es erst der zweite Schub. ReservekostÃ¼me werden auch ohne vorhandenen Wechsel exportiert. Beide ursprÃ¼nglichen EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [KostÃ¼m vor einem sichtbaren Wechsel vorbereiten](acceptance/V6_COSTUME_RESOURCE_PLAN.md#nachweis-im-regulÃ¤ren-studio). Desktop und Handy exportieren bytegleich. In unverÃ¤ndertem ScummVM lÃ¤dt das KostÃ¼m beim Alarmfeld, ohne das Aussehen zu Ã¤ndern; der Wechsel am Statusfeld Ã¼bernimmt die Studiofarben. Beide ursprÃ¼nglichen EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Vorgeladenen Raum fÃ¼r die nÃ¤chste Speicherfreigabe vormerken](acceptance/V6_ROOM_RETENTION_WITNESSES.md#reihenfolge-bei-speicherdruck). In unverÃ¤ndertem ScummVM Ã¤ndert der bytegleiche Desktop-/Handy-Export die VerdrÃ¤ngungsreihenfolge zweier unbesuchter RÃ¤ume, ohne einen sofort zu entladen. Beide EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Vorgeladenen Raum vor VerdrÃ¤ngung schÃ¼tzen und wieder freigeben](acceptance/V6_ROOM_RETENTION_WITNESSES.md#nachweis-im-regulÃ¤ren-studio). Der bytegleiche Desktop-/Handy-Export hÃ¤lt den Reaktor beim ersten Speicherschub. Aufheben fÃ¼hrt erst unter erneutem Speicherdruck zur VerdrÃ¤ngung. Der normale Durchgang lÃ¤dt ihn wieder; beide bisherigen EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Einen Zielraum vor dem Betreten laden](acceptance/V6_ROOM_PRELOAD_PLAN.md#nachweis-im-regulÃ¤ren-studio). Derselbe Desktop-/Handy-Export lÃ¤dt den Reaktor beim Statusfeld, ohne ihn zu betreten. Im Kontrollprojekt lÃ¤dt er erst an der OsttÃ¼r; beide bisherigen EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten. Expliziter Raumschutz bleibt offen.
-- **Station 7:** [Einen vorbereiteten Ton vor VerdrÃ¤ngung schÃ¼tzen und wieder freigeben](acceptance/V6_SOUND_RETENTION_PLAN.md#nachweis-im-regulÃ¤ren-studio). Derselbe Desktop-/Handy-Export hÃ¤lt den Ton beim ersten Speicherschub und lÃ¤dt ihn nach Freigabe und zweitem Schub erst beim Abspielen neu. Beide bisherigen EndlÃ¤ufe bestanden. Vormerken Ã¤ndert nachweislich die VerdrÃ¤ngungsreihenfolge, ohne den Ton sofort zu entladen.
-- **Station 7:** [Einen eigenen Ton vor dem ersten Abspielen laden](acceptance/V6_RESOURCE_LIFETIME_PLAN.md#nachweis-voc-vorladen). Desktop und Handy exportieren bytegleich. In unverÃ¤ndertem ScummVM bleibt die Vorbereitung stumm; ohne Vorladen wird der Ton erst beim Start geladen. Beide bisherigen EndlÃ¤ufe bestanden. Speicherhalteaktionen bleiben separat offen.
-- **Station 7:** [Einen spielweiten Ablauf beim Verlassen des Raums starten](acceptance/V6_ROOM_EXIT_EVENT_PLAN.md). Der bytegleiche Desktop-/Handy-Export lÃ¶st die Nachbereitung an beiden AusgÃ¤ngen aus. RÃ¼ckwege starten sie nicht; Laden stellt ihren PrÃ¼fvermerk ohne neuen Start wieder her. Beide bisherigen EndlÃ¤ufe bleiben erhalten.
-- **Station 7:** [Einen spielweiten Ablauf beim Spielstart auslÃ¶sen](acceptance/V6_GAME_START_EVENT_PLAN.md). Im normalen Studio angelegt, auf dem Telefon wieder geÃ¶ffnet und bytegleich exportiert. Die Systembereitschaft lÃ¤uft in unverÃ¤ndertem ScummVM einmal vor der ersten Eingabe; RÃ¼ckkehr und Laden starten sie nicht erneut. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Eine Wartungsdiagnose aus zwei RÃ¤umen steuern](acceptance/V6_STATION_GAME_WIDE_DIAGNOSIS.md). Der regulÃ¤re Editor verknÃ¼pft denselben spielweiten Ablauf mit beiden RÃ¤umen. Im identischen ScummVM-Export lÃ¤uft er Ã¼ber den Raumwechsel weiter, startet nicht doppelt und lÃ¤sst sich im anderen Raum abbrechen. Beide bisherigen EndlÃ¤ufe bleiben erhalten.
-- **Leuchtturm:** [Raumkamera lÃ¤nger als zehn Sekunden halten](acceptance/V6_ROOM_CAMERA_HOLD_RANGE_PLAN.md). Die kÃ¼nstliche 600-Tick-Grenze ist entfernt; der Browser speichert 660 und Ã¶ffnet die Karte mobil. ScummVM misst 2,08 gegen 11,20 Sekunden bis zum gleichen Schnitt und bestÃ¤tigt beide bisherigen EndlÃ¤ufe.
-- **Station 7:** [RÃ¤tselzustÃ¤nde aus dem Hintergrundablauf setzen](acceptance/V6_ROOM_CUE_PUZZLE_STATE_PLAN.md). Derselbe Studio-Export zeigt den Befund nur nach natÃ¼rlichem Abschluss; nach Quittieren und nach RÃ¼ckkehr in den Raum bleibt der Abbruch sichtbar. Beide bisherigen EndlÃ¤ufe bestehen.
-- **Professor:** [Zwei verÃ¤nderliche Spielwerte im normalen Editor vergleichen](acceptance/V6_COMPARE_LIVE_GAME_VALUES_PLAN.md). Derselbe Hinweis reagiert auf passende und falsche Zahlencodes; ungÃ¼ltige Auswahl lÃ¶st keinen Vergleich aus. Der regulÃ¤re mobile Studio-Export ist bytegleich zum in ScummVM gespielten Export.
-- **Professor:** [Spielwert aus einem gewÃ¤hlten Archivfach fÃ¼r spÃ¤tere RÃ¤tsel merken](acceptance/V6_GAME_VALUE_TRANSFER_PLAN.md). Die Auswahl allein verÃ¤ndert den gemerkten Wert nicht. UngÃ¼ltige Auswahl und Laden erhalten den zuletzt gÃ¼ltigen Wert im unverÃ¤nderten ScummVM.
-- **Professor:** [Spielzustand wÃ¤hlt den Listenplatz](acceptance/V6_STATE_LIST_DYNAMIC_INDEX_PLAN.md). Das Foto schreibt in das ausgewÃ¤hlte Archivfach statt in einen fest verdrahteten Platz. Der normale Editor speichert und Ã¶ffnet den Ablauf mobil; Stock ScummVM bestÃ¤tigt beide FÃ¤cher, Auswahl 0 ohne Ã„nderung, Speichern/Laden und die bisherigen Enden.
-- **Professor:** [Einen gewÃ¤hlten Bereich einer RÃ¤tselwerteliste mischen](acceptance/V6_STATE_LIST_SHUFFLE_PLAN.md). Im normalen Studio gespeichert und mobil geÃ¶ffnet; Stock ScummVM zeigt eine gÃ¼ltige neue Reihenfolge, unverÃ¤nderte RandplÃ¤tze und denselben Code nach Laden. Beide bisherigen Enden blieben erhalten.
-- **Professor:** [ZusammengehÃ¶rige RÃ¤tselwerte in einer Werteliste verwalten](acceptance/V6_STATE_LISTS_PLAN.md). Drei PlÃ¤tze im normalen Studio gespeichert und mobil wieder geÃ¶ffnet; derselbe Export zeigt den neuen Hinweis nur mit dem richtigen mittleren Wert und nach Laden erneut. Beide bisherigen Enden bleiben erhalten.
-- **Station 7:** [Licht, Ton oder einen anderen Hintergrundablauf beim Betreten starten](acceptance/V6_STATION_ROOM_CUE.md#nachweis-beim-betreten-eines-raums-starten). Der im Studio gespeicherte Export startet Ã¼ber zwei echte TÃ¼ren. Beim Verlassen verstummt der laufende Ton, bei RÃ¼ckkehr startet der Ablauf erneut. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [RÃ¤tsel im normalen Interaktionseditor an drei oder mehr Bedingungen knÃ¼pfen](acceptance/V6_INTERACTION_CONDITION_ROWS.md). Der mobil wieder geÃ¶ffnete Export unterscheidet ursprÃ¼ngliche Beschreibung, geschlossene und geÃ¶ffnete Schleuse am selben Statusfeld. Beide bisherigen EndlÃ¤ufe und der native Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Am selben Objekt mehrere Hinweise aus verknÃ¼pften ZustÃ¤nden erstellen](acceptance/V6_COMPOUND_LOOK_AT_VARIANTS.md). Vor dem Alarm bleibt die ursprÃ¼ngliche Beschreibung; wÃ¤hrend und nach der Quittierung erscheinen zwei verschiedene Hinweise. Ãœberlappende Varianten bleiben unzulÃ¤ssig.
-- **Station 7:** [Ein Spielverb ausblenden, sichtbar sperren und freigeben](acceptance/V6_VERB_AVAILABILITY_PLAN.md). Im normalen Studio gespeichert und wieder geÃ¶ffnet; unverÃ¤ndertes ScummVM prÃ¼ft Sichtbarkeit, Mausklicks und Taste. Beide bisherigen EndlÃ¤ufe bleiben erhalten.
-- **Leuchtturm:** [Inventarraster im normalen Studio Ã¤ndern](acceptance/V6_INVENTORY_LAYOUT_PLAN.md). Standard und kompaktes Raster bestehen RÃ¤tsel, Speichern/Laden und den bisherigen Endlauf. Neun GegenstÃ¤nde lassen sich im kompakten Raster korrekt auf drei Seiten anwÃ¤hlen.
-- **Station 7:** [RÃ¤tsel auf den Abstand eines bewegten Raumobjekts reagieren lassen](acceptance/V6_DISTANCE_ROOM_OBJECT.md). Im normalen Studio gespeichert und neu geÃ¶ffnet; derselbe Export wÃ¤hlt nach Verschieben und RÃ¼ckkehr die passende Reaktion. Beide EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Abstand zweier Figuren bei unverÃ¤nderter Position](acceptance/V6_DISTANCE_ACTOR_SCALING.md). Derselbe Vergleich reagiert auf die tatsÃ¤chliche GrÃ¶ÃŸe des Wartungsroboters; Hin- und RÃ¼ckwechsel sowie beide EndlÃ¤ufe sind nativ nachgewiesen.
-- **Station 7:** [RÃ¤tsel auf einen festen Raumpunkt reagieren lassen](acceptance/V6_DISTANCE_ROOM_POINT.md). Im normalen Editor X/Y eingeben, auÃŸerhalb des Raums liegende Koordinaten abweisen, beide Varianten speichern und nativ bei unverÃ¤nderter X-Position prÃ¼fen. Eine spÃ¤tere Voreinstellung Ã¼berschreibt eingegebene Raumfarben nicht mehr.
-- **Station 7:** [RÃ¤tsel auf tatsÃ¤chlichen Abstand reagieren lassen](acceptance/V6_RELATIVE_DISTANCE.md). Dasselbe Statusfeld kann knapp unter, genau an und Ã¼ber einem Grenzwert verschieden reagieren. Das aufgenommene Relais zÃ¤hlt nicht mehr als Raumziel; beide ursprÃ¼nglichen Enden bleiben erhalten.
-- **Station 7:** [Eine Figur am aktuellen Anlaufpunkt eines Raumobjekts einsetzen](acceptance/V6_PLACE_ACTOR_AT_OBJECT.md). Derselbe Schritt folgt dem verschobenen Ausgang; ein aufgenommenes Ziel versetzt die Figur nicht. Das TÃ¼rziel ist auch nach Escape belegt. Beide ursprÃ¼nglichen Enden bleiben erhalten.
-- **Station 7:** [Richtung nach Figur oder Raumobjekt wÃ¤hlen](acceptance/V6_FACE_NAMED_TARGET.md). Derselbe Ablauf richtet den Roboter je nach Standort der Technikerin nach Westen oder Osten aus. Die Drehung vor der Folgeaktion ist auch nach Escape belegt; beide bisherigen Enden bleiben erhalten.
-- **Studio-Start:** Der verwaltete Compiler lÃ¤sst sich auch in einem frischen Debian-Dev-Container installieren, wenn das vorinstallierte, fÃ¼r Studio nicht benÃ¶tigte Yarn-Archiv einen fehlenden SignaturschlÃ¼ssel meldet. Der Installer verwendet dafÃ¼r ausschlieÃŸlich die signierte Debian-Basisquelle und verÃ¤ndert die systemweiten Paketquellen nicht. [Der unverÃ¤nderte Startablauf](https://github.com/nauen/adventure_studio/actions/runs/47707062309/artifacts/16011797272) Ã¶ffnet anschlieÃŸend Leuchtturm ohne manuelle Compilerangabe und exportiert exakt die in [Stock ScummVM geprÃ¼ften Spieldateien](https://github.com/nauen/adventure_studio/actions/runs/47676980069/artifacts/15999605940). Keine Freigabe der Distributionsphase.
-- **Station 7:** [Zu einer Figur oder zu einem benannten Raumobjekt laufen](acceptance/V6_WALK_TO_TARGET.md). Der im Studio gespeicherte und wieder geÃ¶ffnete Export findet den Roboter auf beiden Seiten, lÃ¤uft zum Anlaufpunkt der TÃ¼r und beendet dieselbe Bewegungsfolge auch nach frÃ¼hem und mittlerem Escape. Beide Originalenden bleiben erhalten.
-- **Figuren und KostÃ¼me:** [Bilder einzelner KostÃ¼mebenen visuell sortieren](acceptance/V6_COSTUME_LAYER_TIMELINE.md). Am Desktop bearbeiten, mobil wieder Ã¶ffnen und denselben Station-7-Export in ScummVM spielen. Beide bisherigen EndlÃ¤ufe blieben erhalten.
-- **Figuren und KostÃ¼me:** [Zwei KostÃ¼mebenen unabhÃ¤ngig animieren](acceptance/V6_AUTHOR_COSTUME_LAYERS.md). Der Pilot behÃ¤lt seine KÃ¶rperbewegung; sein Signalarm lÃ¤uft auf einer eigenen Ebene und verschwindet beim Stehen. Am Desktop erstellt, mobil erneut geÃ¶ffnet und im identischen ScummVM-Export mit beiden bisherigen EndlÃ¤ufen bestÃ¤tigt.
-- **Figuren und KostÃ¼me:** [KostÃ¼m mit Originalpalette herunterladen](acceptance/V6_STANDALONE_COSTUME_DOWNLOAD.md). Am Desktop und Handy dasselbe klassische COST, die passende Palette und optional Animationsnamen mit PrÃ¤fix. Das Studio-Projekt bleibt bytegleich.
-- **Figuren und KostÃ¼me:** [KostÃ¼mebenen beim Animationswechsel erhalten](acceptance/V6_COSTUME_LAYER_CONTEXT.md). Am Handy und am Desktop verschwindet die vordere Ebene beim Gehen und erscheint mit dem richtigen Bild wieder. Der KÃ¶rper bleibt stehen; die Vorschau verÃ¤ndert weder Dateien noch Projekt.
-- **Figuren und KostÃ¼me:** [Vorhandene SCUMM-KostÃ¼manimation abspielen, pausieren oder bildweise ansehen](acceptance/V6_COSTUME_ANIMATION_VIEW.md). In zwei BrowsergrÃ¶ÃŸen lÃ¤uft der Pilot im Kreis, hÃ¤lt Schritt 3 beim Pausieren und setzt bei Schritt 4 fort. Die einzelne Geste endet auf ihrem letzten Bild. Projekt und Quelldateien bleiben unverÃ¤ndert. Mehrschichtige Zustandswechsel und weitere native Formate bleiben offen.
-- **Figuren und KostÃ¼me:** [Vorhandenes klassisches SCUMM-KostÃ¼m mit externer Palette ansehen](acceptance/V6_COSTUME_VIEW_PLAN.md). Das originale Station-7-Bild blieb einschlieÃŸlich Deckkraft pixelgleich; GrÃ¶ÃŸe und Anker werden angezeigt. Der Vorgang Ã¤ndert das Projekt nicht. Animationswiedergabe bleibt offen.
-- **Station 7:** [Ein Objekt erst hinter einer geÃ¶ffneten Abdeckung finden](acceptance/V6_OBJECT_VISIBILITY.md). Im normalen Raumeditor gespeichert und wieder geÃ¶ffnet. UnverÃ¤ndertes ScummVM zeigt und akzeptiert den Schalter nur bei geÃ¶ffneter Abdeckung, einschlieÃŸlich Verbergen nach SchlieÃŸen. Beide AusgangslÃ¤ufe bleiben erhalten.
-- **Station 7:** [Eine Figur anheben oder absenken und auf ihre HÃ¶he reagieren](acceptance/V6_ACTOR_ELEVATION.md). Normal im Interaktionseditor gespeichert und wieder geÃ¶ffnet; derselbe Export bewegt den Wartungsroboter nach oben, unter BodenhÃ¶he und zurÃ¼ck, ohne seine Laufposition zu Ã¤ndern. Zwei Hinweise, beide ursprÃ¼nglichen Enden und der Kontrollspielstand wurden in unverÃ¤ndertem ScummVM bestÃ¤tigt.
-- **Professor:** [Eigenes GesprÃ¤chsthema derselben Figur anlegen](acceptance/V6_PROFESSOR_MULTIPLE_TOPICS_PLAN.md). Im normalen Dialogeditor angelegt, umbenannt, gespeichert und wieder geÃ¶ffnet; Assistentin und Archivar schalten ihre zusÃ¤tzlichen Themen mit GegenstÃ¤nden frei. ScummVM erhÃ¤lt alte AuskÃ¼nfte und beide bisherigen EndlÃ¤ufe.
-- **Station 7:** [Objekt-Zeitfenster lÃ¤nger als zehn Minuten einstellen](acceptance/V6_LONG_OBJECT_WINDOW.md). 601 Sekunden im normalen Studio gespeichert und wieder geÃ¶ffnet; exakt derselbe Export lÃ¤uft in ScummVM ab und weist die verspÃ¤tete SchleusenÃ¶ffnung ab.
-- **Station 7:** [Eine 129. globale Variable im normalen Studio anlegen](acceptance/V6_GLOBAL_VARIABLE_CAPACITY.md). Sie ist nach WiederÃ¶ffnen vorhanden und entscheidet im selben ScummVM-Export auch nach Laden Ã¼ber das Schleusen-Zeitfenster; beide EndlÃ¤ufe bleiben erhalten.
-- **Station 7:** [Beim Ansehen eines Objekts einen bedingten Hinweis zeigen](acceptance/V6_LOOK_AT_CLUE.md). Derselbe im normalen Editor angelegte, gespeicherte und wieder geÃ¶ffnete Export zeigt in ScummVM erst die gewohnte Beschreibung und nach Zustandswechsel den RÃ¤tselhinweis. Beide EndlÃ¤ufe und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Ein Spielverb umbenennen und per neuer Taste auslÃ¶sen](acceptance/V6_VERB_LABEL_AND_KEY_PLAN.md). Normal im Studio gespeichert, wieder geÃ¶ffnet und bytegleich in ScummVM geprÃ¼ft. Aus Open/O wird Scan/X, RÃ¼ckstellung aktiviert O wieder; beide alten Enden und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [RÃ¤tsel auf einen Zufallswert reagieren lassen](acceptance/V6_RANDOM_VALUE_PLAN.md). Im normalen Studio einen Bereich speichern, wieder Ã¶ffnen und denselben Export spielen. Die Variable liefert im Normalweg und nach Escape nur âˆ’2, âˆ’1 oder 0; beide alten Enden und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Eine Meldung bestÃ¤tigen lassen](acceptance/V6_MODAL_MESSAGE_PLAN.md). Im normalen Studio erstellt, bearbeitet und wieder geÃ¶ffnet. UnverÃ¤ndertes ScummVM prÃ¼ft denselben Export: lesbarer Text wartet auf Enter, erst dann erscheint die Folgemeldung. Beide alten Enden und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Bildtext getrennt von Raummeldungen zeichnen](acceptance/V6_RASTER_TEXT_PLAN.md). Im normalen Studio bearbeitet, gespeichert, neu geÃ¶ffnet und derselbe Export in ScummVM geprÃ¼ft. Beide TextkanÃ¤le sind sichtbar, die NPC-Bilder und beide bisherigen Enden bleiben erhalten.
-- **Station 7:** [RÃ¤tsel auf die tatsÃ¤chliche Zeichenebene einer Figur reagieren lassen](acceptance/V6_ACTOR_LAYER_CONDITION_PLAN.md). Drei Varianten im normalen Editor gespeichert und wieder geÃ¶ffnet. UnverÃ¤ndertes ScummVM unterscheidet im selben Export 0, +1 und âˆ’1. Beide alten Enden und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Raummeldung ohne sprechende Figur](acceptance/V6_ROOM_NOTICE_PLAN.md). Im normalen Editor anlegen, bearbeiten, speichern, erneut Ã¶ffnen und denselben Export in ScummVM prÃ¼fen. Der Text erscheint an eigener und an Standardposition, ohne die NPC-Bilder zu Ã¤ndern; beide Enden und Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Zeichenreihenfolge Ã¼berlappender Figuren Ã¤ndern](acceptance/V6_ACTOR_DRAW_ORDER_PLAN.md). Im regulÃ¤ren Editor anlegen, speichern, wieder Ã¶ffnen und denselben Export in ScummVM spielen. Ohne Positionswechsel wechselt der Vordergrund; Ebene 0 stellt ihn pixelgleich wieder her. Wand, beide Enden und Kontrollspielstand bleiben erhalten.
-- **Interaktionseditor:** Die Raumauswahl reagiert wieder im normalen Browser. [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47670178287/artifacts/15996975217) wechselte nach Service, zeigte die richtigen Objekte, Ã¶ffnete die Interaktion und zeigte anschlieÃŸend die passende Raumvorschau. Das [Chrome-Profil](https://github.com/nauen/adventure_studio/actions/runs/47666386970/artifacts/15994632925) fand Wiederholungen unverÃ¤nderter Ladeanzeigen im Gradio-Frontend. Die auf das geprÃ¼fte BÃ¼ndel begrenzte Korrektur berÃ¼hrt weder Projekte noch Spiel-Exporte. Beim Wechsel auf einen offiziellen Gradio-Stand ohne diesen Engpass anhand derselben BrowserprÃ¼fung wieder entfernen.
-- **Station 7:** [Auf einen benannten Hintergrundablauf warten](acceptance/V6_WAIT_ROOM_CUE.md). Zwei normale Interaktionen speichern, in frischem Chrome wieder Ã¶ffnen und denselben Export in ScummVM spielen. Die Szene folgt dem Ende des Warnsignals statt einer festen Pause; Frist und Escape lassen beide HintergrundablÃ¤ufe weiterlaufen. Beide ursprÃ¼nglichen Enden und der Kontrollspielstand bleiben erhalten.
-- **Station 7:** [Szenenschritte an den tatsÃ¤chlichen Animationsmarker binden](acceptance/V6_WAIT_ANIMATION_MARKER.md). Im normalen Studio ist ein Wartepunkt mit Figur, Marker und HÃ¶chstdauer speicherbar. [UnverÃ¤ndertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47640317839/artifacts/15984716003) bestÃ¤tigt dieselbe Folgereaktion bei zwei Tempi, bei unerreichbarem Marker die eingestellte Frist und bei Escape denselben Endzustand. Beide bisherigen EndlÃ¤ufe und der SpeicherprÃ¼fpunkt bleiben.
-- **Station 7:** [Interaktionen an Animationsmarker binden](acceptance/V6_ACTOR_ANIMATION_CONDITION_PLAN.md). Im normalen Editor zwei Reaktionen am Statusfeld angelegt, gespeichert und erneut geÃ¶ffnet. [UnverÃ¤ndertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47627192009/artifacts/15978522256) wÃ¤hlt vor und ab dem zweiten Marker bei zwei Tempi die passende Reaktion, auch nach erneutem Start der Animation. Beide EndlÃ¤ufe und der bisherige SpeicherprÃ¼fpunkt bleiben.
-- **Leuchtturm:** [Mehr als fÃ¼nf Sprachen sichtbar auswÃ¤hlen](acceptance/V6_LANGUAGE_CAPACITY_PLAN.md). Einen zehnsprachigen Katalog normal importieren, speichern, neu Ã¶ffnen und exportieren. Im gleichen Export in ScummVM wechseln Name, Untertitel und Stimme beim BlÃ¤ttern; Laden stellt die niederlÃ¤ndische Auswahl sichtbar wieder her.
-- **Station 7:** [Ein Warnsignal parallel laufen lassen](acceptance/V6_STATION_ROOM_CUE.md). Eigene HintergrundablÃ¤ufe im normalen Interaktionseditor anlegen und starten; am Statusfeld stoppen oder beim Raumwechsel beenden. Derselbe in Chrome gespeicherte, neu geÃ¶ffnete und exportierte Spielstand hat alle drei Wege sowie beide bisherigen Enden in unverÃ¤ndertem ScummVM bestanden. S02 bleibt teilweise belegt; vollstÃ¤ndige v6-Abdeckung und Timeline-Abnahme bleiben offen.
-- **Inventareditor:** [Zwei Regeln fÃ¼r dasselbe Ziel](acceptance/V6_INVENTORY_RULE_FORM.md) laden mit ihren eigenen Antworten. Chrome bestÃ¤tigt getrennte Bedienung per Maus und Tastatur, gezielten Verbrauch und gezieltes Entfernen. Gebundene ErfolgsablÃ¤ufe bleiben dabei unverÃ¤ndert.
-- **Leuchtturm:** [Objekte wÃ¤hrend eines RÃ¤tsels umbenennen](acceptance/V6_OBJECT_RENAME_PLAN.md). Die Notiz und der feste Ausgang werden im normalen Interaktionsformular geÃ¤ndert. ScummVM zeigt die neuen Namen nach RÃ¼ckkehr; ein separates Ã¼bersetztes Spiel behÃ¤lt den enthÃ¼llten Namen bei Sprachwechsel und nach Laden. Ein anderer Objektname folgt weiterhin der Sprache.
-- **Dialogeditor:** Nach dem Import mehrerer PNGs wird die Duplikatwarnung sofort mit dem gespeicherten Stand angezeigt. [Echter Chrome-Test](https://github.com/nauen/adventure_studio/actions/runs/47516052730) prÃ¼ft den gesperrten zweiten Import vor und nach dem Download; beide Frames sind im Projekt exakt einmal enthalten und der Gesamtdatei-Hash bleibt gleich.
-- **Station 7:** [Licht oder eine andere Szenenaktion an einen Musikschlag binden](acceptance/V6_MUSIC_SYNC_ACCEPTANCE.md). Beide im Studio gespeicherten und wieder geÃ¶ffneten Exporte treffen Schlag 15 trotz unabhÃ¤ngigem Tempo; Escape springt zum Zielzustand, beide Spielenden bleiben erreichbar. Der [normale mehrsprachige Export](acceptance/V6_SAVED_LANGUAGE_CATALOG.md) stellt Sprache, Stimme und Objektname nach nativem Laden wieder her. Die Erweiterung grÃ¶ÃŸerer Sprachauswahlen ist oben separat belegt.
-- **Station 7:** [Laufende Musik zu einem Schlag springen oder mit gehaltenen Noten fortsetzen](acceptance/V6_INTERACTIVE_MUSIC_POSITION_PLAN.md). Im normalen Editor gespeichert und neu geÃ¶ffnet. [UnverÃ¤ndertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47524100034/artifacts/15935985130) unterscheidet hÃ¶rbar beide Modi und bestÃ¤tigt frÃ¼hen und spÃ¤ten Escape sowie beide bisherigen EndlÃ¤ufe.
-- **Station 7:** [Laufende Musikphrase wiederholen und freigeben](acceptance/V6_INTERACTIVE_MUSIC_LOOP_PLAN.md). Im normalen Editor ganze SchlÃ¤ge samt Wiederholungszahl speichern und wieder Ã¶ffnen. [Der exakt verlinkte Export](https://github.com/nauen/adventure_studio/actions/runs/47511408202/artifacts/15929428591) spielt zwei zusÃ¤tzliche Wiederholungen; Escape beendet sie ohne Neustart. Beide bisherigen EndlÃ¤ufe bestanden.
-- **Station 7:** [Laufende Musik fÃ¼r Funk absenken und wieder anheben](acceptance/V6_INTERACTIVE_MUSIC_PLAN.md). Im normalen Editor speichern und wieder Ã¶ffnen. [Der exakt verlinkte Export](https://github.com/nauen/adventure_studio/actions/runs/47508500054/artifacts/15928595073) spielt den spÃ¤teren Ton ohne Neustart, stellt den Pegel auch nach Escape wieder her und erhÃ¤lt beide bisherigen EndlÃ¤ufe. NÃ¤chster Teilfall: Musikphrase wiederholen und freigeben.
-- **Leuchtturm:** [RÃ¤tsel reagieren auf tatsÃ¤chlichen Inventarbesitz](acceptance/V6_INVENTORY_POSSESSION.md). RegulÃ¤r angelegt, gespeichert, wieder geÃ¶ffnet und exportiert; unverÃ¤ndertes ScummVM bestÃ¤tigt die Reaktion vor Aufnahme, mit Draht und nach Verbrauch. [Inventaranzahl als Bedingung](acceptance/V6_INVENTORY_COUNT_PLAN.md) ist ebenfalls abgenommen: dieselbe Aktion reagiert in unverÃ¤ndertem ScummVM auf 2 â†’ 4 â†’ 3 GegenstÃ¤nde. [Ãœbergabe und RÃ¼ckgabe durch eine Figur](acceptance/V6_INVENTORY_HANDOFF_PLAN.md) sind jetzt ebenfalls abgenommen, einschlieÃŸlich nativem Laden, ausbleibendem Duplikat und ursprÃ¼nglichem Rezept. Die Pflichtabnahme 2-V6 bleibt offen.
-- **Station 7:** [KostÃ¼m wechseln und Verkleidung als RÃ¤tselbedingung](acceptance/V6_RUNTIME_COSTUME_DISGUISE_PLAN.md) im regulÃ¤ren Editor abgenommen; Original â†’ Verkleidung â†’ stabil â†’ Original in Stock ScummVM, beide EndlÃ¤ufe unverÃ¤ndert. [Bewegung als native RÃ¤tselbedingung](acceptance/V6_ACTOR_MOVEMENT_CONDITION_PLAN.md) ist ebenfalls nachgewiesen: Das Statuspanel reagiert auf denselben Roboter am Start, mitten auf dem Weg und am Ziel. Beide EndlÃ¤ufe bestanden. [RÃ¤tselbedingungen anhand tatsÃ¤chlicher X/Y-Raumpositionen](acceptance/V6_ACTOR_POSITION_CONDITION_PLAN.md) sind jetzt im regulÃ¤ren Editor und in Stock ScummVM nachgewiesen, auch genau an beiden Grenzen. Beide EndlÃ¤ufe bestanden. [RÃ¤tselbedingungen anhand der tatsÃ¤chlichen Blickrichtung](acceptance/V6_ACTOR_FACING_CONDITION_PLAN.md) sind ebenfalls abgenommen: West und Ost lÃ¶sen getrennte Reaktionen aus, Nord keine. Die Position und die beiden ursprÃ¼nglichen EndlÃ¤ufe bleiben unverÃ¤ndert. [TatsÃ¤chliche Anlaufposition verschobener Raumobjekte](acceptance/V6_OBJECT_POSITION_CONDITION_PLAN.md) im regulÃ¤ren Editor ergÃ¤nzt und in Leuchtturm nativ geprÃ¼ft.
-- **Leuchtturm:** [RÃ¤tselbedingungen anhand tatsÃ¤chlicher Objektklassen](acceptance/V6_OBJECT_CLASS_CONDITION_PLAN.md) sind fÃ¼r die Anklickbarkeit nativ abgenommen. Vor der Sperre und nach Freigabe bewegt der Lichtschalter die Lampe, wÃ¤hrend der Sperre nicht; die passende Variante ist jeweils sichtbar. Beide EndlÃ¤ufe bestanden.
-- **Leuchtturm:** [Kameraschnitt und Schwenk im laufenden Spiel](acceptance/V6_CAMERA_CUT_PLAN.md) sind im regulÃ¤ren Editor abgenommen. UnverÃ¤ndertes ScummVM bestÃ¤tigt direkte Bildwechsel, 29 unterscheidbare Zwischenpositionen beim Schwenk und denselben Endausschnitt nach Escape. Beide EndlÃ¤ufe bestanden. Weiter: Kamera und FigurenfÃ¼hrung fÃ¼r zusammenhÃ¤ngende Szenen belegen; vollstÃ¤ndige ScummC-v6-Abdeckung bleibt offen.
-- **Leuchtturm:** [Kamera folgt nach einem Zwischenshot wieder der Spielfigur](acceptance/V6_CAMERA_EGO_PLAN.md). Im normalen Editor gespeichert und erneut geÃ¶ffnet; unverÃ¤ndertes ScummVM zeigt echtes NachfÃ¼hren beim Laufen nach rechts und links, auch nach Escape. Beide EndlÃ¤ufe bestanden.
-- **Leuchtturm:** Die [Perspektivvorschau](https://github.com/nauen/adventure_studio/pull/596) behÃ¤lt den Entwurf beim Bearbeiten eines anderen Objekts. Der [Chrome-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/47265417869/artifacts/15808606902) zeigt nach frischem Ã–ffnen und erneutem Laden im selben Tab denselben gespeicherten Wert (167/255).
-- **Dialogeditor:** [Sprechpose und KostÃ¼mkopie](https://github.com/nauen/adventure_studio/pull/597) sind wieder zuverlÃ¤ssig speicherbar. [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47266305191/artifacts/15809342940) bestÃ¤tigt das eigene KostÃ¼m der Zeugin im Download; das KostÃ¼m der anderen Figur, die Frames und die Dialogbindungen bleiben erhalten.
-- **Station 7:** [KostÃ¼mfarbe setzen und zurÃ¼cksetzen](https://github.com/nauen/adventure_studio/actions/runs/47266273158/artifacts/15809497978) ist im Studio und im exakt verlinkten ScummVM-Spiel belegt. Der Schutzanzug fÃ¤rbt sich Orange â†’ Magenta â†’ Orange, auch nach Escape. Beide EndlÃ¤ufe funktionieren. [Abnahme und Restumfang](acceptance/V6_ACTOR_PALETTE_REMAP.md).
-- **Leuchtturm:** [Feste FigurengrÃ¶ÃŸe und RÃ¼ckkehr zur Walkbox-Perspektive](https://github.com/nauen/adventure_studio/actions/runs/47269816878/artifacts/15811316386) im unverÃ¤nderten Referenzprojekt nachgewiesen. Die rote KostÃ¼mflÃ¤che ist kurz kleiner und wird auch nach Escape vollstÃ¤ndig wiederhergestellt. Beide EndlÃ¤ufe bestanden. [Abnahme und Restumfang](acceptance/V6_ACTOR_SCALE.md).
-- **Leuchtturm:** [Native Z-Maske wieder als Bild Ã¶ffnen und Ã¼bernehmen](https://github.com/nauen/adventure_studio/actions/runs/47273600690/artifacts/15811923751). Original-ZP01 der Maschinenkammer pixelgenau als BMP/PNG laden, prÃ¼fen und im Raumeditor wiederherstellen. Der Export enthÃ¤lt denselben nativen Maskenblock und beide bisherigen EndlÃ¤ufe bestehen. [Abnahme und Restumfang](acceptance/V6_ZPLANE_ARTWORK_EXCHANGE.md).
-- **Station 7:** [Lauftempo und Schrittanimation getrennt einstellen](https://github.com/nauen/adventure_studio/actions/runs/47277848842/artifacts/15813384887). Im unverÃ¤nderten ScummVM lÃ¤uft der Pilot dieselbe Strecke in 0,372 statt 1,355 Sekunden. Bei gleicher Geschwindigkeit sind 10 statt 1 Posenwechsel sichtbar. Escape stellt den Startpunkt wieder her; beide bisherigen EndlÃ¤ufe bestanden. [Abnahme und Restumfang](acceptance/V6_ACTOR_CADENCE_PLAN.md).
-- **Professor:** [Native Sprachausgabe mit eigenen Mundmarken](https://github.com/nauen/adventure_studio/actions/runs/47280428806/artifacts/15815536646) im bestehenden BÃ¼ro. Bei derselben Aufnahme verschieben geÃ¤nderte Marken [die sichtbaren Mundwechsel](https://github.com/nauen/adventure_studio/actions/runs/47282618324/artifacts/15816014625). Escape stoppt die Sprache und fÃ¼hrt zur geschlossenen Pose; beide frÃ¼heren EndlÃ¤ufe bestanden. [Abnahme und Restumfang](acceptance/V6_NATIVE_LIP_SYNC_PLAN.md).
-- **Leuchtturm:** [Objektbild mit statischem Raumhintergrund fÃ¼llen](https://github.com/nauen/adventure_studio/actions/runs/47285083194/artifacts/15817347891). Der Palettenplatz wird vor dem Anwenden geprÃ¼ft und gespeichert. ScummVM zeigt den unverÃ¤nderten Notizrahmen und 196 Pixel aus dem Hintergrund; beide bisherigen EndlÃ¤ufe bestanden. [Abnahme und Restumfang](acceptance/V6_OBJECT_BACKGROUND_KEY.md).
-- **Leuchtturm:** [Indizierte Objektbilder als BMP oder PNG ohne Verlust der PlÃ¤tze Ã¼bernehmen](https://github.com/nauen/adventure_studio/actions/runs/47287135318/artifacts/15819841967). Zwei gleichfarbige Notizbilder behalten unterschiedliche Innenpixel. Der HintergrundschlÃ¼ssel ersetzt je die anderen 98, der Rahmen bleibt erhalten. Beide bisherigen EndlÃ¤ufe im BMP-Export bestanden. [Abnahme und Restumfang](acceptance/V6_EXACT_INDEXED_OBJECT_IMAGE_PLAN.md).
-- **Leuchtturm:** [Nativer Raum-TRNS-Index aus dem Studio](https://github.com/nauen/adventure_studio/actions/runs/47289633911/artifacts/15819048503). Der explizite Index bleibt nach Speichern und WiederÃ¶ffnen erhalten; die verlinkte Ausgabe Ã¤ndert nur das Metadatenbyte. Die bisherige Grafik und beide EndlÃ¤ufe bleiben intakt. [Abnahme und Restumfang](acceptance/V6_ROOM_TRNS_AUTHORING_PLAN.md).
-- **Station 7:** [Native Soundstatus-Bedingung](https://github.com/nauen/adventure_studio/actions/runs/47294978512/artifacts/15822600191) aus dem regulÃ¤ren Studio gespeichert, wieder geÃ¶ffnet und exportiert. Dieselbe Interaktion reagiert vor, wÃ¤hrend und nach dem Ton unterschiedlich; beide bisherigen EndlÃ¤ufe bleiben. [Abnahme und Restumfang](acceptance/V6_NATIVE_LIVE_CONDITIONS_PLAN.md).
-- **Station 7:** [Native Figurenanwesenheit](https://github.com/nauen/adventure_studio/actions/runs/47305212795/artifacts/15827440169) aus dem regulÃ¤ren Studio gespeichert, wieder geÃ¶ffnet und exportiert. Dieselbe Figur wird im Service-Raum als anwesend und in der Luftschleuse als abwesend geprÃ¼ft. Soundbedingungen und beide bisherigen EndlÃ¤ufe bleiben erhalten. [Abnahme und Restumfang](acceptance/V6_NATIVE_LIVE_CONDITIONS_PLAN.md).
-- **Leuchtturm:** [Bewegtes Objekt ohne Restbild](https://github.com/nauen/adventure_studio/actions/runs/47309887800/artifacts/15829165945): Das Bild der Lampe und das Klickziel wechseln zusammen an den neuen Ort. Am alten Ort bleibt kein Restbild; er ist nicht mehr anklickbar. Ein Klick am neuen Ort stellt den Ausgangszustand wieder her. Beide bisherigen EndlÃ¤ufe bleiben erhalten.
-- **Station 7:** [Zugewiesene Laufbox als Bedingung](https://github.com/nauen/adventure_studio/actions/runs/47315222918/artifacts/15831971024). Der Roboter wechselt beim Alarm zwischen zwei verbundenen Boxen. Dieselbe Interaktion schaltet ohne Spiegelvariable um; Sound, Figurenanwesenheit und beide bisherigen EndlÃ¤ufe bleiben erhalten.
-- **Station 7:** [Geometrische Laufbox-Bedingung](https://github.com/nauen/adventure_studio/actions/runs/47379403974/artifacts/15862339216). Der Roboter ist Box 2 zugewiesen und liegt gleichzeitig in der unsichtbaren Box 3. Beide Varianten wurden im Studio angelegt, gespeichert und wieder geÃ¶ffnet; der regulÃ¤re Export und beide bisherigen Enden liefen in unverÃ¤ndertem ScummVM.
-- **TÃ¤gliche CI:** Die [Inventar-Regression](https://github.com/nauen/adventure_studio/pull/601) erreichte den nativen Endraum; nur der Abschluss lief ins Zeitlimit. Der [Paket-Cache](https://github.com/nauen/adventure_studio/pull/602) funktioniert wieder auf einem frischen Runner. PrÃ¼fungen, Takt und Produktgrenzen bleiben unverÃ¤ndert.
-
-**Abgenommen: benannte Raumpaletten als Spielaktion (R13).** [Im Studio](https://github.com/nauen/adventure_studio/actions/runs/47255545475/artifacts/15805190452) zwei Werkstattpaletten mit eigener Vorschau gespeichert und an einen Hotspot gebunden. [Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47255545475/artifacts/15804426727) bestÃ¤tigt Nacht, Morgen und RÃ¼ckkehr zur Grundpalette, denselben Escape-Endzustand und beide ursprÃ¼nglichen EndlÃ¤ufe. [Abnahme und Restumfang](acceptance/V6_ROOM_PALETTE_SETS.md).
-
-**Abgenommen: Lichtwechsel im laufenden Spiel (R13).** [Im Studio](https://github.com/nauen/adventure_studio/actions/runs/47248935169/artifacts/15798206258) eine Werkstattfarbe setzen, fÃ¤rben und dimmen, anschlieÃŸend die Ausgangsfarbe wiederherstellen. [Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47249980051/artifacts/15800050630) zeigt vier FarbzustÃ¤nde, einen unverÃ¤nderten Kontrollpixel, dieselbe Endfarbe nach Escape und beide bisherigen EndlÃ¤ufe. [Abnahme und Restumfang](acceptance/V6_ROOM_LIGHT_ACTIONS.md).
-
-**Abgenommen: laufende Farbzyklen per Hotspot steuern (R12).** [Im Studio](https://github.com/nauen/adventure_studio/actions/runs/47251394987/artifacts/15802086820) Wasser am Hafentor anhalten, drei Sekunden warten und im gewÃ¼nschten Tempo fortsetzen. [Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47251394987/artifacts/15801403350) bestÃ¤tigt die sichtbare Pause, den Neustart auch nach Escape, den statischen Himmel und beide EndlÃ¤ufe. [Abnahme und Restumfang](acceptance/V6_ROOM_CYCLE_SPEED.md).
-
-**Abgenommen: animierte Hintergrundfarben (R12).** [Im Studio](https://github.com/nauen/adventure_studio/actions/runs/47247720526/artifacts/15793868966) den Wasserzyklus in der Hafenpalette mit Vorschau, Speicherung und WiederÃ¶ffnung erstellt. [Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47248845837/artifacts/15798770630) zeigt die wechselnden Farben an drei festen Wasserpixeln, einen unverÃ¤nderten Himmel und beide EndlÃ¤ufe. [Abnahme und Restumfang](acceptance/V6_ROOM_PALETTE_CYCLES.md).
-
-**Abgenommen: RaumhintergrÃ¼nde mit festen PalettenplÃ¤tzen.** Ein indiziertes BMP oder PNG im visuellen Raumeditor prÃ¼fen und ohne Neuzuordnung der Pixel Ã¼bernehmen. [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47245640455/artifacts/15793171923) bestÃ¤tigt Speicherung, WiederÃ¶ffnung und Schutz belegter Farben; [Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47245640455/artifacts/15793644857) das neue Hafenpixel und beide alten EndlÃ¤ufe mit exakt demselben Spiel. [Abnahme und Restumfang](acceptance/V6_EXACT_INDEXED_ROOM_BACKGROUND.md).
-
-**Abgenommen: gezeichnete und native Schriften als Dateien bearbeiten.** [BMPâ†’CHAR #578](https://github.com/nauen/adventure_studio/pull/578) und [CHARâ†’BMP #579](https://github.com/nauen/adventure_studio/pull/579): indizierte Glyphen adÃ¤quat positionieren und als native CHAR herunterladen; umgekehrt ein editierbares, indiziertes BMP mit erhaltenen Slotpositionen laden. Die Operationen Ã¤ndern das laufende Projekt nicht. Der RÃ¼ckweg stellt nicht alle ursprÃ¼nglichen Fontmetriken aus einem einzelnen BMP wieder her.
-
-**Abgenommen: indizierte Bildpaletten im Raumeditor.** [PR #581](https://github.com/nauen/adventure_studio/pull/581): PlÃ¤tze bei unverÃ¤nderten sichtbaren Farben tauschen, mehrere Bildpaletten verbinden und die Bildquelle auswÃ¤hlen. Beide [Chrome-Downloads](https://github.com/nauen/adventure_studio/actions/runs/47235854392/artifacts/15788607453) stimmen in Pixelindizes und PalettenplÃ¤tzen mit den originalen ScummC-Tools Ã¼berein. Das Leuchtturm-Projekt und die Eingaben bleiben unverÃ¤ndert.
-
-Der [Werkzeugabgleich nach Autorenaufgabe](scumm-v6-reference/SCUMMC_WERKZEUGE.md) und sein optionsgenauer Quellenindex ergÃ¤nzen die technische Matrix. Das ist keine zusÃ¤tzliche Phase oder Abnahme ungeprÃ¼fter Funktionen.
-
-**Abgenommen: MIDI-Spuren fÃ¼r Raummusik bearbeiten.** [PR #583](https://github.com/nauen/adventure_studio/pull/583): Spuren und Ereignisse prÃ¼fen, Spuren zusammenfÃ¼hren oder entfernen, Variante herunterladen oder direkt als Raummusik Ã¼bernehmen. [Station 7 in Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47239209267/artifacts/15791266451) spielte aus dem exakten Browser-Export die beiden gewÃ¼nschten Tonmerkmale im Abstand von 0,75 s, ohne die entfernte Kontrollspur. Beide ursprÃ¼nglichen EndlÃ¤ufe bleiben. [Nachweis und Restumfang](acceptance/V6_MIDI_TRACK_PREPARATION.md).
-
-**Abgenommen: Raumsound mit GerÃ¤tevarianten.** [PR #576](https://github.com/nauen/adventure_studio/pull/576): Allgemeine MIDI- und AdLib-Quellen derselben Raumsound-ID im regulÃ¤ren Studio prÃ¼fen und zuweisen. [Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47242210937/artifacts/15793230675) spielte aus demselben [exakten Browser-Export](https://github.com/nauen/adventure_studio/actions/runs/47237621226/artifacts/15789872259) je nach Treiber 659 oder 217 Hz; beide bestehenden Station-EndlÃ¤ufe bestanden. Roland, PC Speaker, Einzel-MIDI und gemeinsame VOC-Varianten bleiben getrennte Nachweise. Der ST06-PrÃ¼fvertrag bleibt vorbereitet und nicht abgenommen.
-
-**Abgenommen: Walkboxen am Leuchtturm entfernen.** [PR #563](https://github.com/nauen/adventure_studio/pull/563): Eine zusÃ¤tzliche, verbundene Seitenbox im visuellen Raumeditor entfernt, das Projekt gespeichert und erneut geÃ¶ffnet. Der [exakte Chrome-Export in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47143342918/artifacts/15748037406) bestÃ¤tigt neue Laufgrenze, erhaltene Ankunft, SicherungsrÃ¤tsel, RÃ¼ckweg und beide EndlÃ¤ufe. [Modelltests](https://github.com/nauen/adventure_studio/actions/runs/47137180211) prÃ¼fen auch Verbindungen und RÃ¤tselbindungen. [Abnahme und Restumfang](acceptance/BOXEDIT_WALKBOX_LIFECYCLE.md).
-
-**Abgenommen: Eigenschaften von Walkboxen bearbeiten.** [PR #565](https://github.com/nauen/adventure_studio/pull/565) bietet alle fÃ¼nf Originalbits an der gespeicherten Boxauswahl an. Der [Chrome-/ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/47173286197/artifacts/15759522913) bestÃ¤tigt Projekt-Roundtrip, identischen Export, unsichtbare Seitenbox als ausgeschlossenes Ziel und einen begehbaren Hauptweg. Das Originalbit â€žGesperrtâ€œ bleibt editierbar, ersetzt aber im DOTT-Profil keine RÃ¤tselsperre. [Abnahme und Restumfang](acceptance/BOXEDIT_WALKBOX_FLAGS.md).
-
-**Abgenommen: benannte ScummC-Laufzonen und separates SCAL im Raumeditor austauschen.** [PR #566](https://github.com/nauen/adventure_studio/pull/566): [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47190147021) prÃ¼ft vor der Ãœbernahme, speichert, Ã¶ffnet erneut und lÃ¤dt Box- und SCAL-Dateien bytegleich herunter. Der [exakt verlinkte Leuchtturm in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47189143414/artifacts/15768525500) bestÃ¤tigt die Werkstattkante X=55 bei Sollkante X=56, Perspektive (164 gegenÃ¼ber 468 dunklen Figurenpixeln) und beide bestehenden EndlÃ¤ufe. Bei Konflikten bleibt die vorhandene RÃ¤tselsperre geschÃ¼tzt. [Abnahme und Restumfang](acceptance/BOXEDIT_RESOURCE_EXCHANGE.md).
-
-**Abgenommen: originale BOXD-Extrakte mit Routen und Perspektive im Raumeditor Ã¼bernehmen.** [PR #567](https://github.com/nauen/adventure_studio/pull/567): [Der Leuchtturm-Durchlauf](https://github.com/nauen/adventure_studio/actions/runs/47195071395) prÃ¼ft den bytegleichen Projekt-/Datei-Roundtrip und den exakt verlinkten ScummVM-Export, inklusive reservierter Box 0 und beider EndlÃ¤ufe. [Abnahme und Restumfang](acceptance/BOXEDIT_UPPERCASE_NATIVE.md).
-
-**Abgenommen: fester MaÃŸstab oder Perspektiv-Slot je Laufzone.** [PR #568](https://github.com/nauen/adventure_studio/pull/568): In [Chrome](https://github.com/nauen/adventure_studio/actions/runs/47195371800/artifacts/15769747295) wurden beide Varianten gespeichert und erneut geÃ¶ffnet. Der [Stock-ScummVM-Vergleich](https://github.com/nauen/adventure_studio/actions/runs/47196304851/artifacts/15771891036) ergibt bei Y=95/Y=135 einen konstanten Figurenumfang mit Wert 132 (208/208 dunkle Pixel) und Tiefenskalierung mit Slot 1 (164/468). Routen und SCAL sind bytegleich; bei beiden Varianten bestanden die ursprÃ¼nglichen EndlÃ¤ufe normal und nach Laden. [Abnahme](acceptance/BOXEDIT_FIXED_OR_SLOT.md).
-
-**Abgenommen: gespeicherte Laufzonen-Ã„nderungen raumbezogen rÃ¼ckgÃ¤ngig machen und wiederholen.** [PR #569](https://github.com/nauen/adventure_studio/pull/569): Im [Leuchtturm-Lauf](https://github.com/nauen/adventure_studio/actions/runs/47201430540) stellt der visuelle Raumeditor die gelÃ¶schte Seitenbox samt Unsichtbarkeitsbit und Routen wieder her. Wiederholen entfernt sie erneut; beim Ã–ffnen einer anderen Projektdatei bleibt kein alter Verlauf aktiv. ScummVM bestÃ¤tigt die endgÃ¼ltige Laufkante und beide bisherigen EndlÃ¤ufe. [Abnahme](acceptance/BOXEDIT_UNDO.md).
-
-**Abgenommen: benannte Walkboxen im Raumeditor authorieren.** [PR #570](https://github.com/nauen/adventure_studio/pull/570): [Chrome und Compiler](https://github.com/nauen/adventure_studio/actions/runs/47202434045/artifacts/15772218376) bestÃ¤tigen â€žSÃ¼dgangâ€œ nach Speichern, WiederÃ¶ffnen, Download sowie RÃ¼ckgÃ¤ngig nach der NamenslÃ¶schung. Original-BOXD bleibt ohne Namensfeld und wird nicht still konvertiert. Die beiden verlinkten Spieldateien sind bytegleich zum bereits in Stock ScummVM abgenommenen Leuchtturm.
-
-**Abgenommen: getrennte BOXD-, BOXM- und SCAL-Dateien im Raumeditor Ã¼bernehmen.** [PR #571](https://github.com/nauen/adventure_studio/pull/571): [Chrome und ScummC](https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821) weisen beide Fehlhinweise vor der Ãœbernahme, bytegleichen Download der drei BlÃ¶cke nach Projekt-Roundtrip und identische Spieldateien zum bereits abgenommenen Original-BOXD-Leuchtturm nach. [Abnahme](acceptance/BOXEDIT_COMPANION_FILES.md).
-
-**Abgenommen: getrennte Ein- und Ausblendeffekte fÃ¼r Raumwechsel.** [PR #572](https://github.com/nauen/adventure_studio/pull/572): Ein-/Ausblenden als eigenen nativen Schritt authorieren, speichern und Ã¶ffnen. [Chrome und Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47217103841/artifacts/15779124062) zeigt Werkstatt â†’ Hafen mit Spalten-Ausblende (135), Pixel-Einblende (128) und beiden bestehenden EndlÃ¤ufen. Beginn der Ausblende normal nach 4,38 s, mit Escape nach 1,85 s. Die Einstellung gilt bis zur nÃ¤chsten Ã„nderung. Ausblende 2 lÃ¶st im geprÃ¼ften ScummVM-Profil einen nativen Abbruch aus und wird mit verstÃ¤ndlichem Fehler abgelehnt. [Abnahme und Restumfang](acceptance/R14_ROOM_TRANSITIONS.md).
-
-**Abgenommen: rohes PCM als nativen Raumsound importieren.** [PR #573](https://github.com/nauen/adventure_studio/pull/573): 8-Bit-Mono-PCM hochladen, Quell- und kodierte Rate sehen, als VOC Ã¼bernehmen und einem Interaktionsschritt zuweisen. [ScummC-Original](https://github.com/nauen/adventure_studio/actions/runs/47207178489/artifacts/15776455707) ergibt identische Dateien fÃ¼r vier Raten. [Chrome und Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47208726033/artifacts/15775519488) bestÃ¤tigen den exakt verlinkten Ton am Evakuierungspanel, beide bisherigen EndlÃ¤ufe und unverÃ¤nderte andere Projektfelder. [Abnahme und Restumfang](acceptance/RAW_PCM_TO_VOC.md).
-
-**Abgenommen: eigene native CHAR-Spielschrift zuweisen.** [PR #575](https://github.com/nauen/adventure_studio/pull/575): Glyphen ansehen, Zuordnungen prÃ¼fen und die bearbeitbare Spielschrift Ã¼bernehmen oder die Standardschrift wiederherstellen. [Chrome und Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47222137886/artifacts/15781208404) bestÃ¤tigen Speicherung im ursprÃ¼nglichen Leuchtturm-Projekt, exakt verlinkte Bytes der anders gezeichneten Schrift, einen sichtbar anderen Dialog (MaskenÃ¼berlappung 5,4 %) und beide vorhandenen EndlÃ¤ufe. [Ohne eigene Schrift](https://github.com/nauen/adventure_studio/actions/runs/47220497827/artifacts/15782825093) entstehen bytegleich die abgenommenen Standarddateien. [Grenzen der aktuellen Abnahme](acceptance/V6_CUSTOM_CHARSET_ASSIGNMENT.md).
-
-**Abgenommen: ausgewÃ¤hlte TTF direkt als native Spielschrift verwenden.** [PR #577](https://github.com/nauen/adventure_studio/pull/577): skalierbare Schrift auswÃ¤hlen, Glyphen ansehen, ohne externen Zwischenschritt zuweisen und das gemeinsame Projekt erneut Ã¶ffnen. [Chrome und Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47225746636/artifacts/15783798189) bestÃ¤tigen den exakt verlinkten Leuchtturm-Dialog mit sichtbar anderer Schrift (MaskenÃ¼berlappung 4,4 %) und beide vorhandenen EndlÃ¤ufe. [ScummC-Konvertierung](https://github.com/nauen/adventure_studio/actions/runs/47224580734/artifacts/15783645811) belegt Ã„, Ã–, ÃŸ und Ã¶ im geprÃ¼ften Katalog. ZusÃ¤tzliche OTF-/Sprachprofilkombinationen bleiben offen. [Abnahme und Restumfang](acceptance/V6_SCALABLE_FONT_AUTHORING.md).
-
-### R14: Ein-/Ausblenden im Spiel teilweise abgenommen
-
-[PR #564](https://github.com/nauen/adventure_studio/pull/564): Ausblenden in Raumfarbe 0 (Effekt 129), vier Sekunden warten, Lampenabdeckung versetzen und mit Pixelblende (128) einblenden. Der [exakte Chrome-Export in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47166737242/artifacts/15759486595) zeigt Zwischenframes, den gleichen Endzustand nach Escape und beide unbeschÃ¤digten ursprÃ¼nglichen EndlÃ¤ufe. Der vorhandene Leuchtturm-Regressionslauf prÃ¼ft den Pfad weiterhin. FÃ¼r Raumwechsel gilt der getrennte Nachweis oben; weitere Effektvarianten bleiben offen.
-
-### R14: Bildschirmwackeln abgenommen
-
-[PR #561](https://github.com/nauen/adventure_studio/pull/561) bietet Start und Stopp in nativen Interaktionen und hÃ¤lt beim wiederholten Bearbeiten das richtige Objekt ausgewÃ¤hlt. [Der Chrome-Export lief unverÃ¤ndert in ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47136806487/artifacts/15743220728): Die Kulissenkante bewegte sich von Y=214 bis Y=208 und kehrte nach normalem Stopp sowie nach Escape zu Y=214 zurÃ¼ck. Beide ursprÃ¼nglichen EndlÃ¤ufe bestanden. Die tÃ¤gliche Station-Regression prÃ¼ft weiter denselben Browser- und nativen Spielpfad. Ãœbrige Ãœbergangseffekte bleiben als separate R14-FÃ¤lle offen.
-
-### LH06 â€“ abgenommen
-
-[PR #556](https://github.com/nauen/adventure_studio/pull/556): In Chrome die Werkstattgrafik, den Sicherungskasten, die begehbare FlÃ¤che und die Ankunft vom Hafen auf der gemeinsamen Vorschau bearbeitet, gespeichert, erneut geÃ¶ffnet und exportiert. [Der durchgehende Browser-/ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/47120175207/artifacts/15731214635) verifiziert genau die heruntergeladenen Spieldateien und bestÃ¤tigt den Kulissenmarker, den verschobenen Sicherungskasten, die neue Ankunft und Laufgrenze sowie beide EndlÃ¤ufe (durchgehend und mit Speichern/Laden). Der bestehende tÃ¤gliche Workflow fÃ¼hrt die PrÃ¼fungen weiter. Keine Phase-2-Gesamtabnahme.
-
-### PF06 â€“ abgenommen
-
-[PR #555](https://github.com/nauen/adventure_studio/pull/555): Chrome hat im bestehenden Professor-Projekt den neuen Notizbuch-Dialog und den passgeschÃ¼tzten Laborzugang erstellt, gespeichert und erneut geÃ¶ffnet. Browser-Download, WiederÃ¶ffnen und das in unverÃ¤ndertem ScummVM gespielte Projekt sind bytegleich (SHA-256 `4e12a2831e05d35e85225f65fc23b05a448048ed44dc681b7f9c84c40fb56ee2`). [Chrome-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/47106427441/artifacts/15721057498), [Notizbuch-ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47086010195/artifacts/15709256052), [Foto/Archiv und alte Enden](https://github.com/nauen/adventure_studio/actions/runs/47087311962), [gezielter Core](https://github.com/nauen/adventure_studio/actions/runs/47085554970/job/144180526559). Die tÃ¤glichen Browser- und nativen Jobs Ã¼bernehmen die gezielten PrÃ¼fungen. Kein Diagnose-Trigger auf `main`, keine Gesamtphasenfreigabe. #552 ist durch #555 ersetzt.
-
-### Technischer Vorlauf L10.2
-
-**03.12.2026 â€“ L02â€“L06 integriert:** [PR #538](https://github.com/nauen/adventure_studio/pull/538) per Squash-Merge [95a4029](https://github.com/nauen/adventure_studio/commit/95a4029d42cde4efc8e3a5ccfff5b0fa68fca03f). Vergleich aller 294 Blob-Pfade des Merge-Baums mit f36eaff: exakt identisch. [Main-Snapshot 46989505579](https://github.com/nauen/adventure_studio/actions/runs/46989505579) 20/20 GREEN (8d2f50e + isolierter Trigger). [Vollregression 46987790713](https://github.com/nauen/adventure_studio/actions/runs/46987790713) 19/20 GREEN einschlieÃŸlich Core und nativer Inventory-Abnahme; einziges RED Chrome-Dialog. [Gezielter Nachtest 46990993876](https://github.com/nauen/adventure_studio/actions/runs/46990993876/job/143857614687) GREEN auf 264c4aa + isoliertem studio.yml-Trigger: Service, Blocks, HTTP, echter Chrome-Dialog und Artefakt-Upload bestanden. [Browserartefakt 15665048531](https://github.com/nauen/adventure_studio/actions/runs/46990993876/artifacts/15665048531) vorhanden. Vergleich dfe0a2f â†’ f36eaff nur Studio-Callback, Browserregression und Status; 264c4aa â†’ f36eaff nur Status. Kumulativ alle 20 Gates abgedeckt, keine neue Vollregression auf Merge-SHA behauptet. Keine Diagnose-Trigger integriert. Die bisherige Freigabebedingung des Teilpakets ist erfÃ¼llt. Konfliktfreies allgemeines Auto-Layout, MenÃ¼-Pagination und L07â€“L19 bleiben offen.
-
-**L07 â€“ erste vertikale Abnahme:** Hub mit zwei unabhÃ¤ngig erreichbaren NebenrÃ¤umen, RÃ¼ckkehr mit beiden GegenstÃ¤nden und erst dann finaler gesperrter Ausgang. Story â†’ Studio-Vorschau â†’ persistiertes natives Projekt â†’ Stock-ScummVM; stabile Legacy-Raum-/Objekt-IDs und bisherige lineare Exporte erhalten. Mehrfache EingÃ¤nge/Zyklen dÃ¼rfen durch automatisch erzeugte RÃ¼ckwege keine unerfÃ¼llten Sperren umgehen; die Endbedingung muss am finalen RÃ¤tsel hÃ¤ngen. Keine kÃ¼nstliche Ersatzquote, keine Zusatzruntime.
-
-**L07.1 â€“ integriert am 03.12.2026:** [PR #539](https://github.com/nauen/adventure_studio/pull/539), Squash [0d9bb74](https://github.com/nauen/adventure_studio/commit/0d9bb7461badf7d49532afdc4d3bd76c32b27482), letzter PR-Head 52834ef. Baumvergleich: alle Produkt-/Testdateien identisch zum PR; nur die zwischenzeitlich auf main fortgeschriebenen Status-/Auditdokumente unterscheiden sich. Test zuerst aa844a1, erster Compiler a842e84. Hub-Autorenbeispiel [room_graph_hub_story.json](../examples/room_graph_hub_story.json), Layouttest 8f51f9e/Fix d4ee94c, nativer Replay ca3abf6, freie Passagen und Erhalt ehemaliger SchlÃ¼ssel/Platzierungen 2aa611e/18a814b, zusÃ¤tzliche Passagen reservieren vorhandene Item-/Actor-/Dialog-/lokale Gate-/RÃ¼ckweg-Footprints 95dd74f/52834ef. Vorschau und Export nutzen dieselbe Inventarreihenfolge und Passagepositionen; unverÃ¤nderte lineare Hauptpfade behalten Legacy-IDs. Native Abnahme im vorhandenen tÃ¤glichen Inventory-Workflow: beide Besuchsreihenfolgen, beobachtete AnnÃ¤herung bei verweigertem Eintritt und Use, null/ein/zwei SchlÃ¼ssel, RÃ¼ckbesuche und offene Sperre/Zielraum. Kein neuer Trigger. **Implementiert, integriert und gezielt nativ nachgewiesen (Nachabnahme unten)**; ursprÃ¼nglich kein RED/GREEN- oder Runtimebeleg. Lokale Umgebung ohne ScummVM/ScummC und ohne direkten GitHub-Netzzugriff; normale Teilintegration nach Diff-/Vertragsreview gemÃ¤ÃŸ tÃ¤glicher CI-Regel. L07 insgesamt weiterhin offen.
-
-**03.12.2026 â€“ explizit angeforderte Nachabnahme:** Nutzer verlangt reale Actions-LÃ¤ufe fÃ¼r die letzten Integrationen, fehlende/rote native Abnahmen auslÃ¶sen und ursÃ¤chlich bis GREEN korrigieren, erst danach weiterentwickeln. GitHub-API `actions/runs?head_sha=...`: 95a4029 (#538), 0d9bb74 (#539), 2da960c (main) jeweils 0 LÃ¤ufe vor AuslÃ¶sung. `gh` lokal nicht installiert und GitHub-DNS nicht verfÃ¼gbar; autorisierte GitHub-Verbindung hat keinen Dispatch-Aufruf. Isolierter Diagnosebranch [manual-full-20261203-2da960c](https://github.com/nauen/adventure_studio/tree/diagnostics/manual-full-20261203-2da960c), [Run 47000204736](https://github.com/nauen/adventure_studio/actions/runs/47000204736) gestartet (7ae008e); Vergleich zu 2da960c: nur eng auf diesen Branch beschrÃ¤nkter Push-Trigger in native-validation.yml, Produktcode und Tests identisch. 20 Jobs einschlieÃŸlich L07.1 Hub-Abnahme; tatsÃ¤chliches Gesamtergebnis noch offen. Keine TriggerÃ¤nderung auf main. Die ausdrÃ¼ckliche Nachabnahme ist vor L07.2 zu erfÃ¼llen.
-
-**Nachabnahme â€“ erster tatsÃ¤chlicher Fehler:** Vollregression [47000204736](https://github.com/nauen/adventure_studio/actions/runs/47000204736), Core [143890436244](https://github.com/nauen/adventure_studio/actions/runs/47000204736/job/143890436244) GREEN: 764 Unit-Tests, 2 skips, keine Fehler, inklusive Hub/Layout/freie Passagen und KontinuitÃ¤ts-/Limit-PrÃ¼fung. Inventory-Installationsschritt dauert an, daher gezielter Hub-Lauf [47001247411](https://github.com/nauen/adventure_studio/actions/runs/47001247411) (ccf97fe, nur Diagnoseworkflow variiert): Core-Teiltests und ScummC-Export GREEN, native Replay RED bei no-keys-approached. [Artefakt 15668828394](https://github.com/nauen/adventure_studio/actions/runs/47001247411/artifacts/15668828394) heruntergeladen und ausgewertet: Ego vor TÃ¼r, Cursor beeinflusst schwarze Silhouette; Y 114,5 inklusive Fadenkreuz vs ca. 104 ohne dessen Bereich. [Draft #540](https://github.com/nauen/adventure_studio/pull/540) (fbc57b1) parkt Cursor auÃŸerhalb Messbereich nach realem Klick; keine AbschwÃ¤chung der SperrprÃ¼fung, kein Produktcode geÃ¤ndert. [Gezielter Nachlauf 47001684932](https://github.com/nauen/adventure_studio/actions/runs/47001684932) lÃ¤uft auf ea94c67 (fbc57b1 + isolierter Diagnoseworkflow), Build/Export abgeschlossen, Replay noch offen. L07.2 bis zum Abschluss der angeforderten Nachabnahme gesperrt.
-
-**Nachabnahme L07.1 GREEN:** [Run 47001684932](https://github.com/nauen/adventure_studio/actions/runs/47001684932/job/143895756787) erfolgreich; alle Steps einschlieÃŸlich Compiler, Studio-Roundtrip, ScummC-Link und beide nativen Besuchsreihenfolgen GREEN. [Artefakt 15669597848](https://github.com/nauen/adventure_studio/actions/runs/47001684932/artifacts/15669597848) heruntergeladen, beide `hub-report.json` zeigen `passed:true`, je 35 Checks inkl. blockiert ohne/mit einem SchlÃ¼ssel, beide SchlÃ¼ssel, persistierte TÃ¼r, RÃ¼ckbesuche und Zielraum. #540 per [7a465e0](https://github.com/nauen/adventure_studio/commit/7a465e0bd0bd98b9d518466316e95bb0e9e85d78) gemergt; nur Test-Mauspositionierung, Produktcode identisch. Vollregression [47000204736](https://github.com/nauen/adventure_studio/actions/runs/47000204736) noch in Arbeit (ursprÃ¼nglicher Teststand ohne Cursorfix); Core und gezielte native L07.1-Abnahme nachgewiesen. Ausstehende Vollregressionsjobs weiterhin prÃ¼fen; keine vollstÃ¤ndige GREEN-Behauptung.
-
-**03.12.2026 â€“ gezielte Wiederholung der drei stockenden Infrastruktur-Jobs:** [Vollregression 47000204736](https://github.com/nauen/adventure_studio/actions/runs/47000204736) zuletzt 15/20 GREEN, fÃ¼nf Jobs laufend (Inventory, Language, Station 7 seit Start im APT-Schritt; Chrome Objects und Geometry Masks in echter Abnahme). Kein abgeschlossener roter Job. Weil drei Installationsschritte bereits Ã¼ber 20 Minuten laufen, auf aktuellem Main-Snapshot 8d54be0 gezielt [Run 47003186264](https://github.com/nauen/adventure_studio/actions/runs/47003186264) gestartet: Diagnosecommit ee73a13 unterscheidet sich im vollstÃ¤ndigen Blob-Baum ausschlieÃŸlich in native-validation.yml und dialogue-smoke.yml (Trigger, Auswahl ausschlieÃŸlich Inventory/Language/Station-Matrix; deren Abnahmeschritte unverÃ¤ndert). Keine Ã„nderung am Main-Workflow. Alle drei neuen Runner haben Installation und Build bestanden und fÃ¼hren reale Gameplay-PrÃ¼fungen aus. Der ursprÃ¼ngliche Lauf bleibt erhalten. Baumvergleich 7ae008e â†’ 8d54be0: nur ursprÃ¼nglicher Diagnose-Trigger, drei Dokumente und bereits grÃ¼n nachgewiesener Hub-Cursor-Messfix; Ã¼briger Code/Tests identisch. Kumulative Vollabnahme erst bei tatsÃ¤chlichem Abschluss aller 20 Pflichtjobs (ggf. gezielt nachgewiesene ErsatzlÃ¤ufe) melden.
-
-**Nachabnahme vollstÃ¤ndig (03.12.):** [47000204736](https://github.com/nauen/adventure_studio/actions/runs/47000204736) abgeschlossen 17/20 GREEN; drei RED ausschlieÃŸlich 35-Minuten-Timeout der APT-Installation (Logs geprÃ¼ft). [47003186264](https://github.com/nauen/adventure_studio/actions/runs/47003186264) abgeschlossen 3/3 GREEN, identischer aktueller Produkt-/Testbaum, nur zwei isolierte Workflow-Diagnosediffs. [Inventory inkl. Hub](https://github.com/nauen/adventure_studio/actions/runs/47003186264/artifacts/15671183236), [Language/Save-Load](https://github.com/nauen/adventure_studio/actions/runs/47003186264/artifacts/15671790664), [Station 7](https://github.com/nauen/adventure_studio/actions/runs/47003186264/artifacts/15672055061). Kumulativ alle 20 Pflichtjobs nachgewiesen; keine einzelne grÃ¼ne Vollregression behauptet. Nutzerfreigabebedingung erfÃ¼llt. TatsÃ¤chlicher Schedule-Lauf [47003317248](https://github.com/nauen/adventure_studio/actions/runs/47003317248) auf 8d54be0 zusÃ¤tzlich laufend.
-
-**L07.2 â€“ integriert am 03.12.2026:** [#541](https://github.com/nauen/adventure_studio/pull/541), Squash [d75196a](https://github.com/nauen/adventure_studio/commit/d75196a587abd19368c1dc0791f81a1ee7057e7d), finaler Head 9c3c097. Test zuerst 80d49a4/a093ac3, tatsÃ¤chliches RED [47005060691](https://github.com/nauen/adventure_studio/actions/runs/47005060691/job/143907834447). Native reziproke Passage-Guards, Traversierungszustand erst unmittelbar vor erfolgreichem startRoom, deterministische allgemeine Graph-IDs und gemeinsame Layoutlogik. [Core 47005769315](https://github.com/nauen/adventure_studio/actions/runs/47005769315) GREEN, 765 Tests, 2 skips, Limit/KontinuitÃ¤t GREEN; [Hub/Zyklus 47005902720](https://github.com/nauen/adventure_studio/actions/runs/47005902720) GREEN, 35+35+56+56 PrÃ¼fungen. [Save/Load 47007118887](https://github.com/nauen/adventure_studio/actions/runs/47007118887) GREEN, beide Zyklusreihenfolgen mit echtem native tentacle.s01, frischem Interpreter, korrekter weiterhin gesperrter und freigegebener Passage, Inventar und Zielraum, je 61/61 PrÃ¼fungen. [Artefakt 15672537727](https://github.com/nauen/adventure_studio/actions/runs/47007118887/artifacts/15672537727) heruntergeladen, beide Berichte passed:true und SHA256 der tatsÃ¤chlichen Slots stimmen. VollstÃ¤ndiger Baumvergleich: Save-Kandidat unterscheidet sich nur im Diagnoseworkflow; Core/Native nur zusÃ¤tzliche Testschritte, Replay-Erweiterung, Diagnose-Trigger. Keine Diagnose-Trigger integriert. Mehrdeutiges finales Ziel, lokales EndrÃ¤tsel und Ein-Raum-Adventures bleiben L07.3; unverÃ¤nderte AltbÃ¤ume behalten Legacy-IDs, Topologiewechsel kann explizite Anpassung authorierter nativer Referenzen erfordern.
-
-**ZusÃ¤tzlicher regulÃ¤rer Schedule-Lauf â€“ neuer RED-Befund:** [Chrome-Dialog 143901592603](https://github.com/nauen/adventure_studio/actions/runs/47003317248/job/143901592603) auf 8d54be0 scheitert in `select_option` Zeile 35, Playwright klickt sichtbares und stabiles Eingabefeld erfolgreich, wartet danach 30s auf scheduled navigations. [Artefakt 15670548306](https://github.com/nauen/adventure_studio/actions/runs/47003317248/artifacts/15670548306) heruntergeladen: Dropdown offen, drei korrekte Optionen sichtbar, kein Server-Traceback. [Draft #542](https://github.com/nauen/adventure_studio/pull/542), fe0c994: lokale Dropdown-/Optionsklicks ohne Navigationswartezeit analog Objekt-Tests; exakte Option und nachfolgende fachliche Assertions bleiben. Gezielter echter Chrome-Nachlauf [47006266944](https://github.com/nauen/adventure_studio/actions/runs/47006266944) gestartet (3aa646a, ausschlieÃŸlich zusÃ¤tzlicher isolierter Workflow-Trigger/Shard-Auswahl). Kein Produktcode geÃ¤ndert. [Nachlauf 47006266944](https://github.com/nauen/adventure_studio/actions/runs/47006266944/job/143912107082) vollstÃ¤ndig GREEN, echter Chromium-Roundtrip, [Artefakt 15673722548](https://github.com/nauen/adventure_studio/actions/runs/47006266944/artifacts/15673722548). #542 per [f0280df](https://github.com/nauen/adventure_studio/commit/f0280dfbadfa3f01d53ec53b502d3e8f9ba3444a) integriert. Schedule 47003317248 abgeschlossen 19/20, einziges RED genau dieser Browserfehler; kumulativ 20/20 fÃ¼r vorherigen Main-Produktstand plus neue L07.2 Core/Native/Save-Load-GREEN. Keine Vollregression auf aktuellem Merge-SHA behauptet.
-
-**03.12.2026 â€“ erneuter ausdrÃ¼cklicher Nutzerauftrag:** Direkte API-Abfragen `actions/runs?head_sha=` fÃ¼r Merge-SHAs 95a4029, 0d9bb74, 7a465e0 und aktuellen Status-Head 7635fa5: jeweils 0 direkte Runs. Vorhandene kumulative Main-Snapshot-Evidenz 20/20 und zusÃ¤tzlicher Schedule 47003317248 (gleiches Produkt/Tests wie 7635fa5, nur Dokumentation geÃ¤ndert) nicht mit direkten Merge-SHA-LÃ¤ufen verwechseln. Lokale gh/Netz/ScummVM fehlen; Connector erlaubt GET und gezielte Wiederholung, keinen Workflow-Dispatch. Bereits gestartete Abnahmen nicht doppelt starten. [Core 47005769315](https://github.com/nauen/adventure_studio/actions/runs/47005769315/job/143910378370) GREEN, 765 Unit-Tests, 2 skips, inklusive zyklischem Graph und KontinuitÃ¤ts-/Limit-PrÃ¼fung. [Native 47005902720](https://github.com/nauen/adventure_studio/actions/runs/47005902720/job/143910828012) GREEN: beide bisherigen Hub-Pfade und beide neuen Zyklusreihenfolgen, ScummC-Link und native Interaktionen. [Artefakt 15672067473](https://github.com/nauen/adventure_studio/actions/runs/47005902720/artifacts/15672067473) heruntergeladen, alle vier JSON-Berichte passed:true, 35+35+56+56 PrÃ¼fungen. #541 Head 9c3c097 ergÃ¤nzt Save/Load in beiden Zyklusreplays (Mischzustand: ein autorisierter und ein gesperrter RÃ¼ckweg, echter ScummVM-Slot, frischer Interpreter, Sperre und Freigabe nach Load, Inventar und Save-Digest), Produktcode seit Core/Native-GREEN unverÃ¤ndert. [Gezielter Save/Load-Lauf 47007118887](https://github.com/nauen/adventure_studio/actions/runs/47007118887) tatsÃ¤chlich gestartet auf 59ea570 (nur isolierter Workflow-Trigger/Schrittauswahl zum Kandidaten abweichend), Gameplay und Save/Load anschlieÃŸend GREEN (siehe integrierter Nachweis oben). #542 Chrome-Nachlauf 47006266944 GREEN und integriert. UnverÃ¤nderte AltbÃ¤ume behalten Legacy-IDs; bei Topologiewechsel kÃ¶nnen bisherige native Autor-Referenzen eine explizite Anpassung erfordern (entfernte authorierte Ziele fail-closed), kein allgemeiner Migrationsnachweis. Ein-Raum-/lokale EndrÃ¤tsel erst nach diesen Gates.
-
-**L10.2a â€“ [#549](https://github.com/nauen/adventure_studio/pull/549) integriert:** Squash-Merge [9d70c08](https://github.com/nauen/adventure_studio/commit/9d70c08b82937adbfa85ce2b73eb70602a06ef44); alle 307 Blob-Pfade entsprechen dem erwarteten Baum aus geprÃ¼ftem PR plus aktuellem Main. Erfolgssequenzen sind explizit pro Use-Operand bindbar, bleiben beim Story-Sync und beim erneuten Speichern erhalten, und ein Zustandsguard greift vor Antwort, Verbrauch und Belohnung seiner Quelle. Eindeutige Altprojekte behalten ihre v1-Form. [Erwartetes RED](https://github.com/nauen/adventure_studio/actions/runs/47023065336), [Core GREEN](https://github.com/nauen/adventure_studio/actions/runs/47023612606/job/143971075209) (781 Tests, 2 Skips), [stock ScummVM GREEN](https://github.com/nauen/adventure_studio/actions/runs/47023576748/artifacts/15678884543) (14 Checks, Exit 0, A zunÃ¤chst blockiert, B schaltet frei, getrennte Belohnungen und selektiver Verbrauch), [reales Chrome GREEN](https://github.com/nauen/adventure_studio/actions/runs/47023588883/artifacts/15680851893) (zwei Quellen gebunden und Save/Reopen/Resave bestÃ¤tigt). Beide Originalberichte direkt geÃ¶ffnet. Die drei Diagnose-SHAs unterschieden sich gegenÃ¼ber dem Produkt-/Testbaum 6867ea1 nur jeweils in der zugehÃ¶rigen Workflow-Datei; keine Diagnose-Trigger gemergt. Keine neue Vollregression auf Merge-SHA und kein Release.
-
-**L10.2b Use â€“ [#551](https://github.com/nauen/adventure_studio/pull/551) integriert:** [d9ec9ac](https://github.com/nauen/adventure_studio/commit/d9ec9ac5a38042aeb439f1df0e5633ab003fc283); alle 308 Blob-Pfade stimmen mit dem freigegebenen PR Ã¼berein. Je Inventarquelle sind mehrere disjunkte Zustandsvarianten mÃ¶glich. [ScummVM-Originalberichte](https://github.com/nauen/adventure_studio/actions/runs/47082385379/artifacts/15705579223) mit je 14 PrÃ¼fungen und Exit 0: kein Verbrauch ohne Treffer, jede passende Variante mit genau ihrer Belohnung, zweiter Operand unabhÃ¤ngig. Core 784 Tests/2 Skips mit einer veralteten Station-7-Quotenassertion; auf eine PrÃ¼fung tatsÃ¤chlich mehrdeutiger Regeln korrigiert, [22 Station- und 3 Use-Tests plus KontinuitÃ¤t/LimitprÃ¼fung GREEN](https://github.com/nauen/adventure_studio/actions/runs/47083327685/job/144172699119). Keine zweite Vollregression auf exakt dem Merge-SHA; kein Release.
-
-**L10.2b WalkTo â€“ [Draft #552](https://github.com/nauen/adventure_studio/pull/552):** Eindeutige Zustandsvarianten vor gemeinsamem Raumwechsel; ursprÃ¼ngliche RÃ¼ckwegsperre und Story-Abschluss erhalten. [RED](https://github.com/nauen/adventure_studio/actions/runs/47082762377/job/144170715929) an Ein-Varianten-Quote, [gezieltes GREEN](https://github.com/nauen/adventure_studio/actions/runs/47083435903/job/144173079037) einschlieÃŸlich bestehender Story-Exporttests. Native Spielabnahme steht aus. Danach gemeinsame Walkbox-Gates.
-
-**L10.1 â€“ integriert [#548](https://github.com/nauen/adventure_studio/pull/548):** Mehrere eindeutige Inventarquellen pro nativem Use-Ziel. Test zuerst b6054ad, [RED 47020798102](https://github.com/nauen/adventure_studio/actions/runs/47020798102) bestÃ¤tigt fehlende Quellenauswahl; 5a1a490/f9ee57e implementieren gruppierten nativen Use-Dispatch, eindeutige Operandpaare, selektive Anlage/Ã„nderung/Entfernung/Verbrauch im Studio. Einzelfall-API kompatibel, keine Formatmigration. cb74c59 ergÃ¤nzt ScummVM-Replay in beiden Reihenfolgen inklusive falschem Objekt und Chrome-Anlage/Verbrauch/Entfernung nach Save/Load. [Core 47021082871](https://github.com/nauen/adventure_studio/actions/runs/47021082871/job/143962645844) GREEN, 779 Tests, 2 skips, 3 gezielte Tests sowie KontinuitÃ¤t/Limit-Gate GREEN, [Native 47021299045](https://github.com/nauen/adventure_studio/actions/runs/47021299045/job/143963381208) GREEN, [Originalartefakt 15679321282](https://github.com/nauen/adventure_studio/actions/runs/47021299045/artifacts/15679321282) heruntergeladen: forward/reverse je 12 Checks, Exit-Code 0, falscher Gegenstand erhalten und beide richtigen verbraucht. [Chrome 47021308356](https://github.com/nauen/adventure_studio/actions/runs/47021308356/job/143963412638) GREEN, [Originalartefakt 15679498326](https://github.com/nauen/adventure_studio/actions/runs/47021308356/artifacts/15679498326) heruntergeladen: `passed:true`, selektiver Verbrauch B, WiederÃ¶ffnung und Entfernen B mit unverÃ¤nderter Regel A. Squash [b29395b](https://github.com/nauen/adventure_studio/commit/b29395b6a4dcc891a79b9aa9caecabfa44d4c8eb). Keine Diagnose-Trigger in main. Mehrere Quellen mit ungebundener bestehender Use-Erfolgssequenz werden ausdrÃ¼cklich abgelehnt; gemeinsame Walkbox-Gate-Alternativen und explizite Erfolgssequenzbindung/zusammengesetzte disjunkte Guards bleiben L10.2. Kein Release.
-
-**L09 â€“ abgeschlossen:** Alternative Inventarrezepte statt exklusiver Zutat-/Ergebnisbindung. Abnahme: eine Zutat kann in unterschiedlichen eindeutigen binÃ¤ren Operand-Paaren verwendet werden; alternative Rezepte fÃ¼r dasselbe Ergebnis, Verbrauch, Zustandswechsel und Erreichbarkeit bleiben konsistent. Vor Implementierung Story-/Native-Validatoren, Use-Dispatch und ErreichbarkeitsprÃ¼fung gemeinsam untersuchen. Nicht pauschal Zyklen erlauben oder verbieten; fachlich mehrdeutige oder tatsÃ¤chlich unspielbare FÃ¤lle bleiben gesperrt.
-
-**L09 â€“ [#547](https://github.com/nauen/adventure_studio/pull/547):** Test zuerst 8bc6638, tatsÃ¤chliches [RED 47017465374](https://github.com/nauen/adventure_studio/actions/runs/47017465374) (4 erwartete Fehler: exklusive Rezept-/Ergebnisbindung). Implementierung 2c89417: eindeutige ungeordnete Zutatenpaare, gemeinsamer Input/Resultat, native Ownership-Guards, ein Use-Block pro Objekt, Story-Zustandsanalyse ohne kÃ¼nstliches Einmal-Flag, zyklische aber spielbare Rezeptpfade, tatsÃ¤chliche Softlocks weiterhin abgelehnt. Studio-Rezeptanlage mit vorhandenem Ergebnis ohne Metadatenmutation, kein Schemawechsel. 7b3a547/66a592f: nativer Replay drei Alternativen/Seed-Zyklus und Fixture-Planer mit Verbrauch und Legacy-Reihenfolge. [Core 47017767036](https://github.com/nauen/adventure_studio/actions/runs/47017767036) 775 Tests, 2 skips, einziger Fehler im Negativ-Fixture (vorzeitig unbenutztes Produkt); [47018216301](https://github.com/nauen/adventure_studio/actions/runs/47018216301) derselbe Fixturefehler. Korrigiert aa5e023, [Core-Nachlauf 47018368485](https://github.com/nauen/adventure_studio/actions/runs/47018368485/job/143953517175) GREEN, 776 Tests, 2 skips, zusÃ¤tzliche KontinuitÃ¤ts-/LimitprÃ¼fungen GREEN. [Native 47018076066](https://github.com/nauen/adventure_studio/actions/runs/47018076066/job/143952536151) GREEN: Studio-Roundtrip, ScummC-Link und alle vier realen Replays; [Artefakt 15678037131](https://github.com/nauen/adventure_studio/actions/runs/47018076066/artifacts/15678037131) heruntergeladen, alle vier Berichte `passed:true`, je 12 Checks, Exit-Code 0, falsches Paar/erneute Herstellung ohne Verbrauch, zyklische Wiederherstellung. ZusÃ¤tzliche [Cross-Room-Regression 47018809076](https://github.com/nauen/adventure_studio/actions/runs/47018809076/job/143955018837) GREEN, beide nativen Operandenreihenfolgen, [Artefakt 15678117696](https://github.com/nauen/adventure_studio/actions/runs/47018809076/artifacts/15678117696). Nutzer fordert am 03.12. die fehlende Browser-Abnahme ausdrÃ¼cklich nach: Commit 5ce276f ergÃ¤nzt reale Chrome-Rezeptanlage, BestÃ¤tigen, Story-Sync, Speichern, WiederÃ¶ffnen und stabile Selektoren (keine Ã„nderung der Fachlogik); [Browser 47019719349](https://github.com/nauen/adventure_studio/actions/runs/47019719349) auf isoliertem Diagnosecommit 50a83e9 gestartet. [Browser 47019719349](https://github.com/nauen/adventure_studio/actions/runs/47019719349/job/143958074208) GREEN, [Artefakt 15678885624](https://github.com/nauen/adventure_studio/actions/runs/47019719349/artifacts/15678885624) heruntergeladen, `passed:true`, gespeichertes und wiedergeÃ¶ffnetes Projekt identisch, keine Ã„nderung des Ergebnisobjekts. #547 Squash [25dc340](https://github.com/nauen/adventure_studio/commit/25dc3409aaa214f0a22df62a9bdea074bd21c13f), Vergleich zum PR-Head nur Statusdokument; keine Diagnose-Trigger auf main. Allgemeiner Use-Dispatch auÃŸerhalb der Kombinationen bleibt L10. Kein vollstÃ¤ndiger Beweis beliebiger nativer Script-Erreichbarkeit; Story-Softlockanalyse bleibt maÃŸgeblich.
-
-**03.12.2026 â€“ ausdrÃ¼cklicher Nutzerauftrag:** GitHub-Actions-API fÃ¼r cc78afe (#544), 3be6fea (#545) und 4012f49 (main) jeweils 0 Runs. `gh` lokal fehlt, GitHub-DNS nicht verfÃ¼gbar, Connector kein Dispatch. Auf 4012f49 isolierter Diagnosecommit 08f7b73 (nur zwei branchgebundene Push-Trigger) mit [Core 47014574498](https://github.com/nauen/adventure_studio/actions/runs/47014574498) und [Inventory 47014574512](https://github.com/nauen/adventure_studio/actions/runs/47014574512), beide gestartet. ZusÃ¤tzlich [gezielter Passagen-/Grenzlauf 47015205242](https://github.com/nauen/adventure_studio/actions/runs/47015205242) auf 370a6fa (Basis 12a5335, isolierter Workflow). L09 erst nach angeforderter Nachabnahme. Keine Diagnose-Trigger in main.
-
-**L07.3/L08 â€“ gezielte native Nachabnahme GREEN:** [47015205242](https://github.com/nauen/adventure_studio/actions/runs/47015205242/job/143942844200) abgeschlossen erfolgreich auf 370a6fa (Basis 12a5335; nur isolierter Workflow abweichend). [Originalartefakt 15674524947](https://github.com/nauen/adventure_studio/actions/runs/47015205242/artifacts/15674524947) heruntergeladen und ausgewertet: `passage-locked` 24 Checks, `passage-return` 13 Checks, beide `passed:true`, `native_exit_code:0`; alternative EingÃ¤nge, falsches/unvollstÃ¤ndiges Inventar, freigeschaltete TÃ¼r ohne Ende, authorierter Guard und Push-Schalter. `room-limit-report.json`: `passed:true`, 126 AutorenrÃ¤ume, alle 127 direkten LOFF-IDs 1..127, 4 Checks einschlieÃŸlich tatsÃ¤chlicher Ankunft im letzten Autorenraum. Keine zusÃ¤tzliche Runtime. [Core 47014574498](https://github.com/nauen/adventure_studio/actions/runs/47014574498/job/143940714200) GREEN auf 08f7b73 (4012f49 + nur zwei Trigger), 770 Tests, 2 skips, KontinuitÃ¤t/Limit-Gate GREEN; neue Passagen-/Vorschautests und 65/126/127-Raumgrenze laut Log bestanden. [Breiter Inventory-Lauf 47014574512](https://github.com/nauen/adventure_studio/actions/runs/47014574512/job/143940714542) abgeschlossen GREEN, [Originalartefakt 15678326158](https://github.com/nauen/adventure_studio/actions/runs/47014574512/artifacts/15678326158) vorhanden. Alle vier ausdrÃ¼cklich angeforderten Nachabnahmen GREEN; L09 freigegeben.
-
-**Nativer Mehrraum-Replay der lokalen Endbedingung:** [#546](https://github.com/nauen/adventure_studio/pull/546) integriert, Squash [12a5335](https://github.com/nauen/adventure_studio/commit/12a533570ad0fcd3a66ddad5532288b7bc89c79c). [47014884811](https://github.com/nauen/adventure_studio/actions/runs/47014884811/job/143941755784) GREEN auf 8738596 (Testcommit 461e65d plus isolierter Workflow), [Originalartefakt 15674464541](https://github.com/nauen/adventure_studio/actions/runs/47014884811/artifacts/15674464541) heruntergeladen, Bericht `passed:true`, 13 Checks, tatsÃ¤chlicher `native_exit_code:0`: unberechtigter Abschluss verweigert, RÃ¼ckweg zum SchlÃ¼ssel, erneute Ankunft mit fremdem Inventar, natives Ende. Nur Test/Workflow-Variantenliste geÃ¤ndert, keine ProduktÃ¤nderung.
-
-**L08 â€“ integriert in [#545](https://github.com/nauen/adventure_studio/pull/545), Squash [3be6fea](https://github.com/nauen/adventure_studio/commit/3be6fea43b24a39783adc602fa762a14c7121038):** Quellcodegrenze im [Native-Primitives-Vertrag](scumm-v6-reference/NATIVE_PRIMITIVES.md): klassische v6-Direkt-IDs 1..127, davon eine fÃ¼r geladenen/gesperrten Road-Bootstrap ResRoom. 126 AutorenrÃ¤ume statt kÃ¼nstlicher 64; zentrale Zielgrenze fÃ¼r Story-Compiler, Preflight, JSON/Modell und Ressourcenwriter. Tests zuerst 5bc2d78, Implementierung 723830e, nativer Replay 0e97033, Quellen b3d10f1. Abnahme vorbereitet: 65/126 RÃ¤ume, Ablehnung 127, Studio-Roundtrip, Link aller 127 direkten IDs (LOFF) und reale Autorenverbindung zum vorletzten/finalen Raum. Keine unabhÃ¤ngige Room-Name/ID-Zuordnung behauptet. **Implementiert und integriert, neue Tests noch nicht ausgefÃ¼hrt.** Kein zusÃ¤tzlicher CI-Trigger; native Abnahme im tÃ¤glichen Gate offen.
-
-**L07.3 â€“ finale Passagen integriert in [#544](https://github.com/nauen/adventure_studio/pull/544), Squash [cc78afe](https://github.com/nauen/adventure_studio/commit/cc78afed3f1a192b09584a894d9f2b2095ba85eb):** Test zuerst 2752d0e, Implementierung 692f36d; Vorschau-/Guard-Regression 02d5af0 und Fix 90c07e8. Story-Ende Ã¼ber tatsÃ¤chliche erfolgreiche Passage, vorhandenes Traversierungsflag vor `startRoom` und `shutdown()` im Zielraum-Entry; eindeutiger Legacy-Zielraum bleibt unverÃ¤ndert. Story-generierter Abschluss konkurriert nicht mit authoriertem WalkTo-Guard. Sechs CompilerfÃ¤lle (0/1/2 Bedingungen, gemeinsames Ziel/Start-RÃ¼ckkehr), Studio-Roundtrip, Guard-/Vorschau-Regressionsspezifikation und native Replays fÃ¼r inventargesperrte Passage und bewachte RÃ¼ckkehr (echter Push-Schalter) auf finalem Head 8f2d55c; bestehende Ein-Raum-Replays bleiben. **Implementiert und integriert, Tests noch nicht ausgefÃ¼hrt**, keine RED/GREEN- oder native Abnahme auf diesem Stand behauptet. Keine neue Runtime, kein manueller CI-Trigger. RegulÃ¤re tÃ¤gliche Abnahme offen; kein Release.
-
-**L07.3 â€“ lokale EndrÃ¤tsel integriert in [#543](https://github.com/nauen/adventure_studio/pull/543), Squash [5d7ef1d](https://github.com/nauen/adventure_studio/commit/5d7ef1da23abb025993b5395c228ee93de32931f):** Test zuerst b2ab038; tatsÃ¤chliches [RED 47009118128](https://github.com/nauen/adventure_studio/actions/runs/47009118128) bei allen drei lokalen Endvarianten. Compiler 7ac20e5 erzeugt aus der Story native EndGame-Sequenzen, ohne diese als zweite authorierbare Quelle in Studio-Projekten zu persistieren; ohne Inventar Open, mit Inventar erfolgreiche Use-Regel, Abschluss nicht bei unberechtigter Handlung. [Core 47009365871](https://github.com/nauen/adventure_studio/actions/runs/47009365871): 766 Unit-Tests GREEN (2 skips), KontinuitÃ¤t und Limit-Checker GREEN auf 7ac20e5 plus isoliertem Diagnose-Trigger. Nativer Test 94a1ffa; [47009598067](https://github.com/nauen/adventure_studio/actions/runs/47009598067) GREEN auf isoliertem Diagnosecommit e21f2f9; [Originalartefakt 15673029324](https://github.com/nauen/adventure_studio/actions/runs/47009598067/artifacts/15673029324) heruntergeladen, drei Berichte passed:true, 3/7/14 Checks, jeweils tatsÃ¤chlicher nativer Shutdown mit Exit-Code 0; unberechtigtes Open, unvollstÃ¤ndiges Inventar und falscher Operand verweigert. Review entdeckte fehlenden RÃ¼ckweg bei lokalem EndrÃ¤tsel im zweiten gesperrten Raum: Test bee9840, Fix f238151 (RÃ¼ckweg und Vorschau), [47010045346](https://github.com/nauen/adventure_studio/actions/runs/47010045346) GREEN inklusive raumÃ¼bergreifendem Use und unverÃ¤ndertem authoriertem Ablauf. Separater nativer Mehrraum-Replay fehlt. Keine Diagnose-Trigger integriert. Finaler PR-Head f238151 nach gezielter RÃ¼ckweg-Regression integriert; vollstÃ¤ndige Core-Suite nicht erneut auf diesem Head ausgefÃ¼hrt. Mehrdeutige finale ZielrÃ¤ume nachfolgend in #544 implementiert; keine vollstÃ¤ndige L07-Abnahme behauptet.
-
-**L07.2 â€“ Abnahmeziel:** Allgemeine gerichtete Raumgraphen mit mehreren EingÃ¤ngen und Zyklen. RÃ¼ckkehr nur in einen bereits tatsÃ¤chlich erreichten Ursprungsraum bzw. Ã¼ber eine freigegebene Passage, kein Umgehen einer gesperrten Route durch alternative EingÃ¤nge. Vorhandene native globale Objekt-/VariablenzustÃ¤nde und bewachte WalkTo-VertrÃ¤ge wiederverwenden, kanonische IDs und Story-Sync erhalten. Abnahme: verzweigter Graph mit einem mehrfach erreichbaren Raum; vor Erstfreigabe bleibt ein gesperrter RÃ¼ckweg unbenutzbar, nach regulÃ¤rer Freigabe funktionieren Zyklus und RÃ¼ckweg bei beiden Besuchsreihenfolgen. Danach lokale EndrÃ¤tsel und Ein-Raum-Adventures Ã¼ber bestehende explizite EndGame-Semantik; L08 erst nach L07. Keine zusÃ¤tzliche CI-Wartephase.
-
-### Historische Abnahmebefunde zu L02â€“L06 (vor Integration)
-
-
-**03.12., 00:01 MEZ â€“ neuer konkreter Browserfehler:** [Chrome-Dialog 143846178221](https://github.com/nauen/adventure_studio/actions/runs/46987790713/job/143846178221) RED, `FreshSpeaking` fehlt nach direktem PNG-Import erneut. [Originalartefakt 15665380357](https://github.com/nauen/adventure_studio/actions/runs/46987790713/artifacts/15665380357) heruntergeladen, Fehlerbild zeigt vorhandene PNG-Datei und korrekte Frame-ID; Serverlog ohne Import-Traceback. Bisher nur native_state aktualisiert, asynchroner Refresh kann alten Session-Entwurf anzeigen; im Unterschied zu atomaren grafischen Timeline-Edits. [Test bc6a964](https://github.com/nauen/adventure_studio/commit/bc6a964d2350a8584a6206bad603203f9115585d) ergÃ¤nzt Status- und ZeilenwechselprÃ¼fung sowie unverÃ¤nderte Sprechfolge beim Abschlussimport. [Fix 264c4aa](https://github.com/nauen/adventure_studio/commit/264c4aa52c32248d970105769a727b31cf2b840c) nutzt bei Einzel-/Stapelimport gemeinsame atomare Aktualisierung der gespeicherten Folge, ihres Session-Entwurfs und der Anzeige; Abschlussimport aktualisiert die Abschlussgalerie und erhÃ¤lt SprechentwÃ¼rfe. Ursache plausibel aus Code und Fehlerbild, GREEN noch nicht belegt. Gezielter [Chrome-Recheck 46990993876](https://github.com/nauen/adventure_studio/actions/runs/46990993876), Job 143857614687, tatsÃ¤chlich gestartet auf 264c4aa + isoliertem Diagnosecommit 0015396a14fd43b7d57ac11a100d10c965409b3f (nur studio.yml Trigger und Matrix auf Dialog-Shard reduziert). Volltest 46987790713 abgeschlossen mit 19/20 grÃ¼n, ausschlieÃŸlich Chrome-Dialog rot; sÃ¤mtliche nativen Gates und Ã¼brigen Chrome-Gates GREEN. [Objekt-/Hintergrund-Chrome 143846178018](https://github.com/nauen/adventure_studio/actions/runs/46987790713/job/143846178018) GREEN, Artefakte [Objekt-Z-Mask 15664462812](https://github.com/nauen/adventure_studio/actions/runs/46987790713/artifacts/15664462812) und [Hintergrund 15666550835](https://github.com/nauen/adventure_studio/actions/runs/46987790713/artifacts/15666550835) laut Upload-Log vorhanden. Alle drei Referenzadventures GREEN (Originalartefakte 15662589240, 15662379673, 15662408090). Main-Snapshot 46989505579 zuletzt 18/20 grÃ¼n, 2 laufend, 0 rot. Zielgerichteter Chrome-Recheck 46990993876: Service-Tests, Gradio-Initialisierung und HTTP-Probe GREEN, eigentliche Browserabnahme lÃ¤uft (Stand 03.12., 00:20 MEZ); kein weiterer bekannter Fehler, keine redundanten Starts. Main 8d2f50e weiterhin ohne direkten SHA-Run; Diagnose-Snapshot lÃ¤uft bereits. #538 erst nach belegtem Abschluss der relevanten Gates einschlieÃŸlich korrigiertem Chrome-Recheck freigeben. L07 erst danach, keine Trigger-Ã„nderungen mergen.
-
-**Aktuelle manuelle Abnahme (02.12., Nutzerauftrag):** GitHub-API-Abfrage Ã¼ber /actions/runs?head_sha= fÃ¼r die letzten neun main-Commits (alle Events): acht jÃ¼ngere Commits ohne direkte Runs; neuntÃ¤ltester e95debf hat den alten roten Schedule-Run 46724011474. Diagnose-LÃ¤ufe auf separaten Trigger-Branches. O07 Native/Core und KontinuitÃ¤tsgate 46981680685 GREEN. Vorherige Vollregression 46977239077 zuletzt 17/20 grÃ¼n, zwei rot und Geometry-Masks laufend: Chrome-Dialog 143808051585 FreshSpeaking-Upload nicht in der Sprechfolge; Station 143808052036 Launch-denied-Bild zeigt beide geschlossenen Kontrollen, Ego verdeckt Timer-Anzeige. #538-Lauf 46978489239: Core 760 Tests, zwei alte Quota-Assertions rot (9 zusÃ¤tzliche Pickups, fÃ¼nfte Dekoration); Native-Inventory erreicht alle fÃ¼nf Anforderungen, fÃ¼nf Antwortobjekte und Auswahlversuch, aber Abschluss rot. Originalartefakte 15658736149, 15658249412, 15659686101 geprÃ¼ft. Das Dialogbild zeigte tatsÃ¤chlich eine falsche Stage-Erkennung: der Zusatzroot bei y96 Ã¼berlappt den Stage-Marker y100 um 12px. Fix 725782ae1c6a533e48fd237624d1b9eda094716c: zusÃ¤tzliche Root-Zeile y72, unabhÃ¤ngiger Stage-Nachweis (alle Root-Antworten aus), neue Regression, Quota-Tests auf neue VertrÃ¤ge, sichtbarer Upload als Chrome-Voraussetzung, verweigerte Station-Interaktion mit geschlossenen Kontrollen und vollstÃ¤ndiger ursprÃ¼nglicher BereitschaftsprÃ¼fung nach Wegbewegung Egos. Browser-Race noch nicht abschlieÃŸend bewiesen; keine Produktfreigabe. Vollregression [46983806875](https://github.com/nauen/adventure_studio/actions/runs/46983806875) auf 725782a mit ausschlieÃŸlich zusÃ¤tzlichem Diagnose-Trigger e5821f9 gestartet. Keine redundanten historischen Runs. #538 nicht vor belegtem Abschluss freigeben. NÃ¤chste konkrete native LÃ¼cke nach Abnahme: allgemeiner Raumgraph L07, bestehende freie RaumÃ¼bergÃ¤nge und EndGame-VertrÃ¤ge wiederverwenden; nicht neue Demo-Topologie.
-
-- **AusdrÃ¼cklicher Nutzerauftrag 02.12., 23:42 MEZ:** fehlende/rote CI aktiv nachholen, Ursachen beheben, bis grÃ¼n, anschlieÃŸend L07. API-Abfrage `/actions/runs?head_sha=` ohne Eventfilter: acht jÃ¼ngste main-Commits 8d2f50e, 46552f3, 10c9182, 7f3bd76, 0d7f02b, 32c554d, 7b1f448, 3011b30 und PR-Head dfe0a2f ohne direkte Runs; e95debf nur roter Schedule 46724011474. Kumulativer neuer [Volltest 46987790713](https://github.com/nauen/adventure_studio/actions/runs/46987790713) tatsÃ¤chlich gestartet auf dfe0a2f + ausschlieÃŸlich Workflow-Trigger [fda9ac7](https://github.com/nauen/adventure_studio/commit/fda9ac73ab70d21290c5410b760e37762d7c9c47), enthÃ¤lt neuen Limit-Checker und Vorschau-Regression, main vollstÃ¤ndig in der Historie. Kein separater direkter main-Lauf behauptet. [Core 143846177832](https://github.com/nauen/adventure_studio/actions/runs/46987790713/job/143846177832) GREEN: 761 Unit-Tests, 2 Skips; Vorschau-Regression `test_many_dialogue_lines_and_choices_are_not_dropped` bestanden; 3 PhasenprÃ¼fer-Selbsttests, 5 Limit-PrÃ¼fer-Selbsttests und vollstÃ¤ndiger strikter Scan gegen unverÃ¤nderte Baseline 10c9182a GREEN (0 neue unklassifizierte Mengenbegrenzungen). Zwischenstand 8/20 grÃ¼n; aktueller Befund siehe oben. [Aktueller nativer Inventory-Job 143846178040](https://github.com/nauen/adventure_studio/actions/runs/46987790713/job/143846178040) GREEN; [Originalartefakt 15663382379](https://github.com/nauen/adventure_studio/actions/runs/46987790713/artifacts/15663382379) heruntergeladen und JSON-Berichte ausgewertet: alle vier unvollstÃ¤ndigen InventarzustÃ¤nde blockiert, alle fÃ¼nf Items erworben, Zielraum erreicht; 18 Dialogzeilen, fÃ¼nf Root-Antworten, fifth_branch=true, dismissed=true, passed=true; O07 beide Reihenfolgen passed=true, wrong_preserved=true, consumed_once=true, origins_revisited=true, goal_reached=true. Station 143846177952 GREEN. Erneuter Nutzerauftrag 02.12. 23:52 MEZ zur separaten Abnahme der bereits integrierten main-Commits: API-Abfrage fÃ¼r unverÃ¤ndertes main 8d2f50e weiterhin 0 direkte Runs; zusÃ¤tzlicher [Main-Snapshot-Volltest 46989505579](https://github.com/nauen/adventure_studio/actions/runs/46989505579) ausgelÃ¶st, Parent 8d2f50e, Diagnosecommit 307231e3e0fadcc66a9dd455fe7cc8da6db3bc0e unterscheidet sich ausschlieÃŸlich im Workflow-Trigger (Compare geprÃ¼ft). Startzustand 8 laufend, 12 queued; aktueller Befund siehe oben. Kein Trigger nach main. Alte Main-Befunde gegen korrigierten PR prÃ¼fen, nicht bereits behobene Ursachen doppelt implementieren. VorgÃ¤nger 46983806875 vollstÃ¤ndig abgeschlossen: 19/20 grÃ¼n, ausschlieÃŸlich alter Checker rot; alle nativen/Chrome-Gates GREEN. Originalartefakte [Inventar/erweiterter Dialog 15662170434](https://github.com/nauen/adventure_studio/actions/runs/46983806875/artifacts/15662170434), [Lighthouse 15662386702](https://github.com/nauen/adventure_studio/actions/runs/46983806875/artifacts/15662386702), [Professor 15663260283](https://github.com/nauen/adventure_studio/actions/runs/46983806875/artifacts/15663260283), [Station 15661334446](https://github.com/nauen/adventure_studio/actions/runs/46983806875/artifacts/15661334446) vorhanden. Vergleich von fda9ac7 und edc639a: gemeinsamer Parent dfe0a2f; ausschlieÃŸlich isolierter Workflow-Trigger bzw. PROJECT_STATUS.md abweichend. Neue Ergebnisse anhand tatsÃ¤chlicher Logs prÃ¼fen; keine redundanten Starts, keine Trigger-Ã„nderung mergen. Explizite Abnahmesperre bleibt bis zum belegten Abschluss des kumulativen Kandidaten bestehen.
-
-- **Kumulativer Recheck 46983806875 (02.12., auf 725782a + Diagnose-Trigger):** [Inventory 143831908378](https://github.com/nauen/adventure_studio/actions/runs/46983806875/job/143831908378) GREEN inklusive fÃ¼nf notwendiger Inventarobjekte und Auswahl der fÃ¼nften Antwort nach 18 Zeilen mit unabhÃ¤ngiger Folgestufe und Dialogende. [Core 143831908507](https://github.com/nauen/adventure_studio/actions/runs/46983806875/job/143831908507): 761 Unit-Tests, OK (2 Skips); Core-Job RED ausschlieÃŸlich wegen Limit-Checker-Fehlalarm in story_to_scumm.py:214. Das Entfernen der Ein-Kapitel-Ablehnung verÃ¤ndert den gesamten OR-AST, die alte 64-Raum-Quota (L08) aber nicht. Zentraler Checker-Fix [Guidelines #6](https://github.com/nauen/ai-development-guidelines/pull/6) integriert (f3b2700); exakte Blob-SHA 9efbab5 (Testcommit) lokal RED, c4c3c402 (Fix) alle fÃ¼nf Selbsttests GREEN. PrÃ¼fer vergleicht unabhÃ¤ngige OR-Zweige; neue/verschÃ¤rfte Limits und entfernte AND-Voraussetzungen werden weiter erkannt. Identischer Blob im Projekt ([da17cf5](https://github.com/nauen/adventure_studio/commit/da17cf5c3732ae4921c61be4743036b72f7cfd48)), keine Baseline-Verschiebung oder falsche native Klassifikation. VollstÃ¤ndiger Scan mit korrigiertem PrÃ¼fer im Nachfolger 46987790713 Core GREEN (siehe oben). [Station 143831908645](https://github.com/nauen/adventure_studio/actions/runs/46983806875/job/143831908645), [Professor 143831908359](https://github.com/nauen/adventure_studio/actions/runs/46983806875/job/143831908359) und [Chrome-Dialog 143831908220](https://github.com/nauen/adventure_studio/actions/runs/46983806875/job/143831908220) GREEN; abschlieÃŸend 19/20 grÃ¼n, 1 rot (alter Checker). VorgÃ¤nger-Vollregression 46977239077 abgeschlossen 18/20 grÃ¼n, die beiden roten Station/Chrome-Dialog-Gates auf Nachfolger grÃ¼n. Explizite Freigabesperre des laufenden Pakets bleibt bis zu belegtem Abschluss bestehen.
-
-- **Autoren-Vorschau L06:** Beim Diff-Review festgestellt, dass zusÃ¤tzliche Dialogantworten trotz erweitertem nativen Layout in der Story-Vorschau noch einzeilig angeordnet und teilweise am Rand abgeschnitten wurden. [Abnahmetest 4455434](https://github.com/nauen/adventure_studio/commit/4455434cab68fa5f821f62c049d236bdef5f2067) vergleicht die fÃ¼nf sichtbaren Antwortmarker des regulÃ¤ren Studio-Service mit den exportierten Hotspots; [Fix 4e89639](https://github.com/nauen/adventure_studio/commit/4e896390aa58f96f1b2100ae1900a5c08daa3916) verwendet dieselbe Layoutfunktion. Die Vorschau bleibt eine flache Annotation aller Optionen, keine native Stufen-/MenÃ¼sicht; Ã¼bergroÃŸe EntwÃ¼rfe bleiben editierbar, Pagination ist weiterhin offen. Test im Recheck 46987790713 Core GREEN; frÃ¼herer Recheck 46983806875 enthÃ¤lt diese spÃ¤tere Vorschaukorrektur nicht.
-
-**Gesamtauftrag (NutzerprÃ¤zisierung 02.12.):** Adventure Studio vollstÃ¤ndig
-fertigstellen gemÃ¤ÃŸ [Produktvision](PRODUCT_VISION.md) und sÃ¤mtlichen fÃ¼nf
-[Roadmap-Phasen](roadmap.md#verbindliche-produktphasen-und-abnahme). Die
-Referenzabnahme ist ein erreichter Meilenstein; die Limit-Bereinigung ist
-das aktuelle Teilpaket der Phase 2 und nicht der Abschluss des Produkts.
-Nach dessen Abschluss folgen die Ã¼brigen nativen und visuellen LÃ¼cken,
-danach cineastischer Editor, KI-Entwicklung und Produktreife/Distribution.
-
-Nutzerentscheidung 30.11.2026, 22:09 MEZ: keine CI-Wartepflicht fÃ¼r normale
-Entwicklung/Merges. Automatische Vollregression tÃ¤glich 02:15 UTC auf main,
-einschlieÃŸlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFERENCE_ADVENTURES.md).
-
-**Nutzerentscheidung 02.12.: alle kÃ¼nstlichen Entwicklungsgrenzen entfernen.** Verbindliche Fundstellen und Klassifikation L01â€“L20 im [Architekturaudit](architecture-audit.md). Native Grenzen, fachliche Invarianten und Ressourcenschutz bleiben erhalten. O07 [#537](https://github.com/nauen/adventure_studio/pull/537) integriert (0d7f02b): [Native 143801287271](https://github.com/nauen/adventure_studio/actions/runs/46975400835/job/143801287271) und [Core 46977334129](https://github.com/nauen/adventure_studio/actions/runs/46977334129) GREEN, 757 Tests, 2 Skips. [Originalberichte 15656093590](https://github.com/nauen/adventure_studio/actions/runs/46975400835/artifacts/15656093590): beide Reihenfolgen im vierten Raum, falscher Gegenstand bleibt, Zutaten verbraucht, UrsprÃ¼nge erneut besucht, Zielraum erreicht. Expliziter Ergebnis-Ursprungsraum bei pickupObject; vier alte Quelltextassertions korrigiert, keine ProduktÃ¤nderung nach Native-GREEN. Merge-Dateibaum identisch mit 873c7fd. 
-- Erstes Limit-Paket auf `feature/remove-artificial-authoring-limits` Head e8065f4: Test bfc5867, Implementierung f9dacc8, Layout 2ff0b48/4ad76c5, Native-Replay 505c4e5; Kapitelzahl, neun Fixture-Inventarfarben, vier Dekorationen, drei Anforderungen, drei AntwortplÃ¤tze, 16 Dialogzeilen, 16 Rezept-/TalkRule-/Use-Anforderungsquoten, erste Layoutzeile bei Actors/lokalen TÃ¼ren. Vorhandene explizite Positionen bleiben maÃŸgeblich; MenÃ¼-Pagination und allgemeine Layout-/Raumgraphen bleiben offen. [Core/Inventory 46978489239](https://github.com/nauen/adventure_studio/actions/runs/46978489239) abgeschlossen rot; korrigierter kumulativer Recheck 46983806875 abgeschlossen 19/20 grÃ¼n; Nachfolger 46987790713 Core GREEN, weitere Jobs noch laufend. Neue Native-Abnahme verlangt u. a. vier unvollstÃ¤ndige InventarzustÃ¤nde vor fÃ¼nf erfÃ¼llten Bedingungen und die fÃ¼nfte von fÃ¼nf Dialogantworten nach 18 Zeilen. L07â€“L19 im Audit weitere konkrete Folgepakete, noch nicht entfernt.
-- [Manuell ausgelÃ¶ste Main-Vollregression 46977239077](https://github.com/nauen/adventure_studio/actions/runs/46977239077) prÃ¼ft den integrierten Referenzmeilenstein 32c554d, ohne Diagnose-Trigger auf main.
-
-**Abgeschlossene Referenzadventure-Abnahme (02.12.):**
-- **LH01â€“LH05:** vollstÃ¤ndig native Abnahme auf kombiniertem Kandidaten,
-  [Run 46966241233](https://github.com/nauen/adventure_studio/actions/runs/46966241233),
-  [Originalreports 15653209969](https://github.com/nauen/adventure_studio/actions/runs/46966241233/artifacts/15653209969)
-  geprÃ¼ft: Browser/Gameplay/Referenzbericht erfolgreich, beide nativen
-  Enden Exit 0, Vorlicht- und Abschlussdialog-Overlap 1,0,
-  unverÃ¤nderte Projekt- und Ressourcen-SHA256, beide Rezeptreihenfolgen.
-  Auch die [LH-Abnahme 143776066360](https://github.com/nauen/adventure_studio/actions/runs/46968475873/job/143776066360) der jÃ¼ngeren Vollregression ist GREEN.
-- **PF01â€“PF05:** [Job 143776066825](https://github.com/nauen/adventure_studio/actions/runs/46968475873/job/143776066825)
-  erfolgreich auf cccbf36, [Originalreports 15654768553](https://github.com/nauen/adventure_studio/actions/runs/46968475873/artifacts/15654768553)
-  geprÃ¼ft: archive-first und witness-first jeweils passed=true und beide
-  Enden vom selben nativen Save, Konsequenz-Overlap 0,049236;
-  Referenzbericht bestÃ¤tigt beide Replays und verknÃ¼pfte Ressourcen.
-- **ST01â€“ST05:** letzter fehlgeschlagener Enddialog-Messfehler korrigiert
-  (b8a95c5); [gezielter ST/Core-Recheck 46970766153](https://github.com/nauen/adventure_studio/actions/runs/46970766153)
-  auf 5725b0c vollstÃ¤ndig GREEN (2/2). Originalaufnahmen 15654547766 erneut isoliert
-  ausgewertet: alle 11 Frames -013 bis -023 akzeptiert, 13 Frames davor
-  (geschlossene Anzeige/Anmarsch) und zwei schwarze Schlussbilder
-  abgelehnt. Sichtbare Anzeige 544, belegte Ãœberdeckung 452, insgesamt
-  996, unabhÃ¤ngiger Text 2060 Pixel; Ã¼brige Runtime-Gates nicht dadurch
-  ersetzt. Core des gezielten Rechecks [143784443581](https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784443581) GREEN: 756 Tests, 2 Skips, inklusive neuem Launch-Regressionstest. [Originalbericht 15656745101](https://github.com/nauen/adventure_studio/actions/runs/46970766153/artifacts/15656745101) geprÃ¼ft: passed=true, beide Exit-Codes 0, je 2060 neue Textpixel, je 544 zusammenhÃ¤ngende Launch-Pixel + 452 nachgewiesene Caption-Ãœberdeckung, keine geschlossene Anzeige. UnverÃ¤nderter Pre-Window-Slot (SHA256 59db122f53f919d52c26676114503e82ed6f8205a10490814ae54e190d70e7cd), Zeitfenster 12,28s, erfolgreicher Hatch-Retry 4,094s, normale und geladene Escape-Evakuierung gleicher Endzustand inkl. Inventar Tool 240, Relay/Coolant 0, Kamera 160, Pilot X216. ST01â€“ST05 damit nativ nachgewiesen.
-- [Kombinierte Vollregression 46968475873](https://github.com/nauen/adventure_studio/actions/runs/46968475873)
-  abgeschlossen 19/20 grÃ¼n, 1 rot (Station-Gate auf VorgÃ¤ngerstand, gezielter neuer ST/Core-Recheck GREEN).
-  Damit alle 20 Gates Ã¼ber Vollregression + gezielten Nachfolger abgedeckt.
-  Chrome routing/dialogue/objects und alle R06/R09-Gruppen GREEN. Main [Attempt 3, 46724011474](https://github.com/nauen/adventure_studio/actions/runs/46724011474)
-  14/20 grÃ¼n, 6 rot (alte Revision ohne beide PRs); vier VorgÃ¤nger
-  ohne eigenen Run. Kumulativer Abnahmestand statt redundanter historischer
-  Replays. Native Korrekturen via [#533](https://github.com/nauen/adventure_studio/pull/533) (3011b306) und [#536](https://github.com/nauen/adventure_studio/pull/536) (7b1f4487) auf main integriert.
-- DateibaumprÃ¼fung aller 286 Blob-Pfade: kombinierter Kandidat
-  8ddfd1189bafbd294bb33e80444c7797e8d44502 enthÃ¤lt unverÃ¤ndert sÃ¤mtliche
-  Ã„nderungen beider aktuellen PR-Heads (533: 21143590, 536: 2a51d412),
-  einzige Ãœberschneidung PROJECT_STATUS.md; Diagnose-Trigger 5725b0c
-  unterscheidet sich ausschlieÃŸlich in native-validation.yml.
-  Der Integrationsbaum ad515ed4 und der tatsÃ¤chliche Merge 7b1f4487
-  stimmen fÃ¼r sÃ¤mtliche Blob-Pfade exakt Ã¼berein. Kein Diagnose-Trigger
-  integriert. Main-Recheck ausdrÃ¼cklich beauftragt.
-
-### Erledigt
-
-- L07.1 #539 und Messfix #540 integriert, Hub-Abnahme GREEN; L07.2 #541 integriert, beide Zyklus-/Save-Load-Replays GREEN.
-- Lokale EndrÃ¤tsel und Ein-Raum-Story #543 integriert (5d7ef1d), Core/Ein-Raum-Native und gezielte RÃ¼ckweg-Regression GREEN; Nachweise im Jetzt-Abschnitt.
-- Finale Passagen #544 integriert (cc78afe), gezielte native Abnahme GREEN (24/13 Checks, Exit-Code 0); Mehrraum-Ende #546 GREEN (13 Checks, Exit-Code 0); Core-Vollsuite GREEN (770 Tests, 2 skips).
-- Native Raumgrenze #545 integriert (3be6fea): 126 statt 64 AutorenrÃ¤ume im aktuellen Adapter, gezielter LOFF-/ScummVM-Grenztest und Core-Grenztests GREEN.
-- L02â€“L06 #538 integriert, kumulative Abnahme abgeschlossen.
-
-### Historische Erledigt-Befunde
-
-- O05/O06 [#400](https://github.com/nauen/adventure_studio/pull/400) integriert und nativ nachgewiesen; frÃ¼here [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46504930222) grÃ¼n.
-- CI-/Dokumentationspaket [#402](https://github.com/nauen/adventure_studio/pull/402) enthÃ¤lt sechs Geometry- und drei Chrome-Gruppen, tÃ¤gliche VollprÃ¼fung ohne Push-/PR-Trigger, drei Referenzspiele und aktualisierte Arbeitsregeln. Scope-Selector entfÃ¤llt; alle Gameplay-PrÃ¼fungen bleiben enthalten.
-- FrÃ¼here ZP01-Messung fehlgeschlagen: [Artefakt](https://github.com/nauen/adventure_studio/actions/runs/46509308875/artifacts/15422132084), Korrektur [e77ecb0](https://github.com/nauen/adventure_studio/commit/e77ecb0475bb7cf903712f102feeff26bbcae17d) richtet unabhÃ¤ngige Aufnahmen am sichtbaren Raumeintritt aus. Native BestÃ¤tigung noch offen; keine Behauptung grÃ¼ner Gesamt-CI. Historische Befunde bleiben erhalten.
-
-### Offen
-
-- L09 #547, L10.1 #548 und L10.2a #549 sind integriert und gezielt nachabgenommen. L10.2bâ€“L19, allgemeines konfliktfreies Layout und Pagination bleiben offen.
-
-### Historische offene Befunde (keine aktiven AuftrÃ¤ge)
-
-- Erste tÃ¤gliche Vollregression und native BestÃ¤tigung des Messfixes. Keine Wartebedingung.
-- LH01: [#404](https://github.com/nauen/adventure_studio/pull/404) allgemeine NPC-Inventarquelle implementiert: optionales Story-Item
-  `given_by`, Studio-Auswahl/Reset, Solver-Talk-Aktion, native JSON-v1-Talk-Rewards,
-  versteckter Pickup bis TalkTo, einmalige Ausgabe Ã¼ber bestehenden Pickup-/State-Pfad.
-  [Leuchtturm-Story](../examples/lighthouse_story.json) ist ein erster Abschnitt,
-  kein fertiges Spiel. Akzeptanztest `test_lighthouse_story.py` und native
-  Dialog-CI fÃ¼r Erhalt/Wiederholung ergÃ¤nzt; RED/GREEN und Native-Evidenz
-  nicht ausgefÃ¼hrt, tÃ¤gliche PrÃ¼fung ausstehend.
-- LH01 TÃ¼r-/RÃ¼ckweg und eigene einfache Pixelgrafik authoriert (#405).
-  [Projektgenerator](../examples/build_lighthouse.py) verwendet bestehende
-  PNG-Import-, Kamera-, Exit-/Ankunfts- und freie Verbindungs-Operationen.
-  Erzeugt ein gemeinsames `lighthouse.studio.json`, lÃ¤dt es erneut und
-  exportiert denselben Stand. Bestehende LH01-Dialogprobe prÃ¼ft nun
-  verschlossene TÃ¼r, SchlÃ¼ssel, Ã–ffnung, Werkstatt und RÃ¼ckkehr mit SchlÃ¼ssel
-  und offener TÃ¼r in derselben Sitzung. Neue PrÃ¼fungen nicht ausgefÃ¼hrt.
-- LH01 [#407](https://github.com/nauen/adventure_studio/issues/407): optionale
-  Pickups durch ausdrÃ¼ckliche Autorenabsicht `keep_unreferenced` erhalten,
-  bisherige Bereinigung unbeabsichtigter Restobjekte unverÃ¤ndert.
-  Studio kann Dekoration oder Inventargegenstand anlegen; Story/JSON/AI-Operation,
-  Solver und nativer Export verwenden bestehende Pickup-Semantik.
-  Die Leuchtturm-Notiz ist aufnehmbar, aber kein TÃ¼rschlÃ¼ssel.
-  Bestehende LH01-Tests um falschen Use und Inventarerhalt erweitert.
-  Noch keine ausgefÃ¼hrte CI oder native Evidenz fÃ¼r diese Ã„nderung.
-- LH01 [#409](https://github.com/nauen/adventure_studio/issues/409): eigene
-  Hafenmeisterin-PNG Ã¼ber vorhandenen Costume-Import, Story-Sprecher mit
-  Blickrichtung, Actor-Position und native Talk-Zuordnung eingebunden.
-  Story-/Projekt-Roundtrip und Export-Bindung im bestehenden Test ergÃ¤nzt.
-  Derselbe LH01-Replay klickt den echten Actor, prÃ¼ft keinen SchlÃ¼ssel am
-  alten Hotspot und erhaltene Actor-Bindung nach der RÃ¼ckkehr. Antwortfarben
-  werden nicht mehr mit der optionalen Notiz verwechselt.
-- LH01-Umsetzung im Referenzprojekt fortgeschrieben; vollstÃ¤ndige native
-  Abnahme aller Schritte weiterhin offen. Keine fertige Capability behauptet.
-- LH02 [#411](https://github.com/nauen/adventure_studio/issues/411): den
-  separaten Rezept-Demo-Adapter entfernt; vorhandene CombineRule wird im
-  regulÃ¤ren Raumexport neben NPCs und RaumÃ¼bergÃ¤ngen erzeugt.
-  Studio-Rezepterstellung legt Ergebnis und Rezept atomar an; bewusst
-  erhaltenes crafted-Ergebnis darf vor Anschluss an ein RÃ¤tsel bestehen.
-  Draht und defekte Sicherung in der Werkstatt, reparierte Sicherung als
-  verborgenes Ergebnis; bestehende Leuchtturm-Abnahme um falsche
-  Kombination, umgekehrte Reihenfolge, Verbrauch und RÃ¼ckkehr erweitert.
-  Akzeptanztests vorbereitet; keine ausgefÃ¼hrte CI oder native Evidenz.
-  Rezepte derzeit mit Zutaten/Ergebnis im selben Raum, bestehende
-  Exportgrenzen fÃ¼r Raumkette und Palette bleiben.
-- LH03 (O05/O06/O08/P01), [#413](https://github.com/nauen/adventure_studio/pull/413):
-  lokale Use-Ziele auch im letzten Raum, vorhandene Studio-Consumption
-  fÃ¼r die reparierte Sicherung, nativer Objektzustand 2 als Stromanzeige.
-  Akzeptanztest und erweiterter bestehender LH01â€“LH03-Replay vorbereitet:
-  falscher Gegenstand, Verbrauch nur der Sicherung, RÃ¼ckkehr mit erhaltenem
-  Stromzustand. RED/GREEN und native Evidenz noch nicht ausgefÃ¼hrt.
-  Story-Solver modelliert den RÃ¤tselzustand, Verbrauch bleibt wie bei #400
-  im nativen Projekt; kein Save/Load oder globaler Stromschalter nachgewiesen.
-
-- LH04/R04 [#414](https://github.com/nauen/adventure_studio/issues/414):
-  lineare Story-Routen mit freien Passagen (leere Inventaranforderungen)
-  und bis zu 64 RÃ¤umen gemÃ¤ÃŸ bestehender Projektgrenze; Preview, Preflight
-  und Export nutzen dieselbe Raumgeometrie. Leuchtturm um Maschinen- und
-  Laternenraum erweitert, bestehende native RÃ¼ckwege wiederverwendet.
-  Akzeptanztest und derselbe ScummVM-Replay erweitert; noch nicht ausgefÃ¼hrt.
-  Betreten des Laternenraums ist ausdrÃ¼cklich noch kein Spielende.
-
-- LH04/O08/P01 [#414](https://github.com/nauen/adventure_studio/issues/414):
-  bestehende native Objektzustandsbedingungen (auch zweite Bedingung)
-  kÃ¶nnen andere RÃ¤ume als `Room::Object` referenzieren. Studio-Auswahl,
-  JSON-v1, Story-Sync, ScummC-Forward-Deklarationen und bestehende
-  getObjectState-Guards nutzen denselben nativen Zustand. Im Laternenraum
-  authorierter Push-Schalter blendet die dunkle Lampenabdeckung nur bei
-  Zustand 2 des Sicherungskastens aus. Native Abnahme vor/nach Strom
-  und nach Raumwechsel vorbereitet, nicht ausgefÃ¼hrt. Kein Duplikat
-  des Stromzustands; der folgende D01-/P03-Schritt ergÃ¤nzt den Abschluss.
-
-- LH04/D01 [#414](https://github.com/nauen/adventure_studio/issues/414):
-  bewachte Alternativen im vorhandenen linearen TalkTo-Verbscript;
-  generierter Dialog und einmalige Inventarausgabe bleiben RÃ¼ckfallpfad.
-  Studio erzeugt die Alternative atomar mit Bedingung, vorhandene
-  Sprachzeile erlaubt fehlende VOC (native Actor-/Ego-Sprechzeile).
-  Hafenmeisterin bestÃ¤tigt das Licht nur bei ausgeblendeter Lampenabdeckung.
-  Akzeptanztest und derselbe Replay um RÃ¼ckkehr/abweichende Sprechzeile
-  ergÃ¤nzt, AusfÃ¼hrung ausstehend.
-
-- LH04/P03 [#414](https://github.com/nauen/adventure_studio/issues/414):
-  expliziter terminaler Interaktionsschritt `end_game` (Studio: Spiel beenden),
-  ScummC `shutdown()` (v6 0xAEA0) nach vollstÃ¤ndigem Dialog bzw. nach
-  Cutscene-Override. Manifest unterscheidet echtes Ende von altem
-  Demo-Raumeintritt und listet Abschlussvarianten samt Guard.
-  Leuchtturm beendet sich erst nach bewachtem NPC-Erfolgsdialog;
-  Replay verlangt sichtbare Zeile und regulÃ¤res Prozessende ohne Host-Quit.
-  Implementierung LH04 integriert, RED/GREEN und native Evidenz offen.
-
-- LH05/P02 [#414](https://github.com/nauen/adventure_studio/issues/414):
-  bestehender nativer Save/Load-Pfad auf dasselbe Leuchtturmprojekt
-  Ã¼bertragen. Echter Slot nach Reparatur in isoliertem Saveverzeichnis;
-  Licht einschalten, zuerst regulÃ¤res Ende erreichen, frischer ScummVM-
-  Prozess lÃ¤dt den unverÃ¤nderten Slot. Werkstatt, Strom, Inventar,
-  offene TÃ¼r und zurÃ¼ckgesetztes Licht prÃ¼fen; Licht erneut einschalten,
-  zweites regulÃ¤res Ende mit gleicher sichtbarer Erfolgszeile vergleichen.
-  Bestehendes tÃ¤gliches Dialog-Gate/Artefakt auf LH01â€“LH05 erweitert.
-  Kein eigenes Save-Format oder neuer Produktcode; Test nicht ausgefÃ¼hrt.
-  Alle fÃ¼nf LH-Implementierungsanforderungen im Projekt/Replay integriert,
-  keine vollstÃ¤ndige native Abnahme oder Release-Freigabe behauptet.
-
-- PF01/D02 [#414](https://github.com/nauen/adventure_studio/issues/414):
-  optionale Inventarbedingungen an vorhandenen Dialogantworten (Story-v4
-  und Native-v1), Studio-Auswahl, AI-Operationen, Referenzerhalt und
-  raumqualifizierte native EigentÃ¼merprÃ¼fung. Jede Stufe zeigt nur
-  erfÃ¼llte Antworten, Auswahl prÃ¼ft Sichtbarkeit und Besitz erneut.
-  Erster Professor-Abschnitt mit eigenen PNGs und gebundenem Actor.
-  RegulÃ¤rer Studio-Roundtrip und tÃ¤glicher Dialog-Replay vor/nach
-  Notizbuchfund, verborgenem Klick und erhaltener Notiz vorbereitet.
-  RED/GREEN und Native-Evidenz offen; noch kein vollstÃ¤ndiges Professor-Spiel.
-
-- PF02/O05/O06 [#414](https://github.com/nauen/adventure_studio/issues/414):
-  bestehende Use-Regeln akzeptieren Inventar aus anderen RÃ¤umen als
-  `Room::Object`, primÃ¤re und zusÃ¤tzliche Anforderungen prÃ¼fen nativen
-  Besitz. Ein Gegenstand bleibt einmalig im Ursprungsraum und kann mehrere
-  RÃ¤tsel bedienen. Ursprungs-Preposition, lokalisierter Compiler,
-  Manifest-FarbauflÃ¶sung, Preflight und Story-Sync berÃ¼cksichtigt.
-  Professor-Archivabgleich mit BÃ¼ro-Notizbuch und Aktenfragment authoriert;
-  gleicher Replay prÃ¼ft fehlenden Gegenstand, erfolgreichen Use ohne
-  Verbrauch und Persistenz Ã¼ber RaumrÃ¼ckkehr. RED/GREEN und Native-Evidenz
-  nicht ausgefÃ¼hrt. PF02 bleibt aktiv: unabhÃ¤ngiger CafÃ©-Hinweis und
-  gemeinsame Zugangsvoraussetzung fehlen.
-
-- PF02/O06: Studio-authorierte Use-Regel am vorhandenen Objekt/NPC,
-  optionaler Marker `authored` in Native-v1, Erstellen/Ã„ndern/Entfernen und
-  Story-Sync mit Konflikt-/ReferenzprÃ¼fung. Gebundene Actors erlauben Use
-  ohne Mutation ihres unsichtbaren Dialogobjekts. CafÃ©, Foto und sichtbare
-  Zeugin im regulÃ¤ren Professor-Projekt; bestehender Replay prÃ¼ft falschen
-  Gegenstand, Fotozeigen ohne Verbrauch und erhaltenes TalkTo.
-  RED/GREEN und Native-Evidenz offen.
-- PF02/P01: bestehende native Interaktionssequenz als Use-Folgeaktion
-  im erfolgreichen Inventarzweig, nach Abwarten der ursprÃ¼nglichen Antwort.
-  Keine zusÃ¤tzliche Bedingung oder zweiter Use-Case; fehlende Regel,
-  Raumwechsel in der Grundregel und Mutation gebundener Talk-Proxys
-  abgelehnt. Story-Sync schÃ¼tzt abhÃ¤ngige Inventaranforderungen.
-  Fotozeigen setzt `WitnessHint`, NPC erwidert und TalkTo liest dieselbe
-  Variable. Replay prÃ¼ft Besitz allein, falschen Gegenstand, erfolgreiche
-  Reaktion und neues GesprÃ¤ch nach RaumrÃ¼ckkehr. RED/GREEN und native
-  Evidenz offen.
-- PF02/O05: gemeinsamer vorhandener Inventar-Palettenpfad fÃ¼r bis zu neun
-  Story-Inventarobjekte auch ohne Rezepte, alte drei Farben und
-  Raum-PNG-/Story-Sync erhalten. Alle RÃ¤ume reservieren die benÃ¶tigten
-  gemeinsamen Inventarfarben fÃ¼r native Verb-Icons; nachtrÃ¤glich erweiterte
-  PNG-Projekte behalten vorhandene Palettenindizes und erhalten nur im
-  Export gemeinsame zusÃ¤tzliche Icon-Farben. Preflight verwendet dasselbe Limit.
-  Professor-Archivkarte wird einmalig vom sichtbaren Archivar erteilt;
-  Aktenabgleich benÃ¶tigt Notizbuch, Fragment und Karte, erfolgreiche
-  Use-Folgeaktion setzt `ArchiveHint`. Replay prÃ¼ft fehlende Karte,
-  verborgenen Pickup, einmalige Belohnung, Inventarerhalt, neue Dialogzeile
-  und RaumrÃ¼ckkehr. RED/GREEN und Native-Evidenz offen. Alternativer Zugang
-  und unabhÃ¤ngige Reihenfolgen sind noch nicht nachgewiesen.
-
-- PF02/R04 [#425](https://github.com/nauen/adventure_studio/pull/425):
-  freie native WalkTo-Passage mit genau einer expliziten Zustandsbedingung
-  und geordneten Erfolgsschritten vor dem bestehenden Raumwechsel samt
-  Ankunftsposition. Studio/JSON-v1/Story-Sync und ScummC verwenden dieselben
-  vorhandenen Bedingungen (auch UND/ODER); keine unbewachten oder konkurrierenden
-  WalkTo-Varianten, kein terminaler Raumwechsel/EndGame in Folgeaktionen.
-  RegulÃ¤res Professor-Projekt um Labor-PNG und RÃ¼ckweg erweitert. Das Labor
-  ist per Archiv- **oder** Zeuginwissen erreichbar, ohne Hinweis gesperrt.
-  RED-Spezifikation [d052e64](https://github.com/nauen/adventure_studio/commit/d052e64005c1d2da6976e963ca83ded0cde4c166),
-  Authoring-/Roundtrip-Test und bestehender nativer Replay mit zwei Starts
-  desselben Spiels (Archiv zuerst / CafÃ© zuerst) vorbereitet; Inventar,
-  je einen unabhÃ¤ngigen Hinweis, beide Hinweise und RÃ¼ckwege prÃ¼fen.
-  PF02-Implementierung damit abgeschlossen, RED/GREEN und Native-Evidenz
-  noch offen. Der Story-Solver bleibt Puzzle-Subset; Laboreintritt ist kein
-  Spielende. Gesperrte Sprite-TÃ¼ren behalten ihren bisherigen Use-/WalkTo-Pfad.
-
-- PF03/O05/R04 [#426](https://github.com/nauen/adventure_studio/pull/426):
-  bestehende native PickupObjectStep akzeptiert validierte `Room::Object`-
-  Inventarreferenzen; ScummC erhÃ¤lt den tatsÃ¤chlichen Ursprungsraum statt
-  `VAR_ROOM`. Vorhandene Owner-PrÃ¼fung verhindert doppelte Aufnahme; der
-  ursprÃ¼ngliche Objektzustand wird ausgeblendet. Freie bewachte WalkTo-Folgen
-  kÃ¶nnen zusÃ¤tzlich beliebig viele eindeutige Inventar-IDs verlangen (alle
-  in Besitz UND bestehender Zustands-Guard). Native-v1/Studio/Story-Sync und
-  ScummC verwenden dieselbe Besitzlogik. Professor: ein Pass im Archiv,
-  alternativ durch GesprÃ¤ch nach dem Foto-Hinweis erhÃ¤ltlich; beide Wege
-  verwenden dieselbe Objekt-ID. Der Laborzugang benÃ¶tigt einen der beiden
-  Hinweise UND den Pass. RED-Spezifikation [202ad20](https://github.com/nauen/adventure_studio/commit/202ad20783074a0e29f1e5066146a3983fa59599),
-  Roundtrip/Validierung und beide bestehenden nativen Replays erweitert:
-  Pass allein und Hinweis allein sperren, beide Erhaltswege und wiederholtes
-  GesprÃ¤ch erzeugen kein Duplikat, RÃ¼ckwege und Inventar erhalten. ScummVM-
-  Quellcodebefund zum Raumoperand dokumentiert, RED/GREEN und Native-Evidenz
-  nicht ausgefÃ¼hrt. PF03 implementiert; UI-/BrowserprÃ¼fung offen, kein
-  Release. Story-Solver bleibt Puzzle-Subset.
-
-- PF04/A02/D01/O06/P01 [#427](https://github.com/nauen/adventure_studio/pull/427):
-  regulÃ¤res Professor-Projekt um zwei getrennt sichtbare Labor-NPCs
-  (Professor mit eigener PNG/Costume, Assistentin mit wiederverwendeter
-  BÃ¼ro-Costume) erweitert. Bestehende Studio-APIs fÃ¼r Actor-Platzierung,
-  Talk-Bindung, raumÃ¼bergreifenden nicht verbrauchenden Use, SetGameVariable
-  und bedingtes TalkTo unverÃ¤ndert wiederverwendet. Notizbuch kann beiden
-  gezeigt werden; jeweils nur die eigene Wissensvariable wird gesetzt,
-  beide Dialoge Ã¤ndern sich unabhÃ¤ngig. Story-Figuren sind raumgebunden;
-  die Labor-Assistentin ist eine separate Szeneninstanz, kein Transfer
-  derselben BÃ¼ro-Actor-ID. Die BÃ¼roinstanz bleibt in ihrem Raum; eine
-  durchgÃ¤ngige Mehrraum-CharakteridentitÃ¤t ist nicht nachgewiesen.
-  RED-Spezifikation [745a630](https://github.com/nauen/adventure_studio/commit/745a630daacf4f81212ff15a44a28afc72dd3286)
-  und bestehende zwei Replays erweitert: sichtbare Figuren, falsches Foto,
-  unterschiedliche GesprÃ¤chsreihenfolgen, jeweils anderer NPC unverÃ¤ndert,
-  Inventarerhalt, Wiederbesuch. Keine neuen Compiler-SonderfÃ¤lle.
-  PF04 authoriert; RED/GREEN und Native-Evidenz nicht ausgefÃ¼hrt.
-
-- PF05/P01/P02/P03 [#428](https://github.com/nauen/adventure_studio/pull/428):
-  regulÃ¤res Professor-Projekt um zwei bedienbare Forschungsterminals
-  erweitert. Bewachter nativer Push benÃ¶tigt beide Labor-Wissensvariablen;
-  setzt PublicationDecision auf 1 (VerÃ¶ffentlichung) oder 2 (Schutz),
-  enthÃ¼llt die eigene farbige Anzeige, spricht die eigene Konsequenz und
-  beendet das Spiel per vorhandenem EndGameStep. Keine neue Exportlogik.
-  RED-Spezifikation [b6ee93d](https://github.com/nauen/adventure_studio/commit/b6ee93d9878ec803bc535f52d95cd186c0bf16e3)
-  prÃ¼ft Roundtrip, Guards, Ablauf und Manifest mit zwei expliziten Enden.
-  Beide regulÃ¤ren Replays erweitert: beide Entscheidungen ohne/eine
-  Unterrichtung gesperrt; native ScummVM-Save-OberflÃ¤che, isolierter
-  Speicherstand vor Entscheidung, erstes natives Ende, Laden desselben
-  unverÃ¤nderten Slots in frischem Prozess, beide Labor- und Hinweisdialoge,
-  Inventar und RÃ¼ckweg prÃ¼fen, alternatives Ende mit anderer Anzeige und
-  Konsequenztext. Zweites Replay in umgekehrter Reihenfolge. PF01â€“PF05
-  damit authoriert, RED/GREEN und Native-Evidenz weiterhin nicht ausgefÃ¼hrt.
-  Story-Solver bleibt Puzzle-Subset; kein Release und keine vollstÃ¤ndige
-  Spiel-/Engine-KompatibilitÃ¤t behauptet.
-
-- ST01/A03/A05/A07/A08/S02 [#429](https://github.com/nauen/adventure_studio/pull/429):
-  drittes regulÃ¤res Referenzprojekt [Station 7](../examples/station_story.json)
-  mit [Projektgenerator](../examples/build_station.py), vier eigenen Raum-PNGs,
-  zwei Story-NPCs mit getrennten PNG-/COST-Ressourcen, ZP01-PNG/BOXD und
-  eigenem 5-s-VOC-Ton. Spieler lÃ¶st den Alarm per Push am Bedienfeld aus;
-  bewachte Aktion setzt Alarm, enthÃ¼llt die rote Anzeige, startet Sound
-  und erteilt beide gegenlÃ¤ufigen native WalkActorTo-Befehle ohne Wait/Delay.
-  Zweites Bedienfeld quittiert den Alarm nur nach AuslÃ¶sung. Technikerin und
-  Roboter gehen hinter gemaltem Vordergrund durch die native gemeinsame
-  Verdeckungsmaske. Kein automatischer Eintrittstrigger oder allgemeiner
-  Multi-Script-Scheduler implementiert. RegulÃ¤rer Studio-/Story-/Exportpfad
-  unverÃ¤ndert. RED-Spezifikation [b3d1e4f](https://github.com/nauen/adventure_studio/commit/b3d1e4f6b25459bb74a7b45b6a3b649a30bfcdef).
-  Neuer ScummVM-Replay verlangt aus echten Frames Ã¼berlappende Wege,
-  Verdeckung/Wiederauftauchen ohne Actor-ink in der Maske, Quittierung
-  wÃ¤hrend mindestens eines laufenden Wegs, Audio-PCM Ã¼ber Baseline und
-  benutzbaren Reaktordurchgang; Negativkontrollen des Auswerters.
-  TÃ¤glicher Dialogue-Workflow um Station erweitert, lÃ¤uft auch nach
-  frÃ¼herem Gameplay-Fehler, sofern Toolchain vorbereitet ist.
-  ST01 authoriert, RED/GREEN und Native-Evidenz nicht ausgefÃ¼hrt.
-
-- ST02/O05/O06/P01 [#430](https://github.com/nauen/adventure_studio/pull/430):
-  Werkzeug (Control), Ersatzrelais (Service) und KÃ¼hlmittel (Reactor)
-  im regulÃ¤ren Station-Story-/Studio-Projekt ergÃ¤nzt. Story-Lokalpuzzle
-  verlangt Relais und Werkzeug, nur das Relais wird verbraucht;
-  MainPower wird gesetzt. KÃ¼hlmittel erst bei MainPower=1 verwendbar,
-  danach Verbrauch und Cooling-Zustand/sichtbare Anzeige. Konkrete
-  allgemeine LÃ¼cke geschlossen: genau eine nicht raumwechselnde
-  Use-Folge kann die vorhandene einfache/kombinierte Zustandsbedingung
-  nutzen; der native Guard lÃ¤uft vor InventarprÃ¼fung, Antwort, Verbrauch
-  und jeder Zustandsmutation. Keine neuen JSON-Felder. Ohne Guard
-  unverÃ¤nderter Use-Export, Editor und Story-Roundtrip bleiben erhalten.
-  RED-Spezifikation [825e9f0](https://github.com/nauen/adventure_studio/commit/825e9f04b1a7b0bcb081ed51af137dc58d41ef6c)
-  plus kombinierte Bedingung, ungÃ¼ltige Referenz und doppelte Folge.
-  RegulÃ¤rer Station-Replay prÃ¼ft Relais ohne Werkzeug, KÃ¼hlmittel vor
-  Hauptstrom, falsches Item am Sockel, selektiven Verbrauch und
-  RaumrÃ¼ckkehr ohne Duplikate. Beim Vertragsreview PF05-Aufbaufehler
-  korrigiert: Push-Folge vor Setzen ihrer Bedingung per unbewachter
-  IdentitÃ¤t auswÃ¤hlen. ST02 authoriert; RED/GREEN und Native-Evidenz
-  nicht ausgefÃ¼hrt.
-
-- ST03/S02/O02 [#431](https://github.com/nauen/adventure_studio/pull/431):
-  typisierter TimedObjectStateStep (1â€“600 s) im nativen Modell,
-  JSON-v1, Studio-Aktionseditor und ScummC-Exporter. Ein einziger
-  nicht Ã¼berspringbarer Verb-Schritt startet ein lokales Script mit
-  delaySeconds; Ablauf Ã¤ndert nur noch aktiven Objektzustand. Wiederholter
-  Start wÃ¤hrend AktivitÃ¤t ohne Ã„nderung; RaumrÃ¼ckkehr setzt aufgegebenes
-  Fenster auf abgelaufen. Separater IM02-PNG-Import fÃ¼r Dekorationsobjekte
-  mit Story-Sync-Erhalt. ST03: Zutritt zur Luftschleuse nur nach Hauptstrom
-  und KÃ¼hlung, 12-s-Fenster orange/roter Ablaufalarm, rechtzeitiger Push
-  Ã¶ffnet unabhÃ¤ngige Schleusenanzeige dauerhaft. Nach Erfolg kein Neustart.
-  RED-Spezifikation [2e9c306](https://github.com/nauen/adventure_studio/commit/2e9c306d67300e963c69ef935bcc6e6508c83c1c)
-  vor Implementierung. RegulÃ¤rer Replay ergÃ¤nzt: fehlende Reparatur,
-  zu frÃ¼h/zu spÃ¤t, kein VerlÃ¤ngern, Raumabbruch, erneuter Versuch,
-  Erfolg bleibt Ã¼ber Deadline und Raumwechsel erhalten. Native
-  ScummC-/ScummVM-Quellcode-VertrÃ¤ge geprÃ¼ft. Kein numerischer HUD,
-  kein raumÃ¼bergreifender Timer, keine Aussage zum Laden wÃ¤hrend eines
-  aktiven Fensters. ST03 authoriert, RED/GREEN und Native-/Browser-Evidenz
-  nicht ausgefÃ¼hrt.
-
-- ST04/A04/S04/S06/S07 [#432](https://github.com/nauen/adventure_studio/pull/432):
-  Luftschleuse per PNG-Import auf 640 Pixel erweitert, Bedienfelder links
-  unverÃ¤ndert. Szene-lokale Pilotin mit drei eigenen COST-Frames, animiertem
-  Gang und Signalgeste. Bewachte Push-Folge erst nach SchleusenÃ¶ffnung:
-  VOC-Signal, Kamera folgt Pilotin, Walk/Wait, Pan zur Rettungskapsel,
-  Geste und MIDI, RÃ¼ckweg/Stand, Pan zurÃ¼ck, Audio aus und Freigabe.
-  Explizit letzter Stand eines Actors wird im Skip-Commit nach finaler
-  Position/Richtung ebenfalls gesetzt; spÃ¤tere Bewegung/Animation hebt
-  ihn auf, andere transiente Cues werden nicht replayt. RED-Spezifikation
-  [edbb3b3](https://github.com/nauen/adventure_studio/commit/edbb3b3d1c9af281338fe021d5e9ab3882d1b227).
-  RegulÃ¤rer Replay ergÃ¤nzt: echte gemessene Kamera-/Actor-Positionen,
-  Signalgeste, getrennte PCM-Phasen per FluidSynth/SoundFont, normaler
-  Ablauf und messbar wirksames Escape wÃ¤hrend Geste aus demselben
-  nativen Speicherstand **nach** ST03, gleiche notwendige EndzustÃ¤nde
-  und Reparatur/Alarm/Inventar/Schleuse nach RÃ¼ckkehr. Keine Behauptung
-  eines byteidentischen Gesamtspeichers. Daily-Dialogue um SoundFont
-  und Artefakte erweitert. ST04 authoriert; RED/GREEN und Native-
-  Evidenz nicht ausgefÃ¼hrt. TatsÃ¤chlicher Spielabschluss und Save/Load
-  vor dem Zeitfenster sind ST05.
-
-- ST05/P02/P03 [#433](https://github.com/nauen/adventure_studio/pull/433):
-  separates LaunchPanel im regulÃ¤ren Station-Projekt; Push erst nach
-  AirlockOpened und EvacuationReady, Evacuated=1, violette Anzeige,
-  native Pilotinnen-Zeile und EndGameStep. RED-Spezifikation
-  [ffedabb](https://github.com/nauen/adventure_studio/commit/ffedabbbd1551a6b88dc6c5a9a2729e7904c7548).
-  Station-Replay speichert im reparierten Spiel vor dem ersten Zeitfenster;
-  normaler Ablauf bis Ende und frischer Interpreter mit unverÃ¤ndertem
-  Save-Slot. Nach Laden OriginalrÃ¤ume auf Werkzeug, verbrauchte Bauteile,
-  Alarmquittierung, Hauptstrom, KÃ¼hlung und inaktives Zeitfenster prÃ¼fen.
-  Erneut Timeout/Retry, Schleuse, Escape-Ablauf und regulÃ¤res Ende.
-  Beide Pfade verlangen abgewiesenen FrÃ¼hstart, sichtbare Endkonsequenz,
-  Caption, nativen Exitcode 0, gleiche notwendige EndzustÃ¤nde und
-  unverÃ¤nderten Slot. Keine byteidentische VM-Snapshot-Behauptung.
-  Daily-Artefakt fÃ¼r ST01â€“ST05. Alle 15 Referenzanforderungen authoriert,
-  keine vollstÃ¤ndige Abnahme: RED/GREEN und Native-/Browser-Evidenz offen.
-
-- LH01â€“LH05 [#434](https://github.com/nauen/adventure_studio/pull/434):
-  gemeinsame Browser-/Gameplay-Abnahmekette statt getrennter Fixture.
-  Chrome Ã¶ffnet das vollstÃ¤ndige Leuchtturm-Studio-Projekt, synchronisiert,
-  bearbeitet die Werkstatt-Ankunft (X=60 â†’ 64), speichert, lÃ¤dt neu und
-  exportiert Ã¼ber den regulÃ¤ren nativen ZIP-Button. Das ZIP enthÃ¤lt nun
-  zusÃ¤tzlich das unverÃ¤nderte game-goal.json des Compilers, alter Story-ZIP
-  bleibt unverÃ¤ndert. RED-Spezifikation
-  [abe5b1f](https://github.com/nauen/adventure_studio/commit/abe5b1f6eac3bd62e6cd30f19164ef065f76a73c).
-  Bestehender nativer LH01â€“LH05-Replay verwendet ausschlieÃŸlich beide
-  heruntergeladenen Ressourcen, einschlieÃŸlich Save/Load und Ende.
-  NachprÃ¼fung per SHA256, unabhÃ¤ngiger Lighthouse-Job im bestehenden
-  Daily-Dialogue-Aufruf statt vorherigem direktem CLI-Replay.
-  Browser-/Gameplay-Evidenz und RED/GREEN noch nicht ausgefÃ¼hrt.
-
-- Gemeinsame Persistenz / ST01â€“ST04 [#435](https://github.com/nauen/adventure_studio/pull/435):
-  fehlende Studio-v1-Felder music_assets, sound_assets, room.music_id,
-  default_voice_language, dialogue_voice_cues und speaking_sequence_templates
-  ergÃ¤nzt; Vorlagen auch beim Story-Sync erhalten. Entfernen eines Raums
-  mit Musikbindung wird abgewiesen. RED-Spezifikation
-  [ff734c6](https://github.com/nauen/adventure_studio/commit/ff734c618d7079839d0b775a31b6eb5e609cb16a):
-  Feldabdeckung gegen native Dataclasses, kombinierter Save/Load/Sync,
-  MIDI/VOC-Originalbytes, Sprachvarianten, Vorlagen und NegativfÃ¤lle.
-  Studio-Daily ergÃ¤nzt, ST01-Audioerwartung an zwei VOC-Assets angepasst.
-  Keine FormatversionserhÃ¶hung; bereits verlorene Bytes nicht rekonstruierbar.
-  Statisches Review; RED/GREEN sowie Browser-/Native-Evidenz offen.
-  LH bleibt das aktive Referenz-Abnahmepaket.
-
-- Native Compiler-Ausgabefrische [#436](https://github.com/nauen/adventure_studio/pull/436):
-  veraltete SOUN/COST/ROOBJ-Zielartefakte vor jeweiligem Toolaufruf
-  entfernen; Linker in leerem temporÃ¤ren Verzeichnis, VerÃ¶ffentlichung
-  erst nach beiden nichtleeren Ressourcendateien und Zielmanifest.
-  Ein fehlender Compiler-/Linker-Output ersetzt kein vorheriges Spiel.
-  RED-Spezifikation [c9b04b8](https://github.com/nauen/adventure_studio/commit/c9b04b808673ab04f1a7bc46b3d224de1b404688),
-  NegativfÃ¤lle alte Room-/Bootstrap-/VOC-Artefakte, unvollstÃ¤ndiges Linken,
-  vollstÃ¤ndiger Rebuild. Direkter CLI-Build verwendet weiterhin mutierbares
-  Road-Arbeitsverzeichnis, Studio-ZIP private Kopie. VerÃ¶ffentlichung
-  nicht als atomare Mehrdatei-Transaktion garantiert. Statisches Review;
-  RED/GREEN und Native-Evidenz offen. LH-Abnahme weiterhin aktiv.
-
-- UnabhÃ¤ngige Referenz-Abnahmejobs [#437](https://github.com/nauen/adventure_studio/pull/437):
-  PF und ST je eigener Matrix-Runner mit frischem ScummC-Arbeitsverzeichnis,
-  fail-fast deaktiviert. Kein Legacy-Dialogfehler unterdrÃ¼ckt PF/ST;
-  nach erfolgreichem PF-Build werden Archiv- und Zeugin-zuerst-Pfad
-  unabhÃ¤ngig versucht. SHA256 beider verlinkten Ressourcen und des
-  Zielmanifests vor/nach den Replays, verpflichtende Abschlussberichte
-  fÃ¼r beide PF-Reihenfolgen mit Enden und geladenem Wissen bzw. ST mit
-  geladenem Alarm/Inventar/Versorgung, Timeout/Retry und beiden Endpfaden.
-  RED-Spezifikation [b5d522f](https://github.com/nauen/adventure_studio/commit/b5d522f78f00254e8e326d9307a9ce5b5157df05).
-  Artefakte enthalten vollstÃ¤ndige Projekte, Spiel, Quellen und auch
-  bei Fehlern verfÃ¼gbare Evidenz. Zwei zusÃ¤tzliche Runner-Jobs im selben
-  tÃ¤glichen Workflow, kein zusÃ¤tzlicher Trigger. PF/ST weiterhin
-  CLI-Build, durchgÃ¤ngiger Browser-Nachweis noch offen. Statisches Review;
-  RED/GREEN und Native-Evidenz offen. LH-Abnahme weiterhin aktiv.
-
-- LH vollstÃ¤ndiger ZIP-Nachweis und CI-Kontext [#438](https://github.com/nauen/adventure_studio/pull/438):
-  gemeinsamer reference_acceptance-Verifier auch fÃ¼r LH. Keine leeren
-  Hash-Listen mehr akzeptiert; beide Ressourcendateien und Zielmanifest
-  vor/nach Spiel, vollstÃ¤ndiges heruntergeladenes ZIP und alle sechs
-  extrahierten EintrÃ¤ge bytegleich; gespeichertes/erneut geÃ¶ffnetes
-  Studio-Projekt identisch. Native Save/Load- und Abschlussflags,
-  Caption-Ãœberlappung und Exitcode erforderlich. Alle drei Referenzjobs
-  erfassen CI-Commit, Run-ID, Attempt, Job und ScummC-Revision im
-  Build-Kontext; anderer Kontext wird abgewiesen. RED-Spezifikationen
-  [efd8707](https://github.com/nauen/adventure_studio/commit/efd8707f31126d077e4e95d4e117805a4479e519)
-  und [c6603b0](https://github.com/nauen/adventure_studio/commit/c6603b0be4bab46f3da6de84c0796609be303208).
-  Kein kryptographischer Herkunftsnachweis auÃŸerhalb des CI-Kontexts.
-  Statisches Review; RED/GREEN und Native-/Browser-Evidenz offen.
-
-- ST03 Timerzielvalidierung [#439](https://github.com/nauen/adventure_studio/pull/439):
-  statisches Review: Timer dÃ¼rfen keine ungebundenen linearen oder
-  verzweigten GesprÃ¤chspartner, GesprÃ¤chsbelohnungsgeber oder
-  Antwortobjekte einschlieÃŸlich Folgestufen steuern. Native Validierung
-  entsprechend erweitert; RED-Spezifikation
-  [649db65](https://github.com/nauen/adventure_studio/commit/649db65ee94200001c091af2c1d4641a4f209d7c)
-  prÃ¼ft Editor und JSON-Lader. ST03-Pixeltest verwendet tatsÃ¤chliche
-  Raumzeilenbreite statt 320 (Luftschleuse seit ST04 640 Pixel).
-  Dekorationszeitfenster unverÃ¤ndert. Keine TestausfÃ¼hrung;
-  bei Abfrage am Solltermin war der neue Daily-Lauf noch nicht sichtbar.
-  LH-Abnahme weiterhin aktiv.
-
-- LH01/R04, Browser-zu-Native-Ankunft: statischer Befund aus der
-  Abnahmekette #434/#438: der Browser Ã¤nderte die Werkstatt-Ankunft
-  um nur vier Weltpixel; der Gameplay-Replay bestÃ¤tigte bislang nur den
-  Raumwechsel, nicht die tatsÃ¤chliche Position. Der Browser Ã¤ndert jetzt
-  X=60 auf X=104, prÃ¼ft Save/Reload und liest die Ankunft aus dem
-  heruntergeladenen Projekt. Der unverÃ¤nderte native Replay misst vor
-  weiterer Eingabe die Ego-Silhouette im festen Werkstatt-Viewport
-  (derselbe Schwarzpixel-Vertrag wie die native Exit-Position-Probe).
-  Der Verifier verlangt beide X-Werte mit maximal 10 Weltpixeln Abweichung;
-  die alte Position und fehlende Messungen scheitern. Screenshot und
-  Messwerte verbleiben in der bestehenden LH-Evidenz. RED-Spezifikation
-  [3e0f89f](https://github.com/nauen/adventure_studio/commit/3e0f89fb13b99702f600870fc84e89dfb0a5be8d).
-  Kein neuer Testjob, keine Ã„nderung an Produktmodell oder Exporter.
-  RED/GREEN und Native-Evidenz nicht ausgefÃ¼hrt; LH-Abnahme bleibt aktiv.
-
-- LH/R08: die regulÃ¤ren Leuchtturm-RÃ¤ume verwendeten bisher keine
-  authorierten Walkboxes (native entry setzte IgnoreBoxes). Alle
-  vier RÃ¤ume erhalten Ã¼ber vorhandenes Studio-Authoring eine native
-  Walkbox, X=24 bis Raumbreiteâˆ’24, Y=80 bis 145, ohne vorhandene
-  AusgÃ¤nge oder AnkÃ¼nfte zu verÃ¤ndern. Save/Reload, Story-Sync,
-  BOXD/BOXM-Export und Start-/Zielkoordinaten im Akzeptanztest.
-  Bestehender Browser-Export liefert die linke Werkstattgrenze;
-  im selben LH-Replay fordert ein Klick auf X=4 einen nicht
-  begehbaren Punkt an. Ego muss bei X=24 (Â±8 Weltpixel) stehen
-  bleiben; Verifier verlangt die Messung. RED-Spezifikation
-  [e28faf9](https://github.com/nauen/adventure_studio/commit/e28faf988da73666e24f55dba18d4fa16154ddd5).
-  Keine neue EnginefÃ¤higkeit, kein neuer Testjob; Vordergrundmasken
-  und Perspektive im LH-Referenzprojekt bleiben offen. RED/GREEN
-  und Native-Evidenz nicht ausgefÃ¼hrt.
-
-- LH/R06: im Maschinenraum eigene gemalte Vordergrundmaschine mit
-  deckungsgleicher ZP01-PNG (X152â€“215, Y24â€“142), Ã¼ber vorhandene
-  Studio-Import- und Walkbox-Zuordnung authoriert. Save/Reload/Sync,
-  Maskenpixel, native BMP-/boxd-Ausgabe und Maskenindex spezifiziert.
-  Der bestehende LH-Replay prÃ¼ft im Maschinenraum vor dem ersten
-  Laternenbesuch die sichtbare Ego-Figur bei X60, deren Verdeckung
-  bei X184 und Wiederauftauchen bei X240; Raumfarbe, Pixelzahlen
-  und Screenshots bleiben in derselben Evidenzkette. Verifier
-  verwirft fehlende oder unplausible Sichtbarâ€“Verdecktâ€“Sichtbar-Messwerte.
-  RED-Spezifikation [7ca36be](https://github.com/nauen/adventure_studio/commit/7ca36beea19586b2177ea009166735b98c5cb087).
-  AuÃŸerdem #441-Exportassertion auf das tatsÃ¤chlich ausgegebene
-  ScummC-Quellformat `boxd` (kleingeschrieben) korrigiert.
-  Kein neuer Produktpfad, Testjob oder eigener Interpreter. Perspektive
-  im LH-Projekt offen; RED/GREEN und Native-Evidenz nicht ausgefÃ¼hrt.
-
-- LH/R10: Laternenraum nutzt die in #197 nativ geprÃ¼fte SCAL-Kurve
-  Slot 1 (80 bei Y70, 255 bei Y155) Ã¼ber regulÃ¤res Studio-Authoring
-  und Zuordnung zur vorhandenen Walkbox. Andere RÃ¤ume und die
-  Verdeckung in #442 bleiben unverÃ¤ndert. Roundtrip und tatsÃ¤chliches
-  SCAL-/Box-Feld im Export spezifiziert. Im gleichen LH-Browser-
-  zu-ScummVM-Replay vor dem ersten Lichtschalterversuch lÃ¤uft Ego
-  bei X80 zu Y90,115,140 und zurÃ¼ck zu Y90 (alle Klicks innerhalb
-  des 144-Zeilen-Spielbereichs). Position, sichtbare
-  KostÃ¼mflÃ¤che und Raumfarbe werden nach dem Stillstand gemessen;
-  der Verifier verwendet den bestehenden R10-Wachstumsvertrag und
-  verlangt die RÃ¼ckkehr zur kleineren Silhouette. RED-Spezifikation
-  [5e38ea3](https://github.com/nauen/adventure_studio/commit/5e38ea3561e35a139f9d85b1295c847d799e2ecb).
-  Fehlenden export_document-Import aus #441/#442 korrigiert.
-  Alle in der LH-PrÃ¤misse geforderten Raumgestaltungselemente sind
-  damit authoriert; vollstÃ¤ndige LH01â€“LH05-Abnahme bleibt offen.
-  Keine zusÃ¤tzliche CI und keine ausgefÃ¼hrten RED/GREEN-Tests.
-
-- LH01â€“LH05 Abschlussreview: der Verifier verlangte bisher vor
-  allem End-/Save-Booleans und Geometriemessungen, nicht alle
-  bereits vom Replay erzeugten fachlichen EinzelprÃ¼fungen. Jetzt
-  explizite LH01â€“LH05-Gates inklusive falscher Items/Rezepte,
-  einmaliger NPC-Belohnung, Inventarerhalt, Strom/Licht-Persistenz,
-  Dialog vor Licht und Wiederherstellung; beide Exitcodes und der
-  tatsÃ¤chlich erhaltene native Save-Slot mit erneut geprÃ¼ftem
-  SHA256 sind Pflicht. Das Replay setzt WalkTo vor Navigation
-  explizit und bestÃ¤tigt Notizerhalt auch nach Vorlicht-Dialog.
-  RED-Spezifikation [60dc2b6](https://github.com/nauen/adventure_studio/commit/60dc2b66daf7da90eda3fb8233e02ef7a4652ef9).
-  Keine zusÃ¤tzlichen CI-Jobs oder ProduktÃ¤nderung; statisch
-  geprÃ¼ft, RED/GREEN und vollstÃ¤ndige native Abnahme offen.
-
-- LH Studio-Bedienungsreview: die verwendeten Authoring-Operationen
-  fÃ¼r Story, PNG, Actors, AusgÃ¤nge, Walkboxes, Z-Masken, SCAL,
-  Use-Verbrauch und AblÃ¤ufe sind Ã¼ber regulÃ¤re Studio-Controls
-  erreichbar. Konkrete LÃ¼cke: SCAL-Formular zeigte beim Raum-/Slotwechsel
-  lediglich Start-/Altwerte statt gespeicherter Kurven und Boxzuordnung.
-  Jetzt liest es den tatsÃ¤chlichen Slot aus dem nativen Projekt;
-  unbenutzte Slots zeigen Standardwerte und nur noch nicht an
-  andere Kurven gebundene Boxnummern.
-  Der vorhandene LH-Chrome-Replay Ã¤ndert neben der Ankunft den
-  SCAL-Endpunkt des Laternenraums von Y155 auf Y150, verlangt die
-  geladenen Werte nach Save/Reload/Sync und exakt denselben
-  exportierten Spielstand im nativen Replay. Verifier verlangt
-  zusÃ¤tzlich die Browser-PerspektivprÃ¼fung.
-  RED-Spezifikation [4ef5daf](https://github.com/nauen/adventure_studio/commit/4ef5daf9fcda165568d5820b900a4df5e3876f21).
-  Keine zusÃ¤tzlichen CI-Jobs; RED/GREEN und Native-Evidenz offen.
-  Nicht sÃ¤mtliche Authoring-Operationen im LH-Browser neu angelegt;
-  vorhandene separate Browser-TeilprÃ¼fungen bleiben unverÃ¤ndert.
-
-- LH Studio-Walkbox-Bearbeitung: gespeicherte Eckpunkte und
-  Z-Ebene werden bei Raum-/Indexwechsel gelesen, Dreiecke erscheinen
-  wieder mit drei Eckpunkten, neue Boxen haben leere Eingabefelder.
-  Bestehende BOXM-/SCAL-Zuordnungen bleiben beim Geometrie-Edit erhalten.
-  Der vorhandene LH-Browser-Replay Ã¤ndert die Werkstattgrenze X24â†’40
-  und prÃ¼ft nach Reload die neue Geometrie und die Z-Ebenen 0/1 von
-  Werkstatt/Maschinenraum. Native Messung liest die tatsÃ¤chliche
-  exportierte Boxgrenze statt des alten Festwerts; Verifier verlangt
-  zusÃ¤tzlich die Browser-Edit-PrÃ¼fung. RED-Spezifikation
-  [b140f72](https://github.com/nauen/adventure_studio/commit/b140f722dd3c5c4c7ed2d03e4981015ae77edbc0).
-  Bestehende Browser-TeilprÃ¼fungen warten auf geladenen Feldinhalt.
-  Keine neuen Jobs; RED/GREEN und vollstÃ¤ndige native Abnahme offen.
-
-- Studio-BOXM-Weiterbearbeitung: vorhandene direkte beidseitige
-  Kanten werden aus der Next-Hop-Matrix geladen, indirekte Wege
-  nicht als Kanten interpretiert. UnverÃ¤nderte Studio-Matrizen
-  bleiben verlustfrei; importierte oder nach GeometrieÃ¤nderung
-  nicht reproduzierbare Matrizen erhalten einen expliziten Hinweis.
-  Kein Matrix-Umbau beim Anzeigen, nur bei bewusstem Ãœbernehmen.
-  Der bestehende Chrome-BOXM-Test prÃ¼ft Reload, Raumwechsel,
-  Trennen und Wiederverbinden desselben Netzes mit unverÃ¤nderter
-  Walkbox-Geometrie. RED-Spezifikation
-  [038d745](https://github.com/nauen/adventure_studio/commit/038d745ffbd2853a0c0308fd3eeb537f0e0934f6).
-  Keine zusÃ¤tzliche CI und keine ausgefÃ¼hrten RED/GREEN-Tests.
-  LH01â€“LH05 bleiben erster Abnahme-Meilenstein.
-
-- Studio-R09-TÃ¼r-Gate-Weiterbearbeitung: Auswahl lokaler Use-Ziele
-  mit Open-State statt fest vorgegebener TÃ¼r-ID. Pro Raum/TÃ¼r
-  werden gespeicherte Walkbox und reversibler Modus geladen;
-  unkonfigurierte TÃ¼ren zeigen keine vorausgewÃ¤hlte Walkbox.
-  Bestehende Validierung verhindert doppelte Boxzuordnungen und
-  reversible Gates mit Verbrauch. Der vorhandene Chrome-BOXM-
-  Test authoriert ein reversibles Gate, lÃ¤dt es erneut, wechselt
-  RÃ¤ume und Ã¤ndert den Modus auf einmalige Ã–ffnung; Boxen und
-  Matrix mÃ¼ssen unverÃ¤ndert bleiben. RED-Spezifikation
-  [1581fc5](https://github.com/nauen/adventure_studio/commit/1581fc57ecd2a8ff88af95acc823b603be0fa859).
-  Kein neuer Job; RED/GREEN und vollstÃ¤ndige native Abnahme offen.
-
-- Studio-R09: explizite Entfernung einer TÃ¼r-Walkbox-Zuordnung
-  setzt ausschlieÃŸlich unlock_walkbox und reversible_walkbox zurÃ¼ck.
-  Use-Regel, TÃ¼rzustandsbilder, Inventarregeln, andere Gates,
-  Geometrie und BOXM bleiben erhalten. Button nur fÃ¼r vorhandene
-  Gates aktiv; bestehender Chrome-BOXM-Test prÃ¼ft Entfernen,
-  exakte Gleichheit mit dem Ausgangsprojekt und erneutes Laden.
-  RED-Spezifikation [929bc44](https://github.com/nauen/adventure_studio/commit/929bc44ef70e92883e069bd106582fe9506de12d).
-  Kein neuer Job, RED/GREEN und vollstÃ¤ndige native Abnahme offen.
-
-- Studio-R08: schreibgeschÃ¼tzte Walkbox-Vorschau Ã¼ber dem echten
-  Raumhintergrund in Weltpixeln, ausgewÃ¤hlte Box orange, Ã¼brige grÃ¼n,
-  direkte beidseitige BOXM-Kanten hellblau, ausgewÃ¤hlte Z-Maske
-  magenta und Boxnummer/Z-Ebene als Beschriftung. Aktualisierung
-  nach Raum-/Indexwechsel und gespeichertem Native-Edit; keine
-  Ã„nderung an Projekt oder Export. Bestehende Chrome-BOXM-PrÃ¼fung
-  kontrolliert BildgrÃ¶ÃŸe und Raumwechsel; Core-Spezifikation prÃ¼ft
-  ausgewÃ¤hlte Kanten, direkte Links, Z-Masken und unverÃ¤nderte Pixel
-  auÃŸerhalb der Overlays. RED-Spezifikation
-  [b5aad47](https://github.com/nauen/adventure_studio/commit/b5aad47253db680aa0db4f8b796d2a53228a9d82).
-  Kein neuer Job; RED/GREEN und vollstÃ¤ndige native Abnahme offen.
-  Vorschau zeigt gespeicherte, nicht ungesicherte Eingaben.
-
-- Studio-R08: visuelle Walkbox-Eckpunkte Ã¼ber Gradio-Bildauswahl
-  in Weltpixeln setzen, weiÃŸer Entwurf, letzten Punkt zurÃ¼cknehmen
-  oder Entwurf leeren. Bestehende Textfelder bleiben editierbar;
-  nur Ãœbernehmen ruft die unverÃ¤nderte native Polygonvalidierung auf.
-  Keine Ã„nderung der Ressourcen beim Klick. Bestehender Chrome-
-  BOXM-Test klickt vier Punkte in Cellar, nimmt den letzten zurÃ¼ck,
-  exportiert das Dreieck und prÃ¼ft unverÃ¤nderten Harbor.
-  RED-Spezifikation [8c93a82](https://github.com/nauen/adventure_studio/commit/8c93a82b8c460e84025797bf3f1bfddc6520fc5a).
-  Kein neuer Job; tatsÃ¤chliche Browser-Pixelabbildung, RED/GREEN
-  und vollstÃ¤ndige native Referenzabnahme offen.
-
-- Studio-R08: vorhandene Eckpunkte einzeln per Auswahl 1â€“4 und
-  Bildklick verschieben. Entwurf bleibt von Projekt und Export
-  getrennt; die Punktreihenfolge bleibt erhalten. Doppelte und
-  auÃŸerhalb liegende Punkte werden abgewiesen, native konvexe
-  Geometrie weiterhin erst beim Ãœbernehmen geprÃ¼ft. Nummerierte
-  Entwurfspunkte und automatischer RÃ¼ckwechsel in HinzufÃ¼gen beim
-  Raum-/Boxwechsel und Leeren. Bestehende Chrome-Abnahme prÃ¼ft
-  gezieltes Verschieben und exportierte Geometrie. RED-Spezifikation
-  [9ef26d7](https://github.com/nauen/adventure_studio/commit/9ef26d72f4b9ca7521229b2fc55e9b6540fdb765).
-  Kein neuer Job; RED/GREEN und vollstÃ¤ndige native Abnahme offen.
-
-- LH-Studio-Abnahme nutzt den grafischen Eckpunkteditor: in der
-  Werkstatt werden Punkte 1 und 4 per Bildklick von X24 auf X40
-  verschoben; der andere Eckpunktbestand bleibt unverÃ¤ndert.
-  Chrome prÃ¼ft die exakten Zwischenwerte, dokumentiert beide
-  Klick-Ergebnisse und speichert eine Vorschauaufnahme. Verifier
-  vergleicht Klick-Ergebnisse und vollstÃ¤ndige BOXD-Geometrie mit
-  dem echten ZIP-Projekt; native Grenzmessung bleibt unverÃ¤ndert
-  an den exportierten Wert gebunden. RED-Spezifikation
-  [44971ab](https://github.com/nauen/adventure_studio/commit/44971ab8db91e6c4c4afe99756bddc1f8baeb6aa).
-  Kein neuer Job; echte Browser-Koordinatenabbildung, RED/GREEN
-  und vollstÃ¤ndige native Abnahme offen.
-
-- Studio-R06: vorhandene Raum-Z-Masken als binÃ¤ren Entwurf direkt
-  Ã¼ber dem Raumhintergrund korrigieren (quadratischer Klickpinsel,
-  Verdecken/Freigeben, Radius 0â€“32 Weltpixel, Randbeschnitt).
-  Verwerfen lÃ¤dt die gespeicherte Ebene, Ãœbernehmen ersetzt nur
-  die ausgewÃ¤hlte Z-Maske; veraltete EntwÃ¼rfe werden abgewiesen.
-  RED-Spezifikation [c85c3ae](https://github.com/nauen/adventure_studio/commit/c85c3aed41c0bcbd151d95486062533364659549).
-  Bestehender Chrome-Z-Ebenen-Test prÃ¼ft Malen, Radieren,
-  ungesicherten Export und exakte Ã„nderung nur einer Maske.
-  Kein neuer Job; RED/GREEN und vollstÃ¤ndige native Abnahme offen.
-  Bestehende Masken mÃ¼ssen zuvor importiert worden sein; keine
-  Objektmasken-Bearbeitung oder freihÃ¤ndiger Ziehmodus in diesem Paket.
-
-- Studio-R06: neue Raum-Z-Masken direkt ohne PNG-Datei anlegen.
-  Expliziter leerer Entwurf nur fÃ¼r die nÃ¤chste freie Ebene 1â€“9,
-  Bemalen mit vorhandenem Pinsel/Radierer, Verwerfen ohne Ã„nderung,
-  Ãœbernehmen hÃ¤ngt genau eine Ebene an. Kein Ãœberschreiben bereits
-  angelegter Ebenen durch veraltete NeuentwÃ¼rfe. Bestehende Chrome-
-  Z-Ebenen-Abnahme prÃ¼ft Erstellen in Cellar, Export vor/nach
-  Ãœbernehmen und unverÃ¤nderte Ã¼brige Projektdaten. RED-Spezifikation
-  [c8504c5](https://github.com/nauen/adventure_studio/commit/c8504c503c1770c851e477d69490a22ba6c18a15).
-  Kein neuer Job; RED/GREEN und vollstÃ¤ndige native Abnahme offen.
-
-- LH-Studio-Abnahme erstellt die Maschinenraum-Z-Maske erstmals
-  im Browser statt aus der vorbereiteten PNG. Die Browser-Variante
-  des Referenzprojekts startet ohne ZP01 und ohne Boxzuordnung;
-  vier PinselabdrÃ¼cke mit Radius 31 bilden dieselbe Maschinenkontur
-  (X152â€“215, Y24â€“142). Explizite Ãœbernahme und Zuordnung ZP01
-  zur Walkbox, gemeinsame Projektsicherung und Reload. Verifier
-  prÃ¼ft exakte Maskenpixel, SHA256 und BOXD-Zuordnung im ZIP;
-  vorhandene native Sichtbar/Verdeckt/Sichtbar-PrÃ¼fung bleibt
-  unverÃ¤ndert. Standard-Referenzprojekt weiterhin mit kompletter
-  Maske. RED-Spezifikation [7596f96](https://github.com/nauen/adventure_studio/commit/7596f96741284604151f562ccd6f72aabd69e7c9).
-  Kein neuer Job; echte Browser-Pixelabbildung, RED/GREEN und
-  vollstÃ¤ndige native Abnahme offen.
-
-- Studio-R07: vorhandene Objekt-Z-Masken fÃ¼r IM01/IM02/IM03,
-  jeweils ZP01â€“04, visuell korrigieren. Auswahl bindet Entwurf an
-  Raum, Objekt, Bildzustand, Ebene, Originalbild und Originalmaske.
-  Gemeinsamer binÃ¤rer Pinsel/Radierer mit Raum-Z-Masken; explizite
-  Ãœbernahme Ã¤ndert nur das gewÃ¤hlte Maskenfeld. Verwerfen lÃ¤dt
-  gespeicherte Pixel. RED-Spezifikation
-  [020b8c8](https://github.com/nauen/adventure_studio/commit/020b8c84386f7325b8ad6f24ceec20f1fbecc6c3)
-  prÃ¼ft alle zwÃ¶lf Kombinationen und native BMP-Ausgabe.
-  Bestehende Chrome-Abnahme prÃ¼ft IM03 ZP04 malen, IM01 ZP01
-  radieren, unverÃ¤nderten Export vor Ãœbernahme und Zustandstrennung.
-  Kein neuer Job; RED/GREEN und vollstÃ¤ndige native Abnahme offen.
-  Neuanlage von Objektmasken bleibt im PNG-Import.
-
-- Studio-R07: neue Objekt-Z-Masken direkt ohne PNG-Datei anlegen.
-  Expliziter leerer Entwurf fÃ¼r vorhandenes IM01/IM02/IM03-Bild
-  und nÃ¤chste freie ZP01â€“04, ohne LÃ¼cken oder Ãœberschreiben.
-  Bestehender Pinsel und Radierer, Verwerfen/Ãœbernehmen;
-  unverÃ¤nderte Ã¼brige Bilder und Masken. Core-Spezifikation
-  prÃ¼ft Neuanlage aller zwÃ¶lf Kombinationen, veraltete EntwÃ¼rfe
-  und native BMP-Ausgabe. Bestehende Chrome-Abnahme erstellt
-  die erste Key-Maske ohne Upload und vergleicht den Export
-  vor/nach Ãœbernahme. RED-Spezifikation
-  [800e76a](https://github.com/nauen/adventure_studio/commit/800e76ae9ced94571efa913fbe3a74b014120d1d).
-  Kein neuer Job; RED/GREEN und vollstÃ¤ndige native Abnahme offen.
-
-- Studio-R06/R07: hÃ¶chste gespeicherte Raum-/Objekt-Z-Maske
-  gezielt lÃ¶schen, ohne Nummerierung oder andere Masken zu Ã¤ndern.
-  Raum-Walkbox-Zuordnungen blockieren das LÃ¶schen; native
-  Projektvalidierung schÃ¼tzt zusÃ¤tzlich Actor-Z-Clip-Referenzen.
-  ObjektzustÃ¤nde bleiben getrennt. LÃ¶schung nur aus aktuellem,
-  unverÃ¤ndertem gespeicherten Entwurf; neue oder geÃ¤nderte
-  EntwÃ¼rfe mÃ¼ssen zuerst verworfen bzw. Ã¼bernommen werden.
-  Bestehende Chrome-Abnahmen erstellen und entfernen eine Maske
-  und vergleichen das vollstÃ¤ndige Projekt mit dem Ausgangszustand.
-  RED-Spezifikation [9a2c9c4](https://github.com/nauen/adventure_studio/commit/9a2c9c4c917ff2d3c0c0f86e4472e5e77d1f6b99).
-  Kein neuer Job; RED/GREEN und vollstÃ¤ndige native Abnahme offen.
-
-- Studio: native Hotspot-Vorschau auf dem tatsÃ¤chlichen
-  Raumhintergrund in Weltpixeln; alle gespeicherten Rechtecke,
-  ausgewÃ¤hlter Hotspot, tatsÃ¤chliche Breite/HÃ¶he und weiÃŸer
-  Klick-Entwurf. Position prÃ¼ft die vollstÃ¤ndige ObjektgrÃ¶ÃŸe.
-  RaumausgÃ¤nge und eigenstÃ¤ndige native Objekte direkt verschieben;
-  verknÃ¼pfte normale Story-Objekte Ã¼ber bestehende VorschlagsprÃ¼fung
-  und anschlieÃŸenden Story-Sync, keine konkurrierende native
-  Positionsquelle. Keine GrÃ¶ÃŸenÃ¤nderung von Bildressourcen.
-  Bestehende Chrome-Hintergrund-Abnahme setzt Ausgang und
-  Story-Gegenstand grafisch und prÃ¼ft Save/Reload/Sync sowie
-  Story-BestÃ¤tigung; Core-Spezifikation prÃ¼ft Ressourcen-
-  und Story-Erhalt. RED-Spezifikation
-  [bb2053c](https://github.com/nauen/adventure_studio/commit/bb2053c83a990b8fa2755e4ba5f93eec75cfda28).
-  Kein neuer Job; RED/GREEN und vollstÃ¤ndige native Abnahme offen.
-
-- Studio-R04: grafische Ego-Ankunft im tatsÃ¤chlichen Zielraum
-  mit dessen Walkboxes, normalem Raumstart, gespeicherter Ankunft
-  und Klick-Entwurf. Validierung gegen Zielraumgeometrie statt
-  Quellraum; RÃ¼cksetzen als Entwurf, bestehende Ausgangsspeicherung.
-  Chrome-LH-Abnahme setzt X104/Y100 grafisch und prÃ¼ft Reload,
-  Verifier verlangt beide grafisch gesetzten Koordinaten und
-  exakt diese Ankunft im exportierten Harbor/Door; derselbe
-  Export bleibt Eingabe der nativen X-Positionsmessung.
-  Bestehende Hintergrund-Abnahme setzt ebenfalls Ankunft grafisch.
-  Keine zusÃ¤tzliche BeschrÃ¤nkung auf Walkboxes; Runtime kann
-  Positionen auÃŸerhalb begehbarer FlÃ¤chen korrigieren.
-  RED-Spezifikationen [d5f4692](https://github.com/nauen/adventure_studio/commit/d5f4692d6cd0ad32b840c75d6e24d37aca17e96c),
-  [72f5021](https://github.com/nauen/adventure_studio/commit/72f50216e70eba7c95ef16920a9f272b76ceb0c9).
-  Kein neuer Job; RED/GREEN und vollstÃ¤ndige native Abnahme offen.
-
-- LH01â€“LH05: Abschluss-Verifier bindet die gespeicherte und erneut
-  geladene Studio-v1-Datei zusÃ¤tzlich an **beide** kanonischen JSON-Dateien
-  im tatsÃ¤chlich heruntergeladenen ZIP. Identische, aber ungÃ¼ltige oder
-  in Story bzw. Native-Layer abweichende SpeicherstÃ¤nde werden abgewiesen.
-  Der bestehende Verifier-Test verwendet dafÃ¼r den regulÃ¤ren
-  Leuchtturm-Projektgenerator und die vorgesehenen Authoring-Operationen
-  statt eines beliebigen Dummy-Speicherstands. RED-Spezifikation
-  [72734e3](https://github.com/nauen/adventure_studio/commit/72734e3ef2d0f8fbefc6c83116e4389576da31f6);
-  statisch geprÃ¼ft, RED/GREEN und vollstÃ¤ndige Browser-/Native-Abnahme offen.
-  Keine zusÃ¤tzliche CI-AusfÃ¼hrung, kein neuer Produktpfad.
-
-- LH01 / Studio-A02: vorhandene Actors erhalten ein eigenes
-  Positionsformular mit Actor-Auswahl, Zielraum, gespeicherten X/Y-Werten
-  und Blickrichtung. Neuanlage und Raum der Interaktionsbearbeitung sind
-  davon unabhÃ¤ngig; ein veralteter Positionsentwurf wird abgewiesen.
-  Die bestehende native Actor-/Talk-Bindungsvalidierung bleibt erhalten.
-  Chrome-LH-Abnahme wechselt zunÃ¤chst in die Werkstatt und verschiebt
-  dann die Hafenmeisterin im Hafen von X160 auf X168, ohne Y130 oder
-  Blickrichtung W zu Ã¤ndern. Speichern/Reload und exakter nativer
-  ZIP-Projektvergleich prÃ¼fen den vollstÃ¤ndigen Stand.
-  RED-Spezifikation [43e41d3](https://github.com/nauen/adventure_studio/commit/43e41d3cd4ea34e4b0476c3c0c30e952f63e417e);
-  keine zusÃ¤tzliche CI-AusfÃ¼hrung; RED/GREEN und Native-Evidenz offen.
-
-- LH01 / Studio-A02: vorhandene Actors grafisch Ã¼ber dem tatsÃ¤chlichen
-  Zielraum positionieren. Die Vorschau zeigt gespeicherte Walkboxes,
-  Actor-FuÃŸpunkte (ausgewÃ¤hlt/andere) und einen getrennten Klick- bzw.
-  Zahlenentwurf. Beim Zielraumwechsel werden fremde Koordinaten nicht
-  ungeprÃ¼ft Ã¼bernommen. Die bestehende native Speicherung und
-  NPC-Dialogbindungsvalidierung bleiben unverÃ¤ndert. Keine Simulation
-  von Costume, Perspektive oder Z-Verdeckung in dieser Positionsvorschau.
-  Bestehende Chrome-LH-Abnahme setzt die Hafenmeisterin X168/Y130 per
-  Bildklick, prÃ¼ft den unverÃ¤nderten Projektstand vor Ãœbernahme und
-  danach Save/Reload und exakten ZIP-Projektstand. Core-Spezifikation
-  prÃ¼ft Raumdimensionen, Marker und ungÃ¼ltige Klickkoordinaten.
-  RED-Spezifikationen [b5e2395](https://github.com/nauen/adventure_studio/commit/b5e2395f13cd2c0d7f3fd8eafb794c64c8766e0a),
-  [54c5ad8](https://github.com/nauen/adventure_studio/commit/54c5ad8259992fa5b32a9939f915dbc89cc3c0ab);
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-R04: normalen Ego-Raumstart grafisch im tatsÃ¤chlichen
-  Raumhintergrund mit gespeicherten Walkboxes positionieren. Gelber
-  gespeicherter FuÃŸpunkt und weiÃŸer Klick-/Zahlenentwurf; Ãœbernahme
-  weiterhin Ã¼ber den bestehenden nativen Kameraeditor. Veraltete
-  Raum-/KameraentwÃ¼rfe werden abgewiesen. Ausgangsspezifische AnkÃ¼nfte
-  bleiben unverÃ¤ndert. Kein KostÃ¼m- oder Runtime-Rendering.
-  Bestehende Chrome-LH-Abnahme setzt Harbor X68/Y100 statt X60/Y100
-  per Bildklick, erhÃ¤lt follow_ego und deaktivierten Demo-Lauf und prÃ¼ft
-  Save/Reload und exakten nativen ZIP-Projektstand. Core-Spezifikation
-  prÃ¼ft Marker, Weltpixelgrenzen und Story-Sync. Eine unabhÃ¤ngige
-  native Messung des neuen initialen Ego-FuÃŸpunkts ist nicht enthalten.
-  RED-Spezifikationen [d2e2a33](https://github.com/nauen/adventure_studio/commit/d2e2a33e4921e446d5cd497bbfd0705191148e10),
-  [1df2013](https://github.com/nauen/adventure_studio/commit/1df20130b642ec897400074e47542d75efe7cb49);
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-A02: Actor-Laufziele und direkte Versetzpositionen
-  grafisch auf dem echten Hintergrund des aktuell ausgewÃ¤hlten
-  Interaktionsraums mit gespeicherten Walkboxes festlegen. Andere
-  X/Y-Aktionen behalten ihre bisherige Bedeutung; ein Bildentwurf
-  fÃ¼r einen fremden Sequenzraum wird bei allen drei Speicherwegen
-  (AnhÃ¤ngen, Varianten-AnhÃ¤ngen, Ersetzen) abgewiesen. Die normale
-  native Actor-/Transfer-/Koordinatenvalidierung bleibt erhalten.
-  Bestehende Chrome-LH-Abnahme authoriert optionales HarborNote/Push
-  mit Laufziel X144/Y130 per Bildklick und anschlieÃŸendem Actor-Wait;
-  Save/Reload und exakter nativer ZIP-Projektstand prÃ¼fen die Folge.
-  Keine Laufwegsimulation und keine separate native AusfÃ¼hrung
-  dieser optionalen Interaktion im bestehenden Gameplay-Probe.
-  RED-Spezifikation [f5561e2](https://github.com/nauen/adventure_studio/commit/f5561e2be2c6f41f95e03f0b52d8ac80ad663bed),
-  ergÃ¤nzt um Core-Spezifikation fÃ¼r Weltpixel und Raumguard.
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-A02: grafische Actor-Raumtransfers verwenden den
-  ausgewÃ¤hlten Zielraum statt des auslÃ¶senden Interaktionsraums.
-  Z-Auswahl bietet nur vorhandene Zielmasken, Automatik und zulÃ¤ssige
-  Actor-Raumprofile an; die gewÃ¤hlte Maske wird magenta Ã¼berlagert.
-  Der Positionsentwurf wird bei allen drei Speicherwegen an den
-  tatsÃ¤chlichen Zielraum gebunden. Native Transferregeln bleiben
-  unverÃ¤ndert. Die bestehende Chrome-LH-Abnahme authoriert optionales
-  HarborNote/Pull mit Transfer nach MachineRoom X200/Y120, ZP01, nach
-  der Maskenerstellung und prÃ¼ft Save/Reload und exakten ZIP-Projektstand.
-  Core-Spezifikation prÃ¼ft Zielraumgrenzen, Maskenwahl/Overlay und
-  veraltete Zielraumkoordinaten. Kein simuliertes Costume-Rendering
-  und keine separate native AusfÃ¼hrung des optionalen Transfers.
-  RED-Spezifikationen [fa9f6a7](https://github.com/nauen/adventure_studio/commit/fa9f6a75a5515d1af7ca9e28298334ba5467583a),
-  [1026a8d](https://github.com/nauen/adventure_studio/commit/1026a8da2f206aae53f8558c836f0292b7c2967a);
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-O01: bewegliche Raumobjekte in nativen Interaktionen
-  grafisch positionieren. Klicks rasten auf die linke obere Ecke der
-  8-Pixel-Zelle ein; die vollstÃ¤ndige BildflÃ¤che muss im Raum liegen.
-  Vorschau auf echtem Hintergrund mit gelbem Ausgangsrechteck und
-  weiÃŸ umrandetem IM01-Zielbild. InventargegenstÃ¤nde und Objekte ohne
-  Bild sind ausgeschlossen. Klickentwurf ist an Raum und Objekt
-  gebunden; alle drei bestehenden Speicherwege bleiben erhalten.
-  Chrome-LH-Abnahme authoriert optionales LightSwitch/Pull mit
-  LampCover-Ziel X208/Y112 (Klick X211/Y115) und prÃ¼ft Save/Reload
-  sowie exakten nativen ZIP-Projektstand. Core-Spezifikation prÃ¼ft
-  Raster, Bildgrenzen, Vorschau, Zielbindung und unverÃ¤nderte
-  Ausgangsgeometrie. Keine separate native AusfÃ¼hrung der optionalen
-  Objektbewegung, kein vollstÃ¤ndiges Runtime-Rendering.
-  RED-Spezifikationen [911508c](https://github.com/nauen/adventure_studio/commit/911508c04c40574637de8d996eb1bb8a516bdf58),
-  [7a8b5df](https://github.com/nauen/adventure_studio/commit/7a8b5dfc230591464f76afe7e2179e879729be8e);
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-R06: native Interaktionsaktion â€žKamera schwenkenâ€œ
-  grafisch auf dem tatsÃ¤chlichen Raumhintergrund bearbeiten.
-  Bildklick Ã¼bernimmt Welt-X ohne Y-Ã„nderung; cyan zeigt den
-  geometrisch begrenzten Viewport, weiÃŸ das gewÃ¼nschte X und gelb
-  bei Randbegrenzung dessen effektive Mitte. Raumgebundener
-  Klickentwurf wird bei allen drei Speicherwegen geprÃ¼ft.
-  Native PanCameraStep-/ScummC-Logik bleibt unverÃ¤ndert.
-  Chrome-LH-Abnahme authoriert optionales HarborNote/Close mit
-  Kamera-X460 und prÃ¼ft sichtbaren Ausschnitt X300â€“619 sowie
-  Save/Reload und exakten nativen ZIP-Projektstand. Core-Spezifikation
-  prÃ¼ft linke/rechte Randbegrenzung, 320-/640-Pixel-RÃ¤ume,
-  Weltkoordinaten, Vorschau und Raumguard. Keine Simulation des
-  zeitlichen Kameraverlaufs oder separate native AusfÃ¼hrung des
-  optionalen Schwenks.
-  RED-Spezifikationen [220edb9](https://github.com/nauen/adventure_studio/commit/220edb95cecb0e40777a56296367fe42373b1146),
-  [7bb5f37](https://github.com/nauen/adventure_studio/commit/7bb5f37da1ab197614120f982e4d6e3e702fbc55);
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-R06: Raum-Kamerafolgen strukturiert bearbeiten:
-  set/pan mit grafischer Welt-X-/Viewport-Vorschau, wait/hold und
-  follow_ego als native Schritte. AnhÃ¤ngen, Ersetzen, Verschieben
-  und Entfernen verÃ¤ndern nur den Textentwurf; ausdrÃ¼ckliches
-  Ãœbernehmen schreibt den validierten nativen Projektstand.
-  Gemeinsamer Parser fÃ¼r Text und Einzelschritte, Raum-/Ladeguard,
-  keine neue Laufzeitsemantik. Chrome-LH-Abnahme wÃ¤hlt im Harbor
-  set:160 per Bildklick, hÃ¤ngt es an follow_ego an und verschiebt
-  es nach vorn. Save/Reload und exakter nativer ZIP-Projektstand
-  prÃ¼fen die Folge set:160;follow_ego. Core-Spezifikation fÃ¼r
-  alle fÃ¼nf Cue-Arten, Reihenfolge, Grenzwerte und unverÃ¤nderten
-  Ausgangsstand. Keine separate native Messung des Kameraverlaufs.
-  RED-Spezifikationen [9f1c261](https://github.com/nauen/adventure_studio/commit/9f1c261e7bce554425059263f1df94ce1f817be0),
-  [cff2bc4](https://github.com/nauen/adventure_studio/commit/cff2bc417848aa3ad117c51b157510eb0b890b46);
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-R: native BOXM-Verbindungen grafisch im Raum
-  auswÃ¤hlen und bearbeiten. Zwei Walkboxen per Bildklick oder
-  Auswahlfeld bestimmen; gemeinsame Grenzen und Mehrdeutigkeit
-  werden abgewiesen. Entwurfsverbindungen cyan, ausgewÃ¤hlte Kante
-  weiÃŸ, erste Box gelb. Verbinden/Trennen verÃ¤ndert nur den
-  Textentwurf; ausdrÃ¼ckliches Ãœbernehmen erzeugt die bestehende
-  native Next-Hop-Matrix. Raum-, Geometrie- und Matrixguard gegen
-  veraltete EntwÃ¼rfe. Chrome-LH-Abnahme ergÃ¤nzt am rechten
-  Harbor-Rand Box 2 (616..639), wÃ¤hlt Box 1 und 2 grafisch,
-  verbindet beide und prÃ¼ft Save/Reload und exakten nativen
-  ZIP-Projektstand. Core-Spezifikation fÃ¼r eindeutige Polygonwahl,
-  gemeinsame Kanten, Entwurfsoperationen und 3-Box-Next-Hop-Matrix.
-  Keine separate native Wegmessung Ã¼ber die neue Kante.
-  RED-Spezifikationen [5da98a5](https://github.com/nauen/adventure_studio/commit/5da98a51241ee4c992692fbb5fd529bf01a717af),
-  [b75d97b](https://github.com/nauen/adventure_studio/commit/b75d97b437abfd9f089ffa3b39a62b6228352aef);
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-R10: SCAL-Perspektive grafisch bearbeiten.
-  Oberen und unteren Y-Anker per Bildklick setzen, zugeordnete
-  Walkboxen cyan markieren und eine eindeutige Box am gewÃ¼nschten
-  Weltpunkt prÃ¼fen. Gemeinsame native Interpolationsformel mit
-  dem SCAL-Probe; schematische 48-Pixel-Referenzfigur mit berechneter
-  GrÃ¶ÃŸe (kein KostÃ¼mrenderer). Vorschau prÃ¼ft den vollstÃ¤ndigen
-  Entwurf mit bestehender SCAL-Validierung; Raum-/Slot-/Geometrieguard
-  vor Ãœbernahme. Chrome-LH-Abnahme setzt LanternRoom Y2=150 per
-  Bildklick, prÃ¼ft an X160/Y110 Skalierung 167/255 und 31 Pixel
-  ReferenzhÃ¶he, Save/Reload und exakten nativen ZIP-Projektstand.
-  Core-Spezifikation fÃ¼r Ankergrenzen, Interpolation, Slot-Boxen
-  und erhaltene BOXM-Wege. Keine separate native Messung des
-  neuen Vorschaupunkts.
-  RED-Spezifikationen [004491e](https://github.com/nauen/adventure_studio/commit/004491e11c8f4608f46580a2db6178d19e321a76),
-  [643266b](https://github.com/nauen/adventure_studio/commit/643266b40d2df8cbc9cb78d0e6e31f3398cf8a70);
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-R10: SCAL-Perspektivprobe mit vorhandenen Actors
-  und auswÃ¤hlbaren Richtungen der authorierten Standpose.
-  Lokale COST-Palette und Transparenzindex 0, erster tatsÃ¤chlicher
-  Frame der gewÃ¤hlten Standrichtung, skalierter nativer Frame-Ursprung
-  und Nearest-Neighbor-Editorvorschau. Referenzfigur bleibt verfÃ¼gbar;
-  auch Actors aus anderen RÃ¤umen kÃ¶nnen als reine Vorschau dienen.
-  Keine Ã„nderung der Actor-Position, Blickrichtung oder Animation,
-  keine Simulation nativer Rasterisierung oder Z-Verdeckung.
-  Chrome-LH-Abnahme wÃ¤hlt im LanternRoom zusÃ¤tzlich die Hafenmeisterin
-  in W-Richtung und prÃ¼ft Pose0, 167/255, 31 Pixel und rote Costume-Pixel
-  im Raumhintergrund. Core-Spezifikation fÃ¼r unterschiedliche
-  Richtungsframes, Palette, Transparenz, Ursprung und Projektinvarianz.
-  RED-Spezifikationen [a73e4e9](https://github.com/nauen/adventure_studio/commit/a73e4e91e46c28de7b324e675c5da55ca6553026),
-  [9781266](https://github.com/nauen/adventure_studio/commit/978126698641be83b3f2106634a370248362f5ad);
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-R06/R10: SCAL-Actor-Vorschau berÃ¼cksichtigt
-  die binÃ¤re Raum-Z-Maske am skalierten COST-Frame-Ursprung.
-  Automatik (BOXD-Maske der eindeutig gewÃ¤hlten Walkbox),
-  vorhandene explizite Actor-Z-Ebenen 1â€“4 und ein reiner
-  Editor-Vergleich ohne Maske stehen zur Auswahl. Nur eine
-  gewÃ¤hlte Ebene wirkt; transparente Framepixel bleiben transparent.
-  Keine Ã„nderung der Actor-Z-Clips oder des Projekts durch die Probe,
-  keine Simulation dynamischer Objektmasken oder nativer Rasterisierung.
-  Chrome-LH-Abnahme vergleicht im MachineRoom die durch ZP01
-  verdeckte Hafenmeister-Standpose mit der sichtbaren Pose ohne
-  Maske. Core-Spezifikation prÃ¼ft unterschiedliche Masken,
-  Automatik und unverÃ¤nderte Actor-Daten.
-  RED-Spezifikationen [af9750e](https://github.com/nauen/adventure_studio/commit/af9750e97d710e7ab0db119d2730c679c8d7a93d),
-  [6783424](https://github.com/nauen/adventure_studio/commit/6783424dbde5ce943320d28cb07b5b40cb8cbfaa);
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-R07/R10: SCAL-Perspektivprobe mit einem ausgewÃ¤hlten
-  deckenden Raumobjekt und seinen tatsÃ¤chlich vorhandenen ZustÃ¤nden
-  0 (verborgen), IM01, IM02, IM03. Objektgrafik aus der Raum-Palette
-  am nativen X-Streifenursprung, entsprechende Z-MaskenflÃ¤che ersetzt
-  die Raumebene bei vorhandener Zustandsmaske; fehlende Ebene oder
-  Zustand 0 belassen die Raummaske. Grundlage: ScummC scc_roobj.c
-  (opaque SMAP) und ScummVM gfx.cpp decodeMask / object.cpp drawObject.
-  Keine pauschale Vereinigung der Masken, keine Projektmutation,
-  keine Simulation mehrerer Ã¼berlappender Objekte oder der nativen
-  Redraw-Queue. Chrome-LH-Abnahme vergleicht LampCover IM01 und
-  verborgen mit tatsÃ¤chlich authorierten Palette-Pixeln; Core-
-  Spezifikation prÃ¼ft alle drei BildzustÃ¤nde, Maskenersetzung,
-  unabhÃ¤ngige Ebene, fehlende Ebene und Actor-Verdeckung.
-  RED-Spezifikationen [2a68998](https://github.com/nauen/adventure_studio/commit/2a6899895f243dcabdfe560c8bfdb039c92b3c5c),
-  [5de1ee0](https://github.com/nauen/adventure_studio/commit/5de1ee03fa40cf48b6eb7370f79b7e250893e9ab);
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-R07/R10: SCAL-Kompositionsprobe mit mehreren
-  Raumobjekten und unabhÃ¤ngigen BildzustÃ¤nden 0/IM01â€“IM03.
-  TemporÃ¤re Folge enthÃ¤lt jede Objekt-ID hÃ¶chstens einmal;
-  Ãœbernehmen aktualisiert ihren Zustand, FrÃ¼her/SpÃ¤ter Ã¤ndert
-  die explizite Editor-Zeichenfolge, Entfernen/Leeren verwirft
-  EintrÃ¤ge. Raum-/Objektdaten-Guard und Reset bei ProjektÃ¤nderung
-  oder Raumwechsel. SpÃ¤tere deckende Bilder und vorhandene
-  MaskenflÃ¤chen ersetzen frÃ¼here; fehlende Ebene und Zustand 0
-  lassen die bisherige Maske unverÃ¤ndert. Kein native Redraw-
-  Queue-Modell, keine automatische Engine-Sortierung, kein Export
-  der Editorfolge. Chrome-LH-Spezifikation kombiniert LampCover
-  und LightSwitch, Ã¤ndert Zustand/Reihenfolge und leert die Folge.
-  Core-Spezifikation prÃ¼ft Ã¼berlappende Bilder, Masken, Actor-
-  Verdeckung, ungÃ¼ltige EintrÃ¤ge und Projektinvarianz.
-  RED-Spezifikationen [1ebd58c](https://github.com/nauen/adventure_studio/commit/1ebd58c1c75f7b8ce2135661a23fc91ac09869a8),
-  [5ecc940](https://github.com/nauen/adventure_studio/commit/5ecc940ce6684ad09febdc6d3c59f8745df4d0a5);
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-R06/R10: mehrere Actor-Standposen gemeinsam
-  mit der temporÃ¤ren Objektkomposition prÃ¼fen. Actor, Welt-X/Y,
-  verfÃ¼gbare Standrichtung und Z-Ebene einzeln Ã¼bernehmen,
-  aktualisieren und entfernen. Eindeutige Walkbox ermittelt
-  feste Skalierung oder ihre authorierte SCAL-Kurve; pro Ebene
-  wird die zusammengesetzte Maske wiederverwendet. Sortierung
-  nach Y, bei Gleichstand Eingabereihenfolge (Editorentscheidung,
-  keine native Actor-ID-/Layer-Sortierung). Readout je Actor mit
-  Box, Position, Scale, HÃ¶he, Z-Ebene und Frame. Projekt-/Raumguard,
-  Reset bei ProjektÃ¤nderung oder Raumwechsel. Keine Projektmutation
-  oder Runtime-Simulation. Core-Spezifikation fÃ¼r zwei Actors,
-  unterschiedliche Scale-Werte, Ãœberlappung, Verdeckung und Tie-Break.
-  LH-Chrome-Spezifikation prÃ¼ft Ãœbernahme und Repositionierung
-  der vorhandenen Hafenmeisterin (Lighthouse enthÃ¤lt nur einen
-  authorierten NPC-Actor); keine Mehr-Actor-Browser-/Native-Abnahme.
-  RED-Spezifikationen [64d9954](https://github.com/nauen/adventure_studio/commit/64d9954becc76c0fc35294b793d0d69f1b7f2eea),
-  [7457785](https://github.com/nauen/adventure_studio/commit/745778539a2177aba38d501a368cfef5e4b9c35a);
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-R06/R10: Actor-Komposition mit auswÃ¤hlbaren
-  Costume-Animationen, vorhandenen Blickrichtungen und tatsÃ¤chlichen
-  Bildframes. Frame-IDs in Befehlsreihenfolge (Duplikate entfernt);
-  reine Steuerbefehle und Richtungen ohne Bildframe sind nicht
-  auswÃ¤hlbar. Standard bleibt der erste Bildframe von stand,
-  alternative Animation/Frame wird je Vorschaupose gespeichert.
-  Einzelprobe und Mehr-Actor-Komposition nutzen dieselbe COST-Palette,
-  Transparenz, Frame-Ursprung, Skalierung und Z-Verdeckung.
-  Keine AusfÃ¼hrung von COST-Steuerbefehlen, Animationstiming oder
-  Ã„nderungen an Actor-/Costume-Daten. Core-Spezifikation fÃ¼r
-  unterschiedliche Bildfarben, Frame-UrsprÃ¼nge und ungÃ¼ltige Auswahl;
-  LH-Chrome-Spezifikation wÃ¤hlt gesture/Pose0 der Hafenmeisterin
-  und prÃ¼ft temporÃ¤re Ãœbernahme; die Fixture besitzt nur ein
-  Bild fÃ¼r diese Animation. RED-Spezifikationen
-  [68c379a](https://github.com/nauen/adventure_studio/commit/68c379a5cc5f0259fd216a4644f49d1a6724a240),
-  [cb6c054](https://github.com/nauen/adventure_studio/commit/cb6c05424a9bab2844c0907f442bc0b5e9f8da29);
-  RED/GREEN und Native-Evidenz offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-R07/R10 Konsolidierung: SCAL-Komposition mit
-  abschaltbaren Walkbox-/Anker-/Wegenetz-Markierungen. Reine
-  Raum-/Objektfarben bleiben ohne Overlay unverÃ¤ndert; Actor-Proben,
-  Z-Masken und SCAL-Werte verwenden weiterhin dieselben Daten.
-  Geometrie standardmÃ¤ÃŸig eingeblendet, Umschaltung nur im Editor.
-  Der bisherige LampCover-Farbpunkt liegt auÃŸerhalb der Walkbox;
-  ein zusÃ¤tzlicher LightSwitch-Pixel innerhalb der markierten
-  FlÃ¤che prÃ¼ft jetzt gezielt die unverfÃ¤lschte Palette.
-  Core-Spezifikation fÃ¼r gleiche Probeparameter und unverfÃ¤lschte
-  Hintergrund-/Objektpixel; Chrome-Spezifikation schaltet Geometrie
-  fÃ¼r die FarbprÃ¼fung aus und anschlieÃŸend wieder ein.
-  RED-Spezifikationen [743a15d](https://github.com/nauen/adventure_studio/commit/743a15dce6273ed97efb36fdfb98dac9885723c0),
-  [4438df8](https://github.com/nauen/adventure_studio/commit/4438df8c3db5d296d0ca51108dd6b8d8aa421861).
-  Keine Ã„nderung der nativen Exportsemantik. TÃ¤glicher CI-Workflow
-  ist auf main weiterhin fÃ¼r 02:15 UTC definiert; neuer Lauf war
-  bei der Statusabfrage nicht sichtbar. RED/GREEN und Native-
-  Evidenz bleiben offen, kein zusÃ¤tzlicher CI-Lauf.
-
-- LH01 / Studio-R06 Konsolidierung: Raumtransfer-Z-Auswahl
-  an den nativen Modellvertrag angeglichen. Der bisherige
-  Selektor bot auch ZP05â€“ZP09 an, die der vorhandene
-  TransferActorZClipStep-Validator ablehnt. Jetzt nur vorhandene
-  ZP01â€“ZP04, Automatik und gegebenenfalls das konfigurierte
-  Raumprofil; ungÃ¼ltiger Ausgangsraum liefert keine Auswahl.
-  Raum-Z-Daten bis Ebene 9 bleiben im Autorenmodell erhalten;
-  die vorhandene Exportgrenze wird nicht erweitert.
-  Core-RED-Spezifikation [8bbd7ad](https://github.com/nauen/adventure_studio/commit/8bbd7ad022e6f9b6fedb5ae643a0ee4cb0e1c8d3)
-  prÃ¼ft neun gespeicherte Ebenen, gÃ¼ltige Auswahl/Transfer ZP04
-  und Ablehnung von ZP05 sowie unbekannten Ausgangsraum.
-  Statischer Vertragsbefund, RED/GREEN noch nicht ausgefÃ¼hrt.
-  Bei der Statusabfrage kein neuer tÃ¤glicher CI-Lauf sichtbar.
-
-
-- LH01 / R10 Abnahmekonsolidierung: Der Lighthouse-Verifier
-  bindet die visuelle SCAL-Ã„nderung Y155â†’150 nun an das
-  unverÃ¤nderte heruntergeladene Projekt: echter Browser-Report
-  mit Y2=150 und Exportflag, Slot 1 mit 80@Y70â€“255@Y150 sowie
-  Walkbox-Bindung an Slot 1. Der bisherige native GrÃ¶ÃŸenvergleich
-  bleibt erforderlich, genÃ¼gt allein aber nicht zum Nachweis
-  der tatsÃ¤chlich authorierten Kurve. RED-Spezifikation
-  [5c14043](https://github.com/nauen/adventure_studio/commit/5c14043a045f51dca54eb1e27e832a2b76e57af5)
-  fÃ¼r fehlende/alte Berichtswerte, unverÃ¤nderte Kurve und falsche
-  Boxbindung trotz konsistentem ZIP/Save. Keine Produktcode- oder
-  CI-Ã„nderung. RED/GREEN und Native-Evidenz nicht ausgefÃ¼hrt.
-  Bei der einmaligen Statusabfrage kein neuer Daily-Lauf sichtbar.
-
-- R06 / LH01 Abnahmekonsolidierung: Der letzte sichtbare
-  native Lauf [46513400483](https://github.com/nauen/adventure_studio/actions/runs/46513400483/job/142182560843)
-  (Head e77ecb0, 30.11.2026) scheiterte in geometry-masks bei
-  der Vier-Z-Ebenen-Kameraprobe mit `Missing camera sample for outgoing at X=460`.
-  Der bisherige kontinuierliche Schwenk konnte kurze Messpositionen
-  zwischen asynchronen Screenshots Ã¼berspringen. Die stationÃ¤re
-  Probe authoriert jetzt je Z-Ebene die bereits geforderten Hin- und
-  RÃ¼ckwegpositionen als native pan/wait/hold-Schritte (180 Ticks)
-  und erfasst 35 statt 20 Sekunden. Endpunkte 160â†’480â†’160,
-  echte Screenshots, Â±40-Koordinatenfenster, >110 Pixel Parallaxe,
-  Verdeckung und beide Negativkontrollen unverÃ¤ndert.
-  Der Vergleichsreport enthÃ¤lt die tatsÃ¤chlichen Kamera-PlÃ¤ne pro
-  Z-Ebene; bewegte Actor-Probe bleibt unverÃ¤ndert.
-  RED-Spezifikation [75a7313](https://github.com/nauen/adventure_studio/commit/75a7313d24ce3c8dc2ef62b1dad60ac2dfbd3358)
-  prÃ¼ft authorierte Cue-Folge fÃ¼r alle vier Ebenen.
-  Statischer Fix des Aufnahmevertrags; keine Aussage zu einem
-  nativen Produktfehler oder grÃ¼ner Wiederholung. Keine neue CI,
-  kein manueller Testlauf; Daily-Ergebnis weiterhin nicht sichtbar.
-
-
-- LH01 / Studio-R10: gespeicherte SCAL-Walkbox-Zuordnungen
-  korrigierbar. Der Formularwert ist die vollstÃ¤ndige Liste fÃ¼r
-  den gewÃ¤hlten Slot, nicht nur eine additive Liste. Weggelassene
-  Boxen dieses Slots verlieren die Bindung und verwenden ihren
-  festen Scale-Wert (bei Studio-Zuordnung 255); andere Boxen,
-  Kurven, BOXM, Geometrie und Masken bleiben erhalten. Leere Liste
-  fÃ¼r eine bestehende Kurve erlaubt; neue Kurve weiterhin nur
-  mit mindestens einer Box. Vorschau und Speichern verwenden
-  dieselbe Modelloperation. RED-Spezifikationen
-  [e1ee30f](https://github.com/nauen/adventure_studio/commit/e1ee30f8d23604f8da9ffd2a4fbf2e68b38c2abe),
-  [1c291a9](https://github.com/nauen/adventure_studio/commit/1c291a9ed7aa5e01381ff3b68451059da286128f):
-  Core inklusive BOXD-Wert, bestehender Chrome-SCAL-Pfad mit
-  Ã„nderung 1,2â†’1 und Export/Reload; Vorschau-Regression ergÃ¤nzt.
-  Keine Schema-/CompilerÃ¤nderung oder zusÃ¤tzliche CI. RED/GREEN
-  und Browser-/Native-Evidenz offen; kein neuer Daily-Lauf sichtbar.
-
-- LH01 / R04: Ankunftsnachweis um vertikale Weltkoordinate
-  vervollstÃ¤ndigt. Chrome verschiebt den Workshop-Zieleintritt
-  von (60,100) auf (104,120), statt nur X zu Ã¤ndern. Gespeichertes,
-  erneut geladenes und exportiertes Projekt muss beide Werte
-  enthalten; native Messung des Ego-Median-X und untersten
-  KostÃ¼mpixels Y vor weiteren Eingaben. Toleranz X Â±10, Y Â±8,
-  analog zum bestehenden Perspektivnachweis. Alte Y100, fehlende
-  oder ungÃ¼ltige Messwerte scheitern auch bei richtigem X.
-  RED-Spezifikationen [8a644ac](https://github.com/nauen/adventure_studio/commit/8a644acfd9f20f9e8a2ce65b1dad60ac2dfbd3358)
-  und [cba949e](https://github.com/nauen/adventure_studio/commit/cba949e359581d22e129ce11e09e0b01ac874487).
-  Keine Ã„nderung der Produkt-/Exportsemantik, keine zusÃ¤tzliche
-  CI. RED/GREEN und Native-Evidenz offen; Daily nicht sichtbar.
-
-- LH02 / Studio-Rezeptbearbeitung: bestehendes Inventarrezept
-  im RÃ¤tsel-Tab auswÃ¤hlen, Erfolgstext und zwei Zutaten Ã¤ndern,
-  Vorschau prÃ¼fen und Ã¼bernehmen. Stabile Rezept- und Ergebnis-ID,
-  Ergebnisobjekt sowie native Synchronisation bleiben erhalten.
-  Gleiches Raum-/Inventarobjektmodell wie bei der Neuanlage,
-  Ergebnis selbst, doppelte, raumfremde oder Dekorationszutaten
-  werden abgelehnt. Ersetzte letzte Zutatenreferenz bewahrt
-  Gegenstand/Platzierung/Assets als explizit optional, statt
-  unbeabsichtigt durch Story-Konsolidierung zu lÃ¶schen.
-  RED-Spezifikation [86302bc](https://github.com/nauen/adventure_studio/commit/86302bc543fd18a3a56fe61ab2d4f7d763d564f8)
-  fÃ¼r RezeptÃ¤nderung mit erhaltener nativer Werkstatt und
-  [3774296](https://github.com/nauen/adventure_studio/commit/37742963bf9a77b9b28339330b3595d97146edcc)
-  fÃ¼r Erhalt ersetzter Zutaten. Bestehender Lighthouse-Chrome-Pfad
-  Ã¤ndert RepairFuse (Text und Zutatenreihenfolge), synchronisiert,
-  speichert, lÃ¤dt neu und exportiert das bearbeitete Projekt.
-  Keine zusÃ¤tzliche CI, kein Schema-/Compilerwechsel.
-  RED/GREEN und Browser-/Native-Evidenz bleiben offen.
-  Beide nativen Klickreihenfolgen sind noch nicht gemeinsam belegt;
-  Daily-Lauf bei Statusabfrage nicht sichtbar.
-
-- LH02: beide Zutaten-Klickreihenfolgen im selben regulÃ¤r
-  exportierten Spiel als Pflichtnachweis spezifiziert. Vor
-  Kombination echter ScummVM-Save mit beiden Zutaten, SchlÃ¼ssel
-  und Notiz; Reihenfolge gemÃ¤ÃŸ exportierter Rezeptregel, Neustart
-  mit genau diesem Save, Wiederherstellung des Inventars, dann
-  Gegenreihenfolge. Beide EingÃ¤nge verschwinden, Ergebnis
-  erscheint und SchlÃ¼ssel/Notiz bleiben pixelgleich; falsche
-  Paarung muss das gesamte gemessene Inventar unverÃ¤ndert lassen.
-  Ergebnis-/Inventarmessung muss in beiden Replays gleich sein.
-  UnverÃ¤nderten Pre-Rezept-Save separat mit SHA-256 aufbewahren;
-  bisheriger LH05-Save bleibt Slot 1 und beide Endpfade bleiben
-  erhalten. Kein weiterer Build, kein separates Spiel, kein
-  zusÃ¤tzlicher Workflow. RED-Spezifikation
-  [bf370ce](https://github.com/nauen/adventure_studio/commit/bf370ce3ce46a08a17b6f65bdef6c3476882244a).
-  Statischer Review; RED/GREEN und native AusfÃ¼hrung offen.
-  Daily-Lauf bei Statusabfrage nicht sichtbar.
-
-- LH03 / Inventarverbrauch: Studio zeigt alle Use-Regeln samt
-  Behalten-/Verbrauchen-Status, auch Story-generierte Regeln
-  ohne Verbrauch. Beim Umschalten bleibt das gewÃ¤hlte Use-Ziel
-  ausgewÃ¤hlt. Bestehende Chrome-Abnahme schaltet die Sicherungs-
-  regel auf Behalten, speichert und lÃ¤dt dasselbe Projekt,
-  schaltet anschlieÃŸend auf Verbrauchen, speichert, lÃ¤dt neu und
-  exportiert. Abnahme verlangt das Zwischenprojekt mit exakt
-  dieser einen Ã„nderung und die finale lokale Open-State-Regel
-  mit RepairedFuse-Verbrauch. Bisherige native LH03-Positiv-/
-  Negativ- und PersistenzprÃ¼fung bleibt unverÃ¤ndert.
-  RED-Spezifikationen [a50daf8](https://github.com/nauen/adventure_studio/commit/a50daf8d1fb09a6a4fffe89963e50eca6527878c)
-  und [3c122d9](https://github.com/nauen/adventure_studio/commit/3c122d95121e6094eb8eb019a235519a755faffd).
-  Keine Schema-/CompilerÃ¤nderung, kein zusÃ¤tzlicher Workflow.
-  Statischer Review; RED/GREEN und Browser-/Native-Evidenz
-  offen; Daily bei Statusabfrage nicht sichtbar.
-
-- LH04 / Zustandsbedingungen: eine geÃ¤nderte Bedingung Ã¤ndert
-  die Varianten-ID; der Studio-Editor behÃ¤lt jetzt die tatsÃ¤chlich
-  bearbeitete Variante anhand ihrer unverÃ¤nderten Listenposition,
-  statt auf die erste Interaktion zurÃ¼ckzuspringen.
-  Chrome bearbeitet beide bestehenden raumÃ¼bergreifenden Guards
-  (LightSwitch: Workshop::DoorLocalRestorePower 2 â†’ 1,
-  HarborMaster: LanternRoom::LampCover 0 â†’ 1), speichert das
-  Zwischenprojekt, lÃ¤dt neu und stellt 2 bzw. 0 wieder her.
-  Abnahme verlangt das Zwischenprojekt mit exakt diesen zwei
-  Ã„nderungen und den finalen Export mit Strombedingung,
-  Lampenzustand 0 sowie bedingter Erfolgssprechzeile und
-  abschlieÃŸendem EndGameStep. Keine unbedingte Zusatzvariante
-  fÃ¼r diese AuslÃ¶ser. Native LH04/05-Positiv-/NegativprÃ¼fung
-  unverÃ¤ndert. RED-Spezifikationen
-  [2fe0111](https://github.com/nauen/adventure_studio/commit/2fe011175da2e22b00a07a1a521a6a6691ec7cd8)
-  und [f05a800](https://github.com/nauen/adventure_studio/commit/f05a80082f300515fc46c952d3b537329790cfc7).
-  Keine Schema-/CompilerÃ¤nderung oder zusÃ¤tzliche CI.
-  Statischer Review; RED/GREEN und Browser-/Native-Evidenz
-  offen; Daily bei Statusabfrage nicht sichtbar.
-
-- LH05 / native Save-Load-Abnahme: zusÃ¤tzlich zu den bisherigen
-  booleschen Gates konkrete Inventar-Pixelwerte am gespeicherten
-  und geladenen Reparaturzustand sowie nach erneutem GesprÃ¤ch
-  mit der Hafenmeisterin vor Lichtaktivierung. Zutaten und
-  Ergebnis dÃ¼rfen weder im Inventar noch in der Werkstatt
-  wiederauftauchen; Stromkasten bleibt im geÃ¶ffneten Zustand,
-  SchlÃ¼ssel und optionale Notiz behalten ihre gemessene GrÃ¶ÃŸe.
-  Das geladene Vorlicht-GesprÃ¤ch muss dem ursprÃ¼nglichen
-  nichtterminalen Text entsprechen (normalisierte Glyphenmaske,
-  mindestens 85 % Ãœberlappung wie beim bestehenden Endvergleich).
-  Weiterhin beide Endpfade und unverÃ¤nderter nativer Save.
-  RED-Spezifikation [8cb1cd3](https://github.com/nauen/adventure_studio/commit/8cb1cd300cf619349f4419a78076bbf22dc2fa54).
-  Kein neuer Workflow, kein Produkt-/Schema-/Compilerwechsel.
-  Statischer Review; RED/GREEN und Native-Evidenz offen.
-  Daily-Lauf bei Statusabfrage nicht sichtbar.
-
-- LH-Abnahmekette / LH02-Konsistenz: der Chrome-Rezeptumbau
-  aus #485 war im unabhÃ¤ngigen Verifier noch nicht verpflichtend;
-  dessen Unit-Fixture benutzte weiterhin das ursprÃ¼ngliche Rezept.
-  Verifier verlangt jetzt die Chrome-Sync-/Reload-Checks und
-  RepairFuse mit unverÃ¤nderter Ergebnis-ID, dem neuen Antworttext
-  und der authorierten Reihenfolge BrokenFuse, Wire in Story
-  und nativer Kombinationsregel. Beide nativen Klickreplays
-  werden an genau diese exportierte Regel gebunden.
-  Unit-Fixture bildet dieselbe echte Story-Ã„nderung und erneute
-  Komposition ab; unverÃ¤nderte Story samt passendem alten Export
-  und alte/falsche native Regel werden abgewiesen.
-  RED-Spezifikation [6b43292](https://github.com/nauen/adventure_studio/commit/6b432922c4adca637a93b8bf522117518bd2e55d).
-  Statischer Review; RED/GREEN und Native-Evidenz offen.
-  Keine Ã„nderung an Produktcode/Schema/Compiler, kein zusÃ¤tzlicher
-  Workflow. Daily-Lauf bei Statusabfrage nicht sichtbar.
-
-- LH-Abnahmekette / visuelle AutorenÃ¤nderungen: der abschlieÃŸende
-  Verifier verlangt jetzt zusÃ¤tzlich die bereits im Chrome-Test
-  erfassten Actor-/Ego-Positionen, Kamerafolge und BOXM-Verbindung
-  samt Reload-Checks sowie die exportierten Lauf-/Warte-, Transfer-,
-  Objektversetzungs- und Kameraschwenk-Schritte. Exakte Werte in
-  Browser-Bericht und exportiertem Projekt; keine neuen Testspiele.
-  Die Unit-Fixture bildet dieselben Ã„nderungen ab, Gegenbeispiele
-  prÃ¼fen fehlende Flags, falsche Werte und veraltete Platzierungen.
-  Das ist ein Autoren-/Exportvertrag, kein zusÃ¤tzlicher nativer
-  Bewegungsnachweis fÃ¼r optionale Aktionen auÃŸerhalb LH01â€“LH05.
-  RED-Spezifikation [8b5cdd1](https://github.com/nauen/adventure_studio/commit/8b5cdd10957ed51d5830edcfc1b5998ded73a084).
-  Statischer Review; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/Schema-/CompilerÃ¤nderung oder zusÃ¤tzliche CI.
-  Daily-Lauf bei Statusabfrage nicht sichtbar.
-
-- LH-Autorenworkflow / BOXDâ€“BOXM: GeometrieÃ¤nderung einer
-  verbundenen Walkbox konnte bisher eine gemeinsame Kante
-  beseitigen, ohne die bestehende Next-Hop-Matrix zu Ã¤ndern.
-  Die GeometrieÃ¼bernahme weist nun den Verlust einer zuvor
-  gÃ¼ltigen direkten Verbindung zurÃ¼ck und nennt die betroffenen
-  Boxen; bestehende Wege werden nicht stillschweigend entfernt.
-  Wiederverwendung derselben KantenprÃ¼fung wie beim BOXM-Editor.
-  Teilweise gemeinsame Kanten bleiben zulÃ¤ssig, bereits
-  vorhandene Legacy-Geometrien werden nicht global umgedeutet.
-  FÃ¼r einen gewollten Umbau zuerst betroffene Verbindung(en)
-  entfernen, Geometrie Ã¤ndern und passende Wege neu authorieren.
-  Bestehende BOXM-Chrome-Abnahme prÃ¼ft abgewiesenen Entwurf
-  anhand eines danach frisch exportierten, explizit getrennten
-  Wegenetzes und den anschlieÃŸenden R08-Umbau mit Neuverbindung.
-  RED-Spezifikation [141dfc2](https://github.com/nauen/adventure_studio/commit/141dfc21f03d9bf679176fd00071257f149817fd).
-  Statischer Review; RED/GREEN und Native-Evidenz offen.
-  Keine Schema-/CompilerÃ¤nderung oder zusÃ¤tzliche CI.
-  Daily-Lauf bei Statusabfrage nicht sichtbar.
-
-- Walkbox-/TÃ¼r-Gate-Konsistenz: der bisherige ScummC-Writer
-  setzte beim Ã–ffnen, SchlieÃŸen und Raumwiedereintritt die
-  kompletten BOXD-Flags auf 0 bzw. 128. Damit gingen zulÃ¤ssige
-  authorierte Richtungs-/sonstige Flags zur Laufzeit verloren.
-  Jetzt wird die gespeicherte Flagmaske fÃ¼r den offenen Zustand
-  verwendet und nur das native Unsichtbarkeitsbit 0x80 zur
-  Sperre ergÃ¤nzt. Bestehende Validierung (keine initial
-  gesperrte/unsichtbare Gate-Box) und createBoxMatrix bleiben
-  unverÃ¤ndert. Unit-Regression prÃ¼ft GeometrieÃ¤nderung mit
-  erhaltener gemeinsamer Kante, Z-Ebene, SCAL-Slot, BOXM und
-  TÃ¼rbindung sowie generierte Flags fÃ¼r einmaliges und
-  reversibles Gate inklusive Raumwiedereintritt.
-  RED-Spezifikation [3bd8e8f](https://github.com/nauen/adventure_studio/commit/3bd8e8f3c5e3dcff90f55079f6740b77bd9d5ae8).
-  Kein neuer Workflow oder Schemawechsel; statischer Review,
-  RED/GREEN und Native-Evidenz offen. Daily-Lauf bei
-  Statusabfrage nicht sichtbar. Native Neuberechnung der
-  Nachbarschaft durch createBoxMatrix ist unverÃ¤ndert.
-
-- Walkbox-/TÃ¼r-Gate-Konsistenz: statisches Review des
-  [ScummVM-v2.9.0-Quelltexts](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/boxes.cpp)
-  (createBoxMatrix, calcItineraryMatrix, areBoxesNeighbors)
-  bestÃ¤tigt die Neuberechnung anhand sichtbarer Boxen und
-  achsenparalleler Kanten; die bisherige BOXM ist keine Vorgabe.
-  Export von RÃ¤umen mit TÃ¼r-Gates weist nun Abweichungen
-  zwischen authorierten direkten BOXM-Kanten und nativer
-  Nachbarschaft mit Raum/Boxpaar zurÃ¼ck. Insbesondere kÃ¶nnen
-  absichtlich fehlende Kanten nicht unbemerkt entstehen und
-  diagonale Kanten nicht unbemerkt entfallen. Statische RÃ¤ume
-  und bearbeitbare ProjektzwischenstÃ¤nde bleiben unverÃ¤ndert.
-  Studio-Hinweis ergÃ¤nzt. Keine eigene Runtime, kein neuer
-  Workflow oder Schemawechsel. Gleiche direkte Nachbarschaft
-  ist kein Nachweis identischer Next-Hop-Auswahl bei Gleichstand.
-  RED-Spezifikation [180270c](https://github.com/nauen/adventure_studio/commit/180270c611551735778ab5232015efb75d216fef).
-  Statischer Review; RED/GREEN und Native-Evidenz offen.
-  Daily-Lauf bei Statusabfrage nicht sichtbar.
-
-- R09 / KapazitÃ¤t der dynamischen BOXM-Neuberechnung:
-  [ScummVM v2.9.0, boxes.cpp](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/boxes.cpp)
-  verwendet zwei feste 64Ã—64-Matrizen sowie 2000 Byte fÃ¼r
-  die komprimierte Matrix. [ScummC, scc_roobj.c](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c)
-  ergÃ¤nzt die isolierte reservierte Box 0. Export von RÃ¤umen
-  mit TÃ¼r-Gates begrenzt daher die eigenen Boxen auf 63.
-  ZusÃ¤tzlich konservative Pufferobergrenze: Zeilentrenner
-  plus drei Byte je potenziell erreichbarem Boxpaar, berechnet
-  aus den Zusammenhangskomponenten bei geÃ¶ffneten Gates.
-  Geschlossene Gates kÃ¶nnen diese Komponenten nur aufteilen.
-  Obergrenze muss strikt unter 2000 Byte liegen. Die PrÃ¼fung
-  kann auch tatsÃ¤chlich ausreichend komprimierbare groÃŸe
-  Netze abweisen; keine exakte Enumeration aller Gate-ZustÃ¤nde.
-  Statische BOXM und speicherbare ProjektzwischenstÃ¤nde
-  erhalten durch diese Ã„nderung keine neue KapazitÃ¤tsgrenze.
-  RED-Spezifikation [4ac10bd](https://github.com/nauen/adventure_studio/commit/4ac10bdaf3cc8e7f04c17f57f106c7bdfbf28b08).
-  Regression fÃ¼r 63/64 isolierte und 25/26 vollstÃ¤ndig
-  verbundene eigene Boxen; bestehender Workflow unverÃ¤ndert.
-  Statisches Review; RED/GREEN und Native-Evidenz offen.
-  Daily-Lauf bei Statusabfrage nicht sichtbar.
-
-- LH02/LH05 / statischer Integrationsreview: Rezept-IDs,
-  Manifeststruktur, Kombinationsregel, Guard-Schritte und
-  visuelle Fixture-Daten mit den tatsÃ¤chlichen Quellen
-  abgeglichen. Der bisherige native Replay verschob den
-  ersten Save wÃ¤hrend ScummVM lief und erwartete fÃ¼r den
-  zweiten Save erneut Slot 1. Jetzt erkennt der Probe nur
-  einen neu angelegten, nichtleeren manuellen Slot (01â€“99,
-  kein Autosave), lÃ¤dt die tatsÃ¤chliche Slotnummer und
-  behÃ¤lt beide Originaldateien im nativen Save-Verzeichnis.
-  Verifier verlangt unterschiedliche Slots im selben
-  Verzeichnis und unverÃ¤nderte, verschiedene SHA-256-Digests;
-  prÃ¼ft Pfade und lehnt identische Dateien ab.
-  RED-Spezifikationen [c00026f](https://github.com/nauen/adventure_studio/commit/c00026f2090e719de2a0edd4af8a38c55ed7ca7e)
-  und [8084f01](https://github.com/nauen/adventure_studio/commit/8084f013f669d690de3da090cc712cbbb90ac332).
-  Keine Ã„nderung an Produktcode/Compiler/Projektformat,
-  keine zusÃ¤tzliche CI. Statischer Review; RED/GREEN und
-  Native-Evidenz offen. Daily-Lauf bei Statusabfrage nicht sichtbar.
-
-- LH01â€“LH05 / RGB-Inventarnachweis: die fÃ¼nf
-  Inventarmarker und ihre Manifest-/Sprite-Zuordnung
-  statisch abgeglichen. Der native Lighthouse-Probe
-  prÃ¼ft vor dem Start die tatsÃ¤chlich verwendeten
-  PaletteintrÃ¤ge (nicht unbenutzte EintrÃ¤ge), andere
-  Inventar-Sprites und sichtbare RaumobjektzustÃ¤nde
-  sowie den Hintergrund in den jeweiligen HerkunftsrÃ¤umen
-  Harbor/Workshop. Konservative RGB-Trennung: mehr als
-  30 in mindestens einem Kanal bei Messung mit Â±15.
-  Native ausgeblendete Talk-Ersatzgrafik ist ausgenommen;
-  die gelbe Lampe im LanternRoom ist kein Welt-Pickup.
-  Regression auf Basis des echten authorierten Projekts
-  und exportierten Manifests, inklusive absichtlicher
-  Farbkonflikte und ungebundenem NPC. Kein neuer
-  Produkt-Exportzwang; reine Probe-Voraussetzung, keine
-  allgemeine Garantie fÃ¼r Actor-KostÃ¼me, UI oder
-  dynamische Paletteffekte. RED-Spezifikation
-  [ecd8f65](https://github.com/nauen/adventure_studio/commit/ecd8f65fe09fd9ccba64621b36f97671e9853d20).
-  Statischer Review; RED/GREEN und Native-Evidenz offen.
-  Daily-Lauf bei Statusabfrage nicht sichtbar.
-
-- Inventar / LH02 und gemeinsamer nativer Eingabepfad:
-  [ScummC Road common.scc](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc)
-  zeigt 4Ã—2 Inventarslots (logisch Y160/180). Die gemeinsame
-  Screenshot-Messung und Klicklokalisierung erfasste nur
-  die erste Reihe. Jetzt gemeinsamer Bereich fÃ¼r beide
-  Reihen, auch Station-Observation verwendet ihn.
-  Lighthouse hat hÃ¶chstens vier gleichzeitig gehaltene
-  GegenstÃ¤nde; kein zusÃ¤tzlicher Seitenwechsel erforderlich.
-  Produktfehler im bisherigen Paging-Patch fÃ¼r mehr als
-  acht Icons: Darstellung nutzte den Offset, LeerplatzprÃ¼fung
-  und mouseWatch-ObjektauflÃ¶sung nicht. Beide verwenden
-  jetzt denselben Seitenoffset; 0â€“8 Icons unverÃ¤ndert.
-  Bestehender Neun-Objekt-Probe prÃ¼ft alle acht sichtbaren
-  Marker, ausschlieÃŸlich neuntes Icon auf Seite 2, RÃ¼ckkehr
-  und tatsÃ¤chlichen Use des neunten Gegenstands auf ein
-  natives lokales Schloss. Kein neues separates Testspiel,
-  keine eigene Runtime, kein Schemawechsel oder neuer Workflow.
-  RED-Spezifikationen [334257e](https://github.com/nauen/adventure_studio/commit/334257ee20137fc81b786d8873df911f585f480f)
-  und [07f1a43](https://github.com/nauen/adventure_studio/commit/07f1a4396662e0349a4ec300c41c5394b258cb57).
-  Statisches Review; RED/GREEN und Native-Evidenz offen.
-  Daily-Lauf bei Statusabfrage nicht sichtbar.
-
-- LH01 / native NPC-Abnahme: der abschlieÃŸende Lighthouse-Verifier
-  verlangt jetzt die bereits im Gameplay-Probe erfasste Actor-Sichtbarkeit
-  beim Start, beim TalkTo-Klick und nach der RÃ¼ckkehr (je mindestens
-  1200 Pixel). Die alte Talk-Ersatzgrafik vor und nach RÃ¼ckkehr sowie
-  der maximale SchlÃ¼ssel-Nachweis beim Klick auf den alten Hotspot
-  mÃ¼ssen jeweils unter 10 Pixel bleiben. Der Probe protokolliert auch
-  die bisher nur inline geprÃ¼fte Ersatzgrafik nach RÃ¼ckkehr.
-  Fehlende, typfalsche und auÃŸerhalb der Grenzen liegende Messwerte
-  werden trotz passed=true abgewiesen. RED-Spezifikation
-  [8740425](https://github.com/nauen/adventure_studio/commit/8740425978c3a1713a86d81add1589338f0e4a5b).
-  Statischer Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI.
-  Geplanter Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH02 / gemeinsamer Inventar- und Rezept-Klickpfad:
-  `authored_item_center` sollte nach leerem 4%-Farbtreffer mit
-  8% erneut suchen, behandelte den ImageMagick-Leerwert
-  `1x1-1-1` im Inventar aber als ungÃ¼ltige Geometrie.
-  Jetzt wird genau dieser Leerwert vor der geometrischen
-  Auswertung beider Viewports typisiert erkannt; nur er lÃ¶st
-  die zweite Suche aus. UngÃ¼ltige oder auÃŸerhalb des Viewports
-  liegende Bounds werden sofort abgewiesen. Der bestehende
-  Kamera-Sweep fÃ¼r verdeckte/nicht sichtbare Rezeptzutaten
-  benutzt denselben Leerwertvertrag und bleibt erhalten.
-  RED-Spezifikation
-  [a65cedf](https://github.com/nauen/adventure_studio/commit/a65cedfa2bdec94e4c1bde78b1151c0fda7486e1);
-  Regressionen Ã¼ber den echten Parser mit simuliertem
-  ImageMagick-Output fÃ¼r beide Viewports, direkte Treffer,
-  leere Zweitsuche und fehlerhafte Bounds.
-  Statisches Review; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI;
-  keine Ã„nderung an den Farbtoleranzen oder Viewportgrenzen.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH01â€“LH05 / gemeinsamer Studio-Export (DatenintegritÃ¤t):
-  Story- und Native-ZIP wurden bisher nach einer frÃ¼hen ExistenzprÃ¼fung
-  mit copyfile verÃ¶ffentlicht. Eine zwischenzeitlich entstandene Zieldatei
-  konnte Ã¼berschrieben werden; ein Kopierfehler konnte eine Teil-ZIP
-  hinterlassen. Jetzt wird das vollstÃ¤ndige Archiv im privaten temporÃ¤ren
-  Verzeichnis auf dem Zieldateisystem geschrieben und erst geschlossen
-  per atomarem Hardlink ohne Ãœberschreiben verÃ¶ffentlicht.
-  Existiert das Ziel inzwischen, bleibt es unverÃ¤ndert; bei Fehler wird
-  die temporÃ¤re Datei aufgerÃ¤umt. Dateisysteme ohne Hardlink-UnterstÃ¼tzung
-  weisen den Export explizit ab (kein unsicherer Kopier-Fallback).
-  Keine Crash-DurabilitÃ¤tsgarantie oder Ã„nderung am ZIP-Inhalt/-Format.
-  RED-Spezifikation
-  [46ba669](https://github.com/nauen/adventure_studio/commit/46ba669d0a70f7376c5d2a18aa907f5549b4202d)
-  fÃ¼r beide Ã¶ffentlichen Exportpfade, spÃ¤te Zielkollision und
-  fehlgeschlagene VerÃ¶ffentlichung; bestehende Determinismus- und
-  ZIP-Vertragstests bleiben erhalten. Statisches Review; RED/GREEN
-  und Browser-/Native-Evidenz offen. Kein zusÃ¤tzlicher Workflow.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH01 / native SchlÃ¼sselÃ¼bergabe: die bisherige AbwesenheitsprÃ¼fung
-  vor TalkTo verwendete ausschlieÃŸlich das Startbild, obwohl der
-  alte Hotspot und die verschlossene TÃ¼r bereits angeklickt wurden.
-  Der Probe misst nun die SchlÃ¼ssel-Farbpixel in Szene und Inventar
-  sowohl am Start als auch im aktuellen Locked-Frame vor dem
-  echten NPC-Klick. Nach Ãœbergabe und Wiederholung muss der
-  SchlÃ¼ssel weiterhin in der Szene unsichtbar sein; der positive
-  Inventarwert und dessen unverÃ¤nderte Wiederholung bleiben Pflicht.
-  Abschlussverifier verlangt alle sechs Abwesenheitsmessungen als
-  Integer 0â€“9, auch bei passed=true. RED-Spezifikation
-  [839ebf5](https://github.com/nauen/adventure_studio/commit/839ebf5763bae67fbe57bf43d40da75a70e5bfac).
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI. Die Messung
-  belegt die erfassten Frames, keine lÃ¼ckenlose ZwischenbildÃ¼berwachung.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH02 / genau ein sichtbares Rezeptresultat: die bisherige
-  RGB-Gesamtsumme konnte gleiche Resultatmarker in mehreren
-  Inventarslots nicht unterscheiden. Der Probe misst nun die
-  acht Slots beider Reihen separat, mit dem bestehenden
-  Viewport und derselben RGB-Toleranz. Geometrie entsprechend
-  [Road common.scc](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc)
-  (4 Spalten, 2 Reihen, 40/20 logische Pixel Abstand).
-  In beiden Rezept-Klickreihenfolgen genau ein Slot mit mindestens
-  40 Resultatpixeln, alle Ã¼brigen unter 10; Summe muss der
-  bisherigen Inventarmessung entsprechen. Abschlussverifier
-  weist fehlende, typfalsche oder widersprÃ¼chliche Slotwerte ab.
-  RED-Spezifikationen
-  [8318d2f](https://github.com/nauen/adventure_studio/commit/8318d2feb802d357ecccdb0e047f0a790caf259d)
-  und [392ba9b](https://github.com/nauen/adventure_studio/commit/392ba9bfb898f9ebd0054641bf4ab1695f10e8c0).
-  Statisches Review; RED/GREEN und Native-Evidenz offen.
-  Nachweis fÃ¼r sichtbare Icons im Lighthouse-Spiel mit hÃ¶chstens
-  vier regulÃ¤r gehaltenen GegenstÃ¤nden, kein direkter Nachweis
-  interner Owner-Tabellen oder unsichtbarer Inventarseiten.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH03 / selektiver Sicherungsverbrauch und Strom-Persistenz:
-  bisher verlangte der Abschlussverifier fÃ¼r den eigentlichen
-  Einsetzvorgang und RaumrÃ¼ckkehr nur Erfolgsflags, quantitative
-  Inventar-/Kastenmessungen erst fÃ¼r LH05. Jetzt erfasst der
-  Lighthouse-Probe vor Use am Kasten, nach Use und nach RÃ¼ckkehr
-  jeweils dieselben fÃ¼nf Inventarmarker und fÃ¼nf Workshop-Marker.
-  Vor Use muss die reparierte Sicherung entsprechend dem
-  Rezeptresultat vorhanden, der Kasten unversorgt sein;
-  danach mÃ¼ssen die Sicherung verschwunden, der Kasten versorgt
-  und SchlÃ¼ssel/Notiz unverÃ¤ndert sein. Verbrauchte Zutaten und
-  Resultat dÃ¼rfen in keinem der drei Workshop-Frames erscheinen.
-  Der Abschlussverifier erzwingt diese Messungen unabhÃ¤ngig von
-  passed=true und der spÃ¤teren Save/Load-Abnahme.
-  RED-Spezifikation
-  [591bfa4](https://github.com/nauen/adventure_studio/commit/591bfa4eee120c3b7bc2b86e40185e8f59734249).
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI; Nachweis
-  Ã¼ber sichtbare RGB-Marker, nicht interne Owner-/State-Tabellen.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH04/LH05 / native LichtzustÃ¤nde: bisher prÃ¼fte der Gameplay-Probe
-  die beiden Lampenfarben, der Abschlussverifier verlangte dafÃ¼r
-  jedoch nur Erfolgsflags. Jetzt werden sieben definierte Frames
-  mit jeweils zwei RGB-Messwerten protokolliert: vor/nach
-  SchalterbetÃ¤tigung ohne Strom, vor/nach BetÃ¤tigung mit Strom,
-  nach RaumrÃ¼ckkehr sowie nach Laden und erneuter BetÃ¤tigung.
-  Der Abschlussverifier fordert exakt diese sieben Messpaare
-  (erwartete Farbe mindestens 40 Pixel, andere unter 10,
-  nichtnegative Integer). Fehlende, typfalsche, gemischte und
-  widersprÃ¼chliche ZustÃ¤nde werden trotz passed=true abgewiesen.
-  RED-Spezifikation
-  [04ebd48](https://github.com/nauen/adventure_studio/commit/04ebd48fb1918dc6ae24a269fa0156987354ab35).
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI; Messung
-  definierter Frames, keine lÃ¼ckenlose ZwischenbildÃ¼berwachung.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH04/LH05 / native NPC-Abschlussdialoge: der bisherige
-  Abschlussverifier akzeptierte die gemeldeten Overlap-Quotienten
-  und das Unterschiedsflag ohne die zugrunde liegenden Messwerte.
-  Der Probe protokolliert jetzt fÃ¼r vier Vergleiche die GrÃ¶ÃŸen
-  beider translationsnormalisierten Schriftpixelmasken und ihrer
-  Schnittmenge: Vorlichtdialog nach Laden, Vorlichtdialog gegen
-  beide Erfolgsmeldungen und Erfolgsmeldung beider Endreplays.
-  Der Verifier fordert konsistente MaskengrÃ¶ÃŸen (mindestens
-  40 Pixel), plausible Schnittmengen, je Erfolgsmeldung weniger
-  als 85% der ursprÃ¼nglichen Pixelzahl und mindestens 40 Pixel
-  symmetrische Differenz. Beide Reload-Overlaps werden aus den
-  Messwerten neu berechnet und mÃ¼ssen >=0,85 sowie identisch
-  zum jeweiligen Reportquotienten sein. Bestehende native
-  Exitcode-Gates bleiben unverÃ¤ndert.
-  RED-Spezifikation
-  [80beef8](https://github.com/nauen/adventure_studio/commit/80beef8fe2079160f48bdb66eb85a88400a3fa04).
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI. Vergleich
-  sichtbarer Schriftbilder, keine semantische OCR-TextprÃ¼fung
-  oder unabhÃ¤ngige Neuauswertung der Screenshots im Verifier.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH01â€“LH05 / IdentitÃ¤t der nativen Abnahme: der Ã¤uÃŸere
-  Abnahmevertrag band die Linkerdateien und den CI-Kontext,
-  nicht jedoch den Gameplay-Report selbst daran. Der native
-  Lighthouse-Probe protokolliert jetzt SHA-256 der drei
-  Linkerressourcen vor und nach dem gesamten Replay sowie
-  seinen eigenen Run-Kontext (Revision, Run, Attempt, Job und
-  ScummC-Revision, soweit in der Umgebung gesetzt). Ein
-  Ressourcenwechsel zwischen den Messzeitpunkten bricht den
-  Probe ab. Der Abschlussverifier verlangt beide Digest-SÃ¤tze
-  identisch zu den bereits geprÃ¼ften exportierten Ressourcen
-  und den Report-Kontext identisch zum aktuellen Kontext.
-  Damit reicht ein neuer Ã¤uÃŸerer Record nicht aus, um einen
-  alten Gameplay-Report eines anderen CI-Attempts zu akzeptieren.
-  RED-Spezifikation
-  [c5ca1b3](https://github.com/nauen/adventure_studio/commit/c5ca1b3dd48abb16db3abae370fa610e7f6b1a00).
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI. Keine
-  kryptografische Signatur des Reports, keine kontinuierliche
-  DateiÃ¼berwachung; lokale LÃ¤ufe ohne CI-Kontext bleiben
-  anhand der RessourcenidentitÃ¤t prÃ¼fbar.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH01â€“LH05 / IdentitÃ¤t der Browser-Abnahme: die vorangegangene
-  Bindung des nativen Reports an CI-Kontext und Ressourcen
-  lieÃŸ den Browserreport bei bytegleichem Export aus einem
-  anderen Attempt noch zu. Jetzt erfasst der Chrome-Probe
-  seinen eigenen Run-Kontext, den der Abschlussverifier
-  zusÃ¤tzlich zu ZIP- und ProjektidentitÃ¤t abgleicht.
-  Im bestehenden Lighthouse-Job wird die ScummC-Revision
-  bereits nach der Road-Vorbereitung vor Browserexport und
-  Serverstart in GITHUB_ENV gesetzt; Ã¤uÃŸerer Record, Browser
-  und natives Replay verwenden damit denselben Kontext.
-  RED-Spezifikation
-  [cc3dfb9](https://github.com/nauen/adventure_studio/commit/cc3dfb99e2132aaf3767fff9c5a4f10eee3139f2)
-  verlangt auch bei aktuellem nativen Report die Ablehnung
-  eines Browserreports aus einem anderen Attempt.
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung, kein zusÃ¤tzlicher Job oder
-  Trigger; tÃ¤glicher Zeitplan unverÃ¤ndert. Keine Signatur
-  oder eindeutige Attempt-Bindung lokaler LÃ¤ufe ohne CI-Kontext.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH01â€“LH05 / VerÃ¶ffentlichung des Abnahmeberichts: ein
-  fehlgeschlagener erneuter Record oder CLI-Verify konnte
-  den alten erfolgreichen reference-report.json stehen
-  lassen. Beide Einstiegspunkte entfernen jetzt den alten
-  Abschlussbericht vor der Ressourcen-/EvidenzprÃ¼fung,
-  auch wenn diese scheitert. Ein neuer Bericht wird erst
-  nach erfolgreicher Verifikation vollstÃ¤ndig in einem
-  privaten temporÃ¤ren Verzeichnis auf dem Zieldateisystem
-  geschrieben, geschlossen und per os.replace atomar
-  verÃ¶ffentlicht. Fehler rÃ¤umen das temporÃ¤re Verzeichnis auf.
-  RED-Spezifikation
-  [977ee1b](https://github.com/nauen/adventure_studio/commit/977ee1b95121c28302ea36520e9832cf1ea0b45e)
-  fÃ¼r neuen Record mit/ohne Fehler, fehlgeschlagene LH-Verifikation
-  und simulierten VerÃ¶ffentlichungsfehler mit erneuter Erholung.
-  Gemeinsamer Abnahme-Einstiegspunkt; keine Ã„nderung der PF/ST-Gates.
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI. Keine
-  Crash-DurabilitÃ¤tsgarantie oder parallele Writer-Koordination;
-  die reine verify_reference-Funktion bleibt ohne Schreibeffekte.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH01â€“LH05 / Retry-Preflight und isolierte IdentitÃ¤tsregression:
-  im statischen Review wurde ein Testkonflikt zwischen #507 und
-  #508 gefunden. Beim simulierten nÃ¤chsten CI-Attempt blieb
-  auch der Browserreport alt, weshalb der neue Browser-Gate
-  vor dem erwarteten Gameplay-Gate ablehnt. Der Test hÃ¤lt
-  jetzt Browser und Ã¤uÃŸeren Record aktuell und lÃ¤sst gezielt
-  nur den Gameplay-Report alt. Keine AbschwÃ¤chung der Gates.
-  ZusÃ¤tzlich entfernt der Lighthouse-Probe einen alten
-  dialogue-report.json vor der Projekt-/ManifestprÃ¼fung und
-  Prozessinitialisierung, die vor dem report-schreibenden
-  finally scheitern kÃ¶nnen. RED-Spezifikation
-  [53a474a](https://github.com/nauen/adventure_studio/commit/53a474a6f8ce3e13d0d1a676a9994146202b0997)
-  fÃ¼r fehlendes exportiertes Projekt mit altem Erfolgsreport;
-  Testkorrektur [159961a](https://github.com/nauen/adventure_studio/commit/159961a21112906815c0229442b200ecd6586643).
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI; keine
-  parallele Writer-Koordination oder Crash-DurabilitÃ¤tsgarantie.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH01â€“LH05 / Browser-Retry-Preflight: der Chrome-Probe lÃ¤uft
-  vor dem Ã¤uÃŸeren Record; scheiterte die Fixture-PrÃ¼fung oder
-  Chrome-Initialisierung, konnten der alte Browserreport und
-  der alte Abschlussbericht stehen bleiben. Beide kanonischen
-  Berichte werden jetzt vor der Fixture-PrÃ¼fung entfernt.
-  Playwright wird erst danach importiert, damit dieser
-  Preflight ohne BrowserabhÃ¤ngigkeit im Core-Test prÃ¼fbar ist.
-  RED-Spezifikation
-  [5f99d61](https://github.com/nauen/adventure_studio/commit/5f99d61968c3eb2697c05d4b8ea3e44627abc005)
-  fÃ¼r fehlende Fixture und beide vorherigen Erfolgsberichte.
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI; keine
-  parallele Writer-Koordination oder Crash-DurabilitÃ¤tsgarantie.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH02/LH03 / negative Inventarinteraktionen: die falsche
-  Sicherungskasten-Use-Aktion kontrollierte bisher nur SchlÃ¼ssel,
-  Notiz und Kastenzustand, nicht versehentlich erhaltene Zutaten.
-  Vor und nach falscher Use-Aktion sowie falscher Kombination
-  werden jetzt alle fÃ¼nf Inventarmarker protokolliert.
-  Der Probe fordert unverÃ¤nderte Werte und unversorgten Kasten
-  im Workshop; beim falschen Use fehlen Zutaten und Resultat,
-  bei falscher Kombination bleibt das vollstÃ¤ndige Inventar
-  unverÃ¤ndert. Der Abschlussverifier verknÃ¼pft die Messungen
-  mit dem Rezeptcheckpoint und verwirft auch Ã¼bereinstimmende,
-  aber falsche Messpaare. RED-Spezifikation
-  [28d70b1](https://github.com/nauen/adventure_studio/commit/28d70b105710fc446637e99b5fbd2c2b7f39b9a4).
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI; Nachweis
-  sichtbarer Inventarmarker an diskreten Messzeitpunkten.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH01 / native TÃ¼rzustÃ¤nde und Inventarerhalt: die TÃ¼rÃ¶ffnung
-  wurde bislang zunÃ¤chst nur anhand der TÃ¼rfarbe geprÃ¼ft.
-  Der Probe fordert jetzt bereits beim Aufnehmen der Notiz
-  die geschlossene TÃ¼r, den Hafen und den erhaltenen SchlÃ¼ssel;
-  beim Ã–ffnen werden Hafen, offene TÃ¼r sowie SchlÃ¼ssel und Notiz
-  gemeinsam geprÃ¼ft. Die vier ZustÃ¤nde locked, note-picked,
-  wrong-item und opened enthalten jeweils vier Pixelmesswerte
-  (geschlossene/offene TÃ¼r, SchlÃ¼ssel, Notiz). Der Verifier
-  fordert alle vier ZustÃ¤nde mit konsistenten Inventarwerten
-  gegenÃ¼ber dem Rezeptcheckpoint. RED-Spezifikation
-  [be217b8](https://github.com/nauen/adventure_studio/commit/be217b87bfa471910afbbb06325a78d533be8db3).
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI; Messung
-  sichtbarer Marker an diskreten Zeitpunkten.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH04/LH05 / vollstÃ¤ndiges Inventar beim Spielabschluss:
-  wÃ¤hrend der Erfolgsmeldung wurden bisher nur SchlÃ¼ssel und
-  Notiz erneut geprÃ¼ft, nicht das Fortbleiben der verbrauchten
-  Zutaten und Sicherung. Beide Abschlussreplays verwenden
-  jetzt vor dem GesprÃ¤ch und wÃ¤hrend der sichtbaren Meldung
-  dieselbe Harbor-PrÃ¼fung (Raum, offene TÃ¼r, alle fÃ¼nf
-  Inventarmarker). Vier Messvektoren werden protokolliert
-  und vom Abschlussverifier mit dem Rezeptcheckpoint
-  abgeglichen. Fehlende/unerwartete Messzeitpunkte,
-  typfalsche Werte, wieder erschienene Zutaten/Resultat
-  und verÃ¤nderte SchlÃ¼ssel-/Notizwerte fÃ¼hren zur Ablehnung.
-  RED-Spezifikation
-  [fe8346c](https://github.com/nauen/adventure_studio/commit/fe8346cbbab1bbc7684b9cf024f1bdeb3e5585b4).
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI;
-  sichtbare Inventarmarker an diskreten Messzeitpunkten,
-  keine internen Owner-Tabellen oder PrÃ¼fung nach Prozessende.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH04/LH05 / Inventar beim nichtterminalen NPC-GesprÃ¤ch:
-  die ursprÃ¼ngliche Prelight-Meldung wurde nur anhand ihrer
-  Schriftpixel erkannt. Jetzt mÃ¼ssen dabei und nach ihrem
-  Verschwinden auch Hafen, offene TÃ¼r und das vollstÃ¤ndige
-  phasengerechte Inventar vorliegen. Eine gemeinsame
-  Harbor-PrÃ¼fung unterscheidet den Zustand vor Stromreparatur
-  (reparierte Sicherung vorhanden) vom Zustand nach Laden
-  (Sicherung verbraucht). Der Verifier fordert drei zusÃ¤tzliche
-  Inventarmessungen wÃ¤hrend und nach dem ursprÃ¼nglichen
-  GesprÃ¤ch sowie wÃ¤hrend des geladenen GesprÃ¤chs; der bereits
-  vorhandene Messwert nach dem geladenen GesprÃ¤ch bleibt
-  erforderlich. RED-Spezifikation
-  [7f3d2ce](https://github.com/nauen/adventure_studio/commit/7f3d2ce91cc00562c43cbd5718bc79eb4ef062e0).
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI;
-  sichtbare Inventarmarker an diskreten Messzeitpunkten.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH01â€“LH05 / zeitkritische Inventarmessungen: der native
-  Probe hat bislang pro Inventarvektor bis zu fÃ¼nf separate
-  ImageMagick-Prozesse gestartet. Der neue gemeinsame
-  RGB-Histogrammhelfer liest den Screenshot einmal und
-  misst alle angeforderten Marker im unverÃ¤nderten
-  Inventarausschnitt mit der bisherigen Kanaltoleranz Â±15.
-  UnvollstÃ¤ndige Screenshots werden abgewiesen, statt
-  fehlende Inventarpixel vorzutÃ¤uschen. Die TÃ¼r- und
-  Rezeptinventarvektoren nutzen den Helfer; einzelne
-  Messungen und Slot-Geometrie bleiben unverÃ¤ndert.
-  RED-Spezifikation
-  [67fa96a](https://github.com/nauen/adventure_studio/commit/67fa96a9f2ffaa894d380c481577f1196ed616e8)
-  fÃ¼r RGB-/Paletten-PNG, Toleranz, Randpixel und verkÃ¼rzte
-  Viewports. Statisches Vertragsreview; RED/GREEN,
-  native Gleichwertigkeit und Laufzeitgewinn nicht gemessen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI;
-  Pillow ist bereits native/Core-AbhÃ¤ngigkeit.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH03/LH05 / gebÃ¼ndelte Stromzustandsmessung: die
-  Workshop-PrÃ¤dikate verwendeten noch einzelne externe
-  Inventar- und Szenenmessungen und prÃ¼ften Sicherung
-  und Kasten teilweise doppelt. Der gemeinsame RGB-
-  Histogrammhelfer misst jetzt auch die drei Weltmarker
-  im bestehenden Szenenausschnitt. Vor und nach
-  Stromreparatur verwenden die PrÃ¤dikate dieselben
-  Inventar- und Weltvektoren wie der Abnahmebericht;
-  RaumprÃ¼fung erfolgt vor den aufwendigeren Messungen.
-  Grenzwerte und Kastenmessregion bleiben unverÃ¤ndert.
-  RED-Spezifikation
-  [f0ca26b](https://github.com/nauen/adventure_studio/commit/f0ca26bb136dab4c1a7ffa6db3f04fffbf451fab)
-  fÃ¼r RGB-/Paletten-PNG, SzenenrÃ¤nder, Toleranz und
-  verkÃ¼rzte Viewports. Statisches Vertragsreview;
-  RED/GREEN, native Gleichwertigkeit und Laufzeitgewinn
-  nicht gemessen. Keine Produkt-/SchemaÃ¤nderung,
-  neue AbhÃ¤ngigkeit oder zusÃ¤tzliche CI.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH01â€“LH05 / IdentitÃ¤t der nativen Messmetadaten: der Probe
-  liest project.json und game-goal.json zur Bestimmung der
-  Messregeln; die bisherige Ressourcenbindung erfasste nur
-  die verlinkten Ressourcen und das Goal-Manifest, nicht die
-  tatsÃ¤chlich geparste Projektdatei. Jetzt werden die
-  eingelesenen Bytes gehasht, das Manifest gegen den initialen
-  Ressourcenhash abgeglichen und der Projekthash vor/nach
-  dem Replay im nativen Bericht festgehalten. Der Verifier
-  vergleicht beide Projekthashes mit dem bereits gegen ZIP
-  und gespeichertes Studio-Projekt geprÃ¼ften Export.
-  RED-Spezifikation
-  [d4d5a01](https://github.com/nauen/adventure_studio/commit/d4d5a01e8193cf39914a8f7ff679907e7ce9ad56)
-  fÃ¼r fehlende/falsche und gemeinsam falsche Projekthashes.
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI;
-  kein Nachweis kontinuierlicher DateiunverÃ¤ndertheit
-  zwischen den Messzeitpunkten oder kryptografische Signatur.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH01â€“LH05 / Build-Record bei fehlgeschlagener Neuerfassung:
-  bisher entfernte record_linked_game den Abschlussbericht,
-  lieÃŸ bei fehlenden Ressourcen aber alte Hash-/Kontextdateien
-  stehen. Jetzt werden diese vor RessourcenprÃ¼fung invalidiert,
-  beide neuen JSON-Dateien vollstÃ¤ndig vorbereitet und der
-  notwendige Ressourcenrecord zuletzt verÃ¶ffentlicht. Bei
-  OSError werden beide kanonischen IdentitÃ¤tsdateien entfernt.
-  RED-Spezifikation
-  [0f57798](https://github.com/nauen/adventure_studio/commit/0f577981d9e493b2ecd2f83a6c8fbe60d69917e6)
-  fÃ¼r fehlende Ressource mit Wiederherstellung sowie simulierten
-  Fehler beim zweiten VerÃ¶ffentlichungsschritt und anschlieÃŸende
-  erfolgreiche Neuerfassung. Gemeinsamer Record-Einstiegspunkt,
-  keine Ã„nderung der PF/ST-Abnahmekriterien.
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI;
-  kein atomarer Zwei-Dateien-Commit, keine parallele
-  Writer-Koordination oder Crash-DurabilitÃ¤tsgarantie.
-  Erfolgreiches erneutes Record identischer Ressourcen im
-  selben Kontext erzwingt weiterhin keinen neuen Replay.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH02 / Konsolidierung der Rezeptmessung: Rezeptcheckpoint
-  und beide Kombinationsreplays verwenden jetzt den bereits
-  vorhandenen gebÃ¼ndelten Szenenhelfer statt jeweils drei
-  einzelnen ImageMagick-Aufrufen. Ausschnitt und Grenzwerte
-  bleiben unverÃ¤ndert. Charakterisierungstest
-  [e8f005a](https://github.com/nauen/adventure_studio/commit/e8f005a4764d643a5cceb99f35795b038bc3d575)
-  vergleicht den alten RGB-Histogrammparser mit den neuen
-  Szenen-/Inventarhelfern anhand desselben synthetischen
-  RGB-Histogramms, ohne externe Core-AbhÃ¤ngigkeit.
-  Statisches Vertragsreview; TestausfÃ¼hrung, Gleichwertigkeit
-  auf nativen Screenshots und Laufzeitgewinn bleiben offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH03/LH05 / konsistente HafenrÃ¼ckkehr: nach Stromreparatur
-  verwendete die Probe noch eine schwÃ¤chere PrÃ¼fung als bei
-  den Ã¼brigen RÃ¼ckkehrzustÃ¤nden. Jetzt gilt auch dort die
-  vorhandene vollstÃ¤ndige Harbor-PrÃ¼fung mit fehlenden
-  Zutaten und Sicherung, erhaltenem SchlÃ¼ssel und Notiz
-  sowie offener statt gleichzeitig geschlossener TÃ¼r.
-  Beide TÃ¼rmarker werden gemeinsam im bestehenden
-  Szenenausschnitt gemessen; RaumprÃ¼fung zuerst.
-  RED-Spezifikation
-  [949853a](https://github.com/nauen/adventure_studio/commit/949853adac29169b6038c864c5b4c28e236e1b2a)
-  fÃ¼r gleichzeitige TÃ¼rzustandsmessung, Farbgrenzen und
-  Ausschluss des Inventars ohne externen Prozess.
-  Statisches Vertragsreview; RED/GREEN, native Gleichwertigkeit
-  und Laufzeitgewinn bleiben offen. Keine Produkt-/SchemaÃ¤nderung
-  oder zusÃ¤tzliche CI.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH01 / tatsÃ¤chlich wiederholtes NPC-GesprÃ¤ch: ein zweiter
-  TalkTo-Klick mit anschlieÃŸender fixer Wartezeit und gleichem
-  SchlÃ¼sselbestand konnte auch bei ignoriertem Klick bestehen.
-  Der Probe wartet jetzt auf sichtbare zusÃ¤tzliche Schriftpixel
-  und deren anschlieÃŸendes Verschwinden im Hafen. Erst danach
-  werden unverÃ¤nderter SchlÃ¼sselbestand und weiterhin fehlender
-  SchlÃ¼ssel im Raum geprÃ¼ft. Der Verifier fordert beide
-  Schriftmessungen. RED-Spezifikation
-  [cbac35c](https://github.com/nauen/adventure_studio/commit/cbac35cf08781d2e0f7c6ee6cfc2c535c9e18b86)
-  fÃ¼r fehlende/falsche Werte und GrenzfÃ¤lle.
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Schriftpixelmessung ist keine OCR oder semantische TextprÃ¼fung.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH01/LH04/LH05 / Schriftmessung bei unvollstÃ¤ndigem
-  Screenshot: Pillow kann beim Zuschneiden auÃŸerhalb der
-  Bildgrenzen schwarze Pixel ergÃ¤nzen; diese wÃ¼rden als
-  Schrift gezÃ¤hlt. Der gemeinsame Schriftmesshelfer lehnt
-  jetzt Bilder ohne vollstÃ¤ndige Messregion (192,184) bis
-  (831,343) ab. Ausschnitt und Schwarz-Toleranz unverÃ¤ndert;
-  Konvertierung nur noch fÃ¼r den Ausschnitt.
-  RED-Spezifikation
-  [f6ff5b7](https://github.com/nauen/adventure_studio/commit/f6ff5b7a244cf79ccdfbdcad16389cd60a504d80)
-  fÃ¼r verkÃ¼rzte Breite/HÃ¶he und exakte Randpixel.
-  Gemeinsamer Dialoghelfer, keine Ã„nderung der PF/ST-Gates.
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH02/LH03 / Diagnosebilder der falschen Use-Aktion:
-  der Screenshot recipe-ready mit der Vorher-Messung wurde
-  vor dem Aufnehmen der Zutaten durch eine zweite Aufnahme
-  Ã¼berschrieben. Abnahmevertrag: recipe-ready bleibt als
-  Vorher-Bild erhalten, wrong-fuse als Nachher-Bild; die
-  nachfolgende Aufnahme zur Zutatenlokalisierung hat den
-  separaten Namen recipe-pickup-ready. Keine geÃ¤nderten
-  Gameplay-PrÃ¤dikate, Messgrenzen oder Berichtsfelder.
-  Statisches Vertragsreview der Aufrufstellen; keine neue
-  synthetische Unit-Test-Attrappe nur fÃ¼r Dateinamen.
-  TatsÃ¤chlicher Nachweis der drei Bilder im Native-Artefakt
-  offen. Keine Produkt-/SchemaÃ¤nderung oder zusÃ¤tzliche CI.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH-Authoring / Schutz nativer Raumdaten bei Story-Sync:
-  die ZusammenfÃ¼hrung lehnte das Entfernen eines Raums mit
-  eigenem Hintergrund, Musik oder Exit-Regeln bereits ab,
-  konnte aber eigenstÃ¤ndig erstellte Laufbereiche, Raum-Z-Masken,
-  Perspektiv-/Routingdaten und KameraplÃ¤ne samt geÃ¤ndertem
-  Ego-Start still verwerfen. Der gemeinsame produktive
-  compose_story_project-Pfad weist solche Raumentfernungen
-  jetzt mit Raumname zurÃ¼ck. UnverÃ¤nderte generierte RÃ¤ume
-  bleiben entfernbar. RED-Spezifikation
-  [f7787e9](https://github.com/nauen/adventure_studio/commit/f7787e97cc253fcfdcd1f5c800ce2cd8ca6cb61e)
-  fÃ¼r Walkbox, Z-Maske, Kameraplan und geÃ¤nderten Ego-Start,
-  jeweils mit Studio-Save/Reload und erneuter ZusammenfÃ¼hrung.
-  Keine neue Schemaeigenschaft, keine Sonderbehandlung fÃ¼r
-  ein Referenzspiel. Statisches Vertragsreview; RED/GREEN
-  und Native-Evidenz offen. Keine zusÃ¤tzliche CI.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- LH-Authoring / Schutz nativer Objektbilder beim Entfernen
-  ganzer RÃ¤ume: die vorhandene SchutzprÃ¼fung fÃ¼r entfernte
-  Hotspots wurde beim Entfernen des gesamten Raums Ã¼bersprungen.
-  Derselbe Guard schÃ¼tzt jetzt IM02, IM03 und alle zwÃ¶lf
-  Objekt-Z-Maskenfelder auch in entfernten RÃ¤umen. Automatisch
-  generierte TÃ¼rbilder ohne native Zusatzdaten bleiben
-  entfernbar; Fehlermeldung nennt Raum und Objekt.
-  RED-Spezifikation
-  [f8c19ab](https://github.com/nauen/adventure_studio/commit/f8c19ab5d683b19b299eedad4fb6677a8b2665f7)
-  fÃ¼r eigenes IM02, IM03 und Objekt-Z-Maske nach Studio-
-  Save/Reload, jeweils bei Sync und erneutem Speichern.
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine neue Schemaeigenschaft, zusÃ¤tzliche CI oder
-  spielabhÃ¤ngige Sonderlogik. Daily-Lauf am 01.12. bei
-  Statusabfrage nicht sichtbar.
-
-- LH-Authoring / stationÃ¤rer Ego ohne Kameraschritte:
-  der Story-Sync Ã¼bernahm demo_walk_to_x/y nur bei
-  nichtleerer nativer Kamerafolge und konnte dadurch eine
-  ausdrÃ¼cklich deaktivierte automatische Laufbewegung
-  beim Speichern oder Export wieder einschalten. Bei
-  unverÃ¤nderter Raumgeometrie bleibt ein zuvor stationÃ¤rer
-  Raum jetzt auch ohne Kameraschritte stationÃ¤r.
-  Bestehende Kamerafolgen behalten ihren Bewegungsplan;
-  neue RÃ¤ume und GeometrieÃ¤nderungen ohne Kamerafolge
-  verwenden weiterhin den Story-Default. Ohne neues
-  Schemafeld lÃ¤sst sich ein ehemals automatisch stationÃ¤rer
-  Raum nicht von einer expliziten Deaktivierung unterscheiden:
-  auch nach Entfernen eines Story-NPC bleibt er bei gleicher
-  Geometrie stationÃ¤r.
-  RED-Spezifikation
-  [5e66bf1](https://github.com/nauen/adventure_studio/commit/5e66bf1521fce41eb38cee9727b3fe42a4a59529)
-  fÃ¼r leere Kamerafolge, Story-Sync, Studio-Save/Reload,
-  TitelÃ¤nderung und unverÃ¤nderten generierten Default.
-  Statisches Vertragsreview; RED/GREEN und Native-Evidenz offen.
-  Keine SchemaÃ¤nderung oder zusÃ¤tzliche CI.
-  Daily-Lauf am 01.12. bei Statusabfrage nicht sichtbar.
-
-- TatsÃ¤chlicher Diagnoselauf
-  [46637506776](https://github.com/nauen/adventure_studio/actions/runs/46637506776)
-  auf isoliertem Branch mit Produktcode c42a616 (einziger
-  zusÃ¤tzlicher Commit c0fa2c1 Ã¤ndert nur den einmaligen
-  CI-Trigger; nicht nach main Ã¼bernehmen).
-  Studio-Shards scheiterten im Persistenztest
-  test_audio_voice_and_templates_survive_combined_project_and_story_sync
-  bei fehlendem music_assets-Feld. RED tatsÃ¤chlich beobachtet
-  im [Chrome-Dialog-Job](https://github.com/nauen/adventure_studio/actions/runs/46637506776/job/142607784282).
-  Kombinierte Studio-Dateien verlangen nun beim Speichern und
-  Laden eingebettete MIDI-Daten fÃ¼r jede Raum-Musikreferenz;
-  eigenstÃ¤ndige native GameDocuments mit externen
-  vorkompilierten Ressourcen bleiben unverÃ¤ndert zulÃ¤ssig.
-  ZusÃ¤tzliche Spezifikation
-  [43cb57a](https://github.com/nauen/adventure_studio/commit/43cb57ac1116f6bcf1849ff6d42bfd4b27100e97).
-  Statisches Review; GREEN und native Abnahme offen.
-  Weitere rote Gruppen werden separat ausgewertet;
-  tÃ¤gliche CI-Konfiguration auf main unverÃ¤ndert.
-
-- LH01 / reales Chrome-RED
-  [Job 142607783954](https://github.com/nauen/adventure_studio/actions/runs/46637506776/job/142607783954):
-  Actor-Positionsklick erwartete X168, erhielt X94.
-  Gradio 6.32.0 verwendet object-fit: scale-down
-  (Skalierung maximal 1, Zentrierung und Math.round).
-  Die bisherige Browser-Klickrechnung setzte contain und
-  halbe Pixel voraus. Alle LH-Bildklicks verwenden nun
-  denselben inversen Geometriepfad mit echten ganzzahligen
-  Mauskoordinaten, neuer Geometrie bei jedem Klick und
-  explizitem Fehler bei nicht erreichbarem Weltpixel.
-  Erwartete Koordinaten, Objektzentrierung und Abnahmeziele
-  unverÃ¤ndert. Quelle:
-  [Gradio 6.32.0](https://github.com/gradio-app/gradio/blob/gradio%406.32.0/js/image/shared/utils.ts).
-  Spezifikation
-  [338a76d](https://github.com/nauen/adventure_studio/commit/338a76d00fd53e0bb7a2420fee5358d8c7d9d979).
-  Statisches Review; erneuter Chrome-/Native-Lauf offen.
-  Keine Ã„nderung der Studio-Produktlogik.
-
-- LH/R08 und Core: tatsÃ¤chliches RED im
-  [Core-Job 142607784517](https://github.com/nauen/adventure_studio/actions/runs/46637506776/job/142607784517),
-  fÃ¼nf Maskenexport-Assertions lasen 0 statt 255 aus BMP.
-  Lokal isoliert mit Pillow 12.3.0 reproduziert: 8-bpp
-  BMP mit genau zwei Schwarz-WeiÃŸ-PaletteneintrÃ¤gen wird
-  als gepacktes 1-bpp-Bild interpretiert. Native ScummC-
-  Eingabe unterstÃ¼tzt laut
-  [scc_img.c](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_img.c)
-  echte 1-bpp-Daten MSB-first und DWORD-Zeilenpadding;
-  die Packung erhÃ¤lt die 0/1-Maskenwerte und zwei
-  PaletteneintrÃ¤ge. Raum-Z-Masken und alle zwÃ¶lf
-  Objektmasken werden daher als echtes monochromes BMP
-  geschrieben; gewÃ¶hnliche Raum-/Objekt-/Inventarbilder
-  bleiben unverÃ¤ndert. Spezifikation
-  [751bf5e](https://github.com/nauen/adventure_studio/commit/751bf5ee23d756e229c78c260bc5be53905c22aa)
-  prÃ¼ft Header, exakte Bytes, unabhÃ¤ngige Zeilen und
-  Pillow-Decode. Isolierter lokaler Byte-/Pillow-Test
-  tatsÃ¤chlich grÃ¼n (Pillow 12.3.0, kein vollstÃ¤ndiger
-  Repository-Test). Native ScummC-/ScummVM-Regression
-  und vollstÃ¤ndiges Core-GREEN noch offen.
-
-- TatsÃ¤chliche Core-RED-Befunde im
-  [Job 142607784517](https://github.com/nauen/adventure_studio/actions/runs/46637506776/job/142607784517)
-  (709 Tests, 7 Fehlerassertions, 5 Exceptions, 2 skips):
-  LH-Optional-Pickup-Test erwartete trotz integriertem
-  Neun-Objekt-Palettenvertrag noch die alte Drei-Objekt-
-  Ablehnung. PrÃ¼ft jetzt vier/fÃ¼nf gÃ¼ltige optionale
-  Pickups im letzten Raum samt Positionen und weiterhin
-  Ablehnung von neun zusÃ¤tzlichen Pickups plus SchlÃ¼ssel
-  Ã¼ber der bestehenden globalen Neun-Objekt-Grenze.
-  ST-Fixture scheiterte in allen fÃ¼nf Core-Tests und im
-  [ST-Build](https://github.com/nauen/adventure_studio/actions/runs/46637506776/job/142607784117)
-  an fehlendem Pflichtfeld opens_scene_id im lokalen
-  RepairPower-Puzzle. Explizites null entspricht dem
-  bestehenden strikten Story-Format, kein Szenenwechsel.
-  Keine neue Spielfunktion oder Lockerung des Parsers;
-  vorhandene native Abnahmebedingungen unverÃ¤ndert.
-  Statisches Review; erneutes Core-/Native-GREEN offen.
-
-- LH/R05/O01/O05 / eigene Grundbilder (IM01) fÃ¼r bestehende
-  Raumobjekte und Pickups: produktiver Studio-PNG-Import nutzt
-  denselben Bildimport wie IM02/IM03. Position, Verben, weitere
-  Bilder und Z-Masken bleiben unverÃ¤ndert. Optionales natives
-  JSON-v1-Feld authored_sprite unterscheidet den expliziten
-  Bild-Override von generierten Story-Sprites (alte Projekte
-  unverÃ¤ndert). Story-Sync Ã¼bernimmt die RGB-Werte in die
-  aktuelle Raumpalette, lehnt gelÃ¶schte oder inkompatible
-  Ziele/fehlende Farben ab. Raum- und Inventar-BMP-Export
-  nutzt unverÃ¤ndert die vorhandenen Writer. Grenzen:
-  exakte vorhandene ObjektgrÃ¶ÃŸe, deckende PNG-Pixel aus
-  der Raumpalette; kein separater Inventar-Icon-Editor oder
-  neues Bildformat. RED-Spezifikation
-  [bd1b5d9](https://github.com/nauen/adventure_studio/commit/bd1b5d92247e726fe2266ef6b65a2dfb69321c46)
-  mit Lighthouse-Schalter und Draht, Save/Reload, TitelÃ¤nderung,
-  BMP/Inventar-Icon und LÃ¶schschutz. Bestehende LH-Chrome-Abnahme
-  importiert eigenes Schalter-PNG, prÃ¼ft sichtbaren geÃ¤nderten
-  Pixel in der Raumvorschau sowie Save/Reload und exakten ZIP-Stand.
-  Statisches Vertragsreview; tatsÃ¤chliche RED/GREEN-, Browser-
-  und Native-Evidenz offen. Keine neue CI pro Feature, tÃ¤gliche
-  nÃ¤chtliche Vollregression bleibt unverÃ¤ndert.
-
-- Inventar-Paginierung: [wiederholtes reales RED auf 082a2a1](https://github.com/nauen/adventure_studio/actions/runs/46642198927/job/142623962227), [Artefakt](https://github.com/nauen/adventure_studio/actions/runs/46642198927/artifacts/15484839508). Item0 vor dem Pickup 240 passende RGB-Pixel in der Szene; bei Retry-Aufnahme null, rotes Inventar-Icon sichtbar. Der Retry lokalisierte das bereits aufgenommene Objekt ohne erneute AbwesenheitsprÃ¼fung. Jetzt wird dieselbe bestehende <10-Bedingung auch nach dem erneuten Screenshot ausgewertet, bevor eine Position gesucht wird. Alle neun Pickups, beide Seitentasten, vollstÃ¤ndige RÃ¼ckkehr und echte Use-Wirkung von Item8 bleiben Pflicht. Kein neuer Produktcode; native Wiederholung offen.
-
-- Inventar-Recheck [46643810084](https://github.com/nauen/adventure_studio/actions/runs/46643810084) erreicht Item2. [Screenshots](https://github.com/nauen/adventure_studio/actions/runs/46643810084/artifacts/15486322296) zeigen gelben Ego und gelbes Item2; der globale Farb-Boundingbox-Mittelpunkt liegt bei (523,378), das tatsÃ¤chliche Objekt bei (560,400). Der Probe erkennt nun den sichtbaren 32x32 Rahmen samt dunklem Inneren, nicht die Farbe allein. FÃ¼r die ersten acht Aufnahmen wird zusÃ¤tzlich das jeweilige Inventarsymbol verlangt. Alle bestehenden Paging- und Use-Gates bleiben unverÃ¤ndert. RED-Spezifikation c552cf1; [GREEN 46645794173](https://github.com/nauen/adventure_studio/actions/runs/46645794173) mit [Evidenz](https://github.com/nauen/adventure_studio/actions/runs/46645794173/artifacts/15487563158): beide deterministischen Sprite-Tests, alle neun Pickups, beide Inventarseiten und Use von Item8; auÃŸerdem manueller und automatischer Vier-Rezept-Abschluss einschlieÃŸlich umgekehrter Deklarationen erfolgreich.
-
-- D02 / verschachtelte native Dialogantworten: [reales RED](https://github.com/nauen/adventure_studio/actions/runs/46639941478/job/142616148075), [Artefakt mit Screenshots und Harbor.scc](https://github.com/nauen/adventure_studio/actions/runs/46639941478/artifacts/15484676306). Die 1056 magentafarbenen Pixel in options.png stammen vom gesprochenen Text; noch kein Antwortobjekt sichtbar. nested.png zeigt weiterhin beide Root-Objekte, nicht die zweite Ebene. Der Replay prÃ¼ft jetzt die zwei konkreten 16x16-Antwortslots getrennt (magenta Rand und gelber Kern), statt gleichfarbige Schrift und NPC auÃŸerhalb der Slots mitzuzÃ¤hlen. Beide Optionen mÃ¼ssen sichtbar sein; alte Ebene muss weiterhin verschwinden. RED-Spezifikation [9001d81](https://github.com/nauen/adventure_studio/commit/9001d81b21043375ef4eb895e657f974f1ea9a40); kein geÃ¤nderter Produktcode oder gelockertes Gameplay-Gate. [GREEN 46646348785](https://github.com/nauen/adventure_studio/actions/runs/46646348785): native verschachtelte Antwortauswahl, RÃ¼ckkehr und Ende erfolgreich.
-
-- D02 / einfacher Dialog: [erneuter Lauf 46643478508](https://github.com/nauen/adventure_studio/actions/runs/46643478508), [Engine-Log im Artefakt](https://github.com/nauen/adventure_studio/actions/runs/46643478508/artifacts/15487685052) belegt echten Produktfehler: Gdi::drawBitmap zeichnet bis Y146 unter den nativen Spielbereich Y144; drawStripToScreen-Assertion beendet ScummVM. Flat-Root-Antworten lagen bei Y130 mit HÃ¶he16. Alle Root-Optionen liegen nun bei Y120, zweite Ebene bleibt Y100; Editorannotation und native Klick-/Messposition entsprechend angepasst. RED-Spezifikation 33bb63f, [GREEN 46646348785](https://github.com/nauen/adventure_studio/actions/runs/46646348785): Flat-Dialog, VOC, Multi-Actor, Posen und Rezept-Gates vollstÃ¤ndig erfolgreich.
-
-- PF/ST: [Professor RED](https://github.com/nauen/adventure_studio/actions/runs/46646732042/job/142639873728) zeigt fehlenden Assistant trotz korrekter Actor-Position im exportierten Projekt; [Station RED](https://github.com/nauen/adventure_studio/actions/runs/46646732042/job/142639874137) erreicht service-ready mit beiden Actors nicht. Gemeinsame statische Hypothese: importierte COSTs belegen explizite Stand-/Talk-/Walk-Indizes, NPC-Bootstrap bindet im Gegensatz zu Ego keine Frame-Rollen. Bestehende native NPC-Probe setzte stand als explizite Startanimation. Jetzt bindet der Bootstrap vor setActorCostume vorhandene explizite Rollen; statischer NPC ohne init verwendet stand, implizite Alt-COSTs behalten Standardrollen. Regressionstest 21bb301; native BestÃ¤tigung offen.
-
-- [PF/ST-Recheck 46648172037](https://github.com/nauen/adventure_studio/actions/runs/46648172037): beide deterministischen COST-Rollen-Tests grÃ¼n; Professor erreicht nach Rollenbindung 2076 statt 60 Actor-Pixel, negative Kontrolle, sichtbares DialogmenÃ¼ und Notizbuchaufnahme; Station zeigt beide NPCs im Service. Beide vollstÃ¤ndigen Replays dennoch rot. [PF-Evidenz](https://github.com/nauen/adventure_studio/actions/runs/46648172037/artifacts/15490121361) belegt falschen zweiten Talk-Klick: tatsÃ¤chlicher zusammenhÃ¤ngender Assistant-KÃ¶rper x484..539, y388..427 (2016 Pixel), globaler Farbmittelpunkt durch Ego-Pixel bei x406..428 verschoben. [ST-Evidenz](https://github.com/nauen/adventure_studio/actions/runs/46648172037/artifacts/15488857095): Robot-KÃ¶rper 1268 Pixel x748..787, acht getrennte Ego-Pixel x304..313; alte Messung x176.75 statt x287.75. Actor-Ortsmessung verwendet grÃ¶ÃŸte zusammenhÃ¤ngende Farbkomponente mit MehrdeutigkeitsprÃ¼fung; Objekt-/Panel-/Masken-Leck-Gates bleiben unverÃ¤ndert. Spezifikation 4400f31, erneute Abnahme offen.
-
-- [PF/ST-Recheck 46650356347](https://github.com/nauen/adventure_studio/actions/runs/46650356347): Professor erreicht nun beide Antwortobjekte nach Notizbuchaufnahme; scheitert an professor-question. [Screenshot-Evidenz](https://github.com/nauen/adventure_studio/actions/runs/46650356347/artifacts/15488883650) zeigt 996 magenta Textpixel im vorherigen Farewell-Caption, kein Schwarz. PF-spezifische Caption-Messung korrigiert, bisherige schwarze Messung anderer Spiele unverÃ¤ndert. [Station-Trace](https://github.com/nauen/adventure_studio/actions/runs/46650356347/artifacts/15489798126) belegt beide NPC-Wege mit sichtbaren Zwischenpositionen, vollstÃ¤ndiger Verdeckung und Zielpositionen; Alarm ab Frame 003 mit 644 roten Pixeln, null grÃ¼nen Cover-Pixeln, durch Ego teilweise verdeckt. Panel-Gate verlangt mindestens die HÃ¤lfte der 1024 aktiven Pixel UND Verschwinden des grÃ¼nen Covers. Kein Verzicht auf interaktive Quittierung wÃ¤hrend Bewegung oder andere Spiel-Gates. Spezifikation 48a3e46; vollstÃ¤ndige Abnahme noch offen.
-
-- [PF/ST-Recheck 46651541206](https://github.com/nauen/adventure_studio/actions/runs/46651541206): PF-Frage tatsÃ¤chlich sichtbar (1160 magenta Pixel); Antwort-Gate noch rot. ScummVM Actor::initActor setzt Sprechfarbe 15, Ego im Road-Bootstrap abweichend. Exportiertes Office-Palettenfeld 15 ist (100,72,54), Cafe (85,66,52), Labor (210,85,145), Archive ungefÃ¼llt/schwarz. PF-Probe bestimmt die Palette des aktuellen Raums, verlangt bei erster Antwort explizit NPC-Farbink zusÃ¤tzlich zur unterschiedlichen Frage. [ST-Trace](https://github.com/nauen/adventure_studio/actions/runs/46651541206/artifacts/15491235607): echte Quittierung sichtbar, jedoch 0,43 s Aufnahmeabstand und beide NPCs bereits vor Quittierung am Ziel. Direkter Xvfb-Screenshot Ã¼ber Pillow ImageGrab, C-basierte exakte RGB-Maske und gebÃ¼ndelte echte X11-Klicks reduzieren die Mess-/Eingabelatenz; beide Wege, Verdeckungsframes und Eingabe wÃ¤hrend Bewegung weiterhin zwingend. Spezifikation 1e17874; native BestÃ¤tigung offen.
-
-- [PF/ST-Recheck 46653448499](https://github.com/nauen/adventure_studio/actions/runs/46653448499): neue deterministische Tests bestanden; PF-Replays durch fehlenden Projektpfad abgebrochen (linked game enthÃ¤lt nur tentacle.* und Manifest, Quell-JSON liegt unter /tmp/reference-story). CLI und regulÃ¤rer Workflow Ã¼bergeben jetzt explizit den exportierten Projektpfad, Test ccf781f. ST-direkte X11-Aufnahme funktioniert, letzter Screenshot zeigt unverÃ¤nderten Control-Raum mit "Walk to Zum Technikgang"; einmaliger Wiederholungsversuch nur bei positiv nachgewiesenem unverÃ¤ndertem Control-Raum. UnverÃ¤nderte native Service-/Motion-/Ending-Gates. Native BestÃ¤tigung offen.
-
-- [ST-Recheck 46654556320](https://github.com/nauen/adventure_studio/actions/runs/46654556320/job/142667380494), [Trace](https://github.com/nauen/adventure_studio/actions/runs/46654556320/artifacts/15490752226): Service-Eintritt erreicht, direkte X11-Aufnahme ca. 50 ms pro Frame statt 430 ms. Frames 013â€“020 Actor-Zwischenpositionen, 021â€“024 Verdeckung beider Figuren, 026â€“031 Gegenseite, ab 032 beide Ziele. Quittierung rot; letzter Screenshot zeigt "Walk to Alarm quittieren" statt Push, grÃ¼nes Status-Cover unverÃ¤ndert. GebÃ¼ndelter Zero-delay-Eingabeweg verworfen, wieder zwei echte getrennte Klicks bei schneller Messung. Schleife nach Echtzeit (20 s) statt alter 120-Frame-Grenze; vorher endete sie durch schnelle Aufnahme bereits nach 6 s und konnte die bestehende 8-s-Bedingung nicht erreichen. Native Gates unverÃ¤ndert, erneute Abnahme offen.
-
-- [Station-Recheck 46655176334](https://github.com/nauen/adventure_studio/actions/runs/46655176334/job/142669574364), [Trace](https://github.com/nauen/adventure_studio/actions/runs/46655176334/artifacts/15492098221): Alarm erstmals 0,675 s, zwei getrennte native Klicks fÃ¼hren zur tatsÃ¤chlichen Quittierung 1,694 s, Zielpositionen beider NPCs jedoch bereits bei 1,576 s. Keine AbnahmeabschwÃ¤chung: physische StatusPanel-Position im regulÃ¤ren ST-Spiel (80,40) auf (56,40) direkt neben AlarmPanel verschoben, passende Hintergrundmarkierung und Messregion; Ego muss fÃ¼r Push weiterhin zum jeweiligen Objekt laufen. Bestehende Sperre vor Alarm, beide unabhÃ¤ngigen Wege und Quittierung wÃ¤hrend Bewegung bleiben. Spezifikation 7c4bd15. Neue native BestÃ¤tigung offen.
-
-- [Station-Recheck 46656487260](https://github.com/nauen/adventure_studio/actions/runs/46656487260): echter deterministischer RED, Position nach Compose weiterhin (80,40). Grund: bestehender Nicht-Exit-Positionseditor setzte nur x/y, ohne explizite Markierung fÃ¼r Story-Recompose. RÃ¼ckwÃ¤rtskompatibles optionales Boolean authored_position analog authored_sprite/exit_position, nur explizite Edits erhalten; entfernte oder dimensionsgeÃ¤nderte Ziele abgelehnt, Standard-Story-Hotspots unverÃ¤ndert. Bestehende ST-Spezifikation prÃ¼ft die tatsÃ¤chliche kanonische Recompose-Runde. [PF-Recheck 46654556320](https://github.com/nauen/adventure_studio/actions/runs/46654556320): shared Palette[0] erzeugte mehrdeutigen Raum-Marker; tatsÃ¤chliche exportierte Pixelposition (8,20) unterscheidet Office, Archive, Cafe und Labor. Helper und Spezifikation 5873800 korrigieren Zuordnung, native Antwortmessung weiterhin erforderlich.
-
-- ST02: [Recheck 46657196579](https://github.com/nauen/adventure_studio/actions/runs/46657196579), [Station-Artefakt](https://github.com/nauen/adventure_studio/actions/runs/46657196579/artifacts/15493856241): echte Ã¼berlappende Actor-Wege, Verdeckung, Quittierung wÃ¤hrend beider Bewegungen, Alarm-Audio, negativer Reparaturpfad und selektiver Relaisverbrauch belegt. Bei `cooling-active` scheitert die Messung mit 696 aktiven KÃ¼hlpixeln (statt 900) und 0 alten Abdeckpixeln; davor 0 aktive und 784 Abdeckpixel. Wiederverwendung des bestehenden HalbflÃ¤chen-/Abdeckungs-Gates fÃ¼r 32Ã—32-Indikatoren, unverÃ¤nderte Raum-, Strom- und InventarprÃ¼fungen. Deterministische RED-Spezifikation mit echten Messwerten, NegativfÃ¤llen und altem Zustand; GREEN und vollstÃ¤ndige ST-Abnahme offen. PF-Artefakt 15494155268 zeigt auf beiden Wegen noch den jeweiligen Ausgangsraum trotz WalkTo-Beschriftung; Ursache offen. Keine zusÃ¤tzliche CI gestartet.
-
-- [Kombinierte LH-Abnahme 46656619598](https://github.com/nauen/adventure_studio/actions/runs/46656619598): Browser grÃ¼n, sichtbarer NPC 1864/1924 Pixel und einmalige SchlÃ¼sselausgabe 240 Inventarpixel; tatsÃ¤chliches RED beim Wiederholungsdialog. Im [exportierten Projekt](https://github.com/nauen/adventure_studio/actions/runs/46656619598/artifacts/15493689500) ist Harbor-Palette[15] (211,210,198), der native NPC spricht mit Actor-initActor-Farbindex 15. LH-Messung hatte noch Schwarz vorausgesetzt; jetzt vorhandene NPC-/Ego-Farbmessung mit Raum-Palette und Baseline-Differenz auch fÃ¼r alle LH-Abschlussdialoge. Keine Aussage Ã¼ber erneute native Abnahme. PF-WalkTo-Messung: echte Mausklicks nach 150 ms Pointer-Settling statt ungetrennter Move/Click-Ereignisse; Timing-Hypothese, nicht belegte Produktursache. [Kombinierter Core/Studio-Lauf 46660800760](https://github.com/nauen/adventure_studio/actions/runs/46660800760): bestehender StudioPosition-Test erwartet noch authored_position=False; vollstÃ¤ndiger Dokumentvergleich auf ausdrÃ¼cklich gesetzte Markierung korrigiert, Ã¼brige Ressourcen unverÃ¤ndert geprÃ¼ft. Nutzerauftrag 01.12. 14:49 MEZ: manuelle Acceptance-LÃ¤ufe starten und Ursachen beheben; isolierte Diagnose-Trigger nicht nach main Ã¼bernehmen. GREEN offen.
-
-- PF02/LH01/LH02: [Professor-RED 46660800760](https://github.com/nauen/adventure_studio/actions/runs/46660800760), [Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/46660800760/artifacts/15494844718) `archive-card-granted-done` zeigt die Karte sichtbar sowohl im Inventar als auch im Raum (vollstÃ¤ndiges Rechteck). DOBJ im exportierten tentacle.000 bestÃ¤tigt initiale versteckte Raumobjekte als 0x0F; [ScummVM o6_pickupObject](https://github.com/scummvm/scummvm/blob/37b09d6391b5ba0e6f2fed59f3c23d54b5565744/engines/scumm/script_v6.cpp) setzt Owner=Ego und State=1. Wie beim normalen Pickup nach Ãœbernahme State=0 setzen; Talk-Belohnung nur aus ursprÃ¼nglichem Raum-Owner 0xF und verborgenem Zustand. Verbrauch setzt Owner=0 und darf nicht erneut grantbar sein. Beide vorhandenen Rezept-Ausgabepfade halten Resultate ebenfalls verborgen, kein neues Flag oder Schema. Vorhandene native LH/PF-/Rezept-Gates bleiben. Alte benutzerdefinierte Bedingungen, die fÃ¼r eine Belohnung oder ein Rezeptergebnis State=1 als Besitzmarker verwendeten, mÃ¼ssen stattdessen den Owner prÃ¼fen. Kein Claim Ã¼ber Save/Load-KompatibilitÃ¤t bereits fehlerhaft exportierter Spiele. Deterministische Source-Assertions erweitert; native BestÃ¤tigung offen.
-
-- [Station-Recheck 46660800760](https://github.com/nauen/adventure_studio/actions/runs/46660800760/artifacts/15494523368): Quittierung wÃ¤hrend beider Actor-Wege erneut positiv, spÃ¤ter `reactor` bleibt im Service-Raum (Marker RGB 82/105/123). Bereits im vorherigen Stand war dieser Weg erfolgreich; noch keine gesicherte Produktursache. FÃ¼r Station alle realen WalkTo-Passagen einschlieÃŸlich negativer Zugangsgates mit dem vorhandenen Pointer-Settling-Helfer synchronisieren, keine Ã„nderung an zeitkritischen Alarm-/Quittierungsklicks. Native GREEN offen.
-
-- [Core-RED 46664193178 / 142701533886](https://github.com/nauen/adventure_studio/actions/runs/46664193178/job/142701533886): 730 Tests, eine fehlerhafte alte Quelltext-Erwartung im Cutscene-Override fÃ¼r Badge (State=1). Der bewusst korrigierte native Vertrag hÃ¤lt erzeugte GegenstÃ¤nde auch bei Escape verborgen (State=0), Owner/Pickup bleiben nativ; Test verlangt jetzt auch die Reihenfolge Pickup vor Verbergen und verbietet State=1 im normalen und Override-Pfad. Neue Core-Abnahme offen. PF-VorlÃ¤ufer 46662043233 erreicht mit zeitlich getrennter Eingabe beide RÃ¤ume und im witness-first-Pfad das Labor, scheitert noch an der negativen TerminalprÃ¼fung; aktueller Native-Lauf mit Inventar-Fix lÃ¤uft, keine voreilige Produktursachenzuschreibung.
-
-- [PF witness-first 46662043233](https://github.com/nauen/adventure_studio/actions/runs/46662043233/artifacts/15496183240): `witness-only-no-briefings-protect-blocked.png` zeigt unverÃ¤ndertes grÃ¼nes Schutzterminal (496 grÃ¼ne Pixel) mit magentafarbenem Cursor (108 Pixel im Endfarbbereich); vor dem Klick 784 grÃ¼ne und 0 magentafarbene Pixel. Generierter Labor.scc hat die beiden Briefing-Guards unverÃ¤ndert. Echte Push-Eingabe mit zeitlicher Trennung, Cursor danach auÃŸerhalb des Messbereichs, weiterhin beide sichtbaren Sperren, Inventar, NPCs und laufender Prozess gefordert. Endkonsequenz muss Glyphen auÃŸerhalb beider TerminalflÃ¤chen zeigen (Palettenindex 15 ist zugleich Schutz-Hintergrundfarbe); zusÃ¤tzliche Negativspezifikation fÃ¼r neu sichtbares Artwork ohne Sprache. Kein Produktfehler aus diesem Screenshot abgeleitet, GREEN offen.
-
-- [Station-Recheck 46664193178](https://github.com/nauen/adventure_studio/actions/runs/46664193178/artifacts/15498950535): ST01 Bewegung/Verdeckung/Alarm und ST02 alle negativen Guards, selektiver Verbrauch, KÃ¼hlung, Reaktor-/Service-RÃ¼ckkehr und Persistenz tatsÃ¤chlich grÃ¼n. RED erst `checkpoint-ready` im Airlock. Originalbild: Idle, Hatch, Evacuation und Launch je 784 grÃ¼ne Pixel, alle abweichenden ZustÃ¤nde 0; Kamerazeile Y224 mit 316 linken Wandpixeln und vier Vordergrundpixeln bei Welt-X194â€“197 (RGB 90/88/106 links). Alte Kameraformel 480 minus Anzahl linker Pixel ergibt 164 statt 160. Jetzt tatsÃ¤chliche positionsbasierte Wandgrenze bzw. linker/rechter Viewportrand; mindestens 300 erkannte Pixel weiterhin nÃ¶tig, verdeckte oder nichtmonotone Grenze ergibt None. Reproduzierende Tests mit Vordergrund und unklarer Grenze ergÃ¤nzt. ST03â€“ST05 noch offen; keine Test-Gate-AbschwÃ¤chung.
-
-- [PF02 46664193178](https://github.com/nauen/adventure_studio/actions/runs/46664193178/artifacts/15498241148): Archive-first erreicht jetzt echte einmalige Kartenvergabe ohne Raumduplikat, beide Missing-Item-Guards und erfolgreichen Vergleich unter Erhalt aller drei GegenstÃ¤nde. RED bei identischen Glyphenmasken. Originale `archive-card-granted-caption` und `archive-hint-caption` zeigen beide keinen Untertitel, sondern jeweils exakt 104 schwarze Ego-Silhouettenpixel X238â€“253/Y330â€“343; Archive-Palette[15] ist aufgefÃ¼lltes Schwarz. Archivist-Probe misst nur NPC-Farbe oberhalb Y328, entfernt die Baseline und behÃ¤lt alle Caption-/Dismiss-/Inventar-/Unterschiedsgates; Negativtest fÃ¼r die realen falschen Glyphenkoordinaten ergÃ¤nzt. Keine Behauptung Ã¼ber erfolgreich sichtbar gewordenen Archivdialog bis zum erneuten Lauf.
-
-- [Station-Recheck 46667396418](https://github.com/nauen/adventure_studio/actions/runs/46667396418/artifacts/15499531429): ST01/ST02 erneut positiv, echte native Save-Datei vor dem Zeitfenster erzeugt, Launch-/Evakuierungs-/Hatch-Negativkontrollen bestanden. RED erst `window-active-first`; letztes Frame zeigt tatsÃ¤chlich abgelaufenen Timer mit 724 roten Pixeln, Idle/Active 0. Exportierte Window-/Hatch-State-Bilder belegen volle 32Ã—32 MarkerflÃ¤che; Ego/Cursor Ã¼berdecken Teile. Gleiche etablierte `indicator_active`-PrÃ¼fung (mindestens 512, abweichender Zustand <10) fÃ¼r aktive/abgelaufene Fenster und offenen Hatch, Idle/Closed-Gates, 12-Sekunden-Zeitvertrag und Inventar unverÃ¤ndert. Native Push-Eingabe mit Pointer auÃŸerhalb der Messregion wie PF, ST01-Alarmeingabe unverÃ¤ndert. Letzte fehlgeschlagene Messwerte im Report. Test mit beobachteten 724 Pixeln und negativen Varianten ergÃ¤nzt; neuer Lauf nÃ¶tig, kein GREEN-Claim.
-
-- 02.12.: [PF-Recheck 46667900407](https://github.com/nauen/adventure_studio/actions/runs/46667900407/artifacts/15499997081) bestÃ¤tigt Archivwissen samt Persistenz, einmalige Kartenvergabe und beide LaborzugÃ¤nge. RED bei gesperrtem Protect-Terminal: in beiden Pfaden je 784 grÃ¼ne Pixel, 0 Endfarbpixel in beiden TerminalflÃ¤chen, Inventarmarker je 240 unverÃ¤ndert, NPCs 2144/2016 KÃ¶rperpixel. Der bisherige RaumprÃ¼fpunkt (700,280) liegt jetzt in Egos Laufspur; stabiler Wandpixel (208,224) RGB 106/145/98, wie bei Station. Lab-RaumprÃ¼fung nutzt diesen belegten Punkt mit Toleranz 8; Test mit verdecktem Altpunkt und falschem Raum. Terminal-/Inventar-/Actor-Gates unverÃ¤ndert. [Core und Studio-Dialog 46668918662](https://github.com/nauen/adventure_studio/actions/runs/46668918662) grÃ¼n, Station nur Paketdownload HTTP 503; gezielter Job-Rerun angefordert. [Daily 46724011474](https://github.com/nauen/adventure_studio/actions/runs/46724011474) auf main e95debf rot; zusÃ¤tzlicher R09-Gate-Return-Pickup offen. Keine vollstÃ¤ndige Referenzfreigabe.
-
-- 02.12.: [R09 Zwei-Gate-RÃ¼ckkehr RED 46724011474](https://github.com/nauen/adventure_studio/actions/runs/46724011474/artifacts/15527253631): Kontrollspiel, erster Key-Pickup. Original `pickup-0-before` zeigt Key-Mitte X448/Y400, `pickup-0-after` Key X320/Y400 und Cursor X448/Y400, keine Inventaraufnahme. Kamera um 128 Bildschirm-Pixel verschoben; kein Beleg eines Produktfehlers. Einmalige Wiederholung nach 18 Beobachtungen nur bei positiv sichtbarem Raumobjekt und fehlendem Inventarmarker, erneute Messung nach Verbwahl wie bestehender Pickup-Vertrag, keine erneute Interaktion bei bereits erfolgter Aufnahme. Erfolgsnachweis unverÃ¤ndert: Objekt aus Raum verschwunden und im Inventar sichtbar. Deterministische Tests mit beobachteten Klickkoordinaten und zwischenzeitlichem Pickup. Neuer gezielter Native-Recheck erforderlich.
-
-- 02.12.: [Station 46936379718](https://github.com/nauen/adventure_studio/actions/runs/46936379718/artifacts/15639570164) nach Pointer-/Schwellenfix erneut bis echtem Save und drei Negativgates positiv; `window-active-first` bleibt RED. Letzte Messung jetzt Expired=1024, Active=Idle=0, HatchClosed=784, Kamera=160, Tool=240, Ã¼briges Inventar 0. Exportierte Airlock-Palette[12]=240/160/35 und WindowPanel-IM02 ist vollstÃ¤ndig Index 12; Airlock.scc setzt State 2 und startet 12s-Timer, anschlieÃŸend State 0. Das bisherige wait_for Ã¼berschreibt alle transienten Frames, daher kein Beleg, ob orange tatsÃ¤chlich gezeichnet wurde oder ein anderes Gate vor Ablauf blockierte. Jetzt jeder echte Fenster-/Hatch-Ãœbergangssample mit Screenshot, Zeit, Farb-Histogramm, Inventar und Room-Pixel im Report erhalten. Keine Ã„nderung an Produktionscode oder Abnahmegrenzen ohne diese Evidenz. Neuer gezielter Recheck nÃ¶tig.
-
-- 02.12. [PF 46936379718](https://github.com/nauen/adventure_studio/actions/runs/46936379718/artifacts/15637896286): beide Reihenfolgen erfÃ¼llen beide Briefing-Negativgates, unabhÃ¤ngige NPC-Kenntnis, RÃ¼ckkehr, native Save-Erzeugung. Beide beenden den Interpreter vor der bisher geforderten Bildmessung; archive-first Original `uninterrupted-publish-consequence` zeigt den vollstÃ¤ndigen Text "Die Forschung ist jetzt oeffentlich.", 536 cyanfarbene Terminalpixel, 0 alte grÃ¼ne Pixel, anderes Terminal 784 grÃ¼n, NPCs 2144/2016. Terminal-MehrheitsflÃ¤che >=512 mit Abwesenheit des alten Zustands statt 900 bei nachgewiesener Ãœberdeckung; echte Caption auÃŸerhalb beider TerminalflÃ¤chen und sauberer Exit unverÃ¤ndert nÃ¶tig. Schnelle X11-Aufnahme mit fortlaufend erhaltenen Originalframes und Messwerten statt Ãœberschreiben des Enddialogs durch schwarzen Exit. Test fÃ¼r 536/511 und falsche ZustÃ¤nde ergÃ¤nzt. Save/Load-Replays weiterhin offen.
-- 02.12. [ST 46938622042](https://github.com/nauen/adventure_studio/actions/runs/46938622042/artifacts/15638170768): diesmal RED vor Timer, `launch-before-window-denied`. Echtes Frame: Window 784 grÃ¼n, Hatch 332 grÃ¼n (grÃ¶ÃŸte FlÃ¤che 292), 12 Pixel exakter Hatch-Open-Palettenfarbe in Egos bewegter Figur (zwei getrennte FlÃ¤chen 8 und 4), Launch 784 grÃ¼n, Tool 240. Keine tatsÃ¤chliche Ã–ffnung. Window/Hatch misst jetzt zusÃ¤tzlich grÃ¶ÃŸte zusammenhÃ¤ngende FarbflÃ¤che fÃ¼r den Ausschluss konkurrierender ZustÃ¤nde (<10 unverÃ¤ndert), PositivflÃ¤chen unverÃ¤ndert; Test fÃ¼r getrennte 8+4 und zusammenhÃ¤ngendes falsches Signal. Fehlsample der StabilitÃ¤tsprÃ¼fung ebenfalls im Report. Neuer Native-Recheck erforderlich.
-
-- 02.12. [ST03 Timer-Recheck 46940260867](https://github.com/nauen/adventure_studio/actions/runs/46940260867/artifacts/15638687909) nach zusammenhÃ¤ngender Hatch-PrÃ¼fung erneut alle drei Negativgates positiv. VollstÃ¤ndige 105-Sample-Spur belegt 42 unmittelbar aufeinanderfolgende aktive Frames bei 3,470â€“15,233s, je 996/1024 orange und 28 rot (Egos Schuh im oberen linken Eck), Idle=0, HatchClosed=784, Tool=240. Ab 15,520s 1024 rot. Nativer Timer tatsÃ¤chlich sichtbar und Dauer circa 12s; formelles Gate blieb wegen gleichfarbiger 28-Pixel-FlÃ¤che rot. VollflÃ¤chige native ZustÃ¤nde verlangen weiterhin >=512 bei konkurrierender FlÃ¤che <10; zusÃ¤tzlich nur bei >=900 zusammenhÃ¤ngenden Pixeln des erwarteten 32Ã—32-Artworks gilt konkurrierender Fragmentanteil <40 (kleinste positive Markererkennung) als Vordergrund, kein zweiter Zustand. Test mit 996/28, falschen Phasen und >=40 GegenflÃ¤che. Zeit-/Restart-/Abandon-/Retry-/SaveLoad-/Evakuierungsgates bleiben bestehen, weiterer Lauf nÃ¶tig.
-
-- 02.12. [LH 46936379718](https://github.com/nauen/adventure_studio/actions/runs/46936379718/artifacts/15638097095) vollstÃ¤ndiger Browser-Report passed=true, unverÃ¤ndert daraus gelinktes Spiel, native NPC-/Reward-/Repeat-/WrongItem-/Door-/Arrival-/Boundary-/ZPlane-Gates positiv. RED bei erster Perspektivprobe Y90 nach Beruhigung: Originalbild zeigt Ego X80,5/Y90,5 mit 284 schwarzen Pixeln; volle Silhouette 392 Pixel (X80,75/Y90,5), 108 andere Costume-Farben. Exportierter Lantern-Hintergrund ist Ã¼ber alle 144 spielbaren Zeilen im Streifen Welt-X44â€“115 identisch zum Referenzpixel X8. Probe misst daher vollstÃ¤ndige Farbabweichung vom gleichen Wand-/Bodenzeilenpixel, prÃ¼ft diese Voraussetzung am tatsÃ¤chlichen Export und behÃ¤lt MindestflÃ¤che >=300, Positionstoleranzen, GrÃ¶ÃŸenzuwachs und RÃ¼ckkehr unverÃ¤ndert. Test mit farbigem Costume und getrenntem Boden. LH03â€“05 vollstÃ¤ndige End-/SaveLoad-Abnahme noch offen.
-
-- 02.12. ST01 / statischer Autoren- und Vertragsreview von #536: Der in 261dc11 eingefÃ¼hrte zweite Positionsspeicher Ã¼berschreibt bei Story-Recompose auch eine bestÃ¤tigte neue Story-Position. Das regulÃ¤re verknÃ¼pfte Positionswerkzeug wÃ¼rde deshalb am StatusPanel mit â€žStory-Position passt nicht zur nativen Objektgeometrieâ€œ abbrechen. RED-Spezifikation [c89db81](https://github.com/nauen/adventure_studio/commit/c89db810252f04931051f3b5b358c1bc3c91aaba) prÃ¼ft kanonische Story-Position (56,40), echte Positionsproposal, BestÃ¤tigung, Save/Reload und vollstÃ¤ndige native Dokumentgleichheit bis auf die neue Position (72,40). Statt neuer Modellfelder steht die gewÃ¼nschte Nachbarschaft in der regulÃ¤ren Story-Placement-Liste; die nur im ungemergten PR eingefÃ¼hrte authored_position-Erweiterung wird vor Integration zurÃ¼ckgenommen. Bestehende native-only Positionsbearbeitung, Exit-Positionen, Hintergrundmarkierung und native ST01-Messwerte bleiben erhalten; kein neues Datenformat auf main. TemporÃ¤re Diagnoseprojekte mit dem experimentellen Feld aus dem PR-VorlÃ¤ufer mÃ¼ssen aus der Story neu erzeugt werden (alte Commits/Artefakte bleiben erhalten). RED/GREEN und Native-GREEN fÃ¼r diesen neuen Head offen; keine zusÃ¤tzliche CI gestartet.
-
-- 02.12. [Station 46941800670](https://github.com/nauen/adventure_studio/actions/runs/46941800670/artifacts/15639123957): tatsÃ¤chliche Zeitfensterdauer 12,23 s, spÃ¤tes Ã–ffnen gesperrt, Abbruch/Reentry und erfolgreicher Retry nach 4,202 s. RED erst bei erneutem Start nach Erfolg; Original-PNG zeigt 780/784 grÃ¼ne Idle-Pixel, 12 rote Vordergrundpixel, 1024 offene Hatch-Pixel, unverÃ¤ndertes Werkzeug (240). [Spezifikation 420d9cf](https://github.com/nauen/adventure_studio/commit/420d9cf7bf0bf44b398e4daf8ae3f433b878cac3), [Fix f6c9ca0](https://github.com/nauen/adventure_studio/commit/f6c9ca044eac4f7c9045e80dee104e8ba364b532): nahezu vollstÃ¤ndiger zusammenhÃ¤ngender Idle-Kern (28Ã—28, weniger als 40 fehlende Pixel) beweist Idle trotz kleiner konkurrierender VordergrundflÃ¤che (<40); sonst alte AbwesenheitsprÃ¼fung. Negative Phasen, Hatch- und Inventarbedingungen unverÃ¤ndert. Native BestÃ¤tigung offen.
-
-- 02.12. [Professor 46940260867](https://github.com/nauen/adventure_studio/actions/runs/46940260867/job/143672588085) auf Diagnose-VorlÃ¤ufer vollstÃ¤ndige unabhÃ¤ngige native Abnahme grÃ¼n. [LH 46942577552](https://github.com/nauen/adventure_studio/actions/runs/46942577552/artifacts/15642020560) Browser grÃ¼n, Perspektive 392â†’1040â†’1512â†’392, Verdeckung 652â†’0â†’596; RED beim RÃ¼ckweg nach Schalterversuch. Original-PNG lamp-blocked misst Ego X172,5/Y100,5, tatsÃ¤chlicher Schalter X224/Y100, Back4 X120/Y100; letztes Bild weiterhin LanternRoom mit Ego X119,5/Y102,5. Negativtest prÃ¼fte nur unverÃ¤nderte Lampe nach festem 3s-Schlaf und konnte die vorherige Bewegung unterbrechen. [Spezifikation 20f7174](https://github.com/nauen/adventure_studio/commit/20f71745e7b2b321ebd5123fca7c5f3db36702ed), [Fix 80042f4](https://github.com/nauen/adventure_studio/commit/80042f4c3d8fef7641617a74ca6785bbf62b9adc): echte getrennte Push-Klicks, Schalterposition aus exportiertem Projekt, unverÃ¤nderte Lampe erst nach beobachteter ZielannÃ¤herung und stabiler Messung als Negativgate anerkennen. Kein neuer Produktcode oder gelockertes RÃ¼ckkehrgate; Ursache der fehlenden Raumtransition weiterhin Hypothese bis neuer Native-Lauf.
-
-- 02.12. LH04: unabhÃ¤ngiger Akzeptanzverifier verlangt jetzt die gemessene Ego-Ankunft am Schalter aus dem tatsÃ¤chlich exportierten LanternRoom (X-Toleranz 10, Y-Toleranz 8), nicht nur einen unverÃ¤nderten Lampenzustand und die boolesche Erfolgsmeldung. [Spezifikation e0d0751](https://github.com/nauen/adventure_studio/commit/e0d0751de7b614cf9aca8ddb33ae1e6b764a58a4), [Korrektur 375d9d1](https://github.com/nauen/adventure_studio/commit/375d9d12927f412d31fef7832c13962e3672d5cc). Lokal tatsÃ¤chlich ausgefÃ¼hrt: isolierte Python-Nachrechnung der neuen PrÃ¼fprÃ¤dikate auf Original-PNG (172,5/100,5 wird gegen exportiertes Ziel 224/100 abgelehnt), 12 positive/negative isolierte FÃ¤lle erfolgreich, darunter fehlende/fehlerhafte Werte, NaN, Inf und Toleranzgrenzen. Station-Original-PNG ebenfalls gemessen (Idle 780, Active 0, Expired 12, HatchClosed 0, HatchOpen 1024, jeweilige zusammenhÃ¤ngende Komponenten gleich groÃŸ); nur Idle/Open akzeptiert, synthetischer konkurrierender 64-Pixel-Marker abgelehnt. Kein Lauf der vollstÃ¤ndigen Unit-/Native-Suite in dieser Umgebung: kein ScummVM, kein Repository-Klon Ã¼ber lokales Netz. GitHub-API bestÃ¤tigt weiterhin keine Run-ID zu den beiden Triggern ec1f4de/a3105d3, LH-Rerun 46942577552 queued auf altem SHA. Keine redundanten unverÃ¤nderten Starts und kein Merge vor nachgewiesener vollstÃ¤ndiger Abnahme.
-
-- 02.12. [Vollregression 46948063904](https://github.com/nauen/adventure_studio/actions/runs/46948063904) und [46948068269](https://github.com/nauen/adventure_studio/actions/runs/46948068269) durch GitHub verzÃ¶gert um 19:09 UTC gestartet; keine fehlenden Push-Events fÃ¼r diese VorlÃ¤ufer mehr. Der Station-Job [143701684262](https://github.com/nauen/adventure_studio/actions/runs/46948063904/job/143701684262) erneut RED bei window-after-success-denied (Timeout 12,344s, Retry 4,274s). [Original-Artefakt 15641763904](https://github.com/nauen/adventure_studio/actions/runs/46948063904/artifacts/15641763904): 780 grÃ¼ne und 56 rote Pixel, davon 52 am braunen Rand und nur vier im eigentlichen grÃ¼nen 28Ã—28-Kern, Hatch 1024 offen, Werkzeug 240. [Spezifikation 2e46fd8](https://github.com/nauen/adventure_studio/commit/2e46fd8972a3b497549d387f50c0278037e70d06), [Fix c654db9](https://github.com/nauen/adventure_studio/commit/c654db9dd1d2afd172b026ff92aa0381b225caf6): zusammenhÃ¤ngenden grÃ¼nen Kern in seiner tatsÃ¤chlichen Bildregion messen, nicht die roten Randpixel gegen einen pauschalen Grenzwert rechnen. Lokale isolierte Nachrechnung beider Original-PNGs: neuer Frame RED vor Ã„nderung, GREEN nach Ã„nderung, ausschlieÃŸlich Idle/Open akzeptiert; synthetische gleich groÃŸe falsch positionierte grÃ¼ne FlÃ¤che (780 insgesamt, 626 im Kern) abgelehnt. Kein ausgefÃ¼hrter Repo-GREEN; neue native Station-Abnahme erforderlich. Andere PrÃ¼fbedingungen unverÃ¤ndert. 
-
-- 02.12. [Station-Job 143701695803](https://github.com/nauen/adventure_studio/actions/runs/46948068269/job/143701695803) auf a3105d3 erneut RED bei window-after-success-denied. [Artefakt 15644686549](https://github.com/nauen/adventure_studio/actions/runs/46948068269/artifacts/15644686549): 708 grÃ¼ne/92 rote Pixel, 68 rote im 28Ã—28-Kern; 200 unverÃ¤nderte braune Randpixel, 116 Abweichungen im gesamten Marker. Die Abweichungen sind zusammenhÃ¤ngend mit der auÃŸerhalb liegenden mehrfarbigen Ego-Silhouette einschlieÃŸlich dunkler Pixel. [Spezifikation 86f594c](https://github.com/nauen/adventure_studio/commit/86f594c175f906e5cb51cb089151aeceb6dadb4f), [Fix e2d1285](https://github.com/nauen/adventure_studio/commit/e2d1285e73f3e8b0274529ecf522d59cee91736d): zusÃ¤tzlicher rÃ¤umlicher Nachweis (mindestens 512 tatsÃ¤chlich passende Kernpixel, 120 Randpixel, jede Ã¼berdeckende Abweichungskomponente mit dunkler Silhouette auÃŸerhalb des Markers verbunden); keine globale ErhÃ¶hung der erlaubten roten Pixel. Lokale isolierte AusfÃ¼hrung der neuen Funktion auf drei Original-PNGs erfolgreich (12/60/116 Ã¼berdeckte Pixel erkannt), synthetisch getrennte StÃ¶rflÃ¤che abgelehnt, verbundene FlÃ¤che 124 erkannt, zusÃ¤tzlicher getrennter Konflikt abgelehnt. Nicht die gesamte Repo-Suite ausgefÃ¼hrt; native CI fÃ¼r neuen SHA erforderlich. Chrome-Dialog-Job 143701683206 auf ec1f4de jetzt GREEN; Professor ebenfalls GREEN. Gezielter Station/Core-Run 46951697796 auf c654db9 und Vollregression 46951232558 auf bc682d55 noch aktiv; diese enthalten noch nicht e2d1285.
-
-- 02.12. [LH-Job 143701695601](https://github.com/nauen/adventure_studio/actions/runs/46948068269/job/143701695601) auf a3105d3 bestÃ¤tigt 80042f4: Ego am Schalter (223,5/102,5), RÃ¼ckweg erfolgreich, falsches Fuse-/Rezept-Use abgewiesen, native Save/Load-Rezeptreihenfolgen beide mit gleicher Inventarfolge [0,0,240,240,240]. Neuer RED erst bei Native NPC binding was not preserved on return. [Originalartefakt 15644913728](https://github.com/nauen/adventure_studio/actions/runs/46948068269/artifacts/15644913728): Actor 1924 KÃ¶rperpixel, 128 violette Pixel bei X386..397/Y456..471 am VerbmenÃ¼-Rand; ehemalige Story-NPC-Rechteckposition X562..593/Y404..435 enthÃ¤lt keine Marker-Pixel. [Test 3e0db52](https://github.com/nauen/adventure_studio/commit/3e0db52fe94b20b94f45f51bfc8fb6685cef7ad5), [Fix 6f2c8cc](https://github.com/nauen/adventure_studio/commit/6f2c8cc1713f58faa9d4c3f4bb0e240164091dd9): tatsÃ¤chliches altes Objektrechteck aus exportierter Geometrie und gemessenem geschlossenem/offenem Door-Farbrand bestimmen, bei fehlendem/eingeschrÃ¤nktem Anker fehlschlagen. Anfangs- und RÃ¼ckkehrkontrolle auf LH begrenzt, NPC-KÃ¶rpergrenze und initiale negative Talk-Kontrolle unverÃ¤ndert. Isolierte lokale Nachrechnung Original-PNGs 0â†’0 und 128â†’0; fÃ¼nf synthetische Checks bestanden (zwei Kamerapositionen, tatsÃ¤chlicher Platzhalter jeweils 1024 Pixel, fehlender Anker RED). VollstÃ¤ndiger nativer LH-Lauf noch erforderlich. Erste Vollregression 46948063904 abgeschlossen: 18/20 grÃ¼n, nur LH und ST auf VorgÃ¤ngerstÃ¤nden RED.
-
-- 02.12. [Station-Job 143721808845](https://github.com/nauen/adventure_studio/actions/runs/46953679260/job/143721808845) auf 0b76cc5 bestÃ¤tigt e2d1285: Zeitfenster 12,292s, Retry 4,239s, erneuter Start nach Erfolg abgewiesen, Hatch nach Raumwechsel weiterhin offen. Neuer RED erst bei evacuation-normal-ready. [Artefakt 15645836654](https://github.com/nauen/adventure_studio/actions/runs/46953679260/artifacts/15645836654): Kamera 160, Pilot 1136 KÃ¶rperpixel bei X106,25, Panel geschlossen 784, Hatch offen 1024, Idle 784, Werkzeug 240; 16 Signal-Farbpixel ausschlieÃŸlich beim entfernten Ego X298..325, Pilot-KÃ¶rper X386..423. [Test 6786dc6](https://github.com/nauen/adventure_studio/commit/6786dc6487888f9486c6e51b7441871b3a462f4f), [Fix 5efb189](https://github.com/nauen/adventure_studio/commit/5efb189ddfa6d6b1df78d0007c3f24468ceb5847): Signal im horizontalen 48-Pixel-Umfeld des grÃ¶ÃŸten Pilot-KÃ¶rperfarbkomponenten-Zentrums messen, nicht im ganzen Raum; bisherige Gesten-/Positions-/Kamera-/Audio-Grenzen unverÃ¤ndert. Isolierte lokale Nachrechnung Original-PNG 16â†’0, synthetischer stehender Pilot 0, Signalpose 280 trotz 16 entfernter Ego-Pixel. Noch keine vollstÃ¤ndige native BestÃ¤tigung.
-
-- 02.12. [Station-Job 143730583673](https://github.com/nauen/adventure_studio/actions/runs/46956064032/job/143730583673) auf 62b5fcd RED bei launch-before-window-denied (vor EvakuierungsprÃ¼fung). [Artefakt 15647286660](https://github.com/nauen/adventure_studio/actions/runs/46956064032/artifacts/15647286660): Timer idle 784, Luke geschlossen 692, offene Farbpixel 16 (grÃ¶ÃŸte Komponente 12), 184 braune Randpixel. Ego verdeckt die obere rechte Ecke der geschlossenen Luke. Regression [d0486ac](https://github.com/nauen/adventure_studio/commit/d0486ac5d357e8e80cbec5d726fe34a9cf94f18b), Fix [4144ebf](https://github.com/nauen/adventure_studio/commit/4144ebf3b3ab195f55b6dbce4bd06b10d681c427): vorhandenen rÃ¤umlichen Nachweis fÃ¼r geschlossenes Timer-Artwork auch auf das gleichartige Hatch-Artwork anwenden. Keine Ã„nderung der offenen Hatch-PrÃ¼fung oder der Gameplay-Gates. Lokale isolierte AusfÃ¼hrung der neuen Messfunktion: Original 148 Ã¼berdeckte Pixel, synthetisch verbundene Ãœberdeckung 140, getrennte Konflikte und vollstÃ¤ndig offene Luke liefern 0. Core auf 62b5fcd GREEN (748 Tests inkl. 2 Skips), Professor GREEN; Chrome Dialog und Objekte auf cf1df45 GREEN. Nativer Nachweis auf neuem SHA erforderlich.
-
-- 02.12. [LH-Job 143727141994](https://github.com/nauen/adventure_studio/actions/runs/46955125923/job/143727141994) auf d16617e bestÃ¤tigt 6f2c8cc: alter Marker 0, Actor 1924, prelight-Dialog, Sicherung und Verbrauch des Fuse, Power und Lamp-Persistenz GREEN; sichtbare echte Schlusszeile â€žDas Leuchtfeuer brennt wieder!â€œ im [Artefakt 15647072732](https://github.com/nauen/adventure_studio/actions/runs/46955125923/artifacts/15647072732), Test RED erst ScummVM exited during uninterrupted-harbor-success-caption. Ursache: generischer Textausschnitt bis Y344 erfasst nur zwei der vier BegrÃ¼ÃŸungszeilen (1844 Pixel) und beide Schlusszeilen (1688, 91,5 % statt <85 %); LH-spezifischer Ausschnitt bis Y400 erfasst vier Zeilen (3240) und Schluss (1696, 52,3 %). Dismissed-Delta 8 (<10), bestehende Inventar- und TÃ¼r-PrÃ¼fung bleibt erfÃ¼llt. [Regression b982e58](https://github.com/nauen/adventure_studio/commit/b982e58be2cade2feeed3b9ba8b34049896cb7d7), [Fix d689731](https://github.com/nauen/adventure_studio/commit/d68973194c4d9808a675cb80e708f08258b2916f): LH-spezifische vollstÃ¤ndige TexthÃ¶he, unverÃ¤nderte KÃ¼rze-, Differenz-, Ãœberlappungs-, Inventar- und Exit-Gates, andere Dialoge behalten Y344. Lokale isolierte Nachrechnung der Original-PNGs erfolgreich; native zweite Replay-Abnahme noch erforderlich. VorgÃ¤nger-Vollregression 46951232558 abgeschlossen 18/20 GREEN (Chrome Dialog/Objekte/Routing, Professor und Geometrie GREEN); Station/Core 46959597755 mit 4144ebf lÃ¤uft.
-
-- 02.12. [Station-Job 143743533346](https://github.com/nauen/adventure_studio/actions/runs/46959597755/job/143743533346) auf 5312e2c bestÃ¤tigt 4144ebf und 5efb189: alle negativen Timer-/Launch-Gates, offene Luke nach Raumwechsel, Evakuierungsstart und sichtbare Geste GREEN. Neuer RED bei evacuation-normal: missing gesture, Escape or completed cutscene. [Artefakt 15649780429](https://github.com/nauen/adventure_studio/actions/runs/46959597755/artifacts/15649780429), 240 Frames: Kamera 480, Pilot 503,75, 280 Signalpixel ab 4,393s bis 10,470s, danach Kamera 160/Pilot 218,25/Signal 0; fertiges Panel 580 Pixel (548 zusammenhÃ¤ngend + 32 rechts), alte Abdeckung 0. Der Bulkhead und Ego verdecken die restlichen Pixel. [Test de7386b](https://github.com/nauen/adventure_studio/commit/de7386b7211d8520a4f296b997c152d9d578ac2a), [Fix fc26001](https://github.com/nauen/adventure_studio/commit/fc2600186ed79b66d92de1f1a07c827b04400261): rÃ¤umlich zusammenhÃ¤ngende Mehrheit (>=512 von 1024) des vollstÃ¤ndigen Ready-Artworks statt globaler >=900 Pixel, alter Zustand weiterhin <10. Gleiche PrÃ¼fung beim Startabschluss; Kamera-/Pilot-/Signal-/Escape-/Audio-/Save-/Exit-Gates unverÃ¤ndert. Isolierte lokale Nachrechnung Original fertig (580,548,0) GREEN, Original geschlossen RED, synthetische gleiche FlÃ¤che GREEN, zusÃ¤tzliche alte Farbe und fragmentierte Mehrheit RED. VollstÃ¤ndiges normales und Escape-Replay noch nicht bestÃ¤tigt.
-
-- 02.12. [Station-Job 143749993442](https://github.com/nauen/adventure_studio/actions/runs/46961361875/job/143749993442) auf 6ab219b bestÃ¤tigt fc26001: normaler Evakuierungsabschluss bei 13,19s, Kamera 160/Pilot 218,25/Signal 0/Ready-Komponente 548/alte Abdeckung 0; VOC- und MIDI-Phasen hÃ¶rbar. RED erst â€žcutscene audio or final state did not settleâ€œ. [Artefakt 15648159032](https://github.com/nauen/adventure_studio/actions/runs/46961361875/artifacts/15648159032): Abschluss/quiet-start/quiet-end PNG pixelidentisch, PCM-AktivitÃ¤t nach Abschluss fÃ¤llt von ca. 0,807 Ã¼ber 0,549 auf 0,221 (letzte 8192-Byte-BlÃ¶cke); Befund spricht fÃ¼r ausklingenden FluidSynth-Release/Nachhall, nicht nachgewiesenen Gameplay-Fehler. [Test 82f6cf8](https://github.com/nauen/adventure_studio/commit/82f6cf88f64437a68a4ca2beddbb9416ca1c65bc), [Fix a066586](https://github.com/nauen/adventure_studio/commit/a0665867ad4e448ef7a1ed4bb85baad06d7bc074): maximal sechs vollstÃ¤ndige Zwei-Sekunden-Intervalle nach bisheriger Anfangsruhe, unverÃ¤nderte Lautlosigkeitsgrenze baseline+0,02 und fertiger Zustand vor/nach jeder Messung, Rohdatenoffsets und Peak-Trace auch bei Fehler. Lokale isolierte FunktionsprÃ¼fung: abklingendes Audio akzeptiert, Dauerton und Zustandsverlust abgelehnt. Kein Beweis der tatsÃ¤chlichen Stille bis neuer nativer Run. Core auf 6ab219b GREEN (751 Tests inkl. 2 Skips); Vollregression 46956064032 abgeschlossen 18/20 GREEN.
-
-- 02.12. [R06-Job 143749993446](https://github.com/nauen/adventure_studio/actions/runs/46961361875/job/143749993446) RED in verify_native_rendezvous_release nach erfolgreicher Kamera-Reacquisition und manuellem Pan-Tour-Nachweis. [Originalartefakt 15650850443](https://github.com/nauen/adventure_studio/actions/runs/46961361875/artifacts/15650850443): unabhÃ¤ngige Messung der 300 transparenten Frames mit den bestehenden Lane-/Sky-Farben zeigt A von X530 nach X468 (fehlende Zwischenbilder, Delta 62 >55), dann X436/404/395; nur 73 statt 90 nachweisbare World-Pixel der Ankunft. A-Abgang 395â†’260, B-Ankunft 254â†’395 und B-Abgang 395â†’545, Kamera 392â†’480 sichtbar. [Test cfd333e](https://github.com/nauen/adventure_studio/commit/cfd333e7e9f085c4776d50ebc569be4e10f92346), [Fix 72f6071](https://github.com/nauen/adventure_studio/commit/72f607160030c86224371549d187ee2f9c385557): Kamera-Resume-Aufnahme analog Rendezvous/Release 480 Frames, 0,02s statt 300/0,07s. Keine Ã„nderung der nativen Aktionen, der Bewegungs-/Kamera-/Maskengrenzen. Lokale Rekonstruktion der vorhandenen Aufnahme bestÃ¤tigt LÃ¼cke, neue dichte native Aufnahme erforderlich. PF auf 6ab219b erneut GREEN.
-
-
-- 02.12. [LH-Browser/Native 143749993075](https://github.com/nauen/adventure_studio/actions/runs/46961361875/job/143749993075): Chrome-Export und ununterbrochenes natives Ende (Exit 0) erfolgreich; nach Save/Load ursprÃ¼nglicher Dialog (Overlap 1,0), Lichtzustand zurÃ¼ckgesetzt und erneut schaltbar. RED erst beim geladenen Abschlussdialog. [Originalartefakt 15651135952](https://github.com/nauen/adventure_studio/actions/runs/46961361875/artifacts/15651135952): der voreilig akzeptierte Harbor-Screenshot zeigt noch violette Workshop-RÃ¤nder des RaumÃ¼bergangs; zusammenhÃ¤ngende NPC-KÃ¶rperfarbe 872 Pixel statt 1924 in drei vollstÃ¤ndigen Harbor-Aufnahmen, bisherige Mindestanforderung 1200 unverÃ¤ndert. [RED-Spezifikation 3364363](https://github.com/nauen/adventure_studio/commit/3364363323b6711bb4195a3edf7a0a78accb2441), [Fix 2f1339b](https://github.com/nauen/adventure_studio/commit/2f1339b6712303cdf11d1c545cc208ac68ed495d): alle drei RÃ¼ckkehrdialog-Gates (inkl. beider Endreplays) warten auf bisherigen Hafen-/Inventarzustand plus eindeutige sichtbare Actor-Komponente, bevor Baseline und Klick ermittelt werden. Test prÃ¼ft Teilbild, vollstÃ¤ndigen Actor und mehrdeutige Farbkomponenten. Isolierte Nachmessung der Originalbilder und Diff-Review erfolgt; neuer Test und native Wiederholung nicht ausgefÃ¼hrt. Kein Produktcode oder abgesenktes Abnahmekriterium, kein Merge vor vollstÃ¤ndiger Abnahme.
-
-- 02.12. [Station-Recheck 143758542947](https://github.com/nauen/adventure_studio/actions/runs/46963693236/job/143758542947) auf 8e6f409 weiterhin RED, jetzt unerwarteter Interpreter-Exit wÃ¤hrend einer Window-State-Wartephase nach normaler Evakuierung. [Artefakt 15651951249](https://github.com/nauen/adventure_studio/actions/runs/46963693236/artifacts/15651951249) gesichert; genauer Exit-AuslÃ¶ser noch nicht geklÃ¤rt. Keine Wiederholung oder Ã„nderung der ST-Gates als Teil des LH-Fixes. PF, Core, Chrome-Routing/Dialog, Inventory, Language, Font, Actors, Story und Mask auf 6ab219b erfolgreich; weitere Jobs noch offen. Einzelne grÃ¼ne Pfade sind keine Gesamtfreigabe.
-
-
-- 02.12. Nutzerauftrag 21:48 MEZ: fehlende/rote Actions-Abnahmen jetzt aktiv auslÃ¶sen und auswerten. Letzte fÃ¼nf main-Merges per API geprÃ¼ft: e95debf8 [Vollregression 46724011474](https://github.com/nauen/adventure_studio/actions/runs/46724011474) 14/20 grÃ¼n, zweiter Versuch weiterhin rot; erneute AusfÃ¼hrung der sechs fehlgeschlagenen Jobs per Actions-API angenommen (Attempt 3). 0a9878a, 082a2a1, 9f80fb8, 0ab2fde ohne eigenen Run; kumulativer neuer kombinierter Kandidat wird vollstÃ¤ndig geprÃ¼ft, historische EinzellÃ¤ufe nicht als grÃ¼n behauptet. [LH/Core 46966241233](https://github.com/nauen/adventure_studio/actions/runs/46966241233) auf aba861c (nur Diagnose-Workflow-Diff) Core grÃ¼n, LH noch im Browser. [R06/Core 46964888328](https://github.com/nauen/adventure_studio/actions/runs/46964888328) Core grÃ¼n, Native offen.
-
-- ST04/ST05: Originalartefakt 15651951249 bestÃ¤tigt normalen Abschluss der Evakuierungssequenz und Audio-Ruhe (Baseline 0,202393, final 0,201904; beide Phasen hÃ¶rbar). Prozess endet erst wÃ¤hrend der PrÃ¼fung des Launch-Dialogs; letzte Aufnahme schwarz, kein Crash im Engine-Log, tatsÃ¤chlicher Exit-Code und Text nicht belegt. Exportiertes Airlock-Projekt hat NPC-Sprechfarbe Palette[15]=(117,130,149), Probe erwartete nur Schwarz; bereits dokumentierter v6-initActor-Vertrag (LH/PF). [Test 53e49a1](https://github.com/nauen/adventure_studio/commit/53e49a146077b3a55f8fb4e1b4d717066ba0e966), [Fix 0051e52](https://github.com/nauen/adventure_studio/commit/0051e522a65e32998fe3ec2a8addce5556e11b88): CLI erhÃ¤lt dasselbe exportierte project.json, misst Palette[15] im Sprechbereich bis Y400, schlieÃŸt Launch-Artwork aus und erhÃ¤lt transiente Abschlussframes. Launch-/Inventar-/Zeit-/Audio-/Exit-Gates unverÃ¤ndert. Hypothese zur letzten Ursache, neue Native-Evidenz erforderlich.
-
-- R06 [Geometry-Clipping 143749993047](https://github.com/nauen/adventure_studio/actions/runs/46961361875/job/143749993047): [Originalartefakt 15650681720](https://github.com/nauen/adventure_studio/actions/runs/46961361875/artifacts/15650681720) zeigt masked R (1,021â€“11,375s), L (11,515â€“27,307s), R (27,443s), transparent R (1,035â€“13,0s), L (13,136â€“35,004s); Beobachtung endet vor zweitem Wechsel. [Fix 5be7cb1](https://github.com/nauen/adventure_studio/commit/5be7cb1e18f12754657e2744e4a674f751a52a5a): begrenztes Beobachtungsfenster 75s statt 35s, bestehende PrÃ¼fung zweier echter Wechsel, Pixelgrenzen, Idle-Kontrolle und native Transferschritte unverÃ¤ndert; vorhandener Core-Test prÃ¼ft weiterhin, dass nur ein Wechsel nicht genÃ¼gt. Ursache der langsamen Animation nicht abschlieÃŸend belegt. Kein Produktcode geÃ¤ndert, neue echte Abnahme erforderlich.
-
-
-- 02.12. [R06/Core 46964888328](https://github.com/nauen/adventure_studio/actions/runs/46964888328) vollstÃ¤ndig GREEN auf 05396b0 (Produktkandidat 8813bd0, nur Trigger-Diff). [Job 143762924017](https://github.com/nauen/adventure_studio/actions/runs/46964888328/job/143762924017) bestÃ¤tigt Rendezvous, Stillstand, A-/B-Abgang sowie Kamera-Resume nach scripted meeting inspection. [Native Camera-Resume-Evidenz](https://github.com/nauen/adventure_studio/actions/runs/46964888328/artifacts/15653636915). Fix 72f6071 damit fÃ¼r dieses Gate nativ bestÃ¤tigt, keine vollstÃ¤ndige Matrix-/Gesamtfreigabe. Neuer kombinierter Kandidat 059db9b, Trigger cccbf36 nur Workflow-Diff, [Vollregression 46968475873](https://github.com/nauen/adventure_studio/actions/runs/46968475873) bestÃ¤tigt (20 Jobs, 11 in_progress und 9 queued bei Abfrage). Aktueller main-Attempt 3 erreicht Station RED bereits service-ready auf alter Revision; neue NPC-COST-Rollen im Kandidaten, nicht auf main. LH 46966241233 Core grÃ¼n, Browser lÃ¤uft. Bestehende stÃ¼ndliche CI-Nachverfolgung auf den aktuellen kombinierten Run und offene Gates aktualisiert.
-
-- 02.12. [LH/Core 46966241233](https://github.com/nauen/adventure_studio/actions/runs/46966241233) vollstÃ¤ndig GREEN, einschlieÃŸlich [LH-Browser/Native 143767849042](https://github.com/nauen/adventure_studio/actions/runs/46966241233/job/143767849042) und [Originalartefakt 15653209969](https://github.com/nauen/adventure_studio/actions/runs/46966241233/artifacts/15653209969). Fix 2f1339b nativ bestÃ¤tigt, kein Gesamtmerge vor Ã¼brigen Gates.
-- 02.12. [ST01â€“ST05 143776067215](https://github.com/nauen/adventure_studio/actions/runs/46968475873/job/143776067215) RED auf cccbf36. [Originalartefakt 15654547766](https://github.com/nauen/adventure_studio/actions/runs/46968475873/artifacts/15654547766), normal-launch-consequence-trace-013 bis -023: vollstÃ¤ndiger Pilot-Text â€žStation 7 wurde erfolgreich evakuiert.â€œ sichtbar; 2060 neue Glyphenpixel auÃŸerhalb der Launch-Anzeige, 544 zusammenhÃ¤ngende magentafarbene Launch-Pixel, keine geschlossene grÃ¼ne Anzeige, 160 Glyphen- und 292 direkt angrenzende Outline-Pixel im Marker (2x-Skala), 28 Ego-Pixel. Alte 900 sichtbare Pixel deshalb unmÃ¶glich, obwohl das Launch-Artwork nachweislich freigelegt ist. [Test d191092](https://github.com/nauen/adventure_studio/commit/d191092f9b3763b094c8bcce2e062749fc03c91e), [Fix b8a95c5](https://github.com/nauen/adventure_studio/commit/b8a95c5403b99b78700eb7d853c93e71ab71d0c7): unverÃ¤nderte 900-Pixel-Schwelle bei unbedecktem Marker; bei TextÃ¼berdeckung nur neue native Glyphen und unmittelbar (max. 2 Bildschirm-Pixel) angrenzende Outline in tatsÃ¤chlicher Projektpalette anrechnen, dazu mindestens 512 zusammenhÃ¤ngende tatsÃ¤chlich sichtbare Launch-Pixel und geschlossene Anzeige <10. Summe im Originalframe 996. Isolierte Nachmessung der fÃ¼nf Originalbilder bestÃ¤tigt nur -013/-023; vor Launch, geschlossen mit Textfragment und schwarzes Schlussbild abgelehnt. Kein Produktcode geÃ¤ndert; Exit-Code 0, zweiter Replay, TextÃ¼bereinstimmung, Save-/Inventar-/Audio-/Zeit-/Masken-Gates bleiben Pflicht. Neuer Core-/Native-Test erforderlich.
-
-
-- LH-Browser-Abnahme: tatsÃ¤chliches RED im [Job 142616148307](https://github.com/nauen/adventure_studio/actions/runs/46639941478/job/142616148307) auf Produktstand 9f80fb8: Ego-Kameravorschau im DOM vorhanden, aber lazy geladen und unsichtbar. Der Browser-Replay scrollt nun vor jeder positiven BildsichtbarkeitsprÃ¼fung den Gradio-Bildblock in den Viewport; echte Bildsichtbarkeit, PixelmaÃŸe, Koordinaten und sÃ¤mtliche Gameplay-Gates bleiben unverÃ¤ndert. Ursache als Lazy-Load-Hypothese, GREEN noch offen. Nutzerauftrag 01.12.: zusÃ¤tzliche manuelle Regression und gezielte Wiederholung ausdrÃ¼cklich autorisiert; [Vollregression 46642198927](https://github.com/nauen/adventure_studio/actions/runs/46642198927) prÃ¼ft 082a2a1 einschlieÃŸlich IM01. Diagnosebranch enthÃ¤lt nur einmaligen Trigger, nicht nach main Ã¼bernehmen.
-
-- LH/R06: [Recheck 46642624818](https://github.com/nauen/adventure_studio/actions/runs/46642624818) Ã¼berwindet die Kameravorschau und erreicht den Raum-Z-Masken-Editor. Dort verschwindet ein neu angelegter Entwurf vor dem ersten Pinsel-Klick. Mehrere unabhÃ¤ngige Change-Handler kÃ¶nnen identische AuswahlstÃ¤nde neu laden. Produktfix serialisiert Maskeneditor-Ereignisse und ignoriert doppelte Refreshs fÃ¼r denselben Projektinhalt, Raum und Ebene; echte Wechsel und expliziter Reset laden weiterhin die gespeicherte Maske. Deterministische RED-Spezifikation 8c9a3dc, native BestÃ¤tigung offen.
-
-- [Routing RED 142642381506](https://github.com/nauen/adventure_studio/actions/runs/46647455474/job/142642381506), [Exportartefakt](https://github.com/nauen/adventure_studio/actions/runs/46647455474/artifacts/15487889938): alle drei Walkboxen korrekt, aber gespeicherte BOXM-Matrix isoliert alle Boxen statt Kante 1-2 zu erhalten. Konkrete Refresh-Hypothese: zwei unabhÃ¤ngige Handler Ã¼berschreiben den noch nicht gespeicherten Verbindungstext. BOXM-Refresh dedupliziert vollstÃ¤ndigen Projekt-/Raumkontext, coalesced Gradio-Events, serialisiert mit Save; echte Ã„nderungen laden neu. Raum-Z-Masken-Refresh ebenfalls coalesced. Actor-Auswahl-Refresh validiert gelieferte Werte gegen das Projekt statt gegen veraltete Dropdown-Choices; keine Ã„nderung an mutierenden Handlern. Browser-Sync behÃ¤lt Status-Gate, erhÃ¤lt 60s Klickbudget. Deterministische Spezifikation 6763eca; Browser-/Native-BestÃ¤tigung ausstehend.
-
-- [Routing-Recheck 46648974317](https://github.com/nauen/adventure_studio/actions/runs/46648974317/job/142647690089) trotz erfolgreicher deterministischer Refresh-Tests erneut rot: Artefakt 15488878303 enthÃ¤lt isolierte Matrix. Der vorherige Duplikat-Schutz allein genÃ¼gt nicht. Walkbox- und BOXM-Save liefern nun abhÃ¤ngiges Routing-Formular, geladenen Kontext und Status gemeinsam statt erst durch nachgelagerten Refresh; explizite Verbindung steht im tatsÃ¤chlichen Speicherbericht. Browser-RED-Spezifikation b8151af prÃ¼ft zusÃ¤tzlich den Zwischenexport mit zwei verbundenen Boxen und frischen Download nach der dritten Box; bestehende Matrix-Gates bleiben. Browser-BestÃ¤tigung offen.
-
-- [LH-Recheck 46648905745](https://github.com/nauen/adventure_studio/actions/runs/46648905745): vollstÃ¤ndige visuelle Z-Maskenmalerei und Speichern erstmals erreicht, danach tatsÃ¤chlicher Save-Bericht "Walkbox 1 verwendet Z-Ebene 0" statt 1. Walkbox-Maskenform aktualisiert nur bei geÃ¤nderter ProjektidentitÃ¤t, Raum, Box oder gespeicherter Zuordnung; das Anlegen der Raum-Z-Maske allein darf den Entwurf nicht auf 0 setzen. Coalesced Refresh/Save in einer Queue. [Studio-Dialog-Recheck 46648974317](https://github.com/nauen/adventure_studio/actions/runs/46648974317/job/142647690669) erreicht beide PNG-Posen, scheitert nach Speichern der zweiten Pose auf gesture; Pose-Save liefert jetzt tatsÃ¤chliche Animation im Bericht und aktualisiert zugehÃ¶rige Auswahl/Vorschau atomar. Spezifikationen d2d6250. Browser-BestÃ¤tigung offen.
-
-- [Studio-Atomic-Recheck 46651897041](https://github.com/nauen/adventure_studio/actions/runs/46651897041): Routing passiert den expliziten Zwei-Boxen-Zwischenexport und die dritte Box, danach weitere Kanten/Matrix- und Gate-Gates bis zum ersten Bildklick im zweiten Raum (Zeile 351; Eckpunktfeld bleibt leer). Walkbox-Geometrie-Refresh dedupliziert gespeicherten Kontext; Bildklick/Reset/Undo und Save verwenden gemeinsame Queue, Save liefert Geometrie-Kontext mit. [Dialog-Shard](https://github.com/nauen/adventure_studio/actions/runs/46651897041/job/142657990422) passiert Sprechposen und mehrere Export/Reimport-Gates bis zur Dateiwechselliste nach richtungsspezifischem Speichern (Zeile 525); aktualisierte Liste und Sitzung werden nun in derselben Save-Antwort geliefert. [Objekt-Shard](https://github.com/nauen/adventure_studio/actions/runs/46648974317/job/142647690645): vorhandenes lazy img hidden; Browser scrollt vor positiver SichtbarkeitsprÃ¼fung, Pixel-/Speicher-Gates unverÃ¤ndert. Spezifikation f8a0a1c; neue Browser-BestÃ¤tigung offen.
-
-- [Studio-Geometry-Recheck 46654362506](https://github.com/nauen/adventure_studio/actions/runs/46654362506): BOXM weiterhin RED beim ersten visuellen Cellar-Eckpunkt, Objekt-Shard erreicht erstmals visuellen IM03/ZP04-Save, danach Pixel-Gate RED (erwartet 9 Pixel, [Export](https://github.com/nauen/adventure_studio/actions/runs/46654362506/artifacts/15491209534) enthÃ¤lt exakt vier Pixel (14,14),(15,14),(14,15),(15,15) statt Mitte (8,8)). Beide Browser-Skripte verwendeten noch eine unbeschrÃ¤nkte Upscaling-Formel. Wiederverwendung des bestehenden, getesteten Gradio-Scale-down-Helfers aus LH (#529); echte Mausklicks und alle Pixel-/Speicher-Gates bleiben. LH 46654362506 erreicht Kameraschwenk, dort Wert noch 208 statt 460; gemeinsamer COST/Studio-Run 46656619598 lÃ¤uft. Neue Browser-BestÃ¤tigung offen.
-
-- [Dialog-Recheck 46654362506](https://github.com/nauen/adventure_studio/actions/runs/46654362506/job/142666710153): frÃ¼here Dateiwechselliste passiert, weitere PNG-, Isolations-, Stapel-/Sprite-Sheet-Gates bis Zeile 1241; Abschlussgalerie bleibt 8 statt 17 nach Import. Keine Exception im Gradio-Log. Stapel-Save liefert tatsÃ¤chliche persistierte Abschlussframe-Anzahl, Galerie und Auswahl gemeinsam; Refresh coalesced und serialisiert. Browser-Spezifikation 657e29a verlangt expliziten Save-Bericht mit 17 Frames, behÃ¤lt Galerie- und Export-Gates. Native BestÃ¤tigung offen.
-
-- [Studio-Scaled-Click-Recheck 46657591121](https://github.com/nauen/adventure_studio/actions/runs/46657591121): BOXM und Objektmasken erreichen weitere unabhÃ¤ngige Browser-Spezifikationen. TatsÃ¤chliches RED in Raumhintergrund-Test (Hotspot-Klick X559 statt X480) durch dieselbe veraltete Scale-up-Formel; vorhandener Gradio-Scale-down-Helfer fÃ¼r alle drei Raumhintergrund-Klicks und die folgende Z-Maskenmalerei wiederverwendet. Z-Plane-Shard meldet Walkbox 2 Z-Ebene 0 statt 1: vorherige 0 ist kein Beleg, dass der neue Boxkontext geladen ist. Sichtbarer geladener Raum/Box-Kontext, Stale-Guard und atomarer Save-Refresh; Browser wartet auf tatsÃ¤chlichen Kontext, bestehende Persistenz-/Export-Gates bleiben. LH ebenfalls auf exakten Kontext synchronisiert. Neuer manueller Volltest ausdrÃ¼cklich beauftragt. GREEN offen.
-
-- [Dialog-RED 46658098498](https://github.com/nauen/adventure_studio/actions/runs/46658098498/job/142679919898): der 17-Frame-Abschlussimport und die folgenden Dialogschritte werden passiert; nach Indexwechsel wird Walkbox 1 statt 2 gespeichert. Analog zur Maskenzuordnung sichtbarer geladener Raum/Box-Kontext und Stale-Guard auch fÃ¼r Geometrie, atomarer Save-Refresh, alle fÃ¼nf betroffenen Browser-Skripte warten auf den tatsÃ¤chlichen Kontext vor der jeweiligen Eingabe. Bestehende BOXD/BOXM-, Pixel- und Persistenzanforderungen bleiben bestehen. Native/Browser-GREEN offen.
-
-- [Kombinierter Recheck 46664193178](https://github.com/nauen/adventure_studio/actions/runs/46664193178): Lighthouse-Browser-RED; Fehler-Screenshot-Timeout verdeckte die ursprÃ¼ngliche Exception. Im Artefakt [15496363524](https://github.com/nauen/adventure_studio/actions/runs/46664193178/artifacts/15496363524) alte Story-Dropdownwerte Key/OpenCellar nach neuem Projekt. Programmgesteuerte Selector-Updates liefern die zugehÃ¶rigen Felder bereits atomar; redundante .change-Ereignisse dieser vollstÃ¤ndig gelieferten Felder auf Benutzer-.input begrenzt. Originaltraceback kÃ¼nftig im Report, Screenshot best effort. [VorlÃ¤ufer 46662043233](https://github.com/nauen/adventure_studio/actions/runs/46662043233): 730 Unit-Tests grÃ¼n; LH Kameraziel blieb X208 statt X460, Dialogvorlage blieb Speak statt Speak, SpeakAlt. Bewegungsvorschau mit gemeinsamem always_last-Event und sichtbarem Kontext, gemeinsamer Serialisierung mit Bildklick. Uniformer Sprechfolgen-/Vorlagensave aktualisiert gespeicherten Zustand, Session-Entwurf und sichtbare Felder zusammen; unabhÃ¤ngige ZeilenentwÃ¼rfe erhalten. Native/Browser-GREEN des neuesten Stands offen. Keine Gate-AbschwÃ¤chung.
-
-- [Studio-Dialog-RED 46666382208](https://github.com/nauen/adventure_studio/actions/runs/46666382208/job/142709352381): die VorlagenÃ¼bernahme erreicht jetzt Speak, SpeakAlt, aber die direkt anschlieÃŸende neue Eingabe wird wieder durch die gespeicherte Folge ersetzt. Nach atomarem Save erneutes native_state.change durfte weiterhin das Textfeld Ã¼berschreiben. Autoritative gespeicherte Folge bei Projekt-/Zeilen-/Richtungswechsel zusammen mit sichtbarer Auswahl aktualisieren; wenn dieselbe geladene Zeile/Richtung und dieselbe gespeicherte Folge vorliegen, Projektrefresh Ã¼berspringt das aktive Entwurfsfeld. Separate Baseline-Writer entfernt, Selektionsereignisse serialisiert. Deterministischer Test fÃ¼r unverÃ¤nderten Kontext sowie geÃ¤nderte Folge/Zeile/Richtung/Projekt. Keine native Editor-GREEN-Aussage vor Lauf.
-
-- 02.12.: [Studio-Dialog 46668918662](https://github.com/nauen/adventure_studio/actions/runs/46668918662/job/142718433385) und Core grÃ¼n. [LH 46666382208](https://github.com/nauen/adventure_studio/actions/runs/46666382208/job/142709347234) erreicht die zweite BOXM-Bildauswahl, dann RED: zweites Feld leer. Bildklick und Auswahlvorschau nun atomar in derselben Box-Routen-Queue, kein programmatisch ausgelÃ¶ster redundanter Preview-Writer durch Dropdown-Werte; Browser wartet auf tatsÃ¤chliche Auswahl und geladenes neues Bild. [Objects 142709352422](https://github.com/nauen/adventure_studio/actions/runs/46666382208/job/142709352422) erwartete fÃ¤lschlich Keine statt nichtverbrauchender Use-Regeln; Browser prÃ¼ft exakte vollstÃ¤ndige Zusammenfassung vor/nach gezieltem Verbrauch und identischen JSON-Roundtrip. [Routing 142709352567](https://github.com/nauen/adventure_studio/actions/runs/46666382208/job/142709352567) SCAL-Erstexport erfolgreich, Reload-Dateieingabe fehlte bei belegter Gradio File-Komponente; explizit Clear vor erneutem Upload. Neuer Recheck nÃ¶tig, keine Gate-AbschwÃ¤chung.
-
-- 02.12. [Studio-Dialog 46936379718](https://github.com/nauen/adventure_studio/actions/runs/46936379718/job/143659048610) kommt bis zur grafischen Timeline nach erfolgreicher Vorlagen-/Entwurfs-/Richtungsbearbeitung, RED bei erstem AnhÃ¤ngen (Zeile 648, SpeakAlt, Speak statt SpeakAlt, Speak, SpeakAlt). Die Timeline speicherte bisher nur das native Projekt; erst ein nachgelagerter State-Refresh aktualisierte die Sprechfolge und konnte den alten Session-Entwurf anzeigen. Timeline speichert jetzt in derselben serialisierten Dialog-Queue zusammen mit aktueller gespeicherter Folge, Session-Ziel und sichtbaren Dialogfeldern; andere Zeilen/RichtungsentwÃ¼rfe erhalten. Browser prÃ¼ft den gespeicherten Status auch nach AnhÃ¤ngen und Verschieben. GREEN erneut offen.
- 
-- 02.12. [SCAL 46936379718](https://github.com/nauen/adventure_studio/actions/runs/46936379718/job/143659048951): erster Datei-Reload, reduzierte Boxzuordnung und exakter Export (Box 2 ohne Slot, MaÃŸstab 255, unverÃ¤nderte BOXM/SCAL-Ressourcen) erreicht. RED erst dritter Upload Zeile 114: weiterhin belegte Gradio File-Komponente. Ein gemeinsamer Open-Project-Helper rÃ¤umt die belegte Datei Ã¼ber den echten Clear-Button vor jedem Upload; alle Roundtrip-PrÃ¼fungen unverÃ¤ndert, erneute Abnahme offen.
-
-- 02.12. [Studio-Routing 46941036867](https://github.com/nauen/adventure_studio/actions/runs/46941036867) grÃ¼n, [Studio-Dialog 46940776390](https://github.com/nauen/adventure_studio/actions/runs/46940776390/job/143674418505) nach Timeline-Korrektur RED beim WiederÃ¶ffnen der Sprechphase: 1 statt 12. Phasen- und Abschlussfelder sind jetzt an gespeicherten Zeilenkontext gebunden und in gemeinsamer Dialogqueue gespeichert; unverÃ¤nderte Kontext-Refreshes Ã¼berschreiben keine laufende Eingabe, stale Formulare werden abgewiesen. Gespeicherte Werte sind direkt sichtbar und werden im Chrome-Replay geprÃ¼ft ([Spezifikation 6ee556b](https://github.com/nauen/adventure_studio/commit/6ee556b346b7dfb39996c113bb178bacd1548a24), [Fix d1bd3d6](https://github.com/nauen/adventure_studio/commit/d1bd3d6375f15e13dc449db53e80bbab683d1be9)). Neuer gemeinsamer Volltest ausdrÃ¼cklich angefordert; kein vollstÃ¤ndiger Nachweis auf neuem Head.
-
-- 02.12. [Chrome-Objektjob 143701695656](https://github.com/nauen/adventure_studio/actions/runs/46948068269/job/143701695656) RED nach erfolgreichem erstem IM01-Export: beim zweiten Reimport wurde die Kombobox aufgelÃ¶st, sichtbar/stabil und tatsÃ¤chlich geklickt; Playwright wartete anschlieÃŸend auf scheduled navigations bis zum Timeout. [Artefakt 15641609921](https://github.com/nauen/adventure_studio/actions/runs/46948068269/artifacts/15641609921) enthÃ¤lt ersten exportierten Maskenzustand und Fehleraufnahme. [ed2b7db](https://github.com/nauen/adventure_studio/commit/ed2b7db29f7b92d2ee501bf64da841c8e0b8a741): bei jedem Reimport vorherige Page nach gesichertem Download schlieÃŸen, unabhÃ¤ngigen Browser-Kontext Ã¶ffnen; lokale Objekt-Kombobox-Klicks nicht auf Seitennavigation warten lassen, nachfolgende Options-/Wert-/JSON-/MaskenprÃ¼fungen beibehalten. Ursache der unerwarteten Navigationswartezeit nicht abschlieÃŸend bewiesen; neue reale Chrome-Abnahme erforderlich. Keine ProduktÃ¤nderung und keine AbschwÃ¤chung der fachlichen Gate-Anforderungen.
-
-- 02.12. Zwei weitere zeitabhÃ¤ngige Browserfehler: [LH 143712766311](https://github.com/nauen/adventure_studio/actions/runs/46951232558/job/143712766311) erwartete Probeziel X200/Y120, wÃ¤hrend die nach dem Actor-Stack-Edit asynchron aktualisierte Vorschau noch X160/Y110 zeigte. [822e9dd](https://github.com/nauen/adventure_studio/commit/822e9dd3aa2d705476f96aeff92d1ecc61d81eae) wartet vor dem nÃ¤chsten echten Pixelklick auf die komponierte Vorschau samt aktualisierter Notiz und geladenem Bild; Koordinaten-/Stack-PrÃ¼fungen unverÃ¤ndert. [Dialog 143701695710](https://github.com/nauen/adventure_studio/actions/runs/46948068269/job/143701695710) erwartete zwei Abschlussframes, DOM noch eins; die unmittelbar danach erstellte [Fehleraufnahme 15643723998](https://github.com/nauen/adventure_studio/actions/runs/46948068269/artifacts/15643723998) zeigt bereits beide Frames und die private Abschlussanimation, somit verzÃ¶gerte Sichtbarkeit statt nachgewiesenem Datenverlust. [Test 35f2508](https://github.com/nauen/adventure_studio/commit/35f25081555f9a96e3b3b555be783875aa36cede), [Fix c43fa8c](https://github.com/nauen/adventure_studio/commit/c43fa8c8dffaa22317f47f17f7824eafdcdf9b75): Ã„nderungen der Abschlussfolge in derselben serialisierten Queue wie Timeline-Refresh/PNG-Stapel speichern und Gallery/Schritt-/Frame-Auswahl plus aussagekrÃ¤ftige Speichermeldung im selben Callback zurÃ¼ckgeben. Test verlangt gespeicherte LÃ¤nge, tatsÃ¤chlich sichtbare Gallery und bisherige Export-/JSON-PrÃ¼fungen. Ursache des SCAL-Rennens nicht abschlieÃŸend bewiesen; reale Chrome-NachprÃ¼fung fÃ¼r beide Ã„nderungen erforderlich.
-
-### Blocker
-
-L07.1 integriert, kumulative Nachabnahme 20/20 GREEN. L07.2 #541 Core, Hub, Zyklus und Save/Load GREEN und integriert. #542 Chrome-Nachlauf GREEN und integriert. Keine offene konkrete rote Pflichtabnahme fÃ¼r diese Teilpakete. Lokale Endbedingungen #543 integriert; Core-Suite vor RÃ¼ckwegkorrektur GREEN (766 Tests, 2 skips), natives Ein-Raum-Gate GREEN, gezielte RÃ¼ckweg-Regression GREEN. Nativer Mehrraum-Replay #546 GREEN. #544 und #545 integriert; ausdrÃ¼cklich angeforderte Core-, gezielte native und breite Inventory-Nachabnahme GREEN. L09 #547: alle angeforderten Abnahmen GREEN, integriert. L10.1 #548 Core, native beide Reihenfolgen und Chrome GREEN, integriert. Keine offene Pflichtabnahme fÃ¼r L09/L10.1. Kein Release.
-
-### Danach
-
-PF06 und LH06 sind abgenommen. Die nÃ¤chste eigenstÃ¤ndige Produktphase ist Station 7 (ST06): die Evakuierung mit Kamera, Figur, Ton und Wartepunkten im normalen Timeline-Editor bearbeiten. Den bestehenden Vorbereitungszweig fÃ¼r die Abnahme nutzen; die vollstÃ¤ndige Pflichtabnahme 2-V6 bleibt Voraussetzung fÃ¼r den Phasenwechsel.
-
-## Zuletzt integrierte Teilnachweise
-
-- **Integriert:** R01 [#383](https://github.com/nauen/adventure_studio/pull/383) integriert ([d61b065](https://github.com/nauen/adventure_studio/commit/d61b065ede3c6d30cef21b4f6c94fc64d6234d88)); [Core](https://github.com/nauen/adventure_studio/actions/runs/46126605994), [Native/Studio](https://github.com/nauen/adventure_studio/actions/runs/46126610242), [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46136138257) grÃ¼n; [ScummVM](https://github.com/nauen/adventure_studio/actions/runs/46126610242/artifacts/15256301668) sechs RGB-Messungen mit max. 5 Abweichung bei Toleranz 8, [Chrome](https://github.com/nauen/adventure_studio/actions/runs/46126610242/artifacts/15256501215) Import/Speichern/Reload/Sync grÃ¼n.
-- **Integriert:** R01/R03 [#384](https://github.com/nauen/adventure_studio/pull/384), Merge [`99fd276`](https://github.com/nauen/adventure_studio/commit/99fd27616910e32ae2ffe146dc8d73a3b3fed1ae), finaler Head `10d6776`: [Core](https://github.com/nauen/adventure_studio/actions/runs/46147196013), [Native/Studio](https://github.com/nauen/adventure_studio/actions/runs/46147199272), [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46158049856) grÃ¼n. [Chrome](https://github.com/nauen/adventure_studio/actions/runs/46147199272/artifacts/15264253049) Import/Reload/Sync 640Ã—200 und 960Ã—200; [ScummVM](https://github.com/nauen/adventure_studio/actions/runs/46147199272/artifacts/15264142721) sechs RGB-Messungen X=680â€“920, max. Kanalabweichung 5 bei Toleranz 8. Bestehende Weltkoordinaten, Walkboxes, andere RÃ¤ume und Masken erhalten; neue Maskenspalten transparent. Native Evidenz belegt statisches Rendering der erweiterten Raumkante, nicht sÃ¤mtliche Breiten oder dynamische Bewegung dort.
-- **Integriert:** R04 [#386](https://github.com/nauen/adventure_studio/pull/386), Merge [`d73b887`](https://github.com/nauen/adventure_studio/commit/d73b887efe093f9b525a7f3397990857bc216007), finaler Head `56c5a18`: [Core](https://github.com/nauen/adventure_studio/actions/runs/46192637965), [Native/Studio](https://github.com/nauen/adventure_studio/actions/runs/46192642061), [Main-Core](https://github.com/nauen/adventure_studio/actions/runs/46202103883) grÃ¼n. Individuelle Position vorhandener Hin-/RÃ¼ckausgÃ¤nge persistent Ã¼ber Studio/JSON-v1/Story-Sync und bestehenden ScummC-Writer. [Chrome](https://github.com/nauen/adventure_studio/actions/runs/46192642061/artifacts/15282533995); [ScummVM](https://github.com/nauen/adventure_studio/actions/runs/46192642061/artifacts/15282233096) Harborâ†’Cellarâ†’Archiveâ†’Cellarâ†’Harbor, beide TÃ¼ren geÃ¶ffnet und alle sechs RÃ¼ckkehr-ZustandsprÃ¼fungen grÃ¼n. Vier gemessene Ausgangsbildmittelpunkte Y=360, Back3 X=512; Ã¼brige X-Weltpositionen durch Export/Roundtrip und erfolgreiche Interaktionen belegt, nicht unabhÃ¤ngig aus Kamerapixeln rekonstruiert. R04 bleibt V (Teil).
-- R07 IM01â€“03/ZP01â€“04 integriert (#348, #363â€“#366); R06/R08/R09
-  vorhandene TeilfÃ¤higkeiten einschlieÃŸlich Z-Masken, konkavem Korridor
-  und reversiblen Gates verwenden. ZP05+ fail-closed.
-- #374 integriert Produktcode #338â€“#343; nur tatsÃ¤chlich belegte
-  native TeilfÃ¤higkeiten als V fÃ¼hren. NPC-Komfort nach #190 beendet.
-
-## Historie â€“ keine aktiven AuftrÃ¤ge
-
-[Projektchronik](PROJECT_HISTORY.md) Â·
-[vollstÃ¤ndiger Status vor der Bereinigung](https://github.com/nauen/adventure_studio/blob/6420a8072a4810349de8d2b7ab456c37e4b74c02/docs/PROJECT_STATUS.md) Â·
-[Roadmap-Archiv](roadmap-history.md).
-Historische CI- und PR-Informationen sind Belege, keine Live-ZustÃ¤nde.
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×]¼ótèµ©hºÚn¶X§zÍHÈY™[\™HÝY[È8 $ÈZÝ]™\ˆ›Ú™ZÝÝ]\È[™Ú]pç™\™ØX™B‚ŠŠ”Ý[™ˆLKŒL‹ŒŒ‹ŠŠˆZ[žšYÙ\ˆZÝ]™\ˆ\˜™Z]ÜÝ[™ˆY\œÝ–Ô›ØYX\J›ØYX\›Y
+KÔ›ÙZÝš\Ú[Û—J“ÑPÕÕ’TÒSÓ‹›Y
+K–Ñ[šÝ[ÛœÛX]š^JÐÕSSWÕ—ÐÐTP’SUQTË›Y
+H[™ÐQÑS•×J‹‹ÐQÑS•Ë›Y
+B›\Ù[‹ˆ]™KQÚ]X‹TÝ]\È]YˆZÝY[[HXY°ï™[‹šXÚ\ÝÜš\ØÚB”ZÙ][[Y\›ˆ]\ÈZ[™[H[[ˆÚ]0ï™\›™ZY[‹‚‚ˆÈÈ›ÙZÝ\Ù[ˆ8 $ÈX›˜ZY\Ý[™‚’Ø[›Ûš\ØÚ\ˆ\Ù[œÝ]\È°ïˆYH›ØYX\ÈÛÛšÜ™]HZ[ZÙ]H[™˜XÚÙZ\ÙB[[‹ˆ\ˆ˜XÚ]ðéÚXÚ™[YÝ\ˆ\Ù[˜X›˜ZYH]YˆX™Ù[›Û[Y[˜Ù]™[‹‚‚Ÿ\ÙHÝ]\È˜XÚÙZ\ÈžËˆÙ™™[™\ÈšY[ŸKKHKKHKKHŸHX™Ù[›Û[Y[ˆÓÔ‹Õ›Û™YÜ™\ÜÚ[Û—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŽÍNÌÊKÔÕÐÛÜ™KT™XÚXÚ×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMÌÍŒMLÊKÒ[YÜ˜][Û—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ÍØŒYÍŽLM˜ÎY™NM˜˜ŒŒÍÌY˜ÌL™JKˆŸˆ[ˆ\˜™Z]YH\™˜\ÜÝ[ˆš\ÝY[[ˆ]]Ü™[˜X›0éY™HÚ[™X™Ù[›Û[Y[ŽÈ›ÛÝ0é™YÙHØÝ[[PË]‹PX™XÚÝ[™È›ZXÙ™™[‹ˆŸÈÙ™™[ˆÚ[™X\Ý\ØÚ\ˆY]Üˆ[ÈÙ\Ø[]\ÙHšXÚX™Ù[›Û[Y[‹ˆŸÙ™™[ˆÒKYÙ\Ý0ï\ˆÙ\Ø[]ÛÜšÙ›ÝÈšXÚX™Ù[›Û[Y[‹ˆŸHÙ™™[ˆ›ÙZÝ™ZY™K\ÝšX][Ûˆ[™™[X\ÙKPX›˜ZYHÙ™™[‹ˆ‚ŠŠŒH›ÛˆH›ÙZÝ\Ù[ˆ›ÛÝ0é™YÈX™Ù[›Û[Y[‹ŠŠ‚‘°ïˆYH]Z[Y\H°é[™ÈÚ[YHÓ\ÝH\ˆ›XÚX›˜ZY[—J“ÑPÕÐPÐÑTSÑK›Y
+K‚˜]Ûˆ™Ú]X‹ÜØÜš\ËØÚXÚ×ØÛÛ\][Û‹œHK\›ÙÜ™\ÜØ°éYHX™Ù[›Û[Y[™[‚X›0éY™H™H\ÙKˆ™ZYH°é[™Ù[ˆÚ[™ÙZ[™HØÚ0é[™È\È™\˜›ZX™[™[ˆ]YØ[™Â›Ù\ˆ\ˆØ[[™\ž™Z]š\È\ˆ™\YÜÝ[[™Ë‚‚‘°ïˆYH
+ŠXÚš\ØÚHØÝ[[PË]‹PX™XÚÝ[™ÊŠˆÚX\È›ØÚÙZ[™[ˆ™[\Ý˜\™[‚”›Þ™[Ù\ˆYHÔ]Y[[™[\—JØÝ[[K]‹\™Y™\™[˜ÙKÔÐÕSSP×ÐÓÕ‘TQÑK›Y
+Bš\ÝYHÜ[™YÙK[0éX™\ˆ›ØÚÙZ[™H›ÛÝ0é™YÙH[Ü™[™È›Û‚]]Ü™[œØÚš][ˆ[™˜XÚÙZ\Ù[‹ˆ\œÝ[˜XÚÚ[ˆ™[YÝH[™[HÝY[Â›]˜˜\™H›XÚ°éYÚÙZ][ˆÙ]Z[\˜Ú[H›XÚ°éYÚÙZ][ˆ\Â‹VšY[›Ùš[ËˆšXÚ[š[™\ˆ˜Z›ÛˆÛÛ\[\‹S˜[Y[ˆÙ\ˆœÈ™XÚ™[‹‚‚ˆÈÈ™]8 $È\ÙHŽˆØÝ[[PË]‹S0ïÚÙ[ˆ[[™È›Ûˆ]]Ü™[˜X›0éY™[ˆØÚYpçÙ[‚‚–Ñ\ˆØÝ[[PËPX™ÛZXÚJØÝ[[K]‹\™Y™\™[˜ÙKÔÐÕSSP×ÐP‘ÓRPÒ›Y
+HÜ™™]YH]Y[[™[\ˆÛÛšÜ™][ˆÝY[Ü˜Y[ˆ[™Z™[ˆ˜XÚÙZ\Ù[ˆKˆÙ™™[™HÙ\ˆ\ˆZ[ÙZ\ÙH™[YÝH°éYÚÙZ][ˆ[ˆÚ[››Û[ˆ]]Ü™[˜X›0éY™[ˆ™X\˜™Z][‹ˆÝ][ÛˆÈ°ïˆ\ÙHÈÛÛ™›ZÝœ™ZH›Ü˜™\™Z][ŽÈYH\ÙKL‹PX›˜ZYH›ZX›Ü˜]\ÜÙ][™È°ïˆ[ˆ\Ù[ÙXÚÙ[‚‚ŠŠZÝY[HX›˜ZY[ˆ[™°éÚÝH\˜™Z]
+LKŒL‹ŠNŠŠ‚‹H
+Š‘^ÜŠŠˆÕ]ðéÚXÚ™[]H]ZY[ˆ™H˜][H[œÙZ[—JXØÙ\[˜ÙKÕ—ÑVÔ•Ð•RSÑTS‘SÒQT×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈYY™\[œÙ[™[ˆ™\šXÚ[H\ÚÝÜ[™[™KÚ™HZ[ˆ›Üš[™[™\ÈÜY[ZÙ]SZ]ÛYYH™\°é™\›‹‚‹H
+Š”˜][[Y[[™Ù[ŽŠŠˆÑÙ\ÜZXÚ\[ˆ^\ˆ]Yž™Z][ž™ZYÙ[—JXØÙ\[˜ÙKÕ—Ô“ÓÓWÓ“ÕPÑWÐÐTSÓ—ÔÓÕTÑWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™ZYÝ[œÙ[™[ˆY[\ØÚš]Ú™H^]Y[H[™Z]ÙZH[\œØÚYYXÚ[ˆÙ\ÜZXÚ\[ˆ[š[[‹‚‹H
+Š”ÜY[ZÙ]ŠŠˆÔ˜][Z[\™Ü°ï™H[È[™^šY\H‘ÜÈÚYY\™\Ù[™[—JXØÙ\[˜ÙKÕ—ÑVÔ•Ô“ÓÓWÐPÒÑÔ“ÕS‘ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™[YÝÙZH^˜ZY\Hš[\ˆ[™[ˆÚYY\š[\Ü\ˆØÚ]\ÙNÈ™ZYH˜]]™[ˆÜY[]ZY[ˆ›ZX™[ˆž]YÛZXÚ‚‹H
+Š”°éÙ[Ù\NŠŠˆÓZ]ZÝY[[ˆÜY[Ù\[ˆ™XÚ™[—JXØÙ\[˜ÙKÕ—ÑÐSQWÕSQWÐÐSÕSUSÓ—ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™[YÝšY\ˆ™XÚ[˜\[ˆ[™[™\°é™\HšY[Ù\H™ZHZ[\ˆ[Ù\ˆ[™ðïYÙ[H\Ý[œ]‹‚‹H
+Š•\ÝÜY[ŠŠˆÖ\Ø[[Y[™ÙZ0íœšYÙHÜY[Ù\H[HÙ[™[ˆ\Ý[šÝ™[Ø˜XÚ[—JXØÙ\[˜ÙKÕ—Ô•S•SQWÕÐUÒÑÔ“ÕTÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™ZYÝ™[Z\Þ\Ý[™[™›Ø›Ý\š[™[\ˆ›Üˆ[™˜XÚ\œÙ[™[ˆZÝ[ÛˆÙ[YZ[œØ[H[HÝY[ËT›ÝÚÛÛˆ\ˆ›Ü›X[H^Ü›ZX[™\°é™\‚‹H
+ŠX›0éY™NŠŠˆÓ˜XÚZ[™[HÜY[Ù\™\žÙZYÙ[—JXØÙ\[˜ÙKÕ—ÐÕQWÐÐTÑT×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™[YÝÙZHÙY°ïH°éK[ˆY\™[ˆ™Y™™\‹[ˆÛÛœÝUÙYÈ[™YHÙ[YZ[œØ[YH›ÜÙ][™Ë‚‹H
+ŠX›0éY™NŠŠˆÕÙ[›‹ÔÛÛœÝ[HÙ[™[ˆ[\™Ü[™X›]Y—JXØÙ\[˜ÙKÕ—ÓU‘WÐÕQWÐ”SÒT×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™[YÝ™ZYHÙZYÙKZ™HÙ[YZ[œØ[YH›ÜÙ][™È[™[ˆÝÜ›Üˆ\ˆ›ÜÙ][™Ë‚‹H
+Š”ÜY[ZÙ]ŠŠˆÒÛÛ\][ˆÙ\°é\ÛÝ[™ÚYY\™\Ù[™[—JXØÙ\[˜ÙKÕ—ÕÒÓWÑU’PÑWÔÓÕS‘Ô‘UTÑWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈÜY[YXˆ[™Ù[™\˜[RQH]\ÈZ[™[H[™Ù]Z[[‹ÚYY\ˆ[\ÜY\[ˆ›ØÚÎÈ™ZYHÜY[[™[ˆ[™ÛÛ›ÛÜY[Ý[™›ZX™[ˆ\š[[‹‚‹H
+Š‘šYÝ\™[ˆ[™°éÙ[ŠŠˆÐ]YˆYHÙ\˜YHÙ\Ý]Y\HšYÝ\ˆ™XYÚY\™[—JXØÙ\[˜ÙKÕ—ÐPÕU‘WÔVQT—ÐÓÓ‘USÓ—ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝˆ\ˆ[Ù\Ù[™H›Ø›Ý\ˆ[Z[ˆ™ZXÚšXÚÈ\œÝYH]ðéÚXÚ0ï™\››Û[Y[™HÝ]Y\[™ÈZÝ]šY\Y\Ù[™H™[Z\Ú[\˜ZÝ[Û‹‚‹H
+Š‘šYÝ\™[ŽŠŠˆÔÜY[šYÝ\ˆZ][ˆ[HÜY[ÙXÚÙ[—JXØÙ\[˜ÙKÕ—ÔVQT—ÔÕÒUÒÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ0ï™\›š[[]YH[Ý[ˆ[ˆZ[™[H[™\™[ˆ˜][H[™™\Ù[™]ZˆZYÙ[™\È[™[\ŽÈ™Z[H°ïÚÝÙXÚÙ[›ZX\È™[Z\È\š[[‹ˆ\ˆ›Ü›X[H\ÚÝÜKÒ[™KQ^Ü\Ýž]YÛZXÚ‚‹H
+ŠX›0éY™NŠŠˆÐš\È\ˆÜY[™Y[™Ý[™ÈÙ\ˆ[HÝÜÚYY\šÛ[—JXØÙ\[˜ÙKÕ—ÐÓÓ•S•SÕT×ÐÕQWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™[YÝ™ZYH[™\[ˆÚ™HYÙ]ÚY\Ù[™H\˜Ú]Yž˜Z[™Ú™H›ØÚÚY\HZ[™ØX™[‹‚‹H
+Š‘šYÝ\™[ˆ[™°éÙ[ŠŠˆÐ]YˆZ[™[ˆ™[˜[›[ˆ]Y™[[Ü˜][HZ[™\ˆšYÝ\ˆ™XYÚY\™[—JXØÙ\[˜ÙKÕ—ÓSQQÐPÕÔ—Ô“ÓÓWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈZÝ]šY\\ÈÝ]\Ü[\œÝ˜XÚ[H]ðéÚXÚ[ˆÙXÚÙ[\È›Ø›Ý\œÈ[ˆ[ˆÛÛ›Û˜][K‚‹H
+Š”°éÙ[ŠŠˆÓØš™ZÝ\Ý0é™H]\È[™\™[ˆ°é[Y[ˆ[ÈÜY[Ù\ÜZXÚ\›—JXØÙ\[˜ÙKÕ—ÐÔ“ÔÔ×Ô“ÓÓWÓÐ’‘PÕÔÕUWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈY\Ý[HXÚšZÙØ[™È[ˆXÚ[ˆ\Ý[™\ÈÙ\šÞ™]YÜÈ[HÛÛ›Û˜][K‚‹H
+Š”°éÙ[ŠŠˆÕ]ðéÚXÚHÜY[\Ý0é™H°ïˆ[ˆÙZ]\™[ˆX›]YˆÜZXÚ\›—JXØÙ\[˜ÙKÕ—ÔÐU‘QÓUU‘WÑÐSQWÔÕUWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ0ï™\›š[[]˜XÚ\ˆ0ç™\™ØX™HØš™ZÝ\Ý[™[™[™[\˜[ž˜ZH[ˆÙ]ðíš›XÚHÜY[Ù\K‚‹H
+Š”°é[YNŠŠˆÓ˜]]™HØš™ZÝš[X\ÚÙHÚYY\™\Ù[™[—JXØÙ\[˜ÙKÕ—ÓUU‘WÓÐ’‘PÕÓPTÒ×ÑVÒS‘ÑWÔS‹›YØ™\ÝZ[™[‹[ÜšYÚ[˜[›ØÚËY\™›ÛÜ™ZXÚ]ÚYY\‹]™\Ù[™]
+KˆÚ™H^\›™[ˆš[Y]ÜŽÈ\ÚÝÜ[™[™HYY™\›ˆ[ˆ\œÜ°ï™ÛXÚ[ˆX\ÚÙ[˜›ØÚÈ[H™]Y[ˆ^Ü‚‹H
+Š”ÜY[\Ý[ŽŠŠˆÑXÚ[ˆØš™ZÝ\Ý[™[™[™[\˜[ž˜ZY\ÜÙ[—JXØÙ\[˜ÙKÕ—Ô“ÓÓWÔÕUWÒS”ÔPÕSÓ—ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™[YÝÙZH]ðéÚXÚHÙ\H›Üˆ[™˜XÚ\ˆ0ç™\™ØX™KÚ™H[œÝ˜\šXX›[ˆ[™Ù]™[››ÛHÝ[™\™^Ü‚‹H
+Š”°éÙ[ŠŠˆÒ[™[\ˆZ[™\ˆšYÝ\ˆ[È™Y[™Ý[™È™\Ù[™[—JXØÙ\[˜ÙKÕ—ÒS•‘S•Ô–WÐÕTÕÑWÐÓÓ‘USÓ”×ÔS‹›YÛ˜XÚÙZ\ÊKˆÝ][ÛˆÈ°ï[ˆÚ\šÛXÚ[ˆ™\Ú]™\ˆ[™YH[ž˜Zˆ™ZYH™Y[™Ý[™Ù[ˆ™XYÚY\™[ˆ]Yˆ0ç™\™ØX™H[™°ïÚÙØX™HÚ™H\ðé›XÚHÜY[˜\šXX›K‚‹H
+Š•Ù\[\Ý[ˆ[™X™[[ŽŠŠˆÑÜ›ðçÙH°éÙ[›Ú™ZÝHÚ™H™\™\˜[ˆLT0é™KPX˜œXÚ^ÜY\™[—JXØÙ\[˜ÙKÕ—ÓS’ÑT—ÐT”VWÐÐTPÒUWÔS‹›Y
+Kˆ\È›Ü›X[HÝY[È0í™™›™][™^ÜY\\È›Ú™ZÝ[H[™H[™\ÚÝÜY[\ØÚˆØÝ[[U“HY\ÝYHÙ\H[™\œ™ZXÚ™ZYHÝ][Û‹MËQ[™[‹‚‹H
+Š’[™[\ŽŠŠˆÓYZˆ[ÈŒÙYÙ[œÝ0é™HÚ™HÛÛ™\›Ü[Ûˆ^ÜY\™[—JXØÙ\[˜ÙKÕ—ÓS’ÑT—ÒS•‘S•Ô–WÐÐTPÒUWÔS‹›YÛ˜XÚÙZ\ÙJKˆŒH[ˆZ[™[H™YÝ[0é™[ˆÝ][Û‹MËQ^Ü]XÚ˜XÚ˜]]™[HY[‹ˆYHÝÜžKT°ï[™È0éÜÝÜ[Û˜[H]Y›˜ZY[ˆ[HÜY[™\ÝZ[‹‚‹H
+Š‘^ÜŠŠˆÑØ[ž™[ˆ˜][X›ØÚÈ[™\°é™\\[\›Y[—JXØÙ\[˜ÙKÕ—ÓS’ÑT—ÔÔUÔ“ÓÓWÐ“ÐÒÔ×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ\ÚÝÜ[™[™HÙX™[ˆYHÜšYÚ[˜[[ˆ[šÙ\˜›0í˜ÚÙH]\ÎÈ\ˆš\Ú\šYÙHÜY[˜\™HÝ[™\™^Ü›ZX[™\°é™\‚‹H
+ŠX›0éY™NŠŠˆÕ[\Ü°é™HÙ\H›È]YœYˆ™\™XÚ™[—JXØÙ\[˜ÙKÕ—ÕSTÔT–WÐÕQWÕSQT×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™[YÝ[™ˆ]\È0ï™\›\[™[ˆ]YœY™[ŽÈÙ\ÝÜH[œÝ[ž™[ˆ™\°é™\›ˆ\È\™ÙX›š\ÈšXÚ‚‹H
+Š’ÛÜÝ0ïYNŠŠˆÕ›Üš[™[™HZ[˜›[™\ÜÙH™Z[HÚXÚ˜\™[ˆÛÜÝ0ï]ÙXÚÙ[JXØÙ\[˜ÙKÕ—ÐPÕÔ—ÐÓÔÕSQWÒS’UPSVUSÓ—ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆYH›Ü›X[H[š[X][Ûˆ[š]Ý]Y\˜XÚÙZ\ÛXÚ™ZYHÙXÚÙ[[ˆÝ][ÛˆË‚‹H
+Š‘X[ÙÈ[™˜][[Y[[™ÎŠŠˆÕ^[ˆZ[™[H™XÚ[ˆ˜[™[Xœ™XÚ[—JXØÙ\[˜ÙKÕ—ÕVÐÒS“‘SÐÓÕ‘TQÑWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ›Ù™\ÜÛÜˆ™Z0é]Y›˜ZYH[™][™X\šÙ[‹ˆÝ][ÛˆÈ™[YÝY\Ù[™H™Z[HZ][™Ú™HÜ™[ž™Kˆ™ZYHœ›ÝÜÙ\˜œ™Z][ˆ[™ÝØÚÈØÝ[[U“HÙ\°ï‚‹H
+Š‘^ÜŠŠˆÔ°é[YH[HZ[™ÙX˜]][ˆ^ÜR[œÜZÝÜˆ[H˜[Y[ˆš[™[—JXØÙ\[˜ÙKÕ—ÓS’ÑT—Ô“ÓÓWÓSQT×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆYH›Ü›X[H˜[Y[œÛÜ[Ûˆ0é™\\ˆ[ˆ[™^È\ˆY[\ØÚH\ÚÝÜKÒ[™KQ^ÜÝ\][ˆØÝ[[U“K‚‹H
+Š‘šYÝ\™[ŽŠŠˆÔÚXÚ˜\™[ˆ˜[Y[ˆ[ˆZ[™\ˆÞ™[™H0é™\›—JXØÙ\[˜ÙKÕ—ÐPÕÔ—Ô•S•SQWÒQS•UWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ\œÙ[™H\ÚÝÜKÒ[™KQ^Ü™[YÝ[ˆØÝ[[U“H›Ü›X[[ˆX›]Y‹\ØØ\KÜZXÚ\›‹ÓY[ˆ[™™ZYHÝ][Û‹MËQ[™[‹‚‹H
+Š‘^ÜŠŠˆÐÛÛ\[\\œØXÚH[H›Ü›X[[ˆÝY[ÈÙZ[—JXØÙ\[˜ÙKÕ—ÑVÔ•ÕÓÓÑPQÓ“ÔÕPÔ×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ\ÚÝÜ[™[™H™ZYÙ[ˆ[ˆXÚ[ˆ™Z\ˆZ]]ZH[™™Z[NÈ\œÙ[™HÛÜœšYÚY\ÙX˜]]H^Ü\Ý[ˆØÝ[[U“HÜY[˜\‹‚‹H
+Š”ÜY[ZÙ]ŠŠˆÓ]\ÚZÈ[™Ûœ]Y[H]\ÈZ[™[H™\YÙ[ˆ^Ü\°ïÚÚÛ[—JXØÙ\[˜ÙKÕ—ÑVÔ•ÐUQS×Ô‘PÓÕ‘T–WÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ\ÚÝÜ[™[™HYY™\›ˆ°ï™ˆ[™\°é™\HÜšYÚ[˜[]ZY[ŽÈRQH[™“ÐÈ\ÜÙ[ˆÚXÚÚYY\ˆ0ï™\›™ZY[‹‚‹H
+Š”ÜY[X›]YŽŠŠˆÑ[œÙ[™[ˆ[\™Ü[™X›]YˆZ][\œØÚYYXÚ[ˆÝ\Ù\[ˆÝ\[—JXØÙ\[˜ÙKÕ—Ô“ÓÓWÐÕQWÐÐSÐT‘ÕSQS•×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™[YÝZ[™H™\ÝH˜ZZ[™[ˆ[H]YœYˆÙ[\Ù[™[ˆÜY[Ù\[™[ˆ[™\°é™\[ˆš\Ú\šYÙ[ˆÝ[™\™‚‹H
+Š”ÜY[Ø™\™›0éÚNŠŠˆÐZÝ[Û™[ˆ\™ZÝ[HX]\Þ™ZYÙ\ˆ]\Ýðé[—JXØÙ\[˜ÙKÕ—ÐÕT”ÓÔ—ÐPÕSÓ—Ô“Ñ’SWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ°ï[ˆÙXÚÙ[\ˆ™XÚÚÛXÚËYH]\Ù°ï[™È\ˆ[šÜÚÛXÚÈ[™\È0ç™\œÜš[™Ù[ˆZ[™\ˆÙ\Ü\œ[ˆZÝ[Û‹‚‹H
+Š‘šYÝ\™[ˆ[™°éÙ[ŠŠˆÐZÝ]™HÛÜÝ0ïX[š[X][Ûˆ[È™Y[™Ý[™È™\Ù[™[—JXØÙ\[˜ÙKÕ—ÐPÕÔ—ÐÕT”‘S•ÐS’SPUSÓ—ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™[Ø˜XÚ]ÙZHš[\ˆ\œÙ[™[ˆ[š[X][Ûˆ[™[ˆÙXÚÙ[[ˆZ[™[ˆ[™\™[ˆ°éÙ[ÙZYÈ\œÝ™Z[H[š[X][ÛœÝÙXÚÙ[‚‹H
+Š”ÜY[[ØÚZY[™Ù[ŽŠŠˆÑYH\ÝHZ[™\ˆ™\Ý0éYÝ[™È[ÈÜY[Ù\ÜZXÚ\›—JXØÙ\[˜ÙKÕ—ÓSÑSÔ‘TÔÓ”ÑWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ[\œØÚZY]Z[™ØX™K\ØØ\H[™Z[™H[™\™H\ÝH[HÙ[™[ˆ™YÝ[0é™[ˆ\ÚÝÜKÒ[™KQ^Ü‚‹H
+Š‘šYÝ\™[œÜ˜XÚNŠŠˆÑÙ\Ü›ØÚ[™[ˆ^[ˆZ[™\ˆ™\Ý[ˆš[ÜÚ][Ûˆ]šY\™[—JXØÙ\[˜ÙKÕ—ÔÔÒUSÓ‘QÔÔQPÒÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ›Ù™\ÜÛÜˆ™Z0é]Y›˜ZYH[™][™X\šÙ[‹ˆ\ÚÝÜ[™[™HYY™\›ˆ\ÜÙ[™HÜY[ZÙ]ÈYH™ZY[ˆ[™0éY™H[™\ØØ\H™\ÝZ[ˆ[ˆ[™\°é™\[HØÝ[[U“K‚‹H
+Š]Y[ÝÙ\šÞ™]YÙNŠŠˆÔ›Ú\ÈÓHž]YÛZXÚ[ÈZYÙ[œÝ0é™YÙH“ÐËQ]ZH\[\›Y[—JXØÙ\[˜ÙKÕ—ÔÕS‘SÓ‘WÔU×Õ“Ð×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÙZ[ˆ›Ú™ZÝ°íYÎÈ™ZYH›Ü›X[[ˆœ›ÝÜÙ\ÙYÙHÚ[™ÙYÙ[ˆ[ˆÙ\[›[ˆØÝ[[PËRÛÛ™\\ˆÙ\°ï‚‹H
+ŠX›0éY™NŠŠˆÓ˜XÚZ[™[HØ\\[šÝ\ˆ™ZHÙZ]\š[ˆ\™°ï\ˆ™Y[™Ý[™È›ÜÙ]™[—JXØÙ\[˜ÙKÕ—ÐÕQWÐÓÓ‘USÓ—ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ°ï[ˆ]ðéÚXÚ[ˆÜY[Ù\\ˆ]Yž™Z]ÈZ[ˆ[™\™\ˆX›]Yˆ›ZX[˜Xš0é™ÚYË‚‹H
+Š”ÜY[^NŠŠˆÔ˜][[Y[[™È[™š[^ÚXÚ˜\ˆ]šY\™[ˆ[™Z[™°é˜™[—JXØÙ\[˜ÙKÕ—ÕVÔ‘TÑS•USÓ—ÕÓÔ’Ñ“Õ×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝ[šÜËKÖ™[šY\[™Ë™]Ý\ÜÝÙ]ðéH[][™˜\˜™[ˆ[™YH[™\°é™\HÝ[™\™Y[[™Ë‚‹H
+ŠX›0éY™NŠŠˆÐ™[˜[›[ˆ[\™Ü[™X›]YˆYZ™˜XÚ]\Ù°ï™[‹Ú™HØÚš]HHÛÜY\™[—JXØÙ\[˜ÙKÕ—ÐÕQWÔ‘TUUSÓ—ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝ™ZH\˜Ú0éY™K›Üž™Z]YÙ[ˆÝÜZ]Z[›X[YÙ[H]Yœ°é[Y[ˆ[™\›™]][ˆ›ÛÝ0é™YÙ[ˆÝ\‚‹H
+Š“]\ÚZÈ[™ÜY[0í›™NŠŠˆÑÙ[YZ[œØ[Y[ˆ]\ÚZÜYÙ[ÜZXÚ\›‹0é™\›ˆ[™\°ïÚÜÙ]™[—JXØÙ\[˜ÙKÕ—ÒSUTÑWÓPTÕT—ÓRVÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝÙZHÙ[YZ[œØ[HÝ[[YÙ\ØÚ[]HRQKTÜ\™[‹Z[™[ˆÙZ]\š[ˆ0íœ˜˜\™[ˆÜY[Ûˆ[™YH°ïÚÚÙZˆ\ˆ]\ÚZÈ]\È[H]›ÜˆÙ[\Ù[™[ˆYÙ[‚‹H
+Š‘šYÝ\™[ŽŠŠˆÕÙ[™[™ÈÝ\[‹›XÚÜšXÚ[™ÈÜ\œ™[ˆ[™ÚYY\ˆœ™ZYÙX™[—JXØÙ\[˜ÙKÕ—ÔUQUQQÐPÕÔ—ÕT“—ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝÙ\Ý[‹Ù\Ü\œH°ïÚÝÙ[™[™È[™ÜÝ[ˆ˜XÚœ™ZYØX™H[HÛZXÚ[ˆ^Ü‚‹H
+Š”Ý]Y\[™ÎŠŠˆÔÜY[Z[™ØX™H[™X]\Þ™ZYÙ\ˆÙ]™[›™\˜š[™XÚÙ]™[—JXØÙ\[˜ÙKÕ—ÐP”ÓÓUWÑÐSQTVWÐÓÓ•“Ó×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝ\ÜÈ[HÜ\œ™[ˆ˜XÚ\ØØ\HšXÚ\›™]]œ™ZYÙX™[ˆ[™™]YHÜ\œ™[ˆÙZ]\š[ˆ[šÝ[ÛšY\™[‹‚‹H
+Š”°éÙ[^NŠŠˆÑÙ\ÜZXÚ\HÛÙ\È]\È\ÝHÙ\ˆX™[[ž™Z[H[ž™ZYÙ[—JXØÙ\[˜ÙKÕ—ÑÓTÐÓÑWÐUUÔ’S‘×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™ZYÝPŒMPˆ[™˜XÚ0á™\[™ÈPMÈZ[ˆ[™ðïYÙ\ˆÛÙH\œÙ]YH›Üš\šYÙH™\ØÚšY[™ÈšXÚ‚‹H
+Š‘šYÝ\™[ŽŠŠˆÑšYÝ\ž\Ý[™˜XÚZ[™\ˆÞ™[™H\°ïÚÜÙ]™[—JXØÙ\[˜ÙKÕ—ÐPÕÔ—Ô‘TÑUÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝZ[™H\š[[™HÙ\ˆ˜XÚðï[ˆÙ\Ù]H›XÚÜšXÚ[™È[™[ˆÙ]™[›[ˆ[š[X][ÛœÜ›Û[‹T™\Ù]‚‹H
+Š”°éÙ[\Ý0é™NŠŠˆÖ™ZXÚ[˜ÛÙ\È[ˆ\Ý[ˆ[™Ù\]X™[[—JXØÙ\[˜ÙKÕ—ÐÒTPÕT—ÔÕÔQÑWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝXÚHž]KUÙ\H°ïˆ™ZYH›Ü›Y[ˆ[™Ý[™ZYHÙ\H˜XÚ[HY[ˆÚYY\ˆ\‹‚‹H
+Šš[^ŠŠˆÕ›Ü°ï™\™ÙZ[™[ž™ZYÙ[ˆÙ\ˆ[H˜][Xš[™Z[[—JXØÙ\[˜ÙKÕ—ÔTÕT—ÕVÓQ‘USQWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™ZYÝ[H[™\°é™\[ˆØÝ[[U“K\ÜÈ™Z[H™]^™ZXÚ™[ˆ\ˆ\ˆ›Ü°ï™\™ÙZ[™H^™\œØÚÚ[™]‚‹H
+Š‘šYÝ\™[ŽŠŠˆÐ]]ÛX]\ØÚ[ˆ[›°é\[™ÜØXœÝ[™™\ÝYÙ[ˆ[™[ÈÜY[Ù\\Ù[—JXØÙ\[˜ÙKÕ—ÐPÕÔ—ÐT“ÐPÒÕÒQÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝÍˆ[™[˜XÚÌˆžËˆ[ˆ]\Ù°ïÚÛXÚÙ]ðé[ˆXœÝ[™ÈÛÜÝ0ïH[™šY[šYÝ\ˆ›ZX™[ˆÛZXÚ‚‹H
+Š”ÜY[X›]YŽŠŠˆÐ[H[™\™[ˆ]Y™[™[ˆX›0éY™HÝÜ[ˆ[™[ˆZÝY[[ˆ›ÜÙ]™[—JXØÙ\[˜ÙKÕ—ÔÕÔÓÕT—Ô•S“’S‘×ÔÐÔ’TË›Y
+KˆÝ][ÛˆÈœšXÚÙZHÛZXÚ™Z]YÈÙ\Ý\]H[\™Ü[™X›0éY™HXŽÈ\ˆ°éÚÝHØÚš]\ÈZÝY[[ˆX›]YœÈ[™Ü0é\™H™]\Ý\È[šÝ[ÛšY\™[‹‚‹H
+Š”˜][\[]NŠŠˆÖHZ[™\ˆ˜\˜™H[ˆ\ÜÙ[™[ˆ]ˆ[H]Y™[™[ˆÜY[š[™[—JXØÙ\[˜ÙKÕ—ÓU‘WÔSUWÐÓÓÔ—ÓPUÒÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈœ˜YÝY\Ù[™H˜\˜™HXˆ[™\šÙ[›[ˆÙXÚÙ[™[ˆ[][œ]ˆ[ÈÜY[Ù\È™ZYHš\Ú\šYÙ[ˆ[™[ˆ›ZX™[ˆ\š[[‹‚‹H
+Š”ÜY[ZÝ[Û™[ŽŠŠˆÑZ[™[ˆÙ\ÜZXÚ\[ˆÜY[^[ÈÙXÚÙ[™H™\ØÚšY[™È]™[—JXØÙ\[˜ÙKÕ—ÓU‘WÓSQQÕVÕSQT×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝÙZH˜XÚZ[˜[™\ˆ0ï™\››Û[Y[™H^K™]Ý\ÜÝÙ]™[›HÜZXÚ\[™È[™[ž™ZYÙKZ[™HY\™H™\ØÚšY[™ÈZ]ÙZ]\ˆ[šÝ[ÛšY\™[™\ˆ\ÝH[™™ZYHš\Ú\šYÙ[ˆ[™0éY™K‚‹H
+Š“]\ÚZÈ[™ÜY[0í›™NŠŠˆÐ[H]\ÚZÜÝ0ïÚÙHÝÜ[‹ÜY[Ûˆ™Z[[—JXØÙ\[˜ÙKÕ—ÔÕÔÐSÓUTÒP×ÕÒUÑQ‘‘PÕË›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈZ\ÜÝÙZHÙ\ÝÜHÜ\™[ˆ[™Z[™[ˆ™]Ý\ÜÝÙZ]\›]Y™[™[ˆš][ˆÛ‹‚‹H
+Š[š[X][ÛœÝ0í›™NŠŠˆÕ0í›™H\™ZÝ[ˆYHšYÝ\™[˜[š[X][Ûˆš[™[—JXØÙ\[˜ÙKÕ—ÐÓÔÕSQWÐÕQWÔÓÕS‘×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝÙZH0íœ˜˜\ˆ™\œØÚYY[™HX\šÙ[ˆ[™YHÝ[[YH™\™ÛZXÚÙ›ÛÙK‚‹H
+Š”ÜY[\Ý[ŽŠŠˆÑZ[™[ˆ™[˜[›[ˆ°éÙ[Ù\›Üˆ[™˜XÚZ[™\ˆ[\˜ZÝ[ÛˆY\ÜÙ[—JXØÙ\[˜ÙKÕ—ÓSQQÔ•S•SQWÒS”ÔPÕSÓ—ÕÒU‘TÔË›YÝ]ðéÚXÚ\‹Y\œÝ˜XÚÙZ\ËZ[‹\Ý][Û‹MÊKˆÙ\\˜]\ˆ\Ý^ÜÈ[™\°é™\\ÈØÝ[[U“H0é[HÙ]ðé[ˆ[šÝ[™\ÈÝY[È™ZYÝYH™X[[ˆÙ\K‚‹H
+Š‘šYÝ\™[Ù\NŠŠˆÐ]pçÙ\š[ˆ\ÈZÝY[[ˆ˜][\ÈØÚ™ZX™[ˆ[™\Ù[—JXØÙ\[˜ÙKÕ—ÐPÕÔ—ÓÐÐSÓÑ‘”“ÓÓWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ°ï[ˆÙ\Ú™H˜][]ÙXÚÙ[[™[˜Xš0é™ÚYÈ›ÛHÛØ˜[[ˆ\Ù]Ù\‚‹H
+Š”ÜY[ZÝ[Û™[ŽŠŠˆÓ]Y™[™HÜÚ][ÛˆZ[™\ˆÜY[ZÝ[ÛˆX™œ˜YÙ[—JXØÙ\[˜ÙKÕ—ÐPÕSÓ—ÔÔÒUSÓ—ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝÛÛÜ™[˜][ˆ›Ü‹ðé™[™[™˜XÚ[H[™\›™[ˆZ[™\È]™\Ë‚‹H
+Š‘šYÝ\™[Ù\NŠŠˆÑÙ]™[›HÙ\H›ÈšYÝ\ˆÙ]™[ˆ[™\Ù[—JXØÙ\[˜ÙKÕ—ÐPÕÔ—ÓÐÐSÕSQT×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ°ïÙZH0é™KÙZHšYÝ\™[ˆ[™[ˆ˜]]™[ˆÜY[Ý[™‚‹H
+Š”ÜY[Z[™ØX™NŠŠˆÑZ[™HÙZ[[™H\ÝH[È°éÙ[Ù\X™œ˜YÙ[—JXØÙ\[˜ÙKÕ—ÒSÒÑVWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ°ï[[ˆ[™ÜÛ\ÜÙ[ˆ™Z[HÙ[™[ˆX]\ÚÛXÚÈ[™™ZYHš\Ú\šYÙ[ˆ[™[‹‚‹H
+Š“]Y˜™\™ZXÚNŠŠˆÔ˜][\[šÝ°ï™[‹™\™ZXÚÛ[[Y\ˆ[™ZYÙ[œØÚY[ˆX™œ˜YÙ[—JXØÙ\[˜ÙKÕ—Ô“ÓÓWÔÒS•ÔUQT’QT×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ°ï[›™[‹Ø[K]pçÙ[‹›YÜÈ[™™ZYHš\Ú\šYÙ[ˆ[™[‹‚‹H
+Š‘šYÝ\™[ˆ[™Ü˜YšZÎŠŠˆÑZ[™HšYÝ\ˆ[ÈØÚ][ˆ[œÞ™[šY\™[ˆ[™ÚYY\ˆ›Ü›X[™ZXÚ™[—JXØÙ\[˜ÙKÕ—Ô“ÓÓWÔÒQÕ×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ°ï[ˆØ[™\›™[ˆØÚ][‹[™\°é™\H[YÙX[™È[™™ZYHš\Ú\šYÙ[ˆ[™[‹‚‹H
+Š”°éÙ[Ù\NŠŠˆÕÙ\]X™[[ˆZ]Ù]™[›[ˆ™Z[[ˆ[™Ü[[—JXØÙ\[˜ÙKÕ—ÑÔ’QÕSQT×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ›Ù™\ÜÛÜˆ°ïÙ]™[›H™[[‹Ù\LLËÜZXÚ\›‹ÓY[ˆ[™YHš\Ú\šYÙ[ˆ[™[‹‚‹H
+Š”ÜY[ZÝ[Û™[ŽŠŠˆÔ˜][YÜ˜YšZÈ[ˆ\ˆZÝ[ÛœÛZ\ÝH[™°ïÚÚÙZˆ[H›Ú™ZÝ^JXØÙ\[˜ÙKÕ—ÐPÕSÓ—ÒSPQÑWÑ”“ÓWÔ“ÓÓWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ°ïÞ[X›Û[™^X]\ÚÛXÚË\Ý[šðïž™[[™™ZYHš\Ú\šYÙ[ˆ[™[‹‚‹H
+Š”ÜY[X›]YŽŠŠˆÔ[][š[™^Z[™\ÈÚXÚ˜\™[ˆ^[È[ÈÜY[Ù\Y\šÙ[—JXØÙ\[˜ÙKÕ—ÔVQ’QSÔVSÕSQWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ\šÙ[›Y\œÝ[ˆ[\™Ü[™[™˜XÚ[H™ZXÚ™[ˆYH™]YH˜\˜™H[HÙ[™[ˆ[šÝˆ™ZYH[™[ˆ›ZX™[ˆ\š[[‹‚‹H
+Š”˜][[Øš™ZÝNŠŠˆÑZ[ˆØš™ZÝ]šY\™[ˆ[™ÛÙ›Ü[HÙ]ðïœØÚ[ˆš[\Ý[™™ZXÚ™[—JXØÙ\[˜ÙKÕ—ÔÕSTÔ“ÓÓWÓÐ’‘PÕÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝ™]Y[ˆÝ][[ˆÛXÚÜ[šÝ[™[ˆÚYY\š\™Ù\Ý[[ˆš[\Ý[™[H˜]]™[ˆÚ\ØÚ[œÝ[™ˆ™ZYH[™[ˆ›ZX™[ˆ\š[[‹‚‹H
+Š”ÜY[ZÝ[Û™[ŽŠŠˆÐ]\È\ˆ]Y™[™[ˆZ\ÝH[™\›™[ˆ[™ÚYY\ˆZ[œÙ]™[—JXØÙ\[˜ÙKÕ—ÓU‘WÐPÕSÓ—ÐT—ÔS‹›YÛ˜XÚÙZ\ËYZ[™KYZYÙ[™K\ÜY[ZÝ[Û‹Y[™\›™[‹][™^\°ïÚÚÛ[ŠKˆÝ][ÛˆÈ™\Ý0éYÝ[ˆœ™ZY[ˆÛÝX]\È[™\ÝK˜][]ÙXÚÙ[[™°ïÚÚÙZ‹ˆ™ZYH[™[ˆ›ZX™[ˆ\š[[‹‚‹H
+Š”ÜY[Z[™ØX™NŠŠˆÑZ[™[ˆ]\ÜØÚš]]\È[H]Y™[™[ˆÜY[[H™ZYÙ\ˆXXÚ[—JXØÙ\[˜ÙKÕ—ÐÕT”ÓÔ—Ñ”“ÓWÔVQ’QSÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝ^[Ù[˜]YH0ç™\›˜ZYK™\œÙ][ˆÛXÚÜ[šÝ[™°ïÚÚÙZˆ[H›Ú™ZÝ™ZYÙ\ŽÈ™ZYH[™[ˆ›ZX™[ˆ\š[[‹‚‹H
+Š”ÜY[X›]YŽŠŠˆÐ]YˆZ[™H™\ÝH˜ZÜY[š[\ˆØ\[—JXØÙ\[˜ÙKÕ—ÕÐRUÔÐÔ’TÕTUT×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝ[ˆ[\œØÚYY›Ûˆðí›ˆ\˜Ú0éY™[ˆÛÝÚYH\ØØ\KZ[™H™]YHØ\XZÝ[Ûˆ[™™ZYH[™[ˆ[Hž]YÛZXÚ[ˆÝY[ËQ^Ü‚‹H
+Š”˜][]™\˜š[™[™Ù[ŽŠŠˆÓYZ™\™H0ï™[ˆ]YˆZ[ˆÙ[YZ[œØ[Y\ÈšY[[\ØÚ[[—JXØÙ\[˜ÙKÕ—ÔÒT‘QÔ“ÓÓWÑTÕSUSÓ—ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ]XÚ\›H™\Ý0éYÝÙZHXÚH]\Ùðé™ÙK[\ØÚ[[ˆ[™°ïÚÝÙYÙH[HÙ[™[ˆÙ\ÜZXÚ\[ˆÝY[ËQ^Üˆ™ZYH[™[ˆ›ZX™[ˆ\š[[‹‚‹H
+Š”˜][\[]NŠŠˆÓ]Y™[™H˜\˜™[ˆÛÜY\™[ˆÙ\ˆ]\ØÚ[—JXØÙ\[˜ÙKÕ—ÓU‘WÔ“ÓÓWÔSUWÕS”Ñ‘T”×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ]XÚ\›H™\Ý0éYÝYHÙpé™\H]Y[˜\˜™K[ˆ]\ØÚÙ[˜]HZ[›X[\ØØ\H[™™ZYH[™[‹‚‹H
+Š”ÜY[ZÝ[Û™[ŽŠŠˆÐ]XÚZYÙ[™HZÝ[Û™[ˆ[H°éÙ[Ü\œ™[ˆÙ\ˆœ™ZYÙX™[—JXØÙ\[˜ÙKÕ—ÐÕTÕÓWÐPÕSÓ—ÐURSP’SUWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝ]\ÙÙX›[™]ÚXÚ˜\ˆÙ\Ü\œ[™ÚYY\ˆœ™ZYÙYÙX™[‹™]ÙZ[ÈZ]X]\È[™\ÝKˆ™ZYH[™[ˆ[™\ˆÛÛ›ÛÜY[Ý[™›ZX™[ˆ\š[[‹‚‹H
+Š”ÜY[X›]YŽŠŠˆÓ[™ÙHØ\^™Z][ˆÚ™HÝ[[ˆ0ç™\›]Yˆ^ÜY\™[—JXØÙ\[˜ÙKÕ—ÑVPÕÓÓ‘×ÕÐRUÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ™ZHZ[™ØX™[ˆ›YX™[ˆ˜XÚ[Øš[[HÚYY\°í™™›™[ˆ\š[[ŽÈYHÛÛ\[Y\[ˆÜ\˜[™[ˆÚ[™Ù\°ïˆ[™\°é™\\ÈØÝ[[U“H™\Ý0éYÝYH›ÜÙ][™È˜XÚZ[™\ˆZ[]H[™™ZYHÝ][Û‹MËQ[™[‹‚‹H
+Š”˜][[Øš™ZÝNŠŠˆÐ]\ÜšXÚ[™È™\ÝYÙ[ˆ[™[HÜY[X™œ˜YÙ[—JXØÙ\[˜ÙKÕ—ÓÐ’‘PÕÐT“ÐPÒÑT‘PÕSÓ—ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝÙ\Ý[™›Ü™[ˆ[™\°é™\[HØÝ[[U“NÈ™ZYH[™[ˆ›ZX™[ˆ\š[[‹‚‹H
+Š”˜][[Y[[™Ù[ŽŠŠˆÐZÝY[[ˆÜY[Ù\[ž™ZYÙ[—JXØÙ\[˜ÙKÕ—ÓU‘WÔÕUWÒS—Ô“ÓÓWÓ“ÕPÑWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™ZYÝY\Ù[™HY[[™ÈZ]ÍÈ[™Lˆ[ˆ[™\°é™\[HØÝ[[U“NÈ\È›Þ™[™ZXÚ[ˆ[H]]Ü™[^›ZX\š[[‹ˆ™ZYH[™[ˆ›ZX™[ˆ\š[[‹‚‹H
+Š”ÜY[ZÝ[Û™[ŽŠŠˆÐZÝ]™HÜY[ZÝ[Ûˆ[\ˆ[HX]\Þ™ZYÙ\ˆ[ÈÜY[Ù\ÜZXÚ\›—JXØÙ\[˜ÙKÕ—ÐPÕU‘WÔÐÔ‘QS—ÐPÕSÓ—ÔUQT–WÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝ™Y™™\‹Ù\Ü\œHZÝ[Ûˆ[™œ™ZYH›0éÚHÚ™HÛXÚÈ]YˆYHÙ\°ïHÝ[Kˆ™ZYH[™[ˆ›ZX™[ˆ\š[[‹‚‹H
+Š”™\]Z\Ú][ŽŠŠˆÑZ[™HZ[™Ù\Ù]H™\]Z\Ú]HÚYY\ˆ[™\›™[—JXØÙ\[˜ÙKÕ—Ô‘SSÕ‘WÔPÑQÔ“ÓÓWÔ“ÔÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝˆš[ÛXÚÞšY[[™˜][YZ[˜YÈ™\œØÚÚ[™[ˆ[HÙ[™[ˆ˜][KˆYH™\]Z\Ú]HØ[›ˆÚYY\ˆZ[™Ù\Ù]Ù\™[ŽÈ\ÈÜšYÚ[˜[[™™ZYH[™[ˆ›ZX™[ˆ\š[[‹‚‹H
+Š”ÜY[ZÝ[Û™[ŽŠŠˆÑZ[™HÜY[\˜ZÝ[Ûˆ]]ÛX]\ØÚZ[œ[™[—JXØÙ\[˜ÙKÕ—ÐUUÔ‘QÔVQT—ÐÓÓSPS‘ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝˆYHšYÝ\ˆ0éY\ˆ[™\›[ˆ0ïˆ[™ÚYZÚYH[‹Ú™HZ[™[ˆ\ðé›XÚ[ˆÛXÚÈ]YˆYH0ï‹ˆ™ZYH[™[ˆ[™\ˆÛÛ›ÛÜY[Ý[™›ZX™[ˆ\š[[‹‚‹H
+Š”˜][YÙ\Ý[[™ÎŠŠˆÑYH˜][\[]H[H]Y™[™[ˆÜY[0ï™\˜›[™[—JXØÙ\[˜ÙKÕ—ÔSUWÕS”ÒUSÓ—ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ]XÚ\›H™ZYÝ[H[™\°é™\[ˆØÝ[[U“H[ˆ]ðéÚXÚ[ˆ˜\˜°ï™\™Ø[™ËZ[™H[™\°é™\H˜XÚ˜\™˜\˜™H[™[ˆÛÜœ™ZÝ[ˆ[™\Ý[™™ZH\ØØ\Kˆ™ZYH[™[ˆ›ZX™[ˆ\š[[‹‚‹H
+Š”ÜY[ZÝ[Û™[ŽŠŠˆÑÙ\[HÜY[ZÝ[Û™[ˆ[ˆZ[™[H[\™Ü[™X›]YˆXØ\[ˆÙ\ˆX˜œ™XÚ[—JXØÙ\[˜ÙKÕ—ÔUQUQQÑÐSQWÐPÕSÓ”×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ™\Ý0éYÝ[ˆ[™\°é™\[HØÝ[[U“K\ÜÈZ[ˆ[™ÙY˜[™Ù[™\ˆÛXÚÈ›Üˆ[H›ÜÙ]™[ˆX™Ù\ØÚÜÜÙ[ˆÚ\™Ù\ˆ™Z[HX˜œXÚšXÚYZˆ]\ÙÙY°ïÚ\™ˆZ[ˆ™]Y\ˆÛXÚË™ZYH[™[ˆ[™\ˆÛÛ›ÛÜY[Ý[™›ZX™[ˆ\š[[‹‚‹H
+Š”™\]Z\Ú][ŽŠŠˆÔ°ï™[‹ØˆZ[™H™\]Z\Ú]H[HZÝY[[ˆ˜][HÙ[Y[ˆ\ÝJXØÙ\[˜ÙKÕ—ÓU‘WÔ“ÓÓWÓÐ’‘PÕÓQSP‘T”ÒTÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆÝ][ÛˆÈ[\œØÚZY][H[™\°é™\[ˆØÝ[[U“H›Üˆ]šY\[™Ë˜XÚ]šY\[™È[™˜XÚ°ïÚÚÙZ‹ˆ™ZYH[™[ˆ[™\ˆÛÛ›ÛÜY[Ý[™›ZX™[ˆ\š[[‹‚‹H
+Š”ÜY[X›]YŽŠŠˆÑZ[™[ˆ[\™Ü[™X›]Yˆ[ˆZ[™[ˆ[™\™[ˆ0ï™\™ÙX™[—JXØÙ\[˜ÙKÕ—ÐÕQWÒS‘Ñ‘—ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ[H›Ü›X[[ˆX›]Y™Y]ÜˆÙ\ÜZXÚ\[™™ZHÌÚYY\ˆÙpí™™›™]ˆ[™\°é™\\ÈØÝ[[U“H0ï™\™ÚX[ˆÝ][ÛˆÈ[ˆZÝY[[ˆÜY[Ù\™Z[HÙXÚÙ[ÈZ[ˆ›Üš\šYÙ\ˆX˜œXÚ0éÜÝYH˜XÚ›ÛÙ[™H]\ÝÙ\[™È[˜™\°ïˆ™ZYH[™[ˆ[™\ˆÛÛ›ÛÜY[Ý[™›ZX™[ˆ\š[[‹‚‹H
+Š”ÜY[š[ŠŠˆÑZ[ˆ˜[œÜ\™[\Èš[›Ü°ï™\™ÙZ[™Z[˜›[™[—JXØÙ\[˜ÙKÕ—ÕSTÔT–WÒSPQÑWÓÕ‘T“VWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ[H›Ü›X[[ˆY]Üˆ[È[\˜ZÝ[ÛœØZÝ[ÛˆÙ\ÜZXÚ\[™™ZHÌÚYY\ˆÙpí™™›™]ˆ[™\°é™\\ÈØÝ[[U“H™ZYÝYHÜ˜YšZÈ0ï™\ˆ[HÜY[[™\›ÚYH™ZH[™HÙ\ˆ\ØØ\H[™™\Ý0éYÝ™ZYH]XÚ\›KQ[™[‹‚‹H
+Š‘šYÝ\™[™\š[[ŽŠŠˆÐ™Z[H]Y™[ˆZ[™\ˆšYÝ\ˆZ[™[ˆÜY[ÙZ][ˆX›]Yˆ]\Û0íœÙ[—JXØÙ\[˜ÙKÕ—ÐPÕÔ—Ð‘RU’SÔ—ÔÐÔ’TÐTÑSS‘WÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆYH]Y˜š[™[™È›ZX™ZHÌ\š[[ˆ[™0éÜÝÚXÚÙ]™[››ÛHÜ™XÚ™\š[[ˆ[™\›™[‹ˆ[™\°é™\\ÈØÝ[[U“H™\Ý0éYÝ[ˆ[™]Yˆ›Üˆ[™˜XÚZ[™[H˜][]ÙXÚÙ[[™YH™Z[™H\Ø]œ™XZÝ[ÛˆÚ™Hš[™[™Ëˆ™ZYHÝ][Û‹MËQ[™[ˆ[™\ˆÛÛ›ÛÜY[Ý[™™\ÝZ[‹‚‹H
+Š”Ý][ÛˆÎŠŠˆÔÜY[Z[™ØX™H[™X]\Þ™ZYÙ\ˆÙ]™[›0ï™\ˆZ[™HÞ™[™H[˜]\ÈÝ]Y\›—JXØÙ\[˜ÙKÕ—ÑÐSQTVWÐÓÓ•“ÓÔÓPÖWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ[H[\˜ZÝ[ÛœÙY]ÜˆÙ\ÜZXÚ\[™™ZHÌÚYY\ˆÙpí™™›™]ˆ[™\°é™\\ÈØÝ[[U“H™\Ý0éYÝÙ\Ü\œHZ[™ØX™[ˆ™ZHÚXÚ˜\™[H™ZYÙ\‹Ú\šÜØ[YHÛXÚÜÈZ][œÚXÚ˜\™[H™ZYÙ\ˆ[™YHÙ]™[›H[\Ü°é™HÞ™[™[œÜ\œ™NÈ™ZYH[™[ˆ[™\ˆÛÛ›ÛÜY[Ý[™›ZX™[ˆ\š[[‹ˆ[È°éÚÝ\ˆÜ[™˜Y›ÛÝZ[ˆ™[˜[›\ˆX›]Yˆ™Z[H]Y™[ˆZ[™\ˆšYÝ\‹‚‹H
+Š“]XÚ\›NŠŠˆÔÜY[š[Z[™\ˆÞ™[™H›Ü°ï™\™ÙZ[™™YÜ™[ž™[—JXØÙ\[˜ÙKÕ—ÔVQ’QSÐ“ÕS‘×ÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ[H›Ü›X[[ˆ[\˜ZÝ[ÛœÙY]ÜˆÙ\ÜZXÚ\[™[Øš[ÚYY\ˆÙpí™™›™]ˆ[™\°é™\\ÈØÝ[[U“H™ZYÝYH™]YHš[ØÚ\›X]YZ[[™ÎÈ[™H[™\ØØ\HÝ[[ˆYH›Ü›X[H[œÚXÚ\°ïÚËÚ™HZ[™H]›Üˆ]\ÙÙX›[™]HZÝ[ÛˆZ[žX›[™[‹ˆ™ZYH]XÚ\›KQ[™0éY™H™\ÝZ[‹‚‹H
+Š”›Ù™\ÜÛÜŽŠŠˆÑÙY[šÙ[ˆ0ï™\ˆZ[™\ˆšYÝ\ˆ[ž™ZYÙ[—JXØÙ\[˜ÙKÕ—ÐPÕÔ—ÕÕQÒÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ[H[\˜ZÝ[ÛœÙY]ÜˆÙ\ÜZXÚ\[™™ZHÌÚYY\ˆÙpí™™›™]ˆ\ˆY[\ØÚH^Ü™ZYÝ[ˆÙY[šÙ[ˆ0ï™\ˆ\ˆ\ÜÚ\Ý[[‹Ú™HZ™[ˆ][™H™]ÙYÙ[‹ˆYH°éÚÝHÙ\Ü›ØÚ[™H™Z[H™ZYÝYH›Ü›X[HÜ™XÚ™]ÙYÝ[™ÎÈ™ZYH›Ù™\ÜÛÜ‹Q[™[ˆ™\ÝZ[‹‚‹H
+Š”Ý][ÛˆÎŠŠˆÔÜY[ÙZ]HX›0éY™H›Ü›Y[‹[HÜZXÚ\ˆ[[ˆ[™œ™ZYÙX™[—JXØÙ\[˜ÙKÕ—ÔÐÔ’TÐÐPÒWÔS‹›YÛ˜XÚÙZ\ËZ[K\™YÝ[0é™[‹\ÝY[ÊKˆ[H›Ü›X[[ˆ[\˜ZÝ[ÛœÙY]ÜˆÙ\ÜZXÚ\[™™ZHÌÙpí™™›™]ˆ[™\°é™\\ÈØÝ[[U“H™\Ý0éYÝ›Ü›Y[ˆÚ™HÝ\ØÚ]ˆ™Z[H\œÝ[ˆÜZXÚ\œØÚXˆ[™\œÝ˜XÚœ™ZYØX™HYH™\™°é™Ý[™È™Z[HÙZ][‹ˆ\ˆ^^š]HÜ0é\™HÝ\™ZYHš\Ú\šYÙ[ˆ[™0éY™H[™\ˆÛÛ›ÛÜY[Ý[™›ZX™[ˆ\š[[‹‚‹H
+Š‘][H[™Zž™Z]ŠŠˆÓÚØ[HÜY[Zˆ[È°éÙ[Ù\™\Ù[™[—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍÌŽŒ‹Ø\Y˜XÝËÌMŒŽMÍJKˆ[H›Ü›X[[ˆ[\˜ZÝ[ÛœÙY]Üˆ[™Ù[YÝ[™™ZHÌÚYY\ˆÙpí™™›™]ˆ[HÛZXÚ[ˆ^Ü™ZYÝ[™\°é™\\ÈØÝ[[U“H[ˆ[ÙZ\È\œÝ˜XÚ[HÜZXÚ\›ˆ\È]ðéÚXÚ[ˆØ[[™\›[Û˜]Ëˆ™ZYHš\Ú\šYÙ[ˆ]XÚ\›KQ[™0éY™H™\ÝZ[‹‚‹H
+Š”ÜY[ZÝ[Û™[ŽŠŠˆÐ]\ÙÙ]ðéHZÝ[Û™[ˆ›Ü°ï™\™ÙZ[™]\È\ˆÜY[Z\ÝH™ZY[‹\°ïÚÚÛ[ˆÙ\ˆ[ˆÙ\ÜZXÚ\[ˆØ]ˆ™\Ù\™™[—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMÌMØ\Y˜XÝËÌMŒŽLLLÌÊKˆ[H›Ü›X[[ˆY]Üˆ[H\ÚÝÜ[™Ù[YÝ[™™ZHÌÚYY\ˆÙpí™™›™]ˆ[™\°é™\\ÈØÝ[[U“H™\Ý0éYÝYH]\ÝØZYHÚYY\š\œÝ[[™ÈZ]\Ý[šðïž™[[™™ZYH]XÚ\›KQ[™0éY™K‚‹H
+Š‘\™ZÝHÜY[Ü˜YšZÎŠŠˆÑ˜\˜™›0éÚH[H]Y™[™[ˆÜY[™ZXÚ™[—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽNLÎÎKØ\Y˜XÝËÌMŒÍMŽ
+K™YÝ[0éˆÙ\ÜZXÚ\™ZHÌÚYY\ˆÙpí™™›™][™˜]]ˆ^ÜY\ˆ[™\°é™\\ÈØÝ[[U“H™ZYÝYH[šÛ\Ú]™H›0éÚHZ]KŽMÌˆš[[šÝ[‹[™\°é™\[H˜[™[™™ZY[ˆš\Ú\šYÙ[ˆ]XÚ\›KQ[™0éY™[‹‚‹H
+Š”ÜY[Ù\Ý]Y\\ÈÚXÚ\›‹ÓY[ŽŠŠˆÖÚ\ØÚ[œÝ0é™H[H›Ü›X[[ˆ[\˜ZÝ[ÛœÙY]Ü—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍÍŽLÍNKØ\Y˜XÝËÌMŒŽLMNMÍM
+H™ZHÌÚYY\ˆÙpí™™›™]ˆ[™\°é™\\ÈØÝ[[U“HÝ[[ˆ0é\™[ˆ°éÙ[\Ý[™ÚYY\ˆ\ŽÈ\ˆÛZXÚ[[Y\šY\HX[Y[HÜY[Ý[™›ZXž]YÛZXÚ[™0éÙZ]\š[ˆ[ˆÜ0é\™[ˆ\Ý[™ˆ™ZYH]XÚ\›KQ[™0éY™H™\Ý0éYÝ‚‹H
+Š‘šYÝ\™[™\š[[ŽŠŠˆÑZ[™[ˆ[\™Ü[™X›]Yˆ[ˆYHÜ™XÚ[š[X][ÛˆZ[™\ˆšYÝ\ˆš[™[—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍÌŽLŒM‹Ø\Y˜XÝËÌMŒÎLÍÎÊKˆ[H›Ü›X[[ˆšYÝ\™[™›Ü›][\ˆÙ\ÜZXÚ\™ZHÌÚYY\ˆÙpí™™›™][™ÚYY\ˆ[™\›ˆ[™\°é™\\ÈØÝ[[U“H™\Ý0éYÝYH]\ÙÙ[0íœÝHÜY[™XZÝ[Û‹™ZYH›Ü›X[[ˆÜ™XÚš[\ˆ[™™ZYH™\ÝZ[™[ˆ›Ù™\ÜÛÜ‹Q[™0éY™K‚‹H
+Š”ÜY[Y[°ïŠŠˆÔ]\ÙH[™8 '“™]Y\ÈÜY[8 '[H›Ü›X[[ˆ[\˜ZÝ[ÛœÙY]Ü—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒÎÍŒŒKØ\Y˜XÝËÌMŒMŒŒMÌ
+Kˆ™ZYHZÝ[Û™[ˆ™ZHÌ\›™]]Ùpí™™›™]ˆ[™\°é™\\ÈØÝ[[U“H™ZYÝYH]\ÙH[™Ù]Z]\š[[™[HØÚ0ïÜÙ[›ÜˆZ[ˆ™]Y\ÈÜY[™YÚ[›Ú™HØÚ0ïÜÙ[È\ˆØ[›ˆ\›™]]\ÛÜ˜™[ˆÙ\™[‹ˆ™ZYHš\Ú\šYÙ[ˆ]XÚ\›KQ[™0éY™H™\Ý[™[‹‚‹H
+Š“]XÚ\›NŠŠˆÑZ[š]ÛØš™ZÝZ[™\ˆ›Ü›X[[ˆ0ïˆðé[—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍNLMŒŒÍËØ\Y˜XÝËÌMŒŒMÌÎLŒŠKˆ[H˜][YY]ÜˆÙ\ÜZXÚ\[™™ZHÌÚYY\ˆÙpí™™›™]ˆ\œÙ[™H^ÜÙ]YHÜY[šYÝ\ˆ[ˆ[™\°é™\[HØÝ[[U“H[HÙ]ðé[ˆÙ\šÜÝ]Øš™ZÝXˆ
+LŒÙ\ˆŽ
+Kˆ™\œØÚÜÜÙ[™\ˆÙZYË°ïÚÝÙYÈ[™™ZYHš\Ú\šYÙ[ˆ[™0éY™H›ZX™[ˆ[ZÝ‚‹H
+Š“]XÚ\›NŠŠˆÒØ[Y\˜YÜ™[ž™[ˆÙ]™[ˆ[™œ™ZYÙX™[—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒMÍÍM‹Ø\Y˜XÝËÌMŒMÌÎMÌJKˆ[H™ZHÌÚYY\ˆÙpí™™›™][ˆ]XÚ\›KQ^Ü›ZXYHØ[Y\˜H™ZHŒ[™Îðé™[™YHÜY[šYÝ\ˆ0ï™\ˆ™ZYHÜ™[ž™[ˆ[˜]\Û0éYˆ˜XÚ\ˆœ™ZYØX™H°éYHØ[Y\˜HÚYY\ˆš\ÈMŒ[™ˆ\ØØ\HÚXYH™YY[[™È˜XÚNHÈÝ]ËˆÈ\°ïÚÎÈ™ZYHš\Ú\šYÙ[ˆ[™0éY™H™\Ý[™[‹‚‹H
+Š”Ý][ÛˆÎŠŠˆÖÙZHØ\[™H]\ÚZÙZ[œðé™H˜XÚZ[™[HÜY[S™]\Ý\\š[[—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒÍMØ\Y˜XÝËÌMŒLMNJKˆ[H™YÝ[0é™[ˆÜZXÚ\›Y[°ï›ÛˆØÝ[[U“HÙ\ÜZXÚ\[™[ˆZ[™[H™]Y[ˆ›Þ™\ÜÈZ][\Ù[™[ˆ[™\°é™\[ˆY]Ü‹Q^ÜÙ[Y[‹ˆ™ZYHZ[œðé™HØ\[ˆÚYY\‹\ˆ\œÝHÚ\™0íœ˜˜\ˆ]\ÙÙ[0íœÝ[™\ˆÙZ]H›ZXZ[ž™[ˆ›Ü™Ù[Y\šÝˆ™\Ù\™™[ˆY\[ˆ™\ÝÚ™H[ˆÙ\ÜZXÚ\[ˆÛÝH™\°é™\›‹‚‹H
+Š”Ý][ÛˆÎŠŠˆÐ[ž˜Z]\Û0íœÙ[™\ÈÝ0ïÚÈÙ\ˆX\šÙH\ˆ\œÝ[ˆ]\ÚZÝ›Ü›Y\šÝ[™È[ÈÜY[Ù\ÜZXÚ\›—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒÌÍŒÍKØ\Y˜XÝËÌMŒMÌMŒÍÊKˆ™ZH™[\ˆ[H›Ü›X[[ˆÝY[È]]ÜšY\[™™ZHÌÚYY\ˆÙpí™™›™]ˆ[™\°é™\\ÈØÝ[[U“H™ZYÝ[HÛZXÚ[ˆ^ÜY\œÝ½ÛÏ7¶‰žËkºwµç\ˆ[™˜[™ÜÜZK[™\°é™\H]]ÜÚYÚÙZ]ÙÜ™[ž™H˜\Ù[[™JÌˆ[™™\YÙ\ˆ\Ý[™›Ü‹Û˜XÚ™Y\ˆY\ÜÝ[™Ë›Ú][›Ù™œÙ]È[™XZËU˜XÙH]XÚ™ZH™Z\‹ˆÚØ[H\ÛÛY\H[šÝ[ÛœÜ°ï[™ÎˆXšÛ[™Ù[™\È]Y[ÈZÞ™\Y\]Y\Ûˆ[™\Ý[™Ý™\›\ÝX™Ù[ZˆÙZ[ˆ™]ÙZ\È\ˆ]ðéÚXÚ[ˆÝ[Hš\È™]Y\ˆ˜]]™\ˆ[‹ˆÛÜ™H]Yˆ˜XŒŒNXˆÔ‘QSˆ
+ÍLH\ÝÈ[šÛˆˆÚÚ\ÊNÈ›Û™YÜ™\ÜÚ[ÛˆŽMMŒÌˆX™Ù\ØÚÜÜÙ[ˆNÌŒÔ‘QS‹‚‚‹H‹ŒL‹ˆÔŒ‹R›ØˆMÍÍNNLÍ—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŒLÍŒNÍKÚ›Ø‹ÌMÍÍNNLÍŠH‘Q[ˆ™\šYžWÛ˜]]™WÜ™[™^›Ý\×Ü™[X\ÙH˜XÚ\™›ÛÜ™ZXÚ\ˆØ[Y\˜KT™XXÜ]Z\Ú][Ûˆ[™X[Y[[H[‹UÝ\‹S˜XÚÙZ\ËˆÓÜšYÚ[˜[\Y˜ZÝMMLL×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŒLÍŒNÍKØ\Y˜XÝËÌMMLLÊNˆ[˜Xš0é™ÚYÙHY\ÜÝ[™È\ˆÌ˜[œÜ\™[[ˆœ˜[Y\ÈZ][ˆ™\ÝZ[™[ˆ[™KKÔÚÞKQ˜\˜™[ˆ™ZYÝH›ÛˆLÌ˜XÚŽ
+™Z[™HÚ\ØÚ[˜š[\‹[HŒˆMJK[›ˆÍ‹ÍÌÎMNÈ\ˆÌÈÝ]L˜XÚÙZ\Ø˜\™HÛÜ›T^[\ˆ[šÝ[™ˆKPX™Ø[™ÈÎMx¡¤ŒŒ‹P[šÝ[™M8¡¤ŒÎMH[™‹PX™Ø[™ÈÎMx¡¤MKØ[Y\˜HÎL¸¡¤ÚXÚ˜\‹ˆÕ\ÝÙ™ÌÌÙWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ØÙ™ÌÌÙMÙNYŒXÍÍÍ™LX˜ÍMŽX™MLLŽLŒÍŠKÑš^Ì™ŒÌWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ÍÌ™ŒÌMŒÌÎŒŒÍÌMMYNÙYL™ŽXÌÎMMMÊNˆØ[Y\˜KT™\Ý[YKP]Y›˜ZYH[˜[ÙÈ™[™^›Ý\ËÔ™[X\ÙHœ˜[Y\ËœÈÝ]ÌÌÜËˆÙZ[™H0á™\[™È\ˆ˜]]™[ˆZÝ[Û™[‹\ˆ™]ÙYÝ[™ÜËKÒØ[Y\˜KKÓX\ÚÙ[™Ü™[ž™[‹ˆÚØ[H™ZÛÛœÝZÝ[Ûˆ\ˆ›Üš[™[™[ˆ]Y›˜ZYH™\Ý0éYÝ0ïÚÙK™]YHXÚH˜]]™H]Y›˜ZYH\™›Ü™\›XÚˆˆ]Yˆ˜XŒŒNXˆ\›™]]Ô‘QS‹‚‚‚‹H‹ŒL‹ˆÓPœ›ÝÜÙ\‹Ó˜]]™HMÍÍNNLÌÍWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŒLÍŒNÍKÚ›Ø‹ÌMÍÍNNLÌÍJNˆÚ›ÛYKQ^Ü[™[[\˜œ›ØÚ[™\È˜]]™\È[™H
+^]
+H\™›ÛÜ™ZXÚÈ˜XÚØ]™KÓØY\œÜ°ï™ÛXÚ\ˆX[ÙÈ
+Ý™\›\K
+KXÚ\Ý[™\°ïÚÙÙ\Ù][™\›™]]ØÚ[˜\‹ˆ‘Q\œÝ™Z[HÙ[Y[™[ˆXœØÚ\ÜÙX[ÙËˆÓÜšYÚ[˜[\Y˜ZÝMMLLLÍNML—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŒLÍŒNÍKØ\Y˜XÝËÌMMLLLÍNMLŠNˆ\ˆ›Ü™Z[YÈZÞ™\Y\H\˜›Ü‹TØÜ™Y[œÚÝ™ZYÝ›ØÚš[Û]HÛÜšÜÚÜT°é™\ˆ\È˜][pï™\™Ø[™ÜÎÈ\Ø[[Y[š0é™Ù[™H”ËRðíœœ\™˜\˜™HÌˆ^[Ý]NL[ˆ™ZH›ÛÝ0é™YÙ[ˆ\˜›Ü‹P]Y›˜ZY[‹š\Ú\šYÙHZ[™\Ý[™›Ü™\[™ÈLŒ[™\°é™\ˆÔ‘QTÜ^šYšZØ][ÛˆÌÍÍŒ×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ÌÌÍÍŒÌÌŒØÌLX˜NMXLÙYØLMÎXØØŒJKÑš^™ŒLÌÎX—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]Ì™ŒLÌÎXÌLŒÌØÙŒLYXÍMXØÌŒXÍŽYMY
+Nˆ[H™ZH°ïÚÚÙZ™X[ÙËQØ]\È
+[šÛˆ™ZY\ˆ[™™\^\ÊHØ\[ˆ]Yˆš\Ú\šYÙ[ˆY™[‹KÒ[™[\ž\Ý[™\ÈZ[™]]YÙHÚXÚ˜\™HXÝÜ‹RÛÛ\Û™[K™]›Üˆ˜\Ù[[™H[™ÛXÚÈ\›Z][Ù\™[‹ˆ\Ý°ïZ[š[›ÛÝ0é™YÙ[ˆXÝÜˆ[™YZ™]]YÙH˜\˜šÛÛ\Û™[[‹ˆ\ÛÛY\H˜XÚY\ÜÝ[™È\ˆÜšYÚ[˜[š[\ˆ[™Y™‹T™]šY]È\™›ÛÝÈ™]Y\ˆ\Ý[™˜]]™HÚYY\šÛ[™ÈšXÚ]\ÙÙY°ïˆÙZ[ˆ›ÙZÝÛÙHÙ\ˆX™Ù\Ù[šÝ\ÈX›˜ZYZÜš]\š][KÙZ[ˆY\™ÙH›Üˆ›ÛÝ0é™YÙ\ˆX›˜ZYK‚‚‹H‹ŒL‹ˆÔÝ][Û‹T™XÚXÚÈMÍÍNMŽM×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŒÍŽLÌŒÍ‹Ú›Ø‹ÌMÍÍNMŽMÊH]YˆM™HÙZ]\š[ˆ‘Q™][™\Ø\]\ˆ[\œ™]\‹Q^]ðé™[™Z[™\ˆÚ[™ÝËTÝ]KUØ\\\ÙH˜XÚ›Ü›X[\ˆ]˜ZÝZY\[™ËˆÐ\Y˜ZÝMMLNMLLWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŒÍŽLÌŒÍ‹Ø\Y˜XÝËÌMMLNMLLJHÙ\ÚXÚ\ÈÙ[˜]Y\ˆ^]P]\Û0íœÙ\ˆ›ØÚšXÚÙZÛ0éˆÙZ[™HÚYY\šÛ[™ÈÙ\ˆ0á™\[™È\ˆÕQØ]\È[ÈZ[\ÈQš^\Ëˆ‹ÛÜ™KÚ›ÛYKT›Ý][™ËÑX[ÙË[™[ÜžK[™ÝXYÙK›ÛXÝÜœËÝÜžH[™X\ÚÈ]Yˆ˜XŒŒNXˆ\™›ÛÜ™ZXÚÈÙZ]\™H›ØœÈ›ØÚÙ™™[‹ˆZ[ž™[™HÜ°ï™H˜YHÚ[™ÙZ[™HÙ\Ø[]œ™ZYØX™K‚‚‚‹H‹ŒL‹ˆ]™\˜]Y˜YÈŒNQVŽˆ™Z[™KÜ›ÝHXÝ[ÛœËPX›˜ZY[ˆ™]ZÝ]ˆ]\Û0íœÙ[ˆ[™]\ÝÙ\[‹ˆ]H°ï™ˆXZ[‹SY\™Ù\È\ˆTHÙ\°ïˆNMYX™ŽÕ›Û™YÜ™\ÜÚ[ÛˆÌLMÍJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍÌLMÍ
+HMÌŒÜ°ï‹ÙZ]\ˆ™\œÝXÚÙZ]\š[ˆ›ÝÈ\›™]]H]\Ù°ï[™È\ˆÙXÚÈ™ZÙ\ØÚYÙ[™[ˆ›ØœÈ\ˆXÝ[ÛœËPTH[™Ù[›Û[Y[ˆ
+][\ÊKˆNNÎK˜L˜LKYŽ˜ŽXŒ™™HÚ™HZYÙ[™[ˆ[ŽÈÝ[][]]™\ˆ™]Y\ˆÛÛXš[šY\\ˆØ[™Y]Ú\™›ÛÝ0é™YÈÙ\°ï\ÝÜš\ØÚHZ[ž™[0éY™HšXÚ[ÈÜ°ïˆ™Z]\]ˆÓÐÛÜ™HŽMŒLŒÌ×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŒLŒÌÊH]YˆX˜NŒXÈ
+\ˆXYÛ›ÜÙKUÛÜšÙ›ÝËQY™ŠHÛÜ™HÜ°ï‹›ØÚ[Hœ›ÝÜÙ\‹ˆÔŒ‹ÐÛÜ™HŽMÌŽJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMÌŽ
+HÛÜ™HÜ°ï‹˜]]™HÙ™™[‹‚‚‹HÕÔÕNˆÜšYÚ[˜[\Y˜ZÝMMLNMLLH™\Ý0éYÝ›Ü›X[[ˆXœØÚ\ÜÈ\ˆ]˜ZÝZY\[™ÜÜÙ\]Y[žˆ[™]Y[ËTZH
+˜\Ù[[™HŒŒÎLËš[˜[ŒNLÈ™ZYH\Ù[ˆ0íœ˜˜\ŠKˆ›Þ™\ÜÈ[™]\œÝðé™[™\ˆ°ï[™È\È][˜ÚQX[ÙÜÎÈ]H]Y›˜ZYHØÚØ\ž‹ÙZ[ˆÜ˜\Ú[H[™Ú[™KSÙË]ðéÚXÚ\ˆ^]PÛÙH[™^šXÚ™[YÝˆ^ÜY\\ÈZ\›ØÚËT›Ú™ZÝ]”ËTÜ™XÚ˜\˜™H[]VÌMWOJLMËLÌMJK›Ø™H\Ø\]H\ˆØÚØ\žŽÈ™\™Z]ÈÚÝ[Y[Y\\ˆ‹Z[š]XÝÜ‹U™\˜YÈ
+ÔŠKˆÕ\ÝLÙMXLWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ÍLÙMXLMŒÍØŒØMMYŽ˜LXÌMÌ˜˜LNMŠKÑš^LYML—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ÌLYMLŒ˜MYLÌŽNN™LÙXÌ˜NYÙMMMM™LLXŽ
+NˆÓH\š0é\ÜÙ[™H^ÜY\H›Ú™XÝšœÛÛ‹Z\ÜÝ[]VÌMWH[HÜ™XÚ™\™ZXÚš\ÈMØÚYpçÝ][˜ÚP\ÛÜšÈ]\È[™\š0é˜[œÚY[HXœØÚ\ÜÙœ˜[Y\Ëˆ][˜ÚKÒ[™[\‹KÖ™Z]KÐ]Y[ËKÑ^]QØ]\È[™\°é™\ˆ\Ý\ÙH\ˆ][ˆ\œØXÚK™]YH˜]]™KQ]šY[žˆ\™›Ü™\›XÚ‚‚‹HŒˆÑÙ[ÛY]žKPÛ\[™ÈMÍÍNNLÌ×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŒLÍŒNÍKÚ›Ø‹ÌMÍÍNNLÌÊNˆÓÜšYÚ[˜[\Y˜ZÝMMLŽMÌŒJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŒLÍŒNÍKØ\Y˜XÝËÌMMLŽMÌŒ
+H™ZYÝX\ÚÙYˆ
+KŒx $ÌLKÍÍ\ÊK
+LKLMx $ÌËÌÜÊKˆ
+ËÜÊK˜[œÜ\™[ˆ
+KÍx $ÌLËÊK
+LËLÍ¸ $ÌÍKÊNÈ™[Ø˜XÚ[™È[™]›ÜˆÙZ][HÙXÚÙ[ˆÑš^X™MØØŒWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ÍX™MØØŒYLNŒLÍMMÙLÍMMÍÍLXML˜MXJNˆ™YÜ™[ž\È™[Ø˜XÚ[™ÜÙ™[œÝ\ˆÍ\ÈÝ]Í\Ë™\ÝZ[™H°ï[™ÈÙZY\ˆXÚ\ˆÙXÚÙ[^[Ü™[ž™[‹YKRÛÛ›ÛH[™˜]]™H˜[œÙ™\œØÚš]H[™\°é™\È›Üš[™[™\ˆÛÜ™KU\Ý°ïÙZ]\š[‹\ÜÈ\ˆZ[ˆÙXÚÙ[šXÚÙ[°ïÝˆ\œØXÚH\ˆ[™ÜØ[Y[ˆ[š[X][ÛˆšXÚXœØÚYpçÙ[™™[YÝˆÙZ[ˆ›ÙZÝÛÙHÙpé™\™]YHXÚHX›˜ZYH\™›Ü™\›XÚ‚‚‚‹H‹ŒL‹ˆÔŒ‹ÐÛÜ™HŽMÌŽJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMÌŽ
+H›ÛÝ0é™YÈÔ‘QSˆ]YˆLÎM˜Œ
+›ÙZÝØ[™Y]LØ™\ˆšYÙÙ\‹QY™ŠKˆÒ›ØˆMÍÍŒŽLM×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMÌŽÚ›Ø‹ÌMÍÍŒŽLMÊH™\Ý0éYÝ™[™^›Ý\ËÝ[Ý[™KKÐ‹PX™Ø[™ÈÛÝÚYHØ[Y\˜KT™\Ý[YH˜XÚØÜš\YYY][™È[œÜXÝ[Û‹ˆÓ˜]]™HØ[Y\˜KT™\Ý[YKQ]šY[ž—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMÌŽØ\Y˜XÝËÌMMLÍŒÍŽLMJKˆš^Ì™ŒÌH[Z]°ïˆY\Ù\ÈØ]H˜]]ˆ™\Ý0éYÝÙZ[™H›ÛÝ0é™YÙHX]š^KÑÙ\Ø[]œ™ZYØX™Kˆ™]Y\ˆÛÛXš[šY\\ˆØ[™Y]NYŽX‹šYÙÙ\ˆØØØ™ŒÍˆ\ˆÛÜšÙ›ÝËQY™‹Õ›Û™YÜ™\ÜÚ[ÛˆŽMŽÍNÌ×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŽÍNÌÊH™\Ý0éYÝ
+Œ›ØœËLH[—Ü›ÙÜ™\ÜÈ[™H]Y]YY™ZHX™œ˜YÙJKˆZÝY[\ˆXZ[‹P][\È\œ™ZXÚÝ][Ûˆ‘Q™\™Z]ÈÙ\šXÙK\™XYH]Yˆ[\ˆ™]š\Ú[ÛŽÈ™]YH”ËPÓÔÕT›Û[ˆ[HØ[™Y][‹šXÚ]YˆXZ[‹ˆŽMŒLŒÌÈÛÜ™HÜ°ï‹œ›ÝÜÙ\ˆ0éYˆ™\ÝZ[™HÝ0ï™XÚHÒKS˜XÚ™\™›ÛÝ[™È]Yˆ[ˆZÝY[[ˆÛÛXš[šY\[ˆ[ˆ[™Ù™™[™HØ]\ÈZÝX[\ÚY\‚‚‹H‹ŒL‹ˆÓÐÛÜ™HŽMŒLŒÌ×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŒLŒÌÊH›ÛÝ0é™YÈÔ‘QS‹Z[œØÚYpçÛXÚÓPœ›ÝÜÙ\‹Ó˜]]™HMÍÍÎL—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŒLŒÌËÚ›Ø‹ÌMÍÍÎLŠH[™ÓÜšYÚ[˜[\Y˜ZÝMMLÌŒNMŽWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŒLŒÌËØ\Y˜XÝËÌMMLÌŒNMŽJKˆš^™ŒLÌÎXˆ˜]]ˆ™\Ý0éYÝÙZ[ˆÙ\Ø[]Y\™ÙH›Üˆ0ïœšYÙ[ˆØ]\Ë‚‹H‹ŒL‹ˆÔÕx $ÔÕHMÍÍÍŒÌŒMWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŽÍNÌËÚ›Ø‹ÌMÍÍÍŒÌŒMJH‘Q]YˆØØØ™ŒÍ‹ˆÓÜšYÚ[˜[\Y˜ZÝMMMMÍÍ—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŽÍNÌËØ\Y˜XÝËÌMMMMÍÍŠK›Ü›X[[][˜ÚXÛÛœÙ\]Y[˜ÙK]˜XÙKLLÈš\ÈLŒÎˆ›ÛÝ0é™YÙ\ˆ[ÝU^8 '”Ý][ÛˆÈÝ\™H\™›ÛÜ™ZXÚ]˜ZÝZY\¸ 'ÚXÚ˜\ŽÈŒŒ™]YHÛ\[œ^[]pçÙ\š[ˆ\ˆ][˜ÚP[ž™ZYÙKM\Ø[[Y[š0é™Ù[™HXYÙ[Y˜\˜™[™H][˜ÚT^[ÙZ[™HÙ\ØÚÜÜÙ[™HÜ°ï™H[ž™ZYÙKMŒÛ\[‹H[™ŽLˆ\™ZÝ[™Ü™[ž™[™HÝ][™KT^[[HX\šÙ\ˆ
+žTÚØ[JKŽYÛËT^[ˆ[HLÚXÚ˜\™H^[\Ú[ˆ[›pí™ÛXÚØÛÚ\È][˜ÚP\ÛÜšÈ˜XÚÙZ\ÛXÚœ™ZYÙ[YÝ\ÝˆÕ\ÝNLLL—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ÙNLLL™ŽXŒÍÍŒØŒMÎ˜ØÙL™LŒÍY˜ÌØÎLYJKÑš^ŽNMXÍWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ØŽNMXÍMØŽNXÎÌXÙLØÎLÙMÌXXÌYÍÊNˆ[™\°é™\HLT^[TØÚÙ[H™ZH[˜™YXÚÝ[HX\šÙ\ŽÈ™ZH^0ï™\™XÚÝ[™È\ˆ™]YH˜]]™HÛ\[ˆ[™[›Z][˜\ˆ
+X^ˆˆš[ØÚ\›KT^[
+H[™Ü™[ž™[™HÝ][™H[ˆ]ðéÚXÚ\ˆ›Ú™ZÝ[]H[œ™XÚ™[‹^HZ[™\Ý[œÈLLˆ\Ø[[Y[š0é™Ù[™H]ðéÚXÚÚXÚ˜\™H][˜ÚT^[[™Ù\ØÚÜÜÙ[™H[ž™ZYÙHLˆÝ[[YH[HÜšYÚ[˜[œ˜[YHNM‹ˆ\ÛÛY\H˜XÚY\ÜÝ[™È\ˆ°ï™ˆÜšYÚ[˜[š[\ˆ™\Ý0éYÝ\ˆLLËËLŒÎÈ›Üˆ][˜ÚÙ\ØÚÜÜÙ[ˆZ]^œ˜YÛY[[™ØÚØ\ž™\ÈØÚ\ÜØš[X™Ù[ZˆÙZ[ˆ›ÙZÝÛÙHÙpé™\È^]PÛÙHÙZ]\ˆ™\^K^0ï™\™Z[œÝ[[][™ËØ]™KKÒ[™[\‹KÐ]Y[ËKÖ™Z]KÓX\ÚÙ[‹QØ]\È›ZX™[ˆ›XÚˆ™]Y\ˆÛÜ™KKÓ˜]]™KU\Ý\™›Ü™\›XÚ‚‚‚‹HPœ›ÝÜÙ\‹PX›˜ZYNˆ]ðéÚXÚ\È‘Q[HÒ›ØˆMŒMŒMÌ×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒÎNMMÎÚ›Ø‹ÌMŒMŒMÌÊH]Yˆ›ÙZÝÝ[™YŽ˜ŽˆYÛËRØ[Y\˜]›ÜœØÚ]H[HÓH›Üš[™[‹X™\ˆ^žHÙ[Y[ˆ[™[œÚXÚ˜\‹ˆ\ˆœ›ÝÜÙ\‹T™\^HØÜ›Û[ˆ›Üˆ™Y\ˆÜÚ]]™[ˆš[ÚXÚ˜\šÙZ]Ü°ï[™È[ˆÜ˜Y[ËPš[›ØÚÈ[ˆ[ˆšY]ÜÜÈXÚHš[ÚXÚ˜\šÙZ]^[XpçÙKÛÛÜ™[˜][ˆ[™ðé]XÚHØ[Y\^KQØ]\È›ZX™[ˆ[™\°é™\ˆ\œØXÚH[È^žKSØYR\Ý\ÙKÔ‘QSˆ›ØÚÙ™™[‹ˆ]™\˜]Y˜YÈKŒL‹Žˆ\ðé›XÚHX[Y[H™YÜ™\ÜÚ[Ûˆ[™Ù^šY[HÚYY\šÛ[™È]\Ù°ïÚÛXÚ]]Üš\ÚY\ÈÕ›Û™YÜ™\ÜÚ[ÛˆŒNNL×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒNNLÊH°ï˜L˜LHZ[œØÚYpçÛXÚSLKˆXYÛ›ÜÙXœ˜[˜Ú[0é\ˆZ[›X[YÙ[ˆšYÙÙ\‹šXÚ˜XÚXZ[ˆ0ï™\›™ZY[‹‚‚‹HÔŒŽˆÔ™XÚXÚÈŒNJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒN
+H0ï™\Ú[™]YHØ[Y\˜]›ÜœØÚ]H[™\œ™ZXÚ[ˆ˜][KV‹SX\ÚÙ[‹QY]Ü‹ˆÜ™\œØÚÚ[™]Z[ˆ™]H[™Ù[YÝ\ˆ[Ý\™ˆ›Üˆ[H\œÝ[ˆ[œÙ[RÛXÚËˆYZ™\™H[˜Xš0é™ÚYÙHÚ[™ÙKR[™\ˆðí››™[ˆY[\ØÚH]\ÝØZÝ0é™H™]HY[‹ˆ›ÙZÝš^Ù\šX[\ÚY\X\ÚÙ[™Y]Ü‹Q\™ZYÛš\ÜÙH[™YÛ›ÜšY\Ü[H™Yœ™\ÚÈ°ïˆ[œÙ[™[ˆ›Ú™ZÝ[š[˜][H[™X™[™NÈXÚHÙXÚÙ[[™^^š]\ˆ™\Ù]Y[ˆÙZ]\š[ˆYHÙ\ÜZXÚ\HX\ÚÙKˆ]\›Z[š\Ý\ØÚH‘QTÜ^šYšZØ][ÛˆÎXLÙË˜]]™H™\Ý0éYÝ[™ÈÙ™™[‹‚‚‹HÔ›Ý][™È‘QMŒÎML—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍÍMMÍÚ›Ø‹ÌMŒÎMLŠKÑ^Ü\Y˜ZÝJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍÍMMÍØ\Y˜XÝËÌMMÎNLÎ
+Nˆ[H™ZHØ[Ø›Þ[ˆÛÜœ™ZÝX™\ˆÙ\ÜZXÚ\H“ÖKSX]š^\ÛÛY\[H›Þ[ˆÝ]Ø[HKLˆH\š[[‹ˆÛÛšÜ™]H™Yœ™\ÚR\Ý\ÙNˆÙZH[˜Xš0é™ÚYÙH[™\ˆ0ï™\œØÚ™ZX™[ˆ[ˆ›ØÚšXÚÙ\ÜZXÚ\[ˆ™\˜š[™[™ÜÝ^ˆ“ÖKT™Yœ™\ÚY\^šY\›ÛÝ0é™YÙ[ˆ›Ú™ZÝKÔ˜][ZÛÛ^ÛØ[\ØÙYÜ˜Y[ËQ]™[ËÙ\šX[\ÚY\Z]Ø]™NÈXÚH0á™\[™Ù[ˆY[ˆ™]Kˆ˜][KV‹SX\ÚÙ[‹T™Yœ™\ÚX™[™˜[ÈÛØ[\ØÙYˆXÝÜ‹P]\ÝØZT™Yœ™\Ú˜[YY\Ù[YY™\HÙ\HÙYÙ[ˆ\È›Ú™ZÝÝ]ÙYÙ[ˆ™\˜[]H›ÜÝÛ‹PÚÚXÙ\ÎÈÙZ[™H0á™\[™È[ˆ]]Y\™[™[ˆ[™\›‹ˆœ›ÝÜÙ\‹TÞ[˜È™Z0éÝ]\ËQØ]K\š0éŒÈÛXÚØYÙ]ˆ]\›Z[š\Ý\ØÚHÜ^šYšZØ][ÛˆÍŒÙXØNÈœ›ÝÜÙ\‹KÓ˜]]™KP™\Ý0éYÝ[™È]\ÜÝZ[™‚‚‹HÔ›Ý][™ËT™XÚXÚÈMÍÌM×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍMÍÌMËÚ›Ø‹ÌMÍŽLJH›Ýˆ\™›ÛÜ™ZXÚ\ˆ]\›Z[š\Ý\ØÚ\ˆ™Yœ™\ÚU\ÝÈ\›™]]›Ýˆ\Y˜ZÝMMÎÌÈ[0é\ÛÛY\HX]š^ˆ\ˆ›Üš\šYÙH\ZØ]TØÚ]ˆ[Z[ˆÙ[°ïÝšXÚˆØ[Ø›ÞH[™“ÖKTØ]™HYY™\›ˆ[ˆXš0é™ÚYÙ\È›Ý][™ËQ›Ü›][\‹Ù[Y[™[ˆÛÛ^[™Ý]\ÈÙ[YZ[œØ[HÝ]\œÝ\˜Ú˜XÚÙ[YÙ\[ˆ™Yœ™\ÚÈ^^š]H™\˜š[™[™ÈÝZ[H]ðéÚXÚ[ˆÜZXÚ\˜™\šXÚˆœ›ÝÜÙ\‹T‘QTÜ^šYšZØ][ÛˆŽMLXYˆ°ï\ðé›XÚ[ˆÚ\ØÚ[™^ÜZ]ÙZH™\˜[™[™[ˆ›Þ[ˆ[™œš\ØÚ[ˆÝÛ›ØY˜XÚ\ˆš][ˆ›ÞÈ™\ÝZ[™HX]š^QØ]\È›ZX™[‹ˆœ›ÝÜÙ\‹P™\Ý0éYÝ[™ÈÙ™™[‹‚‚‹HÓT™XÚXÚÈLMÍWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍLMÍJNˆ›ÛÝ0é™YÙHš\ÝY[H‹SX\ÚÙ[›X[\™ZH[™ÜZXÚ\›ˆ\œÝX[È\œ™ZXÚ[˜XÚ]ðéÚXÚ\ˆØ]™KP™\šXÚ•Ø[Ø›ÞH™\Ù[™]‹QX™[™HˆÝ]KˆØ[Ø›ÞSX\ÚÙ[™›Ü›HZÝX[\ÚY\\ˆ™ZHÙpé™\\ˆ›Ú™ZÝY[]0é˜][K›ÞÙ\ˆÙ\ÜZXÚ\\ˆ[Ü™[™ÎÈ\È[›YÙ[ˆ\ˆ˜][KV‹SX\ÚÙH[Z[ˆ\™ˆ[ˆ[Ý\™ˆšXÚ]YˆÙ]™[‹ˆÛØ[\ØÙY™Yœ™\ÚÔØ]™H[ˆZ[™\ˆ]Y]YKˆÔÝY[ËQX[ÙËT™XÚXÚÈMÍÌM×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍMÍÌMËÚ›Ø‹ÌMÍŽLŽJH\œ™ZXÚ™ZYH‘ËTÜÙ[‹ØÚZ]\˜XÚÜZXÚ\›ˆ\ˆÙZ][ˆÜÙH]YˆÙ\Ý\™NÈÜÙKTØ]™HYY™\™]]ðéÚXÚH[š[X][Ûˆ[H™\šXÚ[™ZÝX[\ÚY\YÙZ0íœšYÙH]\ÝØZÕ›ÜœØÚ]H]ÛX\‹ˆÜ^šYšZØ][Û™[ˆ™ŒLˆœ›ÝÜÙ\‹P™\Ý0éYÝ[™ÈÙ™™[‹‚‚‹HÔÝY[ËP]ÛZXËT™XÚXÚÈLNMÌWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍLNMÌJNˆ›Ý][™È\ÜÚY\[ˆ^^š][ˆÙZKP›Þ[‹VÚ\ØÚ[™^Ü[™YHš]H›Þ[˜XÚÙZ]\™HØ[[‹ÓX]š^H[™Ø]KQØ]\Èš\È[H\œÝ[ˆš[ÛXÚÈ[HÙZ][ˆ˜][H
+™Z[HÍLNÈXÚÜ[šÝ™[›ZXY\ŠKˆØ[Ø›ÞQÙ[ÛY]šYKT™Yœ™\ÚY\^šY\Ù\ÜZXÚ\[ˆÛÛ^Èš[ÛXÚËÔ™\Ù]Õ[™È[™Ø]™H™\Ù[™[ˆÙ[YZ[œØ[YH]Y]YKØ]™HYY™\Ù[ÛY]šYKRÛÛ^Z]ˆÑX[ÙËTÚ\™JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍLNMÌKÚ›Ø‹ÌMMÎNLŒŠH\ÜÚY\Ü™XÚÜÙ[ˆ[™YZ™\™H^ÜÔ™Z[\ÜQØ]\Èš\È\ˆ]Z]ÙXÚÙ[\ÝH˜XÚšXÚ[™ÜÜÜ^šYš\ØÚ[HÜZXÚ\›ˆ
+™Z[HLJNÈZÝX[\ÚY\H\ÝH[™Ú][™ÈÙ\™[ˆ[ˆ[ˆ\œÙ[™[ˆØ]™KP[ÛÜÙ[YY™\ˆÓØš™ZÝTÚ\™JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍMÍÌMËÚ›Ø‹ÌMÍŽLJNˆ›Üš[™[™\È^žH[YÈY[ŽÈœ›ÝÜÙ\ˆØÜ›Û›ÜˆÜÚ]]™\ˆÚXÚ˜\šÙZ]Ü°ï[™Ë^[KÔÜZXÚ\‹QØ]\È[™\°é™\ˆÜ^šYšZØ][ÛˆŽLLXÎÈ™]YHœ›ÝÜÙ\‹P™\Ý0éYÝ[™ÈÙ™™[‹‚‚‹HÔÝY[ËQÙ[ÛY]žKT™XÚXÚÈMÍŒL—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍMÍŒLŠNˆ“ÖHÙZ]\š[ˆ‘Q™Z[H\œÝ[ˆš\ÝY[[ˆÙ[\‹QXÚÜ[šÝØš™ZÝTÚ\™\œ™ZXÚ\œÝX[Èš\ÝY[[ˆSLËÖ”TØ]™K[˜XÚ^[QØ]H‘Q
+\Ø\]H^[Ñ^ÜJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍMÍŒL‹Ø\Y˜XÝËÌMMLLŒMLÍ
+H[0é^ZÝšY\ˆ^[
+MM
+K
+MKM
+K
+MMJK
+MKMJHÝ]Z]H
+
+JKˆ™ZYHœ›ÝÜÙ\‹TÚÜš\H™\Ù[™][ˆ›ØÚZ[™H[˜™\ØÚ°éšÝH\ØØ[[™ËQ›Ü›Y[ˆÚYY\™\Ù[™[™È\È™\ÝZ[™[‹Ù]\Ý][ˆÜ˜Y[ËTØØ[KYÝÛ‹R[™\œÈ]\È
+ÍLŽJNÈXÚHX]\ÚÛXÚÜÈ[™[H^[KÔÜZXÚ\‹QØ]\È›ZX™[‹ˆMÍŒLˆ\œ™ZXÚØ[Y\˜\ØÚÙ[šËÜÙ\›ØÚŒÝ]ŒÈÙ[YZ[œØ[Y\ˆÓÔÕÔÝY[ËT[ˆMŒNMNN0éYˆ™]YHœ›ÝÜÙ\‹P™\Ý0éYÝ[™ÈÙ™™[‹‚‚‹HÑX[ÙËT™XÚXÚÈMÍŒL—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍMÍŒL‹Ú›Ø‹ÌMÌLMLÊNˆœ°ï\™H]Z]ÙXÚÙ[\ÝH\ÜÚY\ÙZ]\™H‘ËK\ÛÛ][ÛœËKÝ\[KÔÜš]KTÚY]QØ]\Èš\È™Z[HLNÈXœØÚ\ÜÙØ[\šYH›ZXÝ]MÈ˜XÚ[\ÜˆÙZ[™H^Ù\[Ûˆ[HÜ˜Y[ËSÙËˆÝ\[TØ]™HYY™\]ðéÚXÚH\œÚ\ÝY\HXœØÚ\ÜÙœ˜[YKP[ž˜ZØ[\šYH[™]\ÝØZÙ[YZ[œØ[NÈ™Yœ™\ÚÛØ[\ØÙY[™Ù\šX[\ÚY\ˆœ›ÝÜÙ\‹TÜ^šYšZØ][ÛˆMÙLŽXH™\›[™Ý^^š][ˆØ]™KP™\šXÚZ]MÈœ˜[Y\Ë™Z0éØ[\šYKH[™^ÜQØ]\Ëˆ˜]]™H™\Ý0éYÝ[™ÈÙ™™[‹‚‚‹HÔÝY[ËTØØ[YPÛXÚËT™XÚXÚÈMÍNLLLŒWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍMÍNLLLŒJNˆ“ÖH[™Øš™ZÝX\ÚÙ[ˆ\œ™ZXÚ[ˆÙZ]\™H[˜Xš0é™ÚYÙHœ›ÝÜÙ\‹TÜ^šYšZØ][Û™[‹ˆ]ðéÚXÚ\È‘Q[ˆ˜][Z[\™Ü[™U\Ý
+ÝÜÝRÛXÚÈMNHÝ]
+H\˜ÚY\Ù[™H™\˜[]HØØ[K]\Q›Ü›Y[È›Üš[™[™\ˆÜ˜Y[ËTØØ[KYÝÛ‹R[™\ˆ°ïˆ[H™ZH˜][Z[\™Ü[™RÛXÚÜÈ[™YH›ÛÙ[™H‹SX\ÚÙ[›X[\™ZHÚYY\™\Ù[™]ˆ‹T[™KTÚ\™Y[]Ø[Ø›Þˆ‹QX™[™HÝ]Nˆ›Üš\šYÙH\ÝÙZ[ˆ™[YË\ÜÈ\ˆ™]YH›ÞÛÛ^Ù[Y[ˆ\ÝˆÚXÚ˜\™\ˆÙ[Y[™\ˆ˜][KÐ›ÞRÛÛ^Ý[KQÝX\™[™]ÛX\™\ˆØ]™KT™Yœ™\ÚÈœ›ÝÜÙ\ˆØ\]]Yˆ]ðéÚXÚ[ˆÛÛ^™\ÝZ[™H\œÚ\Ý[ž‹KÑ^ÜQØ]\È›ZX™[‹ˆX™[™˜[È]Yˆ^ZÝ[ˆÛÛ^Þ[˜Ú›Ûš\ÚY\ˆ™]Y\ˆX[Y[\ˆ›Û\Ý]\Ù°ïÚÛXÚ™X]Y˜YÝˆÔ‘QSˆÙ™™[‹‚‚‹HÑX[ÙËT‘QNNNJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍNNNÚ›Ø‹ÌMÎNLNNN
+Nˆ\ˆMËQœ˜[YKPXœØÚ\ÜÚ[\Ü[™YH›ÛÙ[™[ˆX[ÙÜØÚš]HÙ\™[ˆ\ÜÚY\È˜XÚ[™^ÙXÚÙ[Ú\™Ø[Ø›ÞHÝ]ˆÙ\ÜZXÚ\ˆ[˜[ÙÈ\ˆX\ÚÙ[ž[Ü™[™ÈÚXÚ˜\™\ˆÙ[Y[™\ˆ˜][KÐ›ÞRÛÛ^[™Ý[KQÝX\™]XÚ°ïˆÙ[ÛY]šYK]ÛX\™\ˆØ]™KT™Yœ™\Ú[H°ï™ˆ™]›Ù™™[™[ˆœ›ÝÜÙ\‹TÚÜš\HØ\[ˆ]Yˆ[ˆ]ðéÚXÚ[ˆÛÛ^›Üˆ\ˆ™]ÙZ[YÙ[ˆZ[™ØX™Kˆ™\ÝZ[™H“ÖÐ“ÖKK^[H[™\œÚ\Ý[ž˜[™›Ü™\[™Ù[ˆ›ZX™[ˆ™\ÝZ[‹ˆ˜]]™KÐœ›ÝÜÙ\‹QÔ‘QSˆÙ™™[‹‚‚‹HÒÛÛXš[šY\\ˆ™XÚXÚÈNLÌMÎJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍNLÌMÎ
+NˆYÚÝ\ÙKPœ›ÝÜÙ\‹T‘QÈ™Z\‹TØÜ™Y[œÚÝU[Y[Ý]™\™XÚÝHYH\œÜ°ï™ÛXÚH^Ù\[Û‹ˆ[H\Y˜ZÝÌMMMŒÍŒÍLJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍNLÌMÎØ\Y˜XÝËÌMMMŒÍŒÍL
+H[HÝÜžKQ›ÜÝÛÙ\HÙ^KÓÜ[Ù[\ˆ˜XÚ™]Y[H›Ú™ZÝˆ›ÙÜ˜[[YÙ\Ý]Y\HÙ[XÝÜ‹U\]\ÈYY™\›ˆYHYÙZ0íœšYÙ[ˆ™[\ˆ™\™Z]È]ÛX\ŽÈ™Y[™[H˜Ú[™ÙKQ\™ZYÛš\ÜÙHY\Ù\ˆ›ÛÝ0é™YÈÙ[YY™\[ˆ™[\ˆ]Yˆ™[]™\‹Kš[œ]™YÜ™[žˆÜšYÚ[˜[˜XÙX˜XÚÈðï™YÈ[H™\ÜØÜ™Y[œÚÝ™\ÝY™›ÜˆÕ›Ü›0éY™\ˆŒŒÌŒÌ×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒŒÌŒÌÊNˆÌÌ[š]U\ÝÈÜ°ïŽÈØ[Y\˜^šY[›YXˆŒÝ]ŒX[ÙÝ›Ü›YÙH›YXˆÜXZÈÝ]ÜXZËÜXZÐ[ˆ™]ÙYÝ[™ÜÝ›ÜœØÚ]HZ]Ù[YZ[œØ[Y[H[Ø^\×Û\ÝQ]™[[™ÚXÚ˜\™[HÛÛ^Ù[YZ[œØ[Y\ˆÙ\šX[\ÚY\[™ÈZ]š[ÛXÚËˆ[šY›Ü›Y\ˆÜ™XÚ›ÛÙ[‹KÕ›Ü›YÙ[œØ]™HZÝX[\ÚY\Ù\ÜZXÚ\[ˆ\Ý[™Ù\ÜÚ[Û‹Q[Ý\™ˆ[™ÚXÚ˜\™H™[\ˆ\Ø[[Y[ŽÈ[˜Xš0é™ÚYÙH™Z[[™[ðï™™H\š[[‹ˆ˜]]™KÐœ›ÝÜÙ\‹QÔ‘QSˆ\È™]Y\Ý[ˆÝ[™ÈÙ™™[‹ˆÙZ[™HØ]KPXœØÚðéÚ[™Ë‚‚‹HÔÝY[ËQX[ÙËT‘QŒÎŒŒJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒÎŒŒÚ›Ø‹ÌMÌLÍLŒÎJNˆYH›Ü›YÙ[°ï™\›˜ZYH\œ™ZXÚ™]ÜXZËÜXZÐ[X™\ˆYH\™ZÝ[œØÚYpçÙ[™H™]YHZ[™ØX™HÚ\™ÚYY\ˆ\˜ÚYHÙ\ÜZXÚ\H›ÛÙH\œÙ]ˆ˜XÚ]ÛX\™[HØ]™H\›™]]\È˜]]™WÜÝ]K˜Ú[™ÙH\™HÙZ]\š[ˆ\È^™[0ï™\œØÚ™ZX™[‹ˆ]]Üš]]]™HÙ\ÜZXÚ\H›ÛÙH™ZH›Ú™ZÝKÖ™Z[[‹KÔšXÚ[™ÜÝÙXÚÙ[\Ø[[Y[ˆZ]ÚXÚ˜\™\ˆ]\ÝØZZÝX[\ÚY\™[ŽÈÙ[›ˆY\Ù[™HÙ[Y[™H™Z[KÔšXÚ[™È[™Y\Ù[™HÙ\ÜZXÚ\H›ÛÙH›Ü›YYÙ[‹›Ú™ZÝ™Yœ™\Ú0ï™\œÜš[™Ý\ÈZÝ]™H[Ý\™œÙ™[ˆÙ\\˜]H˜\Ù[[™KUÜš]\ˆ[™\›Ù[ZÝ[ÛœÙ\™ZYÛš\ÜÙHÙ\šX[\ÚY\ˆ]\›Z[š\Ý\ØÚ\ˆ\Ý°ïˆ[™\°é™\[ˆÛÛ^ÛÝÚYHÙpé™\H›ÛÙKÖ™Z[KÔšXÚ[™ËÔ›Ú™ZÝˆÙZ[™H˜]]™HY]Ü‹QÔ‘QS‹P]\ÜØYÙH›Üˆ]Y‹‚‚‹H‹ŒL‹ŽˆÔÝY[ËQX[ÙÈŽLNŒ—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽLNŒ‹Ú›Ø‹ÌMÌNÌÌÎJH[™ÛÜ™HÜ°ï‹ˆÓŒÎŒŒJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒÎŒŒÚ›Ø‹ÌMÌLÍÌŒÍ
+H\œ™ZXÚYHÙZ]H“ÖKPš[]\ÝØZ[›ˆ‘QˆÙZ]\È™[Y\‹ˆš[ÛXÚÈ[™]\ÝØZ›ÜœØÚ]H[ˆ]ÛX\ˆ[ˆ\œÙ[™[ˆ›ÞT›Ý][‹T]Y]YKÙZ[ˆ›ÙÜ˜[[X]\ØÚ]\ÙÙ[0íœÝ\ˆ™Y[™[\ˆ™]šY]ËUÜš]\ˆ\˜Ú›ÜÝÛ‹UÙ\NÈœ›ÝÜÙ\ˆØ\]]Yˆ]ðéÚXÚH]\ÝØZ[™Ù[Y[™\È™]Y\Èš[ˆÓØš™XÝÈMÌLÍLŒ—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒÎŒŒÚ›Ø‹ÌMÌLÍLŒŠH\Ø\]H°éØÚXÚÙZ[™HÝ]šXÚ™\˜œ˜]XÚ[™\ˆ\ÙKT™YÙ[ŽÈœ›ÝÜÙ\ˆ°ï^ZÝH›ÛÝ0é™YÙH\Ø[[Y[™˜\ÜÝ[™È›Ü‹Û˜XÚÙ^šY[[H™\˜œ˜]XÚ[™Y[\ØÚ[ˆ”ÓÓ‹T›Ý[™š\ˆÔ›Ý][™ÈMÌLÍLM×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒÎŒŒÚ›Ø‹ÌMÌLÍLMÊHÐÐSQ\œÝ^Ü\™›ÛÜ™ZXÚ™[ØYQ]ZYZ[™ØX™H™ZH™ZH™[YÝ\ˆÜ˜Y[Èš[KRÛÛ\Û™[NÈ^^š]ÛX\ˆ›Üˆ\›™]][H\ØYˆ™]Y\ˆ™XÚXÚÈ°íYËÙZ[™HØ]KPXœØÚðéÚ[™Ë‚‚‹H‹ŒL‹ˆÔÝY[ËQX[ÙÈŽLÍŒÍÎMÌNJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽLÍŒÍÎMÌNÚ›Ø‹ÌMÍNLŒL
+HÛÛ[]š\È\ˆÜ˜Yš\ØÚ[ˆ[Y[[™H˜XÚ\™›ÛÜ™ZXÚ\ˆ›Ü›YÙ[‹KÑ[Ý\™œËKÔšXÚ[™ÜØ™X\˜™Z][™Ë‘Q™ZH\œÝ[H[š0é™Ù[ˆ
+™Z[HÜXZÐ[ÜXZÈÝ]ÜXZÐ[ÜXZËÜXZÐ[
+KˆYH[Y[[™HÜZXÚ\Hš\Ú\ˆ\ˆ\È˜]]™H›Ú™ZÝÈ\œÝZ[ˆ˜XÚÙ[YÙ\\ˆÝ]KT™Yœ™\ÚZÝX[\ÚY\HYHÜ™XÚ›ÛÙH[™ÛÛ›H[ˆ[[ˆÙ\ÜÚ[Û‹Q[Ý\™ˆ[ž™ZYÙ[‹ˆ[Y[[™HÜZXÚ\™][ˆ\œÙ[™[ˆÙ\šX[\ÚY\[ˆX[ÙËT]Y]YH\Ø[[Y[ˆZ]ZÝY[\ˆÙ\ÜZXÚ\\ˆ›ÛÙKÙ\ÜÚ[Û‹VšY[[™ÚXÚ˜\™[ˆX[ÙÙ™[\›ŽÈ[™\™H™Z[[‹ÔšXÚ[™ÜÙ[ðï™™H\š[[‹ˆœ›ÝÜÙ\ˆ°ï[ˆÙ\ÜZXÚ\[ˆÝ]\È]XÚ˜XÚ[š0é™Ù[ˆ[™™\œØÚYX™[‹ˆÔ‘QSˆ\›™]]Ù™™[‹‚ˆ‹H‹ŒL‹ˆÔÐÐSŽLÍŒÍÎMÌNJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽLÍŒÍÎMÌNÚ›Ø‹ÌMÍNLMLJNˆ\œÝ\ˆ]ZKT™[ØY™Y^šY\H›Þ[Ü™[™È[™^ZÝ\ˆ^Ü
+›ÞˆÚ™HÛÝXpçÜÝXˆMK[™\°é™\H“ÖKÔÐÐST™\ÜÛÝ\˜Ù[ŠH\œ™ZXÚˆ‘Q\œÝš]\ˆ\ØY™Z[HLMˆÙZ]\š[ˆ™[YÝHÜ˜Y[Èš[KRÛÛ\Û™[KˆZ[ˆÙ[YZ[œØ[Y\ˆÜ[‹T›Ú™XÝR[\ˆ°é[]YH™[YÝH]ZH0ï™\ˆ[ˆXÚ[ˆÛX\‹P]Ûˆ›Üˆ™Y[H\ØYÈ[H›Ý[™š\T°ï[™Ù[ˆ[™\°é™\\›™]]HX›˜ZYHÙ™™[‹‚‚‹H‹ŒL‹ˆÔÝY[ËT›Ý][™ÈŽMLÍŽ×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMLÍŽÊHÜ°ï‹ÔÝY[ËQX[ÙÈŽMÍÍŒÎLJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMÍÍŒÎLÚ›Ø‹ÌMÍÍNLJH˜XÚ[Y[[™KRÛÜœ™ZÝ\ˆ‘Q™Z[HÚYY\°í™™›™[ˆ\ˆÜ™XÚ\ÙNˆHÝ]L‹ˆ\Ù[‹H[™XœØÚ\ÜÙ™[\ˆÚ[™™][ˆÙ\ÜZXÚ\[ˆ™Z[[šÛÛ^ÙX[™[ˆ[™[ˆÙ[YZ[œØ[Y\ˆX[ÙÜ]Y]YHÙ\ÜZXÚ\È[™\°é™\HÛÛ^T™Yœ™\Ú\È0ï™\œØÚ™ZX™[ˆÙZ[™H]Y™[™HZ[™ØX™KÝ[H›Ü›][\™HÙ\™[ˆX™Ù]ÚY\Ù[‹ˆÙ\ÜZXÚ\HÙ\HÚ[™\™ZÝÚXÚ˜\ˆ[™Ù\™[ˆ[HÚ›ÛYKT™\^HÙ\°ï
+ÔÜ^šYšZØ][Ûˆ™YMMM˜—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]Í™YMMM˜ŒÍ˜Ù˜ŒÎNNM˜ÌLLØ˜ŒMÎ˜XÙMML
+KÑš^X™Ù—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ÙX™ÙŒÍÍYŒMYLLÙÍYLÙN˜˜XŽÙX™NJJKˆ™]Y\ˆÙ[YZ[œØ[Y\ˆ›Û\Ý]\Ù°ïÚÛXÚ[™ÙY›Ü™\ÈÙZ[ˆ›ÛÝ0é™YÙ\ˆ˜XÚÙZ\È]Yˆ™]Y[HXY‚‚‹H‹ŒL‹ˆÐÚ›ÛYKSØš™ZÝ›ØˆMÍÌMŽMMM—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŽŽKÚ›Ø‹ÌMÍÌMŽMMMŠH‘Q˜XÚ\™›ÛÜ™ZXÚ[H\œÝ[HSLKQ^Üˆ™Z[HÙZ][ˆ™Z[\ÜÝ\™HYHÛÛX›Ø›Þ]Y™Ù[0íœÝÚXÚ˜\‹ÜÝXš[[™]ðéÚXÚÙZÛXÚÝÈ^]ÜšYÚØ\]H[œØÚYpçÙ[™]YˆØÚY[Y˜]šYØ][ÛœÈš\È[H[Y[Ý]ˆÐ\Y˜ZÝMMMŒNLŒWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŽŽKØ\Y˜XÝËÌMMMŒNLŒJH[0é\œÝ[ˆ^ÜY\[ˆX\ÚÙ[ž\Ý[™[™™Z\˜]Y›˜ZYKˆÙY˜Ù—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ÙY˜ÙŒŽYØŽL™™YMLX™NXÎLŽMÍJNˆ™ZH™Y[H™Z[\Ü›Üš\šYÙHYÙH˜XÚÙ\ÚXÚ\[HÝÛ›ØYØÚYpçÙ[‹[˜Xš0é™ÚYÙ[ˆœ›ÝÜÙ\‹RÛÛ^0í™™›™[ŽÈÚØ[HØš™ZÝRÛÛX›Ø›ÞRÛXÚÜÈšXÚ]YˆÙZ][›˜]šYØ][ÛˆØ\[ˆ\ÜÙ[‹˜XÚ›ÛÙ[™HÜ[ÛœËKÕÙ\KÒ”ÓÓ‹KÓX\ÚÙ[œ°ï[™Ù[ˆ™ZX™Z[[‹ˆ\œØXÚH\ˆ[™\Ø\][ˆ˜]šYØ][ÛœÝØ\^™Z]šXÚXœØÚYpçÙ[™™]ÚY\Ù[ŽÈ™]YH™X[HÚ›ÛYKPX›˜ZYH\™›Ü™\›XÚˆÙZ[™H›ÙZÝ0é™\[™È[™ÙZ[™HXœØÚðéÚ[™È\ˆ˜XÚXÚ[ˆØ]KP[™›Ü™\[™Ù[‹‚‚‹H‹ŒL‹ˆÙZHÙZ]\™H™Z]Xš0é™ÚYÙHœ›ÝÜÙ\™™Z\ŽˆÓMÍÌLÍŒÌLWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMLLŒÌMNÚ›Ø‹ÌMÍÌLÍŒÌLJH\Ø\]H›Ø™^šY[ŒÖLLŒðé™[™YH˜XÚ[HXÝÜ‹TÝXÚËQY]\Þ[˜Ú›ÛˆZÝX[\ÚY\H›ÜœØÚ]H›ØÚMŒÖLLL™ZYÝKˆÎŒ™NYJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ÎŒ™NYØXL™ÌMÍ™ŽM˜YY™ŽL™YXØÍŒYYXYJHØ\]›Üˆ[H°éÚÝ[ˆXÚ[ˆ^[ÛXÚÈ]YˆYHÛÛ\ÛšY\H›ÜœØÚ]HØ[]ZÝX[\ÚY\\ˆ›Ý^ˆ[™Ù[Y[™[Hš[ÈÛÛÜ™[˜][‹KÔÝXÚËT°ï[™Ù[ˆ[™\°é™\ˆÑX[ÙÈMÍÌMŽMMÌLJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŽŽKÚ›Ø‹ÌMÍÌMŽMMÌL
+H\Ø\]HÙZHXœØÚ\ÜÙœ˜[Y\ËÓH›ØÚZ[œÎÈYH[›Z][˜\ˆ[˜XÚ\œÝ[HÑ™Z\˜]Y›˜ZYHMMÍÌŒÎNNJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŽMŽŽKØ\Y˜XÝËÌMMÍÌŒÎNN
+H™ZYÝ™\™Z]È™ZYHœ˜[Y\È[™YHš]˜]HXœØÚ\ÜØ[š[X][Û‹ÛÛZ]™\ž°í™Ù\HÚXÚ˜\šÙZ]Ý]˜XÚÙ]ÚY\Ù[™[H][™\›\ÝˆÕ\ÝÍYŒLJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ÌÍYŒLMMMYŽXNM™LØŒØMMX™MÎÎÍXXLÍ˜ÙYJKÑš^ÍÙ˜N×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ØÍÙ˜NÎ™˜XLŒŒÌMÙÙŒMÙÎXY™ÙŽXÍJNˆ0á™\[™Ù[ˆ\ˆXœØÚ\ÜÙ›ÛÙH[ˆ\œÙ[™[ˆÙ\šX[\ÚY\[ˆ]Y]YHÚYH[Y[[™KT™Yœ™\ÚÔ‘ËTÝ\[ÜZXÚ\›ˆ[™Ø[\žKÔØÚš]KÑœ˜[YKP]\ÝØZ\È]\ÜØYÙZÜ°éYÙHÜZXÚ\›Y[[™È[HÙ[™[ˆØ[˜XÚÈ\°ïÚÙÙX™[‹ˆ\Ý™\›[™ÝÙ\ÜZXÚ\H0é™ÙK]ðéÚXÚÚXÚ˜\™HØ[\žH[™š\Ú\šYÙH^ÜKÒ”ÓÓ‹T°ï[™Ù[‹ˆ\œØXÚH\ÈÐÐST™[›™[œÈšXÚXœØÚYpçÙ[™™]ÚY\Ù[ŽÈ™X[HÚ›ÛYKS˜XÚ°ï[™È°ïˆ™ZYH0á™\[™Ù[ˆ\™›Ü™\›XÚ‚‚ˆÈÈÈ›ØÚÙ\‚‚“ËŒH[YÜšY\Ý[][]]™H˜XÚX›˜ZYHŒÌŒÔ‘QS‹ˆËŒˆÍMHÛÜ™KX‹žZÛ\È[™Ø]™KÓØYÔ‘QSˆ[™[YÜšY\ˆÍMˆÚ›ÛYKS˜XÚ]YˆÔ‘QSˆ[™[YÜšY\ˆÙZ[™HÙ™™[™HÛÛšÜ™]H›ÝH›XÚX›˜ZYH°ïˆY\ÙHZ[ZÙ]KˆÚØ[H[™™Y[™Ý[™Ù[ˆÍMÈ[YÜšY\ÈÛÜ™KTÝZ]H›Üˆ°ïÚÝÙYÚÛÜœ™ZÝ\ˆÔ‘QSˆ
+Íˆ\ÝËˆÚÚ\ÊK˜]]™\ÈZ[‹T˜][KQØ]HÔ‘QS‹Ù^šY[H°ïÚÝÙYËT™YÜ™\ÜÚ[ÛˆÔ‘QS‹ˆ˜]]™\ˆYZœ˜][KT™\^HÍMˆÔ‘QS‹ˆÍM[™ÍMH[YÜšY\È]\Ù°ïÚÛXÚ[™ÙY›Ü™\HÛÜ™KKÙ^šY[H˜]]™H[™œ™Z]H[™[ÜžKS˜XÚX›˜ZYHÔ‘QS‹ˆHÍMÎˆ[H[™ÙY›Ü™\[ˆX›˜ZY[ˆÔ‘QS‹[YÜšY\ˆLŒHÍMÛÜ™K˜]]™H™ZYH™ZZ[™›ÛÙ[ˆ[™Ú›ÛYHÔ‘QS‹[YÜšY\ˆÙZ[™HÙ™™[™H›XÚX›˜ZYH°ïˆKÓLŒKˆÙZ[ˆ™[X\ÙK‚‚ˆÈÈÈ[˜XÚ‚”Œˆ[™ˆÚ[™X™Ù[›Û[Y[‹ˆYH°éÚÝHZYÙ[œÝ0é™YÙH›ÙZÝ\ÙH\ÝÝ][ÛˆÈ
+ÕŠNˆYH]˜ZÝZY\[™ÈZ]Ø[Y\˜KšYÝ\‹Ûˆ[™Ø\\[šÝ[ˆ[H›Ü›X[[ˆ[Y[[™KQY]Üˆ™X\˜™Z][‹ˆ[ˆ™\ÝZ[™[ˆ›Ü˜™\™Z][™ÜÞÙZYÈ°ïˆYHX›˜ZYH]™[ŽÈYH›ÛÝ0é™YÙH›XÚX›˜ZYH‹Uˆ›ZX›Ü˜]\ÜÙ][™È°ïˆ[ˆ\Ù[ÙXÚÙ[‚‚ˆÈÈ[][YÜšY\HZ[˜XÚÙZ\ÙB‚‹H
+Š’[YÜšY\ŠŠˆŒHÈÌÎ×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËÜ[ÌÎÊH[YÜšY\
+ÙŒXŒWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ÙŒXŒYYLØÍ™ÌÙYŒŒX˜ÎM˜ÍŒŒÍ
+JNÈÐÛÜ™WJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒLŒNNM
+KÓ˜]]™KÔÝY[×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒLŒLŠKÓXZ[‹PÛÜ™WJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒLÍŒLÎMÊHÜ°ïŽÈÔØÝ[[U“WJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒLŒL‹Ø\Y˜XÝËÌMLMŒÌMŽ
+HÙXÚÈ‘Ð‹SY\ÜÝ[™Ù[ˆZ]X^ˆHXÙZXÚ[™È™ZHÛ\˜[žˆÐÚ›ÛYWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒLŒL‹Ø\Y˜XÝËÌMLMLLŒMJH[\ÜÔÜZXÚ\›‹Ô™[ØYÔÞ[˜ÈÜ°ï‹‚‹H
+Š’[YÜšY\ŠŠˆŒKÔŒÈÈÌÎJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËÜ[ÌÎ
+KY\™ÙHØNY™Í˜JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ÎNY™ÍŒMŽLLLÌ˜YL™™™LM™ÎÌØLØŒÙ™YXYJKš[˜[\ˆXYLÍÍ˜ˆÐÛÜ™WJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒMÌNMŒLÊKÓ˜]]™KÔÝY[×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒMÌNNLÌŠKÓXZ[‹PÛÜ™WJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒMNNMŠHÜ°ï‹ˆÐÚ›ÛYWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒMÌNNLÌ‹Ø\Y˜XÝËÌMLLÌJH[\ÜÔ™[ØYÔÞ[˜È0åÌŒ[™MŒ0åÌŒÈÔØÝ[[U“WJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒMÌNNLÌ‹Ø\Y˜XÝËÌMLMÌŒJHÙXÚÈ‘Ð‹SY\ÜÝ[™Ù[ˆMŽ8 $ÎLŒX^ˆØ[˜[XÙZXÚ[™ÈH™ZHÛ\˜[žˆˆ™\ÝZ[™HÙ[ÛÛÜ™[˜][‹Ø[Ø›Þ\Ë[™\™H°é[YH[™X\ÚÙ[ˆ\š[[ŽÈ™]YHX\ÚÙ[œÜ[[ˆ˜[œÜ\™[ˆ˜]]™H]šY[žˆ™[YÝÝ]\ØÚ\È™[™\š[™È\ˆ\ÙZ]\[ˆ˜][ZØ[KšXÚðé]XÚHœ™Z][ˆÙ\ˆ[˜[Z\ØÚH™]ÙYÝ[™ÈÜ‚‹H
+Š’[YÜšY\ŠŠˆŒÈÌÎ—JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËÜ[ÌÎŠKY\™ÙHØÌØŽØJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØÛÛ[Z]ÙÌØŽÙY™LLÙŽXLXMÙŒÌÎMÎNLMØ˜ÌŒMŒÊKš[˜[\ˆXYM˜ÍXLNˆÐÛÜ™WJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒNLŒÍÎMJKÓ˜]]™KÔÝY[×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒNLŒŒJKÓXZ[‹PÛÜ™WJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒŒŒLÎÊHÜ°ï‹ˆ[™]šYY[HÜÚ][Ûˆ›Üš[™[™\ˆ[‹KÔ°ïÚØ]\Ùðé™ÙH\œÚ\Ý[0ï™\ˆÝY[ËÒ”ÓÓ‹]ŒKÔÝÜžKTÞ[˜È[™™\ÝZ[™[ˆØÝ[[PËUÜš]\‹ˆÐÚ›ÛYWJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒNLŒŒKØ\Y˜XÝËÌMLŽLÌÎNMJNÈÔØÝ[[U“WJÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØXÝ[ÛœËÜ[œËÍŒNLŒŒKØ\Y˜XÝËÌMLŽŒŒÌÌMŠH\˜›Ü¸¡¤Ù[\¸¡¤\˜Ú]™x¡¤Ù[\¸¡¤’\˜›Ü‹™ZYH0ï™[ˆÙpí™™›™][™[HÙXÚÈ°ïÚÚÙZ‹V\Ý[™Ü°ï[™Ù[ˆÜ°ï‹ˆšY\ˆÙ[Y\ÜÙ[™H]\ÙØ[™ÜØš[Z][[šÝHOLÍŒ˜XÚÌÈMLLŽÈ0ïœšYÙHUÙ[ÜÚ][Û™[ˆ\˜Ú^ÜÔ›Ý[™š\[™\™›ÛÜ™ZXÚH[\˜ZÝ[Û™[ˆ™[YÝšXÚ[˜Xš0é™ÚYÈ]\ÈØ[Y\˜\^[ˆ™ZÛÛœÝZY\ˆŒ›ZXˆ
+Z[
+K‚‹HŒÈSLx $ÌËÖ”x $Ì[YÜšY\
+ÌÍÌÍŒø $ÈÌÍŠNÈŒ‹ÔŒÔŒBˆ›Üš[™[™HZ[°éYÚÙZ][ˆZ[œØÚYpçÛXÚ‹SX\ÚÙ[‹ÛÛšØ]™[HÛÜœšYÜ‚ˆ[™™]™\œÚX›[ˆØ]\È™\Ù[™[‹ˆ”JÈ˜Z[XÛÜÙY‚‹HÌÍÍ[YÜšY\›ÙZÝÛÙHÌÌÎ8 $ÈÌÍÎÈ\ˆ]ðéÚXÚ™[YÝBˆ˜]]™HZ[°éYÚÙZ][ˆ[Èˆ°ï™[‹ˆ”ËRÛÛY›Ü˜XÚÌNL™Y[™]‚‚ˆÈÈ\ÝÜšYH8 $ÈÙZ[™HZÝ]™[ˆ]Y°éÙB‚–Ô›Ú™ZÝÚ›ÛšZ×J“Ò‘PÕÒTÕÔ–K›Y
+H0­Â–Ý›ÛÝ0é™YÙ\ˆÝ]\È›Üˆ\ˆ™\™Z[šYÝ[™×JÎ‹ËÙÚ]X‹˜ÛÛKÛ˜]Y[‹ØY™[\™WÜÝY[ËØ›Ø‹ÍŒNÌ˜MLÍYN˜ØXM˜ÌÍÙMÍÌ‹ÙØÜËÔ“Ò‘PÕÔÕUTË›Y
+H0­Â–Ô›ØYX\P\˜Ú]—J›ØYX\Z\ÝÜžK›Y
+K‚’\ÝÜš\ØÚHÒKH[™‹R[™›Ü›X][Û™[ˆÚ[™™[YÙKÙZ[™H]™KV\Ý0é™K‚
