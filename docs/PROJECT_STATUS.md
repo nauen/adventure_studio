@@ -34,6 +34,11 @@ kann ein Palettenplatz den bisherigen Textbereich beim Neuzeichnen
 färben. [Desktop, Handy und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48857406825/artifacts/16562687026) bestätigen
 Textänderung, bestehende Tasten und beide Station-7-Enden.
 
+**Eigene Textaktion ausrichten:** Linke Kante oder Mitte im normalen Editor.
+[Desktop, Handy und unverändertes ScummVM](acceptance/V6_CUSTOM_ACTION_ALIGNMENT.md)
+belegen zentrierten Text, korrekte Klickfläche beim Bildwechsel und erhaltenes
+Tastenkürzel.
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise

@@ -470,6 +470,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         bootstrap, header, {verb: verb_icon_object(item_id) for verb, item_id in verb_icons.items()})
     bootstrap, header = install_verb_icon_objects(bootstrap, header, verb_icons)
     from .scumm_custom_verbs import ActionBarSlotStep, install_custom_verbs
+    from .scumm_verb_text_layout import TextLayoutSlots
+    text_slots = TextLayoutSlots.for_project(document.custom_verbs, document.interaction_sequences)
     action_bar_verbs = {step.verb for sequence in document.interaction_sequences
                         for step in sequence.steps if isinstance(step, ActionBarSlotStep)}
     bootstrap = inject_cursor_action_cycle(bootstrap, document.cursor_action_order,
@@ -477,7 +479,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     bootstrap, header = install_custom_verbs(bootstrap, header, document.custom_verbs,
                                              byte_for=voice_charset.byte_for if voice_charset else None,
                                              track_availability=track_verb_availability,
-                                             action_bar_verbs=action_bar_verbs)
+                                             action_bar_verbs=action_bar_verbs, text_slots=text_slots)
     from .scumm_cursor import RestoreProjectCursorStep, cursor_for_export, install_cursor_appearance, install_cursor_restore
     cursor = cursor_for_export(document)
     if cursor is not None:
@@ -602,6 +604,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 graphic_verbs=verb_icons, music_markers=music_markers,
                                                 shared_route_aliases=shared_aliases,
                                                 project_verbs=document.custom_verbs, action_bar_verbs=action_bar_verbs,
+                                                text_slots=text_slots,
                                                  **({"native_inspection": inspection}
                                                     if inspection is not None and inspection[0].room == room.name else {}))
         if shared_aliases:

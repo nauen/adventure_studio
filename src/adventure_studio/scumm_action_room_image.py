@@ -21,13 +21,13 @@ class RoomActionImageStep:
                 or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", self.object_id)):
             raise ValueError("Bitte ein vorhandenes Objektbild aus diesem Raum wählen.")
 
-    def image_commands(self, x, y, width, height, bottom_of_scene=144):
+    def image_commands(self, x, y, width, height, bottom_of_scene=144, *, rebuild=()):
         if self.object_id is None:
             raise ValueError("Eine Bildaktion braucht ein Raumobjekt.")
         coords = verb_bitmap_position(x, y, width, height, bottom_of_scene)
         # Clear the previous text or image result first. Restore the authored
         # active/disabled/hidden state separately after setting presentation.
-        return (f"setCurrentVerb({self.verb});", "setVerbOff();", "redrawVerb();",
+        return (f"setCurrentVerb({self.verb});", "setVerbOff();", "redrawVerb();", *rebuild,
                 f"setVerbImage({self.object_id});", f"setVerbXY({coords[0]},{coords[1]});")
 
 
