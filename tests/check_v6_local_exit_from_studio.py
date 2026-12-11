@@ -9,10 +9,11 @@ from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_project import ObjectStateStep, canonical_json, parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.story_document import canonical_story_json, parse_story_document
 from adventure_studio.studio_sequences import _describe, edit_room_cue_action, save_room_cue
 from check_v6_named_native_inspection import extract
 from gradio_browser_v6_costume_preload import download, open_project, select
-from probe_v6_local_exit_control import MARKER, ROOM, test_native, with_marker
+from probe_v6_local_exit_control import MARKER, ROOM, X, Y, test_native, with_marker
 
 TITLE = "Pruefanzeige beim Gehen"
 TRIGGER = "Beim Verlassen (sofort im Raum)"
@@ -24,8 +25,13 @@ def run(evidence, out):
     source, saved = (out / n for n in ("before.studio.json", "departure.studio.json"))
     with ZipFile(evidence) as archive:
         story, raw = parse_studio_project(archive.read("layout.studio.json").decode())
-    initial = canonical_json(with_marker(raw))
-    source.write_text(canonical_studio_project(story, initial))
+    fixture = json.loads(story)
+    fixture["story"]["items"].append({"description": "Departing room test", "id": MARKER,
+                                      "name": "Pruefanzeige", "role": "decoration", "scene_id": ROOM})
+    fixture["story"]["placements"].append({"item_id": MARKER, "x": X, "y": Y})
+    story = canonical_story_json(parse_story_document(json.dumps(fixture)))
+    source.write_text(canonical_studio_project(story, canonical_json(with_marker(raw))))
+    story, initial = parse_studio_project(source.read_text())
     expected, cue_id = save_room_cue(initial, ROOM, None, TITLE, scope="room", start_on_exit=True)
     expected = edit_room_cue_action(expected, ROOM, cue_id, "steps", "append",
                                     kind="Objektzustand setzen", target_id=MARKER, amount=2)
