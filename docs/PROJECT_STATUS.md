@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (11.12.):**
+- **Spielpaket:** [Kompletten Gerätesound wiederverwenden](acceptance/V6_WHOLE_DEVICE_SOUND_REUSE_PLAN.md#nachweis-im-regulären-studio). Station 7 spielt AdLib und General MIDI aus einem ungeteilten, wieder importierten Block; beide Spielenden und Kontrollspielstand bleiben erhalten.
 - **Figuren und Rätsel:** [Auf die gerade gesteuerte Figur reagieren](acceptance/V6_ACTIVE_PLAYER_CONDITION_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt: Der anwesende Roboter allein reicht nicht; erst die tatsächlich übernommene Steuerung aktiviert dieselbe Relaisinteraktion.
 - **Figuren:** [Spielfigur mitten im Spiel wechseln](acceptance/V6_PLAYER_SWITCH_PLAN.md#nachweis-im-regulären-studio). Station 7 übernimmt die Pilotin in einem anderen Raum und verwendet ihr eigenes Inventar; beim Rückwechsel bleibt das Relais erhalten. Der normale Desktop-/Handy-Export ist bytegleich.
 - **Abläufe:** [Bis zur Spielbedingung oder zum Stopp wiederholen](acceptance/V6_CONTINUOUS_CUE_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt beide Endarten ohne zugewiesene Durchlaufzahl und ohne blockierte Eingaben.
