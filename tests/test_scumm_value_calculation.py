@@ -76,3 +76,33 @@ class SavedGameValueCalculationTests(unittest.TestCase):
         self.assertIn("if (ASCommittedSteps < 2)", source)
         with self.assertRaisesRegex(ValueError, "vorhandene Werteliste"):
             canonical_json(replace(changed, state_lists=()))
+
+
+class CalculationEditorTests(unittest.TestCase):
+    def test_normal_edit_services_accept_numbers_and_restore_operand_order(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from check_v6_game_value_calculation import CUE, PANEL, ROOM, seed
+        from adventure_studio.scumm_project import parse_document
+        from adventure_studio.scumm_value_calculation import CALCULATE_GAME_VALUE_KIND
+        from adventure_studio.studio_project import parse_studio_project
+        from adventure_studio.studio_sequences import (
+            append_sequence_step, edit_room_cue_action, sequence_step_fields,
+        )
+        with TemporaryDirectory() as work:
+            path = Path(work) / "seed.json"
+            seed(path)
+            _, raw = parse_studio_project(path.read_text())
+        cue = next(c for c in parse_document(raw).room_cues if c.label == CUE)
+        raw = edit_room_cue_action(raw, ROOM, cue.id, "steps", "append",
+                                   kind=CALCULATE_GAME_VALUE_KIND, target_id="var:Produkt",
+                                   source="-7", comparison="*", calculation_right="var:Divisor")
+        raw = append_sequence_step(raw, ROOM, PANEL, "Close", CALCULATE_GAME_VALUE_KIND,
+                                   "var:Divisor", "-7", "var:Quotient", None, subtitle="/")
+        doc = parse_document(raw)
+        actual = next(c for c in doc.room_cues if c.id == cue.id)
+        self.assertEqual(actual.steps, (CalculateGameValueStep("Produkt", -7, "*", "var:Divisor"),))
+        seq = next(s for s in doc.interaction_sequences if (s.room, s.hotspot_id, s.verb) == (ROOM, PANEL, "Close"))
+        fields = sequence_step_fields(raw, f"{ROOM}|{PANEL}|Close", len(seq.steps) - 1)
+        self.assertEqual(fields, (CALCULATE_GAME_VALUE_KIND, "var:Divisor", "-7", "var:Quotient",
+                                  None, None, None, "S", "/"))

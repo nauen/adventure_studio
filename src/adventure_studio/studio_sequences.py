@@ -11,6 +11,8 @@ import re
 import tempfile
 import unicodedata
 
+from .scumm_value_calculation import CALCULATE_GAME_VALUE_KIND, CalculateGameValueStep, calculation_from_form
+
 from .scumm_music_loop import (
     MUSIC_POSITION_KINDS, MUSIC_POSITION_LABELS, MUSIC_WAIT_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_LOOP_KIND,
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
@@ -4806,7 +4808,7 @@ def remove_room_cue(raw: str, room: str, cue_id: str) -> str:
 
 def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *,
                          kind=None, target_id=None, amount=None, x=None, y=None, subtitle=None, source=None, comparison="==",
-                         branch_path=()):
+                         branch_path=(), calculation_right=None):
     """Edit the chosen ordered action list without changing other cue data."""
     document = parse_document(raw)
     index = _room_cue_index(document, room, cue_id)
@@ -4816,6 +4818,8 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
         raise ValueError("Wähle, wann die Aktionen ausgeführt werden.")
     cue = document.room_cues[index]
     def cue_form_step(previous=None):
+        if kind == CALCULATE_GAME_VALUE_KIND:
+            return calculation_from_form(target_id, source, comparison, calculation_right)
         if kind in CUE_TEMPORARY_LABELS:
             mode = CUE_TEMPORARY_LABELS[kind]
             if mode == "publish":
@@ -5658,6 +5662,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
             return f"Objektausrichtung von {step.subject} in {step.name} speichern"
         measure = OBJECT_IMAGE_MEASURES[step.axis] if step.subject_kind == "object-image" else f"{step.axis.upper()}-Position"
         return f"{measure} von {step.subject} in {step.name} speichern"
+    if isinstance(step, CalculateGameValueStep):
+        return f"{CALCULATE_GAME_VALUE_KIND}: {step.left} {step.operator} {step.right} → {step.name}"
     if isinstance(step, MeasureGameValueGapStep):
         if step.point is not None:
             return f"Abstand: ({step.left}, {step.right}) zu ({step.point[0]}, {step.point[1]}) → {step.name}"
@@ -6009,6 +6015,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 and isinstance(target_id, str) and target_id.startswith("var:")):
             raise ValueError("Quellposition und Zielwert auswählen.")
         step = SampleRoomPositionStep(target_id[4:], *actor_id.split(":"))
+    elif kind == CALCULATE_GAME_VALUE_KIND:
+        step = calculation_from_form(target_id, actor_id, subtitle, animation)
     elif kind in (GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND):
         keys = (target_id, actor_id, animation)
         if not all(isinstance(item, str) and item.startswith("var:") for item in keys):
@@ -6808,6 +6816,9 @@ def _step_fields(step):
             return (OBJECT_DIRECTION_VALUE_KIND, step.subject, None, "var:" + step.name, None, None, None, "S")
         return (ROOM_POSITION_VALUE_KIND, f"{step.subject_kind}:{step.axis}:{step.subject}",
                 None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, CalculateGameValueStep):
+        return (CALCULATE_GAME_VALUE_KIND, str(step.left), str(step.right), "var:" + step.name,
+                None, None, None, "S", step.operator)
     if isinstance(step, MeasureGameValueGapStep):
         kind = ROOM_POINT_DISTANCE_KIND if step.point is not None else GAME_VALUE_GAP_KIND
         return (kind, "var:" + step.left, "var:" + step.right, "var:" + step.name,

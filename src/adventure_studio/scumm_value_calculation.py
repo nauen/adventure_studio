@@ -1,5 +1,6 @@
 """One native calculation between two ordinary game-value operands."""
 from dataclasses import dataclass
+import re
 
 from .scumm_membership import ChoiceValue, membership_values
 
@@ -7,6 +8,18 @@ from .scumm_membership import ChoiceValue, membership_values
 CALCULATE_GAME_VALUE_KIND = "Spielwert berechnen"
 CALCULATION_OPERATORS = (("Addieren", "+"), ("Subtrahieren", "-"),
                          ("Multiplizieren", "*"), ("Ganzzahlig teilen", "/"))
+
+
+def calculation_from_form(target, left, operator, right):
+    if not isinstance(target, str) or not target.startswith("var:") or len(target) == 4:
+        raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+
+    def number_or_value(value):
+        if isinstance(value, str) and re.fullmatch(r"[+-]?[0-9]+", value.strip()):
+            return int(value)
+        return value
+
+    return CalculateGameValueStep(target[4:], number_or_value(left), operator, number_or_value(right))
 
 
 @dataclass(frozen=True)
