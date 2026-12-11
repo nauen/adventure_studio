@@ -970,12 +970,13 @@
     "tool:imgremap": {
       "status": "Teilbelegt",
       "bereich": "Grafik und Palette",
-      "studio": "Visueller Raumeditor → zwei Palettenplätze eines indizierten Bildes tauschen, ansehen und als BMP laden.",
-      "export": "RGB-Palette und Pixelindizes stimmen mit dem Originalwerkzeug überein; sichtbare Farben und Projekt bleiben gleich.",
-      "offen": "Batch-Tausch mehrerer Eingabebilder in einem Vorgang separat anbieten.",
+      "studio": "Visueller Raumeditor → zwei Palettenplätze eines oder mehrerer indizierter Bilder tauschen; einzelnes BMP oder ZIP mit den einzelnen BMPs herunterladen.",
+      "export": "Die Einzeldatei und der Mehrdatei-Tausch stimmen in RGB-Palette und Pixelindizes mit dem gepinnten imgremap überein. Das ZIP des Leuchtturms ist am Desktop und bei 430 px bytegleich. Die Originaldateien und das Projekt bleiben unverändert.",
+      "offen": "Der gepinnte imgremap liest auch das erste Bild einer indizierten GIF-Datei; dieser Eingabeweg und seine Paletten-/Transparenzvarianten sind im Studio noch nicht belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/imgremap.xml",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47235854392/artifacts/15788607453"
+        "https://github.com/nauen/adventure_studio/actions/runs/47235854392/artifacts/15788607453",
+        "https://github.com/nauen/adventure_studio/actions/runs/48881477153/artifacts/16570523941"
       ]
     },
     "tool:palcat": {
