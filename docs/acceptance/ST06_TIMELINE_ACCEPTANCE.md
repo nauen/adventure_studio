@@ -84,3 +84,11 @@ jeweils eine neue relative Zeit, statt eine Dauer zu erfinden.
 Zwei lokale Tests, darunter der tatsächliche Station-7-Ablauf,
 belegen diese Berechnung. Die Anbindung an die sichtbare Oberfläche
 und der veränderte native Schnitt bleiben offen.
+
+Der bestehende Dienst zum Bearbeiten und Verschieben von Aktionen kann
+auch den Timeline-Editor versorgen. Der zusätzliche Test ändert alle
+vier Werte über diesen Dienst und öffnet das gespeicherte Studio-Projekt
+erneut. Die vier nativen Wartepunkte haben danach weiterhin keine feste
+Dauer. Die beiden neuen festen Wartezeiten erscheinen in der Zeitskala.
+Das Verschieben und Zurückschieben eines Schritts lässt den Schnitt
+unverändert. Das testet noch nicht die Undo-Funktion der Oberfläche.
