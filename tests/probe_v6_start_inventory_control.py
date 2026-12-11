@@ -3,6 +3,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from zipfile import ZipFile
@@ -71,7 +72,10 @@ def run(browser, upstream, output):
         (work / "project.json").write_text(raw)
         (work / "story.json").write_bytes(story)
         export_document(doc, work / "resources")
-        game = compile_story_game(work, upstream, work / "game", runner=runner(mode, work))
+        # The production exporter stages per-project assets in the toolchain example.
+        toolchain = output.parent / (upstream.name + "-" + mode)
+        shutil.copytree(upstream, toolchain, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+        game = compile_story_game(work, toolchain, work / "game", runner=runner(mode, work))
         (game / "project.json").write_text(raw)
 
         def observe(native, process):
