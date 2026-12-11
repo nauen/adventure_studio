@@ -88,9 +88,9 @@ def build_indexed_palette_controls(gr):
                 second = gr.Number(label="Zweiter Palettenplatz", value=1, precision=0,
                                    elem_id="native-palette-swap-second")
             swap = gr.Button("Palettenplätze tauschen", elem_id="native-palette-swap-button")
-            swap_status = gr.Textbox(label="Tausch", interactive=False, elem_id="native-palette-swap-status")
-            swap_image = gr.Image(label="Vorschau der getauschten Palette", interactive=False)
-            swap_output = gr.File(label="BMP oder ZIP mit getauschten Plätzen", interactive=False,
+            swap_status = gr.Textbox(label="Letzter Tausch", interactive=False, elem_id="native-palette-swap-status")
+            swap_image = gr.Image(label="Vorschau des letzten Tauschs", interactive=False)
+            swap_output = gr.File(label="Letztes Tauschergebnis (BMP oder ZIP)", interactive=False,
                                   elem_id="native-palette-swap-output")
         with gr.Group():
             sources = gr.File(label="Indizierte Bilder in Palettenreihenfolge", file_count="multiple",
@@ -106,9 +106,9 @@ def build_indexed_palette_controls(gr):
                                   elem_id="native-palette-join-output")
 
     out_swap = [swap_status, swap_image, swap_output]
+    # The explicitly labeled last result belongs to the swap click.
+    # An asynchronous input refresh must not erase a finished download.
     swap.click(checked(review_palette_swap), [source, first, second], out_swap)
-    for field in (source, first, second):
-        field.change(clear, None, out_swap, show_progress="hidden")
 
     def refresh_choices(paths):
         choices = [(f"{i + 1}: {Path(path).name}", i) for i, path in enumerate(paths or ())]
