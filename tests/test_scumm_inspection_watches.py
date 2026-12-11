@@ -31,7 +31,7 @@ class NativeInspectionWatchesTests(TestCase):
                                                    ("Pressure", "Pressure"), "9a7b3cd2e1f0")
 
     def test_ordinary_native_continue_prompt_follows_both_reads(self):
-        before = self.watches.before_commands("  ")
+        before = self.watches.marker_commands("before", "  ")
         after = self.watches.after_commands("Testpunkt", [(0, 0, 0), (255, 255, 255)], "  ")
         self.assertEqual(before.count(" before "), 2)
         self.assertEqual(after.count(" after "), 2)

@@ -22,19 +22,20 @@ class NativeInspectionWatches:
             raise ValueError("Die Messwerte brauchen unterschiedliche Testkennungen.")
 
     @classmethod
-    def from_selection(cls, interaction, variables, nonce):
+    def from_selection(cls, interaction, variables, nonce, captions=None):
         if not isinstance(nonce, str) or not re.fullmatch(r"[a-z0-9]{12}", nonce):
             raise ValueError("Der Testlauf braucht eine gültige Kennung.")
         return cls(tuple(NativeInspectionPoint(
-            interaction, variable, sha256(f"{nonce}:{index}".encode()).hexdigest()[:12])
+            interaction, variable, sha256(f"{nonce}:{index}".encode()).hexdigest()[:12],
+            captions.get(variable) if captions else None)
             for index, variable in enumerate(variables)))
 
     @property
     def interaction(self):
         return self.points[0].interaction
 
-    def before_commands(self, indent):
-        return "".join(point.marker_commands("before", indent) for point in self.points)
+    def marker_commands(self, phase, indent):
+        return "".join(point.marker_commands(phase, indent) for point in self.points)
 
     def after_commands(self, label, palette, indent, byte_for=None):
         # The existing single-value implementation produces the normal

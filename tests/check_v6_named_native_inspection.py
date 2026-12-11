@@ -27,7 +27,7 @@ def extract(archive, dest):
 
 
 def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE),
-           frame_area=(380, 240, 680, 460), run_control=True):
+           frame_area=(380, 240, 680, 460), run_control=True, extra_readings=()):
     from PIL import ImageChops, ImageGrab
     from adventure_studio.scumm_station_probe import PANELS, run as play_station
     from replay_station_cue_capture import VERBS
@@ -38,10 +38,20 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
     decode = bytes(n ^ 0x69 for n in range(256))
     test_data = (test_game / "tentacle.001").read_bytes().translate(decode)
     normal_data = (normal_game / "tentacle.001").read_bytes().translate(decode)
-    [marker] = re.findall(rb"AS-DIAG ([a-z0-9]{12}) before", test_data)
-    marker = marker.decode()
+    markers = tuple(m.decode() for m in re.findall(rb"AS-DIAG ([a-z0-9]{12}) before", test_data))
     assert b"AS-DIAG " not in normal_data
-    point = NativeInspectionPoint(f"{ROOM}|{PANEL}|Close", value, marker)
+    values = (value, *(name for name, _ in extra_readings))
+    points = tuple(NativeInspectionPoint(f"{ROOM}|{PANEL}|Close", name, marker)
+                   for name, marker in zip(values, markers, strict=True))
+    marker = markers[-1]
+
+    def verify(trace):
+        if not extra_readings:
+            assert inspection_value_pairs(trace, points[0]) == (readings,)
+        else:
+            from adventure_studio.scumm_inspection_watches import NativeInspectionWatches, inspection_watch_groups
+            expected = ((value, *readings), *((name, *pair) for name, pair in extra_readings))
+            assert inspection_watch_groups(trace, NativeInspectionWatches(points)) == (expected,)
 
     def witness(folder, process):
         path = folder / "scummvm.log"
@@ -61,7 +71,7 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
 
         clicks("Open")
         time.sleep(4)
-        assert f"AS-DIAG {marker}" not in path.read_text(errors="replace")
+        assert not any(f"AS-DIAG {m}" in path.read_text(errors="replace") for m in markers)
         baseline = frame()
         clicks("Close")
         limit = time.monotonic() + 10
@@ -70,7 +80,7 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
             trace = path.read_text(errors="replace").splitlines()
             shown = frame()
             if any(f"AS-DIAG {marker} after " in line for line in trace) and delta(baseline, shown) >= 300:
-                assert inspection_value_pairs(trace, point) == (readings,)
+                verify(trace)
                 shown.save(folder / "named-inspection-pause.png")
                 paused = True
                 break
@@ -98,6 +108,8 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
         control = {"both_endings_passed": True, "checkpoint_unchanged": True}
     (output / "native-inspection.json").write_text(json.dumps({
         **p["service_observation"], **control, "marker": marker,
+        **({"group_readings": {value: readings, **dict(extra_readings)}, "markers": markers}
+           if extra_readings else {}),
         "normal_archive": sha256(normal.read_bytes()).hexdigest(),
         "diagnostic_archive": sha256(diagnostic.read_bytes()).hexdigest(),
     }, indent=2) + "\n")
