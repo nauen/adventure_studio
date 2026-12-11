@@ -7,6 +7,7 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+from adventure_studio.scumm_assets import _indexed_bmp
 from adventure_studio.scumm_costume import write_costume_sources
 from adventure_studio.scumm_costume_tracks import costume_animation_slots
 from adventure_studio.scumm_project import parse_document
@@ -39,6 +40,10 @@ def prepare(archive, compiler, output):
     assert costume_animation_slots(output.read_bytes()) == tuple(
         group * 4 + direction for group in sorted(GROUPS.values()) for direction in range(4)
     )
+    # An unlinked COST uses the bitmap palette selected at compile time. It
+    # does not yet contain the linked game's palette remapping. Export its
+    # matching source palette as the ordinary indexed BMP input.
+    output.with_suffix(".bmp").write_bytes(_indexed_bmp(1, 1, bytes([0]), variant.palette))
     print(f"Compiled original role numbers for Station 7 Pilot: {sha256(output.read_bytes()).hexdigest()}")
 
 

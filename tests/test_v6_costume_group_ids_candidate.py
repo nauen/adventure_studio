@@ -22,6 +22,18 @@ class CostumeGroupTest(TestCase):
         self.assertIn("anim gesture @ 11", script)
         self.assertIn("anim walk @ 8", costume_source(cost))
 
+    def test_reserved_runtime_number_does_not_become_a_usable_group(self):
+        cost = primitive_costume()
+        with self.assertRaisesRegex(ValueError, "supported range"):
+            costume_source(replace(cost, animations=(replace(cost.animations[0], index=62),)))
+        with patch("adventure_studio.scumm_costume_recovery.costume_animation_slots",
+                   return_value=(62 * 4 + 2,)), patch(
+            "adventure_studio.scumm_costume_recovery.read_costume_tracks",
+            return_value=read_costume_tracks(PILOT, 34),
+        ):
+            with self.assertRaisesRegex(ValueError, "reserviert"):
+                recover_costume(PILOT, read_costume_palette(PALS), "Reserved")
+
     def test_recovered_native_groups_keep_directions_and_do_not_rename_legacy(self):
         original = costume_animation_slots(PILOT)
         changes = {slot: (slot // 4 if slot // 4 != 8 else 2) * 4 + slot % 4 for slot in original}

@@ -102,7 +102,10 @@ def validate_costume(costume: CostumeAsset) -> None:
             raise ValueError("Duplicate or invalid native animation name")
         animation_names.add(anim.name)
         if anim.index is not None:
-            if (type(anim.index) is not int or not 0 <= anim.index <= 252
+            # Classic frame 62 is reserved by the target runtime. Preserve
+            # old explicit four-aligned values above the compiler's range so
+            # historical documents still open; they are not importable groups.
+            if (type(anim.index) is not int or not 0 <= anim.index <= 252 or anim.index == 62
                     or (anim.index >= 63 and anim.index % 4) or anim.index in animation_indices):
                 raise ValueError("Explicit COST animation ID must be unique and within the supported range")
             animation_indices.add(anim.index)

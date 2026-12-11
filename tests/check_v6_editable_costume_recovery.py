@@ -69,6 +69,20 @@ def author(evidence, output, author_only=False, *, classic_file=None):
     assets = {row.key: row.data for row in inspect_export(archive)}
     costume.write_bytes(assets[COSTUME] if classic_file is None else classic_file.read_bytes())
     palette.write_bytes(assets[PALETTE])
+    if classic_file is not None:
+        from adventure_studio.scumm_costume_view import read_costume_palette, read_costume_picture
+
+        # The loose source file carries source palette indices, unlike the
+        # linked baseline costume. Verify the matched input before launching
+        # Chrome, and upload the real indexed BMP through the normal picker.
+        original_palette = read_costume_palette(assets[PALETTE])
+        palette = classic_file.with_suffix(".bmp")
+        source_palette = read_costume_palette(palette.read_bytes())
+        assert all(
+            read_costume_picture(assets[COSTUME], 0, i).preview(original_palette).tobytes()
+            == read_costume_picture(costume.read_bytes(), 0, i).preview(source_palette).tobytes()
+            for i in (0, 1, 2)
+        )
     story, raw = parse_studio_project(source.read_text())
     if classic_file is not None:
         raw = grouped_reference_source(story, raw)
@@ -140,7 +154,8 @@ def native(output, *, classic_groups=False):
     package = output / "game-430.zip"
     assert (output / "game-1440.zip").read_bytes() == package.read_bytes()
     source = (output / "pilot.cost").read_bytes()
-    palette = read_costume_palette((output / "airlock.pals").read_bytes())
+    source_palette = output / ("classic-pilot.bmp" if classic_groups else "airlock.pals")
+    palette = read_costume_palette(source_palette.read_bytes())
     original = [read_costume_picture(source, 0, i).preview(palette).tobytes() for i in (0, 1, 2)]
     assert len(set(original)) == 3
     walk, gesture = (2, 11) if classic_groups else (8, 24)
