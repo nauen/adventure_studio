@@ -114,3 +114,14 @@ macht eine absichtliche Schrittverschiebung rückgängig und prüft das
 erneut geöffnete Projekt und die bytegleichen Exporte. Der Test ist
 noch nicht im Browser gelaufen; er benötigt zuerst die montierte
 Timeline in der regulären Oberfläche.
+
+### Gemessener unveränderter Vergleichsschnitt
+
+Als Kontrolle die echte Spur `both-endings/station-evacuation-traces.json`
+aus [Station-7-Artefakt 16504669862](https://github.com/nauen/adventure_studio/actions/runs/48752717897/artifacts/16504669862)
+verwenden, nicht die getrennte Live-Text-Diagnosespur. SHA-256 der
+Kontrollspur:
+`96b2d6f2c7dcf9d74348a59cc5519046329bc998f1d8097709af887b2b58cb44`.
+Mit der vorhandenen Messfunktion beobachtet: Kamera 480, Pilotin X 503,75,
+Geste 6,019 s im normalen Ablauf und 1,541 s beim Abbruch; Kamera danach
+wieder 160. Die veränderte Timeline ist noch nicht abgespielt.
