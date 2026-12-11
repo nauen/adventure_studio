@@ -76,11 +76,11 @@ def build_indexed_palette_controls(gr):
         return "", None, None
 
     with gr.Accordion("Indizierte Bildpaletten bearbeiten", open=False, elem_id="native-indexed-palette"):
-        gr.Markdown("BMP- und PNG-Quelldateien bleiben unverändert. Die Werkzeuge "
+        gr.Markdown("BMP-, PNG- und GIF-Quelldateien bleiben unverändert. Bei GIF wird nur das erste Bild verwendet. Die Werkzeuge "
                     "erhalten die sichtbaren Farben und ändern nur die Palettenordnung.")
         with gr.Group():
             source = gr.File(label="Indizierte Bilder", file_count="multiple", type="filepath",
-                             file_types=[".png", ".bmp"],
+                             file_types=[".png", ".bmp", ".gif"],
                              elem_id="native-palette-swap-source")
             with gr.Row():
                 first = gr.Number(label="Erster Palettenplatz", value=0, precision=0,
@@ -94,7 +94,7 @@ def build_indexed_palette_controls(gr):
                                   elem_id="native-palette-swap-output")
         with gr.Group():
             sources = gr.File(label="Indizierte Bilder in Palettenreihenfolge", file_count="multiple",
-                              type="filepath", file_types=[".png", ".bmp"],
+                              type="filepath", file_types=[".png", ".bmp", ".gif"],
                               elem_id="native-palette-join-sources")
             picture = gr.Dropdown(label="Datei, deren Bild erhalten bleibt",
                                   elem_id="native-palette-join-picture")

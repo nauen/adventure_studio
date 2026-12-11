@@ -66,6 +66,10 @@ ein Objekt sofort umgestellt werden, unabhängig von der benutzten Tür.
 [Station 7 am Desktop, Handy und in ScummVM](acceptance/V6_ROOM_EXIT_EVENT_PLAN.md#ein-objekt-im-quellraum-beim-verlassen-ändern)
 belegt den neuen Zustand bei der Rückkehr und beide Enden.
 
+**GIF als Quelle für den Palettentausch:** Das erste deckende Bild
+bleibt indiziert und farbtreu. [Desktop und Handy](acceptance/V6_INDEXED_PALETTE_AUTHORING.md#ein-gif-als-quelle-für-den-palettentausch-wählen)
+erzeugen ein bytegleiches BMP; Spiel und Quelldatei bleiben unverändert.
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise

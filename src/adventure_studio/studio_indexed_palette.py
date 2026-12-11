@@ -71,13 +71,49 @@ def _read_png(data):
         raise ValueError("PNG-Bilddaten sind nicht lesbar.") from error
 
 
+def _gif_first_palette(data):
+    # Pillow may discard an identity grayscale table; BMP still needs its exact size.
+    def table(start, flags):
+        return data[start:start+(6 << (flags & 7))] if flags & 128 else b""
+
+    global_table = table(13, data[10])
+    offset = 13 + len(global_table)
+    while data[offset:offset+1] == b"\x21":  # extension label and its data sub-blocks
+        offset += 2
+        while data[offset]:
+            offset += 1 + data[offset]
+        offset += 1
+    if data[offset:offset+1] != b"\x2c":
+        raise ValueError("GIF enthält kein erstes Bild.")
+    flags = data[offset+9]
+    return table(offset+10, flags) if flags & 128 else global_table
+
+
+def _read_gif(data):
+    try:
+        with Image.open(BytesIO(data), formats=["GIF"]) as source:
+            flat = _gif_first_palette(data)
+            if source.mode not in ("P", "L") or not flat or len(flat) % 3:
+                raise ValueError("GIF-Palette ist ungültig.")
+            indices = source.tobytes()
+            alpha = source.info.get("transparency")
+            if alpha is not None and alpha in indices:
+                raise ValueError("BMP-Ausgabe unterstützt keine Transparenz; ein deckendes Bild wählen.")
+            palette = tuple(tuple(flat[i:i+3]) for i in range(0, len(flat), 3))
+            return IndexedArtwork(source.width, source.height, palette, indices)
+    except (OSError, EOFError, IndexError, Image.DecompressionBombError) as error:
+        raise ValueError("GIF-Bilddaten sind nicht lesbar.") from error
+
+
 def read_indexed_artwork(data: bytes) -> IndexedArtwork:
     if data.startswith(b"BM"):
         artwork = _read_bmp(data)
     elif data.startswith(b"\x89PNG\r\n\x1a\n"):
         artwork = _read_png(data)
+    elif data.startswith((b"GIF87a", b"GIF89a")):
+        artwork = _read_gif(data)
     else:
-        raise ValueError("Ein indiziertes PNG oder BMP wählen.")
+        raise ValueError("Ein indiziertes PNG, BMP oder GIF wählen.")
     # limit: native: indexed SCUMM v6 artwork uses one-byte pixel indices.
     if not artwork.palette or len(artwork.palette) > 256 or max(artwork.indices) >= len(artwork.palette):
         raise ValueError("Mindestens ein Pixel verweist auf einen nicht vorhandenen Palettenplatz.")
