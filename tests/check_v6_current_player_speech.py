@@ -162,7 +162,7 @@ def native(output):
                 last = signature
                 if stable == 4:
                     bounds = [box[0]+cap_area[0], box[1]+cap_area[1], box[2]+cap_area[0], box[3]+cap_area[1]]
-                    actor = _measure(image, (192, 267, 832, 472), PILOT_RGB) if room == "airlock" else None
+                    actor = _measure(image, (192, 224, 832, 472), PILOT_RGB) if room == "airlock" else None
                     found.append((image, {"pixels": n, "bounds": bounds, "pilot": actor}))
             if not found:
                 # A fallback evidence strip makes both false negatives and
@@ -199,13 +199,17 @@ def native(output):
 
         pixels, actor_x = line["pilot"]
         assert pixels >= 250 and actor_x is not None, line
-        # The overhead path clamps the caption origin at v6's screen margins.
-        expected = 192 + 2 * max(80, min(240, actor_x))
-        assert abs(center(line) - expected) < 70, line
+        # The thought uses the native default left alignment. ScummVM 2.9
+        # clamps the *origin* at x=80 (string.cpp, overhead calculation).
+        # The fixed line below explicitly centers instead.
+        assert actor_x < 75, line
+        assert abs(line["bounds"][0] - (192 + 2 * 80)) <= 6, line
+        assert line["bounds"][1] + 15 < initial["bounds"][1], (initial, line)
         assert abs(center(fixed) - (192 + 2 * POINT[0])) < 45, fixed
         activate("Close", WINDOW_CLICK)
         await_measure(folder, process, "back-in-service", lambda image: (in_room(image, "service"), "service"))
         returned = caption("current-player-returned", "service", "LookAt", status)
+        assert abs(returned["bounds"][1] - initial["bounds"][1]) <= 4, (initial, returned)
         return {"initial": initial, "pilot": line, "fixed": fixed,
                 "returned": returned, "position_before": arrived, "position_after": moved}
 
