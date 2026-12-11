@@ -14,6 +14,38 @@ def _identifier(name):
     return isinstance(name, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", name) is not None
 
 
+LOCAL_CUE_VALUE_PREFIX = "local:"
+
+
+def local_cue_value(operand):
+    if isinstance(operand, str) and operand.startswith(LOCAL_CUE_VALUE_PREFIX):
+        name = operand[len(LOCAL_CUE_VALUE_PREFIX):]
+        if name and name == name.strip():
+            return name
+    return None
+
+
+def cue_operand_from_form(operand):
+    if local_cue_value(operand) is not None:
+        return operand
+    if isinstance(operand, str) and operand.startswith("var:") and _identifier(operand[4:]):
+        return operand[4:]
+    raise ValueError("Bitte einen Spielwert oder temporären Wert dieses Ablaufs wählen.")
+
+
+def cue_operand_to_form(operand):
+    return operand if local_cue_value(operand) is not None else "var:" + operand
+
+
+def cue_operand_description(operand):
+    name = local_cue_value(operand)
+    return f"temporär: {name}" if name is not None else operand
+
+
+def _value_reference(operand):
+    return _identifier(operand) or local_cue_value(operand) is not None
+
+
 @dataclass(frozen=True)
 class CueComparison:
     name: str
@@ -21,11 +53,11 @@ class CueComparison:
     value: int | str
 
     def __post_init__(self):
-        if not _identifier(self.name):
+        if not _value_reference(self.name):
             raise ValueError("Für die Bedingung einen vorhandenen Spielwert wählen.")
         if not isinstance(self.operator, str) or self.operator not in OPERATORS:
             raise ValueError("Einen gültigen Vergleich für den Ablauf wählen.")
-        if not (type(self.value) is int and -32768 <= self.value <= 32767 or _identifier(self.value)):
+        if not (type(self.value) is int and -32768 <= self.value <= 32767 or _value_reference(self.value)):
             raise ValueError("Einen darstellbaren SCUMM-Wert oder einen zweiten Spielwert wählen.")
 
     def expression(self, native_symbol):

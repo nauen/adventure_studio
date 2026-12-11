@@ -1192,19 +1192,23 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
 
     from .scumm_cue_cases import CueCases
-    from .scumm_cue_condition import BranchCue, ContinueCueIf, cue_call_values, walk_cue_actions
+    from .scumm_cue_condition import BranchCue, ContinueCueIf, cue_call_values, local_cue_value, walk_cue_actions
 
     from .scumm_cue_local_layout import CueTemporaryValue
     from .scumm_value_calculation import CalculateGameValueStep
 
     def cue_action(step, indent, captured=None, temporaries=None):
+        def operand_symbol(operand):
+            name = local_cue_value(operand)
+            return game_variable_symbol(operand) if name is None else temporaries[name]
+
         if isinstance(step, CueTemporaryValue):
             return f"{indent}{step.scummc(temporaries[step.name], captured, game_variable_symbol)}\n"
         if isinstance(step, BranchCue):
             inner = indent + "    "
             yes = "".join(cue_action(child, inner, captured, temporaries) for child in step.when_true)
             no = "".join(cue_action(child, inner, captured, temporaries) for child in step.when_false)
-            clause = step.expression(game_variable_symbol)
+            clause = step.expression(operand_symbol)
             if not yes:
                 return f"{indent}unless ({clause}) {{\n{no}{indent}}}\n" if no else ""
             code = f"{indent}if ({clause}) {{\n{yes}{indent}}}"
@@ -1214,9 +1218,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if isinstance(step, CueCases):
             def render_actions(steps, level):
                 return "".join(cue_action(child, level, captured, temporaries) for child in steps)
-            return step.scummc(game_variable_symbol, render_actions, indent)
+            return step.scummc(operand_symbol, render_actions, indent)
         if isinstance(step, ContinueCueIf):
-            return f"{indent}{step.scummc(game_variable_symbol)}\n"
+            return f"{indent}{step.scummc(operand_symbol)}\n"
         if isinstance(step, AuthoredPlayerCommand):
             return step.scummc(room_name, indent, resource_room=bool(shared_route_aliases))
         if isinstance(step, QueuedGameActionStep):
