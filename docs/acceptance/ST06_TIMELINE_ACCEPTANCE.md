@@ -92,3 +92,11 @@ erneut. Die vier nativen Wartepunkte haben danach weiterhin keine feste
 Dauer. Die beiden neuen festen Wartezeiten erscheinen in der Zeitskala.
 Das Verschieben und Zurückschieben eines Schritts lässt den Schnitt
 unverändert. Das testet noch nicht die Undo-Funktion der Oberfläche.
+
+Der Undo-Dienst für die letzte Verschiebung nutzt denselben validierten
+Schritteditor für den Rückweg. Er prüft die gewählte Szene und den
+Schrittstand nach dem Verschieben. Eine spätere Änderung im gleichen
+Ablauf wird nicht überschrieben; Bearbeitungen an einer anderen
+Interaktion bleiben beim Undo erhalten. Zwei Tests mit dem vorhandenen
+Station-Projekt belegen beides. Die sichtbaren Bedienknöpfe und die
+Browserabnahme bleiben offen.
