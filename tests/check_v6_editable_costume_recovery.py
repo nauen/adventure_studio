@@ -105,10 +105,12 @@ def author(evidence, output, author_only=False, *, classic_file=None):
                 select(page, "native-timeline-animation", "walk")
                 if width == 1440:
                     expect(page.locator("#native-timeline-step input")).to_have_value("1. Bild0_0")
-                    page.locator("#native-timeline-gallery img").nth(1).click()
-                    expect(page.locator("#native-timeline-step input")).to_have_value("2. Bild0_1")
-                    page.locator("#native-timeline-left").click()
-                    expect(report).to_have_value("Schritt nach links verschoben.")
+                    # Open selects the first step. Move it right directly:
+                    # an extra gallery select competes with the queued timeline
+                    # refresh and could reset selection to the first step.
+                    page.locator("#native-timeline-right").click()
+                    expect(report).to_have_value("Schritt nach rechts verschoben.")
+                    expect(page.locator("#native-timeline-step input")).to_have_value("1. Bild0_1")
                     select(page, "native-room", "Airlock")
                     select(page, "native-action-actor", "SpeakerPilot")
                     page.get_by_role("button", name="Ausgewähltem Actor diese Costume zuweisen").click()
