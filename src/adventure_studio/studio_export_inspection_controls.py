@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .scumm_export_inspection import inspect_export, read_export_archive
 from .scumm_native_soun import unpack_linked_sound
-from .scumm_room_bitmap import room_background_image
+from .scumm_room_bitmap import object_frame_image, object_frame_states, room_background_image
 
 
 _SOUND_SOURCES = {
@@ -77,6 +77,16 @@ def download_room_background(resources, room_number):
     return str(target)
 
 
+def download_object_frame(resources, selected, state):
+    if not selected or state is None:
+        raise ValueError("Bitte ein Objektbild und einen Bildzustand auswählen.")
+    image = object_frame_image(resources, selected, state)
+    stem = selected.replace("/", "-")
+    target = Path(tempfile.mkdtemp(prefix="studio-v6-object-image-")) / f"{stem}-bild-{state:02}.png"
+    image.save(target)
+    return str(target)
+
+
 def download_resources(resources, selected=None):
     if selected is not None:
         match = next((r for r in resources if r.key == selected), None)
@@ -132,6 +142,28 @@ def build_export_inspection_controls(gr, generated):
         sound_note = gr.Markdown(visible=False)
         sound_download = gr.File(label="Entnommene Tonquelle", interactive=False, elem_id="native-export-sound-file")
 
+    with gr.Group(visible=False, elem_id="native-export-object-images") as object_panel:
+        gr.Markdown("**Bild aus diesem Objekt verwenden**")
+        object_state = gr.Dropdown(label="Bildzustand", elem_id="native-export-object-state")
+        object_save = gr.Button("Objektbild als PNG herunterladen", elem_id="native-export-object-save")
+        object_note = gr.Markdown(visible=False)
+        object_file = gr.File(label="Indiziertes Objektbild", interactive=False, elem_id="native-export-object-file")
+
+    def object_view(resources, selected):
+        if not any(row.key == selected and row.tag == "OBIM" for row in resources):
+            return (gr.update(visible=False), gr.update(choices=[], value=None),
+                    gr.update(interactive=False), gr.update(visible=False), None)
+        try:
+            states = object_frame_states(resources, selected)
+            choices = [(f"Zustand {state}", state) for state in states]
+            return (gr.update(visible=True), gr.update(choices=choices, value=states[0] if states else None),
+                    gr.update(interactive=bool(states)), gr.update(visible=False), None)
+        except ValueError:
+            return (gr.update(visible=True), gr.update(choices=[], value=None),
+                    gr.update(interactive=False),
+                    gr.update(visible=True, value="Dieses Objektbild kann nur als Originalressource heruntergeladen werden."),
+                    None)
+
     def sound_view(resources, selected):
         try:
             resource, variants = sound_sources(resources or (), selected)
@@ -154,7 +186,7 @@ def build_export_inspection_controls(gr, generated):
         choices = [(f"{room_title(row)} · {tag} · {number}", row.key)
                    for row, (_, tag, number, _) in zip(rows, values, strict=True)]
         room_tags = {r.tag for r in matching_resources(resources or (), room_number, None) if r.in_room} if room_number else set()
-        return (values, gr.update(choices=choices, value=None), None, *sound_view((), None),
+        return (values, gr.update(choices=choices, value=None), None, *sound_view((), None), *object_view((), None),
                 gr.update(interactive=bool(room_number)), None,
                 gr.update(interactive={"RMHD", "RMIM", "PALS"} <= room_tags), None)
 
@@ -178,17 +210,36 @@ def build_export_inspection_controls(gr, generated):
 
     fields = [records, room, tag]
     sound_fields = [sound_panel, sound_kind, sound_save, sound_note, sound_download]
-    shown = [table, entry, download, *sound_fields, room_save, room_file, image_save, image_file]
+    object_fields = [object_panel, object_state, object_save, object_note, object_file]
+    shown = [table, entry, download, *sound_fields, *object_fields, room_save, room_file, image_save, image_file]
     inspect.click(load, [source, generated], [records, checked_archive, report, room, tag, *shown],
                   concurrency_id="export-inspector", concurrency_limit=1)
     for control in (room, tag):
         control.input(show, fields, shown, concurrency_id="export-inspector", concurrency_limit=1)
 
-    entry.input(lambda resources, room_number, kind, selected: sound_view(
-        matching_resources(resources or (), room_number or None, kind or None), selected),
-        [*fields, entry], sound_fields, concurrency_id="export-inspector", concurrency_limit=1)
+    def entry_view(resources, room_number, kind, selected):
+        visible = matching_resources(resources or (), room_number or None, kind or None)
+        return (*sound_view(visible, selected), *object_view(visible, selected))
+
+    entry.input(entry_view, [*fields, entry], [*sound_fields, *object_fields],
+                concurrency_id="export-inspector", concurrency_limit=1)
     sound_kind.input(lambda: None, [], [sound_download],
                      concurrency_id="export-inspector", concurrency_limit=1)
+    object_state.input(lambda: None, [], [object_file],
+                       concurrency_id="export-inspector", concurrency_limit=1)
+
+    def download_object(resources, room_number, kind, selected, state):
+        resources = resources or ()
+        visible = matching_resources(resources, room_number or None, kind or None)
+        try:
+            if not any(row.key == selected and row.tag == "OBIM" for row in visible):
+                raise ValueError("Das gewählte Objektbild gehört nicht zum aktuellen Filter.")
+            return download_object_frame(resources, selected, state)
+        except (ValueError, OSError) as exc:
+            raise gr.Error(str(exc)) from exc
+
+    object_save.click(download_object, [*fields, entry, object_state], [object_file],
+                      concurrency_id="export-inspector", concurrency_limit=1)
 
     def selected_room_block(archive, room_number):
         try:

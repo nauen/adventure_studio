@@ -38,3 +38,29 @@ class ExportObjectFramesTest(TestCase):
             scumm_room_bitmap.object_frame_image(rows, obj.key, 3)
         with self.assertRaises(ValueError):
             scumm_room_bitmap.object_frame_image(rows, obj.key.replace("room-2/", "room-4/"), 1)
+
+    def test_existing_station_export_frames_equal_the_persisted_original_indices(self):
+        import os
+        from zipfile import ZipFile
+        from adventure_studio.scumm_export_inspection import inspect_export
+        from adventure_studio.scumm_project import parse_document
+
+        archive = os.environ.get("STATION_OBJECT_EXPORT")
+        if not archive:
+            self.skipTest("exact original Station export not supplied")
+        rows = inspect_export(archive)
+        with ZipFile(archive) as source:
+            document = parse_document(source.read("project.json").decode())
+        for room_name, hotspot_id, key in (
+            ("Reactor", "DoorLocalRepairPower", "room-1/room/OBIM-9"),
+            ("Airlock", "WindowPanel", "room-5/room/OBIM-5"),
+        ):
+            room = next(room for room in document.rooms if room.name == room_name)
+            hotspot = next(h for h in room.hotspots if h.id == hotspot_id)
+            palette = [v for color in room.palette for v in color]
+            self.assertEqual(scumm_room_bitmap.object_frame_states(rows, key), (1, 2))
+            for state, expected in ((1, hotspot.sprite_pixels), (2, hotspot.open_sprite_pixels)):
+                with self.subTest(room=room_name, state=state):
+                    frame = scumm_room_bitmap.object_frame_image(rows, key, state)
+                    self.assertEqual(frame.tobytes(), expected)
+                    self.assertEqual(frame.getpalette()[:len(palette)], palette)
