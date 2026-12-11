@@ -160,3 +160,39 @@ Aktionslayout, nicht an einer zweiten Seite; bei Text „Linke Kante“ bzw.
 alten Textbereichs erst bei tatsächlicher Textänderung anbieten und
 nicht als Hintergrund der ganzen Leiste bezeichnen. Die gespeicherten
 Felder müssen ohne neue Angaben identisch zu alten Projekten bleiben.
+
+## Der Wechsel von zentriertem Text zum Symbol braucht echte Slot-Erneuerung
+
+Der [zweite Stock-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/48852825457/artifacts/16559152408)
+spielt denselben nativen Export vor und nach dem Zentrieren des Texts.
+Die Symbolpixel bleiben gleich. Ein Klick links neben dem 16-Pixel-Bild
+(418, 550 bei 2×) löst das Rätsel zuerst nicht aus, nach der vorherigen
+Textzentrierung aber schon. Das ist kein Screenshot-Artefakt und kein
+fehlendes Button-Label. Normales Ausschalten/Neuzeichnen oder
+`setVerbImage` allein setzt den Center-Zustand nicht zurück.
+
+`initVerb` ist dafür der native Rückweg, setzt aber auch Taste, Farben,
+Sichtbarkeit und Schrift auf Interpreter-Standard. Der Folgeversuch
+stellt gezielt die zuletzt im Spiel gesetzte Taste und die zur
+Projektaktion gehörenden Farben wieder her. Nur den sichtbaren
+Bildrahmen zu korrigieren, während die ursprüngliche Taste wieder
+aktiv wird, wäre kein vollständiger Fix. Auch nach Rückkehr zum Text
+muss der zentrierte Anker wieder gelten.
+
+Beim Produktentwurf keine zweite editierbare Schattenkopie des
+Spielverbs einführen. Vorhandene Projektdefinition für Standardwerte,
+die bisherige Sichtbarkeitslogik für aktiv/gedimmt/aus und nur tatsächlich
+überschriebene Werte im Spiel wiederverwenden. Vor einer gemeinsamen
+Integration über `Menüsatz merken/zurückholen` prüfen, welche
+Darstellungswerte der native Slot schon erhält. ScummVM bewahrt
+[den gesamten Slot in der Bank](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2563-L2607),
+aber ScummC besitzt hierfür keinen separaten Getter der Taste.
+Ein gespeichertes/entferntes Verb darf durch Anwenden eines Stils
+nicht ungewollt wieder aktiv werden. Die normal gespeicherte
+Anpassung eines Text-Hintergrunds ist vom Bitmap-Wechsel unabhängig.
+
+**Abnahmereihenfolge:** 1. bereits nachgewiesene Fehlstelle mit identischem
+Bild vor/nach Textzentrierung; 2. native Gegenprobe mit geänderter eigener
+Taste, ausgeschlossener linker Zone und erneuter Textmitte; 3. erst dann
+reguläre Oberfläche, Speicherung/Wiederöffnung und ein echter Export,
+inklusive kurzer Regression für eine gesperrte Aktion und einen Menüsatz.

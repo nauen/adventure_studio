@@ -102,6 +102,10 @@ def observe(output, process):
     while time.monotonic() < stop:
         assert signal(DARK)(frame()), "The baseline left zone was not empty"
         time.sleep(.08)
+    verb("z")
+    wait("baseline-icon-key", signal(GREEN))
+    verb("Pull")
+    wait("baseline-neutral-before-inside", signal(DARK))
     verb(INSIDE)
     wait("baseline-inside-hit", signal(GREEN))
     verb("Pull")
@@ -113,22 +117,24 @@ def observe(output, process):
     verb("Open")
     visible = wait("same-bitmap-after-centered-label", lambda x: bitmap_pix(x) >= 500)
     assert not close_rgb(visible.getpixel(LEFT_OF_BITMAP), INK, 8)
-    verb("Pull")
+    # Pull itself shares the empty clickable band after centering. Do not
+    # click it to reset the signal: the room is already dark after Open.
     wait("neutral-before-left-hit", signal(DARK))
     verb(LEFT_OF_BITMAP)
     wait("incorrect-left-hit-after-centered-text", signal(GREEN))
-    verb("Pull")
-    wait("neutral-before-preserved-key", signal(DARK))
-    verb("z")
-    wait("original-key-still-works", signal(GREEN))
     return {"unchanged_native_bitmap": True, "baseline_left_excluded": LEFT_OF_BITMAP,
-            "left_erroneously_clickable_after_centering": LEFT_OF_BITMAP, "original_key_works": True}
+            "left_erroneously_clickable_after_centering": LEFT_OF_BITMAP, "baseline_key_works": True}
 
 
 if __name__ == "__main__":
-    upstream, output = map(Path, sys.argv[1:])
+    upstream, folder = sys.argv[1:]
+    output = Path(folder)
     output.mkdir(parents=True, exist_ok=True)
-    game, archive = build(upstream, output)
+    if upstream == "--retained":
+        archive = output / "centered-text-icon-diagnostic.zip"
+        game = extract(archive, output)
+    else:
+        game, archive = build(Path(upstream), output)
     result = station(game, output / "observe", game / "project.json", service_check_only=True,
                      service_observer=observe)
     assert result["service_check_passed"]
