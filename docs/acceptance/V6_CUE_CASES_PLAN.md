@@ -31,14 +31,16 @@ Fallverkettung, wechselnde Ausdrücke oder alle Skriptkontexte.
   Ersatzweg und die anschließende gemeinsame Aktion beobachten.
   Beide Station-Enden und Kontrollspielstand bleiben erhalten.
 
-Vorbereitung: Eine kleine Auswahlprojektion für den nativen Export und
-Tests für Eindeutigkeit, genau einen gelesenen Wert und expliziten
-Abschluss jedes Treffers. Modell, Editorintegration, Kompilierung und
-nativer Spielnachweis sind noch offen.
+## Nachweis im regulären Studio
 
-Der native Projektvertrag speichert die Falllisten, öffnet sie wieder
-und prüft verschachtelte Ressourcen mit demselben Durchlauf wie
-Wenn/Sonst. Der Export baut die Fallarme aus den normalen Aktionen
-und setzt die gemeinsame Fortsetzung hinter die Auswahl. Modelltests
-belegen den erzeugten Quelltext. Das ist noch kein Compiler- oder
-Spielnachweis; der sichtbare Editor ist der nächste Schritt.
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48726807121/artifacts/16494020497):
+In Station 7 sind drei Werte und der Sonst-Weg im vorhandenen
+Hintergrundablauf bearbeitet. Der wieder geöffnete Stand exportiert
+bei 1440 und 430 Pixeln bytegleich (SHA-256
+`32b8a727ddab6d014824b50a5906444f9cf426e1011d11d290e328cb31b636d2`).
+
+Im unveränderten ScummVM laufen beide belegten Fälle, der leere Treffer
+lässt den Prüfwert unberührt, und der Sonst-Weg greift nur ohne Treffer.
+Der erste Fall ändert den Auswahlwert, ohne in den zweiten Fall zu
+wechseln. Alle vier Fälle erreichen die gemeinsame Fortsetzung.
+Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.

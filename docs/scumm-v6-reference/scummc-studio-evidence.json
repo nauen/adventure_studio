@@ -4462,6 +4462,24 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48704299533/artifacts/16482693226"
       ]
     },
+    "room-cue-multi-case": {
+      "anzeige": "Mehrere Ausgänge für einen Spielwert im Hintergrundablauf",
+      "regeln": [
+        "switchblock",
+        "switchhead",
+        "caseblock",
+        "caseval"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Hintergrundabläufe → Nach Spielwert verzweigen → Spielwert und feste Fallwerte wählen. Pro Fall und Sonst normale Aktionslisten bearbeiten.",
+      "export": "1440- und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM bestätigt zwei gefüllte Fälle, einen leeren Fall und Sonst mit gemeinsamer Fortsetzung. Eine Änderung am Auswahlwert im gewählten Fall startet keinen anderen Fall. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Dynamische Fallausdrücke, Fallverkettung, markierte Sprünge und weitere Skriptkontexte bleiben offen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1243-L1335",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48726807121/artifacts/16494020497"
+      ]
+    },
     "cursor-action-input-script": {
       "anzeige": "Spielaktionen am Mauszeiger (natives Eingabeskript)",
       "regeln": [
