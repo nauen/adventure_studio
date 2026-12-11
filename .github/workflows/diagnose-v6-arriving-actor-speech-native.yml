@@ -1,0 +1,40 @@
+name: Replay arriving speech in unchanged ScummVM
+on:
+  push:
+    branches: ['diagnostics/v6-arriving-actor-speech-native']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged interpreter and display capture
+        run: |
+          python -m pip install -e . 'Pillow>=10'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+          scummvm --version
+      - name: Retrieve the exact desktop and phone Studio export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16513822553/zip >/tmp/arriving-speech-browser.zip
+          echo 'd5a6c007ef3927ab615b5e291dafba28a6a640924a624d68d46287b2e89391ef  /tmp/arriving-speech-browser.zip' | sha256sum -c
+          mkdir -p /tmp/arriving-speech-browser
+          unzip -q /tmp/arriving-speech-browser.zip -d /tmp/arriving-speech-browser
+      - name: Play the exact Studio export and preserve the original endings
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_v6_arriving_actor_speech.py /tmp/arriving-speech-browser /tmp/arriving-speech-native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-arriving-actor-speech-native
+          path: /tmp/arriving-speech-native/
+          if-no-files-found: warn
