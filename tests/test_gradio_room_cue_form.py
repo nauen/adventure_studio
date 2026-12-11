@@ -167,7 +167,8 @@ class RoomCueFormTest(unittest.TestCase):
                              if item.id == shared_id).start_on_game)
 
         self.assertIn(("Beim Verlassen", "exit"), trigger_options("game", "entry")["choices"])
-        self.assertEqual(trigger_options("room", "exit")["value"], "manual")
+        self.assertIn(("Beim Verlassen (sofort im Raum)", "exit"), trigger_options("room", "entry")["choices"])
+        self.assertEqual(trigger_options("room", "exit")["value"], "exit")
         departing, *_ = name_action(
             distinct, "Service", shared_id, "Wartungsdiagnose", "steps", None, "exit",
             refresh(distinct, "Service", shared_id, "steps", None, None)[3], "game")
