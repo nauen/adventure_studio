@@ -45,3 +45,26 @@ Studio lassen eine automatische Startart je Ablauf zu.
 Das belegt einen spielweiten Ablauf beim Verlassen. Freie lokale
 Exit-Aktionen und Wiederherstellung eines gerade wartenden Ablaufs
 sind nicht Teil dieses Nachweises.
+
+## Ein Objekt im Quellraum beim Verlassen ändern
+
+Im normalen Werkzeug **Hintergrundabläufe** den Raum wählen und
+**Nur in diesem Raum → Beim Verlassen (sofort im Raum)** setzen.
+Objekt und Zustand wählen. Der Ablauf ist nicht an eine bestimmte
+Tür gebunden. Was nach dem Wechsel warten soll, bleibt dagegen
+spielweit. „Beim Stoppen“ ist davon verschieden: Es gilt nur für
+einen bereits laufenden Ablauf.
+
+[Desktop, 430 px und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48880597733/artifacts/16572950537):
+Den lokalen Schritt im Technikgang gespeichert, neu geöffnet und
+bytegleich exportiert. Vor dem Verlassen waren 1024 sichtbare
+Bildschirmpixel der ersten Grafik vorhanden; nach der Rückkehr
+waren 1024 Pixel der zweiten Grafik sichtbar. Beide
+Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+Export: `de9a99fd8a0e99bd6e6ef32a6c972fe7df899e2dd629b9d784f0f78387d90d6a`.
+
+Das native Exit-Skript startet den lokalen Ablauf, bevor ScummVM den
+Quellraum freigibt. Verzögernde Schritte bleiben für diesen
+sofortigen Ablauf ungeeignet. Andere Aktionskombinationen,
+automatische Ladeauslöser und offene Scope-Varianten sind nicht
+mitabgenommen. Die spielweite Nachbereitung oben bleibt unverändert.

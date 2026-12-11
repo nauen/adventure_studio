@@ -2212,8 +2212,12 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Für parallele Auslösungen muss Ein oder Aus gewählt werden.")
         if sum(triggers) > 1:
             raise ValueError("Wähle nur eine automatische Startauslösung.")
-        if cue.scope != "game" and (cue.start_on_game or cue.start_on_exit):
-            raise ValueError("Ein Ablauf beim Spielstart oder beim Verlassen muss spielweit sein.")
+        if cue.scope != "game" and cue.start_on_game:
+            raise ValueError("Ein Ablauf beim Spielstart muss spielweit sein.")
+        local_departure = cue.scope == "room" and cue.start_on_exit
+        if local_departure and (repeat != 1 or cue.repeat_until_stopped):
+            raise ValueError("Ein raumlokaler Ablauf muss beim Verlassen sofort enden. "
+                             "Für Wiederholungen einen spielweiten Ablauf wählen.")
         if not isinstance(cue.steps, tuple) or not isinstance(cue.on_cancel, tuple):
             raise ValueError("Ein Hintergrundablauf braucht geordnete Aktionen.")
         sound_ids = {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
@@ -2222,6 +2226,10 @@ def _validate_document(document: GameDocument) -> None:
         cue_actions = (*((step, False) for step in walk_cue_actions(cue.steps)),
                        *((step, True) for step in walk_cue_actions(cue.on_cancel)))
         for step, cancelling in cue_actions:
+            if local_departure and not cancelling and isinstance(step, (
+                    DelayStep, WaitScriptUpdates, RoomNoticeStep, AuthoredPlayerCommand, QueuedGameActionStep)):
+                raise ValueError("Ein raumlokaler Ablauf muss beim Verlassen sofort enden. "
+                                 "Warten und geplante Aktionen brauchen einen anderen Start.")
             if isinstance(step, CueTemporaryValue):
                 if cancelling:
                     raise ValueError("Temporäre Werte gehören zur laufenden Instanz, nicht zur Aktion beim Stoppen.")

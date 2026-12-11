@@ -66,9 +66,9 @@ def _branch_at(raw, room, cue_id, section):
 
 
 def build_room_cue_controls(gr):
-    local_triggers = (("Durch eine Interaktion", "manual"), ("Beim Betreten", "entry"))
-
-    game_triggers = (*local_triggers, ("Beim Verlassen", "exit"), ("Beim Spielstart", "game-start"))
+    common_triggers = (("Durch eine Interaktion", "manual"), ("Beim Betreten", "entry"))
+    local_triggers = (*common_triggers, ("Beim Verlassen (sofort im Raum)", "exit"))
+    game_triggers = (*common_triggers, ("Beim Verlassen", "exit"), ("Beim Spielstart", "game-start"))
 
     def trigger_choices(mode):
         return game_triggers if mode == "game" else local_triggers
@@ -90,8 +90,9 @@ def build_room_cue_controls(gr):
              AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds)
     with gr.Group(elem_id="room-cue-editor"):
         gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen unabhängig von einer Interaktion. "
-                    "Sie können durch eine Interaktion oder beim Betreten starten. Spielweite Abläufe können auch beim Verlassen oder beim Spielstart beginnen. "
-                    "Raumlokale Abläufe stoppen beim Verlassen des Raums; spielweite laufen weiter. Eine gesperrte Spieleingabe über einen automatischen Ablauf wieder freigeben.")
+                    "Ein Raum kann beim Verlassen noch sofort seine Objekte oder Spielwerte ändern. "
+                    "Soll ein Ablauf nach dem Wechsel weiterlaufen oder beim Spielstart beginnen, wähle „Spielweit“. "
+                    "Eine gesperrte Spieleingabe über einen automatischen Ablauf wieder freigeben.")
         with gr.Row():
             cue = gr.Dropdown(label="Hintergrundablauf", elem_id="room-cue-select")
             label = gr.Textbox(label="Name des Hintergrundablaufs", elem_id="room-cue-name")
