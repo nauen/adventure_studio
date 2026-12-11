@@ -42,7 +42,7 @@ from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionSt
 from .scumm_glyph_code_copy import CopyGlyphCodeStep, GlyphCodeSource
 from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep
 from .scumm_room_notice import RoomNoticeStep
-from .scumm_cue_condition import ContinueCueIf, cue_call_values
+from .scumm_cue_condition import BranchCue, ContinueCueIf, CueComparison, cue_call_values, walk_cue_actions
 from .scumm_cue_local_layout import CueLocalLayout, CueTemporaryValue
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_action_room_image import RoomActionImageStep, verb_bitmap_position
@@ -869,7 +869,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | DelayStep | WaitScriptUpdates | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep
+RoomCueAction = CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | BranchCue | DelayStep | WaitScriptUpdates | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep
 
 
 @dataclass(frozen=True)
@@ -892,7 +892,7 @@ class RoomCue:
 
     @property
     def controls_gameplay(self) -> bool:
-        return any(isinstance(step, GameplayControlStep) for step in (*self.steps, *self.on_cancel))
+        return any(isinstance(step, GameplayControlStep) for step in walk_cue_actions((*self.steps, *self.on_cancel)))
 
     @property
     def native_start_flags(self) -> int:
@@ -913,13 +913,13 @@ SCUMMC_V6_CUE_INPUTS = 16
 
 def room_cue_inputs(cue: RoomCue) -> tuple[str, ...]:
     """One native local per distinct authored source, in step order."""
-    return tuple(dict.fromkeys(step.value for step in cue.steps
+    return tuple(dict.fromkeys(step.value for step in walk_cue_actions(cue.steps)
                                if isinstance(step, SetGameVariableStep) and step.capture_at_cue_start
                                or isinstance(step, CueTemporaryValue) and step.operation == "start-value"))
 
 
 def room_cue_temporaries(cue: RoomCue) -> tuple[str, ...]:
-    return tuple(dict.fromkeys(step.name for step in cue.steps
+    return tuple(dict.fromkeys(step.name for step in walk_cue_actions(cue.steps)
                                if isinstance(step, CueTemporaryValue) and step.operation != "publish"))
 
 
@@ -1045,7 +1045,7 @@ def _encode_pixels(pixels: bytes | None) -> str | None:
 
 def game_variable_names(document: GameDocument) -> tuple[str, ...]:
     steps = (step for block in document.interaction_sequences for step in block.steps)
-    from_cues = (step for cue in document.room_cues for actions in (cue.steps, cue.on_cancel) for step in actions)
+    from_cues = (step for cue in document.room_cues for step in walk_cue_actions((*cue.steps, *cue.on_cancel)))
     names = set()
     for step in chain(steps, from_cues):
         if isinstance(step, RoomCueStep):
@@ -1056,7 +1056,7 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
                 names.add(step.value)
         elif isinstance(step, CueTemporaryValue) and step.operation in ("start-value", "publish"):
             names.add(step.value)
-        elif isinstance(step, ContinueCueIf):
+        elif isinstance(step, CueComparison):
             names.add(step.name)
             if isinstance(step.value, str):
                 names.add(step.value)
@@ -1126,6 +1126,10 @@ def _step_dict(step) -> dict:
         if isinstance(step, SampleGameStateStep)
         else {"type": "sample_room_position", **vars(step)}
         if isinstance(step, SampleRoomPositionStep)
+        else {"type": "branch_cue", "name": step.name, "operator": step.operator, "value": step.value,
+              "when_true": [_step_dict(child) for child in step.when_true],
+              "when_false": [_step_dict(child) for child in step.when_false]}
+        if isinstance(step, BranchCue)
         else {"type": "continue_cue_if", **vars(step)}
         if isinstance(step, ContinueCueIf)
         else {"type": "set_master_music_level", **vars(step)}
@@ -2194,8 +2198,8 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Ein Hintergrundablauf braucht geordnete Aktionen.")
         sound_ids = {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
                      if asset.room == room.name}
-        cue_actions = (*((step, False) for step in cue.steps),
-                       *((step, True) for step in cue.on_cancel))
+        cue_actions = (*((step, False) for step in walk_cue_actions(cue.steps)),
+                       *((step, True) for step in walk_cue_actions(cue.on_cancel)))
         for step, cancelling in cue_actions:
             if isinstance(step, CueTemporaryValue):
                 if cancelling:
@@ -2205,7 +2209,7 @@ def _validate_document(document: GameDocument) -> None:
                 if step.operation in ("start-value", "publish"):
                     game_variable_symbol(step.value)
                 continue
-            if isinstance(step, ContinueCueIf):
+            if isinstance(step, CueComparison):
                 if cancelling:
                     raise ValueError("Eine Ablaufbedingung gehört in den laufenden Ablauf, nicht zur Aktion beim Stoppen.")
                 continue
@@ -3202,6 +3206,11 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "name", "query"}
             step = _only(raw_step, fields, fields)
             steps.append(SampleMusicQueueStep(step["name"], step["query"]))
+        elif kind == "branch_cue":
+            fields = {"type", "name", "operator", "value", "when_true", "when_false"}
+            step = _only(raw_step, fields, fields)
+            steps.append(BranchCue(step["name"], step["operator"], step["value"],
+                                   _parse_steps(step["when_true"]), _parse_steps(step["when_false"])))
         elif kind == "continue_cue_if":
             fields = {"type", "name", "operator", "value"}
             step = _only(raw_step, fields, fields)

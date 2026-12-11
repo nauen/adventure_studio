@@ -1,7 +1,7 @@
 """Normal room interaction controls for a named background action list."""
 
 from .scumm_cue_handoff import cue_handoff_targets
-from .scumm_cue_condition import COMPARISONS, CONTINUE_CUE_KIND, OPERATORS
+from .scumm_cue_condition import BRANCH_CUE_KIND, COMPARISONS, CONTINUE_CUE_KIND, OPERATORS, BranchCue
 from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS
 from .scumm_frame_wait import FRAME_WAIT_KIND
 from .scumm_cue_local_layout import CUE_TEMPORARY_LABELS
@@ -12,6 +12,35 @@ from .studio_sequences import (
     SOUND_EFFECT_KINDS, _describe, _step_fields,
     edit_room_cue_action, remove_room_cue, room_action_sound_ids, save_room_cue,
 )
+
+
+ROOT_BRANCH = "main"
+CONDITION_ACTIONS = (CONTINUE_CUE_KIND, BRANCH_CUE_KIND)
+
+
+def _branch_lists(actions):
+    lists = {ROOT_BRANCH: ("Hauptablauf", (), actions)}
+
+    def find(children, path=(), location=""):
+        for i, action in enumerate(children):
+            if not isinstance(action, BranchCue):
+                continue
+            for arm, name in (("when_true", "Dann"), ("when_false", "Sonst")):
+                address = (*path, (i, arm))
+                token = "/".join(f"{index}:{side}" for index, side in address)
+                label = f"{location}{i+1} · {name}: {action.name} {action.operator} {action.value}"
+                steps = getattr(action, arm)
+                lists[token] = (label, address, steps)
+                find(steps, address, label + " / ")
+
+    find(actions)
+    return lists
+
+
+def _branch_at(raw, room, cue_id, section):
+    cue = next((item for item in parse_document(raw).room_cues
+                if (item.room, item.id) == (room, cue_id)), None) if raw else None
+    return _branch_lists(getattr(cue, section, ()) if cue else ())
 
 
 def build_room_cue_controls(gr):
@@ -35,7 +64,7 @@ def build_room_cue_controls(gr):
                       COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND)
     queue_kinds = tuple(label for label, _ in QUEUED_GAME_ACTIONS.values())
     kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten", FRAME_WAIT_KIND,
-             *ROOM_PALETTE_ACTION_KINDS, *variable_kinds, *CUE_TEMPORARY_LABELS, CONTINUE_CUE_KIND, *GAMEPLAY_CONTROL_LABELS.values(),
+             *ROOM_PALETTE_ACTION_KINDS, *variable_kinds, *CUE_TEMPORARY_LABELS, *CONDITION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(),
              AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds)
     with gr.Group(elem_id="room-cue-editor"):
         gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen unabhängig von einer Interaktion. "
@@ -70,6 +99,9 @@ def build_room_cue_controls(gr):
                               elem_id="room-cue-handoff")
         section = gr.Radio([("Ablauf", "steps"), ("Beim Stoppen", "on_cancel")],
                            value="steps", label="Aktionen bearbeiten", elem_id="room-cue-section")
+        branch = gr.Dropdown(choices=[("Hauptablauf", ROOT_BRANCH)], value=ROOT_BRANCH,
+                             label="Hauptablauf oder Zweig", elem_id="room-cue-branch",
+                             info="Wähle Dann oder Sonst und bearbeite darunter die Schritte.", visible=False)
         step = gr.Dropdown(label="Vorhandener Schritt", elem_id="room-cue-step")
         with gr.Row():
             kind = gr.Dropdown(choices=kinds, value=kinds[0], label="Aktion im Hintergrundablauf",
@@ -93,7 +125,7 @@ def build_room_cue_controls(gr):
         snapshot = gr.State(None)
 
     def bind(native, room):
-        def view(raw, selected_room, selected_cue, selected_section, selected_step, loaded,
+        def view(raw, selected_room, selected_cue, selected_section, selected_step, loaded, selected_branch=ROOT_BRANCH,
                  *, activate=False, user_selection=False):
             # A queued native refresh can still carry the empty picker from
             # before saving. Only an explicit user selection may clear it.
@@ -103,16 +135,20 @@ def build_room_cue_controls(gr):
             document = parse_document(raw) if raw else None
             cues = tuple(item for item in document.room_cues if item.room == selected_room) if document else ()
             item = next((value for value in cues if value.id == selected_cue), None)
-            actions = getattr(item, selected_section, ()) if item else ()
+            different_cue = loaded is None or (loaded[0], loaded[2]) != (selected_room, selected_cue)
+            lists = _branch_lists(getattr(item, selected_section, ()) if item else ())
+            selected_branch = (selected_branch if selected_branch in lists and (activate or not different_cue)
+                               else ROOT_BRANCH)
+            _, _, actions = lists[selected_branch]
             identity = (selected_room, cues, selected_cue, selected_section,
-                        tuple(value for value in document.room_cues if value.scope == "game") if document else ())
+                        tuple(value for value in document.room_cues if value.scope == "game") if document else (),
+                        selected_branch)
             if identity == loaded:
                 return (gr.skip(),) * len(outputs)
             labels = {item.id: item.label for item in document.state_lists} if document else {}
             options = [(f"{i+1}. {_describe(action, labels)}", i) for i, action in enumerate(actions)]
             # Selecting an existing cue may load its title. A passive project,
             # section or room refresh with no cue must not erase a typed name.
-            different_cue = loaded is None or (loaded[0], loaded[2]) != (selected_room, selected_cue)
             name = item.label if item is not None and different_cue else gr.skip()
             selected_trigger = gr.skip()
             selected_scope = gr.skip()
@@ -146,35 +182,39 @@ def build_room_cue_controls(gr):
             # A step index belongs to the selected routine. Carrying index 1
             # into another routine would look selected without ever loading
             # that routine's fields when the author opens the same index.
-            retain_step = (activate or not different_cue) and selected_step in range(len(actions))
+            retain_step = (activate or (not different_cue and loaded[3] == selected_section
+                                        and loaded[5] == selected_branch)) and selected_step in range(len(actions))
             return (pick, name, gr.update(choices=options,
                     value=selected_step if retain_step else None), identity, selected_scope,
-                    selected_trigger, selected_continues, selected_overlaps, selected_handoff, selected_repetitions, selected_repeat_mode)
+                    selected_trigger, selected_continues, selected_overlaps, selected_handoff, selected_repetitions,
+                    selected_repeat_mode, gr.update(choices=[(fields[0], key) for key, fields in lists.items()],
+                                                    value=selected_branch, visible=len(lists) > 1))
 
-        inputs = [native, room, cue, section, step, snapshot]
+        inputs = [native, room, cue, section, step, snapshot, branch]
         outputs = [cue, label, step, snapshot, scope, trigger, continues, overlaps, handoff, repetitions,
-                   repeat_until_stopped]
+                   repeat_until_stopped, branch]
         repeat_until_stopped.input(lambda enabled: gr.update(interactive=not enabled),
                                    [repeat_until_stopped], [repetitions], queue=False, show_progress="hidden")
-        gr.on([native.change, room.change, section.input], view, inputs, outputs,
+        gr.on([native.change, room.change, section.input, branch.input], view, inputs, outputs,
               trigger_mode="always_last", show_progress="hidden")
 
-        def select_cue(raw, selected_room, selected_cue, selected_section, selected_step, loaded):
+        def select_cue(raw, selected_room, selected_cue, selected_section, selected_step, loaded, selected_branch):
             return view(raw, selected_room, selected_cue, selected_section, selected_step,
-                        loaded, user_selection=True)
+                        loaded, selected_branch, user_selection=True)
 
         cue.input(select_cue, inputs, outputs, show_progress="hidden")
         clear.click(lambda raw, selected_room: (
                         gr.update(value=None), "", gr.update(choices=[], value=None), None, "room",
                         gr.update(choices=trigger_choices("room"), value="manual"), False, False,
                         gr.update(choices=handoff_choices(parse_document(raw) if raw else None,
-                                                         selected_room, "room"), value=no_handoff), 1),
+                                                         selected_room, "room"), value=no_handoff), 1, False,
+                        gr.update(choices=[("Hauptablauf", ROOT_BRANCH)], value=ROOT_BRANCH, visible=False)),
                     [native, room], outputs, show_progress="hidden")
 
         def scope_actions(mode, current, part):
-            actions = ("Warten", *variable_kinds, *CUE_TEMPORARY_LABELS, CONTINUE_CUE_KIND, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
+            actions = ("Warten", *variable_kinds, *CUE_TEMPORARY_LABELS, *CONDITION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
             if part == "on_cancel":
-                actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, CONTINUE_CUE_KIND, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds, *CUE_TEMPORARY_LABELS))
+                actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, *CONDITION_ACTIONS, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds, *CUE_TEMPORARY_LABELS))
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
 
         def scope_trigger_options(mode, previous):
@@ -215,7 +255,7 @@ def build_room_cue_controls(gr):
                                   choices=local_choices if writing_result else global_choices, value=source,
                                   visible=mode in ("start-value", "publish")),
                         gr.update(visible=False))
-            if selected_kind == CONTINUE_CUE_KIND:
+            if selected_kind in CONDITION_ACTIONS:
                 names = game_variable_names(document) if document else ()
                 values = [(name, "var:" + name) for name in names]
                 choices = [("Feste Zahl", "literal"), *values]
@@ -267,7 +307,7 @@ def build_room_cue_controls(gr):
         operand_outputs = [target, amount, first, last, color, source_value, comparison]
 
         def condition_number_visibility(selected_kind, source):
-            return gr.update(visible=source == "literal") if selected_kind == CONTINUE_CUE_KIND else gr.skip()
+            return gr.update(visible=source == "literal") if selected_kind in CONDITION_ACTIONS else gr.skip()
 
         source_value.change(condition_number_visibility, [kind, source_value], [amount],
                             queue=False, show_progress="hidden")
@@ -301,7 +341,7 @@ def build_room_cue_controls(gr):
               operand_outputs, queue=False, show_progress="hidden")
 
         def refresh_variable_choices(raw, selected_room, selected_kind, selected_cue):
-            if selected_kind not in (*variable_kinds, CONTINUE_CUE_KIND, *CUE_TEMPORARY_LABELS):
+            if selected_kind not in (*variable_kinds, *CONDITION_ACTIONS, *CUE_TEMPORARY_LABELS):
                 return gr.skip(), gr.skip()
             if selected_kind in CUE_TEMPORARY_LABELS and selected_cue is None:
                 return gr.skip(), gr.skip()
@@ -312,19 +352,18 @@ def build_room_cue_controls(gr):
         native.change(refresh_variable_choices, [native, room, kind, cue], [target, source_value],
                       trigger_mode="always_last", show_progress="hidden")
 
-        def selected(raw, selected_room, selected_cue, selected_section, number):
+        def selected(raw, selected_room, selected_cue, selected_section, number, selected_branch=ROOT_BRANCH):
             if not raw or type(number) is not int:
                 return (gr.skip(),) * (1 + len(operand_outputs))
-            matching = next((item for item in parse_document(raw).room_cues
-                             if (item.room, item.id) == (selected_room, selected_cue)), None)
-            actions = getattr(matching, selected_section, ()) if matching else ()
+            found = _branch_at(raw, selected_room, selected_cue, selected_section).get(selected_branch)
+            actions = found[2] if found else ()
             if number not in range(len(actions)):
                 return (gr.skip(),) * (1 + len(operand_outputs))
             fields = _step_fields(actions[number])
             return (fields[0], *operands(raw, selected_room, fields[0], fields[3], fields[4], fields[5],
                                          fields[6], fields[8] if len(fields) > 8 else None, fields[1], fields[7], selected_cue))
 
-        step.input(selected, [native, room, cue, section, step], [kind, *operand_outputs], show_progress="hidden")
+        step.input(selected, [native, room, cue, section, step, branch], [kind, *operand_outputs], show_progress="hidden")
 
         def name_action(raw, selected_room, selected_cue, name, selected_section, number, mode, loaded,
                         selected_scope=None, continue_during_scene=None, allow_parallel_starts=None,
@@ -350,9 +389,9 @@ def build_room_cue_controls(gr):
         def delete_action(raw, selected_room, selected_cue, selected_section):
             try:
                 new = remove_room_cue(raw, selected_room, selected_cue)
-                choice, _, action, loaded, mode, start, keep, parallel, after, count, repeat_mode = view(
+                choice, _, action, loaded, mode, start, keep, parallel, after, count, repeat_mode, branches = view(
                     new, selected_room, None, selected_section, None, None, activate=True)
-                return (new, choice, "", action, loaded, mode, start, keep, parallel, after, count, repeat_mode,
+                return (new, choice, "", action, loaded, mode, start, keep, parallel, after, count, repeat_mode, branches,
                         "Hintergrundablauf gelöscht.")
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
@@ -365,18 +404,30 @@ def build_room_cue_controls(gr):
 
         def edit_operation(operation):
             def apply(raw, selected_room, selected_cue, selected_section, number, selected_kind,
-                      resource, value, start, end, text, source=None, operator="=="):
+                      resource, value, start, end, text, source=None, operator="==",
+                      selected_branch=ROOT_BRANCH, loaded_snapshot=None):
                 try:
+                    selected_branch = ROOT_BRANCH if selected_branch is None else selected_branch
+                    lists = _branch_at(raw, selected_room, selected_cue, selected_section)
+                    if selected_branch not in lists or (selected_branch != ROOT_BRANCH and
+                            (not loaded_snapshot or loaded_snapshot[0] != selected_room
+                             or loaded_snapshot[2:4] != (selected_cue, selected_section)
+                             or loaded_snapshot[5] != selected_branch)):
+                        raise ValueError("Bitte den Zweig erneut auswählen.")
+                    _, path, _ = lists[selected_branch]
                     if selected_kind in variable_kinds and isinstance(resource, str) and not resource.startswith("var:"):
                         resource = "var:" + resource.strip()
                     new = edit_room_cue_action(raw, selected_room, selected_cue, selected_section,
                                               operation, number, kind=selected_kind, target_id=resource,
-                                              amount=value, x=start, y=end, subtitle=text, source=source, comparison=operator)
+                                              amount=value, x=start, y=end, subtitle=text, source=source, comparison=operator,
+                                              branch_path=path)
                     position = (number + (-1 if operation == "up" else 1)
                                 if operation in ("up", "down") and type(number) is int else number)
-                    choice, _, action, loaded, *_ = view(new, selected_room, selected_cue, selected_section, position, None, activate=True)
+                    choice, _, action, loaded, *other, branches = view(
+                        new, selected_room, selected_cue, selected_section, position, None,
+                        selected_branch, activate=True)
                     count = len(action["choices"])
-                    return (new, choice, gr.skip(), action, loaded, *([gr.skip()] * (len(outputs) - 4)),
+                    return (new, choice, gr.skip(), action, loaded, *(gr.skip() for _ in other), branches,
                             f"Aktionen gespeichert: {count} {'Schritt' if count == 1 else 'Schritte'}.")
                 except ValueError as exc:
                     raise gr.Error(str(exc)) from exc
@@ -387,7 +438,7 @@ def build_room_cue_controls(gr):
             # Switching actions can leave a hidden dropdown holding a token
             # from the previous action. The typed editor validates only the
             # chosen action's operands and rejects invalid model data.
-            button.click(edit_operation(operation), [native, room, cue, section, step, kind, *operand_outputs],
+            button.click(edit_operation(operation), [native, room, cue, section, step, kind, *operand_outputs, branch, snapshot],
                          results, preprocess=False, concurrency_id="room-cue-editor", concurrency_limit=1,
                          show_progress="hidden")
 

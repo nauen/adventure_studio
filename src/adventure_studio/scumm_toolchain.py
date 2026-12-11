@@ -486,9 +486,10 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if any(isinstance(step, RestoreProjectCursorStep)
                for sequence in document.interaction_sequences for step in sequence.steps):
             bootstrap, header = install_cursor_restore(bootstrap, header, cursor)
+    from .scumm_cue_condition import walk_cue_actions
     controls = tuple(step for steps in
                      (*(scene.steps for scene in document.interaction_sequences),
-                      *((*cue.steps, *cue.on_cancel) for cue in document.room_cues))
+                      *(walk_cue_actions((*cue.steps, *cue.on_cancel)) for cue in document.room_cues))
                      for step in steps if isinstance(step, GameplayControlStep))
     absolute_controls = any(step.operation.startswith("hard_") for step in controls)
     if controls:

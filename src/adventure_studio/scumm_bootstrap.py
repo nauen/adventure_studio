@@ -1191,13 +1191,24 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
 
-    from .scumm_cue_condition import ContinueCueIf, cue_call_values
+    from .scumm_cue_condition import BranchCue, ContinueCueIf, cue_call_values, walk_cue_actions
 
     from .scumm_cue_local_layout import CueTemporaryValue
 
     def cue_action(step, indent, captured=None, temporaries=None):
         if isinstance(step, CueTemporaryValue):
             return f"{indent}{step.scummc(temporaries[step.name], captured, game_variable_symbol)}\n"
+        if isinstance(step, BranchCue):
+            inner = indent + "    "
+            yes = "".join(cue_action(child, inner, captured, temporaries) for child in step.when_true)
+            no = "".join(cue_action(child, inner, captured, temporaries) for child in step.when_false)
+            clause = step.expression(game_variable_symbol)
+            if not yes:
+                return f"{indent}unless ({clause}) {{\n{no}{indent}}}\n" if no else ""
+            code = f"{indent}if ({clause}) {{\n{yes}{indent}}}"
+            if no:
+                code += f" else {{\n{no}{indent}}}"
+            return code + "\n"
         if isinstance(step, ContinueCueIf):
             return f"{indent}{step.scummc(game_variable_symbol)}\n"
         if isinstance(step, AuthoredPlayerCommand):
@@ -1336,7 +1347,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                         if isinstance(sequence.condition_native, NativePredicate)
                         and sequence.condition_native.target_room is not None
                         and sequence.condition_native.target_room != room_name)
-    destinations.update(step.room for cue in cues.values() for step in (*cue.steps, *cue.on_cancel)
+    destinations.update(step.room for cue in cues.values() for step in walk_cue_actions((*cue.steps, *cue.on_cancel))
                         if isinstance(step, RemapSharedRoomRouteStep))
     source = "".join(f"room {target};\n" for target in sorted(destinations)
                      if f"room {target};\n" not in source) + source
@@ -1360,9 +1371,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if recipe is not None:
             targets.update((recipe.first_id, recipe.second_id))
     targets.update(step.target for sequence in active for step in sequence.steps if isinstance(step, RemovePlacedPropStep))
-    targets.update(step.hotspot_id for cue in definitions.values() for step in (*cue.steps, *cue.on_cancel)
+    targets.update(step.hotspot_id for cue in definitions.values() for step in walk_cue_actions((*cue.steps, *cue.on_cancel))
                    if isinstance(step, ObjectStateStep))
-    targets.update(step.target for cue in definitions.values() for step in cue.steps
+    targets.update(step.target for cue in definitions.values() for step in walk_cue_actions(cue.steps)
                    if isinstance(step, AuthoredPlayerCommand))
     targets.update(step.target_id for item in active for step in item.steps
                    if isinstance(step, PlaceActorAtObjectStep)
