@@ -16,7 +16,7 @@ from adventure_studio.scumm_toolchain import compile_story_game
 def runner(mode, work):
     def compile_with_probe(args, **options):
         source = Path(args[-1])
-        if Path(args[0]).name != "scc" or source.name not in ("bootstrap.scc", "Service.scc", "Service.compiler.scc"):
+        if Path(args[0]).name != "scc" or source.name != "bootstrap.scc":
             return subprocess.run(args, **options)
         original = source.read_text()
         header = source.with_name("common.sch")
@@ -25,7 +25,10 @@ def runner(mode, work):
         if source.name == "bootstrap.scc":
             anchor = "        startRoom(Control);"
             assert text.count(anchor) == 1
-            call = {\n                "owner": "        setObjectOwner(Service::Relay,VAR_EGO);\n",\n                "pickup": "        pickupObject(Service::Relay,Service);\n",\n            }[mode]
+            call = {
+                "owner": "        setObjectOwner(Service::Relay,VAR_EGO);\n",
+                "pickup": "        pickupObject(Service::Relay,Service);\n",
+            }[mode]
             measurement = (
                 "        ASStartProbeOwner = getObjectOwner(Service::Relay) == VAR_EGO;\n"
                 "        ASStartProbeCount = getInventoryCount(VAR_EGO);\n"
@@ -41,12 +44,6 @@ def runner(mode, work):
             header.write_text(old_header + declarations)
             (work / "bootstrap.before.scc").write_text(original)
             (work / "bootstrap.probe.scc").write_text(text)
-        elif mode == "declaration":
-            anchor = "    object Relay {\n"
-            assert text.count(anchor) == 1
-            text = text.replace(anchor, anchor + "        owner = hero;\n", 1)
-            (work / "Service.before.scc").write_text(original)
-            (work / "Service.probe.scc").write_text(text)
         try:
             source.write_text(text)
             return subprocess.run(args, **options)
