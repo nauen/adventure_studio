@@ -59,6 +59,7 @@ def browser(output):
                     if width == 1440:
                         select(page, "native-action-verb", verb)
                         choose_action(page, kind)
+                        select(page, "native-action-actor", "Technikerin" if room == "Service" else "Pilotin")
                         select(page, "native-action-actor", "Spielfigur")
                         page.locator("#native-action-subtitle textarea").fill(message)
                         if point:
@@ -68,6 +69,7 @@ def browser(output):
                         page.locator("#native-action-add").click()
                     select(page, "native-condition-sequence", f"{room} / {hotspot} / {verb} [sonst/immer]")
                     expect(page.locator("#native-action-steps textarea")).to_have_value(re.compile(re.escape(message)))
+                    expect(page.locator("#native-action-actor [role=combobox]")).to_have_value("Spielfigur")
                 if width == 1440:
                     download(page, "studio-project-save", "studio-project-download", saved)
                     saved_story, saved_raw = parse_studio_project(saved.read_text())
