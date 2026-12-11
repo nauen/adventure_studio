@@ -1,0 +1,43 @@
+name: Replay the verified Studio export for current-player speech
+on:
+  push:
+    branches: ['diagnostics/v6-current-player-speech-replay']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch and verify the successful browser-stage output
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16536138672/zip > /tmp/verified-browser.zip
+          echo 'c45f3a9a53438543588b8289a673761bd0aba53f2878d9ccbd3e1d024ae16857  /tmp/verified-browser.zip' | sha256sum -c
+          mkdir -p /tmp/replay-speech
+          for member in game-1440.zip game-430.zip authored.studio.json; do
+            unzip -p /tmp/verified-browser.zip "$member" > "/tmp/replay-speech/$member"
+          done
+          cd /tmp/replay-speech
+          echo 'a2e83541ea4f7979cf1862378afdcb4a6d59a60db219d714fd2245d0844f40bb  game-430.zip' | sha256sum -c
+          cmp game-1440.zip game-430.zip
+      - name: Install unchanged native interpreter and the screenshot harness
+        run: |
+          python -m pip install -e . 'Pillow>=10'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Observe the current speaker in the same game
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_current_player_speech.py /tmp/replay-speech --native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-current-player-speech-replay
+          path: /tmp/replay-speech/

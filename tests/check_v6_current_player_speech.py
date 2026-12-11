@@ -129,30 +129,54 @@ def native(output):
             time.sleep(.35)
             before = frame()
             assert in_room(before, room)
-            crop = before.crop(cap_area)
             activate(verb, center)
-
-            def measure(image):
-                delta = ImageChops.difference(crop, image.crop(cap_area)).convert("L")
-                # Measure the changed pixels, not a byte-string in the compiled file.
+            captured = []
+            end = time.monotonic() + 8
+            while time.monotonic() < end:
+                image = frame()
+                if in_room(image, room):
+                    captured.append(image)
+                time.sleep(.12)
+            assert len(captured) >= 12, label
+            settled = captured[-1]
+            cleared = settled.crop(cap_area)
+            settled.save(folder / f"{label}-cleared.png")
+            # A native “look at” can first walk the actor to the object.
+            # Compare to the settled image after the caption, not to the
+            # old player position. A moving or swinging costume must not
+            # satisfy the rectangular, stable text witness.
+            last = None
+            stable = 0
+            found = []
+            for image in captured:
+                delta = ImageChops.difference(cleared, image.crop(cap_area)).convert("L")
                 mask = delta.point(lambda value: 255 if value > 35 else 0)
                 box = mask.getbbox()
                 n = mask.histogram()[255]
-                bounds = None if box is None else [box[0]+cap_area[0], box[1]+cap_area[1],
-                                                   box[2]+cap_area[0], box[3]+cap_area[1]]
-                return n, bounds
-
-            def appeared(image):
-                n, bounds = measure(image)
-                ok = bool(bounds and n >= 100 and 35 < bounds[2]-bounds[0] < 355 and
-                          6 <= bounds[3]-bounds[1] < 47 and in_room(image, room))
-                return ok, {"pixels": n, "bounds": bounds}
-
-            result = await_measure(folder, process, label, appeared)
-            await_measure(folder, process, label+"-cleared",
-                          lambda image: (in_room(image, room) and measure(image)[0] < 70, measure(image)))
+                if not box or not (n >= 100 and 55 < box[2]-box[0] < 355 and
+                                   6 <= box[3]-box[1] < 44):
+                    last, stable = None, 0
+                    continue
+                signature = box, mask.tobytes()
+                stable = stable + 1 if signature == last else 1
+                last = signature
+                if stable == 4:
+                    bounds = [box[0]+cap_area[0], box[1]+cap_area[1], box[2]+cap_area[0], box[3]+cap_area[1]]
+                    actor = _measure(image, (192, 267, 832, 472), PILOT_RGB) if room == "airlock" else None
+                    found.append((image, {"pixels": n, "bounds": bounds, "pilot": actor}))
+            if not found:
+                # A fallback evidence strip makes both false negatives and
+                # wrongly selected native verb routes reviewable.
+                from PIL import Image
+                strip = Image.new("RGB", (4 * 320, 3 * 144))
+                for i, image in enumerate(captured[::max(1, len(captured)//12)][:12]):
+                    view = image.crop((192,184,832,472)).resize((320,144))
+                    strip.paste(view, (i%4*320,i//4*144))
+                strip.save(folder / f"{label}-samples.png")
+                raise AssertionError(f"No stable native text appeared: {label}")
+            image, result = found[-1]
+            image.save(folder / f"{label}-visible.png")
             return result
-
         status = PANELS["status"][2]
         initial = caption("current-player-service", "service", "LookAt", status)
         activate("Close", status)
@@ -165,23 +189,24 @@ def native(output):
             return check
 
         arrived = await_measure(folder, process, "pilot-in-airlock", pilot_at(lambda x: 91 < x < 118))
-        first = caption("current-player-pilot-before-walk", "airlock", "LookAt", WINDOW_CLICK)
         _walk_click(536, 450)
         moved = await_measure(folder, process, "pilot-walked", pilot_at(lambda x: x > 144))
-        second = caption("current-player-pilot-after-walk", "airlock", "LookAt", WINDOW_CLICK)
+        line = caption("current-player-pilot", "airlock", "LookAt", WINDOW_CLICK)
         fixed = caption("current-player-fixed", "airlock", "Open", WINDOW_CLICK)
 
         def center(result):
             return (result["bounds"][0] + result["bounds"][2]) / 2
 
-        assert center(second) - center(first) > 40, (arrived, moved, first, second)
-        for actor, line in ((arrived, first), (moved, second)):
-            assert abs(center(line) - (192 + 2 * actor["world_x"])) < 85, (actor, line)
+        pixels, actor_x = line["pilot"]
+        assert pixels >= 250 and actor_x is not None, line
+        # The overhead path clamps the caption origin at v6's screen margins.
+        expected = 192 + 2 * max(80, min(240, actor_x))
+        assert abs(center(line) - expected) < 70, line
         assert abs(center(fixed) - (192 + 2 * POINT[0])) < 45, fixed
         activate("Close", WINDOW_CLICK)
         await_measure(folder, process, "back-in-service", lambda image: (in_room(image, "service"), "service"))
         returned = caption("current-player-returned", "service", "LookAt", status)
-        return {"initial": initial, "pilot_before": first, "pilot_after": second, "fixed": fixed,
+        return {"initial": initial, "pilot": line, "fixed": fixed,
                 "returned": returned, "position_before": arrived, "position_after": moved}
 
     observed = station(game, output / "observation", game / "project.json", service_observer=witness, service_check_only=True)
