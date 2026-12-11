@@ -1227,6 +1227,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return f"{indent}{remap_room_route(step.route_id, step.room, shared_route_aliases)}\n"
         if isinstance(step, SoundEffectStep):
             return f"{indent}{step.operation}Sound({step.sound_id});\n"
+        if isinstance(step, RoomNoticeStep):
+            return emit_room_notice(step, indent, voice_charset.byte_for if voice_charset else None,
+                                    value_symbol=(game_variable_symbol(step.value_name)
+                                                  if step.value_name is not None else None))
         if isinstance(step, ObjectStateStep):
             return object_state_code(room_asset, step.hotspot_id, step.state, indent)
         if isinstance(step, DelayStep):
