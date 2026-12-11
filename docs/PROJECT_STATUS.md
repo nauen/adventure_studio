@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (11.12.):**
+- **Spielpaket:** [Objektzustände als indizierte PNGs wiederverwenden](acceptance/V6_EXPORT_OBJECT_FRAMES_PLAN.md#nachweis-im-regulären-studio). Zwei Zustände des Fensterpults am Desktop und Handy; Wiederimport erhält beide nativen Spieldateien exakt.
 - **Abläufe:** [Nach einem temporären Wert der eigenen Instanz verzweigen](acceptance/V6_TEMPORARY_CUE_DECISIONS_PLAN.md#nachweis-im-regulären-studio). Zwei gleichzeitige Wartungsprüfungen nehmen trotz gleichnamigem Spielwert unterschiedliche Zweige.
 - **Testspiel:** [Laufende Hintergrundabläufe vor und nach einer Aktion prüfen](acceptance/V6_INSPECT_RUNNING_CUES_PLAN.md#nachweis-im-regulären-studio). Station 7 misst den lokalen Start und Stopp; beim Stopp bleibt ein spielweiter Ablauf aktiv. Der normale Export bleibt frei von Testmarken.
 - **Abläufe:** [Eine Warnung aus einem Hintergrundablauf zeigen](acceptance/V6_ROOM_CUE_NOTICE_PLAN.md#nachweis-im-regulären-studio). Station 7 zeigt sie ohne neuen Klick, unterdrückt sie bei vorzeitigem Stopp und lässt den Raumausgang benutzbar.

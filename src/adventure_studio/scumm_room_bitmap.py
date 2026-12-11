@@ -96,6 +96,12 @@ def room_background_image(resources, room_number):
     wrapper = _one(parse_chunks(image), "RMIM")
     im00 = _one(wrapper.children, "IM00")
     smap = _one(im00.children, "SMAP")
+    bitmap = Image.frombytes("P", (width, height), decode_room_strips(image[smap.offset:smap.end], width, height))
+    bitmap.putpalette(_first_room_palette(rows))
+    return bitmap
+
+
+def _first_room_palette(rows):
     palette = _one(rows, "PALS").data
     pals = _one(parse_chunks(palette), "PALS")
     wrap = _one(pals.children, "WRAP")
@@ -104,7 +110,42 @@ def room_background_image(resources, room_number):
     banks = [child for child in wrap.children if child.tag == "APAL" and child.offset == first]
     if offs.size < 12 or len(banks) != 1 or banks[0].size != 8 + 3 * 256:
         raise ValueError("PALS: Erste indizierte Raumpalette nicht gefunden.")
-    colors = palette[banks[0].offset + 8:banks[0].end]
-    bitmap = Image.frombytes("P", (width, height), decode_room_strips(image[smap.offset:smap.end], width, height))
-    bitmap.putpalette(colors)
+    return palette[banks[0].offset + 8:banks[0].end]
+
+
+
+def _object_frames(resources, key):
+    rows = [row for row in resources if row.key == key and row.in_room and row.tag == "OBIM"]
+    if len(rows) != 1:
+        raise ValueError("Bitte ein Objektbild aus diesem Spielpaket auswählen.")
+    row = rows[0]
+    native = _one(parse_chunks(row.data), "OBIM")
+    head = _one(native.children, "IMHD")
+    payload = row.data[head.offset + 8:head.end]
+    if len(payload) < 18 or len(payload) != 18 + 4 * int.from_bytes(payload[16:18], "little"):
+        raise ValueError("IMHD: Ungültiger Kopf des Objektbilds.")
+    count = int.from_bytes(payload[2:4], "little")
+    width, height = (int.from_bytes(payload[start:start + 2], "little") for start in (12, 14))
+    if not width or width % 8 or not height:
+        raise ValueError("IMHD: Ungültige Abmessungen des Objektbilds.")
+    frames = [child for child in native.children if child.tag.startswith("IM") and child.tag[2:].isdigit()]
+    by_state = {int(child.tag[2:]): child for child in frames}
+    if len(frames) != count or len(by_state) != count or 0 in by_state:
+        raise ValueError("OBIM: Fehlende oder doppelte Objektbild-Zustände.")
+    return row, width, height, by_state
+
+
+def object_frame_states(resources, key):
+    return tuple(sorted(_object_frames(resources, key)[3]))
+
+
+def object_frame_image(resources, key, state):
+    row, width, height, frames = _object_frames(resources, key)
+    if type(state) is not int or state not in frames:
+        raise ValueError("Dieser Bildzustand ist im gewählten Objekt nicht verfügbar.")
+    smap = _one(frames[state].children, "SMAP")
+    palette = _first_room_palette([item for item in resources if item.room == row.room and item.in_room])
+    bitmap = Image.frombytes("P", (width, height),
+                             decode_room_strips(row.data[smap.offset:smap.end], width, height))
+    bitmap.putpalette(palette)
     return bitmap
