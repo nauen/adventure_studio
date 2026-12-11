@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (11.12.):**
+- **Abläufe:** [Eine Warnung aus einem Hintergrundablauf zeigen](acceptance/V6_ROOM_CUE_NOTICE_PLAN.md#nachweis-im-regulären-studio). Station 7 zeigt sie ohne neuen Klick, unterdrückt sie bei vorzeitigem Stopp und lässt den Raumausgang benutzbar.
 - **Figurensprache:** [Eine versetzte Figur im Zielraum sprechen lassen](acceptance/V6_ARRIVING_ACTOR_SPEECH.md#nachweis-im-regulären-studio). Station 7 zeigt den Untertitel nur nach dem Transfer; der normale Desktop-/Handy-Export ist bytegleich.
 - **Export:** [Tatsächlich benutzte Dateien je Raum ansehen](acceptance/V6_EXPORT_BUILD_DEPENDENCIES_PLAN.md#nachweis-im-regulären-studio). Station 7 liefert denselben Bericht am Desktop und Handy, ohne ein vorhandenes Spielpaket-Mitglied zu verändern.
 - **Raummeldungen:** [Gespeicherten Text zur Laufzeit anzeigen](acceptance/V6_ROOM_NOTICE_CAPTION_SOURCE_PLAN.md#nachweis-im-regulären-studio). Station 7 zeigt denselben Meldeschritt ohne Textquelle und mit zwei unterschiedlichen gespeicherten Inhalten.

@@ -871,7 +871,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | BranchCue | CueCases | DelayStep | WaitScriptUpdates | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep
+RoomCueAction = CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | BranchCue | CueCases | DelayStep | WaitScriptUpdates | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep | RoomNoticeStep
 
 
 @dataclass(frozen=True)
@@ -2258,6 +2258,11 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, CalculateGameValueStep):
                 for name in step.references():
                     check_value_reference(name)
+            elif isinstance(step, RoomNoticeStep):
+                if cancelling or step.presentation != "notice":
+                    raise ValueError("Eine Raummeldung gehört in den laufenden Ablauf, nicht zur Aktion beim Stoppen.")
+                if step.caption_name is not None and step.caption_name not in declared_captions:
+                    raise ValueError("Wähle einen im Projekt vorhandenen Textwert.")
             elif isinstance(step, (DelayStep, WaitScriptUpdates)) and not cancelling:
                 pass  # DelayStep validates the native timer range.
             elif not isinstance(step, (RoomColor, RoomLight, RoomPaletteTransfer, GameplayControlStep)):

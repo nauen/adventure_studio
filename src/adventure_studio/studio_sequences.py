@@ -25,7 +25,7 @@ from .scumm_project import STOP_OTHER_SCRIPTS_KIND, StopOtherScriptsStep
 from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
-from .scumm_room_notice import ROOM_NOTICE_KINDS, RoomNoticeStep
+from .scumm_room_notice import ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RoomNoticeStep
 from .scumm_cue_cases import CASES_CUE_KIND, CueCases, cue_cases_from_form
 from .scumm_cue_condition import BRANCH_CUE_KIND, CONTINUE_CUE_KIND, BranchCue, ContinueCueIf
 from .scumm_cue_local_layout import CUE_TEMPORARY_LABELS, CueTemporaryValue
@@ -4836,6 +4836,8 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
             if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
                 raise ValueError("Bitte eine ganze Zahl wählen.")
             return CueTemporaryValue(name, mode, int(amount))
+        if kind == ROOM_NOTICE_KIND:
+            return RoomNoticeStep(subtitle if subtitle is not None else "")
         if kind == CASES_CUE_KIND:
             if not isinstance(target_id, str) or not target_id.startswith("var:"):
                 raise ValueError("Bitte einen Spielwert für die Fallauswahl wählen.")
