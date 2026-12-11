@@ -1,7 +1,8 @@
 """Normal Studio watch for a running cue: browser to stock ScummVM and back."""
+import argparse
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import sys
 
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
@@ -27,20 +28,30 @@ def seed():
     return canonical_studio_project(story, raw), "cue-running:" + local, "cue-running:" + global_cue
 
 
-def run(output):
+def run(output, frozen_desktop=None):
     from playwright.sync_api import expect, sync_playwright
     from gradio_browser_v6_costume_preload import download, open_project, select
 
     output.mkdir(parents=True, exist_ok=True)
     source = output / "station-existing.studio.json"
     saved, value, independent = seed()
-    source.write_text(saved)
     normal = output / "normal.zip"
     mobile = output / "normal-mobile.zip"
+    if frozen_desktop is None:
+        source.write_text(saved)
+        viewports = ((1440, normal), (430, mobile))
+    else:
+        source_bytes = (frozen_desktop / "station-existing.studio.json").read_bytes()
+        assert source_bytes == saved.encode(), "Frozen desktop project differs from the current product seed"
+        source.write_bytes(source_bytes)
+        package = (frozen_desktop / "normal.zip").read_bytes()
+        assert sha256(package).hexdigest() == "8c321ed59f9b029cfe443c7ff508780f2aaf833b1ba07e4c9b023f3f6f576641"
+        normal.write_bytes(package)
+        viewports = ((430, mobile),)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         expect.set_options(timeout=60000)
-        for width, archive in ((1440, normal), (430, mobile)):
+        for width, archive in viewports:
             page = browser.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
             page.set_default_timeout(60000)
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
@@ -69,9 +80,10 @@ def run(output):
                 folder.mkdir()
                 readings, other = ((0, 1), (1, 1)) if width == 1440 else ((1, 0), (0, 0))
                 log = native(normal, diagnostic, folder, value=value, readings=readings,
-                             frame_area=(380, 240, 680, 382), run_control=width == 430,
+                             frame_area=(310, 347, 712, 370), run_control=width == 430,
                              extra_readings=((independent, other),), target_verb=target,
-                             warmup_verb=warmup, warmup_seconds=1)
+                             warmup_verb=warmup, warmup_seconds=1, target_point=(329, 270),
+                             reset_walk=(480, 426), pause_color=(255, 222, 74))
                 flag = ("nein", "ja")
                 expected = ("Messung 1\n" + "\n".join(f"{label}: vorher {flag[old]}, nachher {flag[new]}"
                             for label, (old, new) in ((local_label, readings), (independent_label, other))))
@@ -87,4 +99,9 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--frozen-desktop", type=Path,
+                        help="Verify and reuse the exact preserved desktop game while checking the mobile route.")
+    args = parser.parse_args()
+    run(args.output, args.frozen_desktop)

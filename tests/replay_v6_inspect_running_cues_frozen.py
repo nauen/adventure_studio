@@ -20,10 +20,11 @@ def main(browser, output):
             folder = output / label
             folder.mkdir(parents=True, exist_ok=True)
             native(browser / "normal.zip", browser / "Open-diagnostic.zip", folder,
-                   value="cue-running:Cue1", readings=(0, 1), frame_area=(192, 184, 832, 440),
+                   value="cue-running:Cue1", readings=(0, 1), frame_area=(310, 347, 712, 370),
                    run_control=False, extra_readings=(("cue-running:GameCue1",
                       (independently_running, independently_running)),), target_verb="Open",
-                   warmup_verb=warmup, warmup_seconds=1)
+                   warmup_verb=warmup, warmup_seconds=1, target_point=(329, 270),
+                   reset_walk=(480, 426) if warmup is not None else None, pause_color=(255, 222, 74))
         except (AssertionError, ValueError, RuntimeError) as error:
             errors.append(f"{label}: {error}")
     assert not errors, "\n".join(errors)
