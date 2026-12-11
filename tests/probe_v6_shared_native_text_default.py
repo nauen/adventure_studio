@@ -35,7 +35,7 @@ def assemble(upstream, output):
         raw = append_sequence_step(raw, "Service", "StatusPanel", "Close", kind,
                                    None, None, None, None, subtitle=marker)
     room = next(room for room in parse_document(raw).rooms if room.name == "Service")
-    ink = max(range(16, 256), key=lambda i: sum(room.palette[i]))
+    ink = max(range(len(room.palette)), key=lambda i: sum(room.palette[i]))
     def coordinates(key, *, commit=False):
         x, y = POSITIONS[key]
         return (f"printBegin(); printAt({x},{y}); printLeft(); printColor({ink});"
