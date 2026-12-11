@@ -53,6 +53,9 @@ from .studio_walkbox_flag_controls import build_walkbox_flag_controls
 from .studio_walkbox_scaling_controls import build_walkbox_scaling_controls
 from .story_ai import preview_ai_response, propose_story_change
 from .studio_ai_review import AISelectionReview
+from .story_ai_local_image import LocalObjectImage
+from .story_changes import PutEntity
+from .studio_ai_object_image import stage_selected_ai_object_image
 from .studio_service import (accept_proposal, add_inventory_recipe, add_room_item, change_item, change_item_giver,
                              change_dialogue_line, change_dialogue_facing, extend_dialogue_line, save_dialogue_topic,
                              add_dialogue_choice, change_dialogue_choice, extend_dialogue_choice,
@@ -404,10 +407,11 @@ def make_app():
             raise gr.Error("Koordinaten müssen ganze Zahlen sein")
         return propose(change_position, raw, item_id, int(x), int(y))
 
-    def propose_ai(raw, request):
+    def propose_ai(raw, request, png=None):
         from .ai_provider import generate_openai_operations
         try:
-            proposal = propose_story_change(raw, request, generate_openai_operations)
+            proposal = propose_story_change(raw, request, generate_openai_operations,
+                                           image=LocalObjectImage(png) if png is not None else None)
             return proposal, "KI-VORSCHAU – noch nicht übernommen:\n" + report_text(proposal.edit.report)
         except ValueError as error:
             return None, "Kein gültiger Vorschlag. Die Story wurde nicht geändert.\n" + str(error)
@@ -421,19 +425,37 @@ def make_app():
 
     def show_review_choices(proposal):
         if proposal is None or not proposal.operations:
-            return None, gr.update(choices=[], value=[], visible=False), gr.update(visible=False)
+            return None, gr.update(choices=[], value=[], visible=False), gr.update(visible=False), None
         review = AISelectionReview.from_proposal(proposal)
-        return review, gr.update(choices=review.choices(), value=list(review.selected), visible=True), gr.update(visible=True)
+        return review, gr.update(choices=review.choices(), value=list(review.selected), visible=True), gr.update(visible=True), None
 
-    def revise_visible_selection(raw, review, selection):
+    def image_for_review(raw, native_raw, linked, review, png):
+        has_image = any(isinstance(op, PutEntity) and op.kind == "asset" for op in review.reviewed.operations)
+        if has_image and native_raw is not None and not linked:
+            raise ValueError("Bitte zuerst ein gemeinsames Studio-Projekt öffnen oder die Story synchronisieren.")
+        return stage_selected_ai_object_image(raw, native_raw, review, review.selected, png)
+
+    def prepare_proposed_image(raw, native_raw, linked, review, png, report):
+        if review is None:
+            return None, gr.skip()
+        try:
+            staged = image_for_review(raw, native_raw, linked, review, png)
+            return staged, report + "\n" + staged.review_description() if staged else gr.skip()
+        except ValueError as error:
+            return None, report + "\nObjektbild nicht geprüft: " + str(error)
+
+    def revise_visible_selection(raw, review, selection, native_raw, linked, png):
         if review is None:
             raise gr.Error("Bitte zuerst einen KI-Vorschlag erstellen.")
         try:
             reviewed = review.recheck(raw, selection)
-            return reviewed, reviewed.reviewed, (
-                "AUSWAHL NEU GEPRÜFT – noch nicht übernommen:\n" + report_text(reviewed.reviewed.edit.report))
+            staged = image_for_review(raw, native_raw, linked, reviewed, png)
+            message = "AUSWAHL NEU GEPRÜFT – noch nicht übernommen:\n" + report_text(reviewed.reviewed.edit.report)
+            if staged:
+                message += "\n" + staged.review_description()
+            return reviewed, reviewed.reviewed, message, staged
         except ValueError as error:
-            return gr.skip(), None, "Die Auswahl wurde nicht übernommen.\n" + str(error)
+            return gr.skip(), None, "Die Auswahl wurde nicht übernommen.\n" + str(error), None
 
     def discard_proposal():
         return None, "Vorschlag verworfen. Die Story wurde nicht geändert."
@@ -447,7 +469,7 @@ def make_app():
         width, height, *_ = scene_preview(raw, scene_id)
         return max(0, min(int(x), width - 16)), max(0, min(int(y), height - 16))
 
-    def confirm(raw, proposal, review=None, selection=None):
+    def confirm(raw, proposal, review=None, selection=None, native_raw=None, linked=False, staged=None, png=None):
         if proposal is None:
             raise gr.Error("Bitte zuerst eine Änderung prüfen")
         try:
@@ -455,10 +477,18 @@ def make_app():
                 if review is None or review.reviewed != proposal:
                     raise ValueError("Bitte zuerst die aktuelle Auswahl prüfen.")
                 updated = review.accept(raw, selection)
+                if any(isinstance(op, PutEntity) and op.kind == "asset" for op in proposal.operations):
+                    if staged is None or (native_raw is not None and not linked):
+                        raise ValueError("Bitte das ausgewählte Objektbild vor der Übernahme prüfen.")
+                    updated, native = staged.accept(raw, native_raw, review, selection, png)
+                    return (updated, None, *selectors(updated),
+                            "ÜBERNOMMEN:\n" + report_text(proposal.edit.report),
+                            native, True, *native_selectors(native), staged.review_description())
             else:
                 updated = accept_proposal(raw, proposal)
             return (updated, None, *selectors(updated),
-                    "ÜBERNOMMEN:\n" + report_text(proposal.edit.report))
+                    "ÜBERNOMMEN:\n" + report_text(proposal.edit.report),
+                    *((gr.skip(),) * (3 + len(native_outputs))))
         except ValueError as error:
             raise gr.Error(str(error)) from error
 
@@ -1145,6 +1175,7 @@ def make_app():
         state = gr.State(initial)
         pending = gr.State(None)
         ai_review = gr.State(None)
+        ai_staged_image = gr.State(None)
         with gr.Row():
             story_file = gr.File(label="Story-JSON öffnen", file_types=[".json"], type="filepath")
             export_button = gr.Button("Geprüfte Story exportieren", variant="primary")
@@ -1355,6 +1386,9 @@ def make_app():
             gr.Markdown("Beschreibe die gewünschte Änderung. Die KI erzeugt nur Datenoperationen; Story-Solver und SCUMM-Compiler prüfen sie. **Erst der Button unten übernimmt Änderungen.** Für den kostenpflichtigen API-Aufruf müssen `OPENAI_API_KEY` und `pip install -e '.[studio,ai]'` konfiguriert sein.")
             ai_request = gr.Textbox(label="Was soll sich in der Story ändern?", lines=5,
                                     placeholder="Im Hafen steht ein kaputter Kühlschrank mit einer verschimmelten Ananas. Stelle ihn links neben die Tür.")
+            ai_image = gr.File(label="Eigenes Objektbild (optional, PNG)",
+                               file_types=[".png"], type="binary", elem_id="story-ai-object-image")
+            gr.Markdown("Von einem ausgewählten Bild gehen nur Typ, Größe und Prüfsumme an die KI. Die Bilddatei bleibt im Studio.")
             ai_button = gr.Button("Mit KI Vorschlag erstellen")
             with gr.Accordion("Für andere KI-Anbieter: JSON-Operationen importieren", open=False):
                 imported_json = gr.Textbox(label="Deklarative Operations-JSON", lines=5)
@@ -2719,7 +2753,7 @@ def make_app():
                      recipe_select, recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result,
                      recipe_result_scene, dialogue_topic_title, dialogue_topic_opening, dialogue_topic_items]
         app.load(selectors, inputs=[state], outputs=refreshed)
-        review_outputs = [ai_review, ai_review_selection, ai_review_recheck]
+        review_outputs = [ai_review, ai_review_selection, ai_review_recheck, ai_staged_image]
 
         def load_and_clear(file_path):
             raw, *rest = load_file(file_path)
@@ -2850,16 +2884,17 @@ def make_app():
                                dialogue_new_node_text, dialogue_new_speaker], [pending, report])
         save_position.click(propose_position, [state, position_item, position_x, position_y],
                             [pending, report])
-        ai_button.click(propose_ai, [state, ai_request], [pending, report]).success(
-            show_review_choices, [pending], review_outputs)
-        import_button.click(propose_imported, [state, imported_json], [pending, report]).success(
-            show_review_choices, [pending], review_outputs)
-        ai_review_recheck.click(revise_visible_selection, [state, ai_review, ai_review_selection],
-                                [ai_review, pending, report])
+        for propose_event in (
+            ai_button.click(propose_ai, [state, ai_request, ai_image], [pending, report]),
+            import_button.click(propose_imported, [state, imported_json], [pending, report]),
+        ):
+            propose_event.success(show_review_choices, [pending], review_outputs).success(
+                prepare_proposed_image, [state, native_state, native_linked, ai_review, ai_image, report],
+                [ai_staged_image, report])
+        ai_review_recheck.click(revise_visible_selection,
+                                [state, ai_review, ai_review_selection, native_state, native_linked, ai_image],
+                                [ai_review, pending, report, ai_staged_image])
         discard_button.click(discard_proposal, outputs=[pending, report]).success(
-            show_review_choices, [pending], review_outputs)
-        confirm_button.click(confirm, [state, pending, ai_review, ai_review_selection],
-                             [state, pending, *refreshed, report]).success(
             show_review_choices, [pending], review_outputs)
         export_button.click(export_story, inputs=[state], outputs=[download])
         translations_button.click(export_translations, inputs=[state, source_language], outputs=[translations_download])
@@ -3024,6 +3059,13 @@ def make_app():
                           native_target, native_sequence, native_step, native_steps,
                           native_costume_select, native_actor_list, native_costume_summary,
                           native_actor_initial]
+        confirm_button.click(confirm,
+                             [state, pending, ai_review, ai_review_selection, native_state,
+                              native_linked, ai_staged_image, ai_image],
+                             [state, pending, *refreshed, report, native_state, native_linked,
+                              *native_outputs, native_report],
+                             concurrency_id="native-step-editor", concurrency_limit=1).success(
+            show_review_choices, [pending], review_outputs)
         scal_form_outputs = [native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes,
                              native_scal_loaded, native_scal_sample]
 

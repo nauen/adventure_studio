@@ -31,6 +31,10 @@ class Phase4FixtureTest(TestCase):
         key = next(h for h in harbor.hotspots if h.id == "CopperKey")
         self.assertTrue(key.authored_sprite)
         self.assertEqual(key.sprite_pixels, pixels(key.width, key.height))
+        recomposed = parse_document(compose_story_project(story, native))
+        saved = next(h for r in recomposed.rooms if r.name == "Harbor" for h in r.hotspots if h.id == "CopperKey")
+        self.assertEqual(saved.sprite_pixels, key.sprite_pixels)
+
 
     def test_unchecked_image_never_changes_export_and_selected_requires_exact_file(self):
         raw = STORY.read_text()
