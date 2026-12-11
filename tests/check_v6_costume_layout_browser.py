@@ -83,9 +83,21 @@ def author(station, original, out):
                     page.get_by_role("option", name="W", exact=True).click()
                     page.get_by_role("button", name="Actor im gewählten Raum anlegen", exact=True).click()
                     expect(report).to_have_value("Actor-/Costume-Daten geändert und validiert")
+                    # Explicitly switch between two figures. Adding a figure also
+                    # refreshes the form; do not treat that transient value as
+                    # already having selected the correct animation list.
+                    select(page, "native-action-actor", "SpeakerTechnician")
                     select(page, "native-action-actor", ACTOR)
-                    page.get_by_role("combobox", name="Startanimation des ausgewählten Actors", exact=True).click()
-                    page.get_by_role("option", name="walk", exact=True).click()
+                    selected = page.locator("#native-action-actor [role=combobox]")
+                    initial = page.get_by_role("combobox", name="Startanimation des ausgewählten Actors", exact=True)
+                    expect(selected).to_have_value(ACTOR)
+                    initial.click()
+                    options = page.get_by_role("listbox").get_by_role("option")
+                    expect(options).to_have_count(2)
+                    expect(options).to_have_text(["Keine Startanimation", "walk"])
+                    options.get_by_text("walk", exact=True).click()
+                    expect(selected).to_have_value(ACTOR)
+                    expect(initial).to_have_value("walk")
                     page.get_by_role("button", name="Startanimation speichern", exact=True).click()
                     expect(report).to_have_value("Actor-/Costume-Daten geändert und validiert")
                     download(page, "studio-project-save", "studio-project-download", saved)
