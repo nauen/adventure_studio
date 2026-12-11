@@ -19,7 +19,7 @@ def base_costume():
         CostumeDirection(direction, ("Body",), layers=(CostumeLayerTrack("visor", ("Fist",)),))
         for direction in ("W", "S")
     ))
-    return replace(base, layer_order=("body", "visor"), animations=(walk,))
+    return replace(base, layer_order=("visor", "body"), animations=(walk,))
 
 
 def source_variant(source, flip, advance):
@@ -52,7 +52,7 @@ def inspect(raw):
     assert costume_animation_slots(raw) == (8, 10)
     for slot in (8, 10):
         tracks = read_costume_tracks(raw, slot)
-        assert tuple(t.limb for t in tracks) == (0, 1)
+        assert tuple(t.limb for t in tracks) == (1, 0)
         layers = []
         for t in tracks:
             index, = t.commands
