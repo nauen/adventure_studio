@@ -46,32 +46,25 @@ Das belegt einen spielweiten Ablauf beim Verlassen. Freie lokale
 Exit-Aktionen und Wiederherstellung eines gerade wartenden Ablaufs
 sind nicht Teil dieses Nachweises.
 
-## Vorbereitung: Etwas im Quellraum beim Verlassen ändern
+## Ein Objekt im Quellraum beim Verlassen ändern
 
-Zum Beispiel im abgelaufenen Labor eine kleine Anzeige zurücksetzen,
-unabhängig davon, welche Tür benutzt oder ob ein Hintergrundablauf
-gestartet wurde. Heute kann ein spielweiter Ablauf nach der Abfahrt
-weiterlaufen, aber er kann keine lokalen Objekte adressieren. Die Aktion
-„Beim Stoppen“ ist kein Ersatz: Sie wird nur ausgeführt, wenn der
-entsprechende Ablauf beim Raumwechsel wirklich lief.
+Im normalen Werkzeug **Hintergrundabläufe** den Raum wählen und
+**Nur in diesem Raum → Beim Verlassen (sofort im Raum)** setzen.
+Objekt und Zustand wählen. Der Ablauf ist nicht an eine bestimmte
+Tür gebunden. Was nach dem Wechsel warten soll, bleibt dagegen
+spielweit. „Beim Stoppen“ ist davon verschieden: Es gilt nur für
+einen bereits laufenden Ablauf.
 
-Der [Classic-v6-Raumwechsel in ScummVM](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/room.cpp#L75-L82)
-führt das native Exit-Skript vor dem Freigeben der lokalen Skripte und
-Ressourcen aus. Eine sofortige Objektänderung gehört in dieses Exit-Skript,
-bevor der Quellraum verschwindet. Ein Ablauf, der im Zielraum weiter
-warten soll, bleibt dagegen spielweit. Die Regeln der bisherigen lokalen
-Abbruchaktion und spielweiten Nachbereitung bleiben erhalten.
-[Die isolierte native Probe](https://github.com/nauen/adventure_studio/actions/runs/48879153015/artifacts/16570679155)
-ändert nur die Prüfanzeige vor dem Abbau des Quellraums: 1.024 sichtbare
-Pixel des ersten Zustands vor dem Verlassen, danach 1.024 Pixel des
-zweiten Zustands bei der Rückkehr. Das ist noch kein Studio-Nachweis.
+[Desktop, 430 px und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48880597733/artifacts/16572950537):
+Den lokalen Schritt im Technikgang gespeichert, neu geöffnet und
+bytegleich exportiert. Vor dem Verlassen waren 1024 sichtbare
+Bildschirmpixel der ersten Grafik vorhanden; nach der Rückkehr
+waren 1024 Pixel der zweiten Grafik sichtbar. Beide
+Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+Export: `de9a99fd8a0e99bd6e6ef32a6c972fe7df899e2dd629b9d784f0f78387d90d6a`.
 
-Für den Spielnachweis einen separaten zweistufigen sichtbaren Marker im
-Technikgang nutzen, nicht das bestehende Alarm- oder Statuspult der
-Stationsrätsel. Vor dem Verlassen ist seine erste Grafik sichtbar;
-ein anderer Raumwechsel verändert sie nicht, beim Wiederbetreten des
-Technikgangs ist der zweite Zustand sichtbar. Prüfen, dass ein regulärer
-spielweiter Ablauf weiterläuft und die beiden bisherigen Enden erhalten
-bleiben. Erst wenn die native Probe trägt, den Ablauf im normalen
-Werkzeug mit „Beim Verlassen“ und raumlokalem Ziel anbieten, speichern,
-mobil neu öffnen und den tatsächlichen Studio-Export prüfen.
+Das native Exit-Skript startet den lokalen Ablauf, bevor ScummVM den
+Quellraum freigibt. Verzögernde Schritte bleiben für diesen
+sofortigen Ablauf ungeeignet. Andere Aktionskombinationen,
+automatische Ladeauslöser und offene Scope-Varianten sind nicht
+mitabgenommen. Die spielweite Nachbereitung oben bleibt unverändert.

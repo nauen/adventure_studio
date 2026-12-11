@@ -61,6 +61,11 @@ Raumeditor liefert bei mehreren Dateien ein ZIP mit getrennten Bildern.
 erzeugen gleiche Bilder wie der gepinnte imgremap. Originale und Projekt
 bleiben unverändert.
 
+**Raumobjekt beim Verlassen ändern:** Im normalen Raumablauf kann
+ein Objekt sofort umgestellt werden, unabhängig von der benutzten Tür.
+[Station 7 am Desktop, Handy und in ScummVM](acceptance/V6_ROOM_EXIT_EVENT_PLAN.md#ein-objekt-im-quellraum-beim-verlassen-ändern)
+belegt den neuen Zustand bei der Rückkehr und beide Enden.
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise
