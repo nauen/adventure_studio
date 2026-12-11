@@ -155,7 +155,7 @@ from .studio_actors import (add_actor, add_recovered_costume, actor_summary, cos
                             costume_direction_speaking_frame,
                             move_actor, costume_animation_steps,
                             costume_timeline_images, edit_costume_timeline,
-                            render_costume_preview, set_actor_initial_animation, set_actor_initial_zclip, set_actor_room_zclip,
+                            render_costume_preview, set_actor_initial_zclip, set_actor_room_zclip,
                             set_actor_costume, set_ego_costume, set_actor_talk_target,
                             set_actor_talk_cue, set_actor_walk_cue)
 
@@ -613,8 +613,6 @@ def make_app():
         steps = sequence_steps(raw, identity) if identity else ()
         chosen_actor = selected_actor if selected_actor in actors else (actors[0] if actors else None)
         animations = actor_animations(raw, chosen_actor)
-        initial = next((actor.initial_animation for actor in parse_document(raw).actors
-                        if actor.id == chosen_actor), None)
         return (gr.update(choices=rooms, value=room),
                 gr.update(choices=objects, value=selected_hotspot if selected_hotspot in objects
                           else objects[0] if objects else None),
@@ -628,9 +626,7 @@ def make_app():
                           value=0 if steps else None),
                 "\n".join(f"{i+1}. {text}" for i, text in enumerate(steps)) or "Noch keine Schritte",
                 gr.update(choices=costumes, value=chosen_costume),
-                actor_summary(raw), costume_summary(raw, chosen_costume),
-                gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
-                          value=initial))
+                actor_summary(raw), costume_summary(raw, chosen_costume))
 
     def native_load(file_path):
         if not file_path:
@@ -1482,6 +1478,8 @@ def make_app():
                 native_place_preview = gr.Image(label="Actor-Position im Zielraum", height=300,
                                                 interactive=False, format="png", elem_id="native-placement-preview")
                 native_actor_move = gr.Button("Actor-Position speichern", elem_id="native-placement-save")
+                from .studio_actor_start_controls import build_actor_start_controls
+                bind_actor_start = build_actor_start_controls(gr, native_state, native_place_actor)
                 gr.Markdown("**Animationstöne:** Für den oben gewählten Actor einen Spielton mit einer Tonmarke verbinden.")
                 with gr.Row():
                     native_actor_tone_slot = gr.Dropdown(label="Tonmarke", choices=[(f"Tonmarke {n}", n) for n in COSTUME_SOUND_SLOTS],
@@ -1501,10 +1499,6 @@ def make_app():
                 gr.Markdown("**Weitere Actor-Einstellungen:** Die folgenden Einstellungen beziehen sich auf den Actor im Interaktionsablauf.")
                 native_actor_costume_save = gr.Button("Ausgewähltem Actor diese Costume zuweisen")
                 native_actor_list = gr.Textbox(label="Actors im Projekt", lines=4, interactive=False)
-                with gr.Row():
-                    native_actor_initial = gr.Dropdown(label="Startanimation des ausgewählten Actors",
-                                                       choices=[("Keine Startanimation", None)])
-                    native_actor_initial_save = gr.Button("Startanimation speichern")
                 with gr.Row():
                     native_actor_zclip = gr.Dropdown(label="Initiale Actor-Z-Verdeckung", choices=[("Walkbox-Automatik", 0), *[(f"ZP{i:02d}", i) for i in range(1, 5)]], value=0)
                     native_actor_zclip_reset = gr.Checkbox(label="Z-Verdeckung bei jedem Raumbetreten zurücksetzen", value=False)
@@ -3023,8 +3017,7 @@ def make_app():
                             concurrency_id="native-step-editor", concurrency_limit=1)
         native_outputs = [native_room, native_hotspot, native_actor, native_animation,
                           native_target, native_sequence, native_step, native_steps,
-                          native_costume_select, native_actor_list, native_costume_summary,
-                          native_actor_initial]
+                          native_costume_select, native_actor_list, native_costume_summary]
         scal_form_outputs = [native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes,
                              native_scal_loaded, native_scal_sample]
 
@@ -3908,18 +3901,26 @@ def make_app():
                     render_actor_placement_preview(raw, actor.id, actor.room) if actor else None,
                     (actor.id, actor.room) if actor else None)
 
-        def native_placement_update(raw, selected):
-            actors = [a.id for a in parse_document(raw).actors] if raw is not None else []
+        native_place_available = gr.State(())
+
+        def native_placement_choices(raw, selected, previous):
+            actors = tuple(a.id for a in parse_document(raw).actors) if raw is not None else ()
+            # A project save doesn't change who is available. Don't echo a
+            # stale actor selection after the user has chosen another figure.
+            if actors == previous:
+                return gr.skip(), gr.skip()
             actor_id = selected if selected in actors else (actors[0] if actors else None)
-            return gr.update(choices=actors, value=actor_id), *native_placement_fields(raw, actor_id)
+            return gr.update(choices=list(actors), value=actor_id), actors
 
         placement_fields = [native_place_room, native_place_x, native_place_y,
                             native_place_direction, native_place_loaded,
                             native_place_preview, native_place_view]
-        native_state.change(native_placement_update, [native_state, native_place_actor],
-                            [native_place_actor, *placement_fields])
-        native_place_actor.input(native_placement_fields, [native_state, native_place_actor],
-                                 placement_fields)
+        native_state.change(native_placement_choices, [native_state, native_place_actor, native_place_available],
+                            [native_place_actor, native_place_available],
+                            trigger_mode="always_last", show_progress="hidden")
+        gr.on([native_state.change, native_place_actor.change], native_placement_fields,
+              [native_state, native_place_actor], placement_fields,
+              trigger_mode="always_last", show_progress="hidden")
         def native_placement_room_view(raw, actor_id, room):
             document = parse_document(raw) if raw is not None else None
             actor = next((a for a in document.actors if a.id == actor_id), None) if document else None
@@ -4043,11 +4044,7 @@ def make_app():
             lambda raw, actor_id: native_asset_edit(set_actor_talk_target, raw, actor_id, None, None),
             [native_state, native_actor],
             [native_state, *native_outputs, native_report])
-        native_actor_initial_save.click(
-            lambda raw, actor_id, animation: native_asset_edit(
-                set_actor_initial_animation, raw, actor_id, animation),
-            [native_state, native_actor, native_actor_initial],
-            [native_state, *native_outputs, native_report])
+        bind_actor_start(native_report)
         native_actor_zclip_save.click(
             lambda raw, actor_id, plane, reset: native_asset_edit(set_actor_initial_zclip, raw, actor_id, plane, reset),
             [native_state, native_actor, native_actor_zclip, native_actor_zclip_reset],
@@ -4072,11 +4069,9 @@ def make_app():
                                   [native_state, *native_outputs, native_report])
         def native_room_update(raw, room, kind):
             if raw is None:
-                return gr.update(), gr.update(), gr.update(), gr.update(), gr.update()
+                return gr.update(), gr.update(), gr.update(), gr.update()
             rooms, objects, actors = project_choices(raw, room)
             animations = actor_animations(raw, actors[0] if actors else None)
-            initial = next((actor.initial_animation for actor in parse_document(raw).actors
-                            if actors and actor.id == actors[0]), None)
             return (gr.update(choices=objects, value=objects[0] if objects else None),
                     gr.update(choices=action_target_choices(raw, room, kind),
                               value=None if kind in ("Gesprochene Zeile", THOUGHT_KIND, MODAL_TEXT_KIND, "Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, *ROOM_CACHE_KINDS, *NAMED_TARGET_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, QUEUE_MUSIC_KIND)
@@ -4086,9 +4081,7 @@ def make_app():
                     gr.update(choices=action_source_choices(raw, room, kind),
                               value=actors[0] if actors and kind not in (*value_source_actions, QUEUE_MUSIC_KIND, THOUGHT_KIND) else None),
                     gr.update(choices=animations, value=animations[0] if animations else None)
-                    if kind not in (CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND) else gr.skip(),
-                    gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
-                              value=initial))
+                    if kind not in (CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND) else gr.skip())
 
         def native_action_actor_ids(raw, room, kind):
             document = parse_document(raw)
@@ -4930,7 +4923,7 @@ def make_app():
         # A queued duplicate refresh can overwrite the next user hotspot selection.
         native_room_selection = native_room.input(
             native_room_update, [native_state, native_room, native_kind],
-            [native_hotspot, native_target, native_actor, native_animation, native_actor_initial])
+            [native_hotspot, native_target, native_actor, native_animation])
         native_room_selection.then(
             native_transfer_actor_choices, [native_state, native_room, native_kind, native_actor],
             [native_actor], preprocess=False, show_progress="hidden")
@@ -5561,16 +5554,11 @@ def make_app():
 
         def native_actor_update(raw, actor, kind, animation):
             if kind in (CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND):
-                return gr.skip(), gr.skip()
-            animations = actor_animations(raw, actor) if raw is not None else ()
-            initial = next((item.initial_animation for item in parse_document(raw).actors
-                            if item.id == actor), None) if raw is not None else None
-            return (action_animation_choices(raw, actor, kind, animation),
-                    gr.update(choices=[("Keine Startanimation", None), *[(name, name) for name in animations]],
-                              value=initial))
+                return gr.skip()
+            return action_animation_choices(raw, actor, kind, animation)
 
         native_actor.change(native_actor_update, [native_state, native_actor, native_kind, native_animation],
-                            [native_animation, native_actor_initial], preprocess=False,
+                            [native_animation], preprocess=False,
                             trigger_mode="always_last", show_progress="hidden")
         def native_actor_zclip_update(raw, actor_id):
             actor = next((actor for actor in parse_document(raw).actors if actor.id == actor_id), None) if raw is not None else None
