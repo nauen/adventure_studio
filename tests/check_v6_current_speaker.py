@@ -50,7 +50,12 @@ def browser(output):
                     select(page, "native-action-verb", VERB)
                     for index, (kind, text, summary) in enumerate(KINDS, 1):
                         choose_action(page, kind)
-                        select(page, "native-action-actor", "Spielfigur")
+                        # This option stores None, so Gradio renders its input
+                        # empty after selection. Verify the resulting action
+                        # and manifest instead of the transient input text.
+                        actor = page.locator("#native-action-actor")
+                        actor.get_by_role("combobox").click()
+                        actor.get_by_role("option", name="Spielfigur", exact=True).click()
                         subtitle = page.locator("#native-action-subtitle textarea")
                         expect(subtitle).to_be_visible()
                         subtitle.fill(text)
