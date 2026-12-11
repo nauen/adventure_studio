@@ -68,7 +68,10 @@ def observe(output, process):
         if button in ("x", "z"):
             subprocess.run(["xdotool", "key", button], check=True, timeout=5)
         else:
-            _click(*(VERBS[button] if isinstance(button, str) else button))
+            # The centered control partly overlaps Pull's usual click point.
+            # Its western-most letters remain outside both possible hit boxes.
+            point = (396, 565) if button == "Pull" else VERBS[button] if isinstance(button, str) else button
+            _click(*point)
         time.sleep(.16)
         _click(*PANELS["status"][2])
         subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
@@ -134,9 +137,14 @@ def observe(output, process):
 
 
 if __name__ == "__main__":
-    upstream, output = map(Path, sys.argv[1:])
+    upstream, folder = sys.argv[1:]
+    output = Path(folder)
     output.mkdir(parents=True, exist_ok=True)
-    game, archive = build(upstream, output)
+    if upstream == "--retained":
+        archive = output / "centered-text-icon-diagnostic.zip"
+        game = extract(archive, output)
+    else:
+        game, archive = build(Path(upstream), output)
     result = station(game, output / "observe", game / "project.json", service_check_only=True,
                      service_observer=observe)
     assert result["service_check_passed"]
