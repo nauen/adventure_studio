@@ -6283,7 +6283,9 @@ def make_app():
                 # the cue shown in the editor.
                 cue["value"] = fields[3]
             notice = (fields[8], fields[5], fields[6]) if fields[0] in ROOM_NOTICE_KINDS else ("", None, None)
-            face = fields[7]
+            # Text alignment belongs to its own radio, not the hidden compass
+            # control. Gradio still validates that compass on the next action.
+            face = "S" if fields[0] in ROOM_TEXT_LAYOUT_KINDS else fields[7]
             amount, availability = fields[4], None
             text = fields[8] if len(fields) > 8 else ""
             picker, fallback = action_choice_pickers(raw, fields[0])

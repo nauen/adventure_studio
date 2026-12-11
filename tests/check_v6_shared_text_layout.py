@@ -27,6 +27,11 @@ PLAN = (
     (SHARED_TEXT_LAYOUT_KIND, None, POSITION),
     (ROOM_NOTICE_KIND, "SCOPE", None),
 )
+SAVE_LOAD_PLAN = (
+    ("Open", SHARED_TEXT_LAYOUT_KIND, None, DEFAULT),
+    ("Pull", SHARED_TEXT_LAYOUT_KIND, None, OVERRIDE),
+    ("LookAt", ROOM_NOTICE_KIND, "SCOPE", None),
+)
 KEY = "Service|StatusPanel|Close"
 
 
@@ -42,7 +47,7 @@ def validate(raw):
             assert fields[1] is None and (len(fields) == 9 or fields[9] is None), fields
 
 
-def browser(output):
+def browser(output, *, save_load=False):
     from playwright.sync_api import expect, sync_playwright
     from gradio_browser_v6_costume_preload import download, open_project, select
     from gradio_browser_v6_script_cache import choose_action
@@ -62,29 +67,40 @@ def browser(output):
                 open_project(page, entry, width == 430)
                 select(page, "native-room", "Service")
                 select(page, "native-hotspot", "StatusPanel")
+                def add_step(verb, i, kind, message, point):
+                    select(page, "native-action-verb", verb)
+                    choose_action(page, kind)
+                    if kind == SHARED_TEXT_LAYOUT_KIND:
+                        expect(page.locator("#native-shared-text-layout-help")).to_be_visible()
+                        expect(page.locator("#native-notice-text")).not_to_be_visible()
+                        select(page, "native-action-target", "Palettenplatz 3")
+                        page.get_by_role("radio", name="Linksbündig", exact=True).check()
+                    elif kind == ROOM_NOTICE_KIND:
+                        page.locator("#native-notice-text textarea").fill(message)
+                    else:
+                        select(page, "native-action-actor", "Spielfigur")
+                        page.locator("#native-action-subtitle textarea").fill(message)
+                    if kind != "Gesprochene Zeile":
+                        for key, n in zip(("x", "y"), point or (None, None)):
+                            page.locator(f"#native-notice-{key} input").fill("" if n is None else str(n))
+                    page.locator("#native-action-add").click()
+                    result = "Gemeinsame Textvorgabe" if kind == SHARED_TEXT_LAYOUT_KIND else message
+                    expect(page.locator("#native-action-steps textarea")).to_have_value(
+                        re.compile(rf"^{i+1}\. .*{re.escape(result)}", re.M))
                 if width == 1440:
-                    select(page, "native-action-verb", "Close")
                     for i, (kind, message, point) in enumerate(PLAN):
-                        choose_action(page, kind)
-                        if kind == SHARED_TEXT_LAYOUT_KIND:
-                            expect(page.locator("#native-shared-text-layout-help")).to_be_visible()
-                            expect(page.locator("#native-notice-text")).not_to_be_visible()
-                            select(page, "native-action-target", "Palettenplatz 3")
-                            page.get_by_role("radio", name="Linksbündig", exact=True).check()
-                        elif kind == ROOM_NOTICE_KIND:
-                            page.locator("#native-notice-text textarea").fill(message)
-                        else:
-                            select(page, "native-action-actor", "Spielfigur")
-                            page.locator("#native-action-subtitle textarea").fill(message)
-                        if kind != "Gesprochene Zeile":
-                            for key, n in zip(("x", "y"), point or (None, None)):
-                                page.locator(f"#native-notice-{key} input").fill("" if n is None else str(n))
-                        page.locator("#native-action-add").click()
-                        result = "Gemeinsame Textvorgabe" if kind == SHARED_TEXT_LAYOUT_KIND else message
-                        expect(page.locator("#native-action-steps textarea")).to_have_value(
-                            re.compile(rf"^{i+1}\. .*{re.escape(result)}", re.M))
+                        add_step("Close", i, kind, message, point)
+                    if save_load:
+                        for verb, kind, message, point in SAVE_LOAD_PLAN:
+                            add_step(verb, 0, kind, message, point)
                     download(page, "studio-project-save", "studio-project-download", authored)
-                    validate(parse_studio_project(authored.read_text())[1])
+                    _, raw = parse_studio_project(authored.read_text())
+                    validate(raw)
+                    if save_load:
+                        for verb, kind, message, point in SAVE_LOAD_PLAN:
+                            fields = sequence_step_fields(raw, f"Service|StatusPanel|{verb}", 0)
+                            assert fields[0] == kind and fields[5:7] == (point or (None, None)), fields
+                            assert fields[8] == (message or ""), fields
                 select(page, "native-condition-sequence", "Service / StatusPanel / Close [sonst/immer]")
                 expect(page.locator("#native-action-steps textarea")).to_have_value(
                     re.compile(r"Gemeinsame Textvorgabe \(168, 50\).*YOU CAN HEAR ME", re.S))
@@ -130,4 +146,7 @@ def native(output):
 if __name__ == "__main__":
     output = Path(sys.argv[1])
     output.mkdir(parents=True, exist_ok=True)
-    (native if "--native" in sys.argv else browser)(output)
+    if "--native" in sys.argv:
+        native(output)
+    else:
+        browser(output, save_load="--save-load-fixture" in sys.argv)
