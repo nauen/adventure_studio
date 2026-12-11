@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 from PIL import ImageChops, ImageGrab
 
-from adventure_studio.scumm_station_probe import ACTORS, ITEMS, PANELS, _click, _measure, _walk_click, close_rgb, run
+from adventure_studio.scumm_station_probe import ACTORS, ITEMS, PANELS, _measure, _walk_click, close_rgb, run
 from check_v6_named_native_inspection import extract
 from gradio_browser_v6_arriving_actor_speech import KEY, SUBTITLE
 from probe_station_actor_presence_two_rooms import pull
@@ -19,6 +19,8 @@ from adventure_studio.studio_sequences import sequence_step_fields
 from check_v6_named_actor_room import ACTOR
 
 CONTROL = (65, 88, 120)
+SERVICE = (80, 105, 125)
+CONTROL_FLOOR = (98, 101, 115)
 ACTOR_AREA = (530, 320, 647, 424)
 CAPTION_AREA = (440, 240, 772, 336)
 
@@ -40,7 +42,14 @@ def observe(output, process):
         raise AssertionError(f"Native speaker did not reach {label}")
 
     def control(image):
-        return close_rgb(image.getpixel((208, 224)), CONTROL, 8)
+        # A transition can repaint the Control wall before replacing the
+        # Service room actors and floor. Require both stable room markers.
+        return (close_rgb(image.getpixel((208, 224)), CONTROL, 8)
+                and sum(close_rgb(image.getpixel((x, 420)), CONTROL_FLOOR, 8)
+                        for x in (400, 525, 650)) >= 2)
+
+    def service(image):
+        return close_rgb(image.getpixel((208, 224)), SERVICE, 8)
 
     def robot(image, area=ACTOR_AREA):
         return _measure(image, area, ACTORS["robot"][0])[0]
@@ -50,29 +59,34 @@ def observe(output, process):
         return sum(delta.convert("L").histogram()[25:])
 
     def open_tool():
-        _click(230, 534)
-        time.sleep(.26)
-        _click(*ITEMS["tool"][2])
-        subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
+        tx, ty = ITEMS["tool"][2]
+        subprocess.run(["xdotool", "mousemove", "230", "534", "sleep", ".15", "click", "1",
+                        "sleep", ".25", "mousemove", str(tx), str(ty), "sleep", ".15",
+                        "click", "1", "mousemove", "813", "232"], check=True, timeout=5)
 
     _walk_click(240, 400)
     absent = wait("control-before-transfer", lambda image: control(image) and robot(image) < 15)
+    time.sleep(.5)
+    absent = frame()
+    assert control(absent) and robot(absent) < 15
     open_tool()
     until = time.monotonic() + 3
     maximum_absent_ink = 0
     while time.monotonic() < until:
         image = frame()
-        assert control(image) and robot(image) < 15
+        if not control(image) or robot(image) >= 15:
+            image.save(output / "arriving-speaker-pre-transfer-unexpected.png")
+            raise AssertionError(f"Before transfer: Control={control(image)}, robot pixels={robot(image)}")
         maximum_absent_ink = max(maximum_absent_ink, ink(absent, image))
         time.sleep(.075)
-    assert maximum_absent_ink < 40, f"Unexpected text before transfer ({maximum_absent_ink} pixels)"
     image.save(output / "arriving-speaker-no-caption.png")
+    assert maximum_absent_ink < 40, f"Unexpected text before transfer ({maximum_absent_ink} pixels)"
 
     _walk_click(768, 400)
     service_area = ACTORS["robot"][1]
-    wait("service", lambda image: not control(image) and robot(image, service_area) >= 500)
+    wait("service", lambda image: service(image) and robot(image, service_area) >= 500)
     pull(PANELS["alarm"][2])
-    wait("service-after-transfer", lambda image: not control(image) and robot(image, service_area) < 15)
+    wait("service-after-transfer", lambda image: service(image) and robot(image, service_area) < 15)
     _walk_click(240, 400)
     present = wait("control-after-transfer", lambda image: control(image) and robot(image) >= 500)
     # Settle the idle pose before measuring the area above it.
