@@ -33,6 +33,10 @@ def _publish_game_zip(game: Path, document_name: str, content: str,
     voice_file = game / "tentacle.sou"
     if voice_file.is_file():
         files[voice_file.name] = voice_file.read_bytes()
+    from .scumm_build_dependencies import DEPENDENCY_REPORT_NAME
+    dependency_report = game / DEPENDENCY_REPORT_NAME
+    if dependency_report.is_file():
+        files[DEPENDENCY_REPORT_NAME] = dependency_report.read_bytes()
     if story_json is not None:
         files["story.json"] = story_json.encode("utf-8")
     if include_goal_manifest:
@@ -107,7 +111,7 @@ def export_playable(raw: str, scummc_directory: Path, zip_path: Path,
 def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
                           runner=subprocess.run, story_raw: str | None = None,
                           language_catalog_raw: str | None = None, *, native_inspection=None,
-                          write_room_names: bool = False) -> Path:
+                          write_room_names: bool = False, write_dependency_report: bool = False) -> Path:
     """Build a validated GameDocument, including authored interaction sequences."""
     if story_raw is not None:
         from .studio_sequences import compose_story_project
@@ -147,6 +151,8 @@ def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
         options = {"native_inspection": native_inspection} if native_inspection is not None else {}
         if write_room_names:
             options["write_room_names"] = True
+        if write_dependency_report:
+            options["write_dependency_report"] = True
         _compile_export(build, cloned, game, runner,
                         localize_story=language_catalog_raw is not None,
                         screen_language_gui=screen_language_gui, **options)

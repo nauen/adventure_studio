@@ -204,7 +204,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                        graphical_language_buttons: bool = False,
                        screen_language_gui: bool = False,
                        stock_fonts_probe: bool = False, *, native_inspection=None,
-                       write_room_names: bool = False) -> Path:
+                       write_room_names: bool = False, write_dependency_report: bool = False) -> Path:
     """Compile and link all validated rooms; return a loadable research fixture."""
     document = parse_document((build_directory / "project.json").read_text(encoding="utf-8"))
     from .scumm_native_predicates import GEOMETRIC_WALKBOX
@@ -543,6 +543,13 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
 
     linker = _tool(upstream, "sld")
     include_args = ["-I", str(upstream / "include"), "-I", str(resources), "-I", str(road)]
+    dependency_rows = []
+
+    def collect_dependencies(scope, source, search):
+        if write_dependency_report:
+            from .scumm_build_dependencies import compiler_dependencies
+            dependency_rows.append((scope, compiler_dependencies(compiler, source, search, resources,
+                                                                 upstream, road, runner)))
     objects = []
     overlays = {}
     from .scumm_screen_overlay import prepare_screen_overlays
@@ -610,6 +617,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                 "-o", str(target), str(compiler_source)], check=True)
         if not target.is_file() or target.stat().st_size == 0:
             raise RuntimeError(f"ScummC did not produce {target.name}")
+        collect_dependencies(f"Raum {room.name}", compiler_source, resources)
         repeats = tuple((cue.scope, len(room_cue_inputs(cue)) + len(room_cue_temporaries(cue)),
                          None if cue.repeat_until_stopped else cue.repetitions)
                         for cue in document.room_cues if cue.room == room.name and cue.steps
@@ -630,6 +638,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             "-o", str(bootstrap_object), str(resources / "bootstrap.scc")], check=True)
     if not bootstrap_object.is_file() or bootstrap_object.stat().st_size == 0:
         raise RuntimeError("ScummC did not compile the bootstrap")
+    collect_dependencies("Spielstart", resources / "bootstrap.scc", road)
 
     if overlays:
         compiled = (*objects, bootstrap_object)
@@ -662,9 +671,20 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         sou = target.with_suffix(".sou")
         validate_classic_sou(sou.read_bytes() if sou.is_file() else None, classic_voices)
         shutil.copyfile(resources / "game-goal.json", staged / "game-goal.json")
+        from .scumm_build_dependencies import DEPENDENCY_REPORT_NAME
+        if dependency_rows:
+            report = ["ScummC v6 – Eingabedateien des Spielpakets",
+                      "ScummC meldet Skripte und Ressourcen, die für jeden Raum eingelesen wurden."]
+            for scope, items in dependency_rows:
+                report.extend(("", scope, *(f"  {item}" for item in items)))
+            (staged / DEPENDENCY_REPORT_NAME).write_text("\n".join(report) + "\n", encoding="utf-8")
         output.mkdir(parents=True, exist_ok=True)
         for name in ("tentacle.000", "tentacle.001", "game-goal.json"):
             (staged / name).replace(output / name)
+        if dependency_rows:
+            (staged / DEPENDENCY_REPORT_NAME).replace(output / DEPENDENCY_REPORT_NAME)
+        else:
+            (output / DEPENDENCY_REPORT_NAME).unlink(missing_ok=True)
         if classic_voices:
             sou.replace(output / sou.name)
         else:

@@ -851,14 +851,15 @@
     "tool:scc": {
       "status": "Teilbelegt",
       "bereich": "Kompilieren und Export",
-      "studio": "Spielbares SCUMM-ZIP direkt im Studio erzeugen. Bei einem Fehler erscheint vorhandene Compilerdiagnose mit Quelldatei und Zeile.",
-      "export": "Aus dem Browser in ScummC kompiliertes Leuchtturm-Projekt und natives Replay. Der absichtlich fehlerhafte Klon erzeugt am Desktop und Handy kein Paket. Der saubere Neuversuch liefert bytegleich das in ScummVM gespielte ZIP.",
-      "offen": "Weitere Compiler-Einstellungen, Abhängigkeiten und v6-Quellfunktionen getrennt prüfen.",
+      "studio": "Spielbares SCUMM-ZIP direkt im Studio erzeugen. Bei einem Fehler erscheint vorhandene Compilerdiagnose mit Quelldatei und Zeile. Auf Wunsch enthält das ZIP die tatsächlichen Eingabedateien je Raum und Spielstart.",
+      "export": "Aus dem Browser in ScummC kompiliertes Leuchtturm-Projekt und natives Replay. Der absichtlich fehlerhafte Klon erzeugt am Desktop und Handy kein Paket. Der saubere Neuversuch liefert bytegleich das in ScummVM gespielte ZIP. Station 7 liefert den gleichen ScummC-Abhängigkeitsbericht am Desktop und Handy sowie unveränderte native Dateien.",
+      "offen": "Weitere Compiler-Einstellungen und v6-Quellfunktionen getrennt prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/scc.xml",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/46968475873/job/143776066360",
         "https://github.com/nauen/adventure_studio/actions/runs/48572330545/artifacts/16417717879",
-        "https://github.com/nauen/adventure_studio/actions/runs/48572927025/artifacts/16418732199"
+        "https://github.com/nauen/adventure_studio/actions/runs/48572927025/artifacts/16418732199",
+        "https://github.com/nauen/adventure_studio/actions/runs/48761858043"
       ]
     },
     "tool:sld": {
