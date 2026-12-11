@@ -4907,7 +4907,9 @@ def make_app():
                             [native_amount, native_move_x], queue=False, show_progress="hidden")
 
         def refresh_action_actor_options(raw, room, kind):
-            if raw is None:
+            # These text steps have no actor field. A late state refresh must
+            # not replace the choices for a speech step just selected by hand.
+            if raw is None or kind in ROOM_TEXT_LAYOUT_KINDS:
                 return gr.skip()
             return gr.update(choices=action_source_choices(raw, room, kind))
 
