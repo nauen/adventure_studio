@@ -74,3 +74,24 @@ wieder öffnen, denselben unveränderten ScummVM-Export abspielen.
 ## Nachweis im regulären Studio
 
 [Browser- und Laufzeitbeleg](https://github.com/nauen/adventure_studio/actions/runs/48369006885/artifacts/16317491118): Im normalen Leuchtturm-Projekt wurde „Bild vorübergehend einblenden“ mit einem transparenten PNG, einer Bildschirmposition und fünf Sekunden Dauer gespeichert. Derselbe Export ist nach dem Wiederöffnen bei 430 px bytegleich. Unverändertes ScummVM zeigt die Bildform samt Loch und stellt den Hintergrund nach Ablauf und Escape pixelgenau wieder her. Beide Leuchtturm-Enden wurden mit diesem Export geprüft.
+
+## Transparente Grafik aus einem Spielpaket wiederverwenden
+
+Unter **Ressourcen im Spielpaket** einen Objektbildzustand wählen. Sind
+Raumgrafik und transparente Einblendung beide vorhanden, werden sie
+im selben Bildzustandsfeld getrennt angeboten. Die Einblendung als
+indiziertes PNG mit der zugehörigen Raumpalette, eigenen Abmessungen
+und transparentem Palettenplatz 255 herunterladen. Das gewöhnliche
+Objektbild bleibt unverändert.
+
+[Regulärer Studio-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/48873927372/artifacts/16569935972):
+Beim Leuchtturm das undurchsichtige Raumbild und die transparente
+Einblendung desselben Zustands getrennt heruntergeladen. Die Einblendung
+im bestehenden Szenenschritt wiederverwendet, gespeichert und bei
+430 px neu geöffnet. Beide Sitzungen lieferten dasselbe PNG mit 152
+transparenten und 104 deckenden Pixeln. Der gesamte exportierte Spiel-ZIP
+war bytegleich mit dem Original
+(`d05f53066485ee820929d35fef0145a6ca64a1387733e97fe8d15686c03c3b32`).
+Deshalb gilt [derselbe Stock-ScummVM-Spielnachweis](https://github.com/nauen/adventure_studio/actions/runs/48369006885/artifacts/16317491118)
+auch für die wiederverwendete Grafik. Andere transparente Objektformate
+oder abweichende Palettenbänke sind nicht mitabgenommen.
