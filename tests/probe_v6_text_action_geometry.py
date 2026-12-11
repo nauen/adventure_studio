@@ -65,18 +65,24 @@ def build(upstream, output, story, raw, color):
     archive = output / "text-action-diagnostic.zip"
     export_native_project(compose_story_project(story, raw), upstream, archive, runner=compiler, story_raw=story)
     assert changed
+    return extract(archive, output), archive
+
+
+def extract(archive, output):
     game = output / "linked"
     game.mkdir(exist_ok=True)
     with ZipFile(archive) as linked:
         for name in ("tentacle.000", "tentacle.001", "game-goal.json", "project.json", "story.json"):
             (game / name).write_bytes(linked.read(name))
-    return game, archive
+    return game
 
 
 def observe(output, process, background):
     ox, oy = SCREEN_ORIGIN
     roof = (400, 192)
-    bar = (ox + 2 * 60, oy + 2 * ACTION_Y - 4, ox + 2 * 203, oy + 2 * ACTION_Y + 18)
+    # The main verb row and scroll arrow extend as far as y=573 at 2x.
+    # Measure only the isolated custom text below them, before the edge.
+    bar = (ox + 2 * 60, oy + 2 * ACTION_Y + 6, ox + 2 * 203, oy + 2 * ACTION_Y + 16)
     control = (ox + 2 * 230, bar[1], ox + 2 * 300, bar[3])
     anchor = ox + 2 * ACTION_X
 
@@ -172,7 +178,11 @@ def observe(output, process, background):
 def main(upstream, out):
     out.mkdir(parents=True, exist_ok=True)
     story, raw, index, color = prepare()
-    game, archive = build(upstream, out, story, raw, index)
+    if upstream is None:
+        archive = out / "text-action-diagnostic.zip"
+        game = extract(archive, out)
+    else:
+        game, archive = build(upstream, out, story, raw, index)
     result = station(game, out / "observe", game / "project.json", service_check_only=True,
                      service_observer=lambda folder, proc: observe(folder, proc, color))
     assert result["service_check_passed"]
@@ -183,4 +193,5 @@ def main(upstream, out):
 
 
 if __name__ == "__main__":
-    main(*map(Path, sys.argv[1:]))
+    upstream, output = sys.argv[1:]
+    main(None if upstream == '--retained' else Path(upstream), Path(output))
