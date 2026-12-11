@@ -59,7 +59,7 @@ def author(station, original, out):
                 if width == 1440:
                     page.locator("#native-costume-view-source input[type=file]").set_input_files(str(costume))
                     page.locator("#native-costume-view-palette input[type=file]").set_input_files(str(palette))
-                    page.locator("#native-costume-recovery-name input").fill(NAME)
+                    page.locator("#native-costume-recovery-name :is(input,textarea)").first.fill(NAME)
                     page.locator("#native-costume-recovery-save").click()
                     expect(report).to_have_value("Actor-/Costume-Daten geändert und validiert")
                 select(page, "native-costume-select", NAME)
