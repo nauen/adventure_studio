@@ -37,6 +37,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
 **Aktuelle Abnahmen und nächste Arbeit (11.12.):**
+- **Raummeldungen:** [Gespeicherten Text zur Laufzeit anzeigen](acceptance/V6_ROOM_NOTICE_CAPTION_SOURCE_PLAN.md#nachweis-im-regulären-studio). Station 7 zeigt denselben Meldeschritt ohne Textquelle und mit zwei unterschiedlichen gespeicherten Inhalten.
 - **Spielpaket:** [Raumhintergründe als indizierte PNGs wiederverwenden](acceptance/V6_EXPORT_ROOM_BACKGROUND_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt zwei extrahierte Bilder und den Wiederimport der Schleuse; beide nativen Spieldateien bleiben bytegleich.
 - **Rätselwerte:** [Mit aktuellen Spielwerten rechnen](acceptance/V6_GAME_VALUE_CALCULATION_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt vier Rechenarten und unveränderte Zielwerte bei Teiler null oder ungültigem Listenplatz.
 - **Testspiel:** [Zusammengehörige Spielwerte am selben Testpunkt beobachten](acceptance/V6_RUNTIME_WATCH_GROUP_PLAN.md#nachweis-im-regulären-studio). Station 7 zeigt Relaiszustand und Roboterinventar vor und nach derselben Aktion gemeinsam im Studio-Protokoll. Der normale Export bleibt unverändert.

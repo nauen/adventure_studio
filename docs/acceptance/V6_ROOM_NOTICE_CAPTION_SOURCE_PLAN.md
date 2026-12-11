@@ -1,6 +1,6 @@
 # Gespeicherten Text in einer Raummeldung verwenden
 
-**Browser- und Laufzeitabnahme ausstehend.** Spielabläufe können bereits
+Spielabläufe können bereits
 einen Textwert speichern und damit ein Spielverb beschriften. Ein
 Autor soll denselben Text auch in einer Raummeldung ausgeben können:
 Beispielsweise speichert ein Maschinenschalter den aktuellen
@@ -28,3 +28,19 @@ Befüllen sowie für zwei verschiedene gespeicherte Inhalte dieselben
 sichtbaren Meldungen wie die festen Gegenproben zeigen. Ein Prozentzeichen
 im festen Präfix und im eingefügten Text bleibt wörtlich. Beide bisherigen
 Spielenden und der Kontrollspielstand bleiben erhalten.
+
+
+## Nachweis im regulären Studio
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48752717897/artifacts/16504669862):
+Das normale Meldungsformular in Station 7 speichert den gewählten
+Textwert und zeigt ihn nach Wiederöffnung bei 430 Pixeln wieder an.
+Der Desktop- und Handy-Export sind bytegleich (SHA-256
+`e89ca853f582e09940b012c1cca173773a339be653c5052cedb03062b7435640`).
+
+Im unveränderten ScummVM stimmen die drei sichtbaren Zustände pixelgenau
+mit den festen Gegenproben überein: ohne gesetzten Wert, nach der ersten
+Zuweisung und nach einem Wechsel. Prozentzeichen im festen Teil und im
+eingefügten Wert bleiben wörtlich. Beide bisherigen Spielenden und der
+Kontrollspielstand bleiben erhalten. Nicht Teil dieses Nachweises ist
+das ausdrückliche Löschen eines Werts nach einer früheren Zuweisung.
