@@ -14,6 +14,7 @@ from PIL import ImageChops, ImageGrab
 
 from adventure_studio.scumm_dialogue_probe import _click
 from adventure_studio.scumm_room_notice import ROOM_NOTICE_KIND
+from adventure_studio.scumm_project import parse_document
 from adventure_studio.scumm_station_probe import PANELS, run as station
 from adventure_studio.studio_export import export_native_project
 from adventure_studio.studio_project import parse_studio_project
@@ -23,7 +24,7 @@ from replay_station_cue_capture import VERBS
 
 LABELS = ("SET BASELINE", "SET DEFAULT", "CURRENT PLAYER", "LOCAL OVERRIDE", "SHARED AGAIN", "RESET POSITION")
 # Local native game picture is at screen (192,184) with a 2x scale.
-POSITIONS = {"initial": (18, 30), "default": (38, 48), "override": (104, 72)}
+POSITIONS = {"initial": (168, 22), "default": (168, 50), "override": (168, 78)}
 
 
 def assemble(upstream, output):
@@ -33,13 +34,20 @@ def assemble(upstream, output):
         kind = "Gesprochene Zeile" if i == 2 else ROOM_NOTICE_KIND
         raw = append_sequence_step(raw, "Service", "StatusPanel", "Close", kind,
                                    None, None, None, None, subtitle=marker)
+    room = next(room for room in parse_document(raw).rooms if room.name == "Service")
+    ink = max(range(16, 256), key=lambda i: sum(room.palette[i]))
+    def coordinates(key, *, commit=False):
+        x, y = POSITIONS[key]
+        return (f"printBegin(); printAt({x},{y}); printLeft(); printColor({ink});"
+                + (" printEnd(); printBegin();" if commit else ""))
+
     calls = {
-        0: ("printBegin(); printAt(18,30); printLeft(); printEnd(); printBegin();", "print"),
-        1: ("printBegin(); printAt(38,48); printLeft(); printEnd(); printBegin();", "print"),
+        0: (coordinates("initial", commit=True), "print"),
+        1: (coordinates("default", commit=True), "print"),
         2: ("", "egoSay"),
-        3: ("printBegin(); printAt(104,72); printLeft();", "print"),
+        3: (coordinates("override"), "print"),
         4: ("printBegin();", "print"),
-        5: ("printBegin(); printAt(18,30); printLeft(); printEnd(); printBegin();", "print"),
+        5: (coordinates("initial", commit=True), "print"),
     }
     instrumented = False
 
@@ -77,6 +85,8 @@ def witness(output, proc):
 
     boxes = {name: (192 + 2*x-4, 184 + 2*y-4, 192 + 2*x + 224, 184 + 2*y + 24)
              for name, (x, y) in POSITIONS.items()}
+    subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
+    time.sleep(.6)
     baseline = screen()
     _click(*VERBS["Close"])
     time.sleep(.2)
@@ -88,6 +98,8 @@ def witness(output, proc):
     order = ["initial", "default", "speech", "override", "default", "initial"]
     seen = []
     previous = None
+    stable_stage, samples = None, 0
+    witnesses = []
     deadline = time.monotonic() + 24
     while time.monotonic() < deadline:
         actual = screen()
@@ -99,14 +111,17 @@ def witness(output, proc):
             if bounds and 100 <= mask.histogram()[255] <= 3200 and 20 < bounds[2]-bounds[0] < 215:
                 stage = "speech" if name == "default" and bounds[2]-bounds[0] > 108 else name
                 changed[stage] = bounds
-        if len(changed) == 1:
-            name = next(iter(changed))
+        name = next(iter(changed)) if len(changed) == 1 else None
+        samples = samples + 1 if name == stable_stage else 1
+        stable_stage = name
+        if name is not None and samples >= 3:
             if name != previous:
                 seen.append(name)
                 actual.save(output / f"{len(seen)}-{name}.png")
                 previous = name
+                witnesses.append({"stage": name, "bounds": changed[name]})
         if seen == order:
-            return {"positions": seen, "counts": dict(Counter(seen))}
+            return {"positions": seen, "counts": dict(Counter(seen)), "witnesses": witnesses}
         time.sleep(.07)
     screen().save(output / "unmatched-positions.png")
     raise AssertionError((seen, order))
