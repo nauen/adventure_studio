@@ -6,6 +6,13 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Kostüme weiterbearbeiten:** Unterstützte klassische COST-Ressourcen lassen
+sich mit ihrer Palette als neue, bearbeitbare Kopie ins Projekt übernehmen.
+[Station 7 im Browser und unveränderten ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48813293535/artifacts/16539825058)
+bestätigt die geänderte Ost-Laufanimation, unveränderte West- und Gestenspuren,
+beide Enden und den Kontrollspielstand. [Belegter Umfang und offene
+Varianten](acceptance/V6_EDITABLE_COSTUME_RECOVERY_PLAN.md).
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise
