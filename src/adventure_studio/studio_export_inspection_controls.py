@@ -5,6 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .scumm_export_inspection import inspect_export, read_export_archive
 from .scumm_native_soun import unpack_linked_sound
+from .scumm_room_bitmap import room_background_image
 
 
 _SOUND_SOURCES = {
@@ -66,6 +67,16 @@ def download_room_block(archive, room_number):
     return str(target)
 
 
+def download_room_background(resources, room_number):
+    if not resources or not room_number:
+        raise ValueError("Bitte ein geprüftes Spielpaket und einen Raum auswählen.")
+    room_number = int(room_number)
+    image = room_background_image(resources, room_number)
+    target = Path(tempfile.mkdtemp(prefix="studio-v6-room-image-")) / f"raum-{room_number:03}-hintergrund.png"
+    image.save(target)
+    return str(target)
+
+
 def download_resources(resources, selected=None):
     if selected is not None:
         match = next((r for r in resources if r.key == selected), None)
@@ -100,6 +111,10 @@ def build_export_inspection_controls(gr, generated):
         room_save = gr.Button("Raumblock herunterladen", elem_id="native-export-inspect-room-block", interactive=False)
         room_file = gr.File(label="Nativer Raumblock (.lflf, kein spielbares Paket)", interactive=False,
                             elem_id="native-export-inspect-room-file")
+    with gr.Row():
+        image_save = gr.Button("Raumhintergrund als PNG herunterladen", elem_id="native-export-room-image-save",
+                               interactive=False)
+        image_file = gr.File(label="Indiziertes Raumbild", interactive=False, elem_id="native-export-room-image-file")
     table = gr.Dataframe(headers=["Raum", "Typ", "ID / Position", "Bytes"],
                          datatype=["number", "str", "str", "number"], interactive=False,
                          elem_id="native-export-inspect-table")
@@ -138,8 +153,10 @@ def build_export_inspection_controls(gr, generated):
         values = [labels(row) for row in rows]
         choices = [(f"{room_title(row)} · {tag} · {number}", row.key)
                    for row, (_, tag, number, _) in zip(rows, values, strict=True)]
+        room_tags = {r.tag for r in matching_resources(resources or (), room_number, None) if r.in_room} if room_number else set()
         return (values, gr.update(choices=choices, value=None), None, *sound_view((), None),
-                gr.update(interactive=bool(room_number)), None)
+                gr.update(interactive=bool(room_number)), None,
+                gr.update(interactive={"RMHD", "RMIM", "PALS"} <= room_tags), None)
 
     def load(archive, latest_export):
         path = archive or latest_export
@@ -161,7 +178,7 @@ def build_export_inspection_controls(gr, generated):
 
     fields = [records, room, tag]
     sound_fields = [sound_panel, sound_kind, sound_save, sound_note, sound_download]
-    shown = [table, entry, download, *sound_fields, room_save, room_file]
+    shown = [table, entry, download, *sound_fields, room_save, room_file, image_save, image_file]
     inspect.click(load, [source, generated], [records, checked_archive, report, room, tag, *shown],
                   concurrency_id="export-inspector", concurrency_limit=1)
     for control in (room, tag):
@@ -181,6 +198,15 @@ def build_export_inspection_controls(gr, generated):
 
     room_save.click(selected_room_block, [checked_archive, room], [room_file],
                     concurrency_id="export-inspector", concurrency_limit=1)
+
+    def selected_room_background(resources, room_number):
+        try:
+            return download_room_background(resources, room_number)
+        except (ValueError, OSError) as exc:
+            raise gr.Error(str(exc)) from exc
+
+    image_save.click(selected_room_background, [records, room], [image_file],
+                     concurrency_id="export-inspector", concurrency_limit=1)
 
     def download_sound(resources, room_number, kind, selected, source):
         try:
