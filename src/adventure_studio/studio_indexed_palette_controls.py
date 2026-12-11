@@ -1,6 +1,7 @@
 """Palette preparation in the visual room workspace, without changing rooms."""
 from pathlib import Path
 from tempfile import mkdtemp
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .studio_indexed_palette import (
     join_artwork_palettes, read_indexed_artwork, swap_palette_slots,
@@ -25,11 +26,31 @@ def _download(artwork, filename):
     return artwork.preview(), str(output)
 
 
-def review_palette_swap(path, first, second):
+def review_palette_swap(paths, first, second):
     a, b = _slot(first), _slot(second)
-    selected = swap_palette_slots(_artwork(path), a, b)
-    return (f"Plätze {a} und {b} getauscht. Die sichtbaren Bildfarben sind unverändert.",
-            *_download(selected, "palette-getauscht.bmp"))
+    paths = (paths,) if isinstance(paths, (str, Path)) else tuple(paths or ())
+    if not paths:
+        raise ValueError("Bitte mindestens ein indiziertes Bild auswählen.")
+    if len(paths) == 1:
+        selected = swap_palette_slots(_artwork(paths[0]), a, b)
+        return (f"Plätze {a} und {b} getauscht. Die sichtbaren Bildfarben sind unverändert.",
+                *_download(selected, "palette-getauscht.bmp"))
+    images = []
+    for path in paths:
+        try:
+            images.append(swap_palette_slots(_artwork(path), a, b))
+        except (ValueError, OSError) as exc:
+            raise ValueError(f"{Path(path).name}: {exc}") from exc
+    output = Path(mkdtemp(prefix="adventure-palette-")) / "palette-getauscht.zip"
+    with ZipFile(output, "w") as archive:
+        for i, (path, image) in enumerate(zip(paths, images, strict=True), 1):
+            stem = Path(path).stem.replace("\\", "_")
+            member = ZipInfo(f"{i}-{stem}.bmp")
+            member.compress_type = ZIP_DEFLATED
+            archive.writestr(member, image.bmp())
+    return (f"Plätze {a} und {b} in {len(images)} Bildern getauscht. "
+            "Die sichtbaren Farben sind unverändert; die Vorschau zeigt das erste Bild.",
+            images[0].preview(), str(output))
 
 
 def review_palette_join(paths, picture):
@@ -58,7 +79,8 @@ def build_indexed_palette_controls(gr):
         gr.Markdown("BMP- und PNG-Quelldateien bleiben unverändert. Die Werkzeuge "
                     "erhalten die sichtbaren Farben und ändern nur die Palettenordnung.")
         with gr.Group():
-            source = gr.File(label="Indiziertes Bild", type="filepath", file_types=[".png", ".bmp"],
+            source = gr.File(label="Indizierte Bilder", file_count="multiple", type="filepath",
+                             file_types=[".png", ".bmp"],
                              elem_id="native-palette-swap-source")
             with gr.Row():
                 first = gr.Number(label="Erster Palettenplatz", value=0, precision=0,
@@ -68,7 +90,7 @@ def build_indexed_palette_controls(gr):
             swap = gr.Button("Palettenplätze tauschen", elem_id="native-palette-swap-button")
             swap_status = gr.Textbox(label="Tausch", interactive=False, elem_id="native-palette-swap-status")
             swap_image = gr.Image(label="Vorschau der getauschten Palette", interactive=False)
-            swap_output = gr.File(label="BMP mit getauschten Plätzen", interactive=False,
+            swap_output = gr.File(label="BMP oder ZIP mit getauschten Plätzen", interactive=False,
                                   elem_id="native-palette-swap-output")
         with gr.Group():
             sources = gr.File(label="Indizierte Bilder in Palettenreihenfolge", file_count="multiple",

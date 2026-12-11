@@ -17,3 +17,21 @@ stillschweigend ersetzt. Die Batch-Ausgabe mehrerer Bildtausche
 in einem Aufruf ist hier nicht abgenommen.
 
 [Im realen Chrome-Studio abgenommen](https://github.com/nauen/adventure_studio/actions/runs/47235854392/artifacts/15788607453): beide heruntergeladenen BMPs enthalten dieselben RGB-Palettenplätze und Pixelindizes wie die Originalwerkzeuge. Gewählte zweite Bildquelle, doppelte RGB-Farbe, zurückgewiesener Index, unveränderte Eingaben und unverändertes Leuchtturm-Projekt sind geprüft.
+
+## Vorbereitung: Den gleichen Tausch auf mehrere Grafiken anwenden
+
+Der gepinnte imgremap-Befehl verarbeitet mehrere getrennte Eingabebilder
+mit denselben beiden Palettenplätzen. Nicht jedes Kostümbild oder
+Objektbild einzeln öffnen und nicht die Paletten zusammenfügen. Im
+vorhandenen Raumwerkzeug mehrere indizierte Dateien auswählen und den
+Tausch einmal ausführen. Bei mehreren Bildern liefert es ein ZIP mit
+je einem BMP und eindeutigen Dateinamen; eine einzelne Datei bleibt
+ein einzelnes BMP. Die Originale und das Projekt bleiben unverändert.
+
+Der lokale Test bestätigt unabhängige Paletten und Pixeldaten, stabile
+ZIP-Dateinamen auch für gleiche Bildnamen, und eine konkrete
+Fehlermeldung statt Teilausgabe bei einem ungültigen Bild.
+Der nächste Browser-Test vergleicht jedes ausgegebene BMP mit der
+Mehrdatei-Ausgabe des gepinnten imgremap. Desktop und Handy sollen
+dasselbe Archiv liefern; kein Spieltest nötig für diesen
+eigenständigen Konvertierungsweg.
