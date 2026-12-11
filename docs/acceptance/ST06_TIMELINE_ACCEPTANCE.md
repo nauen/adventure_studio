@@ -100,3 +100,9 @@ Ablauf wird nicht überschrieben; Bearbeitungen an einer anderen
 Interaktion bleiben beim Undo erhalten. Zwei Tests mit dem vorhandenen
 Station-Projekt belegen beides. Die sichtbaren Bedienknöpfe und die
 Browserabnahme bleiben offen.
+
+Die getrennte Formularbindung für „Schritt nach vorn“, „Schritt nach
+hinten“ und „Verschieben rückgängig“ aktualisiert dieselbe native
+Schrittauswahl. Ein Wechsel der Interaktion verwirft den temporären
+Undo-Eintrag. Der Bindungstest ist grün; die Steuerelemente sind noch
+nicht im regulären Studio eingebunden.
