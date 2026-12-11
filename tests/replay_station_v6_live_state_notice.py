@@ -17,7 +17,7 @@ from replay_station_cue_capture import VERBS
 NOTICE = (388, 277, 829, 342)
 
 
-def observe_live_state_notice(output, process):
+def observe_live_state_notice(output, process, *, cases=(("Open", "positive-37"), ("Close", "negative-2"))):
     def region():
         assert process.poll() is None, "ScummVM stopped"
         return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB").crop(NOTICE)
@@ -53,18 +53,24 @@ def observe_live_state_notice(output, process):
 
     time.sleep(2)
     proofs = []
-    for control, label in (("Open", "positive-37"), ("Close", "negative-2")):
-        act(control)
-        time.sleep(1.7)
+    readings = {}
+    for control, label in cases:
+        if control is not None:
+            act(control)
+            time.sleep(1.7)
         literal = read("LookAt", label + "-literal")
         actual = read("Pull", label + "-live")
         assert ImageChops.difference(literal, actual).getbbox() is None, label
         proofs.append(actual)
-    assert ImageChops.difference(*proofs).getbbox() is not None, "A constant message is not a live value"
-    return {"positive_matches_literal": True, "negative_matches_literal": True, "literal_percent_preserved": True}
+        readings[label.replace("-", "_") + "_matches_literal"] = True
+    assert all(ImageChops.difference(old, new).getbbox() is not None
+               for index, old in enumerate(proofs) for new in proofs[index + 1:]), "A constant message is not a live value"
+    if "positive_37_matches_literal" in readings:
+        readings = {"positive_matches_literal": True, "negative_matches_literal": True}
+    return {**readings, "literal_percent_preserved": True}
 
 
-def run(output):
+def run(output, *, observer=observe_live_state_notice):
     meta = json.loads((output / "browser-live-notice.json").read_text())
     archive, saved, desktop = (output / name for name in ("adventure.zip", "live-notice.studio.json", "desktop.zip"))
     digest = lambda p: sha256(p.read_bytes()).hexdigest()
@@ -77,7 +83,7 @@ def run(output):
             (game / name).write_bytes(linked.read(name))
     assert {name: digest(game / name) for name in LINKED} == meta["linked_sha256"]
     result = play_station(game, output / "live-notice", game / "project.json",
-                          service_check_only=True, service_observer=observe_live_state_notice)
+                          service_check_only=True, service_observer=observer)
     assert result["service_check_passed"]
     end = play_station(game, output / "both-endings", game / "project.json")
     assert end["passed"] and end["native_both_endings_same_visible_consequence"] and end["native_checkpoint_unchanged"]

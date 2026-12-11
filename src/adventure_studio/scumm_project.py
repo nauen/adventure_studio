@@ -40,7 +40,7 @@ from .scumm_classic_voice import check_voice_marks
 from .scumm_speech_placement import SpeechPlacement
 from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
 from .scumm_glyph_code_copy import CopyGlyphCodeStep, GlyphCodeSource
-from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep
+from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep, caption_value_names
 from .scumm_room_notice import RoomNoticeStep
 from .scumm_cue_cases import CueCase, CueCases
 from .scumm_cue_condition import BranchCue, ContinueCueIf, CueComparison, cue_call_values, walk_cue_actions
@@ -1348,6 +1348,7 @@ def _step_dict(step) -> dict:
               **({"alignment": step.alignment} if step.alignment is not None else {}),
               **({"clip_right": step.clip_right} if step.clip_right is not None else {}),
               **({"value_name": step.value_name} if step.value_name is not None else {}),
+              **({"caption_name": step.caption_name} if step.caption_name is not None else {}),
               **({"suffix": step.suffix} if step.suffix else {}),
               **({"imprint": False} if not step.imprint else {}),
               **({"color_index": step.color_index} if step.color_index is not None else {}),
@@ -1746,6 +1747,8 @@ def _validate_document(document: GameDocument) -> None:
             game_variable_symbol(name)
         elif cell[0] not in state_lists or cell[1] >= len(state_lists[cell[0]].values):
             raise ValueError("Wähle einen vorhandenen Listenplatz in einer Werteliste.")
+
+    declared_captions = frozenset(caption_value_names(document))
 
     def check_member_references(items):
         for value in membership_values(items):
@@ -2929,7 +2932,10 @@ def _validate_document(document: GameDocument) -> None:
                     if top != 0 or height > bottom - top:
                         raise ValueError("Projektzeiger nach dem begrenzten Spielbild wiederherstellen: "
                                          "Dafür muss die native Zeigergrafik oben ins aktive Spielfeld passen.")
-            elif not isinstance(step, (DelayStep, WaitScriptUpdates, RoomNoticeStep, PauseGameStep, DrawScreenRectangleStep, GameplayControlStep, StopOtherScriptsStep, ScreenOverlayStep)):
+            elif isinstance(step, RoomNoticeStep):
+                if step.caption_name is not None and step.caption_name not in declared_captions:
+                    raise ValueError("Wähle einen im Projekt vorhandenen Textwert.")
+            elif not isinstance(step, (DelayStep, WaitScriptUpdates, PauseGameStep, DrawScreenRectangleStep, GameplayControlStep, StopOtherScriptsStep, ScreenOverlayStep)):
                 raise ValueError("Unsupported interaction sequence step")
     def comparison_ranges(operator, value, low=-32768, high=32767):
         if operator == "one_of":
@@ -3668,12 +3674,13 @@ def _parse_steps(raw_steps) -> tuple:
             step = _only(raw_step, {"type", "verb", "label", "key", "availability"}, {"type", "verb"})
             steps.append(VerbPresentationStep(step["verb"], step.get("label"), step.get("key"), step.get("availability")))
         elif kind == "room_notice":
-            step = _only(raw_step, {"type", "text", "x", "y", "presentation", "alignment", "clip_right", "value_name", "suffix", "imprint", "color_index", "response_name"},
+            step = _only(raw_step, {"type", "text", "x", "y", "presentation", "alignment", "clip_right", "value_name", "suffix", "imprint", "color_index", "response_name", "caption_name"},
                          {"type", "text"})
             steps.append(RoomNoticeStep(step["text"], step.get("x"), step.get("y"),
                                         step.get("presentation", "notice"), step.get("alignment"),
                                         step.get("clip_right"), step.get("value_name"), step.get("suffix", ""),
-                                        step.get("imprint", True), step.get("color_index"), step.get("response_name")))
+                                        step.get("imprint", True), step.get("color_index"), step.get("response_name"),
+                                        step.get("caption_name")))
         elif kind == "voice_line":
             step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks", "thought", "placement"},
                          {"type", "sound_id", "text"})
