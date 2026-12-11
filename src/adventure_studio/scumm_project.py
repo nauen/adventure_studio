@@ -1360,7 +1360,8 @@ def _step_dict(step) -> dict:
         else {"type": "verb_presentation", "verb": step.verb,
               **({"label": step.label} if step.label is not None else {}),
               **({"key": step.key} if step.key is not None else {}),
-              **({"availability": step.availability} if step.availability is not None else {})}
+              **({"availability": step.availability} if step.availability is not None else {}),
+              **({"background_index": step.background_index} if step.background_index is not None else {})}
         if isinstance(step, VerbPresentationStep)
         else {"type": "action_bar_slot", **vars(step)} if isinstance(step, ActionBarSlotStep)
         else {"type": "room_action_image", **vars(step)} if isinstance(step, RoomActionImageStep)
@@ -3678,8 +3679,10 @@ def _parse_steps(raw_steps) -> tuple:
             step = _only(raw_step, keys, keys)
             steps.append(ActionBarSlotStep(step["operation"], step["verb"]))
         elif kind == "verb_presentation":
-            step = _only(raw_step, {"type", "verb", "label", "key", "availability"}, {"type", "verb"})
-            steps.append(VerbPresentationStep(step["verb"], step.get("label"), step.get("key"), step.get("availability")))
+            step = _only(raw_step, {"type", "verb", "label", "key", "availability", "background_index"},
+                         {"type", "verb"})
+            steps.append(VerbPresentationStep(step["verb"], step.get("label"), step.get("key"),
+                                              step.get("availability"), step.get("background_index")))
         elif kind == "room_notice":
             step = _only(raw_step, {"type", "text", "x", "y", "presentation", "alignment", "clip_right", "value_name", "suffix", "imprint", "color_index", "response_name", "caption_name"},
                          {"type", "text"})

@@ -43,6 +43,7 @@ class VerbPresentationStep:
     label: str | None = None
     key: int | None = None
     availability: str | None = None
+    background_index: int | None = None
 
     def __post_init__(self):
         if (not isinstance(self.verb, str)
@@ -51,8 +52,11 @@ class VerbPresentationStep:
         if self.availability is not None and (not isinstance(self.availability, str)
                                               or self.availability not in VERB_AVAILABILITY_MODES):
             raise ValueError("Bitte eine gültige Verfügbarkeit für das Spielverb wählen.")
-        if self.label is None and self.key is None and self.availability is None:
-            raise ValueError("Bitte die Beschriftung, Taste oder Verfügbarkeit des Spielverbs ändern.")
+        if self.background_index is not None and (type(self.background_index) is not int
+                                                  or not 0 <= self.background_index <= 255):
+            raise ValueError("Der Texthintergrund braucht einen Palettenplatz von 0 bis 255.")
+        if all(value is None for value in (self.label, self.key, self.availability, self.background_index)):
+            raise ValueError("Bitte Beschriftung, Taste, Verfügbarkeit oder Texthintergrund ändern.")
         if self.label is not None:
             RoomNoticeStep(self.label, presentation="raster")
         if self.key is not None and (type(self.key) is not int or not 0 <= self.key <= 255):
@@ -306,6 +310,8 @@ def emit_verb_presentation(step, indent, byte_for=None, *, graphic_verbs=()):
         commands = [verb] if label is None else [verb, label]
     if step.key is not None:
         commands.append(f"setVerbKey({step.key});")
+    if step.background_index is not None:
+        commands.append(f"setVerbBackColor({step.background_index});")
     if step.availability is not None:
         commands.append(f"ASVerbAvailability[{step.verb}] = {VERB_AVAILABILITY_MODES[step.availability]};")
         if step.verb in graphic_verbs and step.availability != "hidden":

@@ -5599,6 +5599,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
             changes.append(f"Taste: {key_for_form(step.key)}")
         if step.availability is not None:
             changes.append(VERB_AVAILABILITY_LABELS[step.availability])
+        if step.background_index is not None:
+            changes.append(f"Texthintergrund: Palettenplatz {step.background_index}")
         name = SCREEN_VERBS.get(step.verb, (verb_labels or {}).get(step.verb, step.verb))
         return f"Spielverb {name}: " + ", ".join(changes)
     if isinstance(step, CueTemporaryValue):
@@ -6181,8 +6183,9 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
     elif kind == VERB_PRESENTATION_KIND:
         if not isinstance(target_id, str) or not target_id.startswith("verb:"):
             raise ValueError("Bitte ein vorhandenes Spielverb wählen.")
+        # The form uses the first otherwise unused numeric field for the palette slot.
         step = VerbPresentationStep(target_id[5:], (subtitle or "").strip() or None,
-                                    key_from_form(direction), amount if isinstance(amount, str) else None)
+                                    key_from_form(direction), amount if isinstance(amount, str) else None, x)
     elif kind in ROOM_NOTICE_KINDS:
         if any(value is not None and (type(value) not in (int, float)
                or not isfinite(value) or int(value) != value) for value in (x, y)):
@@ -6758,7 +6761,7 @@ def _step_fields(step):
         return (CAPTION_APPLY_KIND, step.name, None, "verb:" + step.verb, None, None, None, "S")
     if isinstance(step, VerbPresentationStep):
         return (VERB_PRESENTATION_KIND, None, None, "verb:" + step.verb,
-                step.availability, None, None, key_for_form(step.key), step.label or "")
+                step.availability, step.background_index, None, key_for_form(step.key), step.label or "")
     if isinstance(step, RoomNoticeStep):
         target = (f"var:{step.response_name}" if step.response_name is not None else
                   f"color:{step.color_index}" if step.color_index is not None else None)

@@ -65,6 +65,30 @@ class NativeVerbPresentationTest(unittest.TestCase):
             append_sequence_step(self.raw, ROOM, PANEL, "Pull", KIND, None, None,
                                  "verb:Open", "nope")
 
+    def test_action_text_background_roundtrips_and_survives_skipping(self):
+        raw = append_sequence_step(self.raw, ROOM, PANEL, "Pull", KIND, None, None,
+                                   "verb:Open", None, x=14, subtitle="Pruefen")
+        raw = append_sequence_step(raw, ROOM, PANEL, "Pull", "Warten", None, None, None, 2)
+        raw = append_sequence_step(raw, ROOM, PANEL, "Pull", KIND, None, None,
+                                   "verb:Open", None, subtitle="Ja")
+        raw = set_sequence_skippable(raw, f"{ROOM}|{PANEL}|Pull", True)
+        _, reopened = parse_studio_project(canonical_studio_project(self.story, raw))
+        self.assertEqual(sequence_step_fields(reopened, f"{ROOM}|{PANEL}|Pull", 0)[5], 14)
+        doc = parse_document(reopened)
+        room = next(item for item in doc.rooms if item.name == ROOM)
+        emitted = inject_interaction_sequences(scummc_room_source(room), room.name,
+                                               doc.interaction_sequences, doc.actors, doc.costumes,
+                                               room, doc.sound_assets, inventory_rooms=doc.rooms)
+        normal, skipped = emitted.split("case Pull:", 1)[1].split("case ", 1)[0].split("override", 1)
+        self.assertRegex(normal, r'setVerbName\("Pruefen"\);\s+setVerbBackColor\(14\);\s+redrawVerb\(\);')
+        self.assertRegex(skipped, r'setVerbName\("Ja"\);\s+setVerbBackColor\(14\);\s+redrawVerb\(\);')
+
+    def test_invalid_action_background_is_not_coerced_or_truncated(self):
+        for value in (True, -1, 256, 1.5, "pink"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "Palettenplatz"):
+                append_sequence_step(self.raw, ROOM, PANEL, "Pull", KIND, None, None,
+                                     "verb:Open", None, x=value, subtitle="Pruefen")
+
     def test_key_only_can_be_removed_and_unknown_verb_is_refused(self):
         raw = append_sequence_step(self.raw, ROOM, PANEL, "Close", KIND, None, None,
                                    "verb:Open", None, direction="Keine Taste")
