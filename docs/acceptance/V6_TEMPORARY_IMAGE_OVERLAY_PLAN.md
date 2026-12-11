@@ -91,9 +91,10 @@ Projekt; das PNG bleibt palettiert und behandelt Index 255 als
 transparent. Zusätzliche Tests prüfen tatsächlich verschieden große
 Bildvarianten, Literal- und Wiederholpakete sowie abgeschnittene Zeilen.
 
-**Noch keine Abnahme im Studio:** In der vorhandenen Spielpaket-Ansicht
-die Bildvariante eindeutig benennen und nur für Zustände mit dem
-passenden Block anbieten. Am Desktop und auf dem Handy dasselbe
+**Noch keine Abnahme im Studio:** Die vorbereitete Spielpaket-Ansicht
+bietet im vorhandenen Bildzustandsfeld „Raumgrafik“ und „Transparente
+Einblendung“ nur an, wenn der passende Block vorhanden ist. Im
+regulären Browser am Desktop und auf dem Handy dasselbe
 Originalbild exportieren, über „Bild vorübergehend einblenden“
 wiederverwenden, das Projekt erneut öffnen und das transparente Loch
 im unveränderten ScummVM prüfen. Der vorhandene SMAP-Download bleibt

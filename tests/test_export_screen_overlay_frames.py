@@ -39,6 +39,16 @@ class ExportScreenOverlayFrames(TestCase):
         self.assertEqual(image.tobytes(), bytes([255, 255, 42, 0, 255, 7]))
         self.assertEqual(image.getpalette(), list(colors))
         self.assertEqual(list(image.convert("RGBA").getchannel("A").getdata()), [0, 0, 255, 255, 0, 255])
+        from adventure_studio.studio_export_inspection_controls import download_object_frame, object_image_choices
+        self.assertEqual(object_image_choices(rows, obj.key), [
+            ("Zustand 1 · Raumgrafik", "room:1"), ("Zustand 2", "room:2"),
+            ("Zustand 1 · Transparente Einblendung", "screen:1"),
+        ])
+        with Image.open(download_object_frame(rows, obj.key, "screen:1")) as png:
+            self.assertEqual((png.mode, png.size, png.info["transparency"]), ("P", (3, 2), 255))
+            self.assertEqual(png.tobytes(), image.tobytes())
+        with self.assertRaisesRegex(ValueError, "verfügbaren"):
+            download_object_frame(rows, obj.key, "screen:2")
         with self.assertRaisesRegex(ValueError, "BOMP"):
             scumm_room_bitmap.object_frame_image(rows, obj.key, 2, screen_overlay=True)
 

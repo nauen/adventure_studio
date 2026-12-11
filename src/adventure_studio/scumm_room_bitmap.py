@@ -136,7 +136,8 @@ def _object_frames(resources, key):
 
 
 def object_frame_states(resources, key):
-    return tuple(sorted(_object_frames(resources, key)[3]))
+    return tuple(sorted(state for state, frame in _object_frames(resources, key)[3].items()
+                        if frame.find("SMAP")))
 
 
 def _decode_screen_bomp(data: memoryview):
