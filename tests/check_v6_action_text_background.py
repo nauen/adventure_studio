@@ -134,8 +134,10 @@ def observe(output, proc, color):
     verb("Open")
     drawn = wait("short-with-author-background", lambda image: ink(image) < 10 and target(image) > 150)
     assert count(long, INK, NEIGHBOR) == count(drawn, INK, NEIGHBOR)
-    assert drawn.getpixel((672, 590)) == reference.getpixel((672, 590))
-    verb((474, 578))
+    # The inventory down-arrow shares the first half of the short text's
+    # hit row in this fixture. Click the part visibly to its right.
+    assert drawn.getpixel((640, 560)) == reference.getpixel((640, 560))
+    verb((496, 579))
     wait("short-label-still-clickable", signal(GREEN))
     verb("Pull")
     wait("neutral-before-key", signal(DARK))
