@@ -5613,7 +5613,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         position = f" ({step.x}, {step.y})" if step.x is not None else ""
         kind = {"notice": "Raummeldung", "raster": "Bildtext", "modal": "Bestätigung",
                 "debug": "Testmarke"}[step.presentation]
-        content = step.text if step.value_name is None else f"{step.text}[{step.value_name}]{step.suffix}"
+        value = step.caption_name or step.value_name
+        content = step.text if value is None else f"{step.text}[{value}]{step.suffix}"
         response = f" → {step.response_name}" if step.response_name is not None else ""
         return f"{kind}{position}: {content}{response}" + (" · vorübergehend" if not step.imprint else "")
     if isinstance(step, VoiceLineStep):
@@ -6193,17 +6194,21 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             if not isinstance(target_id, str) or re.fullmatch(r"color:\d{1,3}", target_id) is None:
                 raise ValueError("Bitte einen vorhandenen Palettenplatz oder Standard wählen.")
             color = int(target_id.split(":", 1)[1])
-        value_name = None
+        value_name = caption_name = None
         if mode == "notice" and actor_id is not None:
-            if not isinstance(actor_id, str) or not actor_id.startswith("var:"):
-                raise ValueError("Wähle eine Spielvariable für die Raummeldung.")
-            value_name = actor_id[4:]
+            if isinstance(actor_id, str) and actor_id.startswith("caption:"):
+                caption_name = actor_id.removeprefix("caption:")
+            elif isinstance(actor_id, str) and actor_id.startswith("var:"):
+                value_name = actor_id.removeprefix("var:")
+            else:
+                raise ValueError("Wähle einen Spiel- oder Textwert für die Raummeldung.")
         response = (target_id.removeprefix("var:").strip() or None
                     if mode == "modal" and isinstance(target_id, str) else None)
         step = RoomNoticeStep(subtitle if subtitle is not None else "",
                               None if x is None else int(x), None if y is None else int(y),
                               mode, align, None if clip is None else int(clip),
-                              value_name, (animation or "") if value_name is not None else "", raster_imprint, color, response)
+                              value_name, (animation or "") if (value_name is not None or caption_name is not None) else "",
+                              raster_imprint, color, response, caption_name)
     elif kind in ("Gesprochene Zeile", THOUGHT_KIND):
         thought = kind == THOUGHT_KIND
         step = VoiceLineStep(None if thought else target_id or None, subtitle, actor_id,
@@ -6751,7 +6756,9 @@ def _step_fields(step):
     if isinstance(step, RoomNoticeStep):
         target = (f"var:{step.response_name}" if step.response_name is not None else
                   f"color:{step.color_index}" if step.color_index is not None else None)
-        return (step.action_kind, "var:" + step.value_name if step.value_name is not None else None,
+        source = ("caption:" + step.caption_name if step.caption_name is not None else
+                  "var:" + step.value_name if step.value_name is not None else None)
+        return (step.action_kind, source,
                 step.suffix or None, target,
                 step.clip_right, step.x, step.y, step.alignment or "S", step.text,
                 *((False,) if not step.imprint else ()))

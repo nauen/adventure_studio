@@ -1956,9 +1956,9 @@ def make_app():
                 native_notice_text = gr.Textbox(label="Text der Raummeldung", lines=2,
                                                 elem_id="native-notice-text")
                 with gr.Group(visible=False) as native_notice_live:
-                    native_notice_value = gr.Dropdown(label="Aktueller Spielwert (optional)",
+                    native_notice_value = gr.Dropdown(label="Spiel- oder Textwert aus dem Spiel (optional)",
                                                       elem_id="native-notice-value")
-                    native_notice_suffix = gr.Textbox(label="Text nach dem Spielwert (optional)",
+                    native_notice_suffix = gr.Textbox(label="Text danach (optional)",
                                                       elem_id="native-notice-suffix")
                 native_verb_availability = gr.Radio(
                     label="Verfügbarkeit im Spiel",
@@ -4723,9 +4723,12 @@ def make_app():
                            preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def notice_value_choices(raw):
-            return ([("Kein Spielwert", None),
-                     *((name, "var:" + name) for name in game_variable_names(parse_document(raw)))]
-                    if raw else [("Kein Spielwert", None)])
+            choices = [("Kein Spielwert", None)]
+            if raw:
+                document = parse_document(raw)
+                choices += [(name, "var:" + name) for name in game_variable_names(document)]
+                choices += [(f"Textwert: {name}", f"caption:{name}") for name in caption_value_names(document)]
+            return choices
 
         def show_notice_value(kind, raw):
             return (gr.update(visible=kind == ROOM_NOTICE_KIND),
@@ -8206,7 +8209,7 @@ def make_app():
                 if kind == ROOM_NOTICE_KIND:
                     options["text_right"] = optional_text_right(raster_clip)
                     if notice_value is not None and notice_value not in {value for _, value in notice_value_choices(raw)}:
-                        raise gr.Error("Wähle eine vorhandene Spielvariable.")
+                        raise gr.Error("Wähle einen vorhandenen Spiel- oder Textwert.")
                     args = (*args[:index - 2], notice_value, notice_suffix, *args[index:])
             elif kind in speech_actions:
                 if speech_align in ("left", "center"):

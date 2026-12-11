@@ -36,6 +36,7 @@ class RoomNoticeStep:
     imprint: bool = True
     color_index: int | None = None
     response_name: str | None = None
+    caption_name: str | None = None
 
     @property
     def action_kind(self):
@@ -51,12 +52,19 @@ class RoomNoticeStep:
                 or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.response_name) is None):
             raise ValueError("Für die Bestätigung bitte einen gültigen Namen für den Antwortwert wählen.")
         live = self.value_name is not None
+        caption = self.caption_name is not None
+        if caption:
+            from .scumm_live_caption import caption_variable_symbol
+
+            if live or self.presentation != "notice":
+                raise ValueError("Ein Textwert kann nur allein in einer Raummeldung verwendet werden.")
+            caption_variable_symbol(self.caption_name)
         if live and (self.presentation != "notice" or not isinstance(self.value_name, str)
                      or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.value_name) is None):
             raise ValueError("Wähle eine Spielvariable für den Text der Raummeldung.")
-        if not isinstance(self.suffix, str) or (self.suffix and not live):
-            raise ValueError("Text nach dem Spielwert braucht eine Spielvariable.")
-        if not isinstance(self.text, str) or (not self.text.strip() and not live):
+        if not isinstance(self.suffix, str) or (self.suffix and not (live or caption)):
+            raise ValueError("Text danach braucht einen ausgewählten Wert.")
+        if not isinstance(self.text, str) or (not self.text.strip() and not (live or caption)):
             raise ValueError("Die Aktion braucht einen Text.")
         text = self.text + self.suffix
         if any(char != "\n" and (ord(char) < 32 or 127 <= ord(char) <= 159) for char in text):
@@ -64,7 +72,8 @@ class RoomNoticeStep:
         limit = TEXT_LIMITS[self.presentation]
         modal = self.presentation == "modal"
         controls = text.count("%") if modal else text.count("\n")
-        if len(text) + controls + (INT32_DECIMAL_BYTES if live else 0) > limit:
+        inserted = INT32_DECIMAL_BYTES if live else RASTER_BYTES if caption else 0
+        if len(text) + controls + inserted > limit:
             raise ValueError(f"Der Text belegt mehr als {limit} SCUMM-Textbytes.")
         if modal and (self.x is not None or self.y is not None):
             raise ValueError("Die Position des Bestätigungsfensters legt das Spiel fest.")
@@ -161,6 +170,11 @@ def emit_room_notice(step, indent, byte_for=None, *, palette=None, value_symbol=
             raise ValueError("Die Raummeldung benötigt ein gültiges Spielvariablensymbol.")
         suffix = room_notice_literal(step.suffix, byte_for)
         literal = literal[:-1] + f"%i{{{value_symbol}}}" + suffix[1:]
+    elif step.caption_name is not None:
+        from .scumm_live_caption import caption_variable_symbol
+
+        suffix = room_notice_literal(step.suffix, byte_for)
+        literal = literal[:-1] + f"%s{{{caption_variable_symbol(step.caption_name)}}}" + suffix[1:]
     if not step.imprint:
         commands.append("cursorPrintMumble();")
     commands.append(f"{channel}({literal});")
