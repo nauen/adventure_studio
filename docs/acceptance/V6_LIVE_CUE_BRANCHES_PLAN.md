@@ -60,3 +60,16 @@ geprüft, etwa beim Verweis auf einen Ton aus einem anderen Raum.
 Der sichtbare Editor lässt Hauptablauf, Dann und Sonst auswählen.
 Ein eigenständiger Browserlauf bearbeitet beide Zweige und prüft das
 exportierte Paket. Der native Spieltest folgt mit genau diesem ZIP.
+
+## Nachweis im regulären Studio
+
+[Chrome-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/48700613111/artifacts/16481397009):
+Beide Zweige im regulären Editor bearbeitet, gespeichert und frisch
+geöffnet. Der Export vom Desktop und aus der 430-Pixel-Ansicht ist
+bytegleich (SHA-256 `c7dc8d073c771cb28cdbc7d856bd6dba20c5f26fee2b34e17415b06629447cfb`).
+
+[Wiederholung in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48704299533/artifacts/16482693226)
+mit genau diesem Archiv: Geänderte Druckwerte wählen nach dem anfänglichen
+Warten die richtige Aktion. Der gemeinsame Schritt folgt jeweils erst
+nach der Zweigwartezeit. Bei Stopp in dieser Wartezeit entfällt er.
+Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.
