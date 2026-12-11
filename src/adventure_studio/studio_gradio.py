@@ -1403,6 +1403,8 @@ def make_app():
                     native_frame_file = gr.File(label="Weiteres Frame-PNG", file_types=[".png"], type="filepath", elem_id="native-frame-file")
                     native_frame_id = gr.Textbox(label="Neue Frame-ID", elem_id="native-frame-id")
                     native_frame_button = gr.Button("Frame zur Costume hinzufügen")
+                from .studio_costume_layout_controls import build_costume_layout_controls
+                bind_costume_layout = build_costume_layout_controls(gr, native_state, native_costume_select)
                 gr.Markdown("**Sprechpose aus PNG:** Importiere oben ein zweites Frame und wähle es hier. Ein Klick setzt `gesture` (Index 24) und den nativen Sprechbeginn `talk_start` (Index 16) für alle vier Blickrichtungen. `talk_stop` (Index 20) verwendet die erhaltene Standpose.")
                 with gr.Row():
                     native_speaking_frame = gr.Dropdown(label="Frame für die Sprechpose", elem_id="native-speaking-frame")
@@ -3712,6 +3714,7 @@ def make_app():
         native_frame_button.click(lambda *args: native_asset_edit(add_costume_frame, *args),
                                   [native_state, native_costume_select, native_frame_file, native_frame_id],
                                   [native_state, *native_outputs, native_report])
+        bind_costume_layout(native_report)
         native_speaking_save.click(lambda *args: native_asset_edit(set_costume_speaking_pose, *args),
                                    [native_state, native_costume_select, native_speaking_frame],
                                    [native_state, *native_outputs, native_report])
