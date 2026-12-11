@@ -55,6 +55,12 @@ Startanimation beim Speichern zusammen. [Desktop und 430 px](https://github.com/
 belegen die geänderte Startanimation des Technikers und die unveränderte
 Animation der anderen gewählten Figur.
 
+**Palettenplätze mehrerer Grafiken gleichzeitig tauschen:** Der normale
+Raumeditor liefert bei mehreren Dateien ein ZIP mit getrennten Bildern.
+[Desktop und Handy](acceptance/V6_INDEXED_PALETTE_AUTHORING.md#den-gleichen-tausch-auf-mehrere-grafiken-anwenden)
+erzeugen gleiche Bilder wie der gepinnte imgremap. Originale und Projekt
+bleiben unverändert.
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise
