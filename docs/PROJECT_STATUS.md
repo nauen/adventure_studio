@@ -70,6 +70,11 @@ belegt den neuen Zustand bei der Rückkehr und beide Enden.
 bleibt indiziert und farbtreu. [Desktop und Handy](acceptance/V6_INDEXED_PALETTE_AUTHORING.md#ein-gif-als-quelle-für-den-palettentausch-wählen)
 erzeugen ein bytegleiches BMP; Spiel und Quelldatei bleiben unverändert.
 
+**Startinventar:** Vor einem neuen Spiel Gegenstände aus mehreren Räumen
+für die Spielfigur wählen. [Station 7 am Desktop, Handy und in ScummVM](acceptance/V6_STARTING_INVENTORY.md)
+zeigt beide Gegenstände im Inventar statt in ihren Herkunftsräumen.
+Ohne Auswahl bleibt der Export bytegleich.
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise
