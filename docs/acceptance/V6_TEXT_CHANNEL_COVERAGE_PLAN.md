@@ -69,3 +69,34 @@ nicht zum Raumnamen-PR.
   Formate bleiben eigene Nachweise. Der Station-7-Test prüft das
   Bearbeiten einer vorhandenen Aktion, nicht die Auswahl eines neuen
   Aktionstyps in der großen Liste.
+
+## Nächste Abnahme: vorhandene Sprecherwege statt neuer Schalter
+
+**Quellen- und Generatortest, keine neue native Abnahme.** Eine sprechende
+Spielfigur kann wie eine benannte Figur linksbündig an einer festen Position
+mit rechtem Rand sprechen. Der Generator ändert nur den Sprecheraufruf
+(`egoPrintBegin` statt `actorPrintBegin`); danach nutzt er dieselbe
+Ausrichtung und Clip-Grenze. Auch [ScummVM v6](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2825-L2832)
+übergibt beide Varianten an denselben Kanal. Den vorhandenen
+[Spielfigur-Nachweis](V6_CURRENT_PLAYER_SPEECH.md) nicht als Clip-Beleg
+zählen: er testete die zentrierte, unbegrenzte Zeile. Wenn der Bereich
+nativ nachgeprüft wird, dafür dieselbe Zeile nach dem Spielerwechsel
+links ausrichten und einmal mit und einmal ohne rechten Rand zeigen;
+die folgende Zeile als Rückkehr zum unveränderten Verhalten messen.
+
+**Sprechfarbe nicht als wirkungslosen Zeilenschalter duplizieren.**
+Im klassischen v6-Pfad nimmt
+[ScummVM für echte Sprecher die Farbe der Figur](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L3498-L3510),
+nicht den vom gemeinsamen Textbefehl gesetzten Farbwert. Der normale
+Studio-Schritt für [Sprechfarbe der Figur](V6_ACTOR_SPEECH_BEHAVIOR.md)
+ist dafür der passende Weg. Sprecherlose Meldungen verwenden dagegen
+den Farbwert des Kanals. Aus dem Quellenbefund folgt keine neue
+Laufzeitabnahme und keine Aussage über andere Zielprofile.
+
+**Textende nach Verhalten beurteilen.** Der vorhandene Schritt
+[Gemeinsame Textvorgabe](V6_SHARED_TEXT_LAYOUT.md) speichert die
+Vorgabe für Meldung und unvertonte Spielfigur. Ein eigener Abnahmetest
+für den Bildtextkanal müsste zwei getrennt ausgelöste Bildtexte mit
+einer dazwischen gesetzten Vorgabe vergleichen, nicht bloß End im
+Kompilat zählen. Die vorhandenen Einzelzeilen und ihre Rücksetzung
+bleiben bis dahin getrennte Nachweise.

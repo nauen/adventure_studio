@@ -16,6 +16,14 @@ class BoundedNativeTextTest(unittest.TestCase):
         self.assertNotIn("Clipped", emit_positioned_speech(
             SpeechPlacement(24, 88, "left"), None, '"Unchanged"', ""))
 
+    def test_current_player_uses_same_left_alignment_and_clipping_after_speaker_selection(self):
+        placement = SpeechPlacement(24, 88, "left", clip_right=122)
+        text = '"Check all control panels."'
+        selected = emit_positioned_speech(placement, "Technician", text, "")
+        current = emit_positioned_speech(placement, None, text, "")
+        self.assertEqual(current, selected.replace("actorPrintBegin(Technician);", "egoPrintBegin();", 1))
+        self.assertIn("actorPrintLeft();\nactorPrintClipped(122);\n", current)
+
     def test_spoken_room_notice_uses_print_channel_not_raster_channel(self):
         bounded = RoomNoticeStep("Check all control panels.", 24, 88, clip_right=122)
         result = emit_room_notice(bounded, "")
