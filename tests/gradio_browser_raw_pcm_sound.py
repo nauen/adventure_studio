@@ -8,6 +8,7 @@ import re
 from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
+from gradio_browser_v6_script_cache import choose_action
 
 from adventure_studio.scumm_project import SoundEffectStep, parse_document
 from adventure_studio.scumm_raw_pcm_voc import encode_raw_pcm
@@ -91,7 +92,7 @@ def run(evidence: Path, compiler: Path) -> None:
             expect(status).to_have_value("PCM für Airlock als VOC unter RawSignal gespeichert.", timeout=30000)
             select("native-hotspot", TARGET)
             select("native-action-verb", VERB)
-            select("native-action-kind", "Sound starten")
+            choose_action(page, "Sound starten")
             select("native-action-target", f"Sound: {SOUND}")
             page.locator("#native-action-add").click()
             expect(steps).to_have_value("1. Sound RawSignal: starten", timeout=30000)

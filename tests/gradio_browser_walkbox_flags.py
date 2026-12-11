@@ -21,6 +21,10 @@ from gradio_browser_lighthouse import await_walkbox_selection
 WORKSHOP = "Workshop"
 LABELS = ("X-Spiegelung", "Y-Spiegelung", "Nur Spieler / Skalierung ignorieren",
           "Gesperrt (Originalbit)", "Unsichtbar")
+FLAG_READY = dict(zip(LABELS, (
+    "auf der X-Achse", "auf der Y-Achse", "spielabhängiger Bedeutung",
+    "blockiert hier keinen Laufweg", "als Zielbereich übersprungen",
+)))
 
 
 def run(evidence: Path, compiler: Path) -> None:
@@ -64,6 +68,10 @@ def run(evidence: Path, compiler: Path) -> None:
                 flag_choice.click()
                 page.locator("#native-walkbox-flag").get_by_role("option", name=label, exact=True).click()
             expect(flag_choice).to_have_value(label, timeout=30000)
+            # The dropdown label changes before the loaded flag selection.
+            # Wait for the matching help returned with the actual checkbox.
+            expect(page.locator("#native-walkbox-flag-info")).to_contain_text(
+                FLAG_READY[label], timeout=30000)
 
         def select_box(number):
             index.fill(str(number))
