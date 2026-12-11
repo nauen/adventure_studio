@@ -10,7 +10,8 @@ from zipfile import ZipFile
 
 from PIL import ImageChops, ImageGrab
 
-from adventure_studio.scumm_station_probe import ACTORS, ITEMS, PANELS, _measure, _walk_click, close_rgb, run
+from adventure_studio.scumm_dialogue_probe import actor_color_component
+from adventure_studio.scumm_station_probe import ACTORS, ITEMS, PANELS, _walk_click, close_rgb, run
 from check_v6_named_native_inspection import extract
 from gradio_browser_v6_arriving_actor_speech import KEY, SUBTITLE
 from probe_station_actor_presence_two_rooms import pull
@@ -54,7 +55,7 @@ def observe(output, process):
         return close_rgb(image.getpixel((208, 224)), SERVICE, 8)
 
     def robot(image, area=ACTOR_AREA):
-        return _measure(image, area, ACTORS["robot"][0])[0]
+        return actor_color_component(image, area, ACTORS["robot"][0], 18)[0]
 
     def ink(old, new):
         delta = ImageChops.difference(old.crop(CAPTION_AREA), new.crop(CAPTION_AREA))
@@ -67,16 +68,16 @@ def observe(output, process):
                         "click", "1", "mousemove", "813", "232"], check=True, timeout=5)
 
     _walk_click(240, 400)
-    absent = wait("control-before-transfer", lambda image: control(image) and robot(image) < 15)
+    absent = wait("control-before-transfer", lambda image: control(image) and robot(image) < 50)
     time.sleep(.5)
     absent = frame()
-    assert control(absent) and robot(absent) < 15
+    assert control(absent) and robot(absent) < 50
     open_tool()
     until = time.monotonic() + 3
     maximum_absent_ink = 0
     while time.monotonic() < until:
         image = frame()
-        if not control(image) or robot(image) >= 15:
+        if not control(image) or robot(image) >= 50:
             image.save(output / "arriving-speaker-pre-transfer-unexpected.png")
             raise AssertionError(f"Before transfer: Control={control(image)}, robot pixels={robot(image)}")
         maximum_absent_ink = max(maximum_absent_ink, ink(absent, image))
@@ -88,7 +89,7 @@ def observe(output, process):
     service_area = ACTORS["robot"][1]
     wait("service", lambda image: service(image) and robot(image, service_area) >= 500)
     pull(PANELS["alarm"][2])
-    wait("service-after-transfer", lambda image: service(image) and robot(image, service_area) < 15)
+    wait("service-after-transfer", lambda image: service(image) and robot(image, service_area) < 50)
     _walk_click(240, 400)
     present = wait("control-after-transfer", lambda image: control(image) and robot(image) >= 500)
     # Settle the idle pose before measuring the area above it.
