@@ -125,3 +125,19 @@ Kontrollspur:
 Mit der vorhandenen Messfunktion beobachtet: Kamera 480, Pilotin X 503,75,
 Geste 6,019 s im normalen Ablauf und 1,541 s beim Abbruch; Kamera danach
 wieder 160. Die veränderte Timeline ist noch nicht abgespielt.
+
+### Vergleich auf aktuellem Phase-2-Stand
+
+Die isolierte Zeitskala, Formularbindung, Reihenfolge und der
+Export-Prüfhelfer laufen auch gegen den Produktstand
+[8902073](https://github.com/nauen/adventure_studio/commit/8902073f5de4d027d31590c918fa48699db695a2)
+mit 18 erfolgreichen gezielten Tests. Das Studio-Layout wurde dafür
+nicht verändert; die Timeline bleibt noch nicht eingebunden.
+
+Die unabhängige [Station-Kontrollspur 16521463896](https://github.com/nauen/adventure_studio/actions/runs/48780523900/artifacts/16521463896),
+`both-endings/station-evacuation-traces.json`, SHA-256
+`4d7c0a9d4a2e4468bac3abe93415738abfa88c9fd4ad8376d81a5ae81d4b7133`,
+misst Kamera 480, Pilotin X 503,75 und 5,992 s bzw. 1,567 s beim Abbruch;
+Kamera jeweils zurück bei 160. Der unveränderte Schnitt scheitert
+bewusst, wenn er als neuer Schnitt (Kamera 472, Pilotin X 496)
+übergeben wird. Weiterhin kein Nachweis für eine bearbeitete Timeline.
