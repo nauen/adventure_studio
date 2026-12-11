@@ -1,6 +1,6 @@
 # Eine gemeinsame Reaktion auf nicht belegte Objektaktionen
 
-**Stand: Quell- und Ablaufvertrag, noch keine Studio-Abnahme.**
+**Stand: nativer Quellversuch abgenommen, kein Studio-Autorenweg.**
 Ein Autor soll an einem normalen Raumobjekt auswählbare Aktionen wie
 „Öffnen“ einzeln behandeln können und eine Reaktion für andere tatsächlich
 ausgelöste Aktionen hinterlegen. Dafür nicht jede Aktion duplizieren
@@ -42,3 +42,25 @@ zuerst stehender Ersatzpunkt darf nicht als funktionierende reale
 Implementierung gelten. Vor einer Studioänderung nur die engste
 Original-Engine-Semantik nachweisen, keine neue Bedienoberfläche neben
 dem vorhandenen Interaktionseditor.
+
+
+## Gesicherter Quellversuch
+
+[Unverändertes ScummVM auf dem gezielt kompilierten Versuch](https://github.com/nauen/adventure_studio/actions/runs/48896280059/artifacts/16580930415):
+Die native Tabelle der Anzeige enthält die konkreten Eingänge 7, 6 und 5
+vor FF. „Ansehen“ protokolliert nur den konkreten Zweig, „Öffnen“
+ohne eigenen Eingang danach nur die Ersatzreaktion. Das ist noch
+kein Nachweis für Bedienbarkeit in Studio oder Inventar und Laufwege.
+
+**Grund für die nächste Negativprüfung:** Der [Standard-Satzablauf für
+Use/Give](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc#L504-L510)
+fragt den internen Eingang Preposition ab und übergibt den ursprünglichen
+Befehl als Argument. Ein bloßer Filter „nur sichtbare Aktionen“ im
+FF-Zweig unterscheidet den internen Preposition-Aufruf daher nicht vom
+echten Use. Entsprechendes gilt für die [interne SetBoxes-Abfrage bei
+Öffnen/Schließen](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc#L457-L479).
+Vor einer Studio-Freigabe eine getrennte Vergleichsprobe mit
+Inventar-Use und einer Tür ausführen. Wenn FF die internen Eingänge
+verändert, die Ersatzmeldung an der bestehenden tatsächlichen
+Satzentscheidung abbilden, nicht die Inventar-/Türlogik umschreiben
+oder mit einem wirkungslosen Zeilenfilter absichern.
