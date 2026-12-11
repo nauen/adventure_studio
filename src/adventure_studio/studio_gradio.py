@@ -493,6 +493,8 @@ def make_app():
     from .scumm_project import ACTOR_RENAME_KIND
     from .scumm_value_calculation import CALCULATE_GAME_VALUE_KIND, CALCULATION_OPERATORS
     speech_actions = ("Gesprochene Zeile", THOUGHT_KIND)
+    # A None dropdown value means “no selection”; it cannot display this choice.
+    current_speaker = "speech:current-player"
     value_source_actions = (*CAPTION_ACTIONS, COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, CALCULATE_GAME_VALUE_KIND,
                             GAME_STATE_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, PALETTE_LOOKUP_KIND, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, ACTOR_APPROACH_WIDTH_READ, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND, MASTER_MUSIC_LEVEL_READ)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
@@ -4154,7 +4156,7 @@ def make_app():
             if kind in speech_actions:
                 allowed = set(native_action_actor_ids(raw, room, kind))
                 actors = [(a.display_name or a.id, a.id) for a in parse_document(raw).actors if a.id in allowed]
-                return [("Spielfigur", None), *actors]
+                return [("Spielfigur", current_speaker), *actors]
             return [("Ego (für gesprochene Zeile)", None),
                     *((name, name) for name in native_action_actor_ids(raw, room, kind))]
 
@@ -4168,12 +4170,14 @@ def make_app():
                 return (gr.update(choices=choices) if any(value == selected for _, value in choices)
                         else gr.update(choices=choices, value=None))
             actors = [value for _, value in choices if value is not None]
+            if kind in speech_actions:
+                return (gr.update(choices=choices) if selected in actors
+                        else gr.update(choices=choices, value=current_speaker))
             # A late refresh may describe a previous valid actor. Update the
             # choices without restoring that value over the user's new choice.
-            if (kind in NAMED_TARGET_KINDS or selected in actors
-                    or selected is None and kind in ("Gesprochene Zeile", THOUGHT_KIND)):
+            if kind in NAMED_TARGET_KINDS or selected in actors:
                 return gr.update(choices=choices)
-            fallback = actors[0] if actors and kind not in ("Gesprochene Zeile", THOUGHT_KIND) else None
+            fallback = actors[0] if actors else None
             return gr.update(choices=choices, value=fallback)
 
         # A queued choice refresh may contain the old actor value after the
@@ -6291,7 +6295,9 @@ def make_app():
 
             live_notice = fields[0] == ROOM_NOTICE_KIND
             fixed_speech = fields[0] in speech_actions and fields[7] in ("left", "center")
-            return (fields[0], gr.update(choices=sources, value=None if live_notice else fields[1]),
+            selected_actor = (current_speaker if fields[0] in speech_actions and fields[1] is None
+                              else None if live_notice else fields[1])
+            return (fields[0], gr.update(choices=sources, value=selected_actor),
                     animation,
                     gr.skip() if fields[0] in ROOM_CUE_KINDS else
                     gr.update(choices=action_target_choices(raw, sequence_room, fields[0]),
@@ -8226,6 +8232,8 @@ def make_app():
                         raise gr.Error("Wähle einen vorhandenen Spiel- oder Textwert.")
                     args = (*args[:index - 2], notice_value, notice_suffix, *args[index:])
             elif kind in speech_actions:
+                if args[index - 2] == current_speaker:
+                    args = (*args[:index - 2], None, *args[index - 1:])
                 if speech_align in ("left", "center"):
                     options["text_right"] = optional_text_right(speech_edge)
                 args = (*args[:index + 2], speech_left, speech_top, speech_align, *args[index + 5:])

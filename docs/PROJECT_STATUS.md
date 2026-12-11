@@ -13,6 +13,12 @@ bestätigt die geänderte Ost-Laufanimation, unveränderte West- und Gestenspure
 beide Enden und den Kontrollspielstand. [Belegter Umfang und offene
 Varianten](acceptance/V6_EDITABLE_COSTUME_RECOVERY_PLAN.md).
 
+**Aktuelle Spielfigur als Sprecher:** Der normale Interaktionseditor
+speichert „Spielfigur“ auch nach vorheriger Auswahl einer benannten Figur.
+[Station 7 im unveränderten ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48817401579/artifacts/16538129740) bestätigt Gedanken vor und
+nach dem Figurenwechsel, eine fest zentrierte Zeile und beide Enden.
+[Belegter Umfang](acceptance/V6_CURRENT_PLAYER_SPEECH.md).
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise
