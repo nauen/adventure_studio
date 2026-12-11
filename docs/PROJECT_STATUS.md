@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 10.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 11.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -36,7 +36,8 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
-**Aktuelle Abnahmen und nächste Arbeit (10.12.):**
+**Aktuelle Abnahmen und nächste Arbeit (11.12.):**
+- **Figuren und Rätsel:** [Auf die gerade gesteuerte Figur reagieren](acceptance/V6_ACTIVE_PLAYER_CONDITION_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt: Der anwesende Roboter allein reicht nicht; erst die tatsächlich übernommene Steuerung aktiviert dieselbe Relaisinteraktion.
 - **Figuren:** [Spielfigur mitten im Spiel wechseln](acceptance/V6_PLAYER_SWITCH_PLAN.md#nachweis-im-regulären-studio). Station 7 übernimmt die Pilotin in einem anderen Raum und verwendet ihr eigenes Inventar; beim Rückwechsel bleibt das Relais erhalten. Der normale Desktop-/Handy-Export ist bytegleich.
 - **Abläufe:** [Bis zur Spielbedingung oder zum Stopp wiederholen](acceptance/V6_CONTINUOUS_CUE_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt beide Endarten ohne zugewiesene Durchlaufzahl und ohne blockierte Eingaben.
 - **Figuren und Rätsel:** [Auf einen benannten Aufenthaltsraum einer Figur reagieren](acceptance/V6_NAMED_ACTOR_ROOM_PLAN.md#nachweis-im-regulären-studio). Station 7 aktiviert das Statuspult erst nach dem tatsächlichen Wechsel des Roboters in den Kontrollraum.
