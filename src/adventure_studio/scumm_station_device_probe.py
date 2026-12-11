@@ -138,7 +138,7 @@ def _profile(game, output, driver, expected):
                     proc.wait(timeout=5)
 
 
-def run(evidence: Path):
+def run(evidence: Path, sound_id: str = SOUND):
     browser = json.loads((evidence / "browser-device-sound.json").read_text())
     game = evidence / "game"
     game.mkdir(exist_ok=True)
@@ -149,17 +149,18 @@ def run(evidence: Path):
             (game / name).write_bytes(data)
             if name in ("tentacle.000", "tentacle.001"):
                 hashes[name] = sha256(data).hexdigest()
-    if not browser["passed"] or hashes != browser["linked_sha256"]:
+    if (not browser["passed"] or hashes != browser["linked_sha256"]
+            or browser.get("sound_id", SOUND) != sound_id):
         raise ValueError("Both devices must play the exact browser-linked resources.")
     doc = parse_document((game / "project.json").read_text())
-    sound, = [a for a in doc.device_sound_assets if a.id == SOUND and a.room == ROOM]
+    sound, = [a for a in doc.device_sound_assets if a.id == sound_id and a.room == ROOM]
     assert sound.soun == pack_native_soun(make_device_sound_probe_variants())
     native = bytes(value ^ 0x69 for value in (game / "tentacle.001").read_bytes())
     runtime_sound = scummvm_sound_resource(sound.soun)
     assert runtime_sound in native, "ScummC did not link the compatible form of the authored SOUN"
     assert sha256(runtime_sound).hexdigest() == browser["linked_soun_sha256"]
     cue, = [s for s in doc.interaction_sequences if (s.room, s.hotspot_id, s.verb) == (ROOM, TARGET, VERB)]
-    assert cue.steps == (SoundEffectStep(SOUND, "start"),)
+    assert cue.steps == (SoundEffectStep(sound_id, "start"),)
 
     profiles = []
     failures = {}
@@ -187,5 +188,5 @@ def run(evidence: Path):
 
 
 if __name__ == "__main__":
-    print(json.dumps(run(Path(sys.argv[1])), indent=2))
+    print(json.dumps(run(Path(sys.argv[1]), *sys.argv[2:]), indent=2))
 

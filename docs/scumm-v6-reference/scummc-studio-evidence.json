@@ -931,14 +931,15 @@
     "tool:soun": {
       "status": "Teilbelegt",
       "bereich": "Musik und Stimme",
-      "studio": "Gerätevarianten derselben Raumsound-ID im Studio auswählen, prüfen und einem Start-/Stopp-Schritt zuordnen. Normale MIDI- und VOC-Zuweisungen bleiben getrennt.",
-      "export": "Stock ScummVM spielt General MIDI (etwa 659 Hz) und AdLib (etwa 217 Hz) aus demselben exakten Station-Export; beide alten Endläufe bleiben.",
+      "studio": "Gerätevarianten derselben Raumsound-ID im Studio auswählen, prüfen und einem Start-/Stopp-Schritt zuordnen. Normale MIDI- und VOC-Zuweisungen bleiben getrennt. Alternativ einen vollständigen kompatiblen SOUN-Block aus dem Spielpaket-Inspektor als eine neue Raumsound-ID übernehmen.",
+      "export": "Stock ScummVM spielt General MIDI (etwa 659 Hz) und AdLib (etwa 217 Hz) aus demselben exakten Station-Export; beide alten Endläufe bleiben. Der wieder importierte Block behält beide Varianten und den ursprünglichen Block bytegleich im unveränderten ScummVM-Export aus Desktop und Handy; Kontrollspielstand und beide Enden bleiben erhalten.",
       "offen": "Roland, PC Speaker, Einzel-MIDI sowie VOC im Gerätepaket in geeigneten Zielprofilen separat hörbar nachweisen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/soun.xml",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47221450531/artifacts/15781602547",
         "https://github.com/nauen/adventure_studio/actions/runs/47237621226/artifacts/15789872259",
-        "https://github.com/nauen/adventure_studio/actions/runs/47242210937/artifacts/15793230675"
+        "https://github.com/nauen/adventure_studio/actions/runs/47242210937/artifacts/15793230675",
+        "https://github.com/nauen/adventure_studio/actions/runs/48688348947/artifacts/16476492056"
       ]
     },
     "tool:char": {
@@ -2372,7 +2373,7 @@
       "status": "Teilbelegt",
       "bereich": "Werkzeugkette",
       "studio": "Normaler Exportbereich → Ressourcen im Spielpaket → gebautes oder hochgeladenes ZIP prüfen, nach Raum und Typ filtern und Originalressource einzeln oder als ZIP entnehmen. Bei SOUN eine belegte Musik- oder Tonquelle separat als wiederverwendbare Datei herunterladen. Wenn das geladene Paket RNAM-Namen enthält, stehen sie neben den unveränderten Raum-IDs in Raum- und Ressourcenwahl. Der Export-Inspektor lädt einen ausgewählten Raum als originalen LFLF-Block herunter.",
-      "export": "Desktop und Handy lesen fünf Räume und 144 Professor-Ressourcen. Fünf extrahierte Kostüme sind bytegleich mit Upstream-rd; ein fehlender Index wird benannt. Das nicht geänderte Paket wurde exakt so in ScummVM gespielt. Desktop und Handy entnehmen bytegleich beide Spielgerätevarianten, Raummusik und zwei VOC-Dateien. Standard-MIDI und VOC wurden unverändert wieder im Studio gespeichert. Beim Öffnen eines alten Pakets verschwinden die eingebetteten Namen aus der Auswahl; der heruntergeladene SOUN-Block bleibt original. Alle fünf Station-7-Blöcke entsprechen sld -rooms; Desktop und Handy liefern Service und ResRoom bytegleich.",
+      "export": "Desktop und Handy lesen fünf Räume und 144 Professor-Ressourcen. Fünf extrahierte Kostüme sind bytegleich mit Upstream-rd; ein fehlender Index wird benannt. Das nicht geänderte Paket wurde exakt so in ScummVM gespielt. Desktop und Handy entnehmen bytegleich beide Spielgerätevarianten, Raummusik und zwei VOC-Dateien. Standard-MIDI und VOC wurden unverändert wieder im Studio gespeichert. Beim Öffnen eines alten Pakets verschwinden die eingebetteten Namen aus der Auswahl; der heruntergeladene SOUN-Block bleibt original. Alle fünf Station-7-Blöcke entsprechen sld -rooms; Desktop und Handy liefern Service und ResRoom bytegleich. Ein entnommener vollständiger SOUN-Block wird als eine neue Sound-ID einschließlich beider Gerätevarianten wiederverwendet.",
       "offen": "Unbekannte Audio-Unterformate bleiben als Originalblock zugänglich. Weitere Paketprofile getrennt prüfen; nicht der interaktive scvm-Debugger.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/read.c#L1468-L1608",
       "belege": [
@@ -2383,7 +2384,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47242210937/artifacts/15793230675",
         "https://github.com/nauen/adventure_studio/actions/runs/48584764734/artifacts/16423038772",
         "https://github.com/nauen/adventure_studio/actions/runs/48600502544/artifacts/16430483665",
-        "https://github.com/nauen/adventure_studio/actions/runs/48601045199/artifacts/16431980786"
+        "https://github.com/nauen/adventure_studio/actions/runs/48601045199/artifacts/16431980786",
+        "https://github.com/nauen/adventure_studio/actions/runs/48688348947/artifacts/16476492056"
       ]
     },
     "builtin:abs": {
