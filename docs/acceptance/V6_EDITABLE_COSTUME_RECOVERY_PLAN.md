@@ -67,6 +67,30 @@ unverändert. Beide ursprünglichen Enden und der Kontrollspielstand bleiben
 erhalten. Ergänzende Modelltests prüfen u. a. getrennte Spuren, erhaltene
 Palettenplätze und die Ablehnung nicht verlustfrei darstellbarer Daten.
 
-**Noch offen:** Automatisches West-Spiegeln, Bildvorschub und nicht ohne
-Umnummerierung speicherbare Animationsnummern werden begründet abgelehnt.
-Das sind Grenzen des aktuellen Studio-Autorenwegs, keine Zielgrenzen von v6.
+## Originale Animationsgruppen bleiben erhalten
+
+[Der reproduzierte Fehler](https://github.com/nauen/adventure_studio/actions/runs/48823370964/artifacts/16542289329): ScummC speicherte die gewöhnliche
+Laufgruppe 2, das Studio lehnte sie als bearbeitbare Kostümgruppe ab.
+Die Ressource speichert die Gruppe getrennt von der Blickrichtung.
+[Der Compilervergleich](https://github.com/nauen/adventure_studio/actions/runs/48824060710/artifacts/16541963602) bestätigt klassische Gruppe 2 und
+eigene Gruppe 11 vor und nach erneutem Erstellen einer Kostümdatei.
+
+[Browser- und Laufzeitnachweis](https://github.com/nauen/adventure_studio/actions/runs/48829976327/artifacts/16547576169): Ein COST mit den klassischen
+Gruppen als Kopie geladen, Ost-Gang im normalen Editor geändert und der
+Pilotin zugewiesen. Das lose COST nutzt bewusst das passende indizierte
+Quell-BMP, nicht die bereits neu zugeordnete Raumpalette der verlinkten
+Ressource. Alle drei originalen Bildvorschauen stimmen damit pixelgenau
+überein. Das Projekt wurde gespeichert und mobil neu geöffnet. Der
+bytegleiche Desktop-/Handy-Export
+`aa9da7f4015f0042693f5988eb5272aa985fc4329a663b365b8b8fd7f6d18b53`
+behält die bearbeitete Laufgruppe 2 und die unveränderte Geste in Gruppe
+11. Stock ScummVM bestätigt beide Station-7-Enden und den Kontrollspielstand.
+Bereits bestehende Kostüme werden dabei nicht umnummeriert. Fremde Namen
+und abweichende Rollen, die nur in Skripten des Quellspiels stehen,
+lassen sich aus einer isolierten COST-Datei nicht wiederherstellen.
+
+**Noch offen:** Automatisches West-Spiegeln und Bildvorschub werden
+begründet abgelehnt. Die Zuordnung klassischer Gruppen zu den separaten
+Projektfunktionen „Als Spielfigur“ und dialoggebundenen Posen ist nicht
+Teil dieser Abnahme. Die klassische Laufzeit reserviert Gruppe 62;
+das ist keine nutzbare Animationsgruppe.
