@@ -55,3 +55,29 @@ class CostumeLayoutProjectAcceptance(TestCase):
             set_costume_layout(edited, mixed.name, first.id, 0, 0, 0, 32769, True, context)
         with self.assertRaisesRegex(ValueError, "ganze Pixelwerte"):
             set_costume_layout(edited, mixed.name, first.id, 0.1, 0, 0, 0, True, context)
+
+    def test_registered_gradio_refresh_does_not_restore_an_earlier_picture(self):
+        try:
+            import gradio as gr
+        except ImportError:
+            self.skipTest("Gradio ist für den Formularvertrag erforderlich")
+        from adventure_studio.studio_costume_layout_controls import build_costume_layout_controls
+
+        baseline = primitive_costume()
+        first, *rest = baseline.frames
+        mixed = replace(baseline, mirror_west=True,
+                        frames=(replace(first, advance_x=6, advance_y=-3), *rest))
+        d = GameDocument("LayeredAsset", (scrolling_fixture(), destination_fixture()), costumes=(mixed,))
+        raw = canonical_json(d)
+        with gr.Blocks() as app:
+            build_costume_layout_controls(gr, gr.State(None), gr.Dropdown())
+        callbacks = {v.fn.__name__: v for v in app.fns.values()}
+        options = callbacks["choices_for"].fn
+        opened, choices = options(raw, mixed.name, None, ())
+        self.assertEqual(opened["value"], first.id)
+        self.assertEqual(options(raw, mixed.name, first.id, choices), (gr.skip(), gr.skip()))
+        fill = callbacks["form"]
+        front = next(iter(rest)).id
+        self.assertEqual(fill.fn(raw, mixed.name, front, None)[-1][:2], (mixed.name, front))
+        self.assertTrue(all(c.elem_id != "native-costume-layout-frame" for c in fill.outputs
+                            if hasattr(c, "elem_id")))
