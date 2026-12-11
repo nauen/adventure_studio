@@ -135,10 +135,14 @@ def author(output, decisions=False):
                     if decisions:
                         for branch, result in (("Dann", 8), ("Sonst", 42)):
                             choose("room-cue-branch", f"4 · {branch}: temporär: {TEMP} < 20")
+                            empty_steps = page.locator("#room-cue-step [role=combobox]")
+                            expect(empty_steps).to_have_value("")
                             choose("room-cue-action", "Spielvariable setzen", filter_options=True)
-                            choose("room-cue-target", "ProbeResult")
+                            expect(page.locator("#room-cue-value")).to_contain_text("Neuer Wert")
                             field("room-cue-value").fill(str(result))
                             field("room-cue-value").press("Tab")
+                            choose("room-cue-target", "ProbeResult", filter_options=True)
+                            expect(field("room-cue-target")).to_have_value("ProbeResult")
                             page.locator("#room-cue-add").click()
                             expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 1 Schritt.")
                     download(page, "studio-project-save", "studio-project-download", saved)
@@ -159,6 +163,7 @@ def author(output, decisions=False):
                          output / ("adventure-desktop.zip" if width == 1440 else "adventure.zip"))
             except Exception:
                 page.screenshot(path=str(output / f"chrome-{width}-failure.png"), timeout=10000)
+                (output / f"chrome-{width}-aria.txt").write_text(page.locator("body").aria_snapshot())
                 raise
             finally:
                 page.context.close()
