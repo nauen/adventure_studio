@@ -74,3 +74,27 @@ wieder öffnen, denselben unveränderten ScummVM-Export abspielen.
 ## Nachweis im regulären Studio
 
 [Browser- und Laufzeitbeleg](https://github.com/nauen/adventure_studio/actions/runs/48369006885/artifacts/16317491118): Im normalen Leuchtturm-Projekt wurde „Bild vorübergehend einblenden“ mit einem transparenten PNG, einer Bildschirmposition und fünf Sekunden Dauer gespeichert. Derselbe Export ist nach dem Wiederöffnen bei 430 px bytegleich. Unverändertes ScummVM zeigt die Bildform samt Loch und stellt den Hintergrund nach Ablauf und Escape pixelgenau wieder her. Beide Leuchtturm-Enden wurden mit diesem Export geprüft.
+
+## Vorbereitung: Grafiken aus Spielpaketen wiederverwenden
+
+Ein klassisches Objekt kann im selben Zustand sowohl ein gewöhnliches
+Raumbild (SMAP) als auch ein transparentes Bildschirm-Overlay (BOMP)
+enthalten. Beim Wiederverwenden im Studio muss die Person wählen
+können, welches Bild sie mit seiner eigenen Größe und Raumfarbpalette
+als PNG übernehmen möchte. Keine stillschweigende Ersetzung der
+Raumgrafik und keine flach gerechnete Transparenz.
+
+Der Decoder-Test verwendet den [bereits gespielten Leuchtturm-Export](https://github.com/nauen/adventure_studio/actions/runs/48369006885/artifacts/16317491118)
+unverändert, einschließlich beider Bildblöcke in Zustand 1. Er erhält
+Format, indizierte Farben und die Alpha-Maske aus dem gespeicherten
+Projekt; das PNG bleibt palettiert und behandelt Index 255 als
+transparent. Zusätzliche Tests prüfen tatsächlich verschieden große
+Bildvarianten, Literal- und Wiederholpakete sowie abgeschnittene Zeilen.
+
+**Noch keine Abnahme im Studio:** In der vorhandenen Spielpaket-Ansicht
+die Bildvariante eindeutig benennen und nur für Zustände mit dem
+passenden Block anbieten. Am Desktop und auf dem Handy dasselbe
+Originalbild exportieren, über „Bild vorübergehend einblenden“
+wiederverwenden, das Projekt erneut öffnen und das transparente Loch
+im unveränderten ScummVM prüfen. Der vorhandene SMAP-Download bleibt
+unverändert. Kein neuer Rohdateneditor.

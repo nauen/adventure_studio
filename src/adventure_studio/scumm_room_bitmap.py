@@ -126,7 +126,7 @@ def _object_frames(resources, key):
         raise ValueError("IMHD: Ungültiger Kopf des Objektbilds.")
     count = int.from_bytes(payload[2:4], "little")
     width, height = (int.from_bytes(payload[start:start + 2], "little") for start in (12, 14))
-    if not width or width % 8 or not height:
+    if not width or not height:
         raise ValueError("IMHD: Ungültige Abmessungen des Objektbilds.")
     frames = [child for child in native.children if child.tag.startswith("IM") and child.tag[2:].isdigit()]
     by_state = {int(child.tag[2:]): child for child in frames}
@@ -139,13 +139,64 @@ def object_frame_states(resources, key):
     return tuple(sorted(_object_frames(resources, key)[3]))
 
 
-def object_frame_image(resources, key, state):
+def _decode_screen_bomp(data: memoryview):
+    """Decode the classic-v6 BOMP image, separate from a sibling SMAP."""
+    if len(data) < 10:
+        raise ValueError("BOMP: Bildkopf ist abgeschnitten.")
+    width = int.from_bytes(data[2:4], "little")
+    height = int.from_bytes(data[4:6], "little")
+    if min(width, height) <= 0 or height > (len(data) - 10) // 4:
+        raise ValueError("BOMP: Ungültige Abmessungen oder fehlende Bildzeilen.")
+    if Image.MAX_IMAGE_PIXELS is not None and width * height > Image.MAX_IMAGE_PIXELS:
+        raise ValueError("BOMP: Das Bild überschreitet die Bildgrößengrenze beim Import.")
+    pixels = bytearray()
+    position = 10
+    for _ in range(height):
+        if position + 2 > len(data):
+            raise ValueError("BOMP: Zeilenlänge fehlt.")
+        end = position + 2 + int.from_bytes(data[position:position + 2], "little")
+        position += 2
+        if end > len(data):
+            raise ValueError("BOMP: Eine Bildzeile reicht über das Bild hinaus.")
+        remaining = width
+        while remaining:
+            if position >= end:
+                raise ValueError("BOMP: Die Bildzeile endet vor der gespeicherten Breite.")
+            code = data[position]
+            position += 1
+            count = min((code >> 1) + 1, remaining)
+            stored = 1 if code & 1 else count
+            if position + stored > end:
+                raise ValueError("BOMP: Abgeschnittenes Pixelpaket.")
+            if code & 1:
+                pixels.extend(bytes((data[position],)) * count)
+            else:
+                pixels.extend(data[position:position + count])
+            position += stored
+            remaining -= count
+        position = end
+    return width, height, bytes(pixels)
+
+
+def object_screen_frame_states(resources, key):
+    """List actual screen-overlay representations, never infer them from SMAP."""
+    return tuple(sorted(state for state, frame in _object_frames(resources, key)[3].items()
+                        if frame.find("BOMP")))
+
+
+def object_frame_image(resources, key, state, *, screen_overlay=False):
     row, width, height, frames = _object_frames(resources, key)
     if type(state) is not int or state not in frames:
         raise ValueError("Dieser Bildzustand ist im gewählten Objekt nicht verfügbar.")
-    smap = _one(frames[state].children, "SMAP")
+    if screen_overlay:
+        bomp = _one(frames[state].children, "BOMP")
+        width, height, pixels = _decode_screen_bomp(memoryview(row.data)[bomp.offset + 8:bomp.end])
+    else:
+        smap = _one(frames[state].children, "SMAP")
+        pixels = decode_room_strips(row.data[smap.offset:smap.end], width, height)
     palette = _first_room_palette([item for item in resources if item.room == row.room and item.in_room])
-    bitmap = Image.frombytes("P", (width, height),
-                             decode_room_strips(row.data[smap.offset:smap.end], width, height))
+    bitmap = Image.frombytes("P", (width, height), pixels)
     bitmap.putpalette(palette)
+    if screen_overlay:
+        bitmap.info["transparency"] = 255
     return bitmap
