@@ -5,7 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .scumm_export_inspection import inspect_export, read_export_archive
 from .scumm_native_soun import unpack_linked_sound
-from .scumm_room_bitmap import object_frame_image, object_frame_states, room_background_image
+from .scumm_room_bitmap import object_frame_image, object_frame_states, object_screen_frame_states, room_background_image
 
 
 _SOUND_SOURCES = {
@@ -77,12 +77,23 @@ def download_room_background(resources, room_number):
     return str(target)
 
 
-def download_object_frame(resources, selected, state):
-    if not selected or state is None:
-        raise ValueError("Bitte ein Objektbild und einen Bildzustand auswählen.")
-    image = object_frame_image(resources, selected, state)
+def object_image_choices(resources, selected):
+    room_states = object_frame_states(resources, selected)
+    overlay_states = object_screen_frame_states(resources, selected)
+    return ([(f"Zustand {state}" + (" · Raumgrafik" if state in overlay_states else ""), f"room:{state}")
+             for state in room_states]
+            + [(f"Zustand {state} · Transparente Einblendung", f"screen:{state}") for state in overlay_states])
+
+
+def download_object_frame(resources, selected, image_choice):
+    if not selected or image_choice not in {value for _, value in object_image_choices(resources, selected)}:
+        raise ValueError("Bitte ein Objektbild und einen verfügbaren Bildzustand auswählen.")
+    mode, state_text = image_choice.split(":", 1)
+    screen, state = mode == "screen", int(state_text)
+    image = object_frame_image(resources, selected, state, screen_overlay=screen)
     stem = selected.replace("/", "-")
-    target = Path(tempfile.mkdtemp(prefix="studio-v6-object-image-")) / f"{stem}-bild-{state:02}.png"
+    variant = "einblendung" if screen else "bild"
+    target = Path(tempfile.mkdtemp(prefix="studio-v6-object-image-")) / f"{stem}-{variant}-{state:02}.png"
     image.save(target)
     return str(target)
 
@@ -154,10 +165,12 @@ def build_export_inspection_controls(gr, generated):
             return (gr.update(visible=False), gr.update(choices=[], value=None),
                     gr.update(interactive=False), gr.update(visible=False), None)
         try:
-            states = object_frame_states(resources, selected)
-            choices = [(f"Zustand {state}", state) for state in states]
-            return (gr.update(visible=True), gr.update(choices=choices, value=states[0] if states else None),
-                    gr.update(interactive=bool(states)), gr.update(visible=False), None)
+            choices = object_image_choices(resources, selected)
+            return (gr.update(visible=True), gr.update(choices=choices, value=choices[0][1] if choices else None),
+                    gr.update(interactive=bool(choices)),
+                    gr.update(visible=not choices,
+                              value="Dieses Objektbild kann nur als Originalressource heruntergeladen werden."),
+                    None)
         except ValueError:
             return (gr.update(visible=True), gr.update(choices=[], value=None),
                     gr.update(interactive=False),

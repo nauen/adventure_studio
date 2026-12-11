@@ -39,6 +39,11 @@ Textänderung, bestehende Tasten und beide Station-7-Enden.
 belegen zentrierten Text, korrekte Klickfläche beim Bildwechsel und erhaltenes
 Tastenkürzel.
 
+**Transparente Spielgrafiken weiterverwenden:** Der Spielpaket-Inspektor
+trennt Raumgrafik und transparente Einblendung desselben Objektzustands.
+[Leuchtturm am Desktop und Handy](acceptance/V6_TEMPORARY_IMAGE_OVERLAY_PLAN.md#transparente-grafik-aus-einem-spielpaket-wiederverwenden)
+belegt den PNG-Download und Wiederimport mit unveränderten Spieldateien.
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise
