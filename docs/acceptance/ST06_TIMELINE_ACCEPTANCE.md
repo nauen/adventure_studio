@@ -71,3 +71,16 @@ PYTHONPATH=src python tests/check_station_timeline_contract.py \
 Vier lokale Tests prüfen den Helfer mit dem echten Station-Ausgangsprojekt
 und synthetischen ZIP-Inhalten, darunter ein verlorener Timeline-Wert und
 abweichende Exportbytes. Das ist noch kein Timeline-Browser- oder Spielnachweis.
+
+### Vorbereitet: Zeitskala aus dem tatsächlichen Ablauf
+
+Die vorhandenen Kostüm- und Sprech-Timelines zeigen Bildfolgen; sie
+ersetzen noch keine Ton-, Figuren- und Kameraspuren für die Evakuierung.
+Die vorbereitete Berechnung erzeugt aus den vorhandenen geordneten
+Schritten die Spur, die Position im Ablauf und bekannte Wartezeiten.
+Das Signal und der Start des Pilotinnenlaufs liegen vor derselben
+Wartezeit. An „Auf Figur warten“ und „Auf Kamera warten“ beginnt danach
+jeweils eine neue relative Zeit, statt eine Dauer zu erfinden.
+Zwei lokale Tests, darunter der tatsächliche Station-7-Ablauf,
+belegen diese Berechnung. Die Anbindung an die sichtbare Oberfläche
+und der veränderte native Schnitt bleiben offen.
