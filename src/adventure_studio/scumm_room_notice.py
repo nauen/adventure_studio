@@ -4,11 +4,13 @@ import re
 
 
 ROOM_NOTICE_KIND = "Raummeldung anzeigen"
+SHARED_TEXT_LAYOUT_KIND = "Gemeinsame Textvorgabe setzen"
 RASTER_TEXT_KIND = "Bildtext zeichnen"
 MODAL_TEXT_KIND = "Bestätigung anzeigen"
 DEBUG_CHECKPOINT_KIND = "Testmarke protokollieren"
 POSITIONLESS_NOTICE_KINDS = (MODAL_TEXT_KIND, DEBUG_CHECKPOINT_KIND)
-ROOM_NOTICE_KINDS = {ROOM_NOTICE_KIND: "notice", RASTER_TEXT_KIND: "raster",
+ROOM_TEXT_LAYOUT_KINDS = (ROOM_NOTICE_KIND, RASTER_TEXT_KIND, SHARED_TEXT_LAYOUT_KIND)
+ROOM_NOTICE_KINDS = {ROOM_NOTICE_KIND: "notice", SHARED_TEXT_LAYOUT_KIND: "shared-layout", RASTER_TEXT_KIND: "raster",
                      MODAL_TEXT_KIND: "modal", DEBUG_CHECKPOINT_KIND: "debug"}
 # Stock v6 actorTalk passes its 512-byte charset buffer to the conversion
 # routine, which needs a terminator. This is bytes after SCUMM encoding.
@@ -43,7 +45,7 @@ class RoomNoticeStep:
         return next(kind for kind, value in ROOM_NOTICE_KINDS.items() if value == self.presentation)
 
     def __post_init__(self):
-        if not isinstance(self.presentation, str) or self.presentation not in TEXT_LIMITS:
+        if not isinstance(self.presentation, str) or self.presentation not in ROOM_NOTICE_KINDS.values():
             raise ValueError("Unbekannte Textausgabe.")
         if type(self.imprint) is not bool or (not self.imprint and self.presentation != "raster"):
             raise ValueError("Nur Bildtext kann ohne Einprägung angezeigt werden.")
@@ -62,14 +64,18 @@ class RoomNoticeStep:
         if live and (self.presentation != "notice" or not isinstance(self.value_name, str)
                      or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.value_name) is None):
             raise ValueError("Wähle eine Spielvariable für den Text der Raummeldung.")
+        if self.presentation == "shared-layout":
+            if self.text != "" or self.x is None or self.y is None or self.alignment not in ("left", "center"):
+                raise ValueError("Für die Textvorgabe beide Koordinaten und die Ausrichtung angeben.")
         if not isinstance(self.suffix, str) or (self.suffix and not (live or caption)):
             raise ValueError("Text danach braucht einen ausgewählten Wert.")
-        if not isinstance(self.text, str) or (not self.text.strip() and not (live or caption)):
+        if not isinstance(self.text, str) or (not self.text.strip() and not (live or caption)
+                                             and self.presentation != "shared-layout"):
             raise ValueError("Die Aktion braucht einen Text.")
         text = self.text + self.suffix
         if any(char != "\n" and (ord(char) < 32 or 127 <= ord(char) <= 159) for char in text):
             raise ValueError("Die Raummeldung enthält ein nicht unterstütztes Steuerzeichen.")
-        limit = TEXT_LIMITS[self.presentation]
+        limit = TEXT_LIMITS.get(self.presentation, 0)
         modal = self.presentation == "modal"
         controls = text.count("%") if modal else text.count("\n")
         inserted = INT32_DECIMAL_BYTES if live else RASTER_BYTES if caption else 0
@@ -79,10 +85,10 @@ class RoomNoticeStep:
             raise ValueError("Die Position des Bestätigungsfensters legt das Spiel fest.")
         if self.presentation == "debug" and (self.x is not None or self.y is not None):
             raise ValueError("Die Testmarke braucht keine Position.")
-        if self.presentation not in ("notice", "raster") and (self.alignment is not None or self.color_index is not None):
-            raise ValueError("Nur Raummeldungen und Bildtexte haben hier Ausrichtung und Textfarbe.")
-        if self.presentation not in ("notice", "raster") and self.clip_right is not None:
-            raise ValueError("Die rechte Textgrenze gilt nur für Raummeldungen und Bildtexte.")
+        if self.presentation not in ("notice", "raster", "shared-layout") and (self.alignment is not None or self.color_index is not None):
+            raise ValueError("Diese Textausgabe verwendet hier keine Ausrichtung oder Textfarbe.")
+        if self.presentation not in ("notice", "raster", "shared-layout") and self.clip_right is not None:
+            raise ValueError("Diese Textausgabe verwendet hier keine rechte Grenze.")
         if self.alignment not in (None, "left", "center"):
             raise ValueError("Text bitte linksbündig oder zentriert ausrichten.")
         if self.color_index is not None and (type(self.color_index) is not int or not 0 <= self.color_index <= 255):
@@ -152,7 +158,8 @@ def emit_room_notice(step, indent, byte_for=None, *, palette=None, value_symbol=
     """Emit the selected speakerless channel."""
     if step.presentation == "modal":
         return "".join(indent + command + "\n" for command in _modal_banner(step, byte_for, palette))
-    channel = {"raster": "cursorPrint", "debug": "dbgPrint", "notice": "print"}[step.presentation]
+    channel = {"raster": "cursorPrint", "debug": "dbgPrint", "notice": "print",
+               "shared-layout": "print"}[step.presentation]
     commands = [f"{channel}Begin();"]
     if step.x is not None:
         commands.append(f"{channel}At({step.x},{step.y});")
@@ -164,6 +171,11 @@ def emit_room_notice(step, indent, byte_for=None, *, palette=None, value_symbol=
         commands.append(f"{channel}Clipped({step.clip_right});")
     if step.color_index is not None:
         commands.append(f"{channel}Color({step.color_index});")
+    if step.presentation == "shared-layout":
+        # Native End persists only the shared message/speaker channel.
+        # This action does not display text or wait for a message.
+        commands.append("printEnd();")
+        return "".join(indent + command + "\n" for command in commands)
     literal = room_notice_literal(step.text, byte_for, limit=TEXT_LIMITS[step.presentation])
     if step.value_name is not None:
         if value_symbol != "ASGameVar_" + step.value_name:

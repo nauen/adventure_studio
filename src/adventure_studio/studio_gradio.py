@@ -480,7 +480,8 @@ def make_app():
     from .scumm_music_queue import CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND
     from .scumm_project import GAMEPLAY_CONTROL_LABELS, MUSIC_MIX_KINDS, CALENDAR_VALUE_KIND, CALENDAR_PARTS, SCREEN_ACTION_VALUE_KIND, MUSIC_STATUS_VALUE_KIND, OBJECT_IMAGE_MEASURES, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
-                                     ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND)
+                                     ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND,
+                                     ROOM_TEXT_LAYOUT_KINDS, SHARED_TEXT_LAYOUT_KIND)
     from .scumm_action_position import ACTION_POSITION_AXES, ACTION_POSITION_KIND
     from .scumm_glyph_code_copy import CAPTION_COPY_KIND, glyph_code_choices
     from .scumm_live_caption import CAPTION_ACTIONS, CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND, caption_value_names
@@ -507,7 +508,7 @@ def make_app():
 
     def action_target_choices(raw, room, kind=None, source_id=None):
         rooms, objects, _ = project_choices(raw, room)
-        if kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND):
+        if kind in ROOM_TEXT_LAYOUT_KINDS:
             return [("Standard", "text-default"), *((f"Palettenplatz {slot}", f"color:{slot}") for slot in range(256))]
         if kind == THOUGHT_KIND:
             return []
@@ -1961,6 +1962,10 @@ def make_app():
                     speech_right = gr.Textbox(label="Rechter Textrand (X, optional)",
                                                placeholder="Standard", elem_id="native-speech-right")
             with gr.Group(visible=False) as native_notice:
+                native_shared_layout_help = gr.Markdown(
+                    "Gilt ab hier für Raummeldungen und gesprochene Zeilen ohne eigene Position. "
+                    "Eine spätere Textvorgabe ändert die Einstellung erneut.",
+                    visible=False, elem_id="native-shared-text-layout-help")
                 native_notice_text = gr.Textbox(label="Text der Raummeldung", lines=2,
                                                 elem_id="native-notice-text")
                 with gr.Group(visible=False) as native_notice_live:
@@ -4068,7 +4073,7 @@ def make_app():
                     gr.update(choices=action_target_choices(raw, room, kind),
                               value=None if kind in ("Gesprochene Zeile", THOUGHT_KIND, MODAL_TEXT_KIND, "Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, *ROOM_CACHE_KINDS, *NAMED_TARGET_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, QUEUE_MUSIC_KIND)
                               else "fixed" if kind == MASTER_MUSIC_LEVEL_SET
-                              else "text-default" if kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND)
+                              else "text-default" if kind in ROOM_TEXT_LAYOUT_KINDS
                               else objects[0] if objects else room),
                     gr.update(choices=action_source_choices(raw, room, kind),
                               value=actors[0] if actors and kind not in (*value_source_actions, QUEUE_MUSIC_KIND, THOUGHT_KIND) else None),
@@ -4437,7 +4442,7 @@ def make_app():
                     return (*[gr.update(visible=False) for _ in range(5)], target,
                             gr.update(visible=False), gr.update(visible=False))
                 target = (gr.update(label="Farbe aus der Spielpalette", visible=True, allow_custom_value=False)
-                          if kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) else gr.update(visible=False))
+                          if kind in ROOM_TEXT_LAYOUT_KINDS else gr.update(visible=False))
                 return (*[gr.update(visible=False) for _ in range(5)], target,
                         gr.update(visible=False), gr.update(visible=False))
             if kind in (ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND):
@@ -4710,11 +4715,11 @@ def make_app():
             text_placeholder = "Zum Beispiel x; Keine Taste entfernt die Belegung" if kind == VERB_PRESENTATION_KIND else ""
             return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", ACTOR_RENAME_KIND, MASTER_MUSIC_LEVEL_SET, ACTOR_APPROACH_WIDTH_SET, OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, *MOVEMENT_ANIMATION_KINDS, VERB_PRESENTATION_KIND, *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, STOP_ACTOR_KIND, ACTOR_RESET_KIND, *ROOM_NOTICE_KINDS, *ROOM_CUE_KINDS, *NAMED_TARGET_KINDS)),
                     native_cue_options(raw, room, kind),
-                    gr.update(label=text_label, placeholder=text_placeholder),
+                    gr.update(label=text_label, placeholder=text_placeholder, visible=kind != SHARED_TEXT_LAYOUT_KIND),
                     gr.update(visible=kind not in (*POSITIONLESS_NOTICE_KINDS, VERB_PRESENTATION_KIND)),
                     gr.update(visible=kind in ROOM_NOTICE_KINDS or kind == VERB_PRESENTATION_KIND),
                     gr.update(visible=kind == VERB_PRESENTATION_KIND),
-                    gr.update(visible=kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND)),
+                    gr.update(visible=kind in ROOM_TEXT_LAYOUT_KINDS),
                     gr.update(visible=False), gr.update(visible=False))
 
         # Paint the selected action's fields without waiting behind preview work.
@@ -4726,6 +4731,10 @@ def make_app():
                            [native_kind, native_state, native_room, native_actor, native_animation], action_field_outputs,
                            preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
+        native_kind.change(lambda kind: gr.update(visible=kind == SHARED_TEXT_LAYOUT_KIND),
+                           [native_kind], [native_shared_layout_help], preprocess=False, queue=False,
+                           trigger_mode="always_last", show_progress="hidden")
+
         native_kind.change(lambda kind: gr.update(visible=kind in speech_actions),
                            [native_kind], [speech_placement], preprocess=False, queue=False,
                            trigger_mode="always_last", show_progress="hidden")
@@ -4735,7 +4744,7 @@ def make_app():
         native_kind.input(lambda: ("default", None, None, "", ""), [],
                           [speech_alignment, speech_x, speech_y, speech_right, native_raster_clip], queue=False, show_progress="hidden")
 
-        native_kind.change(lambda kind: (gr.update(visible=kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND)),
+        native_kind.change(lambda kind: (gr.update(visible=kind in ROOM_TEXT_LAYOUT_KINDS),
                                              gr.update(visible=kind == RASTER_TEXT_KIND)),
                            [native_kind], [native_raster_clip, native_raster_imprint],
                            preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
@@ -4870,7 +4879,7 @@ def make_app():
             if raw is None or kind in ROOM_CUE_KINDS:
                 return gr.skip()
             choices = action_target_choices(raw, room, kind, source_id)
-            if kind in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) and current not in {value for _, value in choices}:
+            if kind in ROOM_TEXT_LAYOUT_KINDS and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value="text-default")
             if kind == MODAL_TEXT_KIND and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
@@ -6301,14 +6310,14 @@ def make_app():
                     animation,
                     gr.skip() if fields[0] in ROOM_CUE_KINDS else
                     gr.update(choices=action_target_choices(raw, sequence_room, fields[0]),
-                              value=(fields[3] or "text-default") if fields[0] in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) else fields[3]),
+                              value=(fields[3] or "text-default") if fields[0] in ROOM_TEXT_LAYOUT_KINDS else fields[3]),
                     cue,
                     gr.update(value=amount, precision=2 if fields[0] == ROOM_PALETTE_TRANSITION_KIND else 0),
                     gr.update(value=fields[5], precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0),
                     fields[6], "S" if fixed_speech else face, text, None,
                     *notice, availability or "unchanged", picker, fallback,
-                    (fields[7] if fields[0] in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) and fields[7] != "S" else "default"),
-                    str(fields[4]) if fields[0] in (ROOM_NOTICE_KIND, RASTER_TEXT_KIND) and fields[4] is not None else "",
+                    (fields[7] if fields[0] in ROOM_TEXT_LAYOUT_KINDS and fields[7] != "S" else "default"),
+                    str(fields[4]) if fields[0] in ROOM_TEXT_LAYOUT_KINDS and fields[4] is not None else "",
                     *(fields[9:11] if fields[0] in (DRAW_SCREEN_RECTANGLE_KIND, CAPTURE_PLAYFIELD_CURSOR) else (None, None)),
                     list(fields[9]) if fields[0] in VERB_SNAPSHOT_LABELS.values() else [],
                     gr.update(choices=notice_value_choices(raw), value=fields[1] if live_notice else None),
@@ -8223,9 +8232,12 @@ def make_app():
                     args = (*args[:index + 1], clip_right, notice_x, notice_y, alignment,
                             notice_text, *args[index + 6:])
                 else:
-                    align = raster_align if kind == ROOM_NOTICE_KIND and raster_align != "default" else args[index + 4]
+                    align = (raster_align if kind in (ROOM_NOTICE_KIND, SHARED_TEXT_LAYOUT_KIND)
+                             and raster_align != "default" else args[index + 4])
                     args = (*args[:index + 2], notice_x, notice_y, align,
-                            notice_text, *args[index + 6:])
+                            "" if kind == SHARED_TEXT_LAYOUT_KIND else notice_text, *args[index + 6:])
+                if kind == SHARED_TEXT_LAYOUT_KIND:
+                    options["text_right"] = optional_text_right(raster_clip)
                 if kind == ROOM_NOTICE_KIND:
                     options["text_right"] = optional_text_right(raster_clip)
                     if notice_value is not None and notice_value not in {value for _, value in notice_value_choices(raw)}:
