@@ -6746,26 +6746,18 @@ def make_app():
             try:
                 rendered = dialogue_speaking_template_animation_preview(
                     raw, line, name, duration, path)
-                return str(rendered), (f"{int(duration)} ms pro Bild nur im Editor; "
+                return str(rendered), (f"Zuletzt abgespielt: {name} · {int(duration)} ms pro Bild nur im Editor; "
                                        "ScummVM bestimmt die tatsächliche COST-Abspielrate.")
             except (ValueError, OSError) as error:
                 raise gr.Error(f"Vorlagenanimation nicht möglich: {error}") from error
 
-        # Invalidation and playback write the same preview. A duration
-        # change made just before Play must clear the old GIF before this
-        # playback draws the new one, not erase the new GIF afterward.
-        template_preview_queue = dict(concurrency_id="dialogue-template-playback", concurrency_limit=1)
+        # The GIF displays the last explicit playback, identified in its
+        # caption. A queued input-change clear can erase a just-rendered GIF.
         native_dialogue_template_play.click(
             play_dialogue_template,
             [native_state, native_dialogue_animation_line,
              native_dialogue_template_select, native_dialogue_template_duration],
-            [native_dialogue_template_animation, native_dialogue_template_animation_status],
-            **template_preview_queue)
-        gr.on([native_state.change, native_dialogue_animation_line.change,
-               native_dialogue_template_select.change, native_dialogue_template_duration.change],
-              lambda: (None, ""),
-              outputs=[native_dialogue_template_animation, native_dialogue_template_animation_status],
-              **template_preview_queue)
+            [native_dialogue_template_animation, native_dialogue_template_animation_status])
 
         def speaking_draft_frame_choices(raw, line):
             if not raw or not line:

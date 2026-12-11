@@ -569,7 +569,7 @@ def main() -> None:
             template_gif = page.locator("#native-dialogue-template-animation img")
             expect(template_gif.first).to_be_visible(timeout=20000)
             expect(page.locator("#native-dialogue-template-animation-status")).to_contain_text(
-                "240 ms pro Bild nur im Editor", timeout=20000)
+                "Zuletzt abgespielt: Begrüßung · 240 ms pro Bild nur im Editor", timeout=20000)
             template_response = page.request.get(
                 urljoin(page.url, template_gif.first.get_attribute("src")))
             assert template_response.ok
