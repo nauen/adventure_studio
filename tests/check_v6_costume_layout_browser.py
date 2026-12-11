@@ -21,7 +21,7 @@ NAME = "WiederverwendeteMaske"
 ACTOR = "Maskenprobe"
 ROOM = "Service"
 FRONT, REAR = "Bild0_0", "Bild1_0"
-X, Y = 200, 125
+X, Y = 220, 125
 
 
 def digest(path):
@@ -39,6 +39,13 @@ def author(station, original, out):
         palette.write_bytes(_indexed_bmp(1, 1, bytes(1), ((0, 0, 0),)*16 + indexed))
     assert digest(costume) == "22d7378a8b2d2125b094743bd8b8358d212f32882d373a372f6773f655973a84"
     story, raw = parse_studio_project(source.read_text())
+    service = next(room for room in parse_document(raw).rooms if room.name == ROOM)
+    # The original Service room's mask extends through world x=191.
+    # Prove the whole anticipated pose is placed clear of the mask.
+    for plane in service.zplanes:
+        for y in range(Y - 8, Y + 8):
+            row = y * service.geometry.room_width
+            assert not any(plane.pixels[row + X - 18:row + X + 10]), (plane.index, y)
     untouched = parse_document(add_recovered_costume(raw, NAME, str(costume), str(palette))).costumes[-1]
     expected_frames = tuple(replace(f, offset_x=f.offset_x+4) if f.id == FRONT else f
                             for f in untouched.frames)
