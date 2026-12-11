@@ -24,6 +24,11 @@ bleiben beim Übernehmen erhalten. [Station 7 im Browser und unveränderten
 ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48829976327/artifacts/16547576169) bestätigt die bearbeitete Laufgruppe 2 und die
 Geste in Gruppe 11 ohne Umnummerierung.
 
+**Gemeinsame Textvorgabe:** Meldungen und unvertonte Zeilen nutzen dieselbe
+im Ablauf gesetzte Position. Einzelne Meldungen können abweichen.
+[Browser und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48845199089/artifacts/16555633575) bestätigen gleichen Export
+und beide Station-7-Enden. [Belegter Umfang](acceptance/V6_SHARED_TEXT_LAYOUT.md).
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise

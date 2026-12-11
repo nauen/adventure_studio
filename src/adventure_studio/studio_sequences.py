@@ -5613,6 +5613,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{CONTINUE_CUE_KIND} {cue_operand_description(step.name)} {step.operator} {cue_operand_description(step.value)}"
     if isinstance(step, RoomNoticeStep):
         position = f" ({step.x}, {step.y})" if step.x is not None else ""
+        if step.presentation == "shared-layout":
+            return f"Gemeinsame Textvorgabe{position}: " + ("zentriert" if step.alignment == "center" else "linksbündig")
         kind = {"notice": "Raummeldung", "raster": "Bildtext", "modal": "Bestätigung",
                 "debug": "Testmarke"}[step.presentation]
         value = step.caption_name or step.value_name
@@ -6186,11 +6188,13 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                or not isfinite(value) or int(value) != value) for value in (x, y)):
             raise ValueError("Die Position benötigt ganze Pixelkoordinaten.")
         mode = ROOM_NOTICE_KINDS[kind]
-        clip = amount if mode == "raster" else text_right if mode == "notice" else None
+        clip = amount if mode == "raster" else text_right if mode in ("notice", "shared-layout") else None
         if clip is not None and (type(clip) not in (int, float) or not isfinite(clip) or int(clip) != clip):
             raise ValueError("Die rechte Textgrenze benötigt eine ganze Pixelkoordinate.")
-        visible_layout = mode in ("notice", "raster")
+        visible_layout = mode in ("notice", "raster", "shared-layout")
         align = direction if visible_layout and direction not in (None, "S", "default") else None
+        if mode == "shared-layout" and align is None:
+            align = "left"
         color = None
         if visible_layout and target_id not in (None, "text-default"):
             if not isinstance(target_id, str) or re.fullmatch(r"color:\d{1,3}", target_id) is None:
