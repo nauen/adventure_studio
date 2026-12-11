@@ -1,0 +1,39 @@
+name: Verify the native classic costume mirror flag and signed layer advance
+on:
+  push:
+    branches: ['diagnostics/v6-costume-flags-and-advance']
+permissions:
+  contents: read
+jobs:
+  compiler:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      PYTHONPATH: src:tests:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the pinned classic ScummC tools
+        run: |
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 install build-essential bison flex xsltproc pkg-config libglib2.0-dev
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+      - name: Verify the four compiler outputs without re-interpreting source pictures
+        run: python tests/probe_v6_costume_flags_and_advance.py /tmp/scummc-upstream /tmp/costume-fields
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-costume-fields
+          path: /tmp/costume-fields/
+          if-no-files-found: warn
