@@ -53,3 +53,21 @@ Die beiden ursprünglichen Wege bleiben Kontrollfälle.
 
 Keine Änderung am Exportvertrag: native Actors, Costumes, Kamera,
 Scripts und Audio in SCUMM v6; kein Renderfilm und kein v7.
+
+### Übergabe vom Browser an den Spieltest
+
+Nach der Bearbeitung das gespeicherte Studio-Projekt am Desktop (1440 px)
+und in einem frischen Handy-Viewport (430 px) öffnen. Beide ZIPs müssen
+bytegleich sein. Der Prüfhelfer liest direkt die unveränderten Downloads,
+vergleicht die vier Änderungen und die übrige Story und gibt die SHA-256
+des ZIP sowie seiner beiden SCUMM-Dateien an den Spieltest weiter:
+
+```sh
+PYTHONPATH=src python tests/check_station_timeline_contract.py \
+  start.studio.json wieder-geoeffnet.studio.json spiel-1440.zip \
+  --mobile-zip spiel-430.zip
+```
+
+Vier lokale Tests prüfen den Helfer mit dem echten Station-Ausgangsprojekt
+und synthetischen ZIP-Inhalten, darunter ein verlorener Timeline-Wert und
+abweichende Exportbytes. Das ist noch kein Timeline-Browser- oder Spielnachweis.
