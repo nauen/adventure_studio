@@ -1,0 +1,111 @@
+"""Observe the named speaker after a real transfer in the exact browser export."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+from zipfile import ZipFile
+
+from PIL import ImageChops, ImageGrab
+
+from adventure_studio.scumm_station_probe import ACTORS, ITEMS, PANELS, _click, _measure, _walk_click, close_rgb, run
+from check_v6_named_native_inspection import extract
+from gradio_browser_v6_arriving_actor_speech import KEY, SUBTITLE
+from probe_station_actor_presence_two_rooms import pull
+from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_sequences import sequence_step_fields
+from check_v6_named_actor_room import ACTOR
+
+CONTROL = (65, 88, 120)
+ACTOR_AREA = (530, 320, 647, 424)
+CAPTION_AREA = (440, 240, 772, 336)
+
+
+def observe(output, process):
+    def frame():
+        assert process.poll() is None, "ScummVM stopped during the arrival check"
+        return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+
+    def wait(label, predicate):
+        end = time.monotonic() + 13
+        while time.monotonic() < end:
+            image = frame()
+            if predicate(image):
+                image.save(output / f"arriving-speaker-{label}.png")
+                return image
+            time.sleep(.075)
+        image.save(output / f"arriving-speaker-{label}-missing.png")
+        raise AssertionError(f"Native speaker did not reach {label}")
+
+    def control(image):
+        return close_rgb(image.getpixel((208, 224)), CONTROL, 8)
+
+    def robot(image, area=ACTOR_AREA):
+        return _measure(image, area, ACTORS["robot"][0])[0]
+
+    def ink(old, new):
+        delta = ImageChops.difference(old.crop(CAPTION_AREA), new.crop(CAPTION_AREA))
+        return sum(delta.convert("L").histogram()[25:])
+
+    def open_tool():
+        _click(230, 534)
+        time.sleep(.26)
+        _click(*ITEMS["tool"][2])
+        subprocess.run(["xdotool", "mousemove", "813", "232"], check=True, timeout=5)
+
+    _walk_click(240, 400)
+    absent = wait("control-before-transfer", lambda image: control(image) and robot(image) < 15)
+    open_tool()
+    until = time.monotonic() + 3
+    maximum_absent_ink = 0
+    while time.monotonic() < until:
+        image = frame()
+        assert control(image) and robot(image) < 15
+        maximum_absent_ink = max(maximum_absent_ink, ink(absent, image))
+        time.sleep(.075)
+    assert maximum_absent_ink < 40, f"Unexpected text before transfer ({maximum_absent_ink} pixels)"
+    image.save(output / "arriving-speaker-no-caption.png")
+
+    _walk_click(768, 400)
+    service_area = ACTORS["robot"][1]
+    wait("service", lambda image: not control(image) and robot(image, service_area) >= 500)
+    pull(PANELS["alarm"][2])
+    wait("service-after-transfer", lambda image: not control(image) and robot(image, service_area) < 15)
+    _walk_click(240, 400)
+    present = wait("control-after-transfer", lambda image: control(image) and robot(image) >= 500)
+    # Settle the idle pose before measuring the area above it.
+    time.sleep(.35)
+    present = frame()
+    open_tool()
+    visible = wait("caption", lambda image: control(image) and robot(image) >= 400 and ink(present, image) >= 95)
+    settled = wait("caption-cleared", lambda image: control(image) and robot(image) >= 400 and ink(present, image) < 40)
+    return {"absent_ink": maximum_absent_ink, "caption_ink": ink(present, visible),
+            "cleared_ink": ink(present, settled), "arriving_robot_pixels": robot(present)}
+
+
+def verify(browser, output):
+    output.mkdir(parents=True, exist_ok=True)
+    desktop, archive = browser / "1440.zip", browser / "430.zip"
+    assert desktop.read_bytes() == archive.read_bytes()
+    _, reopened = parse_studio_project((browser / "saved.studio.json").read_text())
+    assert sequence_step_fields(reopened, KEY, 0)[:2] == ("Gesprochene Zeile", ACTOR)
+    game = extract(archive, output / "game")
+    names = ("tentacle.000", "tentacle.001")
+    with ZipFile(archive) as linked:
+        binaries = {name: sha256(linked.read(name)).hexdigest() for name in names}
+    assert binaries == {name: sha256((game / name).read_bytes()).hexdigest() for name in names}
+    assert SUBTITLE.encode() in (game / "tentacle.001").read_bytes().translate(bytes(i ^ 0x69 for i in range(256)))
+    scoped = run(game, output / "arrival", game / "project.json", service_observer=observe, service_check_only=True)
+    ends = run(game, output / "both-endings", game / "project.json")
+    assert scoped["service_check_passed"] and ends["passed"]
+    assert ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
+    (output / "native-arriving-speech.json").write_text(json.dumps({
+        **scoped["service_observation"], "both_endings_passed": True, "checkpoint_unchanged": True,
+        "archive_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": binaries,
+    }, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    verify(Path(sys.argv[1]), Path(sys.argv[2]))
