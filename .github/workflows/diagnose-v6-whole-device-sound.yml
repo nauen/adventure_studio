@@ -1,0 +1,75 @@
+name: Verify whole device sound reuse
+on:
+  push:
+    branches: ['diagnostics/v6-whole-device-sound']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  full-soun:
+    name: Reuse one SOUN in Studio and play both device profiles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Studio browser and native tools
+        timeout-minutes: 18
+        run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Build pinned ScummC and unchanged required upstream assets
+        run: |
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+          test -s examples/road/vera-gui.char
+      - name: Download the known original Studio artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/whole-device-sound
+          gh api repos/nauen/adventure_studio/actions/artifacts/15789872259/zip > /tmp/known-device-sound.zip
+          echo 'c0d058605cb580e9bb78501cb1b4336c4b62f73fa11301fdb7a0882ad42c5f47  /tmp/known-device-sound.zip' | sha256sum --check
+      - name: Check upload contracts and start Studio
+        env:
+          CODESPACES: 'true'
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          PYTHONPATH: src:tests:.
+        run: |
+          for test in test_native_device_sound_preview test_native_device_sound_assignment test_studio_native_device_sound_integration test_scumm_device_sound_probe; do
+            python -m unittest discover -s tests -p "$test.py" -q
+          done
+          nohup python -m adventure_studio.studio_gradio >/tmp/whole-device-sound/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/whole-device-sound/gradio.log
+          exit 1
+      - name: Download, reassign, reopen and export the complete SOUN from Studio
+        env:
+          PYTHONPATH: src:tests:.
+        run: python tests/check_v6_whole_device_sound.py /tmp/known-device-sound.zip /tmp/whole-device-sound /tmp/scummc-upstream
+      - name: Play both device variants and Station endings from the same Studio export
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_device_probe /tmp/whole-device-sound RecoveredConsoleSignal
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-whole-device-sound
+          path: /tmp/whole-device-sound/
+          if-no-files-found: warn
