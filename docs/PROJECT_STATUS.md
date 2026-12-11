@@ -50,6 +50,11 @@ lässt sich im normalen Kostümeditor ändern. [Desktop, Handy und unveränderte
 ScummVM](acceptance/V6_EDITABLE_COSTUME_RECOVERY_PLAN.md#west-spiegelung-und-versatz-zwischen-ebenen-erhalten)
 belegen die gestapelte Pose und beide Station-7-Enden.
 
+**Startanimation pro Figur:** Im Figurenwerkzeug bleiben Auswahl und
+Startanimation beim Speichern zusammen. [Desktop und 430 px](https://github.com/nauen/adventure_studio/actions/runs/48879072423/artifacts/16570549542)
+belegen die geänderte Startanimation des Technikers und die unveränderte
+Animation der anderen gewählten Figur.
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise
