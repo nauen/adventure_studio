@@ -59,3 +59,26 @@ class StartAnimationControlsTest(TestCase):
         self.assertEqual(form.fn(raw, "ZweiteFigur", next_form[-1]), (gr.skip(),)*4)
         edited = save.fn(raw, "ZweiteFigur", "walk", next_form[-1])[0]
         self.assertEqual([actor.initial_animation for actor in parse_document(edited).actors], [None, "walk"])
+
+    def test_existing_actor_picker_is_not_reset_by_saving_the_same_project_roster(self):
+        try:
+            import gradio as gr
+        except ImportError:
+            self.skipTest("Gradio ist für den Formularvertrag erforderlich")
+        from adventure_studio.studio_gradio import make_app
+
+        raw = two_figures()
+        app = make_app()
+        picker_writers = [f for f in app.fns.values()
+                          if any(getattr(c, "elem_id", None) == "native-placement-actor"
+                                 for c in f.outputs)]
+        self.assertEqual(len(picker_writers), 1)
+        update = picker_writers[0].fn
+        first, choices = update(raw, "ErsteFigur", ())
+        self.assertEqual(first["value"], "ErsteFigur")
+        revised = edit_start_animation(raw, "ErsteFigur", "walk",
+                                         start_animation_context(raw, "ErsteFigur"))
+        self.assertEqual(update(revised, "ErsteFigur", choices), (gr.skip(), gr.skip()))
+        more = add_actor(revised, "DritteFigur", "AnderePose",
+                           parse_document(raw).rooms[0].name, 190, 100, "S", "")
+        self.assertEqual(update(more, "ZweiteFigur", choices)[0]["value"], "ZweiteFigur")

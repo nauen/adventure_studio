@@ -3901,18 +3901,26 @@ def make_app():
                     render_actor_placement_preview(raw, actor.id, actor.room) if actor else None,
                     (actor.id, actor.room) if actor else None)
 
-        def native_placement_update(raw, selected):
-            actors = [a.id for a in parse_document(raw).actors] if raw is not None else []
+        native_place_available = gr.State(())
+
+        def native_placement_choices(raw, selected, previous):
+            actors = tuple(a.id for a in parse_document(raw).actors) if raw is not None else ()
+            # A project save doesn't change who is available. Don't echo a
+            # stale actor selection after the user has chosen another figure.
+            if actors == previous:
+                return gr.skip(), gr.skip()
             actor_id = selected if selected in actors else (actors[0] if actors else None)
-            return gr.update(choices=actors, value=actor_id), *native_placement_fields(raw, actor_id)
+            return gr.update(choices=list(actors), value=actor_id), actors
 
         placement_fields = [native_place_room, native_place_x, native_place_y,
                             native_place_direction, native_place_loaded,
                             native_place_preview, native_place_view]
-        native_state.change(native_placement_update, [native_state, native_place_actor],
-                            [native_place_actor, *placement_fields])
-        native_place_actor.input(native_placement_fields, [native_state, native_place_actor],
-                                 placement_fields)
+        native_state.change(native_placement_choices, [native_state, native_place_actor, native_place_available],
+                            [native_place_actor, native_place_available],
+                            trigger_mode="always_last", show_progress="hidden")
+        gr.on([native_state.change, native_place_actor.change], native_placement_fields,
+              [native_state, native_place_actor], placement_fields,
+              trigger_mode="always_last", show_progress="hidden")
         def native_placement_room_view(raw, actor_id, room):
             document = parse_document(raw) if raw is not None else None
             actor = next((a for a in document.actors if a.id == actor_id), None) if document else None
