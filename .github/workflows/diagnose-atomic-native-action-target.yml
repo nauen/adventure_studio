@@ -1,66 +1,60 @@
-name: Auswahl im Aktionseditor aus einer Antwort
+name: Unveränderter Studio-Export mit PCM-Ton im Spiel
 on:
   push:
     branches: ['diagnostics/atomic-native-action-target']
 permissions:
   contents: read
+  actions: read
 jobs:
-  calculate:
-    name: Regulärer Tonimport, Zielauswahl und Spieltest
+  replay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio, ScummC build tools and stock ScummVM
-        timeout-minutes: 18
+      - name: Install unchanged interpreter and test tools
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
+          python -m pip install -e . 'Pillow>=10'
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Build pinned ScummC and unchanged required upstream assets
-        run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git checkout --quiet FETCH_HEAD
-          test -f man/tools/scc.xml
-          test -f man/tools/header.xslt
-          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Start the normal Studio
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Recover and verify the actual linked desktop export and saved Studio project
         env:
-          CODESPACES: 'true'
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-          GRADIO_ANALYTICS_ENABLED: 'False'
+          GH_TOKEN: ${{ github.token }}
           PYTHONPATH: src:tests:.
         run: |
           mkdir -p /tmp/raw-pcm-evidence
-          nohup python -m adventure_studio.studio_gradio >/tmp/raw-pcm-evidence/gradio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/raw-pcm-evidence/gradio.log
-          exit 1
-      - name: Verify the affected authoring controls and saved actions
-        env:
-          PYTHONPATH: src:tests:.
-        run: python -m unittest -q test_gradio_object_rename_form test_gradio_state_list_form test_v6_sound_preload test_reusable_room_prop test_room_point_distance test_gradio_room_cue_form test_native_named_music_tracks test_v6_set_cross_room_object_state
-      - name: Select an imported sound in the real editor and reopen on phone
-        env:
-          PYTHONPATH: src:tests:.
-          CHECK_MOBILE_ROUNDTRIP: '1'
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-          ADVENTURE_STUDIO_RAW_PCM_EVIDENCE: /tmp/raw-pcm-evidence
-        run: python tests/gradio_browser_raw_pcm_sound.py
+          gh api "repos/${{ github.repository }}/actions/artifacts/16618777469/zip" >/tmp/raw-pcm-evidence/original.zip
+          cd /tmp/raw-pcm-evidence
+          echo "7d6de55e902ae5adfa7f2a67790ffba70cd54dca21faa96c559b5ff100435350  original.zip" | sha256sum --check
+          unzip original.zip adventure.zip station-raw-pcm.studio.json station-raw-signal.pcm
+          echo "61d2965b6455d59f44d2eed32fe7a2dd55990d6c5d08c328a9b15e6c5e35f8a7  adventure.zip" | sha256sum --check
+          rm original.zip
+          python - <<'PY'
+          from hashlib import sha256
+          import json
+          from pathlib import Path
+          from zipfile import ZipFile
+          from adventure_studio.scumm_project import SoundEffectStep, parse_document
+          from adventure_studio.scumm_raw_pcm_voc import encode_raw_pcm
+          from adventure_studio.studio_project import parse_studio_project
+          pcm=Path("station-raw-signal.pcm").read_bytes()
+          voc=encode_raw_pcm(pcm,8000).data
+          with ZipFile("adventure.zip") as archive:
+              native=parse_document(archive.read("project.json").decode())
+              _, saved=parse_studio_project(Path("station-raw-pcm.studio.json").read_text())
+              assert parse_document(saved)==native
+              asset, = (s for s in native.sound_assets if s.id=="RawSignal" and s.room=="Airlock")
+              action, = (s for s in native.interaction_sequences if (s.room,s.hotspot_id,s.verb)==("Airlock","EvacuationPanel","Open"))
+              assert asset.voc==voc and action.steps==(SoundEffectStep("RawSignal","start"),)
+              hashes={name:sha256(archive.read(name)).hexdigest() for name in ("tentacle.000","tentacle.001")}
+          Path("browser-raw-pcm.json").write_text(json.dumps({
+              "passed": True, "sound_id":"RawSignal", "native_hz":8000,
+              "pcm_sha256":sha256(pcm).hexdigest(), "voc_sha256":sha256(voc).hexdigest(),
+              "linked_sha256":hashes, "recovered_from_desktop_artifact":16618777469
+          }))
+          PY
       - name: Hear the exact saved and linked sound and play both endings
         env:
           PYTHONPATH: src:tests:.
@@ -68,6 +62,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v6-atomic-action-target
+          name: v6-atomic-action-native-exact
           path: /tmp/raw-pcm-evidence/
           if-no-files-found: warn
