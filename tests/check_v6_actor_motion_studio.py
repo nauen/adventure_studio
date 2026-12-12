@@ -1,6 +1,7 @@
 """Read real actor motion at the Studio's existing native test point."""
+import argparse
 from pathlib import Path
-import sys
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 
 from adventure_studio.scumm_native_inspection import NativeInspectionPoint, inspection_value_choices
@@ -32,7 +33,8 @@ def seed():
     return story, raw
 
 
-def run(output):
+def run(output, verified_browser=None):
+    from adventure_studio.scumm_station_probe import PANELS
     from playwright.sync_api import expect, sync_playwright
     from gradio_browser_v6_costume_preload import download, open_project, select
 
@@ -42,17 +44,24 @@ def run(output):
     source.write_text(canonical_studio_project(story, raw))
     doc = parse_document(raw)
     normal, mobile = (output / name for name in ("normal.zip", "normal-mobile.zip"))
+    if verified_browser is not None:
+        assert source.read_bytes() == (verified_browser / source.name).read_bytes()
+        for archive in (normal, mobile):
+            copyfile(verified_browser / archive.name, archive)
+        assert normal.read_bytes() == mobile.read_bytes()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         expect.set_options(timeout=60000)
-        for width, archive in ((1440, normal), (430, mobile)):
+        viewports = ((430, mobile),) if verified_browser is not None else ((1440, normal), (430, mobile))
+        for width, archive in viewports:
             page = browser.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
             page.set_default_timeout(60000)
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 page.route(f"https://{host}/**", lambda route: route.abort())
             try:
                 open_project(page, source, width == 430)
-                download(page, "native-game-export-button", "native-game-export-file", archive)
+                if verified_browser is None:
+                    download(page, "native-game-export-button", "native-game-export-file", archive)
                 if width == 430:
                     assert normal.read_bytes() == mobile.read_bytes()
                 select(page, "native-hotspot", PANEL)
@@ -78,8 +87,7 @@ def run(output):
                     folder.mkdir()
                     log = native(normal, diagnostic, folder, value=keys[0][0], readings=keys[0][1],
                                  extra_readings=keys[1:], frame_area=(310, 347, 712, 370),
-                                 target_verb=target, target_point=(329, 270), warmup_verb="Open",
-                                 warmup_point=(329, 270), warmup_seconds=1,
+                                 target_verb=target, target_point=PANELS["status"][2], warmup_verb=None,
                                  pause_color=(255, 222, 74), run_control=target == "Close")
                     lines = ["Messung 1"]
                     for key, (old, new) in keys:
@@ -106,4 +114,8 @@ def run(output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--verified-browser", type=Path)
+    args = parser.parse_args()
+    run(args.output, args.verified_browser)
