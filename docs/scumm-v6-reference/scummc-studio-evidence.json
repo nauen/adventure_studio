@@ -3694,12 +3694,13 @@
     "builtin:shiftShadowPalette": {
       "bereich": "Räume und Grafik",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
-      "status": "Prüfbedarf",
-      "studio": "Regulärer Schattenfarben-Editor bietet den Vergleichsbereich; ein getrennter Quellbereich wird derzeit nur im Modell gelesen.",
-      "export": "Stock Kernel 112 kann nur einen Teil der Schattentabelle ändern. Der Studio-Exporter kennt einen einschließlich gewählten Quellbereich; eine normale Studio-Eingabe und sichtbarer Nachweis fehlen.",
-      "offen": "Im bestehenden Schattenfarben-Werkzeug ergänzen, nicht als Expertenmodus oder neuer Opcode-Knopf.",
+      "status": "Teilbelegt",
+      "studio": "Interaktionen → Schattenfarben im Raum einstellen → Betroffene Palettenplätze, getrennt vom Vergleichsbereich. Bestehende Wahl bleibt beim Ersetzen des Schritts erhalten.",
+      "export": "Desktop und Handy exportieren bytegleich. Unverändertes klassisches ScummVM (DOTT-Ziel) ändert nur den ausgewählten Palettenplatz unter der Figur; die Kontrollfläche bleibt unverändert. Beide Station-7-Enden und Kontrollspielstand bleiben nutzbar.",
+      "offen": "Der Nachweis gilt für das klassische DOTT-Ziel; Sam & Max initialisiert die native Tabelle anders.",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3229-L3236"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3229-L3236",
+        "https://github.com/nauen/adventure_studio/actions/runs/48932534232/artifacts/16598697452"
       ]
     },
     "builtin:setVerbNameString": {
