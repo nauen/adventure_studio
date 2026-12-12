@@ -1,6 +1,6 @@
 # Figuren in einem Hintergrundablauf bewegen
 
-**Abnahme noch offen.** Eine Wache kann auf einen Alarm hin selbständig
+Eine Wache kann auf einen Alarm hin selbständig
 loslaufen, ohne die Spieleraktion bis zur Ankunft festzuhalten. Im
 bestehenden Raumablauf die Figur und einen Zielpunkt wählen, dann mit
 „Auf Actor warten“ den nächsten Schritt an die tatsächliche Bewegung
@@ -20,10 +20,24 @@ wie im bisherigen Interaktionseditor
 ## Nachweis vor Integration
 
 - Station 7 im vorhandenen Studio öffnen. Wartungsrunde am Desktop
-  authorieren und am Handy erneut öffnen. Bereits geladenen Schritt
+  erstellen und am Handy erneut öffnen. Bereits geladenen Schritt
   unverändert ersetzen; Figur, Ziel und native Exporte bleiben gleich.
 - Im Stock-Interpreter den Roboter zwischen Start und Ziel beobachten
   und stoppen. Die Ankunftsmeldung bleibt aus. Ein Neustart führt
   zum tatsächlichen Ziel und erst dann zur Meldung.
 - Unveränderte Referenzläufe für beide Enden und Kontrollspielstand
   mit genau dem regulären Export prüfen.
+
+## Nachweis im regulären Studio
+
+[Chrome 1440/430](https://github.com/nauen/adventure_studio/actions/runs/48946204517/artifacts/16605181462):
+Station 7 am Desktop bearbeitet, am Handy erneut geöffnet und den
+vorhandenen Schritt ersetzt. Beide normalen Exporte sind bytegleich
+(SHA-256 `0ecb877a117efb7dddfea5f3190163f356c2865b302744e64f6ba787ca459609`).
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48948710529/artifacts/16605059989)
+verwendet exakt diesen Export. Der Roboter läuft von X≈288 los und
+steht nach dem Stopp bei X≈232 (39 stabile Messungen). Die
+Ankunftsmeldung bleibt aus. Ein Neustart erreicht X≈56 und zeigt
+dann die Meldung. Beide bisherigen Enden und der Kontrollspielstand
+bleiben unverändert.

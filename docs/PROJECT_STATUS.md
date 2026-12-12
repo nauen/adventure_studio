@@ -6,6 +6,11 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Figuren im Hintergrund bewegen:** Im normalen Raumablauf kann eine
+Figur loslaufen, auf ihre tatsächliche Ankunft warten oder beim
+Abbruch an Ort und Stelle stehen bleiben. [Station 7](acceptance/V6_BACKGROUND_ACTOR_MOVEMENT_PLAN.md#nachweis-im-regulären-studio)
+belegt den Stopp ohne Ankunftsmeldung und den erneuten Lauf zum Ziel.
+
 **Paketinstallation ohne Checkout:** Das Studio startet aus dem
 installierten Wheel; [Ubuntu-Nachweis](acceptance/CLEAN_WHEEL_START_PLAN.md)
 belegt den regulären Station-7-Export an beiden Bildschirmgrößen sowie

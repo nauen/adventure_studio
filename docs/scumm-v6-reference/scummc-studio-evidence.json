@@ -1327,14 +1327,15 @@
     "builtin:walkActorTo": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Native Interaktionsabläufe → Actor laufen lassen → Ziel im Raumbild anklicken. Alternativ im selben Editor zu einer gemerkten Position laufen: Figur und zwei benannte Spielwerte wählen; der Wartepunkt bleibt separat.",
-      "export": "Leuchtturm speichert das angeklickte Ziel X144/Y130. In Station 7 laufen Technikerin und Roboter gleichzeitig, erreichen ihre Ziele und lassen Spieleraktionen währenddessen zu. Station 7 zeigt vom selben mobil wieder geöffneten Export bei zwei dynamischen Zielen sichtbare Zwischenpositionen, auch nach Escape. Negatives X startet keinen Lauf. Beide Endläufe und Kontrollspielstand bleiben erhalten.",
+      "studio": "Native Interaktionsabläufe → Actor laufen lassen → Ziel im Raumbild anklicken. Alternativ im selben Editor zu einer gemerkten Position laufen: Figur und zwei benannte Spielwerte wählen; der Wartepunkt bleibt separat. Auch im normalen Raum-Hintergrundablauf mit einem Ziel im aktuellen Raum.",
+      "export": "Leuchtturm speichert das angeklickte Ziel X144/Y130. In Station 7 laufen Technikerin und Roboter gleichzeitig, erreichen ihre Ziele und lassen Spieleraktionen währenddessen zu. Station 7 zeigt vom selben mobil wieder geöffneten Export bei zwei dynamischen Zielen sichtbare Zwischenpositionen, auch nach Escape. Negatives X startet keinen Lauf. Beide Endläufe und Kontrollspielstand bleiben erhalten. Station 7 belegt den Lauf im Hintergrund unabhängig von der auslösenden Aktion.",
       "offen": "Weitere Zielvarianten getrennt prüfen; insbesondere Laufen zu einem Objekt ist ein eigenes Builtin. Weitere Laufbereichs- und Listenrandfälle nicht pauschal aus diesem Ablauf ableiten.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47120175207/artifacts/15731214635",
         "https://github.com/nauen/adventure_studio/actions/runs/47242210937/artifacts/15793230675",
-        "https://github.com/nauen/adventure_studio/actions/runs/48168838469/artifacts/16221839240"
+        "https://github.com/nauen/adventure_studio/actions/runs/48168838469/artifacts/16221839240",
+        "https://github.com/nauen/adventure_studio/actions/runs/48948710529/artifacts/16605059989"
       ]
     },
     "builtin:walkActorToObj": {
@@ -1352,13 +1353,14 @@
     "builtin:waitForActor": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Native Interaktionsabläufe → Auf Actor warten.",
-      "export": "Der Leuchtturm-Browser speichert und exportiert denselben Wartepunkt. Station 7 spielt mit Wartepunkten der Pilotin; nach Normalablauf und Escape stimmt der gespeicherte Endzustand.",
-      "offen": "Wartefälle außerhalb der Beispielsequenzen und unterbrochene Bewegung separat prüfen.",
+      "studio": "Native Interaktionsabläufe → Auf Actor warten. Auch im normalen Raum-Hintergrundablauf.",
+      "export": "Der Leuchtturm-Browser speichert und exportiert denselben Wartepunkt. Station 7 spielt mit Wartepunkten der Pilotin; nach Normalablauf und Escape stimmt der gespeicherte Endzustand. Station 7 zeigt die Meldung erst nach erreichter Zielposition; beim vorzeitigen Stopp bleibt sie aus.",
+      "offen": "Weitere Wartefälle außerhalb der Beispielsequenzen separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47120175207/artifacts/15731214635",
-        "https://github.com/nauen/adventure_studio/actions/runs/47242210937/artifacts/15793230675"
+        "https://github.com/nauen/adventure_studio/actions/runs/47242210937/artifacts/15793230675",
+        "https://github.com/nauen/adventure_studio/actions/runs/48948710529/artifacts/16605059989"
       ]
     },
     "builtin:setActorPalette": {
@@ -2567,12 +2569,13 @@
     "builtin:setActorStanding": {
       "status": "Teilbelegt",
       "bereich": "Figuren",
-      "studio": "Native Interaktionsabläufe → Figur anhalten → eine Figur im aktuellen Raum wählen.",
-      "export": "Station 7: Im regulären Editor gespeichert und mobil erneut geöffnet. Unverändertes ScummVM stoppt den laufenden Roboter ohne Versetzen zur Zielposition für 38 aufeinanderfolgende Messungen; ein neuer Lauf erreicht danach sein neues Ziel. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.",
+      "studio": "Native Interaktionsabläufe → Figur anhalten → eine Figur im aktuellen Raum wählen. Auch ausdrücklich unter „Beim Stoppen“ im Raum-Hintergrundablauf.",
+      "export": "Station 7: Im regulären Editor gespeichert und mobil erneut geöffnet. Unverändertes ScummVM stoppt den laufenden Roboter ohne Versetzen zur Zielposition für 38 aufeinanderfolgende Messungen; ein neuer Lauf erreicht danach sein neues Ziel. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten. Station 7 hält den Roboter ohne Rücksetzen an und kann ihn anschließend erneut zum Ziel laufen lassen.",
       "offen": "Ein separater Escape-Lauf für diesen Schritt wurde nicht geprüft. Anhalten setzt keinen laufenden Weg später fort.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L511-L512",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/48068168850/artifacts/16171188021"
+        "https://github.com/nauen/adventure_studio/actions/runs/48068168850/artifacts/16171188021",
+        "https://github.com/nauen/adventure_studio/actions/runs/48948710529/artifacts/16605059989"
       ]
     },
     "builtin:actorFreeze": {
