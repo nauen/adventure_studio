@@ -985,7 +985,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RemapSharedRoomRouteStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, StopOtherScriptsStep, GameplayControlStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, SCRIPT_CACHE_OPCODES, resolve_sequence_use_rule,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs, room_cue_layout,
-                                requires_ordered_value_commit)
+                                relative_value_snapshot_names, requires_ordered_value_commit)
     from .scumm_music_queue import MUSIC_QUEUE_QUERIES, ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep, plan_queued_music
     from .scumm_actor_movement_animation import (ActorMovementAnimationStep, movement_animation_command)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
@@ -2866,9 +2866,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             native += "            return;\n"
         # ScummC declares verb-local variables before the case labels.
         # Insert the snapshots once per object, even with several verbs.
-        local_names = sorted({step.name for item in active if item.hotspot_id == sequence.hotspot_id
-                              and item.skippable and not ordered_value_steps(item) and not tracks_named_motion(item) for step in item.steps
-                              if isinstance(step, SetGameVariableStep) and step.relative})
+        local_names = sorted({name for item in active if item.hotspot_id == sequence.hotspot_id
+                              and item.skippable and not ordered_value_steps(item) and not tracks_named_motion(item)
+                              for name in relative_value_snapshot_names(item.steps)})
         declarations = "".join(f"            int {game_value_snapshot(name)};\n" for name in local_names
                                if f"int {game_value_snapshot(name)};" not in segment)
         if (any(item.hotspot_id == sequence.hotspot_id and pending_music_positions(item)

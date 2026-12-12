@@ -303,6 +303,14 @@ def requires_ordered_value_commit(step) -> bool:
                                                    or dynamic_state_list_cell(step.name) is not None))
 
 
+def relative_value_snapshot_names(steps) -> set[str]:
+    """An absolute assignment anchors the Escape result without an entry snapshot."""
+    assigned = {step.name for step in steps
+                if isinstance(step, SetGameVariableStep) and not step.relative}
+    return {step.name for step in steps
+            if isinstance(step, SetGameVariableStep) and step.relative} - assigned
+
+
 def game_value_snapshot(name: str) -> str:
     grid = state_grid_cell(name)
     if grid is not None:
@@ -3187,8 +3195,7 @@ def _validate_document(document: GameDocument) -> None:
     for sequence in document.interaction_sequences:
         if sequence.skippable and not any(requires_ordered_value_commit(step) for step in sequence.steps):
             names = snapshots.setdefault((sequence.room, sequence.hotspot_id), set())
-            names.update(step.name for step in sequence.steps
-                         if isinstance(step, SetGameVariableStep) and step.relative)
+            names.update(relative_value_snapshot_names(sequence.steps))
     if any(len(names) > 8 for names in snapshots.values()):
         raise ValueError("At most eight variable snapshots per native object verb block")
     for group in sequence_groups.values():
