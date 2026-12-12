@@ -70,7 +70,8 @@ def _branch_at(raw, room, cue_id, section):
 def build_room_cue_controls(gr):
     common_triggers = (("Durch eine Interaktion", "manual"), ("Beim Betreten", "entry"))
     local_triggers = (*common_triggers, ("Beim Verlassen (sofort im Raum)", "exit"))
-    game_triggers = (*common_triggers, ("Beim Verlassen", "exit"), ("Beim Spielstart", "game-start"))
+    game_triggers = (*common_triggers, ("Beim Verlassen", "exit"), ("Beim Spielstart", "game-start"),
+                     ("Bei einer Inventaraktion", "inventory-update"))
 
     def trigger_choices(mode):
         return game_triggers if mode == "game" else local_triggers
@@ -185,7 +186,8 @@ def build_room_cue_controls(gr):
             selected_repetitions = gr.skip()
             selected_repeat_mode = gr.skip()
             if item is not None and (activate or different_cue):
-                mode = ("game-start" if item.start_on_game else "exit" if item.start_on_exit
+                mode = ("inventory-update" if item.start_on_inventory_update
+                        else "game-start" if item.start_on_game else "exit" if item.start_on_exit
                         else "entry" if item.start_on_entry else "manual")
                 selected_trigger = gr.update(choices=trigger_choices(item.scope), value=mode)
                 selected_scope = item.scope
@@ -451,6 +453,7 @@ def build_room_cue_controls(gr):
                 new, cue_id = save_room_cue(raw, selected_room, selected_cue, name,
                                            start_on_entry=mode == "entry", scope=selected_scope,
                                            start_on_game=mode == "game-start", start_on_exit=mode == "exit",
+                                           start_on_inventory_update=mode == "inventory-update",
                                            continue_during_scene=continue_during_scene,
                                            allow_parallel_starts=allow_parallel_starts,
                                            handoff_to="" if selected_handoff == no_handoff else selected_handoff,
