@@ -26,6 +26,26 @@ class GoalProjectionTest(unittest.TestCase):
         room = next(item for item in native.rooms if item.name == "Harbor")
         self.assertEqual({spot.id for spot in room.hotspots if spot.pickup}, {item.id for item in expanded.items})
 
+    def test_story_editor_accepts_many_independent_requirements_for_the_ending(self):
+        from adventure_studio.studio_service import change_puzzle, describe_story
+        from adventure_studio.story_document import canonical_story_json
+
+        story = parse_story_document(MINI.read_text())
+        extra = tuple(Item(f"Seal{i}", f"Seal {i}", "Required seal", "Harbor",
+                           keep_unreferenced=True) for i in range(17))
+        draft = canonical_story_json(replace(story, items=(*story.items, *extra)))
+        requirements = ("Key", *(item.id for item in extra))
+        # Save through the ordinary puzzle editor, reopen and run the actual adapter.
+        edited = change_puzzle(draft, "Unlock", story.puzzles[0].title, requirements)
+        reopened = parse_story_document(edited.story_json)
+        path = describe_story(edited.story_json).playable_path
+        self.assertEqual(len(path), 19)
+        self.assertEqual(set(path[:-1]), {f"take:{item}" for item in requirements})
+        self.assertEqual(path[-1], "solve:Unlock")
+        native = compile_story_to_scumm(reopened)
+        room = next(item for item in native.rooms if item.name == "Harbor")
+        self.assertEqual({spot.id for spot in room.hotspots if spot.pickup}, set(requirements))
+
     def test_competing_action_that_can_consume_a_required_key_still_detects_softlock(self):
         p = Project((), (
             Action("open", "Open", (Condition("key.held"),), (Effect("door.open", True),)),
