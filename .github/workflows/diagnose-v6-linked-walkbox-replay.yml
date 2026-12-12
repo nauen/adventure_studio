@@ -1,0 +1,55 @@
+name: Replay the exact reimported walkbox export
+on:
+  push:
+    branches: ['diagnostics/v6-linked-walkbox-replay']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install stock ScummVM and probe dependencies
+        run: |
+          python -m pip install -e . 'Pillow>=10'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
+      - name: Verify the exact recovered game and replay its reference route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PYTHONPATH: src:tests:.
+        run: |
+          mkdir -p /tmp/walk-replay
+          gh api repos/${{ github.repository }}/actions/artifacts/16587760912/zip > /tmp/linked-walkbox-studio.zip
+          echo 'c45abab55704364725459bbf4d6a184f71407ac897effb2d4e1854dbba33d6a5  /tmp/linked-walkbox-studio.zip' | sha256sum -c
+          xvfb-run -a -s '-screen 0 1024x768x24' python - <<'PY'
+          from hashlib import sha256
+          from io import BytesIO
+          from pathlib import Path
+          from zipfile import ZipFile
+          from adventure_studio.scumm_station_probe import run
+          root = Path('/tmp/walk-replay')
+          game = root / 'game'
+          game.mkdir()
+          with ZipFile('/tmp/linked-walkbox-studio.zip') as ar:
+              exported = ar.read('reimported.zip')
+              assert sha256(exported).hexdigest() == '1af9c3f645c5614655de3b19db29c125863d3d1c52fe716f7a16d09058dbad7f'
+          with ZipFile(BytesIO(exported)) as archive:
+              for file in ('tentacle.000', 'tentacle.001', 'story.json', 'project.json', 'game-goal.json'):
+                  (game / file).write_bytes(archive.read(file))
+          assert sha256((game / 'tentacle.000').read_bytes()).hexdigest() == '692d9b69059cbb666699719beba0ad358041ea114ddf07186d0588085da34ad8'
+          assert sha256((game / 'tentacle.001').read_bytes()).hexdigest() == '1dfd8bf0c63d5e796ab14348f8fc729771b3d4173c9f058b5b10b0a194364323'
+          report = run(game, root / 'station', game / 'project.json')
+          assert report['passed'] and report['native_both_endings_same_visible_consequence'] and report['native_checkpoint_unchanged']
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-linked-walkbox-replay
+          path: /tmp/walk-replay/station/
+          if-no-files-found: warn
