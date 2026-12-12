@@ -1,6 +1,6 @@
 # Größere Rätselgeschichten ohne unnötigen Analyseabbruch
 
-**Vorbereitung.** Im normalen Rätsel-Editor 18 vorhandene Gegenstände
+**Abnahme auf dem Vorbereitungszweig.** Im normalen Rätsel-Editor 18 vorhandene Gegenstände
 für dieselbe Tür verlangen. Bislang scheitert bereits „Rätseländerung prüfen“:
 Die Analyse zählt über 100.000 Reihenfolgezustände, obwohl sich kein
 Gegenstand gegenseitig blockiert. Reproduziert über denselben
@@ -24,3 +24,13 @@ Tür dann öffnen und den Keller erreichen. Das native Spielpaket wird
 nicht neu gebaut. Zusätzlich ein Gegenbeispiel zur Abzweigung prüfen:
 Eine andere Aktion kann eine noch nötige Wahl schließen; dieser Fall
 muss in der exakten Suche bleiben.
+
+## Nachweis im regulären Studio
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48965412373/artifacts/16612602935): Alle 18 Anforderungen geprüft
+und übernommen, das gespeicherte Projekt bei 430 px geöffnet und den
+Desktop-/Handy-Export bytegleich verglichen. Mit 17 Gegenständen blieb
+die Tür zu. Nach der Aufnahme des letzten Siegels öffnete dieselbe
+Schlüsselaktion die Tür, und die Figur erreichte den Keller. Unabhängig
+geprüft: Die nativen Eingabedateien der drei Referenzspiele sind vor und
+nach der Änderung bytegleich. Das ist keine neue Referenzspielabnahme.
