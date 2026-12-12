@@ -1518,7 +1518,8 @@ def document_dict(document: GameDocument) -> dict:
         **({"cursor_action_order": list(document.cursor_action_order)} if document.cursor_action_order else {}),
         **({"custom_verbs": [{"id": verb.id, "label": verb.label, "x": verb.x, "y": verb.y,
                               **({"key": verb.key} if verb.key is not None else {}),
-                              **({"centered": True} if verb.centered else {})}
+                              **({"centered": True} if verb.centered else {}),
+                              **({"catalog_key": verb.catalog_key} if verb.catalog_key is not None else {})}
                              for verb in document.custom_verbs]} if document.custom_verbs else {}),
         **({"shared_room_routes": [vars(route) for route in document.shared_room_routes]}
            if document.shared_room_routes else {}),
@@ -4341,7 +4342,7 @@ def parse_document(source: str) -> GameDocument:
     if not isinstance(raw_custom_verbs, list):
         raise ValueError("Eigene Spielaktionen müssen als Liste vorliegen.")
     verb_fields = {"id", "label", "x", "y"}
-    custom_verbs = tuple(CustomVerb(**_only(verb, verb_fields | {"key", "centered"}, verb_fields))
+    custom_verbs = tuple(CustomVerb(**_only(verb, verb_fields | {"key", "centered", "catalog_key"}, verb_fields))
                          for verb in raw_custom_verbs)
     cursor_action_order = data.get("cursor_action_order", [])
     if not isinstance(cursor_action_order, list):
