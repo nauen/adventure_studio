@@ -137,6 +137,8 @@ def native(output):
                           "sleep", ".22", "mousemove", str(x), str(y), "sleep", ".25", "click", "1",
                           "sleep", ".2", "mousemove", "10", "10"], timeout=5)
 
+            engine_log = folder / "scummvm.log"
+            initial_native_ends = engine_log.read_text(errors="replace").count("DEBUG: cutscene end")
             baseline = frame()
             act("LookAt")
             initial = notice("no-scene-yet", "initial", baseline)
@@ -148,7 +150,15 @@ def native(output):
                 _run(["xdotool", "key", "Escape"], timeout=5)
                 time.sleep(1.7)
             else:
-                time.sleep(7.7)
+                # The in-scene caption completes before the authored seven
+                # seconds begin. Do not send a click while SCUMM still
+                # suppresses input; observe the original engine ending.
+                deadline = time.monotonic() + 16
+                while engine_log.read_text(errors="replace").count("DEBUG: cutscene end") == initial_native_ends:
+                    assert process.poll() is None, "Original interpreter stopped before ending the scene"
+                    assert time.monotonic() < deadline, "Native cutscene end not observed"
+                    time.sleep(.075)
+                time.sleep(.35)
             act("LookAt")
             complete = notice("scene-complete", "complete", baseline, timeout=5)
             elapsed = time.monotonic() - began
