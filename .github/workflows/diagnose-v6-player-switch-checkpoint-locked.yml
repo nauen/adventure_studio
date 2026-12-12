@@ -1,0 +1,46 @@
+name: Gespeicherte Spielfigur im Originalexport wiederherstellen
+on:
+  push:
+    branches: ['diagnostics/v6-player-switch-checkpoint-locked']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install stock ScummVM and probe dependencies
+        run: |
+          python -m pip install -e .
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Fetch and lock original desktop and mobile Studio exports
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/artifacts/16642097175/zip" >/tmp/player-checkpoint-browser.zip
+          echo '0939c88516c607f3f3d714e48ce92ad04e04dd417c21a0aca4d01163fc9fad06  /tmp/player-checkpoint-browser.zip' | sha256sum -c
+          mkdir -p /tmp/player-checkpoint
+          unzip -q /tmp/player-checkpoint-browser.zip 'game-*.zip' '*.studio.json' -d /tmp/player-checkpoint
+          cd /tmp/player-checkpoint
+          sha256sum -c <<'HASHES'
+          c9ae76a09e72b5646a4412444e5648090c83aa7462f03f148bd840ddc99528a6  game-1440.zip
+          c9ae76a09e72b5646a4412444e5648090c83aa7462f03f148bd840ddc99528a6  game-430.zip
+          6503d427edeaabed29197a9eba91d09bb085fe2a4641af8592a6fdf8c21acfc2  authored.studio.json
+          6503d427edeaabed29197a9eba91d09bb085fe2a4641af8592a6fdf8c21acfc2  mobile.studio.json
+          HASHES
+      - name: Check scene, position, control and inventory before and after the same checkpoint
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_player_switch_checkpoint.py native /tmp/player-checkpoint
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-player-switch-checkpoint-locked
+          path: /tmp/player-checkpoint/
+          if-no-files-found: warn
