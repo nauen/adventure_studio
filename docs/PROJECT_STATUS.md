@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Spielfiguren starten mit getrennten Inventaren:** Unter Gegenstände →
+Startinventar lässt sich die Figur auswählen. [Desktop, Handy und
+unverändertes ScummVM](acceptance/V6_ACTOR_STARTING_INVENTORY_PLAN.md#nachweis-im-regulären-studio)
+belegen die Zuteilung, den Figurenwechsel und die bisherigen Referenzenden.
+Das Laden des neuen Figurenbesitzes ist noch kein eigener Nachweis.
+
 **Wenn-/Sonst-Zweige können unterschiedlich lange dauern:** Im
 gewöhnlichen Interaktionseditor kann ein gewählter Arm warten und
 anschließend zur gemeinsamen Aktion zurückkehren. [Station 7](acceptance/V6_TIMED_INTERACTION_BRANCH_PLAN.md#nachweis-im-regulären-studio)
