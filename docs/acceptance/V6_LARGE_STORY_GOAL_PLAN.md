@@ -1,6 +1,6 @@
 # Größere Rätselgeschichten ohne unnötigen Analyseabbruch
 
-**Abnahme auf dem Vorbereitungszweig.** Im normalen Rätsel-Editor 18 vorhandene Gegenstände
+**Abgenommen für monotone Rätselpfade.** Im normalen Rätsel-Editor 18 vorhandene Gegenstände
 für dieselbe Tür verlangen. Bislang scheitert bereits „Rätseländerung prüfen“:
 Die Analyse zählt über 100.000 Reihenfolgezustände, obwohl sich kein
 Gegenstand gegenseitig blockiert. Reproduziert über denselben
