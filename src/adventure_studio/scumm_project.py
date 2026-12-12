@@ -911,6 +911,7 @@ class RoomCue:
     start_on_inventory_update: bool = False
     save_load_trigger: str | None = None
     start_on_unhandled_action: bool = False
+    scene_boundary_trigger: str | None = None
 
     @property
     def controls_gameplay(self) -> bool:
@@ -1516,6 +1517,7 @@ def document_dict(document: GameDocument) -> dict:
              **({"start_on_inventory_update": True} if cue.start_on_inventory_update else {}),
              **({"save_load_trigger": cue.save_load_trigger} if cue.save_load_trigger is not None else {}),
              **({"start_on_unhandled_action": True} if cue.start_on_unhandled_action else {}),
+             **({"scene_boundary_trigger": cue.scene_boundary_trigger} if cue.scene_boundary_trigger is not None else {}),
              **({"continue_during_scene": True} if cue.continue_during_scene else {}),
              **({"allow_parallel_starts": True} if cue.allow_parallel_starts else {}),
              **({"handoff_to": cue.handoff_to} if cue.handoff_to is not None else {}),
@@ -2292,9 +2294,11 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Ein Hintergrundablauf ist raumlokal oder spielweit.")
         if cue.save_load_trigger not in (None, "before", "after"):
             raise ValueError("Für Speichern oder Laden bitte vorher oder danach wählen.")
+        if cue.scene_boundary_trigger not in (None, "start", "end"):
+            raise ValueError("Für die Zwischenszene bitte Beginn oder Ende wählen.")
         triggers = (cue.start_on_entry, cue.start_on_game, cue.start_on_exit,
                     cue.start_on_inventory_update, cue.save_load_trigger is not None,
-                    cue.start_on_unhandled_action)
+                    cue.start_on_unhandled_action, cue.scene_boundary_trigger is not None)
         if any(type(trigger) is not bool for trigger in triggers):
             raise ValueError("Der Hintergrundablauf braucht eine gültige Startauslösung.")
         if type(cue.continue_during_scene) is not bool:
@@ -2316,6 +2320,8 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Ein Ablauf beim Speichern oder Laden muss spielweit sein.")
         if cue.scope != "game" and cue.start_on_unhandled_action:
             raise ValueError("Ein Ablauf bei einer unbelegten Spielaktion muss spielweit sein.")
+        if cue.scope != "game" and cue.scene_boundary_trigger is not None:
+            raise ValueError("Ein Ablauf zum Szenenbeginn oder -ende muss spielweit sein.")
         local_departure = cue.scope == "room" and cue.start_on_exit
         if local_departure and (repeat != 1 or cue.repeat_until_stopped):
             raise ValueError("Ein raumlokaler Ablauf muss beim Verlassen sofort enden. "
@@ -4421,7 +4427,8 @@ def parse_document(source: str) -> GameDocument:
     for raw_cue in raw_cues:
         item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game", "start_on_exit",
                                "continue_during_scene", "allow_parallel_starts", "handoff_to", "repetitions", "repeat_until_stopped",
-                               "start_on_inventory_update", "save_load_trigger", "start_on_unhandled_action"},
+                               "start_on_inventory_update", "save_load_trigger", "start_on_unhandled_action",
+                               "scene_boundary_trigger"},
                      {"id", "room", "label", "steps"})
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
                                  _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
@@ -4430,7 +4437,7 @@ def parse_document(source: str) -> GameDocument:
                                  item.get("continue_during_scene", False), item.get("allow_parallel_starts", False),
                                  item.get("handoff_to"), item.get("repetitions", 1), item.get("repeat_until_stopped", False),
                                  item.get("start_on_inventory_update", False), item.get("save_load_trigger"),
-                                 item.get("start_on_unhandled_action", False)))
+                                 item.get("start_on_unhandled_action", False), item.get("scene_boundary_trigger")))
     raw_state_lists = data.get("state_lists", [])
     if not isinstance(raw_state_lists, list):
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")
