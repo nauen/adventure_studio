@@ -6,6 +6,11 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Figuren im Testspiel prüfen:** X, Y und laufende Bewegung lassen sich
+vor und nach einer Interaktion messen. [Studio und unverändertes ScummVM](acceptance/V6_ACTOR_INSPECTION_PLAN.md)
+belegen gleichzeitig die Position der Technikerin und den unveränderten
+Roboter; der normale Export enthält keine Messmarken.
+
 **Schattenfarben ohne Datenverlust bearbeiten:** Im normalen
 Interaktionseditor lässt sich der betroffene Palettenbereich getrennt von
 den Vergleichsfarben einstellen. Er bleibt auch nach dem Ersetzen eines
