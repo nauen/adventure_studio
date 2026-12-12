@@ -46,7 +46,8 @@ from .scumm_actor_local_value import (ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIN
                                       ActorLocalReadStep, ActorLocalWriteStep)
 from .scumm_actor_approach_width import (ACTOR_APPROACH_WIDTH_READ, ACTOR_APPROACH_WIDTH_SET,
                                         SampleActorApproachWidthStep, SetActorApproachWidthStep)
-from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, PlayfieldCursorStep, RestoreProjectCursorStep
+from .scumm_cursor import (CAPTURE_PLAYFIELD_CURSOR, OBJECT_IMAGE_CURSOR, RESTORE_PROJECT_CURSOR,
+                           ObjectImageCursorStep, PlayfieldCursorStep, RestoreProjectCursorStep)
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      StartRoomObjectStep, StopRoomObjectStep)
 from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, ShuffleStateListStep
@@ -5531,6 +5532,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return RESTART_GAME_KIND
     if isinstance(step, ScreenOverlayStep):
         return f"{SCREEN_OVERLAY_KIND}: {step.label}, {step.seconds} s bei ({step.x}, {step.y})"
+    if isinstance(step, ObjectImageCursorStep):
+        return f"Mauszeiger: {step.object_id} · Klickpunkt {step.x}, {step.y}"
     if isinstance(step, RestoreProjectCursorStep):
         return RESTORE_PROJECT_CURSOR
     if isinstance(step, PlayfieldCursorStep):
@@ -5869,6 +5872,11 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if isinstance(previous_overlay, ScreenOverlayStep):
             return replace(previous_overlay, x=x, y=y, seconds=seconds)
         raise ValueError("Bitte ein PNG-Bild zum Einblenden wählen.")
+    if kind == OBJECT_IMAGE_CURSOR:
+        values = (0 if x is None else x, 0 if y is None else y, 255 if amount is None else amount)
+        if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in values):
+            raise ValueError("Klickpunkt und Transparenzfarbe müssen ganze Zahlen sein.")
+        return ObjectImageCursorStep(target_id, *map(int, values))
     if kind == RESTORE_PROJECT_CURSOR:
         return RestoreProjectCursorStep()
     if kind == CAPTURE_PLAYFIELD_CURSOR:
@@ -6763,6 +6771,8 @@ def _step_fields(step):
     if isinstance(step, ScreenOverlayStep):
         return (SCREEN_OVERLAY_KIND, None, None, None, step.seconds, step.x, step.y,
                 "S", step.label, step.symbol)
+    if isinstance(step, ObjectImageCursorStep):
+        return (OBJECT_IMAGE_CURSOR, None, None, step.object_id, step.transparent, step.x, step.y, "S")
     if isinstance(step, RestoreProjectCursorStep):
         return (RESTORE_PROJECT_CURSOR, None, None, None, None, None, None, "S")
     if isinstance(step, PlayfieldCursorStep):

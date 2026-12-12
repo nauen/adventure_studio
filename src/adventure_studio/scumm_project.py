@@ -79,7 +79,7 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_
                                      actor_animation_index, native_predicate_dict, native_predicate_source)
 from .scumm_walk_target import FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep, validate_actor_target
 
-from .scumm_cursor import CursorAppearance, PlayfieldCursorStep, RestoreProjectCursorStep, standard_project_cursor
+from .scumm_cursor import CursorAppearance, ObjectImageCursorStep, PlayfieldCursorStep, RestoreProjectCursorStep, standard_project_cursor
 from .scumm_assets import (DEFAULT_INVENTORY_LAYOUT, inventory_layout, CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources, talk_opening_line_id)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
@@ -297,6 +297,8 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
+    if isinstance(step, ObjectImageCursorStep):
+        return True
     if isinstance(step, ObjectStateStep) and step.is_remote:
         # A later read (or background write) must not be reordered by Escape.
         return True
@@ -959,7 +961,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[BranchCue | AnimateActorStep | ObjectStateStep | SetGameVariableStep | CalculateGameValueStep | SelectGameValueStep | MeasureGameValueGapStep | SampleGameStateStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | ReadMasterMusicLevelStep | SetMasterMusicLevelStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | RenameActorStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | SwitchPlayerStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | CopyGlyphCodeStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[BranchCue | AnimateActorStep | ObjectStateStep | SetGameVariableStep | CalculateGameValueStep | SelectGameValueStep | MeasureGameValueGapStep | SampleGameStateStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | ReadMasterMusicLevelStep | SetMasterMusicLevelStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | RenameActorStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | SwitchPlayerStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | ObjectImageCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | CopyGlyphCodeStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -1319,6 +1321,7 @@ def _step_dict(step) -> dict:
         else {"type": "playfield_cursor", "first": list(step.first), "second": list(step.second),
               "hotspot": list(step.hotspot), "transparent": step.transparent}
         if isinstance(step, PlayfieldCursorStep)
+        else {"type": "object_image_cursor", **vars(step)} if isinstance(step, ObjectImageCursorStep)
         else {"type": "restore_project_cursor"} if isinstance(step, RestoreProjectCursorStep)
         else {"type": "screen_overlay", **vars(step), "rgba": _encode_pixels(step.rgba)}
         if isinstance(step, ScreenOverlayStep)
@@ -3009,6 +3012,8 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, VerbPresentationStep):
                 if step.verb not in snapshot_verbs:
                     raise ValueError("Die Aktion verweist auf ein nicht vorhandenes Spielverb.")
+            elif isinstance(step, ObjectImageCursorStep):
+                step.image(document.rooms, room.name, sequence.playfield_bounds)
             elif isinstance(step, PlayfieldCursorStep):
                 step.scummc(sequence.playfield_bounds)
             elif isinstance(step, RestoreProjectCursorStep):
@@ -3662,6 +3667,10 @@ def _parse_steps(raw_steps) -> tuple:
             if any(not isinstance(point, list) for point in points):
                 raise ValueError("Für Bildausschnitt und Klickpunkt je zwei Koordinaten eingeben.")
             steps.append(PlayfieldCursorStep(*(tuple(point) for point in points), step["transparent"]))
+        elif kind == "object_image_cursor":
+            keys = {"type", "object_id", "x", "y", "transparent"}
+            step = _only(raw_step, keys, keys)
+            steps.append(ObjectImageCursorStep(step["object_id"], step["x"], step["y"], step["transparent"]))
         elif kind == "restore_project_cursor":
             _only(raw_step, {"type"}, {"type"})
             steps.append(RestoreProjectCursorStep())

@@ -237,3 +237,75 @@ class PlayfieldCursorStep:
             # in classic v6; leave the existing cursor untouched there.
             lines = ["if (VAR_VIDEOMODE != 13) {", *("    " + line for line in lines), "}"]
         return lines
+
+
+OBJECT_IMAGE_CURSOR = "Mauszeiger aus Objektbild übernehmen"
+
+
+@dataclass(frozen=True)
+class ObjectImageCursorStep:
+    object_id: str
+    x: int = 0
+    y: int = 0
+    transparent: int = 255
+
+    def __post_init__(self):
+        if not isinstance(self.object_id, str) or not self.object_id:
+            raise ValueError("Bitte ein vorhandenes Objektbild für den Zeiger auswählen.")
+        if any(type(n) is not int or n < 0 for n in (self.x, self.y, self.transparent)) or self.transparent > 255:
+            raise ValueError("Klickpunkt und Transparenzfarbe müssen gültige ganze Zahlen sein.")
+
+    def image(self, rooms, current_room, bounds=None):
+        owner, sep, object_id = self.object_id.partition("::")
+        if not sep:
+            owner, object_id = current_room, owner
+        room = next((r for r in rooms if r.name == owner), None)
+        obj = next((h for h in room.hotspots if h.id == object_id), None) if room else None
+        if obj is None or obj.sprite_pixels is None or (sep and owner == current_room):
+            raise ValueError("Bitte ein vorhandenes erstes Objektbild für den Zeiger auswählen.")
+        top, bottom = bounds or (0, _VIEWPORT[1])
+        if (top != 0 or obj.width > _VIEWPORT[0] or obj.height > bottom
+                or obj.width * obj.height > _NATIVE_CURSOR_BYTES):
+            raise ValueError("Das Objektbild muss in das aktive Spielbild und den nativen Zeigerspeicher passen.")
+        if self.x >= obj.width or self.y >= obj.height:
+            raise ValueError("Der Klickpunkt muss innerhalb des Objektbilds liegen.")
+        return owner, obj
+
+    def scummc(self, rooms, room, bounds=None):
+        owner, obj = self.image(rooms, room, bounds)
+        lines = ["setCursorHotspot(0,0);", f"setCursorImage({self.object_id},{owner});",
+                 f"setCursorHotspot({self.x},{self.y});", f"setCursorTransparency({self.transparent});"]
+        # The EGA renderer needs four bytes per logical pixel.
+        if obj.width * obj.height * 4 > _NATIVE_CURSOR_BYTES:
+            return ["if (VAR_VIDEOMODE != 13) {", *("    " + line for line in lines), "}"]
+        return lines
+
+
+def verify_compiled_object_cursors(roobj, room, object_ids):
+    from .scumm_binary import parse_chunks
+    from .scumm_screen_overlay import _payload, _room_objects
+
+    chosen = {obj.rid: obj.name for obj in _room_objects(roobj)
+              if obj.room == room and obj.name in object_ids}
+    if set(chosen.values()) != object_ids:
+        raise ValueError(f"{room}: Native Zeigerquelle konnte nicht eindeutig zugeordnet werden.")
+    top, = parse_chunks(roobj)
+    data = _payload(roobj, top)[1:]
+    found = set()
+    for chunk in parse_chunks(data):
+        if chunk.tag != "obim":
+            continue
+        obj = _payload(data, chunk)
+        header, *images = parse_chunks(obj)
+        rid = int.from_bytes(_payload(obj, header)[:2], "little")
+        if rid not in chosen:
+            continue
+        for image in images:
+            if image.tag == "IM01":
+                # ScummVM checks the size including the chunk header, even
+                # when the decoded pixel dimensions would fit.
+                if image.size > _NATIVE_CURSOR_BYTES:
+                    raise ValueError(f"{room}/{chosen[rid]}: Das codierte Objektbild ist zu groß für den Zeiger.")
+                found.add(rid)
+    if found != set(chosen):
+        raise ValueError(f"{room}: Ein natives erstes Zeigerbild fehlt.")

@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Vorhandenes Objektbild als Zeiger verwenden:** Die normale Aktion
+wählt das Bild auch aus einem anderen Raum, ohne es in der Szene zu
+zeichnen. [Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_OBJECT_IMAGE_CURSOR_PLAN.md#nachweis-im-regulären-studio)
+belegt den Klickpunkt, die durchsichtige Mitte und die Rückkehr zum
+Projektzeiger, auch nachdem der vorherige Ablauf mit Escape übersprungen wurde.
+
 **Aktionsziele bleiben beim Umschalten ausgewählt:** Beschriftung und
 verfügbare Ziele werden gemeinsam geladen. Der [reguläre Tonimport in
 Station 7](acceptance/RAW_PCM_TO_VOC.md#importierte-töne-im-aktionseditor-zuverlässig-auswählen)

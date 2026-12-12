@@ -576,6 +576,13 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             from .scumm_build_dependencies import compiler_dependencies
             dependency_rows.append((scope, compiler_dependencies(compiler, source, search, resources,
                                                                  upstream, road, runner)))
+    from .scumm_cursor import ObjectImageCursorStep, verify_compiled_object_cursors
+    object_cursors = {}
+    for sequence in sequences:
+        for step in sequence.steps:
+            if isinstance(step, ObjectImageCursorStep):
+                owner, image = step.image(document.rooms, sequence.room, sequence.playfield_bounds)
+                object_cursors.setdefault(owner, set()).add(image.id)
     objects = []
     overlays = {}
     from .scumm_screen_overlay import prepare_screen_overlays
@@ -657,6 +664,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if room.palette_sets:
             from .scumm_room_palette_sets import install_room_palette_sets
             target.write_bytes(install_room_palette_sets(target.read_bytes(), room.palette_sets))
+        if room.name in object_cursors:
+            verify_compiled_object_cursors(target.read_bytes(), room.name, object_cursors[room.name])
         objects.append(target)
 
     bootstrap_object = resources / "bootstrap.roobj"
