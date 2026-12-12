@@ -78,22 +78,32 @@ def browser(output, author_only=False):
                     val.press("Tab")
                     page.locator("#room-cue-add").click()
                     expect(status).to_have_value("Aktionen gespeichert: 1 Schritt.")
+                    choose_kind(page, ROOM_NOTICE_KIND)
+                    text = editor.get_by_role("textbox", name="Meldungstext")
+                    expect(text).to_be_visible()
+                    expect(page.locator("#room-cue-action [role=combobox]")).to_have_value(ROOM_NOTICE_KIND)
+                    text.fill(NOTICE)
+                    page.locator("#room-cue-add").click()
+                    expect(status).to_have_value("Aktionen gespeichert: 2 Schritte.")
+
                     choose_kind(page, CONTINUE_CUE_KIND)
                     expect(field).to_have_accessible_name("Wert prüfen")
                     select(page, "room-cue-target", FLAG)
                     expect(page.locator("#room-cue-value input")).to_have_value("0")
                     page.locator("#room-cue-add").click()
-                    expect(status).to_have_value("Aktionen gespeichert: 2 Schritte.")
-                    page.locator("#room-cue-step [role=combobox]").click()
-                    page.locator("#room-cue-step").get_by_role("option", name=re.compile(r"^2\.")).click()
-                    editor.get_by_role("button", name="Schritt nach oben", exact=True).click()
-                    page.locator("#room-cue-step [role=combobox]").click()
-                    expect(page.locator("#room-cue-step").get_by_role("option", name=re.compile(r"^1\..*fortsetzen", re.I))).to_be_visible()
-                    page.locator("#room-cue-step [role=combobox]").press("Escape")
-                    choose_kind(page, ROOM_NOTICE_KIND)
-                    editor.get_by_role("textbox", name="Meldungstext").fill(NOTICE)
-                    page.locator("#room-cue-add").click()
                     expect(status).to_have_value("Aktionen gespeichert: 3 Schritte.")
+
+                    # Finish edits before selecting a row: selection loads that
+                    # row into the shared action/operand form asynchronously.
+                    step = page.locator("#room-cue-step [role=combobox]")
+                    step.click()
+                    page.locator("#room-cue-step").get_by_role("option", name=re.compile(r"^3\.")).click()
+                    expect(step).to_have_value(re.compile(r"^3\..*fortsetzen", re.I))
+                    expect(field).to_have_value(FLAG)
+                    up = editor.get_by_role("button", name="Schritt nach oben", exact=True)
+                    for number in (2, 1):
+                        up.click()
+                        expect(step).to_have_value(re.compile(rf"^{number}\..*fortsetzen", re.I))
                     download(page, "studio-project-save", "studio-project-download", saved)
                     saved_story, saved_raw = parse_studio_project(saved.read_text())
                     assert saved_story == story
@@ -110,6 +120,7 @@ def browser(output, author_only=False):
                     download_game(page, archive)
             except Exception:
                 page.screenshot(path=str(output / f"chrome-{width}-failure.png"), timeout=10000)
+                (output / f"chrome-{width}-aria.txt").write_text(page.locator("body").aria_snapshot())
                 raise
             finally:
                 page.context.close()
