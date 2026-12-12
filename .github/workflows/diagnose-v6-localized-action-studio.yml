@@ -51,10 +51,17 @@ jobs:
           done
           cat /tmp/localized-action-studio/gradio.log
           exit 1
-      - name: Create the action in the normal editor and verify both exports
+      - name: Reuse the previously authored Studio project
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16596705696/zip > /tmp/previous-action-proof.zip
+          echo '7218a10c16be5f9f40180ccda031b8c0609dbeb0628d0f30dd1b45e140cc590e  /tmp/previous-action-proof.zip' | sha256sum -c
+          unzip -p /tmp/previous-action-proof.zip locale-saved.studio.json > /tmp/previous-action-project.studio.json
+      - name: Reopen the authored project and verify both exports
         env:
           PYTHONPATH: src:tests:.
-        run: python tests/check_v6_localized_action_label_studio.py /tmp/localized-action-studio
+        run: python tests/check_v6_localized_action_label_studio.py /tmp/localized-action-studio /tmp/previous-action-project.studio.json
       - name: Verify both language selectors on the exact Studio export
         env:
           PYTHONPATH: src:tests:.

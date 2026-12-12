@@ -51,7 +51,13 @@ class NativeLocalizedActionNamesTest(unittest.TestCase):
     def test_refresh_updates_names_only_on_active_catalog_slots(self):
         from adventure_studio.scumm_localized_action_names import LocalizedActionSlots
         labels = LocalizedActionSlots(localized_action_names((self.verb, self.unbound), self.catalog))
-        source, header = labels.install("    // turn on all the verb for the interface", "room ResRoom {\n}")
+        source, header = labels.install(
+            "    // turn on all the verb for the interface\n"
+            "        GameLanguage = 25701;\n        refreshLanguageVerbs();\n",
+            "room ResRoom {\n}",
+        )
+        self.assertIn("GameLanguage = 25701;\n        ASRefreshActionLabels(0);", source)
+        self.assertEqual(source.count("script ASRefreshActionLabels("), 1)
         self.assertIn("ASActionName_ASCustomVerb0 == 1", source)
         self.assertIn("setCurrentVerb(ASCustomVerb0);", source)
         self.assertIn('else setVerbName("Scan");', source)

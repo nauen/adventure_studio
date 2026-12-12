@@ -469,7 +469,6 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             bootstrap, header = inject_screen_language_verbs(bootstrap, header,
                                                              language_catalog)
     if action_labels.names:
-        bootstrap = refresh_action_labels_after_language_change(bootstrap)
         bootstrap, header = action_labels.install(bootstrap, header)
     track_verb_availability = bool(document.cursor_action_order) or any(isinstance(step, RoomActionImageStep)
                                   or isinstance(step, VerbPresentationStep) and step.availability is not None

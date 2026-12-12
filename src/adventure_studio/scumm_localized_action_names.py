@@ -98,7 +98,8 @@ class LocalizedActionSlots:
                           *(f"            {line}" for line in commands),
                           "            redrawVerb();", "        }"))
         lines.append("    }\n")
-        return source.replace(hook, "\n".join(lines) + "\n" + hook, 1), header
+        source = source.replace(hook, "\n".join(lines) + "\n" + hook, 1)
+        return refresh_action_labels_after_language_change(source), header
 
 
 def refresh_action_labels_after_language_change(source, *, qualified=False):

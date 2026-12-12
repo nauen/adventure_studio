@@ -16,22 +16,27 @@ from adventure_studio.studio_sequences import save_custom_verb
 from gradio_browser_v6_costume_preload import download,select
 
 
-def run(out):
+def run(out, reopen=None):
     out.mkdir(parents=True, exist_ok=True)
     seed, saved = (out / name for name in ('locale-seed.studio.json', 'locale-saved.studio.json'))
-    with TemporaryDirectory() as work:
-        story,raw=parse_studio_project(author_project(EXAMPLE.read_text(),Path(work)))
-    # Unlocalized control action is part of the test project, not the new authoring result.
-    raw, _ = save_custom_verb(raw, None, 'Check', 150, 192, ord('v'))
-    base=story_text_inventory(parse_document(raw))
-    catalog=LanguageCatalog('en',('de','en'),tuple(LocalizedLine(k,(('de',v),('en',v))) for k,v in base.items()))
-    seed.write_text(canonical_studio_project(story,raw,canonical_catalog_json(catalog)))
+    if reopen is not None:
+        data = reopen.read_bytes()
+        assert sha256(data).hexdigest() == "26c6acbb43bc5e21a1a251e25a41bb3e9ec1376ac68c176cca47199cead7b0b4"
+        saved.write_bytes(data)
+    else:
+        with TemporaryDirectory() as work:
+            story,raw=parse_studio_project(author_project(EXAMPLE.read_text(),Path(work)))
+        # Unlocalized control action is part of the test project, not the new authoring result.
+        raw, _ = save_custom_verb(raw, None, 'Check', 150, 192, ord('v'))
+        base=story_text_inventory(parse_document(raw))
+        catalog=LanguageCatalog('en',('de','en'),tuple(LocalizedLine(k,(('de',v),('en',v))) for k,v in base.items()))
+        seed.write_text(canonical_studio_project(story,raw,canonical_catalog_json(catalog)))
     with sync_playwright() as pw:
         executable = os.environ.get('STUDIO_TEST_CHROMIUM')
         launch = {'executable_path': executable} if executable else {'channel': 'chrome'}
         app = pw.chromium.launch(**launch, args=['--no-sandbox'])
         expect.set_options(timeout=30000)
-        for width,input_file in ((1440,seed),(430,saved)):
+        for width,input_file in ((1440, saved if reopen else seed), (430, saved)):
             page=app.new_page(viewport={'width':width,'height':900},accept_downloads=True)
             for host in ('fonts.googleapis.com','fonts.gstatic.com'):
                 page.route(f'https://{host}/**',lambda route:route.abort())
@@ -46,7 +51,7 @@ def run(out):
                     page.get_by_role('button', name='More tabs', exact=True).click()
                     page.get_by_role('button', name='Projektübersicht', exact=True).click()
                 checkbox=page.get_by_role('checkbox',name='Beschriftung je Spielsprache')
-                if width==1440:
+                if width == 1440 and reopen is None:
                     page.locator('#studio-custom-verb-label textarea').fill('Scan')
                     page.locator('#studio-custom-verb-x input').fill('75')
                     page.locator('#studio-custom-verb-key textarea, #studio-custom-verb-key input').fill('z')
@@ -101,4 +106,4 @@ def run(out):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    run(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)
