@@ -1,6 +1,6 @@
 # Spielablauf bei Szenenbeginn oder -ende starten
 
-**Vorbereitung (2-V6).** Ein Spiel kann beispielsweise am Beginn
+**Umgesetzt und geprüft (Teilnachweis für 2-V6).** Ein Spiel kann beispielsweise am Beginn
 jeder nativen Zwischenszene einen gemeinsamen Spielwert setzen und am
 Ende zurücksetzen. Dafür genügen die normalen Startauslöser eines
 spielweiten Hintergrundablaufs. Kein Skripteditor und keine eigene
@@ -17,26 +17,24 @@ ihrer Fortsetzung nicht fertig sein. Gewaltsam abgebrochene Blöcke,
 Verschachtelung und frei wählbare native Szenenargumente sind keine
 Nachweise des ersten Umfangs.
 
-## Kleinster sichtbarer Nachweis
+## Nachweis im regulären Studio
 
-1. Zwei vorhandene Station-7-Hintergrundabläufe im normalen Editor
-   auf Szenenbeginn und Szenenende stellen. Beide Optionen speichern,
-   bei 430 px wieder öffnen und bytegleich exportieren.
-2. Das Statuspult zeigt vor der Szene 0. Der Beginn ändert den Messwert
-   um 1, das Ende um 10. Ein regulärer Interaktionsschritt liest
-   innerhalb der Szene den Wert 1, danach zeigt das Pult 11.
-3. In einer frischen Spielsitzung denselben Ablauf nach sichtbarem
-   Beginn per Escape überspringen: Ende und normaler Klickpfad
-   müssen ebenfalls 11 ergeben, ohne doppelten Auslöser. Eine
-   normale Interaktion außerhalb einer Zwischenszene ändert den
-   Messwert nicht.
-4. Eine zweite, bereits autorierte Szene mit ausdrücklich
-   verwaltetem Zeiger wiederholt beide Auslöser. Zeiger, Eingabe,
-   beide Station-Enden und Kontrollspielstand bleiben erhalten.
+[Der Browserlauf][studio] speicherte „Beim Beginn einer Zwischenszene“
+und „Am Ende einer Zwischenszene“ im normalen Studio und öffnete die
+Auswahl bei 430 px wieder. Beide Spielarchive sind bytegleich:
+`b435fe165fa848e026a7c99f0d57910dfd8860099d9de40e36f0a0036be65c17`.
 
-Die Tests und dieser Plan ändern zunächst keinen Produktcode und
-sind keine Aussage, dass die Autorenfunktion bereits vorhanden ist.
+[Der native Lauf][replay] lädt genau diese Archive. In unverändertem
+ScummVM sieht Station 7 sowohl im Normalweg als auch nach Escape
+den Wert 0 vor der Szene, 1 am Beginn der Interaktion und 11 nach
+dem Ende. Ein weiterer normaler Klick lässt den Wert bei 11.
+Die Escape-Variante verwendet die ausdrücklich im Studio gesteuerte
+Eingabe und den Zeiger. Nach ihr sind die normalen Klicks wieder
+nutzbar. Beide bisherigen Spielenden und der Kontrollspielstand
+bleiben erhalten.
 
+[studio]: https://github.com/nauen/adventure_studio/actions/runs/49015061737/artifacts/16634226440
+[replay]: https://github.com/nauen/adventure_studio/actions/runs/49017959533/artifacts/16635791476
 [variables]: https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/include/scummVars6.s#L62-L65
 [scummvm]: https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script.cpp#L1574-L1644
 [road]: https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc#L379-L395

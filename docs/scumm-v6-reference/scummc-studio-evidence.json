@@ -4602,6 +4602,24 @@
         "https://github.com/nauen/adventure_studio/actions/runs/49011860768/artifacts/16633336725"
       ]
     },
+    "scene-boundary-global-cue": {
+      "anzeige": "Spielweit auf Beginn oder Ende einer Zwischenszene reagieren (SCRP)",
+      "regeln": [
+        "roomscrdecl",
+        "scripttype"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Hintergrundabläufe → Spielweit → Starten → Beim Beginn einer Zwischenszene / Am Ende einer Zwischenszene.",
+      "export": "Desktop und 430 px exportieren bytegleich. In unverändertem ScummVM beobachtet Station 7 normal und nach Escape 0 vor der Szene, 1 am Interaktionsbeginn und 11 nach dem Ende. Ein normaler Folgeklick lässt 11 unverändert. Eingabe und Zeiger funktionieren danach, beide Enden und Kontrollspielstand bleiben erhalten.",
+      "offen": "Verschachtelte und gewaltsam beendete Blöcke sowie frei wählbare Szenenargumente sind nicht separat belegt. Ein wartender Hintergrundablauf muss beim nächsten Szenenschritt nicht fertig sein.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/include/scummVars6.s#L62-L65",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49015061737/artifacts/16634226440",
+        "https://github.com/nauen/adventure_studio/actions/runs/49017959533/artifacts/16635791476",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script.cpp#L1574-L1644"
+      ]
+    },
     "room-exit-local-action": {
       "anzeige": "Raumobjekt beim Verlassen unmittelbar ändern (EXCD)",
       "regeln": [
