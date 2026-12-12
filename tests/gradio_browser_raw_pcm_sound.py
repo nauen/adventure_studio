@@ -61,12 +61,18 @@ def run(evidence: Path, compiler: Path) -> None:
                 option.click()
             expect(field).to_have_value(label, timeout=30000)
 
-        def open_project(path):
+        def open_project(path, mobile=False):
             page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
             page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
-            expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
-                                         timeout=60000)
+            tab = page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)
+            if mobile:
+                page.get_by_role("button", name="More tabs", exact=True).click()
+                page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
+            else:
+                tab.click()
+            expect(tab).to_have_attribute("aria-selected", "true")
+            expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
+                re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"), timeout=60000)
 
         def download(button, selector, target):
             button.click()
@@ -112,6 +118,22 @@ def run(evidence: Path, compiler: Path) -> None:
                 verify(bundle.read("project.json").decode("utf-8"))
                 hashes = {name: hashlib.sha256(bundle.read(name)).hexdigest()
                           for name in ("tentacle.000", "tentacle.001")}
+            if os.environ.get("CHECK_MOBILE_ROUNDTRIP") == "1":
+                page.context.close()
+                page = browser.new_page(viewport={"width": 430, "height": 900}, accept_downloads=True)
+                page.set_default_timeout(60000)
+                open_project(saved, mobile=True)
+                select("native-condition-sequence", "Airlock / EvacuationPanel / Open [sonst/immer]")
+                expect(page.locator("#native-action-steps textarea")).to_have_value("1. Sound RawSignal: starten")
+                target = page.locator("#native-action-target").get_by_role("combobox")
+                expect(target).to_have_value(f"Sound: {SOUND}")
+                bounds = target.bounding_box()
+                assert bounds and 0 <= bounds["x"] < bounds["x"] + bounds["width"] <= 431
+                page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
+                page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
+                phone = evidence / "adventure-430.zip"
+                download(page.locator("#native-game-export-button"), "native-game-export-file", phone)
+                assert phone.read_bytes() == linked.read_bytes()
             (evidence / "browser-raw-pcm.json").write_text(json.dumps(
                 {"passed": True, "sound_id": SOUND, "native_hz": RATE,
                  "pcm_sha256": hashlib.sha256(samples).hexdigest(),

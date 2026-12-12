@@ -2234,6 +2234,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                                      SampleGameStateStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep,
                                                      SetCaptionValueStep, CopyGlyphCodeStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
                     or (track_variables and (ordered_control_cue(step)
+                        or (isinstance(step, ObjectStateStep) and step.is_remote)
                         or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)))
                     or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep, ActionBarSlotStep, RoomActionImageStep)))
                     or (track_music and is_ordered_music_action(step))
@@ -2385,7 +2386,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 # authored state change may override it on either path.
                 end_states[step.hotspot_id] = 1
             elif isinstance(step, ObjectStateStep):
-                end_states[step.hotspot_id] = step.state
+                if not step.is_remote:  # Pending remote writes already run in authored order.
+                    end_states[step.hotspot_id] = step.state
             elif isinstance(step, RenameActorStep):
                 end_actor_names[step.actor_id] = step.name
             elif isinstance(step, RenameObjectStep):

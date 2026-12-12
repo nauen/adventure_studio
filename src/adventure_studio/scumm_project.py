@@ -297,6 +297,9 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
+    if isinstance(step, ObjectStateStep) and step.is_remote:
+        # A later read (or background write) must not be reordered by Escape.
+        return True
     return isinstance(step, CAPTION_STEP_TYPES) or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (BranchCue, GameplayControlStep, RemapSharedRoomRouteStep, CalculateGameValueStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleGameStateStep, SampleRoomPositionStep, SampleRoomBoxStep, ActorLocalReadStep, ActorLocalWriteStep, SetActorApproachWidthStep, SampleActorApproachWidthStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep, SetMasterMusicLevelStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep)) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
                                                    or isinstance(step.value, str)
@@ -367,6 +370,10 @@ class RenameObjectStep:
 class ObjectStateStep:
     hotspot_id: str
     state: int
+
+    @property
+    def is_remote(self) -> bool:
+        return isinstance(self.hotspot_id, str) and "::" in self.hotspot_id
 
 
 # A classic v6 script slot stores signed 32-bit delay ticks at 60 Hz.
@@ -2606,10 +2613,11 @@ def _validate_document(document: GameDocument) -> None:
                 from .scumm_assets import _scumm_string
                 _scumm_string(step.name)
             elif isinstance(step, ObjectStateStep):
-                if (not isinstance(step.hotspot_id, str)
-                        or step.hotspot_id not in {hotspot.id for hotspot in room.hotspots}
-                        or not _supported_object_state(room, step.hotspot_id, step.state)):
-                    raise ValueError("Interaction state step requires a valid room object and native state")
+                if not valid_condition_object(room, step.hotspot_id, step.state):
+                    raise ValueError("Für den Objektzustand ein vorhandenes Objekt und einen gültigen Bildzustand wählen.")
+                if (sequence.verb == "Use" and step.is_remote
+                        and tuple(step.hotspot_id.split("::", 1)) in talk_targets):
+                    raise ValueError("Use sequence cannot end through or mutate a bound Talk proxy")
             elif isinstance(step, PickupObjectStep):
                 if not valid_pickup(room, step.hotspot_id):
                     raise ValueError("Interaction pickup requires a pickable room object")
