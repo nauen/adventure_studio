@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Aktionsziele bleiben beim Umschalten ausgewählt:** Beschriftung und
+verfügbare Ziele werden gemeinsam geladen. Der [reguläre Tonimport in
+Station 7](acceptance/RAW_PCM_TO_VOC.md#importierte-töne-im-aktionseditor-zuverlässig-auswählen)
+belegt Auswahl und Wiederöffnen, bytegleichen Handy-Export und den hörbaren
+Ton im unveränderten ScummVM.
+
 **Ein Objekt in einem anderen Raum direkt schalten:** Die normale
 Interaktion wählt das Objekt am Namen und ändert seinen Zustand, ohne
 die Spielfigur zu versetzen. [Station 7 am Desktop, Handy und in
