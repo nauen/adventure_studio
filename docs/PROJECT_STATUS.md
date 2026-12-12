@@ -6,6 +6,11 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Paketinstallation ohne Checkout:** Das Studio startet aus dem
+installierten Wheel; [Ubuntu-Nachweis](acceptance/CLEAN_WHEEL_START_PLAN.md)
+belegt den regulären Station-7-Export an beiden Bildschirmgrößen sowie
+beide Enden im unveränderten ScummVM. Distribution und Release bleiben offen.
+
 **Figuren im Testspiel prüfen:** X, Y und laufende Bewegung lassen sich
 vor und nach einer Interaktion messen. [Studio und unverändertes ScummVM](acceptance/V6_ACTOR_INSPECTION_PLAN.md)
 belegen gleichzeitig die Position der Technikerin und den unveränderten

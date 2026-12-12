@@ -170,6 +170,21 @@ Das verwaltete Linux-Profil ist nach Installation von `.[studio]` über
 `bash .devcontainer/install-scummc.sh` installierbar; es verwendet einen
 separaten Cache-Ordner.
 
+**Aus einem lokal gebauten Python-Paket:** Nach dem Bauen des Wheels
+kannst du es in einer frischen Umgebung installieren und aus einem
+beliebigen Arbeitsverzeichnis starten. Für den nativen Export brauchst
+du weiterhin einen kompatiblen, separat installierten ScummC-Pfad.
+
+```bash
+python -m pip install '/pfad/adventure_studio-0.1.0-py3-none-any.whl[studio]'
+ADVENTURE_STUDIO_SCUMMC=/pfad/zu/scummc python -m adventure_studio.studio_gradio
+```
+
+[Nachweis unter Ubuntu mit Python 3.12](docs/acceptance/CLEAN_WHEEL_START_PLAN.md):
+Projekt normal öffnen, am Desktop und Handy identisch exportieren,
+Spiel in unverändertem ScummVM starten. Dies ist kein veröffentlichtes
+Installationspaket und ersetzt nicht den Codespaces-Weg.
+
 Der erste Editor verwendet dasselbe validierte Storymodell wie der
 deterministische SCUMM-Exporter. In einem Python-3.11+-Environment:
 
