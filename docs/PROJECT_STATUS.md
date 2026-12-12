@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Eigene Rückmeldung für unbelegte Spielaktionen:** Ein spielweiter
+Hintergrundablauf kann den eingebauten Standardtext ersetzen, ohne
+vorhandene Objektaktionen zu übergehen. [Station 7 am Desktop,
+Handy und in unverändertem ScummVM](acceptance/V6_GAMEWIDE_ACTION_FEEDBACK_PLAN.md#nachweis-im-regulären-studio)
+belegt den Auslöser in zwei Räumen und das normale Aufheben und Laufen.
+
 **Spielabläufe reagieren vor und nach Speichern oder Laden:** Beide
 Auslöser stehen unter „Starten“ im spielweiten Hintergrundablauf.
 [Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_SAVE_LOAD_EVENT_CUE_PLAN.md#nachweis-im-regulären-studio)
