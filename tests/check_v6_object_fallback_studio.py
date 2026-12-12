@@ -50,7 +50,14 @@ def browser(output):
                     selection = f"{ROOM} / {PANEL} / {label}"
                     if width == 1440:
                         select(page, "native-action-verb", label)
-                        select(page, "native-action-kind", ROOM_NOTICE_KIND)
+                        # The action list virtualizes entries; type to reveal the notice.
+                        kinds = page.locator("#native-action-kind")
+                        field = kinds.get_by_role("combobox")
+                        if field.input_value() != ROOM_NOTICE_KIND:
+                            field.click()
+                            field.fill(ROOM_NOTICE_KIND)
+                            kinds.get_by_role("option", name=ROOM_NOTICE_KIND, exact=True).click()
+                        expect(field).to_have_value(ROOM_NOTICE_KIND)
                         for field, value in zip(("text", "x", "y"), (message, *POSITION), strict=True):
                             loc = page.locator(f"#native-notice-{field} input, #native-notice-{field} textarea")
                             loc.fill(str(value))
