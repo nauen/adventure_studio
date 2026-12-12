@@ -54,6 +54,11 @@ def run(output):
                 bounds = boot.bounding_box()
                 assert bounds and 0 <= bounds["x"] < bounds["x"] + bounds["width"] <= width + 1
                 download(page, "native-inspection-build", "native-inspection-file", output / f"diagnostic-{width}.zip")
+                if width == 1440:
+                    # Identical exports can reuse Gradio's content-addressed URL.
+                    old_output = page.locator("#native-game-export-file")
+                    old_output.get_by_role("button", name="Clear", exact=True).click()
+                    expect(old_output.locator("a[download]")).to_have_count(0)
                 download(page, "native-game-export-button", "native-game-export-file", output / f"normal-{width}.zip")
             except Exception:
                 page.screenshot(path=str(output / f"chrome-{width}-failure.png"), timeout=10000)
