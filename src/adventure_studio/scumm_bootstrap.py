@@ -24,7 +24,7 @@ from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
 from .scumm_player_switch import SwitchPlayerStep
-from .scumm_game_state_sample import SampleGameStateStep, object_state_subject
+from .scumm_game_state_sample import SampleGameStateStep, game_state_expression, object_state_subject
 from .scumm_room_box_queries import SampleRoomBoxStep
 from .scumm_held_key import HeldKeySample
 from .scumm_actor_local_value import ActorLocalReadStep, ActorLocalWriteStep
@@ -1081,17 +1081,19 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return f"{index} >= 1 && {index} <= {upper}"
 
     def choice_expression(value):
+        if native := game_state_expression(value):
+            return native
         return game_value_expression(value[4:]) if isinstance(value, str) else str(value)
 
     def choice_bounds(value):
-        return valid_list_index(value[4:]) if isinstance(value, str) else None
+        return valid_list_index(value[4:]) if isinstance(value, str) and value.startswith("var:") else None
 
     def guarded_expression(bounds, expression):
         # ScummC evaluates both sides of &&. Only the valid ternary arm reads arrays.
         return f"(({bounds}) ? ({expression}) : 0)" if bounds else expression
 
     def compare_game_value(name, operator, value):
-        left = game_value_expression(name)
+        left = game_state_expression(name) or game_value_expression(name)
         if operator == "one_of":
             direct = []
             lazy = []
@@ -1235,7 +1237,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
 
     from .scumm_cue_cases import CueCases
-    from .scumm_cue_condition import BranchCue, ContinueCueIf, cue_call_values, local_cue_value, walk_cue_actions
+    from .scumm_cue_condition import BranchCue, ContinueCueIf, CueComparison, cue_call_values, local_cue_value, walk_cue_actions
 
     from .scumm_cue_local_layout import CueTemporaryValue
     from .scumm_value_calculation import CalculateGameValueStep
@@ -1266,7 +1268,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def interaction_value_branch(step, indent):
         # These effects do not yield between choosing an arm and committing it.
         if isinstance(step, BranchCue):
-            value = f"var:{step.value}" if isinstance(step.value, str) else step.value
+            value = (f"var:{step.value}" if isinstance(step.value, str)
+                     and game_state_expression(step.value) is None else step.value)
             test = compare_game_value(step.name, step.operator, value)
             return branch_source(step, indent, test, interaction_value_branch)
         if isinstance(step, ObjectStateStep):
@@ -1281,6 +1284,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def cue_action(step, indent, captured=None, temporaries=None):
         def operand_symbol(operand):
+            if native := game_state_expression(operand):
+                return native
             name = local_cue_value(operand)
             return game_variable_symbol(operand) if name is None else temporaries[name]
 
@@ -1475,6 +1480,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     targets.update(step.target_id for item in active for step in item.steps
                    if isinstance(step, PlaceActorAtObjectStep)
                    or (isinstance(step, (WalkActorTargetStep, FaceActorTargetStep)) and step.target_kind == "object"))
+    def decision_sources(steps):
+        for step in walk_cue_actions(steps):
+            if isinstance(step, (CueComparison, CueCases)):
+                yield step.name
+                if isinstance(step, CueComparison):
+                    yield step.value
+
+    targets.update(subject for cue in definitions.values() for operand in decision_sources(cue.steps)
+                   if (subject := object_state_subject(operand)))
     # ScummC parses verb bodies in room-object definition order. Declare
     # later action targets without changing already resolvable room resources.
     for sequence in active:
@@ -1497,6 +1511,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             else:
                 later_action_targets.add(predicate.subject)
         state_sources = [step.source for step in sequence.steps if isinstance(step, SampleGameStateStep)]
+        state_sources.extend(decision_sources(sequence.steps))
         if native_inspection is not None and sequence is native_inspection[0]:
             from .scumm_native_inspection import inspection_points
             state_sources.extend(point.variable for point in inspection_points(native_inspection[1]))
@@ -1783,9 +1798,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                    PickupObjectStep, InventoryHandoffStep, CombineInventoryStep)
 
     def tracks_branch_objects(sequence):
-        return sequence.skippable and any(isinstance(child, ObjectStateStep)
-            for branch in sequence.steps if isinstance(branch, BranchCue)
-            for child in walk_cue_actions((branch,)))
+        return sequence.skippable and (
+            any(game_state_expression(operand) is not None for operand in decision_sources(sequence.steps))
+            or any(isinstance(child, ObjectStateStep)
+                   for branch in sequence.steps if isinstance(branch, BranchCue)
+                   for child in walk_cue_actions((branch,))))
 
     # Full resets and the settings they clear are ordered together on Escape.
     # Otherwise a final-setting replay could undo the reset, e.g. restoring

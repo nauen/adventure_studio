@@ -12,11 +12,11 @@ from PIL import ImageGrab
 
 from adventure_studio.scumm_station_probe import PANELS, close_rgb, run as play_station
 from check_v6_named_native_inspection import extract
-from gradio_browser_v6_interaction_live_branch import BRANCH, EARLY, LAMP, LATE, NO, ROOM, START, YES
+from gradio_browser_v6_interaction_live_branch import BRANCH, EARLY, LAMP, LATE, NO, ROOM, START, SWITCH, TRANSFER, YES
 from replay_station_cue_capture import ROOF, VERBS
 
 
-def observe(output, process, *, lamp=None):
+def observe(output, process, *, lamp=None, native_decision=False):
     log = output / "scummvm.log"
     expected = []
     lamp_results = []
@@ -84,8 +84,38 @@ def observe(output, process, *, lamp=None):
                         if close_rgb(rgb, marker, 10))
             assert (count >= 40 if answer == NO else count < 10), (mode, count, marker, bounds)
             lamp_results.append({"path": mode, "visible": answer == NO, "matching_pixels": count})
-    return {"paths": ["normal-no", "normal-yes", "escape-before", "escape-after"],
-            "observed": expected, "lamp": lamp_results}
+    result = {"paths": ["normal-no", "normal-yes", "escape-before", "escape-after"],
+              "observed": expected, "lamp": lamp_results}
+    if native_decision:
+        _click(*VERBS["Close"])
+        time.sleep(.15)
+        _click(*PANELS["alarm"][2])
+        deadline = time.monotonic() + 10
+        while TRANSFER not in log.read_text(errors="replace") and time.monotonic() < deadline:
+            time.sleep(.08)
+        assert TRANSFER in log.read_text(errors="replace")
+        time.sleep(.35)
+        press("Close")
+        gray = (39, 49, 62)
+        # With an empty robot inventory the same cue has already reached
+        # green twice. The taken relay must now stop it after the gray mark.
+        until = time.monotonic() + 6
+        started = None
+        while time.monotonic() < until:
+            seen = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+            if close_rgb(seen.getpixel(ROOF), gray, 10):
+                if started is None:
+                    started = time.monotonic()
+                if time.monotonic() - started > 2.5:
+                    seen.save(output / "robot-inventory-stopped-cue.png")
+                    break
+            else:
+                assert started is None, "The cue continued despite the non-empty inventory"
+            time.sleep(.07)
+        else:
+            raise AssertionError("The inventory-guarded cue did not stay at its initial color")
+        result["native_inventory_guard"] = {"empty_continues": True, "holding_relay_stops": True}
+    return result
 
 
 def verify(output):
@@ -102,7 +132,7 @@ def verify(output):
         lamp = (room.palette[color], (x, y, x + 2 * target.width, y + 2 * target.height))
     witness = play_station(game, output / "branch", game / "project.json",
                            service_check_only=True, service_observer=lambda folder, proc: observe(
-                               folder, proc, lamp=lamp), engine_debug=True)
+                               folder, proc, lamp=lamp, native_decision=any(h.id == SWITCH for h in room.hotspots)), engine_debug=True)
     assert witness["service_check_passed"]
     ends = play_station(game, output / "both-endings", game / "project.json")
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]

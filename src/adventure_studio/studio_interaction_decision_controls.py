@@ -3,6 +3,7 @@ from hashlib import sha256
 import re
 
 from .scumm_cue_condition import BRANCH_CUE_KIND, COMPARISONS
+from .scumm_game_state_sample import game_state_expression, game_state_source_choices
 from .scumm_project import game_variable_names, parse_document
 from .scumm_value_calculation import CALCULATE_GAME_VALUE_KIND, CALCULATION_OPERATORS
 from .studio_room_cue_controls import ROOT_BRANCH, _branch_lists
@@ -20,20 +21,23 @@ def _values(raw, identity, arm):
     names = game_variable_names(doc) if sequence else ()
     room = next(item for item in doc.rooms if item.name == sequence.room) if sequence else None
     objects = [(f"{obj.label or obj.id} ({obj.id})", obj.id) for obj in room.hotspots] if room else []
-    return sequence, arms, token, address, steps, (names, objects)
+    sources = game_state_source_choices(doc, sequence.room) if sequence else ()
+    return sequence, arms, token, address, steps, (names, objects, sources)
 
 
 def _operand(value):
     value = value.strip()
     if not value:
         raise ValueError("Eine ganze Zahl oder einen Spielwert eingeben.")
+    if game_state_expression(value) is not None:
+        return value
     return int(value) if re.fullmatch(r"[+-]?[0-9]+", value) else "var:" + value
 
 
 def build_interaction_decision_controls(gr):
     with gr.Group(visible=False, elem_id="interaction-value-decisions") as panel:
         gr.Markdown("**Wertentscheidungen im Ablauf**\n"
-                    "Der Vergleich verwendet den Spielwert an dieser Stelle im Ablauf, "
+                    "Der Vergleich verwendet den tatsächlichen Wert an dieser Stelle im Ablauf, "
                     "auch nach einem Wartepunkt. Danach läuft die Interaktion normal weiter.")
         arm = gr.Dropdown(label="Abschnitt", elem_id="interaction-decision-arm")
         step = gr.Dropdown(label="Vorhandener Schritt", elem_id="interaction-decision-step")
@@ -53,14 +57,15 @@ def build_interaction_decision_controls(gr):
 
     def bind(raw, identity, native_edit, publish, outputs):
         def form(kind_value, choices, current=None, op=None, first="", second=""):
-            names, objects = choices
+            names, objects, sources = choices
             object_state = kind_value == "Objektzustand setzen"
             decision = kind_value == BRANCH_CUE_KIND
             calculation = kind_value == CALCULATE_GAME_VALUE_KIND
             random = kind_value == "Spielvariable zufällig setzen"
             operators = COMPARISONS if decision else CALCULATION_OPERATORS if calculation else ()
-            return (gr.update(label="Raumobjekt" if object_state else "Spielwert prüfen" if decision else "Spielwert ändern",
-                              choices=objects if object_state else names, value=current, allow_custom_value=not object_state),
+            return (gr.update(label="Raumobjekt" if object_state else "Wert prüfen" if decision else "Spielwert ändern",
+                              choices=objects if object_state else [*names, *sources] if decision else names,
+                              value=current, allow_custom_value=not object_state),
                     gr.update(label="Vergleich" if decision else "Rechenart", visible=bool(operators),
                               choices=operators, value=op or ("==" if decision else "+" if calculation else None)),
                     gr.update(label="Objektzustand" if object_state else "Kleinster Wert" if random else "Ganze Zahl oder Spielwert"
@@ -116,7 +121,10 @@ def build_interaction_decision_controls(gr):
                     data = {}
                     if operation in ("append", "replace"):
                         operand = _operand(left or "")
-                        data = {"kind": mode, "target": "var:" + (name or "").strip(), "comparison": op}
+                        target_value = (name or "").strip()
+                        if mode != BRANCH_CUE_KIND or game_state_expression(target_value) is None:
+                            target_value = "var:" + target_value
+                        data = {"kind": mode, "target": target_value, "comparison": op}
                         if mode == "Objektzustand setzen":
                             data.update(target=name, amount=operand)
                         elif mode == CALCULATE_GAME_VALUE_KIND:

@@ -5,8 +5,8 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 
-from adventure_studio.scumm_cue_condition import BRANCH_CUE_KIND, BranchCue
-from adventure_studio.scumm_project import DelayStep, ObjectStateStep, SetGameVariableStep, parse_document
+from adventure_studio.scumm_cue_condition import BRANCH_CUE_KIND, CONTINUE_CUE_KIND, BranchCue, ContinueCueIf
+from adventure_studio.scumm_project import DelayStep, INVENTORY_GIVE_KIND, ObjectStateStep, SetGameVariableStep, parse_document
 from adventure_studio.scumm_room_notice import DEBUG_CHECKPOINT_KIND
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
@@ -24,9 +24,16 @@ START, BRANCH, YES, NO = (
 EARLY, LATE = "#8ab243", "#be843b"
 LAMP = "StateLamp"
 LAMP_LABEL = "Status lamp (StateLamp)"
+SWITCH, SWITCH_LABEL = "PressureSwitch", "Druckschalter"
+DIRECT_SOURCE = "object-state:" + SWITCH
+INVENTORY_SOURCE = "inventory-count:SpeakerRobot"
+INVENTORY_LABEL = "Inventaranzahl: Wartungsroboter"
+TRANSFER = "AS_NATIVE_BRANCH_TRANSFER"
+EARLY_CUE = "Drucksignal früh"
 
 
-def fixture(*, with_object=False):
+
+def fixture(*, with_object=False, native_decision=False):
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
 
@@ -37,6 +44,12 @@ def fixture(*, with_object=False):
         raw = compose_story_project(story, raw)
         raw = append_sequence_step(raw, ROOM, PANEL, "Pull", "Objektzustand setzen", None, None, LAMP, 1)
 
+    if native_decision:
+        from adventure_studio.studio_service import add_room_item, change_position
+        story = add_room_item(story, ROOM, SWITCH, SWITCH_LABEL, "Tatsächlicher Druckzustand", "decoration").story_json
+        story = change_position(story, SWITCH, 130, 59).story_json
+        raw = compose_story_project(story, raw)
+        raw = append_sequence_step(raw, ROOM, PANEL, "Pull", "Objektzustand setzen", None, None, SWITCH, 0)
     def append(project, verb, kind, name=None, amount=None, label=None):
         return append_sequence_step(project, ROOM, PANEL, verb, kind, None, None,
                                     "var:" + name if name else None, amount, subtitle=label)
@@ -55,11 +68,23 @@ def fixture(*, with_object=False):
                                         ("Open", "Drucksignal spät", 6, LATE)):
         raw, cue = save_room_cue(raw, ROOM, None, label, continue_during_scene=True)
         for kind, fields in (("Raumfarbe setzen", {"amount": 9, "subtitle": "#27313e"}),
+                             *((("Warten", {"amount": 1}),) if native_decision and verb == "Close" else ()),
                              ("Warten", {"amount": seconds}),
-                             ("Spielvariable setzen", {"target_id": "var:" + READY, "amount": 1}),
+                             ("Objektzustand setzen" if native_decision else "Spielvariable setzen",
+                              {"target_id": SWITCH if native_decision else "var:" + READY, "amount": 1}),
                              ("Raumfarbe setzen", {"amount": 9, "subtitle": color})):
             raw = edit_room_cue_action(raw, ROOM, cue, "steps", "append", kind=kind, **fields)
         raw = append_sequence_step(raw, ROOM, PANEL, verb, ROOM_CUE_START, None, None, cue, None)
+    if native_decision:
+        # The native replay changes the robot's actual inventory after the
+        # four original decision paths, without changing a test game value.
+        for kind, actor, item, marker in (
+            ("Gegenstand aufnehmen", None, "Relay", None),
+            (INVENTORY_GIVE_KIND, "SpeakerRobot", "Relay", None),
+            (DEBUG_CHECKPOINT_KIND, None, None, TRANSFER),
+        ):
+            raw = append_sequence_step(raw, ROOM, "AlarmPanel", "Close", kind,
+                                       actor, None, item, None, subtitle=marker)
     # Fetch two disjoint native result paths without exposing test UI in the authoring panel.
     look = f"{ROOM}|{PANEL}|LookAt"
     raw = append(raw, "LookAt", DEBUG_CHECKPOINT_KIND, label=YES)
@@ -75,17 +100,21 @@ def fixture(*, with_object=False):
     return story, raw
 
 
-def run(output, *, export=True, with_object=False):
+def run(output, *, export=True, with_object=False, native_decision=False):
     from playwright.sync_api import expect, sync_playwright
-    from gradio_browser_v6_costume_preload import download, open_project, select
+    from gradio_browser_raw_pcm_sound import open_project
+    from gradio_browser_v6_costume_preload import download, select
 
     output.mkdir(parents=True, exist_ok=True)
     source, saved = (output / name for name in ("source.studio.json", "saved.studio.json"))
-    story, raw = fixture(with_object=with_object)
+    story, raw = fixture(with_object=with_object, native_decision=native_decision)
     source.write_text(canonical_studio_project(story, raw))
     root = "interaction-decision"
-    heading = "Wenn ConsoleReady == 1 · dann / sonst"
-    position = 6 + with_object
+    source_name = DIRECT_SOURCE if native_decision else READY
+    source_label = f"Objektzustand: {SWITCH_LABEL}" if native_decision else READY
+    condition = f"Objektzustand {SWITCH} == 1" if native_decision else "ConsoleReady == 1"
+    heading = f"Wenn {condition} · dann / sonst"
+    position = 6 + with_object + native_decision
     with sync_playwright() as pw:
         launch = ({"executable_path": os.environ["CHROME_EXECUTABLE"]} if os.environ.get("CHROME_EXECUTABLE")
                   else {"channel": "chrome"})
@@ -97,14 +126,30 @@ def run(output, *, export=True, with_object=False):
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 page.route(f"https://{host}/**", lambda route: route.abort())
             try:
-                open_project(page, entry, width == 430)
+                open_project(page, entry, mobile=width == 430)
+                if native_decision:
+                    select(page, "native-room", ROOM)
+                    select(page, "room-cue-select", EARLY_CUE)
+                    page.locator("#room-cue-step [role=combobox]").click()
+                    page.locator("#room-cue-step").get_by_role("option", name=re.compile(r"^2\. ")).click()
+                    if width == 1440:
+                        select(page, "room-cue-action", CONTINUE_CUE_KIND)
+                        select(page, "room-cue-target", INVENTORY_LABEL)
+                        value = page.locator("#room-cue-value input")
+                        value.fill("0")
+                        value.press("Tab")
+                        page.locator("#room-cue-replace").click()
+                        expect(page.locator("#room-cue-status textarea")).to_have_value("Aktionen gespeichert: 5 Schritte.")
+                    else:
+                        expect(page.locator("#room-cue-target [role=combobox]")).to_have_value(INVENTORY_LABEL)
+                        expect(page.locator("#room-cue-value input")).to_have_value("0")
                 select(page, "native-condition-sequence", LABEL)
                 target = page.locator(f"#{root}-target").get_by_role("combobox")
                 value = page.locator(f"#{root}-source").get_by_role("textbox")
                 expect(target).to_be_visible()
                 steps = page.locator("#native-action-steps textarea")
                 if width == 1440:
-                    select(page, root + "-target", READY)
+                    select(page, root + "-target", source_label)
                     value.fill("1")
                     page.locator(f"#{root}-add").click()
                     expect(steps).to_have_value(re.compile(re.escape(heading)))
@@ -113,7 +158,7 @@ def run(output, *, export=True, with_object=False):
                         page.locator(f"#{root}-up").click()
                         expect(page.locator(f"#{root}-step").get_by_role("combobox")).to_have_value("")
                     for side, amount in (("Dann", "10"), ("Sonst", "20")):
-                        select(page, root + "-arm", f"{position} · {side}: ConsoleReady == 1")
+                        select(page, root + "-arm", f"{position} · {side}: {condition}")
                         select(page, root + "-kind", "Spielvariable ändern")
                         select(page, root + "-target", RESULT)
                         value.fill(amount)
@@ -127,7 +172,7 @@ def run(output, *, export=True, with_object=False):
                             expect(value).to_have_value("")
                     download(page, "studio-project-save", "studio-project-download", saved)
                 else:
-                    select(page, root + "-arm", f"{position} · Sonst: ConsoleReady == 1")
+                    select(page, root + "-arm", f"{position} · Sonst: {condition}")
                     step = page.locator(f"#{root}-step").get_by_role("combobox")
                     step.click()
                     page.locator(f"#{root}-step").get_by_role("option").nth(int(with_object)).click()
@@ -159,12 +204,16 @@ def run(output, *, export=True, with_object=False):
     if with_object:
         yes += (ObjectStateStep(LAMP, 0),)
         no += (ObjectStateStep(LAMP, 1),)
-    assert sequence.steps[position - 1] == BranchCue(READY, "==", 1, yes, no)
+    assert sequence.steps[position - 1] == BranchCue(source_name, "==", 1, yes, no)
     assert sequence.steps[-1] == SetGameVariableStep(FINISHED, 1)
+    if native_decision:
+        cue = next(c for c in parse_document(encoded).room_cues if c.label == EARLY_CUE)
+        assert cue.steps[1] == ContinueCueIf(INVENTORY_SOURCE, "==", 0)
     if export:
         assert (output / "1440.zip").read_bytes() == (output / "430.zip").read_bytes()
 
 
 if __name__ == "__main__":
     run(Path(sys.argv[1]), export=os.environ.get("CHECK_EDITOR_ONLY") != "1",
-        with_object=os.environ.get("BRANCH_OBJECT_PROOF") == "1")
+        with_object=os.environ.get("BRANCH_OBJECT_PROOF") == "1",
+        native_decision=os.environ.get("BRANCH_NATIVE_SOURCE_PROOF") == "1")
