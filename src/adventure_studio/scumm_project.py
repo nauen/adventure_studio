@@ -908,6 +908,7 @@ class RoomCue:
     handoff_to: str | None = None
     repetitions: int = 1
     repeat_until_stopped: bool = False
+    start_on_inventory_update: bool = False
 
     @property
     def controls_gameplay(self) -> bool:
@@ -1510,6 +1511,7 @@ def document_dict(document: GameDocument) -> dict:
              **({"start_on_entry": True} if cue.start_on_entry else {}),
              **({"start_on_game": True} if cue.start_on_game else {}),
              **({"start_on_exit": True} if cue.start_on_exit else {}),
+             **({"start_on_inventory_update": True} if cue.start_on_inventory_update else {}),
              **({"continue_during_scene": True} if cue.continue_during_scene else {}),
              **({"allow_parallel_starts": True} if cue.allow_parallel_starts else {}),
              **({"handoff_to": cue.handoff_to} if cue.handoff_to is not None else {}),
@@ -2284,7 +2286,7 @@ def _validate_document(document: GameDocument) -> None:
         room_cue_keys.add(key)
         if cue.scope not in ("room", "game"):
             raise ValueError("Ein Hintergrundablauf ist raumlokal oder spielweit.")
-        triggers = (cue.start_on_entry, cue.start_on_game, cue.start_on_exit)
+        triggers = (cue.start_on_entry, cue.start_on_game, cue.start_on_exit, cue.start_on_inventory_update)
         if any(type(trigger) is not bool for trigger in triggers):
             raise ValueError("Der Hintergrundablauf braucht eine gültige Startauslösung.")
         if type(cue.continue_during_scene) is not bool:
@@ -2300,6 +2302,8 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Wähle nur eine automatische Startauslösung.")
         if cue.scope != "game" and cue.start_on_game:
             raise ValueError("Ein Ablauf beim Spielstart muss spielweit sein.")
+        if cue.scope != "game" and cue.start_on_inventory_update:
+            raise ValueError("Ein Ablauf bei Inventaraktionen muss spielweit sein.")
         local_departure = cue.scope == "room" and cue.start_on_exit
         if local_departure and (repeat != 1 or cue.repeat_until_stopped):
             raise ValueError("Ein raumlokaler Ablauf muss beim Verlassen sofort enden. "
@@ -4404,14 +4408,16 @@ def parse_document(source: str) -> GameDocument:
     room_cues = []
     for raw_cue in raw_cues:
         item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game", "start_on_exit",
-                               "continue_during_scene", "allow_parallel_starts", "handoff_to", "repetitions", "repeat_until_stopped"},
+                               "continue_during_scene", "allow_parallel_starts", "handoff_to", "repetitions", "repeat_until_stopped",
+                               "start_on_inventory_update"},
                      {"id", "room", "label", "steps"})
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
                                  _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
                                  item.get("start_on_entry", False), item.get("scope", "room"),
                                  item.get("start_on_game", False), item.get("start_on_exit", False),
                                  item.get("continue_during_scene", False), item.get("allow_parallel_starts", False),
-                                 item.get("handoff_to"), item.get("repetitions", 1), item.get("repeat_until_stopped", False)))
+                                 item.get("handoff_to"), item.get("repetitions", 1), item.get("repeat_until_stopped", False),
+                                 item.get("start_on_inventory_update", False)))
     raw_state_lists = data.get("state_lists", [])
     if not isinstance(raw_state_lists, list):
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")

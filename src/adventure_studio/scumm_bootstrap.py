@@ -241,6 +241,35 @@ def inject_game_start_cues(source: str, room_name: str, cues: tuple[tuple[str, t
     return source.replace(start, start + "".join(calls), 1)
 
 
+def inject_inventory_cues(source: str, header: str, room_name: str,
+                          cues: tuple[tuple[str, tuple[str, ...], int], ...]) -> tuple[str, str]:
+    if not cues:
+        return source, header
+    handler = "    script inventoryHandler(int obj) {\n        int i, count;\n"
+    start = f"startRoom({room_name});"
+    ready, dispatch = "ASInventoryCuesReady", "ASDispatchInventoryCues"
+    if (source.count(handler) != 1 or source.count(start) != 1
+            or any(name in source or name in header for name in (ready, dispatch))):
+        raise ValueError("Unexpected native Inventory handler layout")
+    calls = []
+    for name, args, flags in cues:
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", name):
+            raise ValueError("Invalid native Inventory cue identifier")
+        if any(not re.fullmatch(r"ASGameVar_[A-Za-z][A-Za-z0-9_]*", arg) for arg in args):
+            raise ValueError("Invalid native Inventory cue input")
+        calls.append("        " + _cue_start(name, args, flags))
+    # The native handler is non-reentrant and overwrites its argument when it
+    # redraws inventory. Schedule one reaction after the engine update(s),
+    # preserve the redraw, and do not react to its manual calls with zero.
+    callback = (f"    script {dispatch}() {{\n        breakScript();\n"
+                + "\n".join(calls) + "\n    }\n\n")
+    notify = (f"        if ({ready} && obj > 0 && !isScriptRunning({dispatch}))\n"
+              f"            startScript(1,{dispatch},[]);\n")
+    source = source.replace(handler, callback + handler + notify, 1)
+    source = source.replace(start, f"{ready} = 1;\n        {start}", 1)
+    return source, header + f"\nint {ready};\n"
+
+
 def inject_inventory_objects(source: str, icon_ids: tuple[str, ...],
                              *, layout: tuple[int, int] = DEFAULT_INVENTORY_LAYOUT) -> str:
     """Extend external example's ResRoom with data-driven inventory icons."""

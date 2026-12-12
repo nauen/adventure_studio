@@ -257,7 +257,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     original = (road / "common.scc").read_text(encoding="utf-8")
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
-    from .scumm_bootstrap import inject_game_start_cues, inject_gameplay_controls, inject_playfield_verb_redraw, inject_starting_inventory
+    from .scumm_bootstrap import (inject_game_start_cues, inject_gameplay_controls, inject_inventory_cues,
+                                  inject_playfield_verb_redraw, inject_starting_inventory)
     from .scumm_project import GameplayControlStep, RemovePlacedPropStep, RenameObjectStep, global_cue_symbol, room_cue_inputs, room_cue_temporaries
     bootstrap = retarget_upstream_bootstrap(original, start)
     from .scumm_room_routes import install_room_routes, retain_room_route_actors, room_route_aliases
@@ -326,6 +327,10 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
          cue.native_start_flags)
         for cue in document.room_cues if cue.start_on_game))
+    bootstrap, header = inject_inventory_cues(bootstrap, header, start, tuple(
+        (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
+         cue.native_start_flags)
+        for cue in document.room_cues if cue.start_on_inventory_update))
     from .scumm_assets import runtime_object_name_symbol
     renamed_objects: dict[str, dict[str, list[str]]] = {}
     for sequence in document.interaction_sequences:
