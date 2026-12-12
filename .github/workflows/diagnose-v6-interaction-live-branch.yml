@@ -1,43 +1,72 @@
-name: Live-Wertentscheidung im unveränderten Studio-Export prüfen
+name: Live-Wertentscheidung in Station 7
 on:
   push:
     branches: ['diagnostics/v6-interaction-live-branch']
 permissions:
   contents: read
-  actions: read
 jobs:
   calculate:
+    name: Objektaktion bearbeiten und beide Zweige mit Escape spielen
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install stock ScummVM and its screenshot dependencies
+      - name: Install Studio, ScummC build tools and stock ScummVM
+        timeout-minutes: 18
         run: |
-          python -m pip install 'Pillow>=10' 'fonttools>=4'
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Verify the original byte-identical normal Studio exports
-        env:
-          GH_TOKEN: ${{ github.token }}
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Build pinned ScummC and unchanged required upstream assets
         run: |
-          gh api "repos/${{ github.repository }}/actions/artifacts/16609558953/zip" >/tmp/interaction-origin.zip
-          echo '6a24e82719688ef11e7051e605056440cda1fa65572c0a24af17196394dfd891  /tmp/interaction-origin.zip' | sha256sum -c
-          mkdir -p /tmp/interaction-replay
-          unzip -q /tmp/interaction-origin.zip 1440.zip 430.zip -d /tmp/interaction-replay
-          cmp /tmp/interaction-replay/{1440,430}.zip
-          echo '3b6d1f0b28195d2fd0e96f680331609112f1916b5de439ece34d618198600d9a  /tmp/interaction-replay/430.zip' | sha256sum -c
-          test "$(unzip -p /tmp/interaction-replay/430.zip tentacle.000 | sha256sum | cut -d' ' -f1)" = 26f096e8b41320628b9bfd6164b1e380e9de55a4c37d909a8c869a54fbd0955e
-          test "$(unzip -p /tmp/interaction-replay/430.zip tentacle.001 | sha256sum | cut -d' ' -f1)" = fa726248c01515b25d8c1636e2f7f041f9a69fec38f35835f3bccd9049dae116
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+          test -s examples/road/vera-gui.char
+      - name: Start the normal Studio
+        env:
+          CODESPACES: 'true'
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:tests:.
+        run: |
+          mkdir -p /tmp/interaction-live-branch
+          nohup python -m adventure_studio.studio_gradio >/tmp/interaction-live-branch/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/interaction-live-branch/gradio.log
+          exit 1
+      - name: Check the value branch model and existing background cue branches
+        env:
+          PYTHONPATH: src:tests:.
+        run: |
+          python -m unittest discover -s tests -p test_interaction_live_branch.py
+          python -m unittest discover -s tests -p test_scumm_live_cue_branches.py
+      - name: Author both arms in the regular Studio interaction editor
+        env:
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_v6_interaction_live_branch.py /tmp/interaction-live-branch
       - name: Play both decisions, skip paths and reference endings in stock ScummVM
         env:
           PYTHONPATH: src:tests:.
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_v6_interaction_live_branch.py /tmp/interaction-replay
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_v6_interaction_live_branch.py /tmp/interaction-live-branch
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v6-interaction-original-export-replay
-          path: /tmp/interaction-replay/
+          name: v6-interaction-live-branch
+          path: /tmp/interaction-live-branch/
           if-no-files-found: warn

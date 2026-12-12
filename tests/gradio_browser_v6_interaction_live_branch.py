@@ -10,8 +10,8 @@ from adventure_studio.scumm_project import DelayStep, SetGameVariableStep, parse
 from adventure_studio.scumm_room_notice import DEBUG_CHECKPOINT_KIND
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
-    append_sequence_step, duplicate_sequence_variant, sequence_choices, set_sequence_condition,
-    replace_sequence_step, set_sequence_skippable,
+    ROOM_CUE_START, append_sequence_step, duplicate_sequence_variant, edit_room_cue_action,
+    replace_sequence_step, save_room_cue, sequence_choices, set_sequence_condition, set_sequence_skippable,
 )
 from examples.build_station import EXAMPLE, author_project
 
@@ -19,8 +19,9 @@ ROOM, PANEL = "Service", "StatusPanel"
 READY, RESULT, FINISHED = ("ConsoleReady", "ConsoleResult", "ConsoleFinished")
 IDENTITY = f"{ROOM}|{PANEL}|Pull"
 LABEL = f"{ROOM} / {PANEL} / Pull [sonst/immer]"
-START, BRANCH, YES, NO, CHANGED = (
-    "AS_INTERACT_" + label for label in ("START", "BRANCH", "READY", "NOTREADY", "CHANGED"))
+START, BRANCH, YES, NO = (
+    "AS_INTERACT_" + label for label in ("START", "BRANCH", "READY", "NOTREADY"))
+EARLY, LATE = "#8ab243", "#be843b"
 
 
 def fixture():
@@ -39,8 +40,17 @@ def fixture():
     raw = append(raw, "Pull", "Warten", amount=3)
     raw = append(raw, "Pull", "Spielvariable setzen", FINISHED, 1)
     raw = set_sequence_skippable(raw, IDENTITY, True)
-    raw = append(raw, "Close", "Spielvariable setzen", READY, 1)
-    raw = append(raw, "Close", DEBUG_CHECKPOINT_KIND, label=CHANGED)
+    # Native skippable interactions take over the player input. A room script
+    # already running with the ordinary "during scenes" flag can change state.
+    for verb, label, seconds, color in (("Close", "Drucksignal früh", 2, EARLY),
+                                        ("Open", "Drucksignal spät", 6, LATE)):
+        raw, cue = save_room_cue(raw, ROOM, None, label, continue_during_scene=True)
+        for kind, fields in (("Raumfarbe setzen", {"amount": 9, "subtitle": "#27313e"}),
+                             ("Warten", {"amount": seconds}),
+                             ("Spielvariable setzen", {"target_id": "var:" + READY, "amount": 1}),
+                             ("Raumfarbe setzen", {"amount": 9, "subtitle": color})):
+            raw = edit_room_cue_action(raw, ROOM, cue, "steps", "append", kind=kind, **fields)
+        raw = append_sequence_step(raw, ROOM, PANEL, verb, ROOM_CUE_START, None, None, cue, None)
     # Fetch two disjoint native result paths without exposing test UI in the authoring panel.
     look = f"{ROOM}|{PANEL}|LookAt"
     raw = append(raw, "LookAt", DEBUG_CHECKPOINT_KIND, label=YES)
