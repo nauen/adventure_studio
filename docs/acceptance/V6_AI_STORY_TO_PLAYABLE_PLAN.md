@@ -38,11 +38,22 @@ das Siegel und der frühere Schlüssel bleibt ein Inventargegenstand.
 
 Auf diesem Vorbereitungszweig ließ sich der zweite Vorschlag in Chrome
 verwerfen; der Übernahme-Knopf war danach deaktiviert. Anschließend wurde
-das Siegel im normalen Szeneneditor auf X136/Y100 verschoben und das
+das Siegel im normalen Szeneneditor auf X96/Y100 verschoben und das
 gesamte Projekt wieder gespeichert. Der exakte Story-Abgleich enthält
 nur die gewollte Positionsänderung; die geänderte Türregel bleibt bestehen; der
-verworfene Vorschlag wurde nicht übernommen. Handy-Export, unverändertes
-ScummVM und weitere Abnahmebedingungen sind noch offen.
+verworfene Vorschlag wurde nicht übernommen. [GitHub Actions mit Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/49000879804/artifacts/16628371572)
+belegt, dass das wieder geöffnete 430-px-Projekt bytegleich zum
+Desktop exportiert (`56ef30c43ab0a91035899f1c5636b719e51f43d4ed1975e9a1c06493a429b5fa`).
+Im unveränderten ScummVM sperrt die Werkstatt den bisherigen Schlüssel,
+das bei X96/Y100 aufgenommene Siegel öffnet sie. Das Spiel erreicht
+das Ende direkt und aus einem selbst angelegten Spielstand. Die
+bisherige Werkstatt-Rezeptlogik wurde in demselben Spiel geprüft.
+
+Die Nachweise stammen aus dem Vorbereitungszweig und verwenden die
+feste Anbieterantwort. Ein Live-Anbieter-Smoke und separate
+Negativnachweise für nicht unterstützte oder veraltete Vorschläge
+sind nicht Teil dieses Runs. Keine Integration und keine formale
+Abnahme von 4-KI oder 4-PLAY.
 
 Für den lokalen Test die feste Anbieterantwort nur im Testprozess
 einsetzen und die übliche Studio-App starten:
