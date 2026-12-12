@@ -17,6 +17,9 @@ from adventure_studio.studio_project import canonical_studio_project, parse_stud
 from adventure_studio.studio_sequences import author_exit_position, author_room_camera_plan, compose_story_project
 
 ITEMS = ("Key", *(f"Seal{i:02d}" for i in range(1, 18)))
+REQUIREMENTS = (ITEMS[1], ITEMS[0], *ITEMS[2:])
+KEY_LABEL = "Seal 1 (Hafenhaus)"
+CARRIED_LABELS = ("Schluessel (Hafenhaus)", *(f"Seal {i} (Hafenhaus)" for i in range(2, 18)))
 MINI = Path(__file__).resolve().parents[1] / "examples/mini_story.json"
 POSITION = {name: (76 + i % 6 * 28, 73 + i // 6 * 22) for i, name in enumerate(ITEMS)}
 
@@ -65,18 +68,31 @@ def author(output):
                 page.locator("#studio-project-file input[type=file]").set_input_files(str(project))
                 expect(report).to_have_value("Gemeinsames Studio-Projekt geladen")
                 tab("Rätsel")
-                field = page.get_by_role("textbox", name=re.compile("Benötigte Gegenstands-IDs"))
+                key = page.locator("#story-puzzle-key")
+                carried = page.locator("#story-puzzle-carried")
+                key_field = key.get_by_role("combobox")
+                carried_field = carried.get_by_role("combobox")
                 if width == 1440:
-                    expect(field).to_have_value("Key")
-                    field.fill(", ".join(ITEMS))
+                    expect(key_field).to_have_value("Schluessel (Hafenhaus)")
+                    key_field.click()
+                    key.get_by_role("option", name=KEY_LABEL, exact=True).click()
+                    expect(key_field).to_have_value(KEY_LABEL)
+                    for label in CARRIED_LABELS:
+                        carried_field.click()
+                        carried_field.fill(label)
+                        carried.get_by_role("option", name=label, exact=True).click()
                     page.get_by_role("button", name="Rätseländerung prüfen", exact=True).click()
                     expect(report).to_have_value(re.compile("VORSCHAU"))
                     page.get_by_role("button", name="Geprüfte Änderung jetzt übernehmen", exact=True).click()
                     expect(report).to_have_value(re.compile("ÜBERNOMMEN"))
                     download(page, "studio-project-save", "studio-project-download", saved)
                     story, _ = parse_studio_project(saved.read_text())
-                    assert parse_story_document(story).puzzles[0].requires == ITEMS
-                expect(field).to_have_value(re.compile(r"Key,.*Seal17$"))
+                    assert parse_story_document(story).puzzles[0].requires == REQUIREMENTS
+                expect(key_field).to_have_value(KEY_LABEL)
+                for label in CARRIED_LABELS:
+                    expect(carried.get_by_text(label, exact=True)).to_be_visible()
+                extent = carried.bounding_box()
+                assert extent and 0 <= extent["x"] < extent["x"] + extent["width"] <= width + 1
                 tab("Native Interaktionsabläufe")
                 download(page, "native-game-export-button", "native-game-export-file", output / f"game-{width}.zip")
             except Exception:
@@ -102,11 +118,13 @@ def replay(output):
         for name in ("game-goal.json", "project.json", "story.json", "tentacle.000", "tentacle.001"):
             (game / name).write_bytes(archive.read(name))
     story = parse_story_document((game / "story.json").read_text())
-    assert story.puzzles[0].requires == ITEMS
+    assert story.puzzles[0].requires == REQUIREMENTS
     scene = parse_document((game / "project.json").read_text()).rooms[0]
     objects = {h.id: h for h in scene.hotspots}
     assert {(objects[name].x, objects[name].y) for name in ITEMS} == set(POSITION.values())
     assert (objects["Door"].x, objects["Door"].y) == (256, 105)
+    rule, = scene.use_rules
+    assert (rule.item_id, *rule.requires_inventory) == REQUIREMENTS
     target = json.loads((game / "game-goal.json").read_text())
     assert target["room_id"] == "Cellar"
     # Camera fixed at center x=160. Read each exact hotspot region, so
@@ -145,7 +163,7 @@ def replay(output):
                                 stdout=log, stderr=subprocess.STDOUT,
                                 env={**os.environ, "SDL_AUDIODRIVER": "dummy"})
         try:
-            wait("start", lambda img: pixels(img, "Door", closed) >= 70 and pixels(img, "Key", border["Key"]) >= 70,
+            wait("start", lambda img: pixels(img, "Door", closed) >= 70 and pixels(img, REQUIREMENTS[0], border[REQUIREMENTS[0]]) >= 70,
                  45)
             def pickup(name):
                 wait("before-" + name, lambda img: pixels(img, name, border[name]) >= 60)
@@ -153,11 +171,11 @@ def replay(output):
                 click(*center(name))
                 wait("picked-" + name, lambda img: pixels(img, name, border[name]) < 15)
                 acquired.append(name)
-            def try_key():
+            def try_key(inventory_x=552):
                 click(408, 506)
-                click(552, 520)
+                click(inventory_x, 520)
                 click(*center("Door"))
-            for name in ITEMS[:-1]:
+            for name in REQUIREMENTS[:-1]:
                 pickup(name)
             try_key()
             time.sleep(3)
@@ -165,6 +183,10 @@ def replay(output):
             assert pixels(blocked, ITEMS[-1], border[ITEMS[-1]]) >= 60
             assert pixels(blocked, "Door", closed) >= 70 and pixels(blocked, "Door", opened) < 10
             pickup(ITEMS[-1])
+            try_key(632)  # The old key is now in the second inventory slot.
+            time.sleep(3)
+            blocked = capture("wrong-key")
+            assert pixels(blocked, "Door", closed) >= 70 and pixels(blocked, "Door", opened) < 10
             try_key()
             wait("unlocked", lambda img: pixels(img, "Door", opened) >= 70)
             click(*center("Door"))
@@ -175,7 +197,8 @@ def replay(output):
                 proc.terminate()
                 proc.wait(timeout=10)
     (output / "large-puzzle-proof.json").write_text(json.dumps({
-        "picked_up": acquired, "blocked_without_last": True, "goal": target["room_id"],
+        "picked_up": acquired, "used_item": REQUIREMENTS[0],
+        "blocked_without_last": True, "old_key_blocked": True, "goal": target["room_id"],
         "archive_sha256": sha256(archive_path.read_bytes()).hexdigest(),
         "native_sha256": {file: sha256((game / file).read_bytes()).hexdigest()
                           for file in ("tentacle.000", "tentacle.001")},
