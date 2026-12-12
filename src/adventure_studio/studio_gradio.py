@@ -2155,6 +2155,9 @@ def make_app():
                                                  elem_id="native-cue-start-number")
                 cue_start_save = gr.Button("Startwert speichern", elem_id="native-cue-start-save")
             native_steps = gr.Textbox(label="Geordnete Schritte", lines=6, interactive=False, elem_id="native-action-steps")
+            from .studio_cutscene_controls import bind_cutscene_preview, build_cutscene_reorder
+            bind_cutscene_preview(gr, native_state, native_sequence)
+            bind_cutscene_reorder = build_cutscene_reorder(gr)
             gr.Markdown("**Mehrsprachige VOC-Zeile:** Wähle eine *Gesprochene Zeile*, dann ergänze pro Sprache einen Untertitel und eine importierte VOC-Aufnahme. Die sichtbaren Sprachkürzel im Spiel schalten die Variante um; nicht übersetzte Zeilen verwenden die Standardsprache.")
             with gr.Row():
                 native_default_voice = gr.Textbox(label="Standardsprache (ISO-Code, z. B. en)", value="en")
@@ -6462,6 +6465,14 @@ def make_app():
                                      native_condition_rhs, native_second_rhs, native_condition_members, native_second_members],
                                     list(dict.fromkeys([*action_outputs, *condition_outputs])),
                                     concurrency_id="native-step-editor", concurrency_limit=1)
+
+        def publish_cutscene_move(raw, identity, number):
+            room, hotspot, _ = identity.split("|", 2)
+            result = (raw, *native_selectors(raw, room, identity, selected_hotspot=hotspot),
+                      "Reihenfolge der Szene gespeichert")
+            return publish_action(result, number)
+
+        bind_cutscene_reorder(native_state, native_sequence, native_step, action_outputs, publish_cutscene_move)
 
         def native_duplicate_variant(raw, identity, target, box, x, y, loaded, action_room, draft, *args):
             rows = extra_rows(raw, identity, loaded, draft)

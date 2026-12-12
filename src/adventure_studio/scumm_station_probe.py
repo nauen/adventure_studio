@@ -484,7 +484,8 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
         post_alarm_observer=None, opened_hatch_observer=None,
         service_check_only=False, alarm_stopped_by_ack=False,
         loaded_service_observer=None, post_alarm_check_only=False,
-        park_custom_cursor=False, engine_debug=False) -> dict:
+        park_custom_cursor=False, engine_debug=False,
+        expected_evacuation_goal: tuple[int, int] | None = None) -> dict:
     # Move the live cursor away after each playback click. Only the dedicated
     # pointer observer should deliberately leave authored artwork in a sample.
     # Preserve the input cadence and exact color thresholds for all witnesses.
@@ -998,9 +999,13 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                     frame["seconds"] = round(time.monotonic() - started, 3)
                     samples.append(frame)
                     item = frame["evacuation"]
-                    if (item["camera"] is not None and item["camera"] >= 460
-                            and item["pilot_x"] is not None and abs(item["pilot_x"] - 504) <= 6
-                            and item["signal_pixels"] >= 120):
+                    camera, pilot_x = item["camera"], item["pilot_x"]
+                    if expected_evacuation_goal is None:
+                        at_goal = camera is not None and camera >= 460 and pilot_x is not None and abs(pilot_x - 504) <= 6
+                    else:
+                        target_camera, target_pilot_x = expected_evacuation_goal
+                        at_goal = camera == target_camera and pilot_x is not None and abs(pilot_x - target_pilot_x) <= 2
+                    if at_goal and item["signal_pixels"] >= 120:
                         if gesture_start is None:
                             gesture_start = frame
                         elif skip and escape_at is None and (
@@ -1024,7 +1029,9 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
                                   and 180 < f["evacuation"]["pilot_x"] < 440
                                   and 175 < f["evacuation"]["camera"] < 460
                                   and f["evacuation"]["pilot_pixels"] >= 500]
-                if len(moving_samples) < 2 or max(camera_samples) < 470:
+                reached_camera = (max(camera_samples, default=0) >= 470 if expected_evacuation_goal is None
+                                  else expected_evacuation_goal[0] in camera_samples)
+                if len(moving_samples) < 2 or not reached_camera:
                     raise RuntimeError(f"{prefix}: no measured camera follow and right-hand bay")
                 signal_end = next((f for f in reversed(samples)
                                    if f["seconds"] <= gesture_start["seconds"] - 2), None)
