@@ -40,3 +40,5 @@ bis X 169,25. Ihr Inventar zeigte kein Relais; nach der Rückkehr zur
 ursprünglichen Spielfigur im Technikgang erschien das Relais wieder.
 Beide ursprünglichen Enden und der Kontrollspielstand bleiben erhalten.
 Speichern/Laden während die Pilotin aktiv ist wurde nicht separat nachgewiesen.
+
+Ergänzung: [Nach dem Laden dieselbe Figur weitersteuern](V6_PLAYER_CHECKPOINT_PLAN.md#nachweis-im-regulären-studio).
