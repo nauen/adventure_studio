@@ -975,7 +975,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                  runtime_object_names=None, room_cues=(), state_lists=(), graphic_verbs=(),
                                  music_markers=None, shared_route_aliases=None,
                                  project_verbs=(), action_bar_verbs=(), native_inspection=None, state_grids=(), absolute_controls=False,
-                                 text_slots=None) -> str:
+                                 text_slots=None, action_labels=None) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
@@ -1764,18 +1764,26 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def action_image_source(step, sequence, indent):
         verb = next(item for item in project_verbs if item.id == step.verb)
         if step.object_id is None:
-            label = room_notice_literal(verb.label, voice_charset.byte_for if voice_charset else None)
+            if action_labels is not None and verb.id in action_labels.names:
+                names = action_labels.base(verb.id, None)
+            else:
+                label = room_notice_literal(verb.label, voice_charset.byte_for if voice_charset else None)
+                names = (f"setVerbName({label});",)
             commands = (f"setCurrentVerb({verb.id});", "setVerbOff();", "redrawVerb();",
-                        f"setVerbName({label});", f"setVerbXY({verb.x},{verb.y});",
+                        *names, f"setVerbXY({verb.x},{verb.y});",
                         *(("verbCenter();",) if verb.centered else ()))
         else:
             obj = next(item for item in room_asset.hotspots if item.id == step.object_id)
             bottom = sequence.playfield_bounds[1] if sequence.playfield_bounds is not None else 144
             commands = step.image_commands(verb.x, verb.y, obj.width, obj.height, bottom,
                                            rebuild=text_slots.before_image(verb.id))
+            if action_labels is not None:
+                commands = (*commands, *action_labels.override(verb.id))
         commands = (*commands, *verb_visibility_commands(verb.id, "verbsOn"), "redrawVerb();")
-        if verb.id in text_slots.verbs:
-            condition = text_slots.active(verb.id)
+        localized = action_labels is not None and verb.id in action_labels.names
+        if verb.id in text_slots.verbs or localized:
+            condition = (text_slots.active(verb.id) if verb.id in text_slots.verbs
+                         else action_labels.state(verb.id))
             if verb.id in action_bar_verbs:
                 condition += f" && !ASRemovedActionSlot[{verb.id}]"
             return (f"{indent}if({condition}) {{\n"
@@ -2109,7 +2117,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, ActionBarSlotStep):
                 instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, VerbSnapshotStep):
-                instructions.append(step.scummc("            ", text_slots))
+                instructions.append(step.scummc("            ", text_slots, action_labels))
             elif isinstance(step, SetCaptionValueStep):
                 commands = step.scummc(voice_charset.byte_for if voice_charset else None)
                 instructions.append(f"            {commands}\n")
@@ -2120,14 +2128,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, ClearCaptionValueStep):
                 instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, ApplyCaptionValueStep):
-                commands = " ".join(step.scummc(step.verb in graphic_verbs))
+                label_state = () if action_labels is None else action_labels.override(step.verb)
+                commands = " ".join((*step.scummc(step.verb in graphic_verbs), *label_state))
                 if step.verb in action_bar_verbs:
                     commands = f"unless (ASRemovedActionSlot[{step.verb}]) {{ {commands} }}"
                 instructions.append(f"            {commands}\n")
             elif isinstance(step, VerbPresentationStep):
                 instructions.append(emit_verb_presentation(step, "            ",
                                     voice_charset.byte_for if voice_charset else None,
-                                    graphic_verbs=graphic_verbs, text_slots=text_slots))
+                                    graphic_verbs=graphic_verbs, text_slots=text_slots,
+                                    action_labels=action_labels))
             elif isinstance(step, RoomNoticeStep):
                 instructions.append(emit_room_notice(step, "            ",
                                                      voice_charset.byte_for if voice_charset else None,
@@ -2499,7 +2509,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         for settings in end_verb_presentations.values():
             commit += emit_verb_presentation(settings, "                ",
                                              voice_charset.byte_for if voice_charset else None,
-                                             graphic_verbs=graphic_verbs, text_slots=text_slots)
+                                             graphic_verbs=graphic_verbs, text_slots=text_slots,
+                                             action_labels=action_labels)
         for step in inventory_steps:
             commit += inventory_action(step, "                ")
         for hotspot, (x, y) in end_object_positions.items():

@@ -1,14 +1,18 @@
 """Author translated action labels through the ordinary Studio form."""
+from hashlib import sha256
+import json
 import os
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 from playwright.sync_api import sync_playwright,expect
 from examples.build_station import EXAMPLE,author_project
 from adventure_studio.studio_project import parse_studio_project,canonical_studio_project,parse_studio_project_with_catalog
 from adventure_studio.story_localization import story_text_inventory,validate_story_catalog
 from adventure_studio.localization import LanguageCatalog,LocalizedLine,canonical_catalog_json,parse_catalog
 from adventure_studio.scumm_project import parse_document
+from adventure_studio.studio_sequences import save_custom_verb
 from gradio_browser_v6_costume_preload import download,select
 
 
@@ -17,6 +21,8 @@ def run(out):
     seed, saved = (out / name for name in ('locale-seed.studio.json', 'locale-saved.studio.json'))
     with TemporaryDirectory() as work:
         story,raw=parse_studio_project(author_project(EXAMPLE.read_text(),Path(work)))
+    # Unlocalized control action is part of the test project, not the new authoring result.
+    raw, _ = save_custom_verb(raw, None, 'Check', 150, 192, ord('v'))
     base=story_text_inventory(parse_document(raw))
     catalog=LanguageCatalog('en',('de','en'),tuple(LocalizedLine(k,(('de',v),('en',v))) for k,v in base.items()))
     seed.write_text(canonical_studio_project(story,raw,canonical_catalog_json(catalog)))
@@ -42,6 +48,8 @@ def run(out):
                 checkbox=page.get_by_role('checkbox',name='Beschriftung je Spielsprache')
                 if width==1440:
                     page.locator('#studio-custom-verb-label textarea').fill('Scan')
+                    page.locator('#studio-custom-verb-x input').fill('75')
+                    page.locator('#studio-custom-verb-key textarea, #studio-custom-verb-key input').fill('z')
                     checkbox.check()
                     tabla=page.locator('#studio-custom-verb-translations')
                     expect(tabla.get_by_role('gridcell',name='de',exact=True)).to_be_visible()
@@ -58,19 +66,38 @@ def run(out):
                     _,reopened,locales=parse_studio_project_with_catalog(saved.read_text())
                     doc=parse_document(reopened)
                     validate_story_catalog(doc,parse_catalog(locales))
-                    assert doc.custom_verbs[0].catalog_key=='action.ascustomverb0.label'
+                    verb = next(item for item in doc.custom_verbs if item.label == 'Scan')
+                    assert (verb.catalog_key, verb.x, verb.key) == ('action.ascustomverb1.label', 75, ord('z'))
                     assert dict(next(line.translations for line in parse_catalog(locales).lines
-                                     if line.id == doc.custom_verbs[0].catalog_key)) == {'de': 'Scannen', 'en': 'Scan'}
+                                     if line.id == verb.catalog_key)) == {'de': 'Scannen', 'en': 'Scan'}
                 else:
                     select(page,'studio-custom-verb-select','Scan')
                     expect(checkbox).to_be_checked()
                     expect(page.locator('#studio-custom-verb-translations').get_by_role('gridcell').last).to_contain_text('Scannen')
+                tab = page.get_by_role('tab', name='Native Interaktionsabläufe', exact=True)
+                if tab.is_visible():
+                    tab.click()
+                else:
+                    page.get_by_role('button', name='More tabs', exact=True).click()
+                    page.get_by_role('button', name='Native Interaktionsabläufe', exact=True).click()
+                expect(tab).to_have_attribute('aria-selected', 'true')
+                download(page, 'native-game-export-button', 'native-game-export-file',
+                         out / f'locale-{width}.zip')
             except Exception:
                 (out/f'locale-{width}-aria.txt').write_text(page.locator('body').aria_snapshot())
                 page.screenshot(path=str(out/f'locale-{width}.png'))
                 raise
             finally:
                 page.context.close()
+
+    desktop, mobile = ((out / f'locale-{width}.zip').read_bytes() for width in (1440, 430))
+    assert desktop == mobile, 'Desktop and mobile game archives must be identical'
+    with ZipFile(out / 'locale-1440.zip') as archive:
+        linked = {name: sha256(archive.read(name)).hexdigest() for name in ('tentacle.000', 'tentacle.001')}
+    (out / 'browser-localized-action.json').write_text(json.dumps({
+        'desktop': 1440, 'mobile': 430, 'archive_sha256': sha256(desktop).hexdigest(),
+        'saved_sha256': sha256(saved.read_bytes()).hexdigest(), 'linked_sha256': linked,
+    }, indent=2) + '\n')
 
 
 if __name__ == "__main__":
