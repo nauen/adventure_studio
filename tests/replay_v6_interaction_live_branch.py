@@ -67,7 +67,7 @@ def verify(output):
     assert archive.read_bytes() == (output / "1440.zip").read_bytes()
     game = extract(archive, output / "game")
     witness = play_station(game, output / "branch", game / "project.json",
-                           service_check_only=True, service_observer=observe)
+                           service_check_only=True, service_observer=observe, engine_debug=True)
     assert witness["service_check_passed"]
     ends = play_station(game, output / "both-endings", game / "project.json")
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
