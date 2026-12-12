@@ -191,3 +191,17 @@ Schritt ohne erneute Auswahl bearbeitet. Die geeigneten Werte erschienen
 nach dem Wiederöffnen am Handy; der kanonische Vergleich fand nur die vier
 beabsichtigten Änderungen und eine unveränderte Story. Zusätzlich sind
 18 fokussierte Projektions-, Editor- und Eingangsvertragstests grün.
+
+### Regulärer Export und Spieltest auf dem Vorbereitungszweig
+
+Die [Studio- und ScummVM-Prüfung](https://github.com/nauen/adventure_studio/actions/runs/48959308591/artifacts/16611326079)
+bestätigt die vier Änderungen und den bytegleichen Desktop-/Handy-Export
+(SHA-256 `dc84e4de3d5c70699a4bacf92afd418fc1b6cf2eff595706ed637bd019825a69`).
+Im unveränderten ScummVM erreicht die bearbeitete Szene Kamera 472 und
+Pilotin X≈496. Der normale Gestenhalt betrug 3,984 s, gegenüber 6,070 s
+im unabhängig gemessenen unveränderten Schnitt. Escape während der
+Geste beendete den Halt nach 1,523 s. Die Kamera kehrte in beiden
+bearbeiteten Läufen nach X=160 zurück; beide Enden und der
+Kontrollspielstand blieben erhalten. Das ist ein durchgehender
+Nachweis für diesen Vorbereitungszweig, keine Integration in
+`main` und keine formale Phasenabnahme.
