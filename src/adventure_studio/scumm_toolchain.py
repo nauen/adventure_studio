@@ -258,7 +258,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
     from .scumm_bootstrap import (inject_game_start_cues, inject_gameplay_controls, inject_inventory_cues,
-                                  inject_playfield_verb_redraw, inject_save_load_cues, inject_starting_inventory)
+                                  inject_playfield_verb_redraw, inject_save_load_cues, inject_scene_boundary_cues,
+                                  inject_starting_inventory)
     from .scumm_project import GameplayControlStep, RemovePlacedPropStep, RenameObjectStep, global_cue_symbol, room_cue_inputs, room_cue_temporaries
     bootstrap = retarget_upstream_bootstrap(original, start)
     from .scumm_room_routes import install_room_routes, retain_room_route_actors, room_route_aliases
@@ -337,6 +338,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                cue.native_start_flags)
               for cue in document.room_cues if cue.save_load_trigger == phase)
         for phase in ("before", "after")
+    ))
+    bootstrap = inject_scene_boundary_cues(bootstrap, *(
+        tuple((global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
+               cue.native_start_flags)
+              for cue in document.room_cues if cue.scene_boundary_trigger == phase)
+        for phase in ("start", "end")
     ))
     renamed_objects: dict[str, dict[str, list[str]]] = {}
     for sequence in document.interaction_sequences:
@@ -512,6 +519,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     if any(item.verb == OBJECT_FALLBACK_VERB for item in document.interaction_sequences):
         from .scumm_bootstrap import inject_object_fallback
         bootstrap, header = inject_object_fallback(bootstrap, header)
+    from .scumm_bootstrap import inject_unhandled_action_cues
+    bootstrap = inject_unhandled_action_cues(bootstrap, tuple(
+        (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
+         cue.native_start_flags)
+        for cue in document.room_cues if cue.start_on_unhandled_action))
     from .scumm_cursor import RestoreProjectCursorStep, cursor_for_export, install_cursor_appearance, install_cursor_restore
     cursor = cursor_for_export(document)
     if cursor is not None:

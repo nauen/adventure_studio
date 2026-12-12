@@ -73,7 +73,10 @@ def build_room_cue_controls(gr):
     game_triggers = (*common_triggers, ("Beim Verlassen", "exit"), ("Beim Spielstart", "game-start"),
                      ("Bei einer Inventaraktion", "inventory-update"),
                      ("Vor Speichern oder Laden", "save-load-before"),
-                     ("Nach Speichern oder Laden", "save-load-after"))
+                     ("Nach Speichern oder Laden", "save-load-after"),
+                     ("Wenn eine Spielaktion keine eigene Reaktion hat", "unhandled-action"),
+                     ("Beim Beginn einer Zwischenszene", "scene-start"),
+                     ("Am Ende einer Zwischenszene", "scene-end"))
 
     def trigger_choices(mode):
         return game_triggers if mode == "game" else local_triggers
@@ -188,7 +191,9 @@ def build_room_cue_controls(gr):
             selected_repetitions = gr.skip()
             selected_repeat_mode = gr.skip()
             if item is not None and (activate or different_cue):
-                mode = (f"save-load-{item.save_load_trigger}" if item.save_load_trigger is not None
+                mode = (f"scene-{item.scene_boundary_trigger}" if item.scene_boundary_trigger is not None
+                        else f"save-load-{item.save_load_trigger}" if item.save_load_trigger is not None
+                        else "unhandled-action" if item.start_on_unhandled_action
                         else "inventory-update" if item.start_on_inventory_update
                         else "game-start" if item.start_on_game else "exit" if item.start_on_exit
                         else "entry" if item.start_on_entry else "manual")
@@ -457,6 +462,9 @@ def build_room_cue_controls(gr):
                                            start_on_entry=mode == "entry", scope=selected_scope,
                                            start_on_game=mode == "game-start", start_on_exit=mode == "exit",
                                            start_on_inventory_update=mode == "inventory-update",
+                                           start_on_unhandled_action=mode == "unhandled-action",
+                                           scene_boundary_trigger=(mode.removeprefix("scene-")
+                                                                   if mode in ("scene-start", "scene-end") else ""),
                                            save_load_trigger=(mode.removeprefix("save-load-")
                                                               if mode.startswith("save-load-") else ""),
                                            continue_during_scene=continue_during_scene,

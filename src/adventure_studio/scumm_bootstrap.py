@@ -160,6 +160,57 @@ def inject_object_fallback(source: str, header: str) -> tuple[str, str]:
     return source.replace(marker, branch, 1), header + f"\nverb {OBJECT_FALLBACK_VERB};\n"
 
 
+def inject_unhandled_action_cues(source: str, cues) -> str:
+    """Replace default feedback, not explicit actions or classic state changes."""
+    if not cues:
+        return source
+    marker = "    script defaultAction(int vrb, int objA, int objB) {\n"
+    if source.count(marker) != 1:
+        raise ValueError("Unexpected ScummC fallback handler layout")
+    calls = []
+    for name, args, flags in cues:
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", name):
+            raise ValueError("Invalid native fallback cue identifier")
+        if any(not re.fullmatch(r"ASGameVar_[A-Za-z][A-Za-z0-9_]*", arg) for arg in args):
+            raise ValueError("Invalid native fallback cue input")
+        calls.append("            " + _cue_start(name, args, flags))
+    reaction = ("        if(vrb != WalkTo && vrb != PickUp"
+                " && !((vrb == Open || vrb == Close) && objA > 0xF && objA is Openable)) {\n"
+                + "\n".join(calls) + "\n            return;\n        }\n")
+    return source.replace(marker, marker + reaction, 1)
+
+
+def inject_scene_boundary_cues(source: str, beginning, ending) -> str:
+    """Wrap the existing input hooks instead of replacing their behavior."""
+    if not beginning and not ending:
+        return source
+    main = "    script main (int bootParam) {\n"
+    if source.count(main) != 1:
+        raise ValueError("Unexpected upstream cutscene hook layout")
+    wrappers = []
+    for phase, cues in (("START", beginning), ("END", ending)):
+        if not cues:
+            continue
+        hook = f"cutscene{phase.title()}"
+        slot = f"VAR_CUTSCENE_{phase}_SCRIPT"
+        wrapper = f"ASScene{phase.title()}"
+        binding = f"{slot} = {hook};"
+        if (source.count(binding) != 1 or source.count(f"script {hook}(int type)") != 1
+                or wrapper in source):
+            raise ValueError(f"Unexpected upstream cutscene hook: {hook}")
+        calls = []
+        for name, args, flags in cues:
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", name):
+                raise ValueError("Invalid native cutscene cue identifier")
+            if any(not re.fullmatch(r"ASGameVar_[A-Za-z][A-Za-z0-9_]*", arg) for arg in args):
+                raise ValueError("Invalid native cutscene cue input")
+            calls.append("        " + _cue_start(name, args, flags))
+        wrappers.append(f"    script {wrapper}(int type) {{\n        {hook}(type);\n"
+                        + "\n".join(calls) + "\n    }\n\n")
+        source = source.replace(binding, f"{slot} = {wrapper};", 1)
+    return source.replace(main, "".join(wrappers) + main, 1)
+
+
 def inject_authored_scene_control_hooks(source: str) -> str:
     """Let opted-in scenes balance input/cursor themselves, not Road's hooks."""
     for name in ("cutsceneStart", "cutsceneEnd"):
