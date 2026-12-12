@@ -1252,6 +1252,31 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 + "".join(f"{indent}    {command}\n" for command in commands)
                 + f"{indent}}}\n")
 
+    def branch_source(step, indent, test, render):
+        inner = indent + "    "
+        yes = "".join(render(child, inner) for child in step.when_true)
+        no = "".join(render(child, inner) for child in step.when_false)
+        if not yes:
+            return f"{indent}unless ({test}) {{\n{no}{indent}}}\n" if no else ""
+        code = f"{indent}if ({test}) {{\n{yes}{indent}}}"
+        if no:
+            code += f" else {{\n{no}{indent}}}"
+        return code + "\n"
+
+    def interaction_value_branch(step, indent):
+        # These effects do not yield between choosing an arm and committing it.
+        if isinstance(step, BranchCue):
+            value = f"var:{step.value}" if isinstance(step.value, str) else step.value
+            test = compare_game_value(step.name, step.operator, value)
+            return branch_source(step, indent, test, interaction_value_branch)
+        if isinstance(step, SetGameVariableStep):
+            code = variable_assignment(step)
+        elif isinstance(step, CalculateGameValueStep):
+            code = step.scummc(game_value_expression, valid_list_index)
+        else:
+            raise ValueError("Unsupported interaction value-branch step")
+        return f"{indent}{code}\n"
+
     def cue_action(step, indent, captured=None, temporaries=None):
         def operand_symbol(operand):
             name = local_cue_value(operand)
@@ -1260,16 +1285,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if isinstance(step, CueTemporaryValue):
             return f"{indent}{step.scummc(temporaries[step.name], captured, game_variable_symbol)}\n"
         if isinstance(step, BranchCue):
-            inner = indent + "    "
-            yes = "".join(cue_action(child, inner, captured, temporaries) for child in step.when_true)
-            no = "".join(cue_action(child, inner, captured, temporaries) for child in step.when_false)
-            clause = step.expression(operand_symbol)
-            if not yes:
-                return f"{indent}unless ({clause}) {{\n{no}{indent}}}\n" if no else ""
-            code = f"{indent}if ({clause}) {{\n{yes}{indent}}}"
-            if no:
-                code += f" else {{\n{no}{indent}}}"
-            return code + "\n"
+            return branch_source(step, indent, step.expression(operand_symbol),
+                                 lambda child, level: cue_action(child, level, captured, temporaries))
         if isinstance(step, CueCases):
             def render_actions(steps, level):
                 return "".join(cue_action(child, level, captured, temporaries) for child in steps)
@@ -1847,6 +1864,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            if (getActorRoom({actor.id}) == VAR_ROOM) {{\n"
                                     f"                animateActor({actor.id},{animation.index});\n"
                                     "            }\n")
+            elif isinstance(step, BranchCue):
+                instructions.append(interaction_value_branch(step, "            "))
             elif isinstance(step, SetGameVariableStep):
                 instructions.append(f"            {variable_assignment(step)}\n")
             elif isinstance(step, SampleCalendarValueStep):
@@ -2197,7 +2216,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-            if ((track_variables and isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
+            if ((track_variables and isinstance(step, (BranchCue, GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
                                                      SampleGameStateStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep,
                                                      SetCaptionValueStep, CopyGlyphCodeStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
                     or (track_variables and (ordered_control_cue(step)

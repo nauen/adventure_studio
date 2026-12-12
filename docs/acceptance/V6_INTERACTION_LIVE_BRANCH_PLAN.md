@@ -1,6 +1,6 @@
 # Laufende Objektinteraktion nach einer Warteaktion verzweigen
 
-**Vorbereitung, nicht integriert.** In Station 7 soll dieselbe
+**In Prüfung, nicht integriert.** In Station 7 soll dieselbe
 Bedienaktion eine Druckprüfung starten, warten und dann zwischen
 „bereit“ und „noch nicht bereit“ unterscheiden. Ein anderer Auslöser
 kann den Druckwert während des Wartens ändern. Beide Zweige kehren zur
@@ -34,3 +34,20 @@ Entscheidung im laufenden Objektablauf.
   denselben Folgeschritt prüfen; ein getrenntes Szenario prüft Escape
   und den richtigen Schlusszustand. Normale Station-7-Referenzläufe
   und Kontrollspielstand bewahren.
+
+## Prüfumfang des Standes
+
+„Wertentscheidungen im Ablauf“ erlaubt unmittelbare Wertaktionen und
+weitere Wertentscheidungen in beiden Armen. Die Zweige bleiben
+Teil derselben Objektinteraktion. Zeitverbrauchende Inszenierung
+bleibt ein gewöhnlicher Ablaufschritt oder Hintergrundablauf; eine
+Wertentscheidung führt zwischen Prüfpunkt und Speicherung keinen
+impliziten Wartepunkt ein. Die vorhandenen Eintrittsvarianten und die
+Entscheidungen in Hintergrundabläufen bleiben unabhängig.
+
+Für überspringbare Abläufe gilt derselbe native Commit-Zähler wie bei
+bereits geordneten Wertaktionen. Escape vor der Entscheidung nutzt den
+dann vorhandenen Spielwert, ohne die Wartezeit abzuspielen. Escape nach
+der Entscheidung darf weder den Vergleich erneut lesen noch eine relative
+Änderung erneut anwenden. Beide Fälle werden mit wechselndem Druck und
+dem gespeicherten Folgezustand in unverändertem ScummVM geprüft.

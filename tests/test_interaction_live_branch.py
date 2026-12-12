@@ -7,14 +7,15 @@ from unittest import TestCase
 
 from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_interaction_sequences
-from adventure_studio.scumm_project import canonical_json, parse_document
+from adventure_studio.scumm_project import canonical_json, game_variable_names, parse_document
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import append_sequence_step
 from examples.build_station import EXAMPLE, author_project
 
 
 class InteractionLiveBranchTest(TestCase):
-    def test_reads_after_wait_and_continues_after_either_branch(self):
+    @staticmethod
+    def candidate():
         with TemporaryDirectory() as work:
             _, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
         room, object_id, verb = "Service", "StatusPanel", "Pull"
@@ -33,14 +34,47 @@ class InteractionLiveBranchTest(TestCase):
             "when_true": [{"type": "set_game_variable", "name": "ConsoleResult", "value": 10}],
             "when_false": [{"type": "set_game_variable", "name": "ConsoleResult", "value": 20}],
         }]
-        doc = parse_document(json.dumps(candidate))
-        self.assertEqual(parse_document(canonical_json(doc)), doc)
+        return candidate, interaction
+
+    @staticmethod
+    def emit(doc):
+        room = "Service"
         area = next(entry for entry in doc.rooms if entry.name == room)
-        emitted = inject_interaction_sequences(
+        return inject_interaction_sequences(
             scummc_room_source(area), room, doc.interaction_sequences, doc.actors,
             doc.costumes, area, doc.sound_assets, inventory_rooms=doc.rooms,
             room_cues=doc.room_cues)
+
+    def test_reads_after_wait_and_continues_after_either_branch(self):
+        candidate, _ = self.candidate()
+        doc = parse_document(json.dumps(candidate))
+        self.assertEqual(parse_document(canonical_json(doc)), doc)
+        self.assertIn("ConsoleResult", game_variable_names(doc))
+        emitted = self.emit(doc)
         expected = (r"delaySeconds\(2\);\s+if\s*\(ASGameVar_ConsoleReady == 1\)\s*\{\s*"
                     r"ASGameVar_ConsoleResult = 10;\s*\}\s*else\s*\{\s*"
                     r"ASGameVar_ConsoleResult = 20;\s*\}\s*ASGameVar_ConsoleFinished = 1;")
         self.assertRegex(emitted, re.compile(expected))
+
+    def test_escape_replays_only_uncommitted_value_decisions(self):
+        candidate, interaction = self.candidate()
+        interaction["skippable"] = True
+        branch = interaction["steps"][-2]
+        branch["when_true"][0]["relative"] = True
+        emitted = self.emit(parse_document(json.dumps(candidate)))
+        normal, override = emitted.split("delaySeconds(2);", 1)[1].split("override", 1)
+        comparison = "if (ASGameVar_ConsoleReady == 1)"
+        change = "ASGameVar_ConsoleResult = ASGameVar_ConsoleResult + (10);"
+        self.assertEqual(normal.count(comparison), 1)
+        self.assertEqual(override.count(comparison), 1)
+        self.assertEqual(normal.count(change), 1)
+        self.assertEqual(override.count(change), 1)
+        self.assertRegex(normal, r"ASCommittedSteps = 2;\s*ASGameVar_ConsoleFinished = 1;")
+        self.assertRegex(override, r"if \(ASCommittedSteps < 2\) \{\s*if \(ASGameVar_ConsoleReady == 1\)")
+        self.assertRegex(override, r"if \(ASCommittedSteps < 3\) \{\s*ASGameVar_ConsoleFinished = 1;")
+
+    def test_value_decision_does_not_accept_a_yielding_branch_on_the_atomic_path(self):
+        candidate, interaction = self.candidate()
+        interaction["steps"][-2]["when_true"] = [interaction["steps"][-3]]
+        with self.assertRaisesRegex(ValueError, "unmittelbare Spielwertänderungen"):
+            parse_document(json.dumps(candidate))
