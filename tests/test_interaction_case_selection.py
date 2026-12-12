@@ -4,7 +4,7 @@ from unittest import TestCase
 
 from adventure_studio.scumm_cue_cases import CASES_CUE_KIND
 from adventure_studio.scumm_project import canonical_json, parse_document
-from adventure_studio.studio_sequences import edit_interaction_value_decision, sequence_choices
+from adventure_studio.studio_sequences import edit_interaction_value_decision, replace_sequence_step, sequence_choices
 import test_interaction_live_branch as fixture
 
 
@@ -60,3 +60,6 @@ class InteractionCaseSelectionTest(TestCase):
         with self.assertRaisesRegex(ValueError, "Entferne zuerst"):
             edit_interaction_value_decision(raw, identity, (), "replace", number, kind=CASES_CUE_KIND,
                                              target="var:ConsoleReady", cases_text="1")
+
+        with self.assertRaisesRegex(ValueError, "eigenen Abschnitt"):
+            replace_sequence_step(raw, identity, number, "Warten", None, None, None, 2)
