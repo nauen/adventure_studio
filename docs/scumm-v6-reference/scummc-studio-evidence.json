@@ -4568,6 +4568,23 @@
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script.cpp#L886-L892"
       ]
     },
+    "save-load-event-global-cue": {
+      "anzeige": "Spielweit vor oder nach Speichern oder Laden reagieren (SCRP)",
+      "regeln": [
+        "roomscrdecl",
+        "scripttype"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Hintergrundabläufe → Spielweit → Starten → Vor Speichern oder Laden / Nach Speichern oder Laden.",
+      "export": "Desktop und 430 px exportieren bytegleich. Unverändertes ScummVM zeigt in Station 7 den Zähler 0 → 11 → 111 → 11 → 22 über spielgesteuertes Speichern und Laden sowie manuelles Speichern. Beide Spielenden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Keine getrennte Erfolgsmeldung. Manuelles Laden, Fehler und ScummVM-Launcher sind keine separaten Nachweise. Ein wartender früher Ablauf ist vor dem Speichern nicht garantiert abgeschlossen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/include/scummVars6.s#L87-L92",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49002864032/artifacts/16629965042",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/scumm.cpp#L3071-L3112"
+      ]
+    },
     "room-exit-local-action": {
       "anzeige": "Raumobjekt beim Verlassen unmittelbar ändern (EXCD)",
       "regeln": [

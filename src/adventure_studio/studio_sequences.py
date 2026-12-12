@@ -4753,7 +4753,7 @@ def _room_cue_index(document, room, cue_id):
 def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
                   start_on_entry: bool | None = None, scope: str | None = None,
                   start_on_game: bool | None = None, start_on_exit: bool | None = None,
-                  start_on_inventory_update: bool | None = None,
+                  start_on_inventory_update: bool | None = None, save_load_trigger: str | None = None,
                   continue_during_scene: bool | None = None,
                   allow_parallel_starts: bool | None = None, handoff_to: str | None = None,
                   repetitions: int | None = None, repeat_until_stopped: bool | None = None) -> tuple[str, str]:
@@ -4770,6 +4770,8 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
         settings["start_on_exit"] = start_on_exit
     if start_on_inventory_update is not None:
         settings["start_on_inventory_update"] = start_on_inventory_update
+    if save_load_trigger is not None:
+        settings["save_load_trigger"] = None if save_load_trigger == "" else save_load_trigger
     if continue_during_scene is not None:
         settings["continue_during_scene"] = continue_during_scene
     if allow_parallel_starts is not None:
