@@ -9,6 +9,19 @@ from .scumm_room_notice import RoomNoticeStep, emit_room_notice
 
 INSPECTION_SCRATCH = "ASInspectionValue"
 CUE_RUNNING_PREFIX = "cue-running:"
+_ACTOR_READERS = {
+    "inspection-actor-x": ("Figur: Position X im eigenen Raum", "getObjectX"),
+    "inspection-actor-y": ("Figur: Position Y im eigenen Raum", "getObjectY"),
+    "inspection-actor-moving": ("Figur: in Bewegung", "isActorMoving"),
+}
+
+
+def _actor_observation(source):
+    if isinstance(source, str):
+        kind, _, actor = source.partition(":")
+        if kind in _ACTOR_READERS and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", actor):
+            return kind, actor
+    return None
 
 
 def _observed_cue(source):
@@ -35,6 +48,7 @@ class NativeInspectionPoint:
             re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.variable)
             or game_state_expression(self.variable) is not None
             or _observed_cue(self.variable) is not None
+            or _actor_observation(self.variable) is not None
         ):
             raise ValueError("Für den Test einen vorhandenen Messwert wählen.")
         if not isinstance(self.marker, str) or not re.fullmatch(r"[a-z0-9]{12}", self.marker):
@@ -42,7 +56,9 @@ class NativeInspectionPoint:
 
     @property
     def uses_scratch(self) -> bool:
-        return _observed_cue(self.variable) is not None or game_state_expression(self.variable) is not None
+        return (_observed_cue(self.variable) is not None
+                or _actor_observation(self.variable) is not None
+                or game_state_expression(self.variable) is not None)
 
     def expression(self, cue_symbols=None) -> str | None:
         if cue_id := _observed_cue(self.variable):
@@ -50,10 +66,15 @@ class NativeInspectionPoint:
             if symbol is None:
                 raise ValueError("Für den Test einen erreichbaren Hintergrundablauf wählen.")
             return f"isScriptRunning({symbol})"
+        if observed := _actor_observation(self.variable):
+            kind, actor = observed
+            expression = f"{_ACTOR_READERS[kind][1]}({actor})"
+            return f"({expression} != 0)" if kind == "inspection-actor-moving" else expression
         return game_state_expression(self.variable)
 
     def display_value(self, value: int) -> str:
-        if _observed_cue(self.variable) and value in (0, 1):
+        boolean = _observed_cue(self.variable) or self.variable.startswith("inspection-actor-moving:")
+        if boolean and value in (0, 1):
             return "ja" if value else "nein"
         return str(value)
 
@@ -93,6 +114,8 @@ def inspection_value_choices(document, identity):
     return (
         *((value, value) for value in game_variable_names(document)),
         *game_state_source_choices(document, room_name),
+        *((f"{label}: {actor.display_name or actor.id}", f"{kind}:{actor.id}")
+          for actor in document.actors for kind, (label, _) in _ACTOR_READERS.items()),
         *cue_choices,
     )
 
