@@ -1,5 +1,7 @@
 """Additional ordinary player verbs in the classic on-screen action strip."""
 from dataclasses import dataclass
+
+from .localization import is_catalog_key
 from .scumm_room_notice import RoomNoticeStep, room_notice_literal
 from .scumm_verb_presentation import CUSTOM_VERB_ID, verb_visibility_commands
 from .scumm_verb_text_layout import TextLayoutSlots
@@ -17,6 +19,7 @@ class CustomVerb:
     y: int
     key: int | None = None
     centered: bool = False
+    catalog_key: str | None = None
 
     def __post_init__(self):
         if not isinstance(self.id, str) or CUSTOM_VERB_ID.fullmatch(self.id) is None:
@@ -24,6 +27,8 @@ class CustomVerb:
         if not isinstance(self.label, str) or not self.label.strip():
             raise ValueError("Bitte einen Namen für die Spielaktion eingeben.")
         RoomNoticeStep(self.label, presentation="raster")
+        if self.catalog_key is not None and not is_catalog_key(self.catalog_key):
+            raise ValueError("Bitte einen gültigen Textschlüssel für die Spielaktion wählen.")
         # A regular v6 verb outside the dedicated strip can receive a click
         # without being rendered. Only expose locations in the visible strip.
         if (type(self.x) is not int or type(self.y) is not int
