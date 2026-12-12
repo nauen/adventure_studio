@@ -6,6 +6,11 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Ein laufender Hintergrundablauf kann nach Laden fortsetzen:**
+[Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_RESUME_BACKGROUND_AFTER_LOAD_PLAN.md#nachweis-im-regulären-studio)
+belegt den echten Zwischenstand: dasselbe interne Ergebnis, ohne
+den wartenden Ablauf erneut zu starten.
+
 **Rätsel im Testspiel vor der Aktion prüfen:** Den vorhandenen Testpunkt
 vor oder nach der Aktion setzen. [Station 7 am Desktop, Handy und in
 unverändertem ScummVM](acceptance/V6_TEST_PAUSE_BEFORE_ACTION_PLAN.md#nachweis-im-regulären-studio)
