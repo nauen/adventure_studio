@@ -1,30 +1,40 @@
 # Spielaktionen in mehreren Sprachen beschriften
 
-**Vorbereitung: keine implementierte oder abgenommene Funktion.** Der vorhandene
-Sprachkatalog deckt Storytexte, bestimmte Objektlabels und gesprochene Zeilen
-ab. Eine eigene beschriftete Spielaktion hat dagegen in `CustomVerb` nur
-`label`; sowohl die erste Definition als auch das Wiederherstellen eines
-entfernten Aktionsplatzes übernehmen denselben Text unabhängig von der Sprache.
+**Vorbereitung: Editor gespeichert und wieder geöffnet; kein fertiger
+Export.** Der vorhandene Sprachkatalog deckt Storytexte, bestimmte Objektlabels
+und gesprochene Zeilen ab. Im normalen Werkzeug **Eigene Spielaktionen**
+werden die Texte je aktiver Projektsprache im selben Formular gepflegt.
+Die Grundbeschriftung bleibt ohne Bindung unverändert. Die Aktions-ID,
+der Startpunkt und das Tastenkürzel sind unabhängig von der Sprache.
 Die nativ erzeugten DE-/EN-Sprachschalter sind nicht die Spielaktionen selbst.
 
-## Kleinster vollständiger Autorenweg
+## Kleinster vollständiger Spielpfad
 
-In **Eigene Spielaktionen** für eine Textaktion optional einen vorhandenen
-Eintrag des Projekt-Sprachkatalogs wählen. Die bisherige Beschriftung bleibt
-ohne Bindung unverändert. Kein zweiter Katalog, kein Expertenmodus, keine
-Zuordnung über sichtbare Namen oder Änderungen an der Verb-ID. Vorhandene
-Katalog-/Zeichensatzprüfung nutzen. Symbole nicht in Textaktionen verwandeln;
-noch nicht unterstützte Kombinationen bei der Auswahl klar benennen.
+Der [Compiler-Baustein](../../src/adventure_studio/scumm_localized_action_names.py)
+erzeugt nur `setVerbName` für gebundene Aktionen aus dem verifizierten
+Exportkatalog und der darin belegten Glyphenbelegung. Der Quelltext muss mit
+der Grundbeschriftung übereinstimmen. Fehlt bei gebundener Aktion der
+passende Katalogeintrag, wird der Exportpfad einen Fehler melden statt still
+nur einen Namen auszugeben. Der Baustein allein ändert noch kein Spiel.
 
-Auswahl einer Sprache muss den Text der gebundenen Aktion aktualisieren,
-nicht die Aktion neu initialisieren. Die native Auswahl, Position, Taste,
-Sperre und Sichtbarkeit sollen erhalten bleiben. Der vorhandene Mechanismus
-für bewusste Laufzeit-Umbenennung ist zu berücksichtigen: Eine
-Autoren-Umbenennung darf beim Sprachwechsel nicht versehentlich überschrieben
-werden; die Rückkehr zur Grundbeschriftung braucht eindeutig definierte
-Semantik. Gelöschte oder temporär als Bild dargestellte Plätze dürfen durch
-einen Sprachwechsel nicht wieder auftauchen. Bestehende Save-/Load- und
-Grafikverträge nach tatsächlichem Aufrufpfad prüfen.
+Beim Sprachwechsel darf ein vorhandener Textslot weder neu initialisiert
+noch umpositioniert werden. Für unveränderte Projekte entsteht kein neuer
+Code. Nur dort, wo eine gebundene Aktion ihr Format wechseln kann, müssen
+die bereits vorhandenen Slotpfade auch den Unterschied zwischen
+Katalogtext und abweichender Darstellung erhalten:
+
+| Vorhandene Aktion | Nächster Spielpfad |
+| --- | --- |
+| Erstdefinition, nach Entfernen neu einsetzen, vom Bild zur Grundbeschriftung | Aktuelle Sprache wählen und Katalogtext aktivieren. |
+| Bild, feste oder dynamische Laufzeitbeschriftung | Sprache ändern, ohne diese Darstellung zu überschreiben. |
+| Entfernen oder Menüsatz sichern | Nicht beim Sprachwechsel wieder anlegen. Beim Wiederherstellen eines Katalogtextes die aktuelle Sprache anwenden. |
+| Sichtbarkeit, Sperre oder Taste ändern | Labelwechsel ändert diese Werte nicht. |
+
+Tastatur, einfacher und paginierter Bildschirmwähler und optionale
+Raum-Sprachbuttons sollen denselben Refresh auslösen. Keine Aktualisierung
+über den allgemeinen Maus- oder Toolbar-Redraw; dort wird auch ohne echten
+Sprachwechsel neu gezeichnet. Native Spielstände speichern Auswahl und
+Verbdaten; das tatsächliche Verhalten nach Laden belegen.
 
 ## Nachweis vor Produktänderung
 
