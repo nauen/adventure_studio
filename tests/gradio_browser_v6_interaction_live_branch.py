@@ -144,6 +144,7 @@ def run(output, *, export=True, with_object=False, native_decision=False):
                         expect(page.locator("#room-cue-target [role=combobox]")).to_have_value(INVENTORY_LABEL)
                         expect(page.locator("#room-cue-value input")).to_have_value("0")
                 select(page, "native-condition-sequence", LABEL)
+                expect(page.locator("#interaction-decision-context")).to_contain_text(f"{ROOM} / {PANEL} / Pull")
                 target = page.locator(f"#{root}-target").get_by_role("combobox")
                 value = page.locator(f"#{root}-source").get_by_role("textbox")
                 expect(target).to_be_visible()

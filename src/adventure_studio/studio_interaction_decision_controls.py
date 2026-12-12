@@ -1,5 +1,4 @@
 """Edit value decisions at their actual position in a running interaction."""
-from hashlib import sha256
 import re
 
 from .scumm_cue_condition import BRANCH_CUE_KIND, COMPARISONS
@@ -36,9 +35,7 @@ def _operand(value):
 
 def build_interaction_decision_controls(gr):
     with gr.Group(visible=False, elem_id="interaction-value-decisions") as panel:
-        gr.Markdown("**Wertentscheidungen im Ablauf**\n"
-                    "Der Vergleich verwendet den tatsächlichen Wert an dieser Stelle im Ablauf, "
-                    "auch nach einem Wartepunkt. Danach läuft die Interaktion normal weiter.")
+        select_context = gr.Markdown(elem_id="interaction-decision-context")
         arm = gr.Dropdown(label="Abschnitt", elem_id="interaction-decision-arm")
         step = gr.Dropdown(label="Vorhandener Schritt", elem_id="interaction-decision-step")
         kind = gr.Dropdown(label="Aktion", choices=[BRANCH_CUE_KIND], value=BRANCH_CUE_KIND, elem_id="interaction-decision-kind")
@@ -93,18 +90,23 @@ def build_interaction_decision_controls(gr):
 
         def refresh(project, selected, path, previous, current_kind):
             sequence, arms, key, _, steps, _ = _values(project, selected, path)
-            stamp = (sha256(project.encode()).hexdigest(), selected, key) if sequence else None
+            # Editing a different routine doesn't invalidate this loaded
+            # branch; the selected interaction and path still must match.
+            stamp = (sequence, key) if sequence else None
             if stamp == previous:
                 return (gr.skip(),) * len(view_outputs)
             choices = [(f"{i + 1} · {_describe(item)}", i) for i, item in enumerate(steps)
                        if key != ROOT_BRANCH or _step_fields(item)[0] == BRANCH_CUE_KIND]
-            return (gr.update(visible=sequence is not None),
+            heading = (f"**Wertentscheidungen im Ablauf: {sequence.room} / {sequence.hotspot_id} / {sequence.verb}**\n"
+                       "Der Vergleich verwendet den tatsächlichen Wert an dieser Stelle, auch nach einem Wartepunkt."
+                       if sequence else "")
+            return (gr.update(visible=sequence is not None), heading,
                     gr.update(choices=[(row[0], k) for k, row in arms.items()], value=key),
                     gr.update(choices=choices, value=None), stamp,
                     *load_form(project, selected, key, None, current_kind))
 
         form_outputs = [kind, target, comparison, source, right]
-        view_outputs = [panel, arm, step, loaded, *form_outputs]
+        view_outputs = [panel, select_context, arm, step, loaded, *form_outputs]
         gr.on([raw.change, identity.change, arm.input], refresh,
               [raw, identity, arm, loaded, kind], view_outputs,
               trigger_mode="always_last", show_progress="hidden")
@@ -115,7 +117,7 @@ def build_interaction_decision_controls(gr):
         def edit(operation):
             def apply(project, selected, path, number, stamp, mode, name, op, left, rhs):
                 sequence, _, key, address, _, _ = _values(project, selected, path)
-                if sequence is None or stamp != (sha256(project.encode()).hexdigest(), selected, key):
+                if sequence is None or stamp != (sequence, key):
                     raise gr.Error("Der Abschnitt hat sich geändert. Bitte erneut auswählen.")
                 try:
                     data = {}
