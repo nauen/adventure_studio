@@ -162,7 +162,7 @@ from .studio_actors import (add_actor, add_recovered_costume, actor_summary, cos
                             set_actor_talk_cue, set_actor_walk_cue)
 
 
-EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "mini_story_chain.json"
+EXAMPLE = Path(__file__).with_name("starter_story.json")
 
 
 def scene_fields(raw: str, scene_id: str) -> tuple[str, str]:
