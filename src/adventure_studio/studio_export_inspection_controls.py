@@ -4,6 +4,7 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .scumm_export_inspection import inspect_export, read_export_archive
+from .scumm_boxedit_companions import assemble_walkbox_resources
 from .scumm_native_soun import unpack_linked_sound
 from .scumm_room_bitmap import object_frame_image, object_frame_states, object_screen_frame_states, room_background_image
 
@@ -77,6 +78,29 @@ def download_room_background(resources, room_number):
     return str(target)
 
 
+def linked_room_walkboxes(resources, room_number):
+    if not resources or not room_number:
+        raise ValueError("Bitte ein geprüftes Spielpaket und einen Raum auswählen.")
+    blocks = {}
+    for row in matching_resources(resources, room_number, None):
+        if not row.in_room or row.tag not in ("BOXD", "BOXM", "SCAL"):
+            continue
+        if row.tag in blocks:
+            raise ValueError(f"{row.tag} ist im gewählten Raum doppelt vorhanden.")
+        blocks[row.tag] = row.data
+    if "BOXD" not in blocks:
+        raise ValueError("Keine BOXD-Laufbereiche im gewählten Raum.")
+    return assemble_walkbox_resources(blocks["BOXD"], route_file=blocks.get("BOXM"),
+                                      scale_file=blocks.get("SCAL"))
+
+
+def download_room_walkboxes(resources, room_number):
+    data = linked_room_walkboxes(resources, room_number)
+    target = Path(tempfile.mkdtemp(prefix="studio-v6-room-boxes-")) / f"raum-{int(room_number):03}-laufbereiche.box"
+    target.write_bytes(data)
+    return str(target)
+
+
 def object_image_choices(resources, selected):
     room_states = object_frame_states(resources, selected)
     overlay_states = object_screen_frame_states(resources, selected)
@@ -136,6 +160,12 @@ def build_export_inspection_controls(gr, generated):
         image_save = gr.Button("Raumhintergrund als PNG herunterladen", elem_id="native-export-room-image-save",
                                interactive=False)
         image_file = gr.File(label="Indiziertes Raumbild", interactive=False, elem_id="native-export-room-image-file")
+    with gr.Row():
+        walks_save = gr.Button("Laufbereiche als Boxdatei herunterladen", interactive=False,
+                               elem_id="native-export-room-box-save")
+        walks_file = gr.File(label="Laufbereiche, Routen und Perspektive", interactive=False,
+                             elem_id="native-export-room-box-file")
+    walks_note = gr.Markdown(visible=False, elem_id="native-export-room-box-note")
     table = gr.Dataframe(headers=["Raum", "Typ", "ID / Position", "Bytes"],
                          datatype=["number", "str", "str", "number"], interactive=False,
                          elem_id="native-export-inspect-table")
@@ -199,9 +229,18 @@ def build_export_inspection_controls(gr, generated):
         choices = [(f"{room_title(row)} · {tag} · {number}", row.key)
                    for row, (_, tag, number, _) in zip(rows, values, strict=True)]
         room_tags = {r.tag for r in matching_resources(resources or (), room_number, None) if r.in_room} if room_number else set()
+        walks_ready, walks_status = False, ""
+        if room_number:
+            try:
+                linked_room_walkboxes(resources, room_number)
+                walks_ready = True
+            except ValueError as exc:
+                walks_status = f"Keine direkt importierbare Boxdatei: {exc} Originalblöcke sind einzeln entnehmbar."
         return (values, gr.update(choices=choices, value=None), None, *sound_view((), None), *object_view((), None),
                 gr.update(interactive=bool(room_number)), None,
-                gr.update(interactive={"RMHD", "RMIM", "PALS"} <= room_tags), None)
+                gr.update(interactive={"RMHD", "RMIM", "PALS"} <= room_tags), None,
+                gr.update(interactive=walks_ready), None,
+                gr.update(value=walks_status, visible=bool(walks_status)))
 
     def load(archive, latest_export):
         path = archive or latest_export
@@ -224,7 +263,8 @@ def build_export_inspection_controls(gr, generated):
     fields = [records, room, tag]
     sound_fields = [sound_panel, sound_kind, sound_save, sound_note, sound_download]
     object_fields = [object_panel, object_state, object_save, object_note, object_file]
-    shown = [table, entry, download, *sound_fields, *object_fields, room_save, room_file, image_save, image_file]
+    shown = [table, entry, download, *sound_fields, *object_fields, room_save, room_file, image_save, image_file,
+             walks_save, walks_file, walks_note]
     inspect.click(load, [source, generated], [records, checked_archive, report, room, tag, *shown],
                   concurrency_id="export-inspector", concurrency_limit=1)
     for control in (room, tag):
@@ -270,6 +310,15 @@ def build_export_inspection_controls(gr, generated):
             raise gr.Error(str(exc)) from exc
 
     image_save.click(selected_room_background, [records, room], [image_file],
+                     concurrency_id="export-inspector", concurrency_limit=1)
+
+    def selected_room_walkboxes(resources, room_number):
+        try:
+            return download_room_walkboxes(resources, room_number)
+        except (ValueError, OSError) as exc:
+            raise gr.Error(str(exc)) from exc
+
+    walks_save.click(selected_room_walkboxes, [records, room], [walks_file],
                      concurrency_id="export-inspector", concurrency_limit=1)
 
     def download_sound(resources, room_number, kind, selected, source):

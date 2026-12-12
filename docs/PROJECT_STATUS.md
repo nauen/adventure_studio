@@ -80,6 +80,11 @@ Ohne Auswahl bleibt der Export bytegleich.
 Aktionen haben Vorrang. [Desktop, Handy und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48908313314/artifacts/16588736469)
 bestätigen die Reaktionen sowie beide Station-7-Enden.
 
+**Laufbereiche aus Spielpaketen übernehmen:** Der Export-Inspektor lädt die
+Laufbereiche eines Raums zusammen mit Routen und Perspektive als Boxdatei
+herunter. [Desktop, Handy und unverändertes ScummVM](acceptance/V6_LINKED_WALKBOX_REUSE.md)
+belegen Wiederimport, bytegleiche Spieldateien und beide Station-7-Enden.
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise
