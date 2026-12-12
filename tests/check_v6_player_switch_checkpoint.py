@@ -23,7 +23,7 @@ def checkpoint_fixture():
 
 
 def stock(output):
-    from adventure_studio.scumm_dialogue_probe import _click, _run, _walk_click
+    from adventure_studio.scumm_dialogue_probe import _click, _run, _walk_click, color_mask
     from adventure_studio.scumm_launch import INVENTORY_REGION, close_rgb
     from adventure_studio.scumm_station_probe import (
         ITEMS, PANELS, PILOT_RGB, ROOM_COLORS, WINDOW_CLICK, _measure, run as station,
@@ -46,32 +46,37 @@ def stock(output):
         def state(room, has_relay, pilot=None, *, slot_required=False):
             def observe(image):
                 relay = _measure(image, INVENTORY_REGION, ITEMS["relay"][0])[0]
-                actor_px, x = _measure(image, (192, 390, 832, 488), PILOT_RGB)
+                # The actual click moves the pilot up to the window before save;
+                # a bottom-lane crop misses her even though the slot exists.
+                scene = (192, 184, 832, 472)
+                actor_px, x = _measure(image, scene, PILOT_RGB)
+                bbox = color_mask(image, scene, PILOT_RGB, 18).getbbox()
+                y = (bbox[1] + bbox[3] - 1) / 4 if bbox else None
                 same_room = close_rgb(image.getpixel((208, 224)), ROOM_COLORS[room], 8)
                 return (same_room and (relay >= 150 if has_relay else relay < 10)
-                        and (pilot is None or (actor_px >= 250 and x is not None and pilot(x)))
+                        and (pilot is None or (actor_px >= 250 and x is not None and y is not None and pilot(x, y)))
                         and (not slot_required or checkpoint.is_file() and checkpoint.stat().st_size > 0),
-                        {"room": room, "relay_pixels": relay, "pilot_pixels": actor_px, "pilot_x": x})
+                        {"room": room, "relay_pixels": relay, "pilot_pixels": actor_px, "pilot_x": x, "pilot_y": y})
             return observe
 
         activate("Open", PANELS["status"][2])
         hero = await_measure(folder, process, "hero-has-relay", state("service", True))
         activate("Close", PANELS["status"][2])
-        arrived = await_measure(folder, process, "pilot-in-airlock", state("airlock", False, lambda x: 91 < x < 118))
+        arrived = await_measure(folder, process, "pilot-in-airlock", state("airlock", False, lambda x, y: 91 < x < 118))
         activate("Open", WINDOW_CLICK)
-        saved = await_measure(folder, process, "pilot-saved", state("airlock", False, lambda x: x < 145, slot_required=True))
+        saved = await_measure(folder, process, "pilot-saved", state("airlock", False, lambda x, y: x < 145, slot_required=True))
         saved_hash = sha256(checkpoint.read_bytes()).hexdigest()
         _walk_click(536, 450)
         moved = await_measure(folder, process, "pilot-moved-after-save",
-                              state("airlock", False, lambda x: x > max(148, saved["pilot_x"] + 20)))
+                              state("airlock", False, lambda x, y: x > max(148, saved["pilot_x"] + 20)))
         activate("Close", WINDOW_CLICK)
         hero_before_load = await_measure(folder, process, "hero-before-load", state("service", True))
         activate("Pull", PANELS["status"][2])
         loaded = await_measure(folder, process, "pilot-loaded-at-saved-position",
-                               state("airlock", False, lambda x: abs(x - saved["pilot_x"]) <= 8))
+                               state("airlock", False, lambda x, y: abs(x - saved["pilot_x"]) <= 8 and abs(y - saved["pilot_y"]) <= 8))
         _walk_click(536, 450)
         controlled = await_measure(folder, process, "pilot-still-controlled-after-load",
-                                   state("airlock", False, lambda x: x > max(148, loaded["pilot_x"] + 20)))
+                                   state("airlock", False, lambda x, y: x > max(148, loaded["pilot_x"] + 20)))
         activate("Close", WINDOW_CLICK)
         hero_after_load = await_measure(folder, process, "hero-keeps-own-inventory", state("service", True))
         assert sha256(checkpoint.read_bytes()).hexdigest() == saved_hash
