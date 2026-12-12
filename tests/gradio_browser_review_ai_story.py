@@ -113,12 +113,52 @@ def run(output):
             item = next(h for h in room.hotspots if h.id == SEAL)
             assert (item.x, item.y) == (136, 100)
             assert {r.item_id for r in room.use_rules if r.target_id == "Door"} == {SEAL}
+            if os.environ.get("AI_CHECK_EXPORT") == "1":
+                page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True).click()
+                download(page, "native-game-export-button", "native-game-export-file", output / "1440.zip")
         except Exception:
             page.screenshot(path=str(output / "chrome-failure.png"), timeout=10000)
             (output / "chrome-aria.txt").write_text(page.locator("body").aria_snapshot())
             raise
         finally:
-            browser.close()
+            page.context.close()
+        if os.environ.get("AI_CHECK_MOBILE") == "1":
+            mobile = browser.new_page(viewport={"width": 430, "height": 900}, accept_downloads=True)
+            mobile.set_default_timeout(60000)
+            try:
+                mobile.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
+                mobile.locator("#studio-project-file input[type=file]").set_input_files(str(edited))
+                expect(mobile.locator("#story-change-report textarea")).to_have_value("Gemeinsames Studio-Projekt geladen")
+                if os.environ.get("AI_CHECK_EXPORT") == "1":
+                    native_tab = mobile.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)
+                    if native_tab.is_visible():
+                        native_tab.click()
+                    else:
+                        mobile.get_by_role("button", name="More tabs", exact=True).click()
+                        mobile.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
+                    expect(native_tab).to_have_attribute("aria-selected", "true")
+                    download(mobile, "native-game-export-button", "native-game-export-file", output / "430.zip")
+                    assert (output / "430.zip").read_bytes() == (output / "1440.zip").read_bytes()
+                scenes = mobile.get_by_role("tab", name="Szenen", exact=True)
+                if scenes.is_visible():
+                    scenes.click()
+                else:
+                    mobile.get_by_role("button", name="More tabs", exact=True).click()
+                    mobile.get_by_role("button", name="Szenen", exact=True).click()
+                mobile.get_by_role("combobox", name="Sichtbares Objekt in dieser Szene").click()
+                mobile.get_by_role("option", name=re.compile(NAME)).click()
+                expect(mobile.get_by_role("spinbutton", name="X (Pixel)")).to_have_value("136")
+                expect(mobile.get_by_role("spinbutton", name="Y (Pixel)")).to_have_value("100")
+                saved_mobile = output / "mobile.studio.json"
+                download(mobile, "studio-project-save", "studio-project-download", saved_mobile)
+                assert saved_mobile.read_bytes() == edited.read_bytes()
+            except Exception:
+                mobile.screenshot(path=str(output / "chrome-mobile-failure.png"), timeout=10000)
+                (output / "chrome-mobile-aria.txt").write_text(mobile.locator("body").aria_snapshot())
+                raise
+            finally:
+                mobile.context.close()
+        browser.close()
 
 
 if __name__ == "__main__":

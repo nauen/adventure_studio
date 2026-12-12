@@ -56,7 +56,8 @@ def _run(command: list[str], timeout: int = 10) -> str:
 
 def validate_lighthouse_inventory_colors(project, recipe: dict,
                                          reward_rgb: tuple[int, int, int],
-                                         note_rgb: tuple[int, int, int]) -> dict[str, tuple[int, int, int]]:
+                                         note_rgb: tuple[int, int, int],
+                                         additional_markers=()) -> dict[str, tuple[int, int, int]]:
     """Guard the Lighthouse probe's RGB markers against ambiguous exported art.
 
     Only actual used colors count: unused palette slots are harmless. The
@@ -64,7 +65,7 @@ def validate_lighthouse_inventory_colors(project, recipe: dict,
     occur only for reward/note in Harbor and recipe items in Workshop.
     This is a fixture contract, not a restriction on general game exports.
     """
-    markers = {"WorkshopKey": reward_rgb, "HarborNote": note_rgb}
+    markers = {"WorkshopKey": reward_rgb, "HarborNote": note_rgb, **dict(additional_markers)}
     recipe_ids = []
     for item in (*recipe["ingredients"], recipe["result"]):
         item_id = item["item_id"]
@@ -592,11 +593,14 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         workshop_handoff_observer=None, lighthouse_before_note_observer=None,
         lighthouse_return_checkpoint_only=False, professor_office_choice_label: str | None = None,
         professor_archive_choice_label: str | None = None,
-        workshop_boundary_x: int | None = None) -> dict:
+        workshop_boundary_x: int | None = None, lighthouse_key_replacement: str | None = None) -> dict:
+    if lighthouse_key_replacement is not None and (reward_rgb is None or professor):
+        raise ValueError("A replacement key requires the native Lighthouse route")
     if lighthouse_return_checkpoint_only and (reward_rgb is None or harbor_observer is None):
         raise ValueError("A focused Lighthouse return requires the room observer")
     if workshop_scale_profile not in ("perspective", "fixed"):
         raise ValueError("Unknown Workshop scale observation profile")
+    note_rgb, replacement_rgb = (225, 80, 180), None
     if reward_rgb is not None:
         # Preflight and process startup can fail before the report-writing
         # finally block. Never leave a previous Lighthouse success visible.
@@ -608,7 +612,18 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         manifest = json.loads(manifest_bytes.decode("utf-8"))
         recipe, = [r for r in manifest["fixture_combinations"]
                    if r["room_id"] == "Workshop" and r["result"]["item_id"] == "RepairedFuse"]
-        validate_lighthouse_inventory_colors(exported, recipe, reward_rgb, (225, 80, 180))
+        extra_markers = ()
+        if lighthouse_key_replacement is not None:
+            room = next(r for r in exported.rooms if r.name == "Harbor")
+            replacement, = [h for h in room.hotspots if h.id == lighthouse_key_replacement and h.pickup]
+            note, = [h for h in room.hotspots if h.id == "HarborNote" and h.pickup]
+            rules = {rule.item_id for rule in room.use_rules if rule.target_id == "Door"}
+            if rules != {replacement.id}:
+                raise ValueError("The replacement is not the exported Workshop requirement")
+            note_rgb = room.palette[note.sprite_pixels[0]]
+            replacement_rgb = room.palette[replacement.sprite_pixels[0]]
+            extra_markers = ((replacement.id, replacement_rgb),)
+        validate_lighthouse_inventory_colors(exported, recipe, reward_rgb, note_rgb, extra_markers)
     if (bound_actor_rgb is None) != (bound_actor_region is None):
         raise ValueError("Bound NPC evidence needs both its color and authored position region")
     if not os.environ.get("DISPLAY"):
@@ -725,7 +740,6 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 _run(["xdotool", "key", "1"])  # sorted languages: de, en
                 time.sleep(0.6)
             if reward_rgb is not None:
-                note_rgb = (225, 80, 180)
 
                 def door_transition_pixels(frame):
                     # Closed door, open door, key, optional note.
@@ -1688,8 +1702,33 @@ def run(game_directory: Path, output: Path, voice: bool = False,
 
                 # Continue the same game and inventory, rather than starting
                 # a separate door/return fixture.
-                key = authored_item_center(output, "wrong-item", reward_rgb, inventory=True)
-                target = door_center(output, "wrong-item")
+                key_frame, key_rgb = "wrong-item", reward_rgb
+                if replacement_rgb is not None:
+                    old_key = authored_item_center(output, "wrong-item", reward_rgb, inventory=True)
+                    for point in ((408, 506), old_key, door_center(output, "wrong-item")):
+                        _click(*point)
+                        time.sleep(0.3)
+                    time.sleep(3)
+                    _capture(output, "old-key-blocked")
+                    blocked = door_transition_pixels("old-key-blocked")
+                    assert (close_rgb(scene_pixel(output, "old-key-blocked"), (70, 130, 190))
+                            and blocked[0] >= 40 and blocked[1] < 10 and blocked[2:] == [pixels, note_pixels]
+                            and colored_item_pixels(output, "old-key-blocked", replacement_rgb, inventory=True) < 10)
+                    marker = authored_item_center(output, "old-key-blocked", replacement_rgb)
+                    _click(328, 506)
+                    _click(*marker)
+                    def replacement_picked(frame):
+                        closed, opened, key_count, note_count = door_transition_pixels(frame)
+                        return (close_rgb(scene_pixel(output, frame), (70, 130, 190))
+                                and closed >= 40 and opened < 10 and [key_count, note_count] == [pixels, note_pixels]
+                                and colored_item_pixels(output, frame, replacement_rgb, inventory=True) >= 40
+                                and colored_item_pixels(output, frame, replacement_rgb) < 10)
+                    await_frame("replacement-picked", replacement_picked)
+                    report["old_reward_did_not_open_workshop"] = True
+                    report["lighthouse_replacement_pickup"] = {"click": list(marker), "item": lighthouse_key_replacement}
+                    key_frame, key_rgb = "replacement-picked", replacement_rgb
+                key = authored_item_center(output, key_frame, key_rgb, inventory=True)
+                target = door_center(output, key_frame)
                 for point in ((408, 506), key, target):
                     _click(*point)
                     time.sleep(0.3)
