@@ -16,7 +16,7 @@ def run(output):
     from gradio_browser_review_ai_story import HARBOR, SEAL
     room = next(r for r in parse_document((game / "project.json").read_text()).rooms if r.name == HARBOR)
     seal, = [item for item in room.hotspots if item.id == SEAL]
-    assert (seal.x, seal.y) == (136, 100)
+    assert (seal.x, seal.y) == (96, 100)
     old_key, = [item for item in room.hotspots if item.id == "WorkshopKey"]
     rgb = room.palette[old_key.sprite_pixels[0]]
     result = play_lighthouse(game, output / "native", reward_rgb=rgb, bound_actor_rgb=(195, 40, 45),

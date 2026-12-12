@@ -100,7 +100,7 @@ def run(output):
             y = page.get_by_role("spinbutton", name="Y (Pixel)")
             expect(x).to_have_value("152")
             expect(y).to_have_value("100")
-            x.fill("136")
+            x.fill("96")
             page.get_by_role("button", name="Position prüfen").click()
             expect(report).to_have_value(re.compile(r"VORSCHAU[\s\S]+BrassSeal"))
             confirm.click()
@@ -108,10 +108,10 @@ def run(output):
             edited = output / "after-discard-and-edit.studio.json"
             download(page, "studio-project-save", "studio-project-download", edited)
             edited_story, edited_game = parse_studio_project(edited.read_text())
-            assert edited_story == change_position(story, SEAL, 136, 100).story_json
+            assert edited_story == change_position(story, SEAL, 96, 100).story_json
             room = next(r for r in parse_document(edited_game).rooms if r.name == HARBOR)
             item = next(h for h in room.hotspots if h.id == SEAL)
-            assert (item.x, item.y) == (136, 100)
+            assert (item.x, item.y) == (96, 100)
             assert {r.item_id for r in room.use_rules if r.target_id == "Door"} == {SEAL}
             if os.environ.get("AI_CHECK_EXPORT") == "1":
                 page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True).click()
@@ -147,7 +147,7 @@ def run(output):
                     mobile.get_by_role("button", name="Szenen", exact=True).click()
                 mobile.get_by_role("combobox", name="Sichtbares Objekt in dieser Szene").click()
                 mobile.get_by_role("option", name=re.compile(NAME)).click()
-                expect(mobile.get_by_role("spinbutton", name="X (Pixel)")).to_have_value("136")
+                expect(mobile.get_by_role("spinbutton", name="X (Pixel)")).to_have_value("96")
                 expect(mobile.get_by_role("spinbutton", name="Y (Pixel)")).to_have_value("100")
                 saved_mobile = output / "mobile.studio.json"
                 download(mobile, "studio-project-save", "studio-project-download", saved_mobile)
