@@ -153,3 +153,20 @@ Pilotin Kamera 480, Pilotin X 503,75 und den Gestenhalt 6,070 s normal /
 lehnt diese beiden Spuren für das bearbeitete Ziel 472/496 ab. Damit ist
 der aktuellere Kontrollschnitt unabhängig vom alten Kostümprofil belegt,
 nicht die bearbeitete Timeline.
+
+### Auswahl und Formulardaten gemeinsam aktualisieren
+
+Der aktuelle Interaktionseditor lädt die Schrittdaten beim
+Benutzerereignis native_step.input. Ein programmatischer Wechsel des
+Dropdown-Werts nach Verschieben oder Rückgängigmachen löst dieses
+Ereignis nicht aus. Die Timeline-Bindung gibt daher nicht nur Projekt
+und Schrittindex zurück, sondern benutzt den bestehenden
+Aktions-Publisher für Index, geladene Schrittidentität und Formularwerte
+im selben Ergebnis. Beim späteren Einbau bleibt native-step-editor
+die gemeinsame Warteschlange.
+
+Im Browser nach Verschieben und Undo ohne erneuten Klick auf das
+Dropdown prüfen, dass der Schrittname und die geladenen Werte
+zusammenpassen. Einen unmittelbar folgenden normalen Ersetzen-Vorgang
+in einer Kopie ausprobieren; er darf nicht auf dem zuvor geladenen
+Schritt landen. Der vorbereitete Vertrag ist keine UI-Abnahme.

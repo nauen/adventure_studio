@@ -32,20 +32,31 @@ class CutsceneControlsTests(TestCase):
                      if value.startswith("Airlock|EvacuationPanel|Push"))
         raw, pick = sentinel.project, sentinel.step
         selection = SimpleNamespace(change=Mock())
-        earlier, later, undo = (SimpleNamespace(click=Mock()) for _ in range(3))
+        earlier, later, undo = (Mock() for _ in range(3))
         gr = SimpleNamespace(Row=nullcontext,
                              Button=Mock(side_effect=(earlier, later, undo)),
                              State=Mock(return_value=sentinel.undo_record),
                              update=lambda **kwargs: kwargs, Error=ValueError)
-        bind_cutscene_reorder(gr, raw, selection, pick)
-        apply, inputs, outputs = later.click.call_args.args
+        loaded, form = sentinel.loaded_step_identity, sentinel.form
+        outputs = [raw, pick, loaded, form]
+
+        def publish(changed, picked, pos):
+            return {raw: changed, pick: pos, loaded: (picked, pos), form: f"Schritt {pos}"}
+
+        bind_cutscene_reorder(gr, raw, selection, pick, outputs, publish)
+        apply, inputs, event_outputs = later.click.call_args.args
         self.assertEqual(inputs, [raw, selection, pick])
-        self.assertEqual(outputs, [raw, pick, sentinel.undo_record, undo])
-        changed, pos, record, button = apply(document, identity, 4)
-        self.assertEqual((pos, button["interactive"]), (5, True))
+        self.assertEqual(event_outputs, [*outputs, sentinel.undo_record, undo])
+        self.assertEqual(later.click.call_args.kwargs["concurrency_id"], "native-step-editor")
+        changed = apply(document, identity, 4)
+        self.assertEqual((changed[pick], changed[loaded], changed[form]), (5, (identity, 5), "Schritt 5"))
+        self.assertEqual(changed[undo], {"interactive": True})
+        record = changed[sentinel.undo_record]
         revert = undo.click.call_args.args[0]
-        self.assertEqual(revert(changed, identity, record), (document, 4, None, {"interactive": False}))
+        self.assertEqual(revert(changed[raw], identity, record),
+                         {raw: document, pick: 4, loaded: (identity, 4), form: "Schritt 4",
+                          sentinel.undo_record: None, undo: {"interactive": False}})
         with self.assertRaisesRegex(ValueError, "diese Szene"):
-            revert(changed, "Service|StatusPanel|Close", record)
+            revert(changed[raw], "Service|StatusPanel|Close", record)
         reset = selection.change.call_args.args[0]
         self.assertEqual(reset(), (None, {"interactive": False}))

@@ -67,11 +67,24 @@ def run(output):
                 expect(card(8)).to_contain_text("Wartet auf die Kamera")
                 if width == 1440:
                     pick(4)
+                    loaded = page.locator("#native-action-step-selection textarea, #native-action-step-selection input")
+                    amount = page.locator("#native-action-amount input")
+                    expect(loaded).to_have_value(re.compile(r"Schritt 5$"))
                     page.locator("#studio-cutscene-later").click()
                     expect(card(5)).to_contain_text("Dauer: 2 s")
+                    expect(loaded).to_have_value(re.compile(r"Schritt 6$"))
+                    expect(amount).to_have_value("2")
                     page.locator("#studio-cutscene-undo").click()
                     expect(card(4)).to_contain_text("Dauer: 2 s")
+                    expect(loaded).to_have_value(re.compile(r"Schritt 5$"))
+                    expect(amount).to_have_value("2")
                     expect(page.locator("#studio-cutscene-undo")).to_be_disabled()
+                    # No dropdown input after undo: the normal replace form must
+                    # already point at the restored selection and loaded step.
+                    for check in ("1", "2"):
+                        amount.fill(check)
+                        page.locator("#native-action-replace").click()
+                        expect(card(4)).to_contain_text(f"Dauer: {check} s")
                     download(page, "studio-project-save", "studio-project-download", saved)
                 else:
                     bounds = timeline.bounding_box()

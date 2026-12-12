@@ -12,8 +12,9 @@ def bind_cutscene_preview(gr, native_state, selected_interaction):
     return preview
 
 
-def bind_cutscene_reorder(gr, native_state, selected_interaction, selected_step):
-    """Use the same action selection, validated edit and project state as the scene editor."""
+def bind_cutscene_reorder(gr, native_state, selected_interaction, selected_step,
+                          action_outputs, publish):
+    """Update the selected step and loaded form through the native action publisher."""
     from .studio_cutscene_edit import move_cutscene_step, undo_cutscene_move
 
     record = gr.State()
@@ -22,17 +23,21 @@ def bind_cutscene_reorder(gr, native_state, selected_interaction, selected_step)
         later = gr.Button("Schritt nach hinten", elem_id="studio-cutscene-later")
         undo = gr.Button("Verschieben rückgängig", interactive=False, elem_id="studio-cutscene-undo")
 
+    def publish_change(raw, selection, step, command):
+        updates = publish(raw, selection, step)
+        return {**updates, record: command, undo: gr.update(interactive=command is not None)}
+
     def mover(direction):
         def apply(raw, selection, step):
             try:
                 changed, pos, command = move_cutscene_step(raw, selection, step, direction)
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
-            return changed, pos, command, gr.update(interactive=True)
+            return publish_change(changed, selection, pos, command)
 
         return apply
 
-    outputs = [native_state, selected_step, record, undo]
+    outputs = [*action_outputs, record, undo]
     editors = {"concurrency_id": "native-step-editor", "concurrency_limit": 1, "show_progress": "hidden"}
     for button, direction in ((earlier, "Nach oben"), (later, "Nach unten")):
         button.click(mover(direction), [native_state, selected_interaction, selected_step], outputs, **editors)
@@ -44,7 +49,7 @@ def bind_cutscene_reorder(gr, native_state, selected_interaction, selected_step)
             changed, pos = undo_cutscene_move(raw, selection, command)
         except ValueError as exc:
             raise gr.Error(str(exc)) from exc
-        return changed, pos, None, gr.update(interactive=False)
+        return publish_change(changed, selection, pos, None)
 
     undo.click(revert, [native_state, selected_interaction, record], outputs, **editors)
     selected_interaction.change(lambda: (None, gr.update(interactive=False)), [], [record, undo],
