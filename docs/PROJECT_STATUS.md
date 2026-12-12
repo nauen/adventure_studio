@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Größere Rätselgeschichten ohne unnötigen Analyseabbruch:** Bei
+unabhängigen dauerhaften Fortschritten muss das Studio nicht alle
+Reihenfolgen durchspielen. [Rätsel mit 18 Pflichtgegenständen](acceptance/V6_LARGE_STORY_GOAL_PLAN.md#nachweis-im-regulären-studio)
+im regulären Editor gespeichert und im unveränderten ScummVM geprüft.
+Verbrauchende Rezepte behalten die exakte Prüfung samt Schutzbudget.
+
 **Spielwerte beim Teststart vorbelegen:** Ein separates Testspiel kann
 einen vorhandenen Wert vor dem ersten Raum aus einem nativen Startargument
 setzen. [Station 7](acceptance/V6_INSPECTION_BOOT_VALUE_PLAN.md#nachweis-im-regulären-studio)

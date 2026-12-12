@@ -135,6 +135,48 @@ def project_goal_state(project: Project) -> Project:
     )
 
 
+def monotone_goal_path(project: Project) -> tuple[bool, tuple[str, ...] | None]:
+    """Prove reachability and absence of softlocks without listing permutations.
+
+    Use this only when no effect takes a true bit away and a negative guard
+    is either constant or can only be disabled by running its own action.
+    Running another action then cannot remove any distinct pending choice.
+    The closure is reachable from every reachable state, so a goal in that
+    closure proves that no reachable state loses access to the ending.
+    """
+    validate(project)
+    if any(not goal.equals for goal in project.goals):
+        return False, None
+    writers: dict[str, set[str]] = {}
+    for action in project.actions:
+        for effect in action.effects:
+            if not effect.value:
+                return False, None
+            writers.setdefault(effect.key, set()).add(action.id)
+    if any(not guard.equals and writers.get(guard.key, set()) - {action.id}
+           for action in project.actions for guard in action.requires):
+        return False, None
+
+    values = dict(project.initial)
+    path: list[str] = []
+    pending = list(project.actions)
+    while not _matches(values, project.goals):
+        retry = []
+        for action in pending:
+            if not _matches(values, action.requires):
+                retry.append(action)
+                continue
+            if any(not values[effect.key] for effect in action.effects):
+                values.update((effect.key, True) for effect in action.effects)
+                path.append(action.id)
+                if _matches(values, project.goals):
+                    break
+        if len(pending) == len(retry):
+            return True, None
+        pending = retry
+    return True, tuple(path)
+
+
 def analyze(project: Project, max_states: int = 100_000) -> Analysis:
     validate(project)
     start = _state_tuple(dict(project.initial))
