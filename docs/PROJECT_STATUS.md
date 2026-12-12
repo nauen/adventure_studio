@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Schattenfarben ohne Datenverlust bearbeiten:** Im normalen
+Interaktionseditor lässt sich der betroffene Palettenbereich getrennt von
+den Vergleichsfarben einstellen. Er bleibt auch nach dem Ersetzen eines
+vorhandenen Schritts erhalten. [Desktop, Handy und unverändertes ScummVM](acceptance/V6_ROOM_SHADOW_SOURCE_EDIT_PLAN.md) belegen den gezielten
+Schatten auf einem Palettenplatz und eine unveränderte Kontrollfläche.
+
 **Kostüme weiterbearbeiten:** Unterstützte klassische COST-Ressourcen lassen
 sich mit ihrer Palette als neue, bearbeitbare Kopie ins Projekt übernehmen.
 [Station 7 im Browser und unveränderten ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48813293535/artifacts/16539825058)
