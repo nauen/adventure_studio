@@ -20,13 +20,13 @@ def observe(output, process):
     def use(x, y):
         click(x, y)
         click(*PANELS["status"][2])
-        _run(["xdotool", "mousemove", "813", "232"])
+        _run(["xdotool", "mousemove", "10", "10"])
 
     def ink(image):
         diff = ImageChops.difference(baseline.crop(DEFAULT_TEXT), image.crop(DEFAULT_TEXT))
         return sum(diff.convert("L").histogram()[25:])
 
-    _run(["xdotool", "mousemove", "813", "232"])
+    _run(["xdotool", "mousemove", "10", "10"])
     initial = await_positions("start-at-origin", robot=288)
     baseline, _ = measure()
     use(232, 565)  # Close starts the patrol.
@@ -47,7 +47,10 @@ def observe(output, process):
     while time.monotonic() < until:
         image, data = measure()
         _, x = data["robot"]
-        assert ink(image) < 45, "Stopped patrol continued into the arrival action"
+        pixels = ink(image)
+        if pixels >= 45:
+            image.save(output / "unexpected-caption-after-stop.png")
+            raise AssertionError(f"Stopped patrol changed {pixels} pixels in the caption area at X={x}")
         if x is not None:
             stopped_positions.append(x)
             if len(stopped_positions) > 10 and max(stopped_positions[-10:]) - min(stopped_positions[-10:]) > 1:

@@ -1,72 +1,44 @@
-name: Figuren in gewöhnlichen Hintergrundabläufen
+name: Background actor patrol on the unchanged Studio export
 on:
   push:
     branches: ['diagnostics/v6-background-actor-movement']
 permissions:
   contents: read
+  actions: read
 jobs:
-  calculate:
-    name: Laufweg, Abbruch und Ankunft im Studio-Export prüfen
+  replay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio, ScummC build tools and stock ScummVM
-        timeout-minutes: 18
+      - name: Install stock ScummVM and its test display
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
+          python -m pip install -e . Pillow fonttools
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
-      - name: Build pinned ScummC and unchanged required upstream assets
-        run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git checkout --quiet FETCH_HEAD
-          test -f man/tools/scc.xml
-          test -f man/tools/header.xslt
-          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Start the normal Studio
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
+      - name: Retrieve both exact browser exports from the original run
         env:
-          CODESPACES: 'true'
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-          GRADIO_ANALYTICS_ENABLED: 'False'
-          PYTHONPATH: src:tests:.
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/background-actor-studio
-          nohup python -m adventure_studio.studio_gradio >/tmp/background-actor-studio/gradio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/background-actor-studio/gradio.log
-          exit 1
-      - name: Check typed room-cue steps and compatibility
-        env:
-          PYTHONPATH: src:tests:.
-        run: |
-          python -m unittest discover -s tests -p test_background_actor_movement.py
-          python -m unittest discover -s tests -p 'test_native_room_cue*.py'
-      - name: Author and reopen the same game at both viewports
-        env:
-          PYTHONPATH: src:tests:.
-        run: python tests/gradio_browser_v6_background_actor_movement.py /tmp/background-actor-studio
-      - name: Observe the unchanged interpreter from the exact game export
+          gh api "repos/${{ github.repository }}/actions/artifacts/16605181462/zip" >/tmp/background-actor-original.zip
+          echo 'ba5c41f2ff67b23878e3f057aebcc1706139b9ca5dc6f513b18674e2826cd670  /tmp/background-actor-original.zip' | sha256sum -c
+          cd /tmp/background-actor-studio
+          unzip -q /tmp/background-actor-original.zip 430.zip 1440.zip -d .
+          cmp 430.zip 1440.zip
+          echo '0ecb877a117efb7dddfea5f3190163f356c2865b302744e64f6ba787ca459609  430.zip' | sha256sum -c
+          unzip -p 430.zip tentacle.000 | sha256sum | grep -Fx '96712600dd29f3aea78cbae0fea19fce3faae81f258797abe4dcd9c78b4897ff  -'
+          unzip -p 430.zip tentacle.001 | sha256sum | grep -Fx 'c8bb632c13ad49fa7b1bc353f8700e2b13c7b6dd591a4c4140cdb9045e241d38  -'
+      - name: Verify the native patrol, explicit stop and actual arrival plus both game endings
         env:
           PYTHONPATH: src:tests:.
         run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_v6_background_actor_movement.py /tmp/background-actor-studio
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v6-background-actor-movement
+          name: v6-background-actor-original-export-replay
           path: /tmp/background-actor-studio/
           if-no-files-found: warn
