@@ -51,8 +51,13 @@ def run(output):
     rooms = []
     for room in document.rooms:
         if room.name == "Workshop":
-            palette = (*room.palette, (25, 40, 230))
-            hotspots = tuple(replace(h, sprite_pixels=bytes([len(palette) - 1]) * (h.width * h.height),
+            # Pinned road/devil.scost maps the fallback protagonist to
+            # room slots 16–47. Slot 22 visibly recolors the actor, even
+            # if no authored costume declared that RGB. Keep the actual
+            # recipe marker outside the entire range.
+            result_slot = max(48, len(room.palette))
+            palette = (*room.palette, *((0, 0, 0),) * (result_slot - len(room.palette)), (25, 40, 230))
+            hotspots = tuple(replace(h, sprite_pixels=bytes([result_slot]) * (h.width * h.height),
                                      authored_sprite=True) if h.id == "RepairedFuse" else h for h in room.hotspots)
             room = replace(room, palette=palette, hotspots=hotspots)
         rooms.append(room)
