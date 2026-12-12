@@ -73,6 +73,33 @@ class InteractionLiveBranchTest(TestCase):
         self.assertRegex(override, r"if \(ASCommittedSteps < 2\) \{\s*if \(ASGameVar_ConsoleReady == 1\)")
         self.assertRegex(override, r"if \(ASCommittedSteps < 3\) \{\s*ASGameVar_ConsoleFinished = 1;")
 
+    def test_selected_branch_can_change_a_room_object_and_keep_authored_skip_order(self):
+        candidate, interaction = self.candidate()
+        interaction["skippable"] = True
+        state = lambda value: {"type": "set_object_state", "hotspot_id": "AlarmPanel", "state": value}
+        interaction["steps"][-2]["when_true"].append(state(0))
+        interaction["steps"][-2]["when_false"].append(state(1))
+        interaction["steps"].insert(-3, state(1))
+        interaction["steps"].append(state(1))
+        doc = parse_document(json.dumps(candidate))
+        self.assertEqual(parse_document(canonical_json(doc)), doc)
+        code = self.emit(doc)
+        body, override = code.split("ASGameVar_ConsoleReady = 0;", 1)[1].split("override", 1)
+        self.assertRegex(body, r"setObjectState\(AlarmPanel,1\);\s*ASCommittedSteps = 2;\s*delaySeconds")
+        self.assertRegex(override, r"if \(ASCommittedSteps < 3\) \{\s*if \(ASGameVar_ConsoleReady == 1\)")
+        self.assertRegex(override, r"if \(ASCommittedSteps < 5\) \{\s*setObjectState\(AlarmPanel,1\);")
+
+    def test_branch_object_state_rejects_nonlocal_or_missing_state(self):
+        candidate, interaction = self.candidate()
+        action = {"type": "set_object_state", "hotspot_id": "Other::AlarmPanel", "state": 1}
+        branch = interaction["steps"][-2]
+        branch["when_true"].append(action)
+        with self.assertRaisesRegex(ValueError, "Objekt.*Raum"):
+            parse_document(json.dumps(candidate))
+        action.update(hotspot_id="AlarmPanel", state=7)
+        with self.assertRaisesRegex(ValueError, "Zustand"):
+            parse_document(json.dumps(candidate))
+
     def test_value_decision_does_not_accept_a_yielding_branch_on_the_atomic_path(self):
         candidate, interaction = self.candidate()
         interaction["steps"][-2]["when_true"] = [interaction["steps"][-3]]
