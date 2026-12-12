@@ -816,7 +816,7 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Laufwege",
       "studio": "Bildgestützter Raumeditor: Walkbox-Ecken, Entfernen, Masken, Skalierung, fünf Originalflags. Vorschau, Übernahme und Download: benannte Boxdatei, originales BOXD mit BOXM/SCAL oder separates SCAL. Fester Maßstab oder vorhandener Perspektiv-Slot pro ausgewählter Box. Übernommene Laufzonen-Änderungen für den ausgewählten Raum rückgängig machen und wiederholen. Benannte Walkboxen sichtbar umbenennen oder den Namen löschen. Getrennte BOXD-/BOXM-/SCAL-Dateien in derselben Vorschau zusammenstellen und ausdrücklich übernehmen. Mehrere Laufbereiche im selben Raum auswählen, gemeinsam verschieben und als einen Schritt rückgängig machen.",
-      "export": "Im Leuchtturm bleiben beide vollständigen Dateivarianten nach Speichern und Wiederöffnen bytegleich, bei Original-BOXD inklusive reservierter Box 0 und Blockreihenfolge. Der native ScummVM-Export behält Laufgrenze, Perspektive und die bisherigen Endläufe. Fester Wert und Perspektiv-Slot in Chrome gespeichert und mit unveränderten Routen und SCAL in ScummVM verglichen. Chrome stellte eine gelöschte verbundene Seitenbox samt Flags wieder her; das erneute Entfernen wurde nativ geprüft. UTF-8-Boxname blieb nach Wiederöffnen und Download erhalten; die verlinkten ScummVM-Spieldateien änderten sich nicht. Die drei einzelnen Leuchtturm-Ressourcen kamen nach Wiederöffnen exakt zusammengeführt zurück und verlinkten bytegleich zum bereits gespielten Original-BOXD-Spiel. Der Leuchtturm-Export erhält die Routenmatrix; unverändertes ScummVM belegt den verschobenen verbundenen Korridor sowie den Abschluss mit und ohne Laden.",
+      "export": "Im Leuchtturm bleiben beide vollständigen Dateivarianten nach Speichern und Wiederöffnen bytegleich, bei Original-BOXD inklusive reservierter Box 0 und Blockreihenfolge. Der native ScummVM-Export behält Laufgrenze, Perspektive und die bisherigen Endläufe. Fester Wert und Perspektiv-Slot in Chrome gespeichert und mit unveränderten Routen und SCAL in ScummVM verglichen. Chrome stellte eine gelöschte verbundene Seitenbox samt Flags wieder her; das erneute Entfernen wurde nativ geprüft. UTF-8-Boxname blieb nach Wiederöffnen und Download erhalten; die verlinkten ScummVM-Spieldateien änderten sich nicht. Die drei einzelnen Leuchtturm-Ressourcen kamen nach Wiederöffnen exakt zusammengeführt zurück und verlinkten bytegleich zum bereits gespielten Original-BOXD-Spiel. Der Leuchtturm-Export erhält die Routenmatrix; unverändertes ScummVM belegt den verschobenen verbundenen Korridor sowie den Abschluss mit und ohne Laden. Station 7: Rückgängig und Wiederholen behalten bei einer Punktabfrage dasselbe physische Polygon, auch wenn seine Nummer wechselt. Normal gespeicherter Desktop- und Handy-Export sind identisch; unverändertes ScummVM bestätigt die Abfrage und beide Spielenden.",
       "offen": "Weitere Original-Mehrfachaktionen und restliche Flag-Laufzeittests bleiben eigene Abnahmen. Dateien ohne die nötigen Begleitblöcke werden nicht still ergänzt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/boxedit.xml",
       "belege": [
@@ -831,7 +831,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47201430540",
         "https://github.com/nauen/adventure_studio/actions/runs/47202434045/artifacts/15772218376",
         "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821",
-        "https://github.com/nauen/adventure_studio/actions/runs/48951356887/artifacts/16606937833"
+        "https://github.com/nauen/adventure_studio/actions/runs/48951356887/artifacts/16606937833",
+        "https://github.com/nauen/adventure_studio/actions/runs/49018238030/artifacts/16636141072"
       ]
     },
     "tool:cost": {
@@ -3071,13 +3072,14 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Interaktionen → „Raumpunkt in einem Laufbereich prüfen“: Punkt und vorhandenen Laufbereich wählen und 0 oder 1 als Spielwert speichern.",
-      "export": "Stock ScummVM bestätigt in Station 7 für Box 1 jeweils innen und an der Kante 1, außen 0. Desktop und Mobil exportieren bytegleich; beide bisherigen Enden und Kontrollspielstand bleiben erhalten.",
+      "export": "Stock ScummVM bestätigt in Station 7 für Box 1 jeweils innen und an der Kante 1, außen 0. Desktop und Mobil exportieren bytegleich; beide bisherigen Enden und Kontrollspielstand bleiben erhalten. Nach Entfernen, Rückgängig und Wiederholen prüft dieselbe Punktabfrage dasselbe Polygon (Studio-Indizes 3 → 2 → 3 → 2 → 3). Der bei 430 px erneut geöffnete Export bestätigt in unverändertem ScummVM den Punkt im ursprünglichen Ostbereich.",
       "offen": "Belegt sind feste Raumkoordinaten einer vorhandenen Box. Laufend wechselnde Eingabekoordinaten und weitere Geometrien separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L866",
       "belege": [
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/isInBox.xml",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3311-L3316",
-        "https://github.com/nauen/adventure_studio/actions/runs/48470102124/artifacts/16366191403"
+        "https://github.com/nauen/adventure_studio/actions/runs/48470102124/artifacts/16366191403",
+        "https://github.com/nauen/adventure_studio/actions/runs/49018238030/artifacts/16636141072"
       ]
     },
     "builtin:waitForAnimation": {
@@ -4600,6 +4602,24 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/49008715131/artifacts/16631746341",
         "https://github.com/nauen/adventure_studio/actions/runs/49011860768/artifacts/16633336725"
+      ]
+    },
+    "scene-boundary-global-cue": {
+      "anzeige": "Spielweit auf Beginn oder Ende einer Zwischenszene reagieren (SCRP)",
+      "regeln": [
+        "roomscrdecl",
+        "scripttype"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Hintergrundabläufe → Spielweit → Starten → Beim Beginn einer Zwischenszene / Am Ende einer Zwischenszene.",
+      "export": "Desktop und 430 px exportieren bytegleich. In unverändertem ScummVM beobachtet Station 7 normal und nach Escape 0 vor der Szene, 1 am Interaktionsbeginn und 11 nach dem Ende. Ein normaler Folgeklick lässt 11 unverändert. Eingabe und Zeiger funktionieren danach, beide Enden und Kontrollspielstand bleiben erhalten.",
+      "offen": "Verschachtelte und gewaltsam beendete Blöcke sowie frei wählbare Szenenargumente sind nicht separat belegt. Ein wartender Hintergrundablauf muss beim nächsten Szenenschritt nicht fertig sein.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/include/scummVars6.s#L62-L65",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49015061737/artifacts/16634226440",
+        "https://github.com/nauen/adventure_studio/actions/runs/49017959533/artifacts/16635791476",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script.cpp#L1574-L1644"
       ]
     },
     "room-exit-local-action": {

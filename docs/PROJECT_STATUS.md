@@ -6,6 +6,16 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Laufbereich-Abfragen bleiben beim Rückgängigmachen richtig zugeordnet:**
+[Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_WALKBOX_QUERY_HISTORY_PLAN.md#nachweis-im-regulären-studio)
+belegt denselben Zielbereich nach Entfernen, Rückgängig und Wiederholen.
+
+**Hintergrundabläufe können bei Szenenbeginn oder -ende starten:** Die
+beiden Startauslöser ergänzen vorhandene Zwischenszenen, auch wenn sie mit
+Escape übersprungen werden. [Station 7 am Desktop, Handy und in
+unverändertem ScummVM](acceptance/V6_SCENE_BOUNDARY_CUE_PLAN.md#nachweis-im-regulären-studio)
+belegt den Beginn, das Ende und die danach wieder nutzbaren Spielaktionen.
+
 **Eigene Rückmeldung für unbelegte Spielaktionen:** Ein spielweiter
 Hintergrundablauf kann den eingebauten Standardtext ersetzen, ohne
 vorhandene Objektaktionen zu übergehen. [Station 7 am Desktop,
