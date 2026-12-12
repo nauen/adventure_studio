@@ -26,7 +26,7 @@ from .studio_catalog import relationship_svg, story_catalog
 from .studio_charset_preview_controls import build_charset_preview_controls
 from .studio_walkbox_lifecycle import remove_room_walkbox
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND
-from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR
+from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, OBJECT_IMAGE_CURSOR, RESTORE_PROJECT_CURSOR
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT
 from .scumm_room_shadow import (
     ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND, shadow_source_from_fields,
@@ -583,6 +583,11 @@ def make_app():
             return [(f"Sound: {name}", name) for name in room_action_sound_ids(raw, room)]
         if kind == "Objekt umbenennen":
             return list(object_rename_target_choices(document, room))
+        if kind == OBJECT_IMAGE_CURSOR:
+            return [(f"{label} ({area.name})", object_id if area.name == room else f"{area.name}::{object_id}")
+                    for area in document.rooms
+                    for label, object_id in object_rename_target_choices(document, area.name)
+                    if any(obj.id == object_id and obj.sprite_pixels is not None for obj in area.hotspots)]
         if kind == "Objektzustand setzen":
             return [*((f"Objekt: {name}", name) for name in objects),
                     *((f"{label} ({area.name})", f"{area.name}::{object_id}")
@@ -1945,7 +1950,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", SWITCH_PLAYER_KIND, *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, ACTOR_RESET_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_SHADOW_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", ACTOR_RENAME_KIND, TURN_FIGURE_KIND, HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_SET_KIND, ACTOR_APPROACH_WIDTH_SET, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", STOP_ALL_MUSIC_KIND, MASTER_MUSIC_LEVEL_SET, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, STOP_OTHER_SCRIPTS_KIND, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", SWITCH_PLAYER_KIND, *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, ACTOR_RESET_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, OBJECT_IMAGE_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_SHADOW_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", ACTOR_RENAME_KIND, TURN_FIGURE_KIND, HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_SET_KIND, ACTOR_APPROACH_WIDTH_SET, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", STOP_ALL_MUSIC_KIND, MASTER_MUSIC_LEVEL_SET, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, STOP_OTHER_SCRIPTS_KIND, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -4722,7 +4727,7 @@ def make_app():
             return gr.update(label=label, visible=True, allow_custom_value=False, choices=animations,
                              value=current if current in animations else animations[0] if animations else None)
 
-        def native_action_labels(kind, raw=None, room=None, actor=None, animation=None):
+        def action_field_labels(kind, raw=None, room=None, actor=None, animation=None):
             if kind == SWITCH_PLAYER_KIND:
                 hidden = [gr.update(visible=False) for _ in action_field_outputs]
                 hidden[6] = gr.update(visible=True, label="Neue Spielfigur")
@@ -4740,6 +4745,14 @@ def make_app():
                 hidden[0] = gr.update(visible=True, label="Anzeigedauer (Sekunden)", info=None)
                 hidden[1] = gr.update(visible=True, label="Abstand von links (X)", precision=0)
                 hidden[2] = gr.update(visible=True, label="Abstand von oben (Y)", precision=0)
+                return tuple(hidden)
+            if kind == OBJECT_IMAGE_CURSOR:
+                hidden = [gr.update(visible=False) for _ in action_field_outputs]
+                hidden[0] = gr.update(visible=True, label="Durchsichtige Farbe (0–255)",
+                                      info="255 ist die normale Transparenz.")
+                hidden[1] = gr.update(visible=True, label="Klickpunkt: X", precision=0)
+                hidden[2] = gr.update(visible=True, label="Klickpunkt: Y", precision=0)
+                hidden[5] = gr.update(visible=True, label="Objektbild", allow_custom_value=False)
                 return tuple(hidden)
             if kind in (DRAW_SCREEN_RECTANGLE_KIND, CAPTURE_PLAYFIELD_CURSOR):
                 hidden = [gr.update(visible=False) for _ in action_field_outputs]
@@ -4826,10 +4839,6 @@ def make_app():
                                 native_target, native_actor, native_animation, native_face_direction, native_cue_target,
                                 native_notice_text, native_notice_position, native_notice, native_verb_availability,
                                 native_verb_background, native_raster_layout, native_rectangle_end, native_snapshot_verbs]
-        native_kind.change(native_action_labels,
-                           [native_kind, native_state, native_room, native_actor, native_animation], action_field_outputs,
-                           preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
-
         native_kind.change(lambda kind: gr.update(visible=kind == ROOM_SHADOW_KIND),
                            [native_kind], [native_shadow_source], preprocess=False, queue=False,
                            trigger_mode="always_last", show_progress="hidden")
@@ -4943,6 +4952,8 @@ def make_app():
               trigger_mode="always_last", show_progress="hidden")
 
         def native_action_initial_values(kind):
+            if kind == OBJECT_IMAGE_CURSOR:
+                return 255, 0, 0, ""
             if kind == STAMP_ROOM_OBJECT:
                 return 1, None, None, ""
             if kind == CHOICE_GAME_VALUE_KIND:
@@ -4992,14 +5003,24 @@ def make_app():
                 return gr.update(choices=choices, value="fixed")
             if kind == ACTOR_RESET_KIND and current not in {mode for _, mode in choices}:
                 return gr.update(choices=choices, value="keep_heading")
-            if kind in ("Gesprochene Zeile", THOUGHT_KIND, "Objekt umbenennen", "Objektzustand setzen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, *MUSIC_MIX_KINDS, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND) and current not in {value for _, value in choices}:
+            if kind in ("Gesprochene Zeile", THOUGHT_KIND, "Objekt umbenennen", "Objektzustand setzen", OBJECT_IMAGE_CURSOR, OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, *MUSIC_MIX_KINDS, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 
-        # Read the previous target as-is when its action's choices just changed.
-        native_kind.input(refresh_action_target_options,
-                          [native_state, native_room, native_kind, native_target, native_hotspot], [native_target],
-                          preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
+        def native_action_labels(kind, raw=None, room=None, actor=None, animation=None,
+                                 target=None, source_id=None):
+            updates = list(action_field_labels(kind, raw, room, actor, animation))
+            # The target label and options must arrive together. A delayed
+            # second update could otherwise clear a target already selected.
+            choices = refresh_action_target_options(raw, room, kind, target, source_id)
+            if "__type__" in updates[5] and "choices" in choices:
+                updates[5].update(choices)
+            return tuple(updates)
+
+        native_kind.change(native_action_labels,
+                           [native_kind, native_state, native_room, native_actor, native_animation,
+                            native_target, native_hotspot], action_field_outputs,
+                           preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def shuffle_range_defaults(raw, kind, target):
             if raw and kind == SHUFFLE_STATE_LIST_KIND:

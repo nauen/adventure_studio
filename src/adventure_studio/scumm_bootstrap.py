@@ -31,7 +31,7 @@ from .scumm_actor_local_value import ActorLocalReadStep, ActorLocalWriteStep
 from .scumm_actor_approach_width import SetActorApproachWidthStep, SampleActorApproachWidthStep
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
 from .scumm_palette_lookup import SamplePaletteColorStep
-from .scumm_cursor import PlayfieldCursorStep, RestoreProjectCursorStep
+from .scumm_cursor import ObjectImageCursorStep, PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_frame_wait import WaitScriptUpdates
 from .scumm_speech_placement import emit_positioned_speech
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
@@ -1456,6 +1456,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     targets = {step.hotspot_id for sequence in active for step in sequence.steps
                if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, RenameObjectStep,
                                     PickupObjectStep, InventoryHandoffStep, TimedObjectStateStep))}
+    targets.update(step.object_id for sequence in active for step in sequence.steps
+                   if isinstance(step, ObjectImageCursorStep))
     targets.update(child.hotspot_id for sequence in active for branch in sequence.steps
                    if isinstance(branch, BranchCue) for child in walk_cue_actions((branch,))
                    if isinstance(child, ObjectStateStep))
@@ -1843,6 +1845,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         track_camera = tracks_ordered_camera(sequence)
         track_music = tracks_ordered_music(sequence)
         track_branch_objects = tracks_branch_objects(sequence)
+        track_cursor = track_variables and any(isinstance(step, ObjectImageCursorStep) for step in sequence.steps)
         instructions = []
         pending = []
         for index, step in enumerate(sequence.steps):
@@ -1859,6 +1862,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     timer="ASAnimationWaitLeft"))
             elif isinstance(step, DrawScreenRectangleStep):
                 instructions.append(f"            {step.scummc()}\n")
+            elif isinstance(step, ObjectImageCursorStep):
+                instructions.extend(f"            {line}\n" for line in step.scummc(
+                    inventory_rooms or (room_asset,), room_name, sequence.playfield_bounds))
             elif isinstance(step, PlayfieldCursorStep):
                 instructions.extend(f"            {line}\n" for line in step.scummc(sequence.playfield_bounds))
             elif isinstance(step, RestoreProjectCursorStep):
@@ -2240,6 +2246,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     or (track_music and is_ordered_music_action(step))
                     or (track_motion and (isinstance(step, ordered_motion) or ordered_reset_setting(sequence, step)))
                     or (track_branch_objects and isinstance(step, ordered_branch_object_steps))
+                    or (track_cursor and isinstance(step, (ObjectImageCursorStep, RestoreProjectCursorStep)))
                     or (track_palette and isinstance(step, palette_steps))
                     or (track_camera and isinstance(step, ordered_camera))):
                 actions = instructions[start:]
@@ -2541,7 +2548,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += "                printBegin();\n"
         if restore_actor_text:
             commit += "                egoPrintBegin();\n"
-        if any(isinstance(step, RestoreProjectCursorStep) for step in sequence.steps):
+        if (not any(isinstance(step, ObjectImageCursorStep) for step in sequence.steps)
+                and any(isinstance(step, RestoreProjectCursorStep) for step in sequence.steps)):
             # A skipped live capture must never sample a different frame.
             # An explicitly authored return to the project pointer is stable.
             commit += "                ResRoom::ASRestoreProjectCursor();\n"

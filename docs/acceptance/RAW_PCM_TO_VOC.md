@@ -11,3 +11,21 @@ Den vorhandenen VOC-Effekt-/Dialogpfad verwenden: Mono-PCM im Leuchtturm oder in
 ## Abnahme
 
 [Station 7 in Chrome und ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47208726033/artifacts/15775519488) verifiziert die selben .000/.001-Dateien. Das 731-Hz-Testsignal des tatsächlichen Browserimports ist knapp zwei Sekunden im nativen Audiomitschnitt enthalten; beide normalen Endpfade (ungeladen und geladen) melden Exit-Code 0. Die Bedienung benötigt keine externe Konvertierung. Ein separater VOC-Download außerhalb eines Studio-Projekts ist noch nicht geprüft.
+
+## Importierte Töne im Aktionseditor zuverlässig auswählen
+
+Beim Wechsel zu „Sound starten“ kommen Beschriftung und verfügbare Töne
+gemeinsam. Eine verspätete zweite Aktualisierung kann die gerade gewählte
+Datei nicht mehr abwählen. Die Fachlogik und das Exportformat bleiben gleich.
+
+[Desktop-Import und verlinktes Spiel](https://github.com/nauen/adventure_studio/actions/runs/48979242660/artifacts/16618777469):
+In Station 7 den importierten Ton der Aktion zugewiesen, gespeichert und
+erneut geöffnet. Die erste Handy-Prüfung las noch die vorherige Aktion;
+[die getrennte Handy-Prüfung](https://github.com/nauen/adventure_studio/actions/runs/48982118789/artifacts/16619574761)
+öffnet das unveränderte gespeicherte Projekt, zeigt denselben gewählten Ton
+und liefert bei 430 px ein bytegleiches Archiv (SHA-256
+`61d2965b6455d59f44d2eed32fe7a2dd55990d6c5d08c328a9b15e6c5e35f8a7`).
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48982021624/artifacts/16620117827)
+spielt genau dieses Archiv. Der Ton hebt sich deutlich vom Untergrund ab
+(Pegelspitze 0,994 gegenüber 0,202 davor); beide Spielenden und der
+Kontrollspielstand bleiben erhalten.
