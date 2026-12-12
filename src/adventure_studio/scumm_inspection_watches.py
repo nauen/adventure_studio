@@ -20,14 +20,16 @@ class NativeInspectionWatches:
             raise ValueError("Jeden Messwert nur einmal auswählen.")
         if len({point.marker for point in self.points}) != len(self.points):
             raise ValueError("Die Messwerte brauchen unterschiedliche Testkennungen.")
+        if len({point.pause for point in self.points}) != 1:
+            raise ValueError("Die Messwerte brauchen denselben Zeitpunkt zum Anhalten.")
 
     @classmethod
-    def from_selection(cls, interaction, variables, nonce, captions=None):
+    def from_selection(cls, interaction, variables, nonce, captions=None, *, pause="after"):
         if not isinstance(nonce, str) or not re.fullmatch(r"[a-z0-9]{12}", nonce):
             raise ValueError("Der Testlauf braucht eine gültige Kennung.")
         return cls(tuple(NativeInspectionPoint(
             interaction, variable, sha256(f"{nonce}:{index}".encode()).hexdigest()[:12],
-            captions.get(variable) if captions else None)
+            captions.get(variable) if captions else None, pause=pause)
             for index, variable in enumerate(variables)))
 
     @property
@@ -37,12 +39,15 @@ class NativeInspectionWatches:
     def marker_commands(self, phase, indent, *, cue_symbols=None):
         return "".join(point.marker_commands(phase, indent, cue_symbols=cue_symbols) for point in self.points)
 
-    def after_commands(self, label, palette, indent, byte_for=None, *, cue_symbols=None):
-        # The existing single-value implementation produces the normal
-        # Continue prompt. Show it only once, after all reads.
-        return ("".join(point.marker_commands("after", indent, cue_symbols=cue_symbols)
+    def phase_commands(self, phase, label, palette, indent, byte_for=None, *, cue_symbols=None):
+        # Show Continue at most once, after all reads at the chosen phase.
+        return ("".join(point.marker_commands(phase, indent, cue_symbols=cue_symbols)
                         for point in self.points[:-1])
-                + self.points[-1].after_commands(label, palette, indent, byte_for, cue_symbols=cue_symbols))
+                + self.points[-1].phase_commands(
+                    phase, label, palette, indent, byte_for, cue_symbols=cue_symbols))
+
+    def after_commands(self, label, palette, indent, byte_for=None, *, cue_symbols=None):
+        return self.phase_commands("after", label, palette, indent, byte_for, cue_symbols=cue_symbols)
 
 
 def inspection_watch_groups(lines, watches):
