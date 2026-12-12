@@ -49,3 +49,24 @@ class WalkboxQueryHistoryTest(unittest.TestCase):
                                         "var:OnEastPath", None, 210, 105)
         with self.assertRaisesRegex(ValueError, "geändert"):
             undo_walkbox_edit(history, changed, "Harbor")
+
+    def test_scummc_emits_restored_box_index_and_generated_room_keeps_geometry(self):
+        from adventure_studio.scumm_assets import scummc_room_source
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+
+        before = arrangement()
+        edited = remove_room_walkbox(before, "Harbor", 2)
+        history = record_walkbox_edit(WalkboxHistory(), before, edited, "Harbor")
+        restored, _ = undo_walkbox_edit(history, edited, "Harbor")
+        self.assertEqual(restored, before)
+
+        def compiler_source(raw):
+            document = parse_document(raw)
+            room = document.rooms[0]
+            return inject_interaction_sequences(
+                scummc_room_source(room), room.name, document.interaction_sequences,
+                document.actors, document.costumes, room, inventory_rooms=document.rooms,
+            )
+
+        self.assertIn("isInBox(210,105,2);", compiler_source(edited))
+        self.assertIn("isInBox(210,105,3);", compiler_source(restored))
