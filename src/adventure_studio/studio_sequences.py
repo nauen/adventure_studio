@@ -4959,7 +4959,9 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
                   for cue in available_room_cues(document.room_cues, room.name)}
     list_labels = {item.id: item.label for item in document.state_lists}
     list_labels.update({f"grid:{item.id}": item.label for item in document.state_grids})
+    from .scumm_project import OBJECT_FALLBACK_LABEL, OBJECT_FALLBACK_VERB
     verb_labels = {item.id: item.label for item in document.custom_verbs}
+    verb_labels[OBJECT_FALLBACK_VERB] = OBJECT_FALLBACK_LABEL
 
     def target_label(target):
         return (state_cell_label(target[4:], list_labels) or target

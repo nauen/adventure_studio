@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 11.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 12.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -74,6 +74,11 @@ erzeugen ein bytegleiches BMP; Spiel und Quelldatei bleiben unverändert.
 für die Spielfigur wählen. [Station 7 am Desktop, Handy und in ScummVM](acceptance/V6_STARTING_INVENTORY.md)
 zeigt beide Gegenstände im Inventar statt in ihren Herkunftsräumen.
 Ohne Auswahl bleibt der Export bytegleich.
+
+**Eine gemeinsame Reaktion pro Objekt:** Im Interaktionseditor beantwortet
+„Andere Objektaktionen“ mehrere nicht einzeln belegte Verben. Eigene
+Aktionen haben Vorrang. [Desktop, Handy und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48908313314/artifacts/16588736469)
+bestätigen die Reaktionen sowie beide Station-7-Enden.
 
 ## Produktphasen – Abnahmestand
 

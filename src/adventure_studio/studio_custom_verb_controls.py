@@ -2,7 +2,7 @@
 from dataclasses import replace
 from html import escape
 
-from .scumm_project import INTERACTION_SEQUENCE_VERBS, canonical_json, parse_document
+from .scumm_project import INTERACTION_SEQUENCE_CHOICES, canonical_json, parse_document
 from .scumm_verb_presentation import SCREEN_VERBS, key_for_form, key_from_form
 from .studio_sequences import remove_custom_verb, save_custom_verb, sequence_choices
 
@@ -47,7 +47,7 @@ def build_custom_verb_controls(gr):
         return [("Neue Spielaktion", ""), *((verb.label, verb.id) for verb in verb_list(raw))]
 
     def interaction_options(raw, current):
-        verbs = list(INTERACTION_SEQUENCE_VERBS)
+        verbs = list(INTERACTION_SEQUENCE_CHOICES)
         verbs.extend((verb.label, verb.id) for verb in verb_list(raw))
         valid = {item[1] if isinstance(item, tuple) else item for item in verbs}
         return gr.update(choices=verbs, **({} if current in valid else {"value": "Open"}))
