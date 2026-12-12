@@ -10,7 +10,7 @@ Den vorhandenen VOC-Effekt-/Dialogpfad verwenden: Mono-PCM im Leuchtturm oder in
 
 ## Abnahme
 
-[Station 7 in Chrome und ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47208726033/artifacts/15775519488) verifiziert die selben .000/.001-Dateien. Das 731-Hz-Testsignal des tatsächlichen Browserimports ist knapp zwei Sekunden im nativen Audiomitschnitt enthalten; beide normalen Endpfade (ungeladen und geladen) melden Exit-Code 0. Die Bedienung benötigt keine externe Konvertierung. Ein separater VOC-Download außerhalb eines Studio-Projekts ist noch nicht geprüft.
+[Station 7 in Chrome und ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47208726033/artifacts/15775519488) verifiziert die selben .000/.001-Dateien. Das 731-Hz-Testsignal des tatsächlichen Browserimports ist knapp zwei Sekunden im nativen Audiomitschnitt enthalten; beide normalen Endpfade (ungeladen und geladen) melden Exit-Code 0. Die Bedienung benötigt keine externe Konvertierung. Der [separate VOC-Download ohne Projekt](V6_STANDALONE_RAW_VOC_PLAN.md#nachweis-im-regulären-studio) ist am Desktop und Handy mit Standard- und eigenem Dateinamen bytegleich zu gepinntem raw2voc belegt.
 
 ## Importierte Töne im Aktionseditor zuverlässig auswählen
 
