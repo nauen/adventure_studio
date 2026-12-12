@@ -28,7 +28,9 @@ from .studio_walkbox_lifecycle import remove_room_walkbox
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND
 from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT
-from .scumm_room_shadow import ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND
+from .scumm_room_shadow import (
+    ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND, shadow_source_from_fields,
+)
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE
 from .scumm_palette_lookup import PALETTE_LOOKUP_KIND
 from .scumm_player_switch import ORIGINAL_PLAYER, SWITCH_PLAYER_KIND
@@ -2006,6 +2008,13 @@ def make_app():
                         native_raster_imprint = gr.Checkbox(
                             label="Text im Raumbild behalten", value=True, elem_id="native-raster-imprint",
                             info="Aus: Der Text verschwindet, wenn der Bereich neu gezeichnet wird.")
+            with gr.Group(visible=False) as native_shadow_source:
+                gr.Markdown("**Betroffene Palettenplätze** · Beide Felder leer lassen, um alle Plätze einzubeziehen.")
+                with gr.Row():
+                    native_shadow_first = gr.Textbox(label="Erster betroffener Platz", value="",
+                                                    elem_id="native-shadow-first")
+                    native_shadow_last = gr.Textbox(label="Letzter betroffener Platz", value="",
+                                                   elem_id="native-shadow-last")
             with gr.Group(visible=False) as native_room_light:
                 gr.Markdown("Ändert die Raumpalette im Spiel. Vorschau mit der Grundpalette; "
                             "Objekte mit demselben Palettenplatz können sich ebenfalls ändern.")
@@ -4768,6 +4777,12 @@ def make_app():
                            [native_kind, native_state, native_room, native_actor, native_animation], action_field_outputs,
                            preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
+        native_kind.change(lambda kind: gr.update(visible=kind == ROOM_SHADOW_KIND),
+                           [native_kind], [native_shadow_source], preprocess=False, queue=False,
+                           trigger_mode="always_last", show_progress="hidden")
+        native_kind.input(lambda: ("", ""), [], [native_shadow_first, native_shadow_last],
+                          queue=False, show_progress="hidden")
+
         native_kind.change(lambda kind: gr.update(visible=kind == SHARED_TEXT_LAYOUT_KIND),
                            [native_kind], [native_shared_layout_help], preprocess=False, queue=False,
                            trigger_mode="always_last", show_progress="hidden")
@@ -6370,7 +6385,8 @@ def make_app():
                     fields[9] if fields[0] == RASTER_TEXT_KIND and len(fields) > 9 else True,
                     fields[7] if fixed_speech else "default",
                     *(fields[5:7] if fixed_speech else (None, None)),
-                    str(fields[9]) if fixed_speech and len(fields) > 9 else "", *cue_start_view(context[3]))
+                    str(fields[9]) if fixed_speech and len(fields) > 9 else "", *cue_start_view(context[3]),
+                    *(fields[9:11] if fields[0] == ROOM_SHADOW_KIND else ("", "")))
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -6381,7 +6397,8 @@ def make_app():
                      native_step_loaded, native_step_selection,
                      native_overlay_file, native_overlay_name, native_cursor_hotspot_x, native_cursor_hotspot_y,
                      native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
-                     cue_start_panel, cue_start_input, cue_start_source, cue_start_number]
+                     cue_start_panel, cue_start_input, cue_start_source, cue_start_number,
+                     native_shadow_first, native_shadow_last]
         def native_choose_sequence(raw, identity, room=None, loaded=None):
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
@@ -8239,13 +8256,18 @@ def make_app():
                 raise gr.Error("Bitte eine ganze Zahl als rechten Textrand eingeben.") from error
 
         def movement_guarded_edit(action, draft, raw, *form, **options):
-            *args, cue, notice_text, notice_x, notice_y, verb_availability, verb_background, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path, notice_value, notice_suffix, cursor_x, cursor_y, palette_color, raster_imprint, speech_align, speech_left, speech_top, speech_edge = form
+            *args, cue, notice_text, notice_x, notice_y, verb_availability, verb_background, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path, notice_value, notice_suffix, cursor_x, cursor_y, palette_color, raster_imprint, speech_align, speech_left, speech_top, speech_edge, shadow_first, shadow_last = form
             if action is append_sequence_step:
                 room, kind, index = args[0], args[3], 6
             else:
                 room = (args[0] or "").split("|", 1)[0]
                 index = 4 if action is append_selected_sequence_step else 5
                 kind = args[index - 3]
+            if kind == ROOM_SHADOW_KIND:
+                try:
+                    options["shadow_source"] = shadow_source_from_fields(shadow_first, shadow_last)
+                except ValueError as error:
+                    raise gr.Error(str(error)) from error
             if kind == PALETTE_LOOKUP_KIND:
                 args = (*args[:index + 5], palette_color, *args[index + 6:])
             if kind == CALCULATE_GAME_VALUE_KIND:
@@ -8343,7 +8365,8 @@ def make_app():
                          native_verb_background, native_choice_fallback, native_raster_alignment, native_raster_clip,
                          native_rectangle_x, native_rectangle_y, native_snapshot_verbs, native_overlay_file,
                          native_notice_value, native_notice_suffix, native_cursor_hotspot_x, native_cursor_hotspot_y,
-                         native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right]
+                         native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
+                         native_shadow_first, native_shadow_last]
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,

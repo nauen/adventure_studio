@@ -4,6 +4,19 @@ from dataclasses import dataclass
 import re
 
 ROOM_SHADOW_KIND = "Schattenfarben im Raum einstellen"
+SHADOW_SOURCE_UNCHANGED = object()
+
+
+def shadow_source_from_fields(first, last):
+    values = tuple((value or "").strip() for value in (first, last))
+    if values == ("", ""):
+        return None
+    if not all(re.fullmatch(r"[0-9]+", value) for value in values):
+        raise ValueError("Für betroffene Palettenplätze beide Grenzen angeben oder beide leer lassen.")
+    window = tuple(map(int, values))
+    if not 0 <= window[0] <= window[1] < 256:
+        raise ValueError("Die betroffenen Palettenplätze müssen von 0 bis 255 aufsteigend sein.")
+    return window
 
 
 @dataclass(frozen=True)

@@ -100,7 +100,10 @@ from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND, RoomPaletteTransition, palette_transition_frames
 from .scumm_frame_wait import FRAME_WAIT_KIND, WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer, apply_palette_action
-from .scumm_room_shadow import ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND, ActorShadowStep, RoomShadowStep
+from .scumm_room_shadow import (
+    ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND, SHADOW_SOURCE_UNCHANGED,
+    ActorShadowStep, RoomShadowStep,
+)
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
 from .scumm_assets import CAMERA_HOLD_MAX_TICKS, CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale, talk_opening_line_id
@@ -5540,7 +5543,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         arrow = "→" if step.operation == "copy" else "↔"
         return f"{ROOM_PALETTE_TRANSFER_LABELS[step.operation]}: Platz {step.source} {arrow} {step.target}"
     if isinstance(step, RoomShadowStep):
-        return f"{ROOM_SHADOW_KIND}: {step.first_color}–{step.last_color}, {step.red}, {step.green}, {step.blue}"
+        source = "alle" if step.source_window is None else f"{step.source_window[0]}–{step.source_window[1]}"
+        return (f"{ROOM_SHADOW_KIND}: Vergleich {step.first_color}–{step.last_color}, "
+                f"{step.red}, {step.green}, {step.blue}; betroffen: {source}")
     if isinstance(step, RoomLight):
         return f"Raumlicht: Plätze {step.first}–{step.last}, Faktoren {step.red}/{step.green}/{step.blue}"
     if isinstance(step, StopOtherScriptsStep):
@@ -5829,7 +5834,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 target_id: str | None, amount: int | float | None,
                 x: int | float | None, y: int | float | None,
                 direction: str | None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None,
-                overlay_path=None, previous_overlay=None, capture_hotspot=None, raster_imprint=True, text_right=None):
+                overlay_path=None, previous_overlay=None, capture_hotspot=None, raster_imprint=True, text_right=None,
+                shadow_source=SHADOW_SOURCE_UNCHANGED):
     if kind in VERB_SNAPSHOT_LABELS.values():
         if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
             raise ValueError("Ein Menüsatz braucht eine ganze Nummer von 1 bis 255.")
@@ -5902,7 +5908,9 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             raise ValueError("Drei ganze Schattenfaktoren eingeben, z. B. 128, 128, 128.")
         if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (x, y)):
             raise ValueError("Bitte den ersten und letzten Palettenplatz wählen.")
-        step = RoomShadowStep(*(int(part) for part in subtitle.split(",")), int(x), int(y))
+        if shadow_source is SHADOW_SOURCE_UNCHANGED:
+            shadow_source = previous_overlay.source_window if isinstance(previous_overlay, RoomShadowStep) else None
+        step = RoomShadowStep(*(int(part) for part in subtitle.split(",")), int(x), int(y), shadow_source)
     elif kind in ROOM_PALETTE_ACTION_KINDS:
         step = palette_action_from_form(kind, amount, x, y, subtitle)
     elif kind == SHUFFLE_STATE_LIST_KIND:
@@ -6377,7 +6385,9 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          x: int | float | None = None, y: int | float | None = None,
                          direction: str | None = None, subtitle: str | None = None,
                          condition_target: str | None = None, condition_state: int | float | str | tuple[int, ...] | None = None,
-                         use_item_id: str | None = None, *, condition_operator: str = "==", rectangle_corner=None, snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True, text_right=None) -> str:
+                         use_item_id: str | None = None, *, condition_operator: str = "==", rectangle_corner=None,
+                         snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True,
+                         text_right=None, shadow_source=SHADOW_SOURCE_UNCHANGED) -> str:
     """Append a step or create a sequence; TalkTo and WalkTo need an atomic guard."""
     document = parse_document(raw)
     if verb not in INTERACTION_SEQUENCE_VERBS and not any(item.id == verb for item in document.custom_verbs):
@@ -6389,7 +6399,8 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
     actor_id = _resolve_action_box(document, room, kind, actor_id)
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                        rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path,
-                       capture_hotspot=capture_hotspot, raster_imprint=raster_imprint, text_right=text_right)
+                       capture_hotspot=capture_hotspot, raster_imprint=raster_imprint, text_right=text_right,
+                       shadow_source=shadow_source)
     key = (room, hotspot_id, verb)
     sequences = list(document.interaction_sequences)
     index = next((index for index, item in enumerate(sequences)
@@ -6427,7 +6438,9 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
                                   actor_id: str | None, animation: str | None,
                                   target_id: str | None, amount: int | float | None,
                                   x: int | float | None = None, y: int | float | None = None,
-                                  direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True, text_right=None) -> str:
+                                  direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None,
+                                  snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True,
+                                  text_right=None, shadow_source=SHADOW_SOURCE_UNCHANGED) -> str:
     """Append to an existing guarded or unguarded variant, preserving its trigger."""
     document = parse_document(raw)
     index = next((i for i, sequence in enumerate(document.interaction_sequences)
@@ -6437,7 +6450,8 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
     actor_id = _resolve_action_box(document, document.interaction_sequences[index].room, kind, actor_id)
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                        rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path,
-                       capture_hotspot=capture_hotspot, raster_imprint=raster_imprint, text_right=text_right)
+                       capture_hotspot=capture_hotspot, raster_imprint=raster_imprint, text_right=text_right,
+                       shadow_source=shadow_source)
     sequences = list(document.interaction_sequences)
     sequences[index] = replace(sequences[index], steps=(*sequences[index].steps, step))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
@@ -6447,7 +6461,9 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
                           kind: str, actor_id: str | None, animation: str | None,
                           target_id: str | None, amount: int | float | None,
                           x: int | float | None = None, y: int | float | None = None,
-                          direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True, text_right=None) -> str:
+                          direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None,
+                          snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True,
+                          text_right=None, shadow_source=SHADOW_SOURCE_UNCHANGED) -> str:
     """Edit an existing action in place without changing its order or trigger."""
     document = parse_document(raw)
     if step_number is None or type(step_number) not in (int, float) or int(step_number) != step_number:
@@ -6463,7 +6479,8 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     actor_id = _resolve_action_box(document, sequences[index].room, kind, actor_id)
     replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                               rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs,
-                              overlay_path=overlay_path, previous_overlay=steps[selected], capture_hotspot=capture_hotspot, raster_imprint=raster_imprint, text_right=text_right)
+                              overlay_path=overlay_path, previous_overlay=steps[selected], capture_hotspot=capture_hotspot,
+                              raster_imprint=raster_imprint, text_right=text_right, shadow_source=shadow_source)
     original = steps[selected]
     if (isinstance(original, RoomCueStep) and original.argument_bindings and
             isinstance(replacement, RoomCueStep) and replacement.operation == original.operation
@@ -6729,7 +6746,8 @@ def _step_fields(step):
                 step.source, step.target, "S", "")
     if isinstance(step, RoomShadowStep):
         return (ROOM_SHADOW_KIND, None, None, None, None, step.first_color, step.last_color, "S",
-                f"{step.red}, {step.green}, {step.blue}")
+                f"{step.red}, {step.green}, {step.blue}",
+                *(tuple(map(str, step.source_window)) if step.source_window else ("", "")))
     if isinstance(step, RoomLight):
         if step.red == step.green == step.blue:
             return (ROOM_BRIGHTNESS_KIND, None, None, None, step.red, step.first, step.last, "S", "")

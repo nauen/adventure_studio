@@ -1,25 +1,26 @@
 # Schattenfarben auf ausgewählte Flächen begrenzen
 
-**Vorbereitung: bestehender Bearbeitungsfehler reproduziert, keine
-Produktabnahme.** Der normale Schritt „Schattenfarben im Raum einstellen“
-kann derzeit nur den Bereich der Vergleichsfarben bearbeiten. Ein vorhandener
-Schritt mit einem begrenzten Quellbereich lässt sich öffnen. Beim Ersetzen
-dieses Schritts wird die Begrenzung aber still entfernt, auch wenn kein
-einziger sichtbarer Wert geändert wird.
+**Implementiert im Entwicklungszweig; nativer Spielnachweis offen.**
+Der normale Schritt „Schattenfarben im Raum einstellen“ verlor beim Ersetzen
+eines vorhandenen Schritts dessen Quellbegrenzung, auch ohne sichtbare
+Änderung. Das gleiche Formular zeigt jetzt die betroffenen Plätze getrennt
+von den Vergleichsfarben. Zwei leere Felder bedeuten alle Plätze;
+einschließlich Anfang und Ende gezielt angeben. Kein neues Format und keine
+weitere Schattenaktion.
 
-Kleinste vollständige Lösung im selben Schritt: „Betroffene Palettenplätze“
-als explizite Wahl zwischen „Alle“ und einem einschließlich ersten und letzten
-Platz. Die vorhandenen Vergleichsfarben bleiben getrennt. Beim Öffnen die
-gespeicherte Wahl anzeigen; beim Anlegen von alten Autorenabläufen oder
-unveränderten Schritten bleibt „Alle“ der bisherige Pfad. Keine zweite
-Schattenaktion, kein Expertenmodus, kein Datenformatwechsel.
+Im normalen Browser-Editor bei 1440 px einen einzelnen Platz gesetzt,
+gespeichert und bei 430 px wieder geöffnet. Am Handy nur den
+Vergleichsbereich geändert und den Schritt erneut gespeichert; der
+Quellbereich blieb erhalten. Der kleine Test prüft auch einen leeren
+Bereich, Platz 0, Platz 255 und falsche Grenzen.
 
 ## Gezielt nachweisen
 
 - Der [kleine Formvertrag](../../tests/test_v6_room_shadow_source_preservation.py)
   öffnet einen gültigen vorhandenen Eintrag mit einem einzigen betroffenen
   Quellplatz, übernimmt dessen normale Formularwerte und prüft, dass der
-  Ersatz noch denselben Bereich besitzt. Das ist zunächst ein RED-Test.
+  Ersatz noch denselben Bereich besitzt. Das reproduzierte den Fehler vor
+  der Änderung und läuft mit der Korrektur grün.
 - Normalen Station-7-Ablauf in zwei benachbarten Flächen mit unterschiedlichen
   Indizes verwenden. Den vorhandenen Schauspieler über beide Flächen führen.
   Nach identischem Start die Schattentabelle nur für einen der beiden Plätze
