@@ -38,3 +38,16 @@ class GroupWalkboxMoveTest(TestCase):
             with self.subTest(selected=selected, dx=dx, dy=dy), self.assertRaisesRegex(ValueError, reason):
                 self.move(raw, selected, dx, dy)
         self.assertEqual(self.move(raw, (1, 2), 0, 0), raw)
+
+    def test_preview_fingerprint_is_bound_to_the_actual_selection_and_offset(self):
+        from adventure_studio.studio_walkbox_group_controls import group_move_preview
+
+        raw = source()
+        first, moved = group_move_preview(raw, "Harbor", ["1", "2"], 12.0, 10.0)
+        self.assertEqual(moved, self.move(raw, (1, 2), 12, 10))
+        second, _ = group_move_preview(raw, "Harbor", ["1", "2"], 12, 11)
+        next_review, _ = group_move_preview(moved, "Harbor", ["1", "2"], 12, 10)
+        self.assertNotEqual(first, second)
+        self.assertNotEqual(first, next_review)
+        with self.assertRaisesRegex(ValueError, "ganze Pixel"):
+            group_move_preview(raw, "Harbor", ["1", "2"], 12.5, 10)

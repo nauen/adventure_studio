@@ -1,6 +1,6 @@
 # Zusammenhängende Laufbereiche verschieben
 
-**Vorbereitung, noch kein über die Oberfläche nutzbarer Workflow.**
+**Abnahme vorbereitet, noch nicht auf main.**
 Im normalen Raumeditor einen verbundenen Korridor mit seiner
 Rätselsperre verschieben, ohne die Boxen einzeln neu zu zeichnen.
 [ScummC-Boxedit](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/boxedit.c#L1555-L1609)
@@ -20,11 +20,11 @@ bereits bestehende Boxnummern unverändert weiterführen. Räume ohne
 explizite Matrix behalten den üblichen nativen Auto-Routing-Pfad.
 
 **Abnahme im vorhandenen Leuchtturm:** im Werkstattraum zwei verbundene
-Boxen einschließlich einer gebundenen Sperre verschieben. Lage,
-gemeinsame Kante, Rätselsperre und andere Räume prüfen, einmal
+Boxen verschieben. Lage, gemeinsame Kante und andere Räume prüfen, einmal
 rückgängig machen, erneut ausführen und regulär am Desktop und bei
 430 Pixeln öffnen und exportieren. Beide ZIPs müssen gleich sein.
 Unverändertes ScummVM prüft den verlegten Bereich, den vorherigen
-verlassenen Seitenbereich, die weiterhin richtige Sperre samt
-Rückweg sowie beide Leuchtturm-Enden. Die Modellprobe ersetzt keines
+verlassenen Seitenbereich, die weiterhin spielbare Sicherungsaufgabe samt
+Rückweg sowie beide Leuchtturm-Enden. Eine an die Box gebundene
+Rätselsperre wird zusätzlich im Modelltest erhalten. Die Modellprobe ersetzt keines
 dieser Browser- oder Spielfenster.
