@@ -35,17 +35,20 @@ jobs:
           make -j2
           make -C examples/road
           test -s examples/road/vera-gui.char
-      - name: Install a fresh wheel with Studio dependencies
+      - name: Install the identical verified wheel in a fresh environment
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python -m pip wheel --no-deps . --wheel-dir /tmp/studio-wheel
+          mkdir -p /tmp/studio-wheel /tmp/wheel-witness /tmp/outside-checkout
+          gh api "repos/${{ github.repository }}/actions/artifacts/16601540323/zip" >/tmp/wheel-original.zip
+          echo '667100ac1e12c128129498c8b23862fb57649d9751a6bd14cfee00bf5c32affe  /tmp/wheel-original.zip' | sha256sum -c
+          unzip -q /tmp/wheel-original.zip adventure_studio-0.1.0-py3-none-any.whl -d /tmp/studio-wheel
+          wheel=/tmp/studio-wheel/adventure_studio-0.1.0-py3-none-any.whl
+          echo 'f086069c8fafe7d0a866731f53ca853ca86b0b8733eb4936941ccf694de4f097  /tmp/studio-wheel/adventure_studio-0.1.0-py3-none-any.whl' | sha256sum -c
           python -m venv /tmp/wheel-venv
-          wheel=$(find /tmp/studio-wheel -type f -name 'adventure_studio-*.whl' -print -quit)
-          test -n "$wheel"
           /tmp/wheel-venv/bin/python -m pip install "$wheel[studio]" 'playwright>=1.55,<2'
           /tmp/wheel-venv/bin/python -m pip check
-          mkdir -p /tmp/wheel-witness /tmp/outside-checkout
           sha256sum "$wheel" >/tmp/wheel-witness/wheel-sha256.txt
-          cp "$wheel" /tmp/wheel-witness/
       - name: Start the installed Studio outside the checkout
         env:
           ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
@@ -70,7 +73,16 @@ jobs:
       - name: Open the same saved project at desktop and mobile widths and export
         run: |
           env -u PYTHONPATH /tmp/wheel-venv/bin/python -m examples.build_station /tmp/wheel-station-seed
-          env -u PYTHONPATH /tmp/wheel-venv/bin/python tests/check_clean_studio_wheel.py /tmp/wheel-station-seed/station.studio.json /tmp/wheel-witness
+          # Only the test process needs repository fixture imports. The server
+          # above has no PYTHONPATH and the checkout is not on its module path.
+          PYTHONPATH="$GITHUB_WORKSPACE" /tmp/wheel-venv/bin/python -c '
+          from pathlib import Path
+          import sys
+          import adventure_studio
+          assert Path(adventure_studio.__file__).is_relative_to(Path(sys.prefix).resolve())
+          import examples.build_station
+          '
+          PYTHONPATH="$GITHUB_WORKSPACE" /tmp/wheel-venv/bin/python tests/check_clean_studio_wheel.py /tmp/wheel-station-seed/station.studio.json /tmp/wheel-witness
       - name: Play the exported game with stock ScummVM
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python - <<'PYTHON'
