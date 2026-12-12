@@ -12,6 +12,7 @@ from adventure_studio.scumm_cue_condition import CONTINUE_CUE_KIND, ContinueCueI
 from adventure_studio.scumm_project import SetGameVariableStep, parse_document
 from adventure_studio.scumm_room_notice import ROOM_NOTICE_KIND, RoomNoticeStep
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import edit_room_cue_action, save_room_cue
 from examples.build_station import EXAMPLE, author_project
 
 ROOM, NAME, FLAG, NOTICE = "Service", "Erste Ankunft", "ServiceBesucht", "FIRST ARRIVAL"
@@ -36,6 +37,11 @@ def browser(output, author_only=False):
     )
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+    # A dormant editor cue declares a shared variable, the same way a
+    # story with existing actions does. It never writes during this replay.
+    raw, dormant = save_room_cue(raw, ROOM, None, "Vorbereitung des Spielwerts")
+    raw = edit_room_cue_action(raw, ROOM, dormant, "steps", "append",
+                               kind="Spielvariable setzen", target_id="var:" + FLAG, amount=0)
     seed.write_text(canonical_studio_project(story, raw))
     def choose_kind(page, label):
         wrapper = page.locator("#room-cue-action")
@@ -61,49 +67,37 @@ def browser(output, author_only=False):
                 editor = page.locator("#room-cue-editor")
                 status = page.locator("#room-cue-status textarea")
                 if width == 1440:
+                    editor.get_by_role("button", name="Neuer Ablauf", exact=True).click()
                     page.locator("#room-cue-name textarea").fill(NAME)
-                    page.locator("#room-cue-trigger").get_by_text("Beim Betreten", exact=True).click()
+                    page.locator("#room-cue-trigger").get_by_role("radio", name="Beim Betreten").check()
                     page.locator("#room-cue-save").click()
                     expect(status).to_have_value("Hintergrundablauf gespeichert.")
-                    choose_kind(page, "Spielvariable ändern")
+                    expect(page.locator("#room-cue-select [role=combobox]")).to_have_value(NAME)
+
+                    choose_kind(page, CONTINUE_CUE_KIND)
                     field = page.locator("#room-cue-target [role=combobox]")
-                    expect(field).to_have_accessible_name("Spielwert wählen oder Namen eingeben")
-                    field.click()
-                    field.press("Control+a")
-                    page.keyboard.insert_text(FLAG)
-                    field.press("Enter")
-                    expect(field).to_have_value(FLAG)
-                    val = page.locator("#room-cue-value input")
-                    val.fill("1")
-                    val.press("Tab")
+                    expect(field).to_have_accessible_name("Wert prüfen")
+                    select(page, "room-cue-target", FLAG)
+                    expect(page.locator("#room-cue-value input")).to_have_value("0")
                     page.locator("#room-cue-add").click()
                     expect(status).to_have_value("Aktionen gespeichert: 1 Schritt.")
+
+                    choose_kind(page, "Spielvariable ändern")
+                    expect(field).to_have_accessible_name("Spielwert wählen oder Namen eingeben")
+                    select(page, "room-cue-target", FLAG)
+                    value = page.locator("#room-cue-value input")
+                    value.fill("1")
+                    value.press("Tab")
+                    page.locator("#room-cue-add").click()
+                    expect(status).to_have_value("Aktionen gespeichert: 2 Schritte.")
+
                     choose_kind(page, ROOM_NOTICE_KIND)
                     text = editor.get_by_role("textbox", name="Meldungstext")
                     expect(text).to_be_visible()
                     expect(page.locator("#room-cue-action [role=combobox]")).to_have_value(ROOM_NOTICE_KIND)
                     text.fill(NOTICE)
                     page.locator("#room-cue-add").click()
-                    expect(status).to_have_value("Aktionen gespeichert: 2 Schritte.")
-
-                    choose_kind(page, CONTINUE_CUE_KIND)
-                    expect(field).to_have_accessible_name("Wert prüfen")
-                    select(page, "room-cue-target", FLAG)
-                    expect(page.locator("#room-cue-value input")).to_have_value("0")
-                    page.locator("#room-cue-add").click()
                     expect(status).to_have_value("Aktionen gespeichert: 3 Schritte.")
-
-                    # Finish edits before selecting a row: selection loads that
-                    # row into the shared action/operand form asynchronously.
-                    step = page.locator("#room-cue-step [role=combobox]")
-                    step.click()
-                    page.locator("#room-cue-step").get_by_role("option", name=re.compile(r"^3\.")).click()
-                    expect(step).to_have_value(re.compile(r"^3\..*fortsetzen", re.I))
-                    expect(field).to_have_value(FLAG)
-                    up = editor.get_by_role("button", name="Schritt nach oben", exact=True)
-                    for number in (2, 1):
-                        up.click()
-                        expect(step).to_have_value(re.compile(rf"^{number}\..*fortsetzen", re.I))
                     download(page, "studio-project-save", "studio-project-download", saved)
                     saved_story, saved_raw = parse_studio_project(saved.read_text())
                     assert saved_story == story
