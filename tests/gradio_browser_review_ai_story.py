@@ -89,9 +89,30 @@ def run(output):
             discard.click()
             expect(report).not_to_have_value(re.compile(r"KI-VORSCHAU"))
             expect(confirm).to_be_disabled()
-            unchanged = output / "after-discard.studio.json"
-            download(page, "studio-project-save", "studio-project-download", unchanged)
-            assert parse_studio_project(unchanged.read_text()) == (story, native)
+            # Apply an independent normal scene edit. The saved project
+            # must contain exactly that edit, not any discarded changes.
+            from adventure_studio.studio_service import change_position
+            page.get_by_role("tab", name="Szenen", exact=True).click()
+            picker = page.get_by_role("combobox", name="Sichtbares Objekt in dieser Szene")
+            picker.click()
+            page.get_by_role("option", name=re.compile(NAME)).click()
+            x = page.get_by_role("spinbutton", name="X (Pixel)")
+            y = page.get_by_role("spinbutton", name="Y (Pixel)")
+            expect(x).to_have_value("152")
+            expect(y).to_have_value("100")
+            x.fill("136")
+            page.get_by_role("button", name="Position prüfen").click()
+            expect(report).to_have_value(re.compile(r"VORSCHAU[\s\S]+BrassSeal"))
+            confirm.click()
+            expect(report).to_have_value(re.compile(r"ÜBERNOMMEN:[\s\S]+BrassSeal"))
+            edited = output / "after-discard-and-edit.studio.json"
+            download(page, "studio-project-save", "studio-project-download", edited)
+            edited_story, edited_game = parse_studio_project(edited.read_text())
+            assert edited_story == change_position(story, SEAL, 136, 100).story_json
+            room = next(r for r in parse_document(edited_game).rooms if r.name == HARBOR)
+            item = next(h for h in room.hotspots if h.id == SEAL)
+            assert (item.x, item.y) == (136, 100)
+            assert {r.item_id for r in room.use_rules if r.target_id == "Door"} == {SEAL}
         except Exception:
             page.screenshot(path=str(output / "chrome-failure.png"), timeout=10000)
             (output / "chrome-aria.txt").write_text(page.locator("body").aria_snapshot())

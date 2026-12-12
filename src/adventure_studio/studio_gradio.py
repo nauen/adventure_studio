@@ -1390,7 +1390,7 @@ def make_app():
                 dialogue_new_speaker = gr.Dropdown(label="Sprecher der neuen Zeile (leer: bisheriger Sprecher)")
             dialogue_extend = gr.Button("Antwort mit neuem Knoten fortsetzen: Änderung prüfen")
         with gr.Tab("KI-Story-Regie"):
-            gr.Markdown("Beschreibe die gewünschte Änderung. Die KI erzeugt nur Datenoperationen; Story-Solver und SCUMM-Compiler prüfen sie. **Erst der Button unten übernimmt Änderungen.** Für den kostenpflichtigen API-Aufruf müssen `OPENAI_API_KEY` und `pip install -e '.[studio,ai]'` konfiguriert sein.")
+            gr.Markdown("Beschreibe die gewünschte Änderung. Die KI erzeugt nur Datenoperationen; Story-Solver und SCUMM-Compiler prüfen sie. **Unten kannst du die geprüfte Änderung übernehmen oder verwerfen.** Für den kostenpflichtigen API-Aufruf müssen `OPENAI_API_KEY` und `pip install -e '.[studio,ai]'` konfiguriert sein.")
             ai_request = gr.Textbox(label="Was soll sich in der Story ändern?", lines=5,
                                     placeholder="Im Hafen steht ein kaputter Kühlschrank mit einer verschimmelten Ananas. Stelle ihn links neben die Tür.")
             ai_button = gr.Button("Mit KI Vorschlag erstellen")
@@ -2776,7 +2776,9 @@ def make_app():
             from .studio_export_inspection_controls import build_export_inspection_controls
             build_export_inspection_controls(gr, native_game_download)
         report = gr.Textbox(label="Deterministischer Änderungs- und Prüfbericht", lines=7, interactive=False, elem_id="story-change-report")
-        confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary")
+        with gr.Row():
+            discard_button = gr.Button("Geprüfte Änderung verwerfen", interactive=False)
+            confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary", interactive=False)
 
         refreshed = [scene_select, item_select, puzzle_select, position_item, overview, scene_title,
                      scene_description, item_name, item_description, item_giver, puzzle_title, puzzle_key, puzzle_items,
@@ -2922,6 +2924,11 @@ def make_app():
         ai_button.click(propose_ai, [state, ai_request], [pending, report])
         import_button.click(propose_imported, [state, imported_json], [pending, report])
         confirm_button.click(confirm, [state, pending], [state, pending, *refreshed, report])
+        discard_button.click(lambda: (None, "Vorschlag verworfen. Das Projekt bleibt unverändert."),
+                             outputs=[pending, report], show_progress="hidden")
+        pending.change(lambda proposal: (gr.update(interactive=proposal is not None),
+                                         gr.update(interactive=proposal is not None)),
+                       [pending], [discard_button, confirm_button], show_progress="hidden")
         export_button.click(export_story, inputs=[state], outputs=[download])
         translations_button.click(export_translations, inputs=[state, source_language], outputs=[translations_download])
         translation_validate_button.click(validate_translations, inputs=[state, translation_file],

@@ -35,9 +35,14 @@ Prüfbericht. Vor Bestätigung enthielt der heruntergeladene gemeinsame
 Projektstand keine Änderung. Nach ausdrücklicher Übernahme enthält
 derselbe Download das Siegel an X152/Y100; die erzeugte Türregel verlangt
 das Siegel und der frühere Schlüssel bleibt ein Inventargegenstand.
-Die nächste Browser-Prüfung schlägt derzeit an der fehlenden expliziten
-Verwerfen-Schaltfläche fehl. Weitere Bearbeitung, Handy-Export und
-unverändertes ScummVM sind für 4-PLAY noch offen.
+
+Auf diesem Vorbereitungszweig ließ sich der zweite Vorschlag in Chrome
+verwerfen; der Übernahme-Knopf war danach deaktiviert. Anschließend wurde
+das Siegel im normalen Szeneneditor auf X136/Y100 verschoben und das
+gesamte Projekt wieder gespeichert. Der exakte Story-Abgleich enthält
+nur die gewollte Positionsänderung; die geänderte Türregel bleibt bestehen; der
+verworfene Vorschlag wurde nicht übernommen. Handy-Export, unverändertes
+ScummVM und weitere Abnahmebedingungen sind noch offen.
 
 Für den lokalen Test die feste Anbieterantwort nur im Testprozess
 einsetzen und die übliche Studio-App starten:
