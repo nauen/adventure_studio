@@ -65,6 +65,7 @@ def run(output, *, export=True):
                 if width == 1440:
                     expect(skip).not_to_be_checked()
                     skip.check()
+                    page.get_by_role("button", name="Skip-Einstellung speichern", exact=True).click()
                     expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
                         "Escape-Überspringen gespeichert")
                     download(page, "studio-project-save", "studio-project-download", saved)
