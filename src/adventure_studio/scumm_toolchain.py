@@ -512,6 +512,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     if any(item.verb == OBJECT_FALLBACK_VERB for item in document.interaction_sequences):
         from .scumm_bootstrap import inject_object_fallback
         bootstrap, header = inject_object_fallback(bootstrap, header)
+    from .scumm_bootstrap import inject_unhandled_action_cues
+    bootstrap = inject_unhandled_action_cues(bootstrap, tuple(
+        (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
+         cue.native_start_flags)
+        for cue in document.room_cues if cue.start_on_unhandled_action))
     from .scumm_cursor import RestoreProjectCursorStep, cursor_for_export, install_cursor_appearance, install_cursor_restore
     cursor = cursor_for_export(document)
     if cursor is not None:

@@ -160,6 +160,26 @@ def inject_object_fallback(source: str, header: str) -> tuple[str, str]:
     return source.replace(marker, branch, 1), header + f"\nverb {OBJECT_FALLBACK_VERB};\n"
 
 
+def inject_unhandled_action_cues(source: str, cues) -> str:
+    """Replace default feedback, not explicit actions or classic state changes."""
+    if not cues:
+        return source
+    marker = "    script defaultAction(int vrb, int objA, int objB) {\n"
+    if source.count(marker) != 1:
+        raise ValueError("Unexpected ScummC fallback handler layout")
+    calls = []
+    for name, args, flags in cues:
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", name):
+            raise ValueError("Invalid native fallback cue identifier")
+        if any(not re.fullmatch(r"ASGameVar_[A-Za-z][A-Za-z0-9_]*", arg) for arg in args):
+            raise ValueError("Invalid native fallback cue input")
+        calls.append("            " + _cue_start(name, args, flags))
+    reaction = ("        if(vrb != WalkTo && vrb != PickUp"
+                " && !((vrb == Open || vrb == Close) && objA > 0xF && objA is Openable)) {\n"
+                + "\n".join(calls) + "\n            return;\n        }\n")
+    return source.replace(marker, marker + reaction, 1)
+
+
 def inject_authored_scene_control_hooks(source: str) -> str:
     """Let opted-in scenes balance input/cursor themselves, not Road's hooks."""
     for name in ("cutsceneStart", "cutsceneEnd"):
