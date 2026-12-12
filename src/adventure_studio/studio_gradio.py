@@ -583,6 +583,11 @@ def make_app():
             return [(f"Sound: {name}", name) for name in room_action_sound_ids(raw, room)]
         if kind == "Objekt umbenennen":
             return list(object_rename_target_choices(document, room))
+        if kind == "Objektzustand setzen":
+            return [*((f"Objekt: {name}", name) for name in objects),
+                    *((f"{label} ({area.name})", f"{area.name}::{object_id}")
+                      for area in document.rooms if area.name != room
+                      for label, object_id in object_rename_target_choices(document, area.name))]
         if kind == REMOVE_PLACED_PROP_KIND:
             return [(label, target) for label, target in object_movement_choices(document, room) if "::" in target]
         if kind == STAMP_ROOM_OBJECT:
@@ -4557,6 +4562,11 @@ def make_app():
                                         "Eingesetzte Requisite" if kind == REMOVE_PLACED_PROP_KIND else
                                         "Anderes Objekt im Raum", visible=True, allow_custom_value=False),
                         gr.update(visible=False), gr.update(visible=False))
+            if kind == "Objektzustand setzen":
+                return (gr.update(label="Objektzustand", precision=0, visible=True),
+                        *[gr.update(visible=False) for _ in range(4)],
+                        gr.update(label="Zielobjekt", visible=True, allow_custom_value=False),
+                        gr.update(visible=False), gr.update(visible=False))
             if kind == STAMP_ROOM_OBJECT:
                 return (gr.update(label="Bildzustand (0 = Standardbild)", visible=True,
                                   info="X und Y leer lassen, um am aktuellen Ort zu zeichnen."),
@@ -4982,7 +4992,7 @@ def make_app():
                 return gr.update(choices=choices, value="fixed")
             if kind == ACTOR_RESET_KIND and current not in {mode for _, mode in choices}:
                 return gr.update(choices=choices, value="keep_heading")
-            if kind in ("Gesprochene Zeile", THOUGHT_KIND, "Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, *MUSIC_MIX_KINDS, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND) and current not in {value for _, value in choices}:
+            if kind in ("Gesprochene Zeile", THOUGHT_KIND, "Objekt umbenennen", "Objektzustand setzen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, *MUSIC_MIX_KINDS, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 
