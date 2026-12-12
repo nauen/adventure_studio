@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Inventaraktionen starten einen Hintergrundablauf:** Unter „Starten“
+eines spielweiten Ablaufs lässt sich auf eine Aufnahme reagieren, auch
+wenn sie in einem anderen Raum passiert. [Station 7 am Desktop,
+Handy und in unverändertem ScummVM](acceptance/V6_INVENTORY_EVENT_CUE_PLAN.md#nachweis-im-regulären-studio)
+belegt zwei Aufnahmen und den unveränderten Zähler bei einem bloßen Raumwechsel.
+
 **Spielfiguren starten mit getrennten Inventaren:** Unter Gegenstände →
 Startinventar lässt sich die Figur auswählen. [Desktop, Handy und
 unverändertes ScummVM](acceptance/V6_ACTOR_STARTING_INVENTORY_PLAN.md#nachweis-im-regulären-studio)
