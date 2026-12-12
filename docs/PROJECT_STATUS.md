@@ -85,6 +85,11 @@ Laufbereiche eines Raums zusammen mit Routen und Perspektive als Boxdatei
 herunter. [Desktop, Handy und unverändertes ScummVM](acceptance/V6_LINKED_WALKBOX_REUSE.md)
 belegen Wiederimport, bytegleiche Spieldateien und beide Station-7-Enden.
 
+**Einmalige Begrüßung beim Betreten:** Ein normaler Raumablauf mit
+Spielwert-Bedingung zeigt die Meldung erst beim ersten Besuch.
+[Desktop, Handy und unverändertes ScummVM](acceptance/V6_STATION_ROOM_CUE.md#eine-meldung-nur-beim-ersten-betreten-zeigen)
+belegen Wiederbetreten, Spielstände davor und danach sowie beide Enden.
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise

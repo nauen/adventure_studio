@@ -4113,12 +4113,14 @@
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
       "studio": "Hintergrundablauf → Starten → Beim Betreten. Aktionen für den Ablauf und für Beim Stoppen normal bearbeiten.",
-      "export": "Station 7: Ein eigener Ton und eine Lichtfarbe starten über zwei verbundene Türen ohne Objektinteraktion. Verlassen beendet einen laufenden Ablauf; Wiederbetreten löst ihn neu aus. Beide vorhandenen Enden und der Kontrollspielstand sind unverändert.",
-      "offen": "Erster Besuch, Laden als eigener Auslöser, freie Exit-Aktionen und globale Skripte sind separat zu prüfen.",
+      "export": "Station 7: Ein eigener Ton und eine Lichtfarbe starten über zwei verbundene Türen ohne Objektinteraktion. Verlassen beendet einen laufenden Ablauf; Wiederbetreten löst ihn neu aus. Ein Spielwert erlaubt eine Begrüßung nur beim ersten Besuch; Speicherstände davor oder danach erhalten den jeweils richtigen Zustand. Beide vorhandenen Enden und der Kontrollspielstand sind unverändert.",
+      "offen": "Laden als eigener Auslöser ist hier nicht belegt; Exit-Aktionen und globale Skripte werden separat bewertet.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L1111-L1144",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47765248113/artifacts/16035034325",
-        "https://github.com/nauen/adventure_studio/actions/runs/47766481907/artifacts/16036283465"
+        "https://github.com/nauen/adventure_studio/actions/runs/47766481907/artifacts/16036283465",
+        "https://github.com/nauen/adventure_studio/actions/runs/48921202105/artifacts/16593866128",
+        "https://github.com/nauen/adventure_studio/actions/runs/48921817237/artifacts/16593387852"
       ]
     },
     "ordered-boolean-conditions": {
@@ -4161,11 +4163,12 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Walkbox-Editor → Fläche bearbeiten oder separaten BOXD-Block übernehmen.",
-      "export": "Dateiaustausch und echtes Spiel mit gespeicherter Laufkante im Leuchtturm.",
+      "export": "Dateiaustausch und echtes Spiel mit gespeicherter Laufkante im Leuchtturm; ursprüngliche Raumgeometrie zusätzlich aus dem Spielpaket heruntergeladen und erneut importiert.",
       "offen": "Weitere original verfügbare Box-Formate und Zielprofilgrenzen getrennt prüfen.",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47189143414/artifacts/15768525500",
-        "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821"
+        "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821",
+        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618"
       ]
     },
     "room-boxm": {
@@ -4177,10 +4180,11 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Walkbox-Editor → Verbindungen bearbeiten oder separaten BOXM-Block übernehmen.",
-      "export": "Der gespeicherte Begleitblock bleibt bytegleich; verlinktes Spiel mit ursprünglichen Wegen.",
+      "export": "Der gespeicherte Begleitblock bleibt bytegleich; verlinktes Spiel mit ursprünglichen Wegen; Routen aus dem Spielpaket im selben Bündel übernommen.",
       "offen": "Alle Upstream-Importvarianten und die verlustfreie Übernahme fremder Matrizen prüfen.",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821"
+        "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821",
+        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618"
       ]
     },
     "room-scal": {
@@ -4192,11 +4196,12 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Walkbox-Editor → Perspektiv-Slot bearbeiten oder separaten SCAL-Block übernehmen.",
-      "export": "Vier Kurvenwerte werden gespeichert; Vorder-/Hintergrundgröße bei gleichem Actor nativ gemessen.",
+      "export": "Vier Kurvenwerte werden gespeichert; Vorder-/Hintergrundgröße bei gleichem Actor nativ gemessen; originale Perspektivtabelle im Laufbereichsbündel erhalten.",
       "offen": "Weitere Kurvenprofile und original verfügbare Konfigurationen getrennt vergleichen.",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47189143414/artifacts/15768525500",
-        "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821"
+        "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821",
+        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618"
       ]
     },
     "room-zplane": {
@@ -4344,13 +4349,14 @@
       ],
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Interaktionseditor → Auslöser LookAt, eine Aktionsfolge und eine Zustandsbedingung für ein vorhandenes Objekt wählen.",
-      "export": "Dasselbe native Statusfeld zeigt abhängig vom Zustand die ursprüngliche Beschreibung oder „CODE 739“.",
-      "offen": "Weitere Objekt-Verben, freie Script-Parametrisierung und andere Eingabeprofile getrennt prüfen.",
+      "studio": "Interaktionseditor → Auslöser LookAt oder Andere Objektaktionen für ein vorhandenes Objekt wählen.",
+      "export": "Das Statusfeld zeigt je nach Zustand eine eigene Beschreibung; Öffnen und Schließen teilen den neu belegten Ersatzablauf.",
+      "offen": "Ersatz für nicht passende Bedingungen eines vorhandenen Verbeintrags, freie Parametrisierung und andere Eingabeprofile getrennt prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L921-L977",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47680713895/artifacts/16000668730",
-        "https://github.com/nauen/adventure_studio/actions/runs/47681255475/artifacts/16001610620"
+        "https://github.com/nauen/adventure_studio/actions/runs/47681255475/artifacts/16001610620",
+        "https://github.com/nauen/adventure_studio/actions/runs/48908313314/artifacts/16588736469"
       ]
     },
     "room-costume-resource": {
