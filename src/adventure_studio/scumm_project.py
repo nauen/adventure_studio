@@ -2504,13 +2504,19 @@ def _validate_document(document: GameDocument) -> None:
                         check_value_reference(action.name)
                         if isinstance(action.value, str):
                             check_value_reference(action.value)
+                    elif isinstance(action, ObjectStateStep):
+                        if (not isinstance(action.hotspot_id, str)
+                                or action.hotspot_id not in {obj.id for obj in room.hotspots}
+                                or not _supported_object_state(room, action.hotspot_id, action.state)
+                                or (sequence.verb == "Use" and (room.name, action.hotspot_id) in talk_targets)):
+                            raise ValueError("Für den Zweig ein Objekt dieses Raums mit gültigem Zustand wählen.")
                     elif isinstance(action, SetGameVariableStep):
                         check_value_step(action)
                     elif isinstance(action, CalculateGameValueStep):
                         for name in action.references():
                             check_value_reference(name)
                     else:
-                        raise ValueError("Dieser Wenn-/Sonst-Schritt unterstützt unmittelbare Spielwertänderungen; "
+                        raise ValueError("Dieser Wenn-/Sonst-Schritt unterstützt unmittelbare Spielwertänderungen und Objektzustände; "
                                          "Warten und Inszenierung bleiben normale Ablaufschritte oder Hintergrundabläufe.")
             elif isinstance(step, SetGameVariableStep):
                 check_value_step(step)

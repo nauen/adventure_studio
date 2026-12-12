@@ -12,13 +12,14 @@ from PIL import ImageGrab
 
 from adventure_studio.scumm_station_probe import PANELS, close_rgb, run as play_station
 from check_v6_named_native_inspection import extract
-from gradio_browser_v6_interaction_live_branch import BRANCH, EARLY, LATE, NO, START, YES
+from gradio_browser_v6_interaction_live_branch import BRANCH, EARLY, LAMP, LATE, NO, ROOM, START, YES
 from replay_station_cue_capture import ROOF, VERBS
 
 
-def observe(output, process):
+def observe(output, process, *, lamp=None):
     log = output / "scummvm.log"
     expected = []
+    lamp_results = []
 
     def press(verb):
         _click(*VERBS[verb])
@@ -74,17 +75,34 @@ def observe(output, process):
         else:
             time.sleep(3.2)
         press("LookAt")
-        wait(answer)
+        wait(answer)  # With the lamp, this also reads its native object state.
+        if lamp is not None:
+            marker, bounds = lamp
+            frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+            frame.save(output / f"{mode}-lamp.png")
+            count = sum(n for n, rgb in frame.crop(bounds).getcolors(maxcolors=1024)
+                        if close_rgb(rgb, marker, 10))
+            assert (count >= 40 if answer == NO else count < 10), (mode, count, marker, bounds)
+            lamp_results.append({"path": mode, "visible": answer == NO, "matching_pixels": count})
     return {"paths": ["normal-no", "normal-yes", "escape-before", "escape-after"],
-            "observed": expected}
+            "observed": expected, "lamp": lamp_results}
 
 
 def verify(output):
     archive = output / "430.zip"
     assert archive.read_bytes() == (output / "1440.zip").read_bytes()
     game = extract(archive, output / "game")
+    from adventure_studio.scumm_project import parse_document
+    room = next(item for item in parse_document((game / "project.json").read_text()).rooms if item.name == ROOM)
+    target = next((item for item in room.hotspots if item.id == LAMP), None)
+    lamp = None
+    if target is not None:
+        color = target.sprite_pixels[0]
+        x, y = 192 + 2 * target.x, 184 + 2 * target.y
+        lamp = (room.palette[color], (x, y, x + 2 * target.width, y + 2 * target.height))
     witness = play_station(game, output / "branch", game / "project.json",
-                           service_check_only=True, service_observer=observe, engine_debug=True)
+                           service_check_only=True, service_observer=lambda folder, proc: observe(
+                               folder, proc, lamp=lamp), engine_debug=True)
     assert witness["service_check_passed"]
     ends = play_station(game, output / "both-endings", game / "project.json")
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
