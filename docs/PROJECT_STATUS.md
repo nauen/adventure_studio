@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Spielwerte beim Teststart vorbelegen:** Ein separates Testspiel kann
+einen vorhandenen Wert vor dem ersten Raum aus einem nativen Startargument
+setzen. [Station 7](acceptance/V6_INSPECTION_BOOT_VALUE_PLAN.md#nachweis-im-regulären-studio)
+belegt den gewählten Startwert und den Standard beim Start ohne Argument;
+normale Projekt- und Spieldaten bleiben unverändert.
+
 **Escape bei größeren Rätselaktionen:** Ausdrücklich gesetzte
 Spielwerte verbrauchen keine Plätze für Ausgangswerte. [Station 7](acceptance/V6_RELATIVE_VALUE_SNAPSHOT_BUDGET_PLAN.md#nachweis-im-regulären-studio)
 belegt zwölf geänderte Werte und eine einmalige Zählererhöhung im
