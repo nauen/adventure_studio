@@ -40,7 +40,10 @@ class InteractionCaseSelectionTest(TestCase):
         self.assertIn("switch (ASGameVar_ConsoleReady)", normal)
         self.assertRegex(normal, r"case 1:\s*ASBranchProgress = 1;\s*ASGameVar_ConsoleReady = 2;")
         self.assertRegex(override, r"if \(ASBranchProgress < 1\) \{\s*switch \(ASGameVar_ConsoleReady\)")
-        self.assertIn("if (ASBranchProgress < 4) {", override)
+        self.assertIn("if (ASBranchProgress >= 1 && ASBranchProgress < 4) {", override)
+        self.assertIn("if (ASBranchProgress >= 5 && ASBranchProgress < 7) {", override)
+        self.assertNotIn("ASBranchProgress >= 4", override)
+        self.assertNotRegex(override, r"\{\s*\}")
         self.assertRegex(override, r"if \(ASBranchProgress < 3\) \{\s*ASGameVar_ConsoleResult = 10;")
         self.assertEqual(override.count("ASGameVar_ConsoleResult = 10;"), 1)
         self.assertIn("ASGameVar_ConsoleFinished = 1;", override)
@@ -63,3 +66,16 @@ class InteractionCaseSelectionTest(TestCase):
 
         with self.assertRaisesRegex(ValueError, "eigenen Abschnitt"):
             replace_sequence_step(raw, identity, number, "Warten", None, None, None, 2)
+
+
+    def test_timed_case_without_fallback_omits_empty_default(self):
+        data, seq = fixture.InteractionLiveBranchTest.candidate()
+        seq["skippable"] = False
+        seq["steps"][-2] = {
+            "type": "cue_cases", "name": "ConsoleReady",
+            "cases": [{"value": 1, "steps": [{"type": "delay_seconds", "seconds": 1}]}],
+            "otherwise": [],
+        }
+        src = fixture.InteractionLiveBranchTest.emit(parse_document(json.dumps(data)))
+        switch = src[src.index("switch (ASGameVar_ConsoleReady)"):]
+        self.assertRegex(switch, r"case 1:\s*delaySeconds\(1\);\s*break;\s*\}")
