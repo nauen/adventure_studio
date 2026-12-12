@@ -1102,15 +1102,16 @@
     "builtin:getObjectState": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Für Interaktionen und Use-Regeln eine Bedingung auf einen nativen Objektzustand setzen. Separat ist der Zustand eines benannten Raumobjekts im Testspiel direkt auswählbar. Im normalen Interaktionsablauf unter „Spielzustand als Spielwert speichern“ den Zustand oder Bestand eines Objekts im Raum abfragen. Die Auswahl berücksichtigt auch Objekte anderer Räume; der Raumname steht am Objekt.",
-      "export": "Station 7 benutzt den Zustand der Stromversorgung als Voraussetzung für den Kühlmitteleinsatz; im abgenommenen Spiel gibt es Ablehnung und Erfolg. Station 7 liest im echten Diagnoseprotokoll den Objektzustand des Ersatzrelais 1 → 0. Im gewöhnlichen Desktop-/Handy-Export von Station 7 speichert der Schritt nach der Übergabe den Objektzustand des Relais 0 anstelle des Kontrollwertes 9; beide Spielenden und der Kontrollspielstand bleiben erhalten. In Station 7 speichert der Technikgang außerdem den tatsächlichen Zustand des Werkzeugs im Kontrollraum: 9 → 1, gleicher Export am Desktop und Handy, beide Enden und Kontrollspielstand bestanden.",
+      "studio": "Für Interaktionen und Use-Regeln eine Bedingung auf einen nativen Objektzustand setzen. Separat ist der Zustand eines benannten Raumobjekts im Testspiel direkt auswählbar. Im normalen Interaktionsablauf unter „Spielzustand als Spielwert speichern“ den Zustand oder Bestand eines Objekts im Raum abfragen. Die Auswahl berücksichtigt auch Objekte anderer Räume; der Raumname steht am Objekt. Im normalen Wenn/Sonst-Ablauf direkt den Zustand eines benannten Objekts vergleichen.",
+      "export": "Station 7 benutzt den Zustand der Stromversorgung als Voraussetzung für den Kühlmitteleinsatz; im abgenommenen Spiel gibt es Ablehnung und Erfolg. Station 7 liest im echten Diagnoseprotokoll den Objektzustand des Ersatzrelais 1 → 0. Im gewöhnlichen Desktop-/Handy-Export von Station 7 speichert der Schritt nach der Übergabe den Objektzustand des Relais 0 anstelle des Kontrollwertes 9; beide Spielenden und der Kontrollspielstand bleiben erhalten. In Station 7 speichert der Technikgang außerdem den tatsächlichen Zustand des Werkzeugs im Kontrollraum: 9 → 1, gleicher Export am Desktop und Handy, beide Enden und Kontrollspielstand bestanden. Station 7 verzweigt nach dem tatsächlichen Werkzeugzustand im anderen Raum; Escape vor und nach der Entscheidung wurde gespielt.",
       "offen": "Weitere Skriptkontexte und zusätzliche Varianten der Ressourcenzuordnung prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L207-L213",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784442729",
         "https://github.com/nauen/adventure_studio/actions/runs/48622496841/artifacts/16444160712",
         "https://github.com/nauen/adventure_studio/actions/runs/48626516898/artifacts/16446392799",
-        "https://github.com/nauen/adventure_studio/actions/runs/48632246002/artifacts/16450881945"
+        "https://github.com/nauen/adventure_studio/actions/runs/48632246002/artifacts/16450881945",
+        "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559"
       ]
     },
     "builtin:startSound": {
@@ -1547,8 +1548,8 @@
     "builtin:getInventoryCount": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Interaktionseditor → Anzahl im Inventar → Vergleich, Zahl und „Inventar von“ wählen. Im Export nutzt auch die vorhandene Inventar-Seitennavigation den tatsächlichen Bestand der Spielfigur. Gegenstände → Inventarraster im Spiel: sichtbare Spalten und Zeilen wählen. Im Testspiel lässt sich die echte Inventaranzahl einer benannten Figur unabhängig auswählen. Im normalen Interaktionsablauf unter „Spielzustand als Spielwert speichern“ den Zustand oder Bestand einer Figur abfragen.",
-      "export": "Der im normalen Studio gespeicherte und wieder geöffnete Leuchtturm reagiert auf 2 → 4 → 3 gehaltene Objekte mit violett → gold → violett. Exakter Export und beide Endläufe bestanden. Separat sind acht Gegenstände pro Seite und der neunte auf Seite 2 nativ belegt. Mit geändertem Raster bestätigt ScummVM neun aufgenommene Objekte auf drei Seiten (4, 4, 1), einschließlich Rückblättern. Bei einem regulär gespeicherten Station-7-Export reagiert der Vergleich bei mindestens 21 gehaltenen Gegenständen. ScummVM zeigt vor und nach dem Laden Seiten mit 8, 8 und 5 belegten Plätzen. Der normale Desktop-/Handy-Export reagiert, wenn der Wartungsroboter das Relais besitzt, und nach Rückgabe wieder nicht. Station 7 liest im echten Diagnoseprotokoll den Bestand des Wartungsroboters 0 → 1. Im gewöhnlichen Desktop-/Handy-Export von Station 7 speichert der Schritt nach der Übergabe die Inventaranzahl des Wartungsroboters 1 anstelle des Kontrollwertes 9; beide Spielenden und der Kontrollspielstand bleiben erhalten.",
+      "studio": "Interaktionseditor → Anzahl im Inventar → Vergleich, Zahl und „Inventar von“ wählen. Im Export nutzt auch die vorhandene Inventar-Seitennavigation den tatsächlichen Bestand der Spielfigur. Gegenstände → Inventarraster im Spiel: sichtbare Spalten und Zeilen wählen. Im Testspiel lässt sich die echte Inventaranzahl einer benannten Figur unabhängig auswählen. Im normalen Interaktionsablauf unter „Spielzustand als Spielwert speichern“ den Zustand oder Bestand einer Figur abfragen. Im laufenden Hintergrundablauf die Anzahl einer benannten Figur direkt prüfen.",
+      "export": "Der im normalen Studio gespeicherte und wieder geöffnete Leuchtturm reagiert auf 2 → 4 → 3 gehaltene Objekte mit violett → gold → violett. Exakter Export und beide Endläufe bestanden. Separat sind acht Gegenstände pro Seite und der neunte auf Seite 2 nativ belegt. Mit geändertem Raster bestätigt ScummVM neun aufgenommene Objekte auf drei Seiten (4, 4, 1), einschließlich Rückblättern. Bei einem regulär gespeicherten Station-7-Export reagiert der Vergleich bei mindestens 21 gehaltenen Gegenständen. ScummVM zeigt vor und nach dem Laden Seiten mit 8, 8 und 5 belegten Plätzen. Der normale Desktop-/Handy-Export reagiert, wenn der Wartungsroboter das Relais besitzt, und nach Rückgabe wieder nicht. Station 7 liest im echten Diagnoseprotokoll den Bestand des Wartungsroboters 0 → 1. Im gewöhnlichen Desktop-/Handy-Export von Station 7 speichert der Schritt nach der Übergabe die Inventaranzahl des Wartungsroboters 1 anstelle des Kontrollwertes 9; beide Spielenden und der Kontrollspielstand bleiben erhalten. Station 7 setzt bei leerem Roboterinventar fort und stoppt, wenn der Roboter das Relais trägt.",
       "offen": "Weitere Skriptkontexte gegenüber der normalen Interaktion belegen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L290-L294",
       "belege": [
@@ -1561,7 +1562,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48608838500/artifacts/16435660968",
         "https://github.com/nauen/adventure_studio/actions/runs/48615485657/artifacts/16438724467",
         "https://github.com/nauen/adventure_studio/actions/runs/48622496841/artifacts/16444160712",
-        "https://github.com/nauen/adventure_studio/actions/runs/48626516898/artifacts/16446392799"
+        "https://github.com/nauen/adventure_studio/actions/runs/48626516898/artifacts/16446392799",
+        "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559"
       ]
     },
     "builtin:findInventory": {
@@ -4607,13 +4609,14 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundablauf → Ablauf nur fortsetzen, wenn → aktuelle Spielwerte vergleichen; den Schritt hinter einem Wartepunkt einfügen.",
-      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM läuft der Folgeschritt nur bei gültigem Ergebnis. Nach Änderung während der Pause endet nur der geprüfte Ablauf. Der andere Ablauf und beide Station-7-Enden bleiben.",
+      "studio": "Hintergrundablauf → Ablauf nur fortsetzen, wenn → aktuelle Spielwerte vergleichen; den Schritt hinter einem Wartepunkt einfügen. Als Vergleichsquelle ist auch die wirkliche Inventaranzahl einer benannten Figur auswählbar.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM läuft der Folgeschritt nur bei gültigem Ergebnis. Nach Änderung während der Pause endet nur der geprüfte Ablauf. Der andere Ablauf und beide Station-7-Enden bleiben. Station 7 setzt bei leerem Roboterinventar fort und unterdrückt nach Relaisübergabe denselben Folgeschritt.",
       "offen": "Allgemeines Wenn/Sonst in Hintergrundabläufen ist separat belegt; weitere Bedingungsformen und Skriptkontexte separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1140-L1161",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48542613725/artifacts/16405065837",
-        "https://github.com/nauen/adventure_studio/actions/runs/48544351724/artifacts/16403589882"
+        "https://github.com/nauen/adventure_studio/actions/runs/48544351724/artifacts/16403589882",
+        "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559"
       ]
     },
     "room-cue-live-branches": {
@@ -4623,8 +4626,8 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundablauf → Wenn/Sonst-Verzweigung; mit der normalen Aktionsliste Hauptablauf, Dann und Sonst bearbeiten. Wahlweise einen Spielwert oder einen temporären Wert des gewählten Ablaufs vergleichen. Objektinteraktion → Wertentscheidungen im Ablauf → aktuelle Spielwerte vergleichen und sofortige Wertschritte oder Raumobjektzustände in Dann und Sonst bearbeiten.",
-      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM beobachtet nach einem Wartepunkt beide Zweige, die gemeinsame Fortsetzung und deren Ausbleiben bei Stopp innerhalb eines Zweigs. Zwei überlappende Aufrufe verzweigen nach unabhängigen temporären Werten 8 und 42 trotz eines gleichnamigen Spielwerts. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten. In der Objektinteraktion ändert Station 7 den Wert vor oder nach der gewählten Verzweigung; beide normalen Wege und Escape vor bzw. nach der Entscheidung ergeben ohne doppelte Anwendung den korrekten Folgezustand. Der ausgewählte Zweig ändert dabei direkt eine sichtbare Statuslampe; alle vier Wege erhalten die gemeinsame Fortsetzung.",
+      "studio": "Hintergrundablauf → Wenn/Sonst-Verzweigung; mit der normalen Aktionsliste Hauptablauf, Dann und Sonst bearbeiten. Wahlweise einen Spielwert oder einen temporären Wert des gewählten Ablaufs vergleichen. Objektinteraktion → Wertentscheidungen im Ablauf → aktuelle Spielwerte vergleichen und sofortige Wertschritte oder Raumobjektzustände in Dann und Sonst bearbeiten. In der Objektinteraktion als aktuelle Quelle auch ein nach Raum benanntes Objekt verwenden.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM beobachtet nach einem Wartepunkt beide Zweige, die gemeinsame Fortsetzung und deren Ausbleiben bei Stopp innerhalb eines Zweigs. Zwei überlappende Aufrufe verzweigen nach unabhängigen temporären Werten 8 und 42 trotz eines gleichnamigen Spielwerts. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten. In der Objektinteraktion ändert Station 7 den Wert vor oder nach der gewählten Verzweigung; beide normalen Wege und Escape vor bzw. nach der Entscheidung ergeben ohne doppelte Anwendung den korrekten Folgezustand. Der ausgewählte Zweig ändert dabei direkt eine sichtbare Statuslampe; alle vier Wege erhalten die gemeinsame Fortsetzung. Station 7 verzweigt in den beiden normalen Wegen nach dem wirklichen Objektzustand im anderen Raum und wahrt die Entscheidung auch bei Escape.",
       "offen": "Weitere Bedingungsformen, zeitverbrauchende Zweigaktionen in Objektinteraktionen und nativer Nachweis tiefer Verschachtelung bleiben offen. Keine Switch-Abdeckung.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1140-L1161",
       "belege": [
@@ -4632,7 +4635,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48704299533/artifacts/16482693226",
         "https://github.com/nauen/adventure_studio/actions/runs/48801244416/artifacts/16530289000",
         "https://github.com/nauen/adventure_studio/actions/runs/48958564632/artifacts/16610706786",
-        "https://github.com/nauen/adventure_studio/actions/runs/48970689534/artifacts/16615254223"
+        "https://github.com/nauen/adventure_studio/actions/runs/48970689534/artifacts/16615254223",
+        "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559"
       ]
     },
     "room-cue-multi-case": {

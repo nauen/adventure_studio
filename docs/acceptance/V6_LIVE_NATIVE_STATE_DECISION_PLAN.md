@@ -21,3 +21,20 @@ Entscheidung den tatsächlichen Objektzustand oder das Inventar ändern;
 Ergebnis, gemeinsame Fortsetzung und Escape vor bzw. nach der
 Entscheidung beobachten. Beide normalen Station-7-Enden und den
 vorhandenen Kontrollspielstand bewahren.
+
+## Nachweis im regulären Studio
+
+[GitHub Actions](https://github.com/nauen/adventure_studio/actions/runs/48988483200/job/150677355126)
+prüft 23 gezielte Modell-/Exportfälle und den normalen Editor. Im
+[Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559)
+sind gespeichertes Desktop- und Handyprojekt und beide Exporte bytegleich.
+Die im unveränderten ScummVM gespielte ZIP hat SHA-256
+`a03ac1e4b7e4c37d85c21a139d8d4fa10c1e3f06cb0eac13809b39e345ed0c2c`.
+
+Die Entscheidung nach der Wartezeit erkennt das sichtbare bzw. nicht
+sichtbare Werkzeug in einem anderen Raum. Escape vor der Entscheidung
+liest den aktuellen Zustand, Escape danach wiederholt sie nicht. Der
+Hintergrundablauf setzt bei leerem Roboterinventar fort und endet, wenn
+der Roboter das Relais trägt. Beide Station-7-Enden und der bestehende
+Kontrollspielstand bleiben erhalten. Nicht Teil dieses Spielnachweises
+sind alle Mehrfach-Fälle oder tiefe Verschachtelung.

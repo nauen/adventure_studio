@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Spielentscheidungen prüfen den wirklichen Objektzustand und das Inventar:**
+Im normalen Editor eine benannte Quelle wählen, statt eine Hilfsvariable
+mitzuführen. [Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_LIVE_NATIVE_STATE_DECISION_PLAN.md#nachweis-im-regulären-studio)
+belegt den Zustandswechsel über Raumgrenzen, Escape und die
+Inventarprüfung im unabhängigen Hintergrundablauf.
+
 **Vorhandenes Objektbild als Zeiger verwenden:** Die normale Aktion
 wählt das Bild auch aus einem anderen Raum, ohne es in der Szene zu
 zeichnen. [Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_OBJECT_IMAGE_CURSOR_PLAN.md#nachweis-im-regulären-studio)
