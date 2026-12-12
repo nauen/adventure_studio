@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Spielabläufe reagieren vor und nach Speichern oder Laden:** Beide
+Auslöser stehen unter „Starten“ im spielweiten Hintergrundablauf.
+[Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_SAVE_LOAD_EVENT_CUE_PLAN.md#nachweis-im-regulären-studio)
+belegt den Unterschied zwischen gespeichertem Wert und späterer
+Reaktion sowie den unveränderten Zwischenstand beim manuellen Speichern.
+
 **Inventaraktionen starten einen Hintergrundablauf:** Unter „Starten“
 eines spielweiten Ablaufs lässt sich auf eine Aufnahme reagieren, auch
 wenn sie in einem anderen Raum passiert. [Station 7 am Desktop,
