@@ -316,7 +316,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             if symbol in header or symbol in bootstrap:
                 raise ValueError(f"Native Zeichencode-Variable kollidiert: {symbol}")
             header += f"\nint {symbol};\n"
-    bootstrap, header = inject_starting_inventory(bootstrap, header, start, document.starting_inventory)
+    bootstrap, header = inject_starting_inventory(
+        bootstrap, header, start, document.starting_inventory, document.starting_inventory_owners)
     if native_boot_value is not None:
         from .scumm_native_inspection import diagnostic_boot_value, inject_diagnostic_boot_value
         variable, _ = diagnostic_boot_value(document, native_boot_value, native_inspection)
