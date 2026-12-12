@@ -1,4 +1,5 @@
 """Acceptance preparation: the actual Studio authoring flow with a fixed provider."""
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
@@ -6,8 +7,8 @@ import re
 import sys
 from tempfile import TemporaryDirectory
 
-from adventure_studio.scumm_project import parse_document
-from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.scumm_project import canonical_json, parse_document
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.story_document import parse_story_document
 from examples.build_lighthouse import EXAMPLE, author_project
 
@@ -42,7 +43,20 @@ def run(output):
     output.mkdir(parents=True, exist_ok=True)
     seed = output / "lighthouse-input.studio.json"
     with TemporaryDirectory() as work:
-        seed.write_text(author_project(EXAMPLE.read_text(), Path(work)))
+        story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+    # Adding a story item rotates generated placeholder colors. Give the
+    # existing recipe result its own authored art in the starting fixture:
+    # its marker must remain distinct from the visible actor and all items.
+    document = parse_document(raw)
+    rooms = []
+    for room in document.rooms:
+        if room.name == "Workshop":
+            palette = (*room.palette, (25, 40, 230))
+            hotspots = tuple(replace(h, sprite_pixels=bytes([len(palette) - 1]) * (h.width * h.height),
+                                     authored_sprite=True) if h.id == "RepairedFuse" else h for h in room.hotspots)
+            room = replace(room, palette=palette, hotspots=hotspots)
+        rooms.append(room)
+    seed.write_text(canonical_studio_project(story, canonical_json(replace(document, rooms=tuple(rooms)))))
     original_story, original_game = parse_studio_project(seed.read_text())
 
     with sync_playwright() as pw:
