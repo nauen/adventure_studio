@@ -110,7 +110,7 @@ def build_custom_verb_controls(gr):
             rows = ([[language, texts.get(language, "")] for language in catalog.languages
                      if language != catalog.source_language] if wanted else [])
             return (gr.update(value=wanted, visible=available),
-                    gr.update(value=rows, visible=wanted, row_limits=(len(rows), len(rows)) if rows else (0, 0)))
+                    gr.update(value=rows, visible=wanted))
 
         def edited_catalog(catalog, verb, rows):
             if not isinstance(rows, (list, tuple)) or any(not isinstance(row, (list, tuple)) or
