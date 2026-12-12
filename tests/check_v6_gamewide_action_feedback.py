@@ -19,7 +19,6 @@ from examples.build_station import EXAMPLE, author_project
 ROOM, NAME = "Service", "Rückmeldung bei unbelegten Aktionen"
 LABEL = "Wenn eine Spielaktion keine eigene Reaktion hat"
 VALUE = "var:AllgemeineReaktionen"
-READ = "Service|StatusPanel|LookAt"
 TEXT = ("KEINE SPIELREAKTION", "EINE SPIELREAKTION", "ZWEI SPIELREAKTIONEN")
 ROWS = (28, 54, 76)
 
@@ -32,13 +31,15 @@ def seed():
                                target_id=VALUE, amount=1)
     raw = append_sequence_step(raw, ROOM, "Relay", "ASUnhandledObjectAction", "Raummeldung anzeigen",
                                None, None, None, None, 120, 115, subtitle="LOKALE REAKTION")
-    raw = append_sequence_step(raw, ROOM, "StatusPanel", "LookAt", "Raummeldung anzeigen",
-                               None, None, None, None, 120, ROWS[0], subtitle=TEXT[0])
-    raw = set_sequence_condition(raw, READ, VALUE, 0)
-    for count in (1, 2):
-        raw = duplicate_sequence_variant(raw, f"{READ}|{VALUE}|0", VALUE, count)
-        raw = replace_sequence_step(raw, f"{READ}|{VALUE}|{count}", 0, "Raummeldung anzeigen",
-                                    None, None, None, None, 120, ROWS[count], "S", TEXT[count])
+    for room, target in ((ROOM, "StatusPanel"), ("Control", "Tool")):
+        read_key = f"{room}|{target}|LookAt"
+        raw = append_sequence_step(raw, room, target, "LookAt", "Raummeldung anzeigen",
+                                   None, None, None, None, 120, ROWS[0], subtitle=TEXT[0])
+        raw = set_sequence_condition(raw, read_key, VALUE, 0)
+        for count in (1, 2):
+            raw = duplicate_sequence_variant(raw, f"{read_key}|{VALUE}|0", VALUE, count)
+            raw = replace_sequence_step(raw, f"{read_key}|{VALUE}|{count}", 0, "Raummeldung anzeigen",
+                                        None, None, None, None, 120, ROWS[count], "S", TEXT[count])
     return story, raw
 
 
@@ -117,9 +118,9 @@ def native(output):
                 time.sleep(.075)
             raise AssertionError(f"Native event not observed: {label}")
 
-        def read(label, expected):
+        def read(label, expected, target=PANELS["status"][2]):
             baseline = frame()
-            _run(["xdotool", "mousemove", *map(str, PANELS["status"][2]), "sleep", ".2", "click", "3",
+            _run(["xdotool", "mousemove", *map(str, target), "sleep", ".2", "click", "3",
                   "sleep", ".25", "mousemove", "10", "10"], timeout=5)
 
             def notice(image, _):
@@ -177,10 +178,11 @@ def native(output):
         enter("service", (768, 400))
         traces.append(read("walk-and-pickup-keep-stock-behavior", 1))
         enter("control", (240, 400))
+        # Observe the second room directly; the already-tested crossing is
+        # not a prerequisite for observing the result of the Tool click.
         pull(ITEMS["tool"][2])
         time.sleep(1.7)
-        enter("service", (768, 400))
-        traces.append(read("unhandled-control-action", 2))
+        traces.append(read("unhandled-control-action", 2, ITEMS["tool"][2]))
         return {"counter_sequence": [0, 0, 1, 1, 2], "notice_ink": traces,
                 "pickup_pixels": relay}
 
