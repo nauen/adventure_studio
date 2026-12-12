@@ -1,0 +1,72 @@
+name: Teststartwert im unveränderten ScummVM
+on:
+  push:
+    branches: ['diagnostics/v6-inspection-boot-value']
+permissions:
+  contents: read
+jobs:
+  calculate:
+    name: Teststart aus dem regulären Studio prüfen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Studio, ScummC build tools and stock ScummVM
+        timeout-minutes: 18
+        run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Build pinned ScummC and unchanged required upstream assets
+        run: |
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+          test -s examples/road/vera-gui.char
+      - name: Start the normal Studio
+        env:
+          CODESPACES: 'true'
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:tests:.
+        run: |
+          mkdir -p /tmp/inspection-boot-value
+          nohup python -m adventure_studio.studio_gradio >/tmp/inspection-boot-value/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/inspection-boot-value/gradio.log
+          exit 1
+      - name: Check test-start validation and existing inspection
+        env:
+          PYTHONPATH: src:tests:.
+        run: |
+          python -m unittest discover -s tests -p test_v6_inspection_boot_value.py
+          python -m unittest discover -s tests -p 'test_native_inspection*.py'
+      - name: Export test and normal games through the real Studio
+        env:
+          PYTHONPATH: src:tests:.
+        run: python tests/gradio_browser_v6_inspection_boot_value.py /tmp/inspection-boot-value
+      - name: Verify both boot inputs and the ordinary Station 7 endings
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_v6_inspection_boot_value.py /tmp/inspection-boot-value
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-inspection-boot-value
+          path: /tmp/inspection-boot-value/
+          if-no-files-found: warn
