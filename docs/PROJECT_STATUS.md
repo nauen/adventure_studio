@@ -6,6 +6,11 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Escape bei größeren Rätselaktionen:** Ausdrücklich gesetzte
+Spielwerte verbrauchen keine Plätze für Ausgangswerte. [Station 7](acceptance/V6_RELATIVE_VALUE_SNAPSHOT_BUDGET_PLAN.md#nachweis-im-regulären-studio)
+belegt zwölf geänderte Werte und eine einmalige Zählererhöhung im
+normalen Ablauf und nach Escape.
+
 **Spielwerte während einer Interaktion neu prüfen:** Die normale
 Objektaktion kann nach einer Wartezeit zwischen Dann und Sonst wählen
 und danach gemeinsam fortsetzen. [Station 7](acceptance/V6_INTERACTION_LIVE_BRANCH_PLAN.md#nachweis-im-regulären-studio)

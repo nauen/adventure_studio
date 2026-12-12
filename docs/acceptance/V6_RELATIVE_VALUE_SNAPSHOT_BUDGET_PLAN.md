@@ -1,8 +1,8 @@
 # Viele gesetzte Spielwerte in einer überspringbaren Interaktion ändern
 
-**Vorbereitung, keine Spielabnahme.** Eine größere Rätselaktion soll
+Eine größere Rätselaktion kann
 mehr als acht Werte initialisieren, danach verändern und einen
-Wartepunkt überspringen können. Die gespeicherten Werte, mit denen
+Wartepunkt überspringen. Die gespeicherten Werte, mit denen
 sie ausdrücklich anfängt, brauchen beim Überspringen keinen
 separaten Platz für den Wert vor der Interaktion.
 
@@ -22,10 +22,16 @@ Compilerprobe akzeptiert sie, emittiert nur den notwendigen
 Ausgangswert und zeigt sämtliche Sollwerte im nativen Escape-Zweig.
 Der bestehende Test für uninitialisierte relative Werte bleibt grün.
 
-**Nächster Nachweis:** in Station 7 eine größere Prüfroutine im
-normalen Interaktionseditor öffnen, Escape aktivieren, am Desktop
-und Handy erneut öffnen und bytegleich exportieren. Im
-unveränderten ScummVM denselben endgültigen Stand einmal nach dem
-Wartepunkt und einmal nach Escape messen: alle gesetzten Sollwerte
-und den vorhandenen Zähler, den es genau einmal erhöht.
-Beide Referenzenden und der Kontrollspielstand bleiben erhalten.
+## Nachweis im regulären Studio
+
+[Browser und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48962018394/artifacts/16611564945):
+Escape im normalen Interaktionseditor für dieselbe Rätselaktion
+aktiviert, gespeichert und am Handy erneut geöffnet.
+Die beiden normalen Exporte sind bytegleich
+(SHA-256 `9ba3eca496a67eae3421e4064b0b74e191d513005e727aefd68b4163b4f5ad43`).
+
+Im Spiel stimmen alle zwölf gesetzten und anschließend veränderten
+Werte sowohl im normalen Ablauf als auch nach Escape. Der
+zusätzliche, anfangs tatsächlich vorhandene Zähler wird in beiden
+Fällen genau einmal erhöht (41 → 44). Beide Station-7-Referenzenden
+und der Kontrollspielstand bleiben erhalten.
