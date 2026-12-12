@@ -6,6 +6,11 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Raumobjekte je nach Entscheidung ändern:** In der normalen Objektaktion
+kann Dann oder Sonst direkt eine Statuslampe setzen. [Station 7 am Desktop,
+Handy und in unverändertem ScummVM](acceptance/V6_INTERACTION_BRANCH_OBJECT_STATE_PLAN.md#nachweis-im-regulären-studio)
+belegt den sichtbaren Zustand und die gemeinsame Fortsetzung, auch nach Escape.
+
 **Rätselgegenstände nach Namen auswählen:** Im normalen Rätsel-Editor
 auswählen, welcher Gegenstand benutzt wird und welche nur mitgeführt
 werden. [Desktop, Handy und unverändertes ScummVM](acceptance/V6_STORY_PUZZLE_PICKER_PLAN.md#nachweis-im-regulären-studio)
