@@ -33,7 +33,7 @@ EARLY_CUE = "Drucksignal früh"
 
 
 
-def fixture(*, with_object=False, native_decision=False):
+def fixture(*, with_object=False, native_decision=False, timed=False):
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
 
@@ -74,6 +74,14 @@ def fixture(*, with_object=False, native_decision=False):
                               {"target_id": SWITCH if native_decision else "var:" + READY, "amount": 1}),
                              ("Raumfarbe setzen", {"amount": 9, "subtitle": color})):
             raw = edit_room_cue_action(raw, ROOM, cue, "steps", "append", kind=kind, **fields)
+        if timed and verb == "Close":
+            for kind, fields in (
+                ("Warten", {"amount": 4}),
+                ("Spielvariable setzen", {"target_id": "var:" + READY, "amount": 0}),
+                (CONTINUE_CUE_KIND, {"target_id": "var:" + RESULT, "amount": 10, "comparison": "=="}),
+                ("Raumfarbe setzen", {"amount": 9, "subtitle": LATE}),
+            ):
+                raw = edit_room_cue_action(raw, ROOM, cue, "steps", "append", kind=kind, **fields)
         raw = append_sequence_step(raw, ROOM, PANEL, verb, ROOM_CUE_START, None, None, cue, None)
     if native_decision:
         # The native replay changes the robot's actual inventory after the
@@ -90,9 +98,9 @@ def fixture(*, with_object=False, native_decision=False):
     raw = append(raw, "LookAt", DEBUG_CHECKPOINT_KIND, label=YES)
     def condition(lamp_state):
         return {"additional_conditions": (("and", LAMP, "==", lamp_state),)} if with_object else {}
-    raw = set_sequence_condition(raw, look, "var:" + RESULT, 10, second_target="var:" + FINISHED,
+    raw = set_sequence_condition(raw, look, "var:" + RESULT, 11 if timed else 10, second_target="var:" + FINISHED,
                                  second_value=1, **condition(0))
-    ready = next(key for _, key in sequence_choices(raw) if key.startswith(look + "|var:" + RESULT + "|10"))
+    ready = next(key for _, key in sequence_choices(raw) if key.startswith(look + "|var:" + RESULT + ("|11" if timed else "|10")))
     raw = duplicate_sequence_variant(raw, ready, "var:" + RESULT, 20, second_target="var:" + FINISHED,
                                      second_value=1, **condition(1))
     no = next(key for _, key in sequence_choices(raw) if key.startswith(look + "|var:" + RESULT + "|20"))
@@ -100,14 +108,14 @@ def fixture(*, with_object=False, native_decision=False):
     return story, raw
 
 
-def run(output, *, export=True, with_object=False, native_decision=False):
+def run(output, *, export=True, with_object=False, native_decision=False, timed=False):
     from playwright.sync_api import expect, sync_playwright
     from gradio_browser_raw_pcm_sound import open_project
     from gradio_browser_v6_costume_preload import download, select
 
     output.mkdir(parents=True, exist_ok=True)
     source, saved = (output / name for name in ("source.studio.json", "saved.studio.json"))
-    story, raw = fixture(with_object=with_object, native_decision=native_decision)
+    story, raw = fixture(with_object=with_object, native_decision=native_decision, timed=timed)
     source.write_text(canonical_studio_project(story, raw))
     root = "interaction-decision"
     source_name = DIRECT_SOURCE if native_decision else READY
@@ -171,8 +179,27 @@ def run(output, *, export=True, with_object=False, native_decision=False):
                             value.fill("0" if side == "Dann" else "1")
                             page.locator(f"#{root}-add").click()
                             expect(value).to_have_value("")
+                    if timed:
+                        select(page, root + "-arm", f"{position} · Dann: {condition}")
+                        select(page, root + "-kind", "Warten")
+                        expect(target).to_be_hidden()
+                        expect(value).to_have_accessible_name("Sekunden")
+                        value.fill("5")
+                        page.locator(f"#{root}-add").click()
+                        expect(value).to_have_value("")
+                        select(page, root + "-kind", "Spielvariable ändern")
+                        select(page, root + "-target", RESULT)
+                        value.fill("1")
+                        page.locator(f"#{root}-add").click()
+                        expect(value).to_have_value("")
                     download(page, "studio-project-save", "studio-project-download", saved)
                 else:
+                    if timed:
+                        select(page, root + "-arm", f"{position} · Dann: {condition}")
+                        page.locator(f"#{root}-step").get_by_role("combobox").click()
+                        page.locator(f"#{root}-step").get_by_role("option").nth(1).click()
+                        expect(value).to_have_value("5")
+                        expect(value).to_have_accessible_name("Sekunden")
                     select(page, root + "-arm", f"{position} · Sonst: {condition}")
                     step = page.locator(f"#{root}-step").get_by_role("combobox")
                     step.click()
@@ -202,6 +229,8 @@ def run(output, *, export=True, with_object=False, native_decision=False):
     assert sequence.skippable and sequence.steps[position - 2] == DelayStep(4)
     yes = (SetGameVariableStep(RESULT, 10, relative=True),)
     no = (SetGameVariableStep(RESULT, 20, relative=True),)
+    if timed:
+        yes += (DelayStep(5), SetGameVariableStep(RESULT, 1, relative=True))
     if with_object:
         yes += (ObjectStateStep(LAMP, 0),)
         no += (ObjectStateStep(LAMP, 1),)
@@ -217,4 +246,5 @@ def run(output, *, export=True, with_object=False, native_decision=False):
 if __name__ == "__main__":
     run(Path(sys.argv[1]), export=os.environ.get("CHECK_EDITOR_ONLY") != "1",
         with_object=os.environ.get("BRANCH_OBJECT_PROOF") == "1",
-        native_decision=os.environ.get("BRANCH_NATIVE_SOURCE_PROOF") == "1")
+        native_decision=os.environ.get("BRANCH_NATIVE_SOURCE_PROOF") == "1",
+        timed=os.environ.get("BRANCH_TIMED_PROOF") == "1")

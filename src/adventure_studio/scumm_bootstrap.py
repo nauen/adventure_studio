@@ -1265,13 +1265,30 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             code += f" else {{\n{no}{indent}}}"
         return code + "\n"
 
+    from .scumm_timed_interaction_branch import BRANCH_PROGRESS, timed_branch_source
+
+    def interaction_branch_condition(step):
+        value = (f"var:{step.value}" if isinstance(step.value, str)
+                 and game_state_expression(step.value) is None else step.value)
+        return compare_game_value(step.name, step.operator, value)
+
+    def interaction_branch_wait(step):
+        if isinstance(step, DelayStep):
+            return _native_delay_source(step.seconds)
+        if isinstance(step, WaitScriptUpdates):
+            return step.scummc()
+        return None
+
+    def timed_interaction_branch(step):
+        return isinstance(step, BranchCue) and any(
+            isinstance(child, (DelayStep, WaitScriptUpdates)) for child in walk_cue_actions((step,)))
+
+    def tracks_timed_branches(sequence):
+        return sequence.skippable and any(map(timed_interaction_branch, sequence.steps))
+
     def interaction_value_branch(step, indent):
-        # These effects do not yield between choosing an arm and committing it.
         if isinstance(step, BranchCue):
-            value = (f"var:{step.value}" if isinstance(step.value, str)
-                     and game_state_expression(step.value) is None else step.value)
-            test = compare_game_value(step.name, step.operator, value)
-            return branch_source(step, indent, test, interaction_value_branch)
+            return branch_source(step, indent, interaction_branch_condition(step), interaction_value_branch)
         if isinstance(step, ObjectStateStep):
             return object_state_code(room_asset, step.hotspot_id, step.state, indent)
         if isinstance(step, SetGameVariableStep):
@@ -1867,6 +1884,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         pending = []
         for index, step in enumerate(sequence.steps):
             start = len(instructions)
+            branch_override = None
             if isinstance(step, (ChangeRoomStep, SwitchPlayerStep, EndGameStep, RestartGameStep, ScriptedCheckpointStep)):
                 continue  # Terminal actions run only after the native cutscene/override has ended.
             if isinstance(step, GameplayControlStep):
@@ -1902,7 +1920,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     f"                animateActor({actor.id},{animation.index});\n"
                                     "            }\n")
             elif isinstance(step, BranchCue):
-                instructions.append(interaction_value_branch(step, "            "))
+                if timed_interaction_branch(step):
+                    ordinary, branch_override = timed_branch_source(
+                        step, "            ", interaction_branch_condition, interaction_value_branch,
+                        interaction_branch_wait, skippable=sequence.skippable)
+                    instructions.append(ordinary)
+                else:
+                    instructions.append(interaction_value_branch(step, "            "))
             elif isinstance(step, SetGameVariableStep):
                 instructions.append(f"            {variable_assignment(step)}\n")
             elif isinstance(step, SampleCalendarValueStep):
@@ -2280,7 +2304,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                         settled = "".join(f"            {line}\n" for line in step.settle_commands(room_asset.palette_sets))
                         pending.append((settled, step))
                     else:
-                        pending.append((action, step))
+                        pending.append((branch_override if branch_override is not None else action, step))
                     instructions.extend((action, f"            ASCommittedSteps = {len(pending)};\n"))
         return "".join(instructions), pending
 
@@ -2586,6 +2610,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             # Escape finishes pending mutations in authored order. Re-issuing
             # a completed walk would resample its target; rerolling is similar.
             snapshot += "            ASCommittedSteps = 0;\n"
+            if tracks_timed_branches(sequence):
+                snapshot += f"            {BRANCH_PROGRESS} = 0;\n"
             next_palette = {}
             successor = None
             if track_palette:
@@ -2935,6 +2961,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 and (ordered_value_steps(item) or tracks_named_motion(item) or tracks_live_palette(item)) for item in active)
                 and "int ASCommittedSteps;" not in segment):
             declarations += "            int ASCommittedSteps;\n"
+        branch_declaration = f"            int {BRANCH_PROGRESS};"
+        if (any(item.hotspot_id == sequence.hotspot_id and tracks_timed_branches(item) for item in active)
+                and branch_declaration not in segment):
+            declarations += branch_declaration + "\n"
         if absolute_controls:
             channels = {channel for item in active if item.hotspot_id == sequence.hotspot_id
                         for channel, _ in scene_channels(item)}
@@ -2950,7 +2980,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                   "            int ASUseVariant;",
                                   "            int ASMusicPositionDone;", "            int ASMusicWaitBeat;",
                                   "            int ASMusicPrevious", "            int ASAnimationWaitLeft;",
-                                  "            int ASCommittedSteps;", "            int ASSceneLease"), insertion):
+                                  "            int ASCommittedSteps;", branch_declaration, "            int ASSceneLease"), insertion):
             insertion = segment.index("\n", insertion) + 1
         if extend_talk or extend_walk or extend_look:
             insertion = segment.index(case_marker) + len(case_marker)

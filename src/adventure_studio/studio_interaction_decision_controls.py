@@ -2,6 +2,7 @@
 import re
 
 from .scumm_cue_condition import BRANCH_CUE_KIND, COMPARISONS
+from .scumm_frame_wait import FRAME_WAIT_KIND
 from .scumm_game_state_sample import game_state_expression, game_state_source_choices
 from .scumm_project import game_variable_names, parse_document
 from .scumm_value_calculation import CALCULATE_GAME_VALUE_KIND, CALCULATION_OPERATORS
@@ -59,13 +60,15 @@ def build_interaction_decision_controls(gr):
             decision = kind_value == BRANCH_CUE_KIND
             calculation = kind_value == CALCULATE_GAME_VALUE_KIND
             random = kind_value == "Spielvariable zufällig setzen"
+            waiting = kind_value in ("Warten", FRAME_WAIT_KIND)
             operators = COMPARISONS if decision else CALCULATION_OPERATORS if calculation else ()
             return (gr.update(label="Raumobjekt" if object_state else "Wert prüfen" if decision else "Spielwert ändern",
-                              choices=objects if object_state else [*names, *sources] if decision else names,
+                              choices=objects if object_state else [*names, *sources] if decision else names, visible=not waiting,
                               value=current, allow_custom_value=not object_state),
                     gr.update(label="Vergleich" if decision else "Rechenart", visible=bool(operators),
                               choices=operators, value=op or ("==" if decision else "+" if calculation else None)),
-                    gr.update(label="Objektzustand" if object_state else "Kleinster Wert" if random else "Ganze Zahl oder Spielwert"
+                    gr.update(label="Sekunden" if kind_value == "Warten" else "Spielbilder" if waiting
+                              else "Objektzustand" if object_state else "Kleinster Wert" if random else "Ganze Zahl oder Spielwert"
                               if decision or calculation else "Quellspielwert" if kind_value == COPY_GAME_VALUE_KIND
                               else "Ganze Zahl", value=first),
                     gr.update(label="Größter Wert" if random else "Zweiter Wert",
@@ -86,7 +89,7 @@ def build_interaction_decision_controls(gr):
             second = (str(b).removeprefix("var:") if k == CALCULATE_GAME_VALUE_KIND
                       else str(x) if k == "Spielvariable zufällig setzen" else "")
             op = rest[0] if k == CALCULATE_GAME_VALUE_KIND else operator if k == BRANCH_CUE_KIND else None
-            return gr.update(choices=kinds, value=k), *form(k, names, t.removeprefix("var:"), op, first, second)
+            return gr.update(choices=kinds, value=k), *form(k, names, t.removeprefix("var:") if t else None, op, first, second)
 
         def refresh(project, selected, path, previous, current_kind):
             sequence, arms, key, _, steps, _ = _values(project, selected, path)
