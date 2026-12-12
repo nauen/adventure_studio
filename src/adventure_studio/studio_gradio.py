@@ -1080,7 +1080,7 @@ def make_app():
             raise gr.Error(f"Nativer SCUMM-Export fehlgeschlagen: {error}") from error
 
     def native_inspection_game(raw, scummc_path, linked, story_raw, translation_file, interaction, variable,
-                               extra_values=None, boot_variable=None, boot_number=None):
+                               extra_values=None, boot_variable=None, boot_number=None, pause="after"):
         if raw is None or not scummc_path.strip():
             raise gr.Error("Bitte ein natives Projekt und die vorhandene Export-Toolchain wählen.")
         from uuid import uuid4
@@ -1090,8 +1090,10 @@ def make_app():
         try:
             captions = {value: name for name, value in inspection_value_choices(parse_document(raw), interaction)}
             nonce = uuid4().hex[:12]
-            point = (NativeInspectionWatches.from_selection(interaction, (variable, *extra_values), nonce, captions)
-                     if extra_values else NativeInspectionPoint(interaction, variable, nonce, captions.get(variable)))
+            point = (NativeInspectionWatches.from_selection(interaction, (variable, *extra_values), nonce,
+                                                           captions, pause=pause)
+                     if extra_values else NativeInspectionPoint(
+                         interaction, variable, nonce, captions.get(variable), pause=pause))
             catalog_raw = (Path(translation_file).read_text(encoding="utf-8")
                            if translation_file else None)
             game = export_native_project(raw, Path(scummc_path.strip()), path,
@@ -2777,6 +2779,10 @@ def make_app():
                                                    info="Optional. Ändert nur das separate Testspiel.")
                 native_boot_number = gr.Number(label="Wert beim Teststart", value=0, precision=0,
                                                visible=False, elem_id="native-inspection-boot-number")
+            native_inspection_pause = gr.Radio(
+                label="Im Test anhalten",
+                choices=[("Vor der Aktion", "before"), ("Nach der Aktion", "after")],
+                value="after", elem_id="native-inspection-pause")
             native_inspection_build = gr.Button("Testspiel mit Messpunkt bauen", elem_id="native-inspection-build")
             native_inspection_download = gr.File(label="Separates SCUMM-Testspiel", elem_id="native-inspection-file")
             native_inspection_log = gr.File(label="Protokoll des Testspiels", type="filepath", elem_id="native-inspection-log")
@@ -8528,7 +8534,8 @@ def make_app():
         native_inspection_build.click(native_inspection_game,
                                       [native_state, scummc_path, native_linked, state,
                                        native_translation_file, native_sequence, native_inspection_value,
-                                       native_inspection_extra, native_boot_variable, native_boot_number],
+                                       native_inspection_extra, native_boot_variable, native_boot_number,
+                                       native_inspection_pause],
                                       [native_inspection_download, native_inspection_point, native_inspection_result])
         native_inspection_log.change(native_inspection_read, [native_inspection_log, native_inspection_point],
                                     [native_inspection_result])
