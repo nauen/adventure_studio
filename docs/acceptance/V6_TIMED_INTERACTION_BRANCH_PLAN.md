@@ -1,6 +1,6 @@
 # Zeitverbrauchende Abläufe in einem Wenn-/Sonst-Zweig authorieren
 
-**Vorbereitung (2-V6).** Ein Wartungsvorgang in Station 7 hat je nach
+**Teilnachweis (2-V6).** Ein Wartungsvorgang in Station 7 hat je nach
 Druck einen sofortigen oder verzögerten Weg. Die Wahl soll in der
 laufenden Objektinteraktion erfolgen; kein separater Hintergrundablauf,
 kein synchronisierter Hilfswert und kein zweiter Editor. Der bestehende
@@ -27,3 +27,22 @@ im Escape-Pfad. Zwei Enden und vorhandenen Kontrollspielstand bewahren.
 
 Auf #930 reproduzieren das bestehende Autoren-API und das Projektmodell
 die künstliche Ablehnung. Das ist eine RED-Prüfung, keine Abnahme.
+
+## Nachweis im regulären Studio
+
+[GitHub Actions](https://github.com/nauen/adventure_studio/actions/runs/48993703648/job/150693862142)
+belegt den normal bearbeiteten und gespeicherten Ablauf am Desktop und
+bei 430 px. Die [Originaldateien](https://github.com/nauen/adventure_studio/actions/runs/48993703648/artifacts/16624599460)
+enthalten bytegleiche Projekte und Exporte, einschließlich der nativen
+Messungen und des SHA-256 `0f3ec589b489f83d29258234924d213d1754b05a59c0c22a794c627fd7681af2`
+der gespielten ZIP.
+
+Station 7 spielt in unverändertem ScummVM beide Wege bis zur gemeinsamen
+Fortsetzung. Der gewählte Wartepfad dauert bis zum gemeinsamen Anschluss
+9,15 s, der andere 4,09 s. Das Drucksignal änderte während des
+Wartezweigs den Vergleichswert, nachdem die erste relative Änderung
+wirklich stattgefunden hatte. Escape davor, darin und danach führt zur
+richtigen Fortsetzung ohne erneute erste Änderung oder erneute Wahl.
+Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+Der native Nachweis prüft Sekunden, nicht zusätzlich Spielbilder,
+Bewegungs- oder Tonaktionen sowie tief verschachtelte Zeitabläufe.
