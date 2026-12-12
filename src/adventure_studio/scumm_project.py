@@ -871,7 +871,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | BranchCue | CueCases | DelayStep | WaitScriptUpdates | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep | RoomNoticeStep
+RoomCueAction = CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | BranchCue | CueCases | DelayStep | WaitScriptUpdates | WalkActorStep | WaitActorStep | StopActorStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep | RoomNoticeStep
 
 
 @dataclass(frozen=True)
@@ -2247,7 +2247,7 @@ def _validate_document(document: GameDocument) -> None:
                        *((step, True) for step in walk_cue_actions(cue.on_cancel)))
         for step, cancelling in cue_actions:
             if local_departure and not cancelling and isinstance(step, (
-                    DelayStep, WaitScriptUpdates, RoomNoticeStep, AuthoredPlayerCommand, QueuedGameActionStep)):
+                    DelayStep, WaitScriptUpdates, WaitActorStep, RoomNoticeStep, AuthoredPlayerCommand, QueuedGameActionStep)):
                 raise ValueError("Ein raumlokaler Ablauf muss beim Verlassen sofort enden. "
                                  "Warten und geplante Aktionen brauchen einen anderen Start.")
             if isinstance(step, CueTemporaryValue):
@@ -2278,7 +2278,17 @@ def _validate_document(document: GameDocument) -> None:
                 continue
             if cue.scope == "game" and not isinstance(step, (DelayStep, WaitScriptUpdates, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, GameplayControlStep)):
                 raise ValueError("Spielweite Abläufe brauchen Aktionen ohne Raumziel.")
-            if isinstance(step, SoundEffectStep):
+            if isinstance(step, (WalkActorStep, WaitActorStep, StopActorStep)):
+                if not isinstance(step.actor_id, str) or step.actor_id not in actors_by_id:
+                    raise ValueError("Für die Aktion eine vorhandene Figur wählen.")
+                if isinstance(step, WaitActorStep) and cancelling:
+                    raise ValueError("Ein Wartepunkt gehört in den laufenden Hintergrundablauf.")
+                if isinstance(step, WalkActorStep) and (
+                        type(step.x) is not int or type(step.y) is not int
+                        or not 0 <= step.x < room.geometry.room_width
+                        or not 0 <= step.y < room.geometry.room_height):
+                    raise ValueError("Wähle einen Zielpunkt innerhalb des Raums.")
+            elif isinstance(step, SoundEffectStep):
                 if (not isinstance(step.sound_id, str) or step.sound_id not in sound_ids
                         or step.operation not in (("stop", "unlock", "nuke") if cancelling else SOUND_EFFECT_OPERATIONS)):
                     raise ValueError(f"{room.name}/{cue.label}: Wähle einen Ton aus diesem Raum. Beim Abbruch sind nur Stopp oder Speicherfreigabe möglich.")

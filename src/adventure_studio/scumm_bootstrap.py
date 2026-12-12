@@ -1240,6 +1240,18 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_cue_local_layout import CueTemporaryValue
     from .scumm_value_calculation import CalculateGameValueStep
 
+    def actor_move_action(step, indent):
+        actor = step.actor_id
+        if isinstance(step, WalkActorStep):
+            commands = (f"walkActorTo({actor}, {step.x}, {step.y});",)
+        elif isinstance(step, WaitActorStep):
+            commands = (f"waitForActor({actor});",)
+        else:
+            commands = (f"setCurrentActor({actor});", "setActorStanding();", "setCurrentActor(VAR_EGO);")
+        return (f"{indent}if (getActorRoom({actor}) == VAR_ROOM) {{\n"
+                + "".join(f"{indent}    {command}\n" for command in commands)
+                + f"{indent}}}\n")
+
     def cue_action(step, indent, captured=None, temporaries=None):
         def operand_symbol(operand):
             name = local_cue_value(operand)
@@ -1274,6 +1286,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return f"{indent}{remap_room_route(step.route_id, step.room, shared_route_aliases)}\n"
         if isinstance(step, SoundEffectStep):
             return f"{indent}{step.operation}Sound({step.sound_id});\n"
+        if isinstance(step, (WalkActorStep, WaitActorStep, StopActorStep)):
+            return actor_move_action(step, indent)
         if isinstance(step, RoomNoticeStep):
             return emit_room_notice(step, indent, voice_charset.byte_for if voice_charset else None,
                                     value_symbol=(game_variable_symbol(step.value_name)
@@ -1927,10 +1941,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                      f"            setCurrentActor({step.actor_id});\n",
                                      f"            setActorZClip({transfer_plane(step)});\n",
                                      "            setCurrentActor(VAR_EGO);\n"))
-            elif isinstance(step, WalkActorStep):
-                instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
-                                    f"                walkActorTo({step.actor_id}, {step.x}, {step.y});\n"
-                                    "            }\n")
+            elif isinstance(step, (WalkActorStep, WaitActorStep, StopActorStep)):
+                instructions.append(actor_move_action(step, "            "))
             elif isinstance(step, WalkActorTargetStep):
                 instructions.append(walk_actor_target_source(step, "            "))
             elif isinstance(step, FaceActorTargetStep):
@@ -1944,16 +1956,6 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append("            }\n")
             elif isinstance(step, (ActorResetStep, ActorTurnPolicyStep)):
                 instructions.extend(f"            {line}\n" for line in (*step.scummc(), "setCurrentActor(VAR_EGO);"))
-            elif isinstance(step, StopActorStep):
-                instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
-                                    f"                setCurrentActor({step.actor_id});\n"
-                                    "                setActorStanding();\n"
-                                    "                setCurrentActor(VAR_EGO);\n"
-                                    "            }\n")
-            elif isinstance(step, WaitActorStep):
-                instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
-                                    f"                waitForActor({step.actor_id});\n"
-                                    "            }\n")
             elif isinstance(step, WaitRoomObjectStep):
                 instructions.append(native_bounded_wait(step.timeout_seconds, f"isRoomScriptRunning({step.object_id})"))
             elif isinstance(step, WaitAnimationMarkerStep):

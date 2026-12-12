@@ -4820,6 +4820,9 @@ def remove_room_cue(raw: str, room: str, cue_id: str) -> str:
     return _checked(replace(document, room_cues=(*document.room_cues[:index], *document.room_cues[index+1:])))
 
 
+CUE_ACTOR_ACTIONS = ("Actor laufen lassen", "Auf Actor warten", "Figur anhalten")
+
+
 def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *,
                          kind=None, target_id=None, amount=None, x=None, y=None, subtitle=None, source=None, comparison="==",
                          branch_path=(), calculation_right=None):
@@ -4854,6 +4857,8 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
             return RoomNoticeStep(subtitle if subtitle is not None else "")
         if kind == CASES_CUE_KIND:
             return cue_cases_from_form(cue_operand_from_form(target_id), subtitle, previous)
+        if kind in CUE_ACTOR_ACTIONS:
+            return _build_step(kind, target_id, None, None, amount, x, y, None, subtitle)
         if kind not in (CONTINUE_CUE_KIND, BRANCH_CUE_KIND):
             return _build_step(kind, source, None, target_id, amount, x, y, None, subtitle)
         left = cue_operand_from_form(target_id)
