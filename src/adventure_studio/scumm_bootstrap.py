@@ -270,6 +270,34 @@ def inject_inventory_cues(source: str, header: str, room_name: str,
     return source, header + f"\nint {ready};\n"
 
 
+def inject_save_load_cues(source: str, before, after) -> str:
+    """Bind the existing classic v6 callbacks without replacing the save UI."""
+    if not before and not after:
+        return source
+    main = "    script main (int bootParam) {\n"
+    registrations = "        VAR_INVENTORY_SCRIPT = inventoryHandler;\n"
+    slots = (("VAR_GUI_ENTRY_SCRIPT", "ASBeforeSaveLoad", before),
+             ("VAR_GUI_EXIT_SCRIPT", "ASAfterSaveLoad", after))
+    if (source.count(main) != 1 or source.count(registrations) != 1
+            or any(slot in source or callback in source for slot, callback, cues in slots if cues)):
+        raise ValueError("Unexpected native save/load callback layout")
+    callbacks, bindings = [], []
+    for slot, callback, cues in slots:
+        if not cues:
+            continue
+        calls = []
+        for name, args, flags in cues:
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", name):
+                raise ValueError("Invalid native save/load cue identifier")
+            if any(not re.fullmatch(r"ASGameVar_[A-Za-z][A-Za-z0-9_]*", arg) for arg in args):
+                raise ValueError("Invalid native save/load cue input")
+            calls.append("        " + _cue_start(name, args, flags))
+        callbacks.append(f"    script {callback}() {{\n" + "\n".join(calls) + "\n    }\n\n")
+        bindings.append(f"        {slot} = {callback};\n")
+    return (source.replace(main, "".join(callbacks) + main, 1)
+            .replace(registrations, registrations + "".join(bindings), 1))
+
+
 def inject_inventory_objects(source: str, icon_ids: tuple[str, ...],
                              *, layout: tuple[int, int] = DEFAULT_INVENTORY_LAYOUT) -> str:
     """Extend external example's ResRoom with data-driven inventory icons."""

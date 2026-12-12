@@ -71,7 +71,9 @@ def build_room_cue_controls(gr):
     common_triggers = (("Durch eine Interaktion", "manual"), ("Beim Betreten", "entry"))
     local_triggers = (*common_triggers, ("Beim Verlassen (sofort im Raum)", "exit"))
     game_triggers = (*common_triggers, ("Beim Verlassen", "exit"), ("Beim Spielstart", "game-start"),
-                     ("Bei einer Inventaraktion", "inventory-update"))
+                     ("Bei einer Inventaraktion", "inventory-update"),
+                     ("Vor Speichern oder Laden", "save-load-before"),
+                     ("Nach Speichern oder Laden", "save-load-after"))
 
     def trigger_choices(mode):
         return game_triggers if mode == "game" else local_triggers
@@ -186,7 +188,8 @@ def build_room_cue_controls(gr):
             selected_repetitions = gr.skip()
             selected_repeat_mode = gr.skip()
             if item is not None and (activate or different_cue):
-                mode = ("inventory-update" if item.start_on_inventory_update
+                mode = (f"save-load-{item.save_load_trigger}" if item.save_load_trigger is not None
+                        else "inventory-update" if item.start_on_inventory_update
                         else "game-start" if item.start_on_game else "exit" if item.start_on_exit
                         else "entry" if item.start_on_entry else "manual")
                 selected_trigger = gr.update(choices=trigger_choices(item.scope), value=mode)
@@ -454,6 +457,8 @@ def build_room_cue_controls(gr):
                                            start_on_entry=mode == "entry", scope=selected_scope,
                                            start_on_game=mode == "game-start", start_on_exit=mode == "exit",
                                            start_on_inventory_update=mode == "inventory-update",
+                                           save_load_trigger=(mode.removeprefix("save-load-")
+                                                              if mode.startswith("save-load-") else ""),
                                            continue_during_scene=continue_during_scene,
                                            allow_parallel_starts=allow_parallel_starts,
                                            handoff_to="" if selected_handoff == no_handoff else selected_handoff,
