@@ -184,3 +184,10 @@ geänderten Zielposition werden andere Messwerte erwartet.
 Der Browser wählt die gespeicherte Evakuierung anhand ihrer echten
 Bedingungsvariante. Exportgleichheit und der Durchlauf im
 unveränderten ScummVM sind für diesen aufgesetzten Stand offen.
+
+Lokaler Chromium-Lauf bei 1440 und 430 Pixeln: vier vorhandene Schritte
+geändert, eine Verschiebung rückgängig gemacht und den zurückgesetzten
+Schritt ohne erneute Auswahl bearbeitet. Die geeigneten Werte erschienen
+nach dem Wiederöffnen am Handy; der kanonische Vergleich fand nur die vier
+beabsichtigten Änderungen und eine unveränderte Story. Zusätzlich sind
+18 fokussierte Projektions-, Editor- und Eingangsvertragstests grün.
