@@ -41,3 +41,26 @@ Grafikverträge nach tatsächlichem Aufrufpfad prüfen.
    der Beschriftung, Laden des gewählten Spiels, dauerhafte Sperre und
    erhaltenen Klickbereich zeigen; unverknüpfte Aktion unverändert.
    Keine allgemeine Lokalisierungs-Vollabnahme aus diesem Paket ableiten.
+
+## Integrationsbefund zum Katalog
+
+Der native Export verlangt mit `validate_story_catalog` eine exakte Menge
+von Text-IDs und passende Quelltexte. Einen beliebigen neuen Schlüssel im
+importierten Katalog zu erlauben würde diese Prüfung umgehen; einen
+beliebigen Storytext wiederzuverwenden könnte unbeabsichtigt Verb und Dialog
+koppeln. Für die Produktlösung zuerst den gewöhnlichen Autorenweg festlegen:
+bei einer bestehenden oder neu angelegten Spielaktion die Beschriftung je
+aktivierter Katalogsprache direkt in derselben Maske bearbeiten. Eine
+spezifische stabile Text-ID aus der unveränderlichen Aktions-ID bestimmen,
+Quelltext aus der vorhandenen Beschriftung übernehmen und den gemeinsamen
+Katalog mitspeichern. Das bestehende Importieren fremder Kataloge kann als
+Option bleiben, darf aber keine Voraussetzung für diese Aktion sein.
+
+Der vorbereitete Modelltest hält nur einen stabilen Verweis beim Speichern,
+Wiederöffnen, Umbenennen und Entfernen der Bindung fest. Er ist kein
+Exportnachweis. Wenn eine aus der Aktions-ID abgeleitete Bindung Modell
+und Katalog einfacher konsistent hält, den Prototyp entsprechend kürzen
+statt ein zusätzliches sichtbares Schlüsselfeld einzuführen. Die exakte
+Katalogprüfung soll danach die zugeordneten Aktionen explizit mitprüfen,
+keine unbenutzten Einträge pauschal akzeptieren. Die Anzeige im Spiel
+bleibt bis zum separaten Laufzeitnachweis offen.
