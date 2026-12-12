@@ -1,0 +1,48 @@
+name: Replay game-wide fallback against exact browser exports
+on:
+  push:
+    branches: ['diagnostics/v6-gamewide-action-feedback-replay']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      OUT: /tmp/v6-gamewide-action-feedback-replay
+      PYTHONPATH: src:tests:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install stock interpreter and observation tools
+        run: |
+          python -m pip install 'Pillow>=10' 'fonttools>=4'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Verify and extract exact desktop and handset Studio outputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          gh api "repos/${{ github.repository }}/actions/artifacts/16631746341/zip" > /tmp/locked-feedback.zip
+          echo '8acf715b93d51e150b084220aef8e10e813ae2fdbcdd4778df1b30a46b4eb377  /tmp/locked-feedback.zip' | sha256sum -c
+          unzip -q /tmp/locked-feedback.zip 1440.zip 430.zip saved.studio.json mobile.studio.json -d "$OUT"
+          cd "$OUT"
+          for name in 1440.zip 430.zip; do
+            echo "ed00283e8847a5bcd0e34e8ff7b16c79b6bba7a96dcee2e837e21aa7af392ab0  $name" | sha256sum -c
+          done
+          for name in saved.studio.json mobile.studio.json; do
+            echo "cbd669e7e708ab6ef9b92a2f49987469926f2c09c554d29746732ee245877474  $name" | sha256sum -c
+          done
+      - name: Replay both rooms with exact click targets and preserve the original endings
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_gamewide_action_feedback.py native "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-gamewide-action-feedback-replay
+          path: /tmp/v6-gamewide-action-feedback-replay/
+          if-no-files-found: warn
