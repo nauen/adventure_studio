@@ -1,0 +1,96 @@
+name: Fresh Studio installation and game export
+on:
+  push:
+    branches: ['diagnostics/clean-wheel-start']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  calculate:
+    name: Install a wheel outside the checkout; export and play Station 7
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Studio, ScummC build tools and stock ScummVM
+        timeout-minutes: 18
+        run: |
+          command -v google-chrome || command -v google-chrome-stable
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
+      - name: Build pinned ScummC and unchanged required upstream assets
+        run: |
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+          test -s examples/road/vera-gui.char
+      - name: Install a fresh wheel with Studio dependencies
+        run: |
+          python -m pip wheel --no-deps . --wheel-dir /tmp/studio-wheel
+          python -m venv /tmp/wheel-venv
+          wheel=$(find /tmp/studio-wheel -type f -name 'adventure_studio-*.whl' -print -quit)
+          test -n "$wheel"
+          /tmp/wheel-venv/bin/python -m pip install "$wheel[studio]" 'playwright>=1.55,<2'
+          /tmp/wheel-venv/bin/python -m pip check
+          mkdir -p /tmp/wheel-witness /tmp/outside-checkout
+          sha256sum "$wheel" >/tmp/wheel-witness/wheel-sha256.txt
+          cp "$wheel" /tmp/wheel-witness/
+      - name: Start the installed Studio outside the checkout
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+        run: |
+          cd /tmp/outside-checkout
+          env -u PYTHONPATH /tmp/wheel-venv/bin/python -c '
+          from pathlib import Path
+          import sys
+          import adventure_studio.studio_gradio as studio
+          assert Path(studio.__file__).is_relative_to(Path(sys.prefix).resolve())
+          assert studio.EXAMPLE.is_file()
+          print(studio.EXAMPLE)
+          ' >/tmp/wheel-witness/startup-source.txt
+          nohup env -u PYTHONPATH /tmp/wheel-venv/bin/python -m adventure_studio.studio_gradio >/tmp/wheel-witness/studio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/wheel-witness/studio.log
+          exit 1
+      - name: Open the same saved project at desktop and mobile widths and export
+        run: |
+          env -u PYTHONPATH /tmp/wheel-venv/bin/python -m examples.build_station /tmp/wheel-station-seed
+          env -u PYTHONPATH /tmp/wheel-venv/bin/python tests/check_clean_studio_wheel.py /tmp/wheel-station-seed/station.studio.json /tmp/wheel-witness
+      - name: Play the exported game with stock ScummVM
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python - <<'PYTHON'
+          from adventure_studio.scumm_station_probe import run
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          root = Path('/tmp/wheel-witness')
+          target = root / 'game'
+          target.mkdir()
+          with ZipFile(root / 'desktop.zip') as archive:
+              for name in ('tentacle.000', 'tentacle.001', 'project.json', 'story.json', 'game-goal.json'):
+                  (target / name).write_bytes(archive.read(name))
+          report = run(target, root / 'native', target / 'project.json')
+          assert report['passed'] and report['native_both_endings_same_visible_consequence']
+          assert report['native_checkpoint_unchanged']
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clean-studio-wheel-evidence
+          path: /tmp/wheel-witness/
+          if-no-files-found: warn
