@@ -50,6 +50,7 @@ from .studio_walkbox_predicate_choices import (is_walkbox_condition_target, walk
                                                walkbox_condition_target)
 from .studio_walkbox_history_controls import WalkboxHistoryControls
 from .studio_walkbox_naming_controls import build_walkbox_naming_controls
+from .studio_walkbox_group_controls import build_walkbox_group_controls
 from .studio_raw_pcm_sound_controls import build_raw_pcm_controls
 from .studio_native_device_sound_controls import build_device_sound_controls
 from .studio_walkbox_exchange_controls import build_walkbox_exchange_controls
@@ -1649,6 +1650,7 @@ def make_app():
                 gr.Markdown("Diese Aktionen betreffen übernommene Laufzonen-Änderungen in diesem Raum.")
                 walkbox_history = WalkboxHistoryControls(gr)
                 bind_walkbox_naming = build_walkbox_naming_controls(gr)
+                bind_walkbox_group = build_walkbox_group_controls(gr)
             gr.Markdown("**Native Raumverdeckung (ZPxx):** Eine PNG-Maske in exakter Raumgröße importieren. Weiß verdeckt Actors, Schwarz lässt sie sichtbar; transparente Pixel sind frei. Ebene 1 zuerst anlegen, bestehende Ebenen können ersetzt werden. Die Änderung wird erst durch den Projekt-JSON-Export dauerhaft gesichert.")
             with gr.Row():
                 native_zplane_file = gr.File(label="Raum-Z-Maske (PNG)", file_types=[".png"], type="filepath", elem_id="native-zplane-file")
@@ -3635,6 +3637,7 @@ def make_app():
         bind_walkbox_scaling(native_state, native_room, native_walkbox_index, native_report, walkbox_history)
         walkbox_history.bind(native_state, native_room, native_report, native_walkbox_index)
         bind_walkbox_naming(native_state, native_room, native_walkbox_index, native_report, walkbox_history)
+        bind_walkbox_group(native_state, native_room, native_report, walkbox_history)
 
         def save_routes_and_refresh(raw, room, connections, loaded):
             outcome = native_box_routes_author(raw, room, connections, loaded)

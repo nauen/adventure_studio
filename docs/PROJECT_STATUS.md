@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Verbundene Laufbereiche gemeinsam verschieben:** Im visuellen
+Raumeditor bleiben gemeinsame Kanten und Routen bei einer Verschiebung
+erhalten. Der gesamte Schritt lässt sich rückgängig machen.
+[Leuchtturm](acceptance/V6_WALKBOX_GROUP_MOVE_PLAN.md#nachweis-im-regulären-studio)
+belegt den verlegten Korridor und den Abschluss mit und ohne Laden.
+
 **Figuren im Hintergrund bewegen:** Im normalen Raumablauf kann eine
 Figur loslaufen, auf ihre tatsächliche Ankunft warten oder beim
 Abbruch an Ort und Stelle stehen bleiben. [Station 7](acceptance/V6_BACKGROUND_ACTOR_MOVEMENT_PLAN.md#nachweis-im-regulären-studio)
