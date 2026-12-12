@@ -1,0 +1,62 @@
+name: Replay the verified Studio export for localized actions
+on:
+  push:
+    branches: ['diagnostics/v6-localized-action-replay']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install stock ScummVM and screenshot dependencies
+        run: |
+          python -m pip install -e . 'Pillow>=10,<13'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 install scummvm xvfb xauth xdotool imagemagick x11-apps timgm6mb-soundfont
+      - name: Read and verify the frozen Studio export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16597860135/zip > /tmp/studio-locales-proof.zip
+          echo '5f00647c478cf47d244b766b4d5240f1aa1e617c0455bb98bc46d6d5dd9a9b35  /tmp/studio-locales-proof.zip' | sha256sum -c
+          mkdir /tmp/studio-locales-proof
+          cd /tmp/studio-locales-proof
+          for name in locale-1440.zip locale-430.zip browser-localized-action.json locale-saved.studio.json; do
+            unzip -p /tmp/studio-locales-proof.zip "$name" > "$name"
+          done
+          echo 'd69116aaa415ddc0e2a15cd9cb3809299055a4234932ff3882e837d40ce488c6  locale-1440.zip' | sha256sum -c
+          cmp locale-1440.zip locale-430.zip
+      - name: Play the existing export with both language selectors
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_v6_localized_action_studio.py /tmp/studio-locales-proof
+      - name: Verify both Station 7 endings on the same game files
+        env:
+          PYTHONPATH: src:tests:.
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from adventure_studio.scumm_station_probe import run
+          import json
+          proof = Path("/tmp/studio-locales-proof")
+          game = proof / "game"
+          with ZipFile(proof / "locale-1440.zip") as archive:
+              for name in ("project.json", "story.json", "game-goal.json"):
+                  (game / name).write_bytes(archive.read(name))
+          result = run(game, proof / "both-endings", game / "project.json")
+          assert result["passed"] and result["native_both_endings_same_visible_consequence"]
+          assert result["native_checkpoint_unchanged"]
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-localized-action-replay
+          path: /tmp/studio-locales-proof/
+          if-no-files-found: warn
