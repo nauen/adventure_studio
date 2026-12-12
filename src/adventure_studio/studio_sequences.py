@@ -6548,7 +6548,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     selected = int(step_number)
     if not 0 <= selected < len(steps):
         raise ValueError("Schritt existiert nicht")
-    if isinstance(steps[selected], BranchCue):
+    if isinstance(steps[selected], (BranchCue, CueCases)):
         raise ValueError("Bitte die Wertentscheidung in ihrem eigenen Abschnitt bearbeiten.")
     actor_id = _resolve_action_box(document, sequences[index].room, kind, actor_id)
     replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,

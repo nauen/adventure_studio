@@ -74,13 +74,22 @@ def browser(output):
                         ("Sonst", (("Spielvariable ändern", "20"),)),
                     ):
                         select(page, ROOT + "-arm", f"6 · {arm}: {READY}")
-                        for action, value in actions:
+                        for index, (action, value) in enumerate(actions, 1):
                             select(page, ROOT + "-kind", action)
-                            if action != "Warten":
+                            waiting = action == "Warten"
+                            expect(field).to_have_accessible_name("Sekunden" if waiting else "Ganze Zahl")
+                            if not waiting:
                                 select(page, ROOT + "-target", RESULT)
                             field.fill(value)
+                            expect(field).to_have_value(value)
                             page.locator(f"#{ROOT}-add").click()
                             expect(field).to_have_value("")
+                            steps = page.locator(f"#{ROOT}-step")
+                            dropdown = steps.get_by_role("combobox")
+                            dropdown.click()
+                            name = f"Warten: {value} s" if waiting else f"Spielvariable {RESULT}: Änderung +{value}"
+                            expect(steps.get_by_role("option", name=f"{index} · {name}", exact=True)).to_be_visible()
+                            dropdown.press("Escape")
                     file = saved
                 else:
                     select(page, ROOT + "-step", f"6 · {HEADING}")
