@@ -49,11 +49,16 @@ das bei X96/Y100 aufgenommene Siegel öffnet sie. Das Spiel erreicht
 das Ende direkt und aus einem selbst angelegten Spielstand. Die
 bisherige Werkstatt-Rezeptlogik wurde in demselben Spiel geprüft.
 
-Die Nachweise stammen aus dem Vorbereitungszweig und verwenden die
-feste Anbieterantwort. Ein Live-Anbieter-Smoke und separate
-Negativnachweise für nicht unterstützte oder veraltete Vorschläge
-sind nicht Teil dieses Runs. Keine Integration und keine formale
-Abnahme von 4-KI oder 4-PLAY.
+[Separater Chrome-Negativtest mit Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/49003307658/artifacts/16629331926):
+Eine nicht unterstützte Änderung wird sichtbar abgewiesen, kann nicht
+bestätigt werden und lässt den vollständigen Projektdownload unverändert.
+Nach einer gültigen Vorschau und dem Öffnen einer anderen Projektversion
+sind Übernehmen und Verwerfen deaktiviert; der Download ist bytegleich
+mit der neu geöffneten Version.
+
+Beide Nachweise stammen aus dem Vorbereitungszweig und verwenden eine
+feste Anbieterantwort. Ein Live-Anbieter-Smoke war nicht Teil der Prüfung.
+Keine Integration und keine formale Abnahme von 4-KI oder 4-PLAY.
 
 Für den lokalen Test die feste Anbieterantwort nur im Testprozess
 einsetzen und die übliche Studio-App starten:
