@@ -29,12 +29,14 @@ def cue_decision_choices(document, room_name, cue_id):
         return []
     choices = [(name, "var:" + name) for name in game_variable_names(document)]
     choices.extend(game_state_source_choices(document, room_name))
+    return choices + cue_temporary_choices(document, room_name, cue_id)
+
+
+def cue_temporary_choices(document, room_name, cue_id):
     current = next((cue for cue in document.room_cues
-                    if (cue.room, cue.id) == (room_name, cue_id)), None)
-    if current is not None:
-        choices.extend((f"Temporär: {name}", LOCAL_CUE_VALUE_PREFIX + name)
-                       for name in room_cue_temporaries(current))
-    return choices
+                    if (cue.room, cue.id) == (room_name, cue_id)), None) if document else None
+    return ([(f"Temporär: {name}", LOCAL_CUE_VALUE_PREFIX + name)
+             for name in room_cue_temporaries(current)] if current is not None else [])
 
 
 def _branch_lists(actions):
@@ -144,7 +146,7 @@ def build_room_cue_controls(gr):
                               elem_id="room-cue-extra-value")
             last = gr.Number(label="Letzter Palettenplatz", value=255, precision=0, visible=False)
             color = gr.Textbox(label="Farbe", visible=False, elem_id="room-cue-color")
-            right_value = gr.Dropdown(label="Zweiter Spielwert oder Zahl", visible=False,
+            right_value = gr.Dropdown(label="Zweiter Wert oder Zahl", visible=False,
                                       elem_id="room-cue-calculation-right")
             comparison = gr.Dropdown(label="Vergleich", choices=COMPARISONS, value="==",
                                      visible=False, elem_id="room-cue-comparison")
@@ -357,7 +359,7 @@ def build_room_cue_controls(gr):
                     gr.update(visible=False))
 
         def operands(raw, selected_room, selected_kind, value=None, number=None, start=None, end=None, text=None,
-                     source=None, operator=None, selected_cue=None, right=None):
+                     source=None, operator=None, selected_cue=None, right=None, part="steps"):
             if selected_kind != CALCULATE_GAME_VALUE_KIND:
                 return (*basic_operands(raw, selected_room, selected_kind, value, number, start, end,
                                         text, source, operator, selected_cue), gr.update(visible=False))
@@ -366,10 +368,12 @@ def build_room_cue_controls(gr):
             values = [(name, "var:" + name) for name in names]
             if document:
                 values += state_value_choices(document.state_lists, names) + grid_value_choices(document.state_grids)
+            if part == "steps":
+                values += cue_temporary_choices(document, selected_room, selected_cue)
             return (gr.update(label="Ergebnis speichern in", choices=values, value=value,
                               allow_custom_value=False, visible=True),
                     *(gr.update(visible=False) for _ in range(4)),
-                    gr.update(label="Erster Spielwert oder Zahl", choices=values, value=source,
+                    gr.update(label="Erster Wert oder Zahl", choices=values, value=source,
                               allow_custom_value=True, visible=True),
                     gr.update(label="Rechenart", choices=CALCULATION_OPERATORS, value=text or "+", visible=True),
                     gr.update(choices=values, value=right, allow_custom_value=True, visible=True))
@@ -385,25 +389,25 @@ def build_room_cue_controls(gr):
         def refresh_action_scope(raw, selected_room, mode, current, part, selected_cue):
             update = scope_actions(mode, current, part)
             next_kind = update.get("value")
-            return (update, *(operands(raw, selected_room, next_kind, selected_cue=selected_cue) if next_kind else
+            return (update, *(operands(raw, selected_room, next_kind, selected_cue=selected_cue, part=part) if next_kind else
                               (gr.skip(),) * len(operand_outputs)))
 
         gr.on([scope.change, section.input], refresh_action_scope, [native, room, scope, kind, section, cue],
               [kind, *operand_outputs], queue=False, show_progress="hidden")
-        def select_action_kind(raw, selected_room, selected_kind, selected_cue):
+        def select_action_kind(raw, selected_room, selected_kind, selected_cue, part):
             if selected_kind in CUE_TEMPORARY_LABELS:
                 return (gr.skip(),) * len(operand_outputs)
-            return operands(raw, selected_room, selected_kind, selected_cue=selected_cue)
+            return operands(raw, selected_room, selected_kind, selected_cue=selected_cue, part=part)
 
-        gr.on([kind.input, room.change], select_action_kind, [native, room, kind, cue], operand_outputs,
+        gr.on([kind.input, room.change], select_action_kind, [native, room, kind, cue, section], operand_outputs,
               trigger_mode="always_last", show_progress="hidden")
 
-        def select_decision_cue(raw, selected_room, selected_kind, selected_cue):
-            if selected_kind not in DECISION_ACTIONS:
+        def select_decision_cue(raw, selected_room, selected_kind, selected_cue, part):
+            if selected_kind not in (*DECISION_ACTIONS, CALCULATE_GAME_VALUE_KIND):
                 return (gr.skip(),) * len(operand_outputs)
-            return operands(raw, selected_room, selected_kind, selected_cue=selected_cue)
+            return operands(raw, selected_room, selected_kind, selected_cue=selected_cue, part=part)
 
-        cue.input(select_decision_cue, [native, room, kind, cue], operand_outputs, show_progress="hidden")
+        cue.input(select_decision_cue, [native, room, kind, cue, section], operand_outputs, show_progress="hidden")
 
         def refresh_temporary_operands(raw, selected_room, selected_kind, selected_cue,
                                         previous_target=None, previous_source=None):
@@ -422,17 +426,17 @@ def build_room_cue_controls(gr):
         gr.on([kind.input, cue.input], refresh_temporary_operands, [native, room, kind, cue, target, source_value],
               operand_outputs, queue=False, show_progress="hidden")
 
-        def refresh_variable_choices(raw, selected_room, selected_kind, selected_cue):
+        def refresh_variable_choices(raw, selected_room, selected_kind, selected_cue, part):
             if selected_kind not in (*variable_kinds, *DECISION_ACTIONS, *CUE_TEMPORARY_LABELS):
                 return gr.skip(), gr.skip(), gr.skip()
             if selected_kind in CUE_TEMPORARY_LABELS and selected_cue is None:
                 return gr.skip(), gr.skip(), gr.skip()
             target_values, _, _, _, _, source_values, _, right_values = operands(
-                raw, selected_room, selected_kind, selected_cue=selected_cue)
+                raw, selected_room, selected_kind, selected_cue=selected_cue, part=part)
             right_choices = gr.update(choices=right_values["choices"]) if selected_kind == CALCULATE_GAME_VALUE_KIND else gr.skip()
             return gr.update(choices=target_values["choices"]), gr.update(choices=source_values["choices"]), right_choices
 
-        native.change(refresh_variable_choices, [native, room, kind, cue], [target, source_value, right_value],
+        native.change(refresh_variable_choices, [native, room, kind, cue, section], [target, source_value, right_value],
                       trigger_mode="always_last", show_progress="hidden")
 
         def selected(raw, selected_room, selected_cue, selected_section, number, selected_branch=ROOT_BRANCH):
@@ -445,7 +449,7 @@ def build_room_cue_controls(gr):
             fields = _step_fields(actions[number])
             resource = fields[1] if fields[0] in CUE_ACTOR_ACTIONS else fields[3]
             return (fields[0], *operands(raw, selected_room, fields[0], resource, fields[4], fields[5],
-                                         fields[6], fields[8] if len(fields) > 8 else None, fields[1], fields[7], selected_cue, fields[2]))
+                                         fields[6], fields[8] if len(fields) > 8 else None, fields[1], fields[7], selected_cue, fields[2], selected_section))
 
         step.input(selected, [native, room, cue, section, step, branch], [kind, *operand_outputs], show_progress="hidden")
 
