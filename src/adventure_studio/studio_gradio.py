@@ -2043,6 +2043,9 @@ def make_app():
             gr.Markdown("**Spielvariable ändern:** Positive oder negative Differenz zum aktuellen Wert. Vergleichsoperatoren gelten für Spielvariablen; alternative Bedingungen dürfen sich nicht überschneiden.")
             native_add = gr.Button("Schritt an Interaktion anhängen", variant="primary", elem_id="native-action-add")
             native_sequence = gr.Dropdown(label="Vorhandene Interaktion", elem_id="native-condition-sequence")
+            from .scumm_cue_condition import BRANCH_CUE_KIND
+            from .studio_interaction_decision_controls import build_interaction_decision_controls
+            bind_interaction_decisions = build_interaction_decision_controls(gr)
             native_add_selected = gr.Button("Schritt an ausgewählte Variante anhängen", elem_id="native-action-add-selected")
             gr.Markdown("Bei Use gilt die oben gewählte Inventarquelle. Eine bestehende eindeutige Altsequenz kann vor Anlage einer weiteren Use-Regel explizit gebunden werden.")
             native_bind_use = gr.Button("Vorhandene Use-Sequenz an ihre Quelle binden", elem_id="native-bind-use")
@@ -6322,6 +6325,8 @@ def make_app():
                 # refresh of the same step must not overwrite an in-progress edit.
                 return (gr.skip(),) * len(step_form)
             fields = context[2]
+            if fields[0] == BRANCH_CUE_KIND:
+                fields = sequence_step_fields(raw, identity, None)
             selection = (action_subject(raw, identity) + f" / Schritt {int(number)+1}"
                          if identity and number is not None else "")
             sequence_room = identity.split("|", 1)[0] if identity else None
@@ -6429,6 +6434,8 @@ def make_app():
             data[native_step] = gr.update(choices=choices, value=number)
             data.update(zip(step_form, native_step_update(data[native_state], identity, number)))
             return data
+
+        bind_interaction_decisions(native_state, native_sequence, native_edit, publish_action, action_outputs)
 
         cue_start_input.input(
             lambda loaded, name: cue_start_fields(loaded[3] if loaded else ((), (), ()), name),

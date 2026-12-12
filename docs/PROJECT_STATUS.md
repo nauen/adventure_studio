@@ -6,6 +6,11 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Spielwerte während einer Interaktion neu prüfen:** Die normale
+Objektaktion kann nach einer Wartezeit zwischen Dann und Sonst wählen
+und danach gemeinsam fortsetzen. [Station 7](acceptance/V6_INTERACTION_LIVE_BRANCH_PLAN.md#nachweis-im-regulären-studio)
+belegt auch Escape vor und nach der Entscheidung ohne doppelte Änderung.
+
 **Verbundene Laufbereiche gemeinsam verschieben:** Im visuellen
 Raumeditor bleiben gemeinsame Kanten und Routen bei einer Verschiebung
 erhalten. Der gesamte Schritt lässt sich rückgängig machen.

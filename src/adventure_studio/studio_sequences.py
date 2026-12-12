@@ -4861,57 +4861,65 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
             return _build_step(kind, target_id, None, None, amount, x, y, None, subtitle)
         if kind not in (CONTINUE_CUE_KIND, BRANCH_CUE_KIND):
             return _build_step(kind, source, None, target_id, amount, x, y, None, subtitle)
-        left = cue_operand_from_form(target_id)
-        if source in (None, "literal"):
-            if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
-                raise ValueError("Eine ganze Zahl oder einen Vergleichswert wählen.")
-            right = int(amount)
-        else:
-            right = cue_operand_from_form(source)
-        if kind == BRANCH_CUE_KIND:
-            if isinstance(previous, BranchCue):
-                return replace(previous, name=left, operator=comparison, value=right)
-            return BranchCue(left, comparison, right)
-        return ContinueCueIf(left, comparison, right)
+        return decision_from_form(kind, target_id, source, amount, comparison, previous)
 
-    def revise(current, path):
-        actions = list(current)
-        if path:
-            ((index, arm), *rest) = path
-            if type(index) is not int or not 0 <= index < len(actions):
-                raise ValueError("Wähle einen vorhandenen Zweig.")
-            branch = actions[index]
-            if isinstance(branch, CueCases):
-                actions[index] = branch.edit_arm(arm, lambda steps: revise(steps, rest))
-            elif isinstance(branch, BranchCue) and arm in ("when_true", "when_false"):
-                actions[index] = replace(branch, **{arm: revise(getattr(branch, arm), rest)})
-            else:
-                raise ValueError("Wähle einen vorhandenen Zweig.")
-        elif operation == "append":
-            actions.append(cue_form_step())
-        elif type(position) is not int or not 0 <= position < len(actions):
-            raise ValueError("Wähle einen vorhandenen Schritt.")
-        elif operation == "replace":
-            action = actions[position]
-            if isinstance(action, BranchCue) and (action.when_true or action.when_false) and kind != BRANCH_CUE_KIND:
-                raise ValueError("Entferne zuerst die Zweigschritte, bevor du den Schritttyp änderst.")
-            if isinstance(action, CueCases) and kind != CASES_CUE_KIND and any(
-                    steps for _, _, steps in action.arm_lists()):
-                raise ValueError("Entferne zuerst die Fallaktionen, bevor du den Schritttyp änderst.")
-            actions[position] = cue_form_step(action)
-        elif operation == "remove":
-            actions.pop(position)
-        elif operation in ("up", "down"):
-            target = position + (-1 if operation == "up" else 1)
-            if 0 <= target < len(actions):
-                actions[position], actions[target] = actions[target], actions[position]
-        else:
-            raise ValueError("Unbekannte Aktion für den Hintergrundablauf.")
-        return tuple(actions)
-
-    updated = replace(cue, **{section: revise(getattr(cue, section), branch_path)})
+    actions = edit_action_tree(getattr(cue, section), branch_path, operation, position, kind, cue_form_step)
+    updated = replace(cue, **{section: actions})
     cues = (*document.room_cues[:index], updated, *document.room_cues[index+1:])
     return _checked(replace(document, room_cues=cues))
+
+
+def decision_from_form(kind, target, source, amount, comparison, previous):
+    left = cue_operand_from_form(target)
+    if source in (None, "literal"):
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Eine ganze Zahl oder einen Vergleichswert wählen.")
+        right = int(amount)
+    else:
+        right = cue_operand_from_form(source)
+    if kind == BRANCH_CUE_KIND:
+        if isinstance(previous, BranchCue):
+            return replace(previous, name=left, operator=comparison, value=right)
+        return BranchCue(left, comparison, right)
+    return ContinueCueIf(left, comparison, right)
+
+
+def edit_action_tree(current, path, operation, position, kind, make_step):
+    actions = list(current)
+    if path:
+        ((index, arm), *rest) = path
+        if type(index) is not int or not 0 <= index < len(actions):
+            raise ValueError("Wähle einen vorhandenen Zweig.")
+        branch = actions[index]
+        if isinstance(branch, CueCases):
+            actions[index] = branch.edit_arm(
+                arm, lambda steps: edit_action_tree(steps, rest, operation, position, kind, make_step))
+        elif isinstance(branch, BranchCue) and arm in ("when_true", "when_false"):
+            children = edit_action_tree(getattr(branch, arm), rest, operation, position, kind, make_step)
+            actions[index] = replace(branch, **{arm: children})
+        else:
+            raise ValueError("Wähle einen vorhandenen Zweig.")
+    elif operation == "append":
+        actions.append(make_step())
+    elif type(position) is not int or not 0 <= position < len(actions):
+        raise ValueError("Wähle einen vorhandenen Schritt.")
+    elif operation == "replace":
+        action = actions[position]
+        if isinstance(action, BranchCue) and (action.when_true or action.when_false) and kind != BRANCH_CUE_KIND:
+            raise ValueError("Entferne zuerst die Zweigschritte, bevor du den Schritttyp änderst.")
+        if isinstance(action, CueCases) and kind != CASES_CUE_KIND and any(
+                steps for _, _, steps in action.arm_lists()):
+            raise ValueError("Entferne zuerst die Fallaktionen, bevor du den Schritttyp änderst.")
+        actions[position] = make_step(action)
+    elif operation == "remove":
+        actions.pop(position)
+    elif operation in ("up", "down"):
+        target = position + (-1 if operation == "up" else 1)
+        if 0 <= target < len(actions):
+            actions[position], actions[target] = actions[target], actions[position]
+    else:
+        raise ValueError("Unbekannte Schrittbearbeitung.")
+    return tuple(actions)
 
 
 def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | None = None) -> str:
@@ -6468,6 +6476,37 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
 
 
+INTERACTION_BRANCH_VALUE_KINDS = ("Spielvariable setzen", "Spielvariable ändern",
+                                  "Spielvariable zufällig setzen", COPY_GAME_VALUE_KIND,
+                                  CALCULATE_GAME_VALUE_KIND)
+
+
+def edit_interaction_value_decision(raw, identity, path, operation, position=None, *,
+                                    kind=None, target=None, source=None, amount=None,
+                                    comparison="==", right=None, random_upper=None):
+    document = parse_document(raw)
+    sequence = next((item for item in document.interaction_sequences
+                     if not item.story_generated and _identity(item) == identity), None)
+    if sequence is None:
+        raise ValueError("Bitte eine vorhandene Interaktion wählen.")
+
+    def form(previous=None):
+        if kind == BRANCH_CUE_KIND:
+            return decision_from_form(kind, target, source, amount, comparison, previous)
+        if path and kind in INTERACTION_BRANCH_VALUE_KINDS:
+            if kind == CALCULATE_GAME_VALUE_KIND:
+                return calculation_from_form(target, source, comparison, right)
+            return _build_step(kind, source, None, target, amount, random_upper, None, None, None)
+        raise ValueError("Bitte eine Wertentscheidung oder einen Wertschritt im Zweig wählen.")
+
+    if operation != "append" and not path and (type(position) is not int
+            or not 0 <= position < len(sequence.steps) or not isinstance(sequence.steps[position], BranchCue)):
+        raise ValueError("Bitte eine vorhandene Wertentscheidung wählen.")
+    steps = edit_action_tree(sequence.steps, path, operation, position, kind, form)
+    return _checked(replace(document, interaction_sequences=tuple(
+        replace(item, steps=steps) if item == sequence else item for item in document.interaction_sequences)))
+
+
 def replace_sequence_step(raw: str, identity: str, step_number: int | float | None,
                           kind: str, actor_id: str | None, animation: str | None,
                           target_id: str | None, amount: int | float | None,
@@ -6487,6 +6526,8 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     selected = int(step_number)
     if not 0 <= selected < len(steps):
         raise ValueError("Schritt existiert nicht")
+    if isinstance(steps[selected], BranchCue):
+        raise ValueError("Bitte die Wertentscheidung in ihrem eigenen Abschnitt bearbeiten.")
     actor_id = _resolve_action_box(document, sequences[index].room, kind, actor_id)
     replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                               rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs,
