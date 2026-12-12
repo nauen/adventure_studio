@@ -2,6 +2,7 @@
 import re
 
 from .scumm_cue_condition import BRANCH_CUE_KIND, COMPARISONS
+from .scumm_cue_cases import CASES_CUE_KIND
 from .scumm_frame_wait import FRAME_WAIT_KIND
 from .scumm_game_state_sample import game_state_expression, game_state_source_choices
 from .scumm_project import game_variable_names, parse_document
@@ -10,6 +11,8 @@ from .studio_room_cue_controls import ROOT_BRANCH, _branch_lists
 from .studio_sequences import (COPY_GAME_VALUE_KIND, INTERACTION_BRANCH_VALUE_KINDS, _describe,
                                _identity, _step_fields, edit_interaction_value_decision)
 
+
+DECISION_KINDS = (BRANCH_CUE_KIND, CASES_CUE_KIND)
 
 def _values(raw, identity, arm):
     doc = parse_document(raw) if raw else None
@@ -39,7 +42,7 @@ def build_interaction_decision_controls(gr):
         select_context = gr.Markdown(elem_id="interaction-decision-context")
         arm = gr.Dropdown(label="Abschnitt", elem_id="interaction-decision-arm")
         step = gr.Dropdown(label="Vorhandener Schritt", elem_id="interaction-decision-step")
-        kind = gr.Dropdown(label="Aktion", choices=[BRANCH_CUE_KIND], value=BRANCH_CUE_KIND, elem_id="interaction-decision-kind")
+        kind = gr.Dropdown(label="Aktion", choices=DECISION_KINDS, value=BRANCH_CUE_KIND, elem_id="interaction-decision-kind")
         with gr.Row():
             target = gr.Dropdown(label="Spielwert prüfen", allow_custom_value=True, elem_id="interaction-decision-target")
             comparison = gr.Dropdown(label="Vergleich", choices=COMPARISONS, value="==", elem_id="interaction-decision-comparison")
@@ -58,25 +61,26 @@ def build_interaction_decision_controls(gr):
             names, objects, sources = choices
             object_state = kind_value == "Objektzustand setzen"
             decision = kind_value == BRANCH_CUE_KIND
+            cases = kind_value == CASES_CUE_KIND
             calculation = kind_value == CALCULATE_GAME_VALUE_KIND
             random = kind_value == "Spielvariable zufällig setzen"
             waiting = kind_value in ("Warten", FRAME_WAIT_KIND)
             operators = COMPARISONS if decision else CALCULATION_OPERATORS if calculation else ()
-            return (gr.update(label="Raumobjekt" if object_state else "Wert prüfen" if decision else "Spielwert ändern",
-                              choices=objects if object_state else [*names, *sources] if decision else names, visible=not waiting,
+            return (gr.update(label="Raumobjekt" if object_state else "Wert prüfen" if decision or cases else "Spielwert ändern",
+                              choices=objects if object_state else [*names, *sources] if decision or cases else names, visible=not waiting,
                               value=current, allow_custom_value=not object_state),
                     gr.update(label="Vergleich" if decision else "Rechenart", visible=bool(operators),
                               choices=operators, value=op or ("==" if decision else "+" if calculation else None)),
                     gr.update(label="Sekunden" if kind_value == "Warten" else "Spielbilder" if waiting
                               else "Objektzustand" if object_state else "Kleinster Wert" if random else "Ganze Zahl oder Spielwert"
-                              if decision or calculation else "Quellspielwert" if kind_value == COPY_GAME_VALUE_KIND
+                              if decision or calculation else "Fallwerte, durch Kommas getrennt" if cases else "Quellspielwert" if kind_value == COPY_GAME_VALUE_KIND
                               else "Ganze Zahl", value=first),
                     gr.update(label="Größter Wert" if random else "Zweiter Wert",
                               visible=calculation or random, value=second))
 
         def load_form(project, selected, path, number, current_kind):
             _, _, token, _, steps, names = _values(project, selected, path)
-            kinds = [BRANCH_CUE_KIND] if token == ROOT_BRANCH else [BRANCH_CUE_KIND, *INTERACTION_BRANCH_VALUE_KINDS]
+            kinds = DECISION_KINDS if token == ROOT_BRANCH else (*DECISION_KINDS, *INTERACTION_BRANCH_VALUE_KINDS)
             chosen = steps[number] if type(number) is int and 0 <= number < len(steps) else None
             if chosen is None:
                 current_kind = current_kind if current_kind in kinds else BRANCH_CUE_KIND
@@ -86,6 +90,8 @@ def build_interaction_decision_controls(gr):
                 return gr.update(choices=kinds, value=BRANCH_CUE_KIND), *form(BRANCH_CUE_KIND, names)
             first = (str(a).removeprefix("var:") if a not in (None, "literal")
                      else str(amount) if amount is not None else "")
+            if k == CASES_CUE_KIND:
+                first = rest[0]
             second = (str(b).removeprefix("var:") if k == CALCULATE_GAME_VALUE_KIND
                       else str(x) if k == "Spielvariable zufällig setzen" else "")
             op = rest[0] if k == CALCULATE_GAME_VALUE_KIND else operator if k == BRANCH_CUE_KIND else None
@@ -99,7 +105,7 @@ def build_interaction_decision_controls(gr):
             if stamp == previous:
                 return (gr.skip(),) * len(view_outputs)
             choices = [(f"{i + 1} · {_describe(item)}", i) for i, item in enumerate(steps)
-                       if key != ROOT_BRANCH or _step_fields(item)[0] == BRANCH_CUE_KIND]
+                       if key != ROOT_BRANCH or _step_fields(item)[0] in DECISION_KINDS]
             heading = (f"**Wertentscheidungen im Ablauf: {sequence.room} / {sequence.hotspot_id} / {sequence.verb}**\n"
                        "Der Vergleich verwendet den tatsächlichen Wert an dieser Stelle, auch nach einem Wartepunkt."
                        if sequence else "")
@@ -125,12 +131,14 @@ def build_interaction_decision_controls(gr):
                 try:
                     data = {}
                     if operation in ("append", "replace"):
-                        operand = _operand(left or "")
+                        operand = None if mode == CASES_CUE_KIND else _operand(left or "")
                         target_value = (name or "").strip()
-                        if mode != BRANCH_CUE_KIND or game_state_expression(target_value) is None:
+                        if mode not in DECISION_KINDS or game_state_expression(target_value) is None:
                             target_value = "var:" + target_value
                         data = {"kind": mode, "target": target_value, "comparison": op}
-                        if mode == "Objektzustand setzen":
+                        if mode == CASES_CUE_KIND:
+                            data.update(cases_text=left or "")
+                        elif mode == "Objektzustand setzen":
                             data.update(target=name, amount=operand)
                         elif mode == CALCULATE_GAME_VALUE_KIND:
                             data.update(source=operand, right=_operand(rhs or ""))

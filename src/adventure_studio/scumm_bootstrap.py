@@ -1392,8 +1392,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return step.scummc()
         return None
 
+    def interaction_case_symbol(name):
+        return game_state_expression(name) or game_value_expression(name)
+
     def timed_interaction_branch(step):
-        return isinstance(step, BranchCue) and any(
+        return isinstance(step, (BranchCue, CueCases)) and any(
             isinstance(child, (DelayStep, WaitScriptUpdates)) for child in walk_cue_actions((step,)))
 
     def tracks_timed_branches(sequence):
@@ -1402,6 +1405,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def interaction_value_branch(step, indent):
         if isinstance(step, BranchCue):
             return branch_source(step, indent, interaction_branch_condition(step), interaction_value_branch)
+        if isinstance(step, CueCases):
+            def emit(children, pad):
+                return "".join(interaction_value_branch(child, pad) for child in children)
+            return step.scummc(interaction_case_symbol, emit, indent)
         if isinstance(step, ObjectStateStep):
             return object_state_code(room_asset, step.hotspot_id, step.state, indent)
         if isinstance(step, SetGameVariableStep):
@@ -1598,7 +1605,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     targets.update(step.object_id for sequence in active for step in sequence.steps
                    if isinstance(step, ObjectImageCursorStep))
     targets.update(child.hotspot_id for sequence in active for branch in sequence.steps
-                   if isinstance(branch, BranchCue) for child in walk_cue_actions((branch,))
+                   if isinstance(branch, (BranchCue, CueCases)) for child in walk_cue_actions((branch,))
                    if isinstance(child, ObjectStateStep))
     for step in (step for sequence in active for step in sequence.steps
                  if isinstance(step, CombineInventoryStep)):
@@ -1621,7 +1628,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 if isinstance(step, CueComparison):
                     yield step.value
 
-    targets.update(subject for cue in definitions.values() for operand in decision_sources(cue.steps)
+    targets.update(subject for entry in (*definitions.values(), *active)
+                   for operand in decision_sources(entry.steps)
                    if (subject := object_state_subject(operand)))
     # ScummC parses verb bodies in room-object definition order. Declare
     # later action targets without changing already resolvable room resources.
@@ -1935,7 +1943,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return sequence.skippable and (
             any(game_state_expression(operand) is not None for operand in decision_sources(sequence.steps))
             or any(isinstance(child, ObjectStateStep)
-                   for branch in sequence.steps if isinstance(branch, BranchCue)
+                   for branch in sequence.steps if isinstance(branch, (BranchCue, CueCases))
                    for child in walk_cue_actions((branch,))))
 
     # Full resets and the settings they clear are ordered together on Escape.
@@ -2036,11 +2044,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            if (getActorRoom({actor.id}) == VAR_ROOM) {{\n"
                                     f"                animateActor({actor.id},{animation.index});\n"
                                     "            }\n")
-            elif isinstance(step, BranchCue):
+            elif isinstance(step, (BranchCue, CueCases)):
                 if timed_interaction_branch(step):
                     ordinary, branch_override = timed_branch_source(
                         step, "            ", interaction_branch_condition, interaction_value_branch,
-                        interaction_branch_wait, skippable=sequence.skippable)
+                        interaction_branch_wait, skippable=sequence.skippable, case_symbol=interaction_case_symbol)
                     instructions.append(ordinary)
                 else:
                     instructions.append(interaction_value_branch(step, "            "))
@@ -2394,7 +2402,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-            if ((track_variables and isinstance(step, (BranchCue, GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
+            if ((track_variables and isinstance(step, (BranchCue, CueCases, GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
                                                      SampleGameStateStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep,
                                                      SetCaptionValueStep, CopyGlyphCodeStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
                     or (track_variables and (ordered_control_cue(step)
