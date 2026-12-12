@@ -64,3 +64,28 @@ statt ein zusätzliches sichtbares Schlüsselfeld einzuführen. Die exakte
 Katalogprüfung soll danach die zugeordneten Aktionen explizit mitprüfen,
 keine unbenutzten Einträge pauschal akzeptieren. Die Anzeige im Spiel
 bleibt bis zum separaten Laufzeitnachweis offen.
+
+## Nächster Export-/Spielnachweis
+
+Die Autorenmaske ist vorbereitet: Sie zeigt die Sprachen des geöffneten
+Katalogs direkt unter der Spielaktion; sie speichert Modell und exakt
+validierten gemeinsamen Katalog. Es fehlt noch die Spielausgabe. Vor dem
+Merge muss dieselbe Beschriftung in Stock-ScummVM sichtbar umschalten.
+
+`SO_VERB_NAME` ändert in [ScummVM v2.9.0, o6_verbOps](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp)
+nicht Taste, Position, Zentrierung oder Sichtbarkeit; es macht den Slot
+aber wieder zum Text und setzt dessen Bild-ID zurück. Ein Sprachwechsel
+darf deshalb nicht blind alle Aktionsplätze neu beschriften oder `initVerb`
+aufrufen. Normale Textplätze mit der bereits geprüften Katalogcodierung
+beschriften, bestehende runtime Umbenennungen und entfernte/gesicherte oder
+vorübergehend bildhafte Plätze unangetastet lassen. Beim Wiederaufbau eines
+Textplatzes die gerade wirksame Sprache verwenden. Den Zustand genau dort
+spiegeln, wo die betroffene Aktion ohnehin ihre Darstellung wechselt; für
+Projekte ohne lokalisierte Aktion keinen neuen Exportzustand anlegen.
+
+Erste Browser-/Spielprobe: eine gebundene und eine nicht gebundene Aktion,
+DE/EN-Wechsel mit einem tatsächlichen Tastenkürzel- und Klicknachweis. Ein
+gezielter zweiter Pfad stellt einen vorübergehend als Bild angezeigten Slot
+wieder her. Dieselben Paketbytes für Desktop und Handy, beide bisherigen
+Referenzenden. Bild-/Snapshot-/Umbenennungsverträge vor Integration mit dem
+kleinsten nachgewiesenen gemeinsamen Zustand abdecken.
