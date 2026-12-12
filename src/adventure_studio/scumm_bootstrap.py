@@ -1453,7 +1453,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if isinstance(step, WaitScriptUpdates):
             return f"{indent}{step.scummc()}\n"
         if isinstance(step, CalculateGameValueStep):
-            return f"{indent}{step.scummc(game_value_expression, valid_list_index)}\n"
+            def expression(ref):
+                name = local_cue_value(ref)
+                return game_value_expression(ref) if name is None else temporaries[name]
+
+            return f"{indent}{step.scummc(expression, valid_list_index)}\n"
         if isinstance(step, SetGameVariableStep):
             local = captured[step.value] if captured is not None and step.capture_at_cue_start else None
             return f"{indent}{variable_assignment(step, local)}\n"

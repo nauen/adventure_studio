@@ -1094,7 +1094,7 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
         elif isinstance(step, SetMasterMusicLevelStep) and isinstance(step.value, str):
             names.add(step.value)
         elif isinstance(step, CalculateGameValueStep):
-            names.update(step.references())
+            names.update(name for name in step.references() if local_cue_value(name) is None)
         elif isinstance(step, MeasureGameValueGapStep):
             names.update((step.name, step.left, step.right))
         elif isinstance(step, (SampleGameStateStep, SampleRoomPositionStep, SampleRoomBoxStep, HeldKeySample, ActorLocalReadStep, SampleActorApproachWidthStep, SampleCalendarValueStep, SampleScreenActionStep, SampleActionPositionStep,
@@ -2395,8 +2395,13 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Ein Wert vom Ablaufstart ist beim Stoppen nicht verfügbar.")
                 check_value_step(step, cue_frame=not cancelling)
             elif isinstance(step, CalculateGameValueStep):
+                if cancelling and step.local_names():
+                    raise ValueError("Temporäre Werte gehören zur laufenden Instanz, nicht zur Aktion beim Stoppen.")
+                if not set(step.local_names()).issubset(local_names):
+                    raise ValueError("Bitte einen temporären Wert dieses Ablaufs wählen.")
                 for name in step.references():
-                    check_value_reference(name)
+                    if local_cue_value(name) is None:
+                        check_value_reference(name)
             elif isinstance(step, RoomNoticeStep):
                 if cancelling or step.presentation != "notice":
                     raise ValueError("Eine Raummeldung gehört in den laufenden Ablauf, nicht zur Aktion beim Stoppen.")

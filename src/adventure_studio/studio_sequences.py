@@ -4848,7 +4848,7 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
     cue = document.room_cues[index]
     def cue_form_step(previous=None):
         if kind == CALCULATE_GAME_VALUE_KIND:
-            return calculation_from_form(target_id, source, comparison, calculation_right)
+            return calculation_from_form(target_id, source, comparison, calculation_right, cue_frame=True)
         if kind in CUE_TEMPORARY_LABELS:
             mode = CUE_TEMPORARY_LABELS[kind]
             if mode == "publish":
@@ -5712,7 +5712,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         measure = OBJECT_IMAGE_MEASURES[step.axis] if step.subject_kind == "object-image" else f"{step.axis.upper()}-Position"
         return f"{measure} von {step.subject} in {step.name} speichern"
     if isinstance(step, CalculateGameValueStep):
-        return f"{CALCULATE_GAME_VALUE_KIND}: {step.left} {step.operator} {step.right} → {step.name}"
+        left, right, result = (cue_operand_description(v) for v in (step.left, step.right, step.name))
+        return f"{CALCULATE_GAME_VALUE_KIND}: {left} {step.operator} {right} → {result}"
     if isinstance(step, MeasureGameValueGapStep):
         if step.point is not None:
             return f"Abstand: ({step.left}, {step.right}) zu ({step.point[0]}, {step.point[1]}) → {step.name}"
@@ -6928,7 +6929,7 @@ def _step_fields(step):
         return (ROOM_POSITION_VALUE_KIND, f"{step.subject_kind}:{step.axis}:{step.subject}",
                 None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, CalculateGameValueStep):
-        return (CALCULATE_GAME_VALUE_KIND, str(step.left), str(step.right), "var:" + step.name,
+        return (CALCULATE_GAME_VALUE_KIND, str(step.left), str(step.right), step.form_target(),
                 None, None, None, "S", step.operator)
     if isinstance(step, MeasureGameValueGapStep):
         kind = ROOM_POINT_DISTANCE_KIND if step.point is not None else GAME_VALUE_GAP_KIND

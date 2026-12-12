@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Ein Hintergrundablauf rechnet mit seinen eigenen temporären Werten:**
+In der normalen Berechnung können beide Eingaben und das Ziel zum
+selben Ablauf gehören. [Station 7 am Desktop, Handy und in unverändertem
+ScummVM](acceptance/V6_TEMPORARY_CUE_CALCULATION_PLAN.md#nachweis-im-regulären-studio)
+belegt getrennte Ergebnisse für zwei überlappende Aufrufe.
+
 **Ein laufender Hintergrundablauf kann nach Laden fortsetzen:**
 [Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_RESUME_BACKGROUND_AFTER_LOAD_PLAN.md#nachweis-im-regulären-studio)
 belegt den echten Zwischenstand: dasselbe interne Ergebnis, ohne
