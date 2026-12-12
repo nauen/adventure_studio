@@ -23,6 +23,11 @@ PILOT_ID, PILOT_LABEL = "SpeakerPilot", "Pilotin"
 def seed():
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+    # New story items can rotate automatic placeholder colors. Keep the
+    # actual Station reference pickup artwork, whose pixels are gameplay
+    # markers in the existing end-to-end replay.
+    stock_pickups = {item.id: item.sprite_pixels for room in parse_document(raw).rooms
+                     for item in room.hotspots if item.pickup}
     for room, item, name, x, _ in (HERO, PILOT):
         story = add_room_item(story, room, item, name, "Optionaler Testgegenstand", "pickup").story_json
         story = change_position(story, item, x, 64).story_json
@@ -33,7 +38,8 @@ def seed():
         palette = (*room.palette, *colors.values())
         spots = tuple(replace(spot, sprite_pixels=bytes([palette.index(colors[spot.id])]) *
                               (spot.width * spot.height), authored_sprite=True)
-                      if spot.id in colors else spot for spot in room.hotspots)
+                      if spot.id in colors else replace(spot, sprite_pixels=stock_pickups[spot.id], authored_sprite=True)
+                      if spot.id in stock_pickups else spot for spot in room.hotspots)
         rooms.append(replace(room, palette=palette, hotspots=spots))
     raw = canonical_json(replace(doc, rooms=tuple(rooms)))
     for room, target, actor in (("Service", "StatusPanel", PILOT_ID),
