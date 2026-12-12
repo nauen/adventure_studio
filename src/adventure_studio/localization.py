@@ -48,10 +48,6 @@ class CharsetPlan:
         raise ValueError(f"Glyph missing from charset plan: U+{code:04X}")
 
 
-def is_catalog_key(value: object) -> bool:
-    return isinstance(value, str) and _KEY.fullmatch(value) is not None
-
-
 def validate_catalog(catalog: LanguageCatalog) -> None:
     if not _LANG.fullmatch(catalog.source_language):
         raise ValueError("Invalid source language")
@@ -64,7 +60,7 @@ def validate_catalog(catalog: LanguageCatalog) -> None:
     if len(catalog.lines) > 2048 or len({line.id for line in catalog.lines}) != len(catalog.lines):
         raise ValueError("Duplicate or excessive text identifiers")
     for line in catalog.lines:
-        if not is_catalog_key(line.id):
+        if not _KEY.fullmatch(line.id):
             raise ValueError(f"Invalid text identifier: {line.id}")
         keys = tuple(language for language, _ in line.translations)
         if keys != catalog.languages:

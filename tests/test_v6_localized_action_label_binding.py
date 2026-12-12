@@ -22,7 +22,7 @@ class LocalizedActionLabelBindingTest(unittest.TestCase):
 
     def test_language_key_roundtrip_retention_and_explicit_clear(self):
         raw, identifier = save_custom_verb(self.raw, None, "Scan", 60, 192, ord("z"),
-                                          catalog_key="action.scan")
+                                          catalog_key="action.ascustomverb0.label")
         raw = append_sequence_step(raw, "Service", "StatusPanel", identifier,
                                    "Raummeldung anzeigen", None, None, None, None,
                                    120, 45, subtitle="SCANNING")
@@ -30,14 +30,51 @@ class LocalizedActionLabelBindingTest(unittest.TestCase):
         _, reopened = parse_studio_project(canonical_studio_project(self.story, raw))
         doc = parse_document(reopened)
         self.assertEqual(same, identifier)
-        self.assertEqual((doc.custom_verbs[0].catalog_key, doc.custom_verbs[0].key), ("action.scan", ord("z")))
-        self.assertEqual(json.loads(reopened)["custom_verbs"][0]["catalog_key"], "action.scan")
+        self.assertEqual((doc.custom_verbs[0].catalog_key, doc.custom_verbs[0].key), ("action.ascustomverb0.label", ord("z")))
+        self.assertEqual(json.loads(reopened)["custom_verbs"][0]["catalog_key"], "action.ascustomverb0.label")
         self.assertTrue(any(s.verb == identifier for s in doc.interaction_sequences))
         cleared, _ = save_custom_verb(reopened, identifier, "Scan", 65, 192, ord("z"), catalog_key=None)
         self.assertNotIn("catalog_key", json.loads(cleared)["custom_verbs"][0])
         self.assertIsNone(parse_document(cleared).custom_verbs[0].catalog_key)
 
     def test_invalid_key_cannot_be_stored(self):
-        for bad in ("", "Bad key", "action/scan", 42):
+        for bad in ("", "Bad key", "action.ascustomverb9.label", 42):
             with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "Textschlüssel"):
                 save_custom_verb(self.raw, None, "Scan", 60, 192, catalog_key=bad)
+
+    def test_only_the_action_owned_line_is_added_to_the_existing_catalog(self):
+        from adventure_studio.localization import LanguageCatalog, LocalizedLine
+        from adventure_studio.story_localization import (
+            put_action_label, story_text_inventory, validate_story_catalog,
+        )
+
+        items = story_text_inventory(parse_document(self.raw))
+        catalog = LanguageCatalog("en", ("de", "en"), tuple(
+            LocalizedLine(key, (("de", text), ("en", text))) for key, text in items.items()))
+        validate_story_catalog(parse_document(self.raw), catalog)
+
+        key = "action.ascustomverb0.label"
+        bound, _ = save_custom_verb(self.raw, None, "Scan", 60, 192, catalog_key=key)
+        document = parse_document(bound)
+        with self.assertRaisesRegex(ValueError, "missing=.*action"):
+            validate_story_catalog(document, catalog)
+        [verb] = document.custom_verbs
+        result = put_action_label(catalog, verb, {"de": "Scannen"})
+        self.assertEqual(len(result.lines), len(catalog.lines) + 1)
+        lookup = {line.id: line for line in result.lines}
+        self.assertEqual(dict(lookup[key].translations), {"de": "Scannen", "en": "Scan"})
+        self.assertTrue(all(lookup[line.id] == line for line in catalog.lines))
+        validate_story_catalog(document, result)
+        result = put_action_label(result, verb, {"de": "Untersuchen"})
+        self.assertEqual(len(result.lines), len(catalog.lines) + 1)
+        with self.assertRaisesRegex(ValueError, "Übersetzung"):
+            put_action_label(result, verb, {"fr": "Examiner"})
+        detached, _ = save_custom_verb(bound, verb.id, "Scan", 60, 192, catalog_key=None)
+        result = put_action_label(result, parse_document(detached).custom_verbs[0], {})
+        self.assertEqual(result, catalog)
+
+    def test_two_custom_actions_cannot_borrow_the_same_story_key(self):
+        raw, _ = save_custom_verb(self.raw, None, "Scan", 60, 192,
+                                  catalog_key="action.ascustomverb0.label")
+        with self.assertRaisesRegex(ValueError, "Textschlüssel"):
+            save_custom_verb(raw, None, "Test", 80, 192, catalog_key="action.ascustomverb0.label")
