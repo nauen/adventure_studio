@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Ein Objekt in einem anderen Raum direkt schalten:** Die normale
+Interaktion wählt das Objekt am Namen und ändert seinen Zustand, ohne
+die Spielfigur zu versetzen. [Station 7 am Desktop, Handy und in
+unverändertem ScummVM](acceptance/V6_SET_CROSS_ROOM_OBJECT_STATE_PLAN.md#nachweis-im-regulären-studio)
+belegt Aus- und Wiedereinblenden sowie Escape vor der laufenden Änderung.
+
 **Raumobjekte je nach Entscheidung ändern:** In der normalen Objektaktion
 kann Dann oder Sonst direkt eine Statuslampe setzen. [Station 7 am Desktop,
 Handy und in unverändertem ScummVM](acceptance/V6_INTERACTION_BRANCH_OBJECT_STATE_PLAN.md#nachweis-im-regulären-studio)
