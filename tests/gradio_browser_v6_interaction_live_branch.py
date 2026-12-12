@@ -6,11 +6,11 @@ import sys
 from tempfile import TemporaryDirectory
 
 from adventure_studio.scumm_cue_condition import BRANCH_CUE_KIND, BranchCue
-from adventure_studio.scumm_project import DelayStep, SetGameVariableStep, parse_document
+from adventure_studio.scumm_project import DelayStep, ObjectStateStep, SetGameVariableStep, parse_document
 from adventure_studio.scumm_room_notice import DEBUG_CHECKPOINT_KIND
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
-    ROOM_CUE_START, append_sequence_step, duplicate_sequence_variant, edit_room_cue_action,
+    ROOM_CUE_START, append_sequence_step, compose_story_project, duplicate_sequence_variant, edit_room_cue_action,
     replace_sequence_step, save_room_cue, sequence_choices, set_sequence_condition, set_sequence_skippable,
 )
 from examples.build_station import EXAMPLE, author_project
@@ -22,11 +22,20 @@ LABEL = f"{ROOM} / {PANEL} / Pull [sonst/immer]"
 START, BRANCH, YES, NO = (
     "AS_INTERACT_" + label for label in ("START", "BRANCH", "READY", "NOTREADY"))
 EARLY, LATE = "#8ab243", "#be843b"
+LAMP = "StateLamp"
+LAMP_LABEL = "Status lamp (StateLamp)"
 
 
-def fixture():
+def fixture(*, with_object=False):
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+
+    if with_object:
+        from adventure_studio.studio_service import add_room_item, change_position
+        story = add_room_item(story, ROOM, LAMP, "Status lamp", "Live pressure result", "decoration").story_json
+        story = change_position(story, LAMP, 130, 59).story_json
+        raw = compose_story_project(story, raw)
+        raw = append_sequence_step(raw, ROOM, PANEL, "Pull", "Objektzustand setzen", None, None, LAMP, 1)
 
     def append(project, verb, kind, name=None, amount=None, label=None):
         return append_sequence_step(project, ROOM, PANEL, verb, kind, None, None,
@@ -54,24 +63,29 @@ def fixture():
     # Fetch two disjoint native result paths without exposing test UI in the authoring panel.
     look = f"{ROOM}|{PANEL}|LookAt"
     raw = append(raw, "LookAt", DEBUG_CHECKPOINT_KIND, label=YES)
-    raw = set_sequence_condition(raw, look, "var:" + RESULT, 10, second_target="var:" + FINISHED, second_value=1)
+    def condition(lamp_state):
+        return {"additional_conditions": (("and", LAMP, "==", lamp_state),)} if with_object else {}
+    raw = set_sequence_condition(raw, look, "var:" + RESULT, 10, second_target="var:" + FINISHED,
+                                 second_value=1, **condition(0))
     ready = next(key for _, key in sequence_choices(raw) if key.startswith(look + "|var:" + RESULT + "|10"))
-    raw = duplicate_sequence_variant(raw, ready, "var:" + RESULT, 20, second_target="var:" + FINISHED, second_value=1)
+    raw = duplicate_sequence_variant(raw, ready, "var:" + RESULT, 20, second_target="var:" + FINISHED,
+                                     second_value=1, **condition(1))
     no = next(key for _, key in sequence_choices(raw) if key.startswith(look + "|var:" + RESULT + "|20"))
     raw = replace_sequence_step(raw, no, 0, DEBUG_CHECKPOINT_KIND, None, None, None, None, subtitle=NO)
     return story, raw
 
 
-def run(output, *, export=True):
+def run(output, *, export=True, with_object=False):
     from playwright.sync_api import expect, sync_playwright
     from gradio_browser_v6_costume_preload import download, open_project, select
 
     output.mkdir(parents=True, exist_ok=True)
     source, saved = (output / name for name in ("source.studio.json", "saved.studio.json"))
-    story, raw = fixture()
+    story, raw = fixture(with_object=with_object)
     source.write_text(canonical_studio_project(story, raw))
     root = "interaction-decision"
     heading = "Wenn ConsoleReady == 1 · dann / sonst"
+    position = 6 + with_object
     with sync_playwright() as pw:
         launch = ({"executable_path": os.environ["CHROME_EXECUTABLE"]} if os.environ.get("CHROME_EXECUTABLE")
                   else {"channel": "chrome"})
@@ -94,24 +108,32 @@ def run(output, *, export=True):
                     value.fill("1")
                     page.locator(f"#{root}-add").click()
                     expect(steps).to_have_value(re.compile(re.escape(heading)))
-                    for index in (9, 8, 7):
+                    for index in range(position + 3, position, -1):
                         select(page, root + "-step", f"{index} · {heading}")
                         page.locator(f"#{root}-up").click()
                         expect(page.locator(f"#{root}-step").get_by_role("combobox")).to_have_value("")
                     for side, amount in (("Dann", "10"), ("Sonst", "20")):
-                        select(page, root + "-arm", f"6 · {side}: ConsoleReady == 1")
+                        select(page, root + "-arm", f"{position} · {side}: ConsoleReady == 1")
                         select(page, root + "-kind", "Spielvariable ändern")
                         select(page, root + "-target", RESULT)
                         value.fill(amount)
                         page.locator(f"#{root}-add").click()
                         expect(value).to_have_value("")
+                        if with_object:
+                            select(page, root + "-kind", "Objektzustand setzen")
+                            select(page, root + "-target", LAMP_LABEL)
+                            value.fill("0" if side == "Dann" else "1")
+                            page.locator(f"#{root}-add").click()
+                            expect(value).to_have_value("")
                     download(page, "studio-project-save", "studio-project-download", saved)
                 else:
-                    select(page, root + "-arm", "6 · Sonst: ConsoleReady == 1")
+                    select(page, root + "-arm", f"{position} · Sonst: ConsoleReady == 1")
                     step = page.locator(f"#{root}-step").get_by_role("combobox")
                     step.click()
-                    page.locator(f"#{root}-step").get_by_role("option").first.click()
-                    expect(value).to_have_value("20")
+                    page.locator(f"#{root}-step").get_by_role("option").nth(int(with_object)).click()
+                    expect(value).to_have_value("1" if with_object else "20")
+                    if with_object:
+                        expect(target).to_have_value(LAMP_LABEL)
                     bounds = value.bounding_box()
                     assert bounds and 0 <= bounds["x"] < bounds["x"] + bounds["width"] <= width + 1
                     page.locator(f"#{root}-save").click()
@@ -131,13 +153,18 @@ def run(output, *, export=True):
     assert out_story == story
     [sequence] = [row for row in parse_document(encoded).interaction_sequences
                   if (row.room, row.hotspot_id, row.verb) == (ROOM, PANEL, "Pull")]
-    assert sequence.skippable and sequence.steps[4] == DelayStep(4)
-    assert sequence.steps[5] == BranchCue(READY, "==", 1, (SetGameVariableStep(RESULT, 10, relative=True),),
-                                         (SetGameVariableStep(RESULT, 20, relative=True),))
+    assert sequence.skippable and sequence.steps[position - 2] == DelayStep(4)
+    yes = (SetGameVariableStep(RESULT, 10, relative=True),)
+    no = (SetGameVariableStep(RESULT, 20, relative=True),)
+    if with_object:
+        yes += (ObjectStateStep(LAMP, 0),)
+        no += (ObjectStateStep(LAMP, 1),)
+    assert sequence.steps[position - 1] == BranchCue(READY, "==", 1, yes, no)
     assert sequence.steps[-1] == SetGameVariableStep(FINISHED, 1)
     if export:
         assert (output / "1440.zip").read_bytes() == (output / "430.zip").read_bytes()
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), export=os.environ.get("CHECK_EDITOR_ONLY") != "1")
+    run(Path(sys.argv[1]), export=os.environ.get("CHECK_EDITOR_ONLY") != "1",
+        with_object=os.environ.get("BRANCH_OBJECT_PROOF") == "1")

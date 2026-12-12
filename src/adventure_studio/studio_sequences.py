@@ -6478,7 +6478,7 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
 
 INTERACTION_BRANCH_VALUE_KINDS = ("Spielvariable setzen", "Spielvariable ändern",
                                   "Spielvariable zufällig setzen", COPY_GAME_VALUE_KIND,
-                                  CALCULATE_GAME_VALUE_KIND)
+                                  CALCULATE_GAME_VALUE_KIND, "Objektzustand setzen")
 
 
 def edit_interaction_value_decision(raw, identity, path, operation, position=None, *,

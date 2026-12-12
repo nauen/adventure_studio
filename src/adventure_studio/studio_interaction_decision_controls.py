@@ -18,7 +18,9 @@ def _values(raw, identity, arm):
     token = arm if arm in arms else ROOT_BRANCH
     _, address, steps = arms[token]
     names = game_variable_names(doc) if sequence else ()
-    return sequence, arms, token, address, steps, names
+    room = next(item for item in doc.rooms if item.name == sequence.room) if sequence else None
+    objects = [(f"{obj.label or obj.id} ({obj.id})", obj.id) for obj in room.hotspots] if room else []
+    return sequence, arms, token, address, steps, (names, objects)
 
 
 def _operand(value):
@@ -50,15 +52,18 @@ def build_interaction_decision_controls(gr):
         loaded = gr.State(None)
 
     def bind(raw, identity, native_edit, publish, outputs):
-        def form(kind_value, names, current=None, op=None, first="", second=""):
+        def form(kind_value, choices, current=None, op=None, first="", second=""):
+            names, objects = choices
+            object_state = kind_value == "Objektzustand setzen"
             decision = kind_value == BRANCH_CUE_KIND
             calculation = kind_value == CALCULATE_GAME_VALUE_KIND
             random = kind_value == "Spielvariable zufällig setzen"
             operators = COMPARISONS if decision else CALCULATION_OPERATORS if calculation else ()
-            return (gr.update(label="Spielwert prüfen" if decision else "Spielwert ändern", choices=names, value=current),
+            return (gr.update(label="Raumobjekt" if object_state else "Spielwert prüfen" if decision else "Spielwert ändern",
+                              choices=objects if object_state else names, value=current, allow_custom_value=not object_state),
                     gr.update(label="Vergleich" if decision else "Rechenart", visible=bool(operators),
                               choices=operators, value=op or ("==" if decision else "+" if calculation else None)),
-                    gr.update(label="Kleinster Wert" if random else "Ganze Zahl oder Spielwert"
+                    gr.update(label="Objektzustand" if object_state else "Kleinster Wert" if random else "Ganze Zahl oder Spielwert"
                               if decision or calculation else "Quellspielwert" if kind_value == COPY_GAME_VALUE_KIND
                               else "Ganze Zahl", value=first),
                     gr.update(label="Größter Wert" if random else "Zweiter Wert",
@@ -112,7 +117,9 @@ def build_interaction_decision_controls(gr):
                     if operation in ("append", "replace"):
                         operand = _operand(left or "")
                         data = {"kind": mode, "target": "var:" + (name or "").strip(), "comparison": op}
-                        if mode == CALCULATE_GAME_VALUE_KIND:
+                        if mode == "Objektzustand setzen":
+                            data.update(target=name, amount=operand)
+                        elif mode == CALCULATE_GAME_VALUE_KIND:
                             data.update(source=operand, right=_operand(rhs or ""))
                         elif mode in (BRANCH_CUE_KIND, COPY_GAME_VALUE_KIND):
                             data.update(source=operand if isinstance(operand, str) else None,

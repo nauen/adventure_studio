@@ -1269,6 +1269,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             value = f"var:{step.value}" if isinstance(step.value, str) else step.value
             test = compare_game_value(step.name, step.operator, value)
             return branch_source(step, indent, test, interaction_value_branch)
+        if isinstance(step, ObjectStateStep):
+            return object_state_code(room_asset, step.hotspot_id, step.state, indent)
         if isinstance(step, SetGameVariableStep):
             code = variable_assignment(step)
         elif isinstance(step, CalculateGameValueStep):
@@ -1454,6 +1456,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     targets = {step.hotspot_id for sequence in active for step in sequence.steps
                if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, RenameObjectStep,
                                     PickupObjectStep, InventoryHandoffStep, TimedObjectStateStep))}
+    targets.update(child.hotspot_id for sequence in active for branch in sequence.steps
+                   if isinstance(branch, BranchCue) for child in walk_cue_actions((branch,))
+                   if isinstance(child, ObjectStateStep))
     for step in (step for sequence in active for step in sequence.steps
                  if isinstance(step, CombineInventoryStep)):
         targets.add(step.result_id)
@@ -1772,6 +1777,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                       ActorCostumeStep, ActorMovementAnimationStep, FaceActorStep,
                       FaceActorTargetStep, PlaceActorAtObjectStep)
 
+    ordered_branch_object_steps = (ObjectClassStep, MoveObjectStep, StampRoomObjectStep, ObjectStateStep,
+                                   PickupObjectStep, InventoryHandoffStep, CombineInventoryStep)
+
+    def tracks_branch_objects(sequence):
+        return sequence.skippable and any(isinstance(child, ObjectStateStep)
+            for branch in sequence.steps if isinstance(branch, BranchCue)
+            for child in walk_cue_actions((branch,)))
+
     # Full resets and the settings they clear are ordered together on Escape.
     # Otherwise a final-setting replay could undo the reset, e.g. restoring
     # a height or force-clip that appeared before it.
@@ -1829,6 +1842,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         track_verbs = tracks_verb_snapshots(sequence)
         track_camera = tracks_ordered_camera(sequence)
         track_music = tracks_ordered_music(sequence)
+        track_branch_objects = tracks_branch_objects(sequence)
         instructions = []
         pending = []
         for index, step in enumerate(sequence.steps):
@@ -2224,6 +2238,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep, ActionBarSlotStep, RoomActionImageStep)))
                     or (track_music and is_ordered_music_action(step))
                     or (track_motion and (isinstance(step, ordered_motion) or ordered_reset_setting(sequence, step)))
+                    or (track_branch_objects and isinstance(step, ordered_branch_object_steps))
                     or (track_palette and isinstance(step, palette_steps))
                     or (track_camera and isinstance(step, ordered_camera))):
                 actions = instructions[start:]
@@ -2349,6 +2364,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 continue  # Escaped sequences that sample music replay only pending actions, in authored order.
             if track_motion and ordered_reset_setting(sequence, step):
                 continue  # Already replayed in order with the full reset.
+            if tracks_branch_objects(sequence) and isinstance(step, ordered_branch_object_steps):
+                continue  # A branch outcome and ordinary object mutations share the ordered commits.
             if isinstance(step, SetGameVariableStep):
                 if not track_variables:
                     end_game_variables.setdefault(step.name, []).append(step)
