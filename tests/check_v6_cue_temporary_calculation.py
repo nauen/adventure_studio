@@ -14,7 +14,7 @@ from gradio_browser_station_cue_capture import CUE_TITLE, ROOM
 from station_cue_temporary_values_acceptance import KIND, TEMP, native, seed
 
 OFFSET = "Zuschlag"
-SUMMARY = f"4. {CALCULATE_GAME_VALUE_KIND}: local:{TEMP} + local:{OFFSET} → local:{TEMP}"
+SUMMARY = f"4. {CALCULATE_GAME_VALUE_KIND}: temporär: {TEMP} + temporär: {OFFSET} → temporär: {TEMP}"
 
 
 def project():

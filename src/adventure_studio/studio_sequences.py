@@ -5712,7 +5712,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         measure = OBJECT_IMAGE_MEASURES[step.axis] if step.subject_kind == "object-image" else f"{step.axis.upper()}-Position"
         return f"{measure} von {step.subject} in {step.name} speichern"
     if isinstance(step, CalculateGameValueStep):
-        return f"{CALCULATE_GAME_VALUE_KIND}: {step.left} {step.operator} {step.right} → {step.name}"
+        left, right, result = (cue_operand_description(v) for v in (step.left, step.right, step.name))
+        return f"{CALCULATE_GAME_VALUE_KIND}: {left} {step.operator} {right} → {result}"
     if isinstance(step, MeasureGameValueGapStep):
         if step.point is not None:
             return f"Abstand: ({step.left}, {step.right}) zu ({step.point[0]}, {step.point[1]}) → {step.name}"
