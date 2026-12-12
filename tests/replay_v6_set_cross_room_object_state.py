@@ -46,14 +46,24 @@ def observe(output, process):
         time.sleep(.15)
         _click(*PANELS["status"][2])
 
+    def travel(label, origin, destination, x):
+        assert room(capture(), origin)
+        _walk_click(x, 400)
+        # SCUMM may still be turning/arriving on the preceding walk. Retry a
+        # missed real input only if the expected origin is still on-screen.
+        time.sleep(2.5)
+        if room(capture(), origin):
+            _walk_click(x, 400)
+        frame = until(label, lambda f: room(f, destination))
+        time.sleep(1.5)
+        return frame
+
     def enter_control(label, visible):
-        _walk_click(240, 400)
+        travel(label + "-arrived", "service", "control", 240)
         frame = until(label, lambda f: room(f, "control") and
                       (_measure(f, bounds, color)[0] >= 40 if visible else _measure(f, bounds, color)[0] < 10))
         results[label] = _measure(frame, bounds, color)[0]
-        _walk_click(768, 400)
-        until(label + "-back-in-service", lambda f: room(f, "service"))
-        time.sleep(.6)
+        travel(label + "-back-in-service", "control", "service", 768)
 
     # Read the untouched original first. Neither tested verb is used by the
     # standard Station 7 route; allow both full endings on this same export.
@@ -68,11 +78,12 @@ def observe(output, process):
         else:
             time.sleep(4.2)
         press("LookAt")
-        until(prefix + "-changed-while-in-service", lambda f: room(f, "service") and marker(READY) == count)
+        until(prefix + "-interaction-complete-in-service", lambda f: room(f, "service") and marker(READY) == count)
         enter_control(prefix + "-tool-hidden", False)
         if not skip:
             press("Open")
-            time.sleep(.5)
+            time.sleep(1)
+            assert room(capture(), "service"), "Restoring the tool must not change rooms"
             enter_control("normal-tool-restored", True)
     return results
 

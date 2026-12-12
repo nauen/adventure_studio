@@ -29,7 +29,7 @@ def run(output):
     raw = append(raw, "Warten", None, 4)
     raw = set_sequence_skippable(raw, IDENTITY, True)
     raw = append_sequence_step(raw, ROOM, PANEL, "LookAt", DEBUG_CHECKPOINT_KIND,
-                               None, None, None, None, condition_target=REMOTE, condition_state=0, subtitle=READY)
+                               None, None, None, None, subtitle=READY)
     seed.write_text(canonical_studio_project(story, raw))
     with sync_playwright() as pw:
         launch = ({"executable_path": os.environ["CHROME_EXECUTABLE"]} if os.environ.get("CHROME_EXECUTABLE")
