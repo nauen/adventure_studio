@@ -415,6 +415,13 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if not custom_font.exists():
             bootstrap = inject_multilingual_charset(bootstrap)
         _stage_assigned_charset(document.custom_charset, resources, road, language_catalog)
+    from .scumm_localized_action_names import (
+        LocalizedActionSlots, localized_action_names, refresh_action_labels_after_language_change,
+    )
+    action_labels = LocalizedActionSlots(
+        localized_action_names(document.custom_verbs, language_catalog if localize_story else None),
+        document.interaction_sequences,
+    )
     if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues or renamed_objects:
         from .scumm_assets import inventory_use_sources, object_arrival_rooms, room_combination_bindings, scummc_room_source
         sources = inventory_use_sources(document.rooms)
@@ -423,8 +430,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             if not (localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues
                     or room.name in renamed_objects):
                 continue
-            (resources / f"{room.name}.scc").write_text(
-                scummc_room_source(room, language_catalog if localize_story else None,
+            room_source = scummc_room_source(room, language_catalog if localize_story else None,
                                    graphical_language_buttons=graphical_language_buttons,
                                    dialogue_voice_cues=tuple(cue for cue in document.dialogue_voice_cues
                                                              if cue.line_id.startswith(f"room.{room.name.lower()}.")),
@@ -434,8 +440,10 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                    use_source_ids={item for owner, item in sources if owner == room.name},
                                    combination_bindings=room_combination_bindings(room.name, document.rooms),
                                    traversed_passages=traversed_passages,
-                                   runtime_object_names=renamed_objects.get(room.name)),
-                encoding="utf-8")
+                                   runtime_object_names=renamed_objects.get(room.name))
+            if graphical_language_buttons and action_labels.names:
+                room_source = refresh_action_labels_after_language_change(room_source, qualified=True)
+            (resources / f"{room.name}.scc").write_text(room_source, encoding="utf-8")
     if localize_story:
         if language_catalog is None:
             raise ValueError("Localized story export requires a verified language package")
@@ -460,6 +468,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if screen_language_gui or (voice_variants and not graphical_language_buttons):
             bootstrap, header = inject_screen_language_verbs(bootstrap, header,
                                                              language_catalog)
+    if action_labels.names:
+        bootstrap, header = action_labels.install(bootstrap, header)
     track_verb_availability = bool(document.cursor_action_order) or any(isinstance(step, RoomActionImageStep)
                                   or isinstance(step, VerbPresentationStep) and step.availability is not None
                                   for sequence in document.interaction_sequences for step in sequence.steps)
@@ -480,7 +490,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     bootstrap, header = install_custom_verbs(bootstrap, header, document.custom_verbs,
                                              byte_for=voice_charset.byte_for if voice_charset else None,
                                              track_availability=track_verb_availability,
-                                             action_bar_verbs=action_bar_verbs, text_slots=text_slots)
+                                             action_bar_verbs=action_bar_verbs, text_slots=text_slots,
+                                             action_labels=action_labels)
     from .scumm_project import OBJECT_FALLBACK_VERB
     if any(item.verb == OBJECT_FALLBACK_VERB for item in document.interaction_sequences):
         from .scumm_bootstrap import inject_object_fallback
@@ -609,7 +620,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 graphic_verbs=verb_icons, music_markers=music_markers,
                                                 shared_route_aliases=shared_aliases,
                                                 project_verbs=document.custom_verbs, action_bar_verbs=action_bar_verbs,
-                                                text_slots=text_slots,
+                                                text_slots=text_slots, action_labels=action_labels,
                                                  **({"native_inspection": inspection}
                                                     if inspection is not None and inspection[0].room == room.name else {}))
         if shared_aliases:

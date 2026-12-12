@@ -90,6 +90,11 @@ Spielwert-Bedingung zeigt die Meldung erst beim ersten Besuch.
 [Desktop, Handy und unverändertes ScummVM](acceptance/V6_STATION_ROOM_CUE.md#eine-meldung-nur-beim-ersten-betreten-zeigen)
 belegen Wiederbetreten, Spielstände davor und danach sowie beide Enden.
 
+**Mehrsprachige eigene Spielaktionen:** In der normalen Projektübersicht
+die Beschriftung je Spielsprache speichern. [Desktop, Handy und unverändertes
+ScummVM](acceptance/V6_LOCALIZED_ACTION_LABELS.md) bestätigen denselben Export,
+Sprachwechsel, Klick, Tastenkürzel und beide Station-7-Enden.
+
 ## Produktphasen – Abnahmestand
 
 Kanonischer Phasenstatus für die Roadmap; konkrete Teilpakete und Nachweise

@@ -1,5 +1,6 @@
 """Additional ordinary player verbs in the classic on-screen action strip."""
 from dataclasses import dataclass
+
 from .scumm_room_notice import RoomNoticeStep, room_notice_literal
 from .scumm_verb_presentation import CUSTOM_VERB_ID, verb_visibility_commands
 from .scumm_verb_text_layout import TextLayoutSlots
@@ -7,6 +8,10 @@ from .scumm_verb_text_layout import TextLayoutSlots
 
 # These shortcuts already select classic verbs or control the stock bootstrap.
 CLASSIC_KEYS = frozenset(map(ord, "wgpuolctrq"))
+
+
+def action_label_key(verb_id: str) -> str:
+    return f"action.{verb_id.lower()}.label"
 
 
 @dataclass(frozen=True)
@@ -17,6 +22,7 @@ class CustomVerb:
     y: int
     key: int | None = None
     centered: bool = False
+    catalog_key: str | None = None
 
     def __post_init__(self):
         if not isinstance(self.id, str) or CUSTOM_VERB_ID.fullmatch(self.id) is None:
@@ -24,6 +30,8 @@ class CustomVerb:
         if not isinstance(self.label, str) or not self.label.strip():
             raise ValueError("Bitte einen Namen für die Spielaktion eingeben.")
         RoomNoticeStep(self.label, presentation="raster")
+        if self.catalog_key is not None and self.catalog_key != action_label_key(self.id):
+            raise ValueError("Der Textschlüssel muss zur Spielaktion gehören.")
         # A regular v6 verb outside the dedicated strip can receive a click
         # without being rendered. Only expose locations in the visible strip.
         if (type(self.x) is not int or type(self.y) is not int
@@ -70,11 +78,13 @@ class ActionBarSlotStep:
         return f"ResRoom::AS{'Remove' if self.operation == 'remove' else 'Restore'}ActionSlot({self.verb});"
 
 
-def _definition(verb, color, high, dim, byte_for):
+def _definition(verb, color, high, dim, byte_for, action_labels):
+    fallback = None if action_labels is not None and verb.id in action_labels.names else (
+        f"setVerbName({room_notice_literal(verb.label, byte_for)});")
     return [
         f"setCurrentVerb({verb.id});",
         "initVerb();",
-        f"setVerbName({room_notice_literal(verb.label, byte_for)});",
+        *(action_labels.base(verb.id, fallback) if action_labels is not None else (fallback,)),
         f"setVerbXY({verb.x},{verb.y});",
         *(("verbCenter();",) if verb.centered else ()),
         f"setVerbColor({color});",
@@ -84,7 +94,7 @@ def _definition(verb, color, high, dim, byte_for):
     ]
 
 
-def _inject_slot_actions(source, header, verbs, *, byte_for, track_availability, text_slots):
+def _inject_slot_actions(source, header, verbs, *, byte_for, track_availability, text_slots, action_labels):
     marker = "    script defaultAction(int vrb, int objA, int objB) {"
     dimension, room = "        dimInt(invObj,8);", "room ResRoom {"
     if any(source.count(hook) != 1 for hook in (marker, dimension)) or header.count(room) != 1:
@@ -93,11 +103,13 @@ def _inject_slot_actions(source, header, verbs, *, byte_for, track_availability,
     for verb in verbs:
         visibility = (verb_visibility_commands(verb.id, "verbsOn") if track_availability
                       else ("if(verbsOn) setVerbOn();", "else setVerbOff();"))
-        lines = (*_definition(verb, "VERB_COLOR", "VERB_HI_COLOR", "VERB_DIM_COLOR", byte_for),
+        lines = (*_definition(verb, "VERB_COLOR", "VERB_HI_COLOR", "VERB_DIM_COLOR", byte_for, action_labels),
                  *text_slots.publish(verb.id, verb.key), *visibility, "redrawVerb();")
         copies.append(f"        if(action == {verb.id}) {{\n" +
                       "".join(f"            {line}\n" for line in lines) + "        }\n")
-    on_remove = "".join(f"        {line}\n" for line in text_slots.removal({verb.id for verb in verbs}))
+    eligible = {verb.id for verb in verbs}
+    clear = action_labels.removal(eligible) if action_labels is not None else ()
+    on_remove = "".join(f"        {line}\n" for line in (*text_slots.removal(eligible), *clear))
     scripts = (
         "    script ASRemoveActionSlot(int action) {\n"
         "        if(ASRemovedActionSlot[action]) return;\n"
@@ -124,7 +136,7 @@ def _inject_slot_actions(source, header, verbs, *, byte_for, track_availability,
 
 
 def install_custom_verbs(source, header, verbs, *, byte_for=None, track_availability=False,
-                         action_bar_verbs=(), text_slots=TextLayoutSlots()):
+                         action_bar_verbs=(), text_slots=TextLayoutSlots(), action_labels=None):
     if not verbs:
         return source, header
     start = "        setCurrentVerb(invUp);\n"
@@ -135,7 +147,7 @@ def install_custom_verbs(source, header, verbs, *, byte_for=None, track_availabi
     init, visibility, selection = [], [], []
     for verb in verbs:
         header += f"\nverb {verb.id};"
-        definition = _definition(verb, "color", "hiColor", "dimColor", byte_for)
+        definition = _definition(verb, "color", "hiColor", "dimColor", byte_for, action_labels)
         init.extend("        " + command for command in (definition if verb.key else definition[:-1]))
         init.extend("        " + command for command in text_slots.publish(verb.id, verb.key))
         modes = (verb_visibility_commands(verb.id, "show") if track_availability else
@@ -157,5 +169,5 @@ def install_custom_verbs(source, header, verbs, *, byte_for=None, track_availabi
         targets = tuple(verb for verb in verbs if verb.id in action_bar_verbs)
         source, header = _inject_slot_actions(source, header, targets,
                                               byte_for=byte_for, track_availability=track_availability,
-                                              text_slots=text_slots)
+                                              text_slots=text_slots, action_labels=action_labels)
     return source, header + text_slots.declarations() + "\n"
