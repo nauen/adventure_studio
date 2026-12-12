@@ -5,7 +5,39 @@ from dataclasses import replace
 from .scumm_native_predicates import has_walkbox_reference
 from .scumm_room_box_queries import SampleRoomBoxStep
 from .scumm_project import canonical_json, parse_document
-from .studio_sequences import _direct_box_links, author_room_box_connections
+from .studio_sequences import _direct_box_links, _shared_walkbox_border, author_room_box_connections
+
+
+def translate_room_walkboxes(raw: str, room_name: str, indices, dx: int, dy: int) -> str:
+    """Move saved polygons together, preserving their IDs and explicit links."""
+    document = parse_document(raw)
+    room = next((item for item in document.rooms if item.name == room_name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen.")
+    if not indices or any(type(index) is not int or not 1 <= index <= len(room.walkboxes)
+                          for index in indices):
+        raise ValueError("Bitte vorhandene Laufbereiche auswählen.")
+    if type(dx) is not int or type(dy) is not int:
+        raise ValueError("Der Versatz braucht ganze Pixel in X und Y.")
+    if dx == dy == 0:
+        return raw
+    selected = set(indices)
+    boxes = tuple(replace(box, corners=tuple((x + dx, y + dy) for x, y in box.corners))
+                  if index in selected else box for index, box in enumerate(room.walkboxes, 1))
+    width, height = room.geometry.room_width, room.geometry.room_height
+    if any(not (0 <= x < width and 0 <= y < height)
+           for index in selected for x, y in boxes[index - 1].corners):
+        raise ValueError("Mindestens ein Laufbereich läge außerhalb des Raums.")
+    for first, second in _direct_box_links(room):
+        if (first in selected) == (second in selected):
+            continue  # Both or neither moved: their shared border cannot change.
+        if (_shared_walkbox_border(room.walkboxes[first - 1], room.walkboxes[second - 1])
+                and not _shared_walkbox_border(boxes[first - 1], boxes[second - 1])):
+            raise ValueError(f"BOXM-Verbindung {first}-{second} verliert ihre gemeinsame Kante. "
+                             "Beide Bereiche auswählen oder zuerst die Verbindung entfernen.")
+    updated = replace(room, walkboxes=boxes)
+    return canonical_json(replace(document, rooms=tuple(
+        updated if item is room else item for item in document.rooms)))
 
 
 def remove_room_walkbox(raw: str, room_name: str, index: int) -> str:
