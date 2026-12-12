@@ -16,7 +16,10 @@ from adventure_studio.scumm_station_probe import ROOM_COLORS, _click, _walk_clic
 from check_v6_first_room_visit_studio import LINKED, NOTICE
 from check_v6_named_native_inspection import extract
 from native_text_ink import glyph_ink
-from replay_station_room_notice import DEFAULT_TEXT
+
+# The service scenery animates further right and down during arrival.
+# The actual authored default caption is confined to this top-left strip.
+WELCOME_TEXT = (192, 184, 384, 213)
 
 
 def probe(game, output):
@@ -83,7 +86,7 @@ def probe(game, output):
                 samples.append(image)
             time.sleep(.065)
         idle = samples[-1] if reference is None else reference
-        pixels, text = max(((glyph_ink(idle, image, DEFAULT_TEXT)["pixels"], image)
+        pixels, text = max(((glyph_ink(idle, image, WELCOME_TEXT)["pixels"], image)
                             for image in samples), key=lambda pair: pair[0])
         idle.save(output / f"{tag}-idle.png")
         text.save(output / f"{tag}-peak.png")
