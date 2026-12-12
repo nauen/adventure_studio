@@ -82,7 +82,9 @@ def observe(output, process):
         enter_control(prefix + "-tool-hidden", False)
         if not skip:
             press("Open")
-            time.sleep(1)
+            # The normal verb walks to its target before executing. Unlike
+            # Close, Open has no marker in the already-exported project.
+            time.sleep(6)
             assert room(capture(), "service"), "Restoring the tool must not change rooms"
             enter_control("normal-tool-restored", True)
     return results
