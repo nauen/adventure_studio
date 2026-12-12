@@ -2539,9 +2539,8 @@ def _validate_document(document: GameDocument) -> None:
                     elif isinstance(action, CalculateGameValueStep):
                         for name in action.references():
                             check_value_reference(name)
-                    else:
-                        raise ValueError("Dieser Wenn-/Sonst-Schritt unterstützt unmittelbare Spielwertänderungen und Objektzustände; "
-                                         "Warten und Inszenierung bleiben normale Ablaufschritte oder Hintergrundabläufe.")
+                    elif not isinstance(action, (DelayStep, WaitScriptUpdates)):
+                        raise ValueError("Dieser Wenn-/Sonst-Schritt unterstützt Wertänderungen, Objektzustände und Wartepunkte.")
             elif isinstance(step, SetGameVariableStep):
                 check_value_step(step)
             elif isinstance(step, CalculateGameValueStep):

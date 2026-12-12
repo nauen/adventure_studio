@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Wenn-/Sonst-Zweige können unterschiedlich lange dauern:** Im
+gewöhnlichen Interaktionseditor kann ein gewählter Arm warten und
+anschließend zur gemeinsamen Aktion zurückkehren. [Station 7](acceptance/V6_TIMED_INTERACTION_BRANCH_PLAN.md#nachweis-im-regulären-studio)
+belegt beide Wege und Escape vor, während und nach dem gewählten Arm
+im unveränderten ScummVM; das gewählte Ergebnis bleibt verbindlich.
+
 **Spielentscheidungen prüfen den wirklichen Objektzustand und das Inventar:**
 Im normalen Editor eine benannte Quelle wählen, statt eine Hilfsvariable
 mitzuführen. [Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_LIVE_NATIVE_STATE_DECISION_PLAN.md#nachweis-im-regulären-studio)

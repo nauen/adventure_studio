@@ -100,8 +100,8 @@ class InteractionLiveBranchTest(TestCase):
         with self.assertRaisesRegex(ValueError, "Zustand"):
             parse_document(json.dumps(candidate))
 
-    def test_value_decision_does_not_accept_a_yielding_branch_on_the_atomic_path(self):
+    def test_value_decision_does_not_run_a_terminal_action_inside_an_arm(self):
         candidate, interaction = self.candidate()
-        interaction["steps"][-2]["when_true"] = [interaction["steps"][-3]]
-        with self.assertRaisesRegex(ValueError, "unmittelbare Spielwertänderungen"):
+        interaction["steps"][-2]["when_true"] = [{"type": "end_game"}]
+        with self.assertRaisesRegex(ValueError, "Wertänderungen, Objektzustände und Wartepunkte"):
             parse_document(json.dumps(candidate))

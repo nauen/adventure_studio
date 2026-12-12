@@ -4626,9 +4626,9 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundablauf → Wenn/Sonst-Verzweigung; mit der normalen Aktionsliste Hauptablauf, Dann und Sonst bearbeiten. Wahlweise einen Spielwert oder einen temporären Wert des gewählten Ablaufs vergleichen. Objektinteraktion → Wertentscheidungen im Ablauf → aktuelle Spielwerte vergleichen und sofortige Wertschritte oder Raumobjektzustände in Dann und Sonst bearbeiten. In der Objektinteraktion als aktuelle Quelle auch ein nach Raum benanntes Objekt verwenden.",
-      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM beobachtet nach einem Wartepunkt beide Zweige, die gemeinsame Fortsetzung und deren Ausbleiben bei Stopp innerhalb eines Zweigs. Zwei überlappende Aufrufe verzweigen nach unabhängigen temporären Werten 8 und 42 trotz eines gleichnamigen Spielwerts. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten. In der Objektinteraktion ändert Station 7 den Wert vor oder nach der gewählten Verzweigung; beide normalen Wege und Escape vor bzw. nach der Entscheidung ergeben ohne doppelte Anwendung den korrekten Folgezustand. Der ausgewählte Zweig ändert dabei direkt eine sichtbare Statuslampe; alle vier Wege erhalten die gemeinsame Fortsetzung. Station 7 verzweigt in den beiden normalen Wegen nach dem wirklichen Objektzustand im anderen Raum und wahrt die Entscheidung auch bei Escape.",
-      "offen": "Weitere Bedingungsformen, zeitverbrauchende Zweigaktionen in Objektinteraktionen und nativer Nachweis tiefer Verschachtelung bleiben offen. Keine Switch-Abdeckung.",
+      "studio": "Hintergrundablauf → Wenn/Sonst-Verzweigung; mit der normalen Aktionsliste Hauptablauf, Dann und Sonst bearbeiten. Wahlweise einen Spielwert oder einen temporären Wert des gewählten Ablaufs vergleichen. Objektinteraktion → Wertentscheidungen im Ablauf → aktuelle Spielwerte vergleichen und sofortige Wertschritte oder Raumobjektzustände in Dann und Sonst bearbeiten. In der Objektinteraktion als aktuelle Quelle auch ein nach Raum benanntes Objekt verwenden. Im gewählten Interaktionszweig kann ein Wartepunkt zwischen zwei Wertaktionen liegen.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM beobachtet nach einem Wartepunkt beide Zweige, die gemeinsame Fortsetzung und deren Ausbleiben bei Stopp innerhalb eines Zweigs. Zwei überlappende Aufrufe verzweigen nach unabhängigen temporären Werten 8 und 42 trotz eines gleichnamigen Spielwerts. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten. In der Objektinteraktion ändert Station 7 den Wert vor oder nach der gewählten Verzweigung; beide normalen Wege und Escape vor bzw. nach der Entscheidung ergeben ohne doppelte Anwendung den korrekten Folgezustand. Der ausgewählte Zweig ändert dabei direkt eine sichtbare Statuslampe; alle vier Wege erhalten die gemeinsame Fortsetzung. Station 7 verzweigt in den beiden normalen Wegen nach dem wirklichen Objektzustand im anderen Raum und wahrt die Entscheidung auch bei Escape. Station 7 belegt zwei unterschiedlich lange Wege und dieselbe Fortsetzung im unveränderten ScummVM. Ein sich während des gewählten Zweigs ändernder Vergleichswert wechselt den Arm nicht; Escape davor, darin und danach bewahrt die Wirkungen genau einmal.",
+      "offen": "Weitere Bedingungsformen, weitere zeitverbrauchende Zweigaktionen und nativer Nachweis tiefer Verschachtelung bleiben offen. Keine Switch-Abdeckung.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1140-L1161",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48700613111/artifacts/16481397009",
@@ -4636,7 +4636,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48801244416/artifacts/16530289000",
         "https://github.com/nauen/adventure_studio/actions/runs/48958564632/artifacts/16610706786",
         "https://github.com/nauen/adventure_studio/actions/runs/48970689534/artifacts/16615254223",
-        "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559"
+        "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559",
+        "https://github.com/nauen/adventure_studio/actions/runs/48993703648/artifacts/16624599460"
       ]
     },
     "room-cue-multi-case": {
