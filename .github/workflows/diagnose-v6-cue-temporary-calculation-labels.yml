@@ -1,0 +1,75 @@
+name: Mit temporären Ablaufwerten rechnen
+on:
+  push:
+    branches: ['diagnostics/v6-cue-temporary-calculation-labels']
+permissions:
+  contents: read
+jobs:
+  calculate:
+    name: Lokale Ausdrücke im normalen Studio und unveränderten ScummVM prüfen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Studio and ScummC build tools
+        timeout-minutes: 18
+        run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev fonts-dejavu-core
+      - name: Build pinned ScummC and unchanged required upstream assets
+        run: |
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+          test -s examples/road/vera-gui.char
+      - name: Start the normal Studio
+        env:
+          CODESPACES: 'true'
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:tests:.
+        run: |
+          mkdir -p /tmp/v6-cue-temporary-calculation-labels
+          nohup python -m adventure_studio.studio_gradio >/tmp/v6-cue-temporary-calculation-labels/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/v6-cue-temporary-calculation-labels/gradio.log
+          exit 1
+      - name: Verify arithmetic, scoped operands and existing calculations
+        env:
+          PYTHONPATH: src:tests:.
+        run: python -m unittest -q test_cue_temporary_calculation test_cue_temporary_decisions test_v6_cue_local_layout test_scumm_value_calculation
+      - name: Author two local inputs and a local result at desktop and 430px
+        env:
+          PYTHONPATH: src:tests:.
+        run: python tests/check_v6_cue_temporary_calculation.py browser /tmp/v6-cue-temporary-calculation-labels
+      - name: Require exact Studio project and games already verified in ScummVM
+        working-directory: /tmp/v6-cue-temporary-calculation-labels
+        run: |
+          sha256sum -c <<'HASHES'
+          a0066660cfbb062f4a17b54337fea45bef2306b4c84b0fe47534eaf0e2bc0a71  station-cue-capture.studio.json
+          a0066660cfbb062f4a17b54337fea45bef2306b4c84b0fe47534eaf0e2bc0a71  mobile.studio.json
+          dad3af9ad1994a0b3bb00ad31c24d1aa179b5344c2a53b0decde56ea02d87619  adventure-desktop.zip
+          dad3af9ad1994a0b3bb00ad31c24d1aa179b5344c2a53b0decde56ea02d87619  adventure.zip
+          HASHES
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-cue-temporary-calculation-labels
+          path: /tmp/v6-cue-temporary-calculation-labels/
+          if-no-files-found: warn
