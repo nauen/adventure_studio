@@ -17,16 +17,18 @@ from replay_station_room_notice import DEFAULT_TEXT
 def observe(output, process):
     measure, _, await_positions = actor_walk_controls(output, process)
 
+    # SDL clamps off-window motion to the game edge. Park inside the game,
+    # below both the caption crop and actor measurements.
     def use(x, y):
         click(x, y)
         click(*PANELS["status"][2])
-        _run(["xdotool", "mousemove", "10", "10"])
+        _run(["xdotool", "mousemove", "206", "468"])
 
     def ink(image):
         diff = ImageChops.difference(baseline.crop(DEFAULT_TEXT), image.crop(DEFAULT_TEXT))
         return sum(diff.convert("L").histogram()[25:])
 
-    _run(["xdotool", "mousemove", "10", "10"])
+    _run(["xdotool", "mousemove", "206", "468"])
     initial = await_positions("start-at-origin", robot=288)
     baseline, _ = measure()
     use(232, 565)  # Close starts the patrol.
