@@ -160,17 +160,20 @@ def native(output):
 
         from replay_station_cue_capture import VERBS
 
-        def pull(target):
-            _click(*VERBS["Pull"])
-            time.sleep(.2)
-            _click(*target)
+        def pull(label, target):
+            # The input script reads the mouse watcher's last sampled target.
+            # Let it sample both the verb and the object before pressing.
+            for x, y in (VERBS["Pull"], target):
+                _run(["xdotool", "mousemove", str(x), str(y), "sleep", ".25", "click", "1",
+                      "sleep", ".15"], timeout=5)
+            frame().save(folder / f"scummvm-{label}-clicked.png")
             _run(["xdotool", "mousemove", "10", "10"], timeout=5)
 
         traces = [read("before-actions", 0)]
-        pull(ITEMS["relay"][2])
+        pull("explicit-object-fallback", ITEMS["relay"][2])
         time.sleep(2.5)
         traces.append(read("explicit-object-fallback-did-not-trigger", 0))
-        pull(PANELS["status"][2])
+        pull("unhandled-service", PANELS["status"][2])
         time.sleep(1.7)
         traces.append(read("unhandled-service-action", 1))
         relay = pickup("service", "relay")
@@ -178,18 +181,20 @@ def native(output):
         enter("service", (768, 400))
         traces.append(read("walk-and-pickup-keep-stock-behavior", 1))
         enter("control", (240, 400))
+        traces.append(read("before-unhandled-control-action", 1, ITEMS["tool"][2]))
         # Observe the second room directly; the already-tested crossing is
         # not a prerequisite for observing the result of the Tool click.
-        pull(ITEMS["tool"][2])
+        pull("unhandled-control", ITEMS["tool"][2])
         time.sleep(1.7)
         traces.append(read("unhandled-control-action", 2, ITEMS["tool"][2]))
-        return {"counter_sequence": [0, 0, 1, 1, 2], "notice_ink": traces,
+        return {"counter_sequence": [0, 0, 1, 1, 1, 2], "notice_ink": traces,
                 "pickup_pixels": relay}
 
     archive = output / "430.zip"
     assert archive.read_bytes() == (output / "1440.zip").read_bytes()
     game = extract(archive, output / "linked")
-    observed = run(game, output / "observed", game / "project.json", service_observer=witness, service_check_only=True)
+    observed = run(game, output / "observed", game / "project.json", service_observer=witness, service_check_only=True,
+                   engine_debug=True)
     assert observed["service_check_passed"]
     reference = run(game, output / "reference", game / "project.json")
     assert reference["passed"] and reference["native_both_endings_same_visible_consequence"]
