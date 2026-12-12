@@ -30,7 +30,7 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
            frame_area=(380, 240, 680, 460), run_control=True, extra_readings=(),
            target_verb="Close", warmup_verb="Open", warmup_seconds=4,
            target_point=None, reset_walk=None, pause_color=None,
-           warmup_point=None, warmup_checkpoint=None, native_boot_param=None):
+           warmup_point=None, warmup_checkpoint=None, native_boot_param=None, pause="after"):
     from PIL import ImageChops, ImageGrab
     from adventure_studio.scumm_station_probe import PANELS, run as play_station
     from replay_station_cue_capture import VERBS
@@ -105,8 +105,11 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
             if changed > peak:
                 peak = changed
                 shown.save(folder / "named-inspection-peak.png")
-            if any(f"AS-DIAG {marker} after " in line for line in trace) and changed >= 300:
-                verify(trace)
+            if any(f"AS-DIAG {marker} {pause} " in line for line in trace) and changed >= 300:
+                if pause == "after":
+                    verify(trace)
+                else:
+                    assert not any(f"AS-DIAG {m} after " in line for line in trace for m in markers)
                 shown.save(folder / "named-inspection-pause.png")
                 paused = True
                 break
@@ -119,14 +122,20 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
         still = frame()
         visible = signal(still) if pause_color is not None else delta(baseline, still)
         assert visible >= 300, "The apparent pause disappeared before continuation"
+        if pause == "before":
+            trace = path.read_text(errors="replace").splitlines()
+            assert not any(f"AS-DIAG {m} after " in line for line in trace for m in markers)
         run(["xdotool", "key", "Return"], check=True, timeout=5)
         limit = time.monotonic() + 8
         while time.monotonic() < limit:
             resumed = frame()
             visible = signal(resumed) if pause_color is not None else delta(baseline, resumed)
-            if visible < 70:
+            final_trace = path.read_text(errors="replace").splitlines()
+            if visible < 70 and any(f"AS-DIAG {marker} after " in line for line in final_trace):
+                verify(final_trace)
                 resumed.save(folder / "named-inspection-continued.png")
-                return dict(ignored_other_interaction=True, resumed=True, measurement=list(readings))
+                return dict(ignored_other_interaction=True, resumed=True, measurement=list(readings),
+                            **({"paused_before_mutation": True} if pause == "before" else {}))
             time.sleep(.1)
         raise AssertionError("The original VM did not resume after the test point")
 

@@ -3097,8 +3097,8 @@
     "tool:scvm": {
       "status": "Teilbelegt",
       "bereich": "Werkzeugkette",
-      "studio": "Native Interaktionsabläufe → gewählten Ablauf und einen oder mehrere Spielwerte, Raumobjektzustände, Inventaranzahlen, Figurenpositionen und laufende Bewegungen oder Hintergrundabläufe als separates Testspiel exportieren, danach sein Protokoll im normalen Studio auswerten. Das separate Testspiel kann beim Start einen vorhandenen Spielwert vorbelegen. Kein nativer Objekt- oder Variablencode nötig.",
-      "export": "Station 7 hält im unveränderten ScummVM am gewählten Testpunkt an. Im normalen Studio zeigt das echte Protokoll vorher 0 und nachher 32767; andere Aktionen halten nicht an. Fortsetzen per Enter. Der separate normale Spiel-Export enthält keine Testmarken, ist auf Desktop und Mobil identisch und besteht beide Enden samt Kontrollspielstand. Gemeinsam am selben Testpunkt vor und nach der Aktion beobachtet: Relais 1 → 0 und Inventar beim Wartungsroboter 0 → 1; beide Messungen erscheinen zusammen nach Protokollimport. Ein Raumablauf wechselt beim Stopp auf nein, ein spielweiter Ablauf bleibt auf ja. Dasselbe Testpaket misst mit Startargument −17 → −16 und ohne Argument 0 → 1. Der Testpunkt meldet X und Y der Technikerin, ihre laufende oder beendete Bewegung und die unveränderte X-Position des Roboters. Der reguläre Export bleibt unverändert.",
+      "studio": "Native Interaktionsabläufe → gewählten Ablauf und einen oder mehrere Spielwerte, Raumobjektzustände, Inventaranzahlen, Figurenpositionen und laufende Bewegungen oder Hintergrundabläufe als separates Testspiel exportieren, danach sein Protokoll im normalen Studio auswerten. Das separate Testspiel kann beim Start einen vorhandenen Spielwert vorbelegen. Im Testspiel vor oder nach der ausgewählten Aktion anhalten. Kein nativer Objekt- oder Variablencode nötig.",
+      "export": "Station 7 hält im unveränderten ScummVM am gewählten Testpunkt an. Im normalen Studio zeigt das echte Protokoll vorher 0 und nachher 32767; andere Aktionen halten nicht an. Fortsetzen per Enter. Der separate normale Spiel-Export enthält keine Testmarken, ist auf Desktop und Mobil identisch und besteht beide Enden samt Kontrollspielstand. Gemeinsam am selben Testpunkt vor und nach der Aktion beobachtet: Relais 1 → 0 und Inventar beim Wartungsroboter 0 → 1; beide Messungen erscheinen zusammen nach Protokollimport. Ein Raumablauf wechselt beim Stopp auf nein, ein spielweiter Ablauf bleibt auf ja. Dasselbe Testpaket misst mit Startargument −17 → −16 und ohne Argument 0 → 1. Der Testpunkt meldet X und Y der Technikerin, ihre laufende oder beendete Bewegung und die unveränderte X-Position des Roboters. Bei Halt vor der Rätselaktion bleibt der Nachher-Messwert bis Enter aus, dann erscheint der reale Wert 1 statt 0. Der reguläre Export bleibt unverändert.",
       "offen": "Die Nachweise gelten für benannte Interaktionsabläufe und ausgewählte Zustandswerte im normalen Testexport, nicht für den kompletten ScummC-VM-Prototyp. Weitere Zustandsansichten (etwa Animationsstatus oder Figuren außerhalb des aktiven Raums) und der Leuchtturm-Autorenfall bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scvm.c#L1160-L1184",
       "belege": [
@@ -3109,7 +3109,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48734812535/artifacts/16496442726",
         "https://github.com/nauen/adventure_studio/actions/runs/48795667899/artifacts/16528506574",
         "https://github.com/nauen/adventure_studio/actions/runs/48963262317/artifacts/16612581101",
-        "https://github.com/nauen/adventure_studio/actions/runs/48938019233/artifacts/16601676679"
+        "https://github.com/nauen/adventure_studio/actions/runs/48938019233/artifacts/16601676679",
+        "https://github.com/nauen/adventure_studio/actions/runs/49024343192/artifacts/16638496592"
       ]
     },
     "builtin:actorNeverZClip": {
@@ -4542,8 +4543,8 @@
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
       "studio": "Hintergrundablauf → Geltungsbereich → Spielweit. In normalen Interaktionen den gemeinsamen Ablauf starten oder stoppen. Optional „Beim Spielstart“ einstellen. Oder „Beim Verlassen“ im Ausgangsraum einstellen.",
-      "export": "Station 7: Ein einziges globales Skript startet aus beiden Räumen, läuft über Türwechsel weiter, startet nicht doppelt und bleibt aus dem anderen Raum stoppbar. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten. Der separat geprüfte Spielstart startet einmal vor der ersten Eingabe, nicht erneut bei Rückkehr oder Laden. Beim Verlassen des Technikgangs läuft dieselbe Nachbereitung über zwei Türen weiter; der nach Abschluss gespeicherte Befund wird ohne neuen Start geladen.",
-      "offen": "Freie Skriptparameter, andere automatische Spielereignisse, weitere Aktionen sowie Speichern/Laden eines noch laufenden globalen Ablaufs sind nicht mit diesen Nachweisen abgedeckt.",
+      "export": "Station 7: Ein einziges globales Skript startet aus beiden Räumen, läuft über Türwechsel weiter, startet nicht doppelt und bleibt aus dem anderen Raum stoppbar. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten. Der separat geprüfte Spielstart startet einmal vor der ersten Eingabe, nicht erneut bei Rückkehr oder Laden. Beim Verlassen des Technikgangs läuft dieselbe Nachbereitung über zwei Türen weiter; der nach Abschluss gespeicherte Befund wird ohne neuen Start geladen. Eine wartende globale Instanz setzt nach Laden ihres Zwischenstands mit ihrem lokalen Wert fort: 0 → 42 → 0 → 42 bei genau einem Start.",
+      "offen": "Freie Skriptparameter, andere automatische Spielereignisse, weitere Aktionen und das Laden mehrerer laufender Instanzen separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L551",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47808498181/artifacts/16055162056",
@@ -4551,7 +4552,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47828648969/artifacts/16062724331",
         "https://github.com/nauen/adventure_studio/actions/runs/47829223976/artifacts/16064177044",
         "https://github.com/nauen/adventure_studio/actions/runs/47834810451/artifacts/16065388415",
-        "https://github.com/nauen/adventure_studio/actions/runs/47840627992/artifacts/16068283846"
+        "https://github.com/nauen/adventure_studio/actions/runs/47840627992/artifacts/16068283846",
+        "https://github.com/nauen/adventure_studio/actions/runs/49027241806/artifacts/16640066707"
       ]
     },
     "inventory-update-global-cue": {
@@ -4758,12 +4760,13 @@
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
       "studio": "Hintergrundablauf: temporären Wert setzen, ändern, aus Startwert übernehmen oder ausdrücklich in einen Spielwert speichern.",
-      "export": "Der reguläre Desktop-/Handy-Export von Station 7 berechnet 8 und 42 in zwei überlappenden Aufrufen. Gestoppte Instanzen überschreiben das Ergebnis nicht; beide Enden und Kontrollspielstand bleiben.",
-      "offen": "Weitere lokale Typen, Ausdrücke und Speichern/Laden laufender Instanzen separat prüfen.",
+      "export": "Der reguläre Desktop-/Handy-Export von Station 7 berechnet 8 und 42 in zwei überlappenden Aufrufen. Gestoppte Instanzen überschreiben das Ergebnis nicht; beide Enden und Kontrollspielstand bleiben. Ein spielweiter Ablauf behält seinen temporären Wert im echten Zwischenstand. Er liefert vor und nach Laden 42, ohne einen zweiten Start auszuführen.",
+      "offen": "Weitere lokale Typen, Ausdrücke und Speichern/Laden mehrerer gleichzeitig laufender Instanzen separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_target.c#L40-L52",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48601660145/artifacts/16432912563",
-        "https://github.com/nauen/adventure_studio/actions/runs/48598713774/artifacts/16430941108"
+        "https://github.com/nauen/adventure_studio/actions/runs/48598713774/artifacts/16430941108",
+        "https://github.com/nauen/adventure_studio/actions/runs/49027241806/artifacts/16640066707"
       ]
     },
     "room-cue-call-inputs": {
