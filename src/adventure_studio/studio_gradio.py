@@ -2963,7 +2963,7 @@ def make_app():
                              [native_state, *verb_icon_fields],
                              concurrency_id="native-step-editor", concurrency_limit=1)
 
-        bind_custom_verbs(native_state, native_verb, native_sequence)
+        bind_custom_verbs(native_state, native_verb, native_sequence, native_translation_file)
 
         from .scumm_cursor import import_cursor_png, preview_cursor
 
