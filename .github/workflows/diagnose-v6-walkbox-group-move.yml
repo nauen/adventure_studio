@@ -1,72 +1,44 @@
-name: Verbundene Laufbereiche im Leuchtturm
+name: Laufweg im unveränderten Leuchtturm-Export prüfen
 on:
   push:
     branches: ['diagnostics/v6-walkbox-group-move']
 permissions:
   contents: read
+  actions: read
 jobs:
   calculate:
-    name: Gruppe verschieben und den verbundenen Korridor spielen
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio, ScummC build tools and stock ScummVM
-        timeout-minutes: 18
+      - name: Install stock ScummVM and its screenshot dependencies
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
+          python -m pip install 'Pillow>=10' 'fonttools>=4'
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
-      - name: Build pinned ScummC and unchanged required upstream assets
-        run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git checkout --quiet FETCH_HEAD
-          test -f man/tools/scc.xml
-          test -f man/tools/header.xslt
-          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Start the normal Studio
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+          command -v xwd
+      - name: Verify the original byte-identical normal Studio exports
         env:
-          CODESPACES: 'true'
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-          GRADIO_ANALYTICS_ENABLED: 'False'
-          PYTHONPATH: src:tests:.
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p /tmp/walkbox-group-studio
-          nohup python -m adventure_studio.studio_gradio >/tmp/walkbox-group-studio/gradio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/walkbox-group-studio/gradio.log
-          exit 1
-      - name: Check the group model and undo history
-        env:
-          PYTHONPATH: src:tests:.
-        run: |
-          python -m unittest discover -s tests -p test_studio_walkbox_group_move.py
-          python -m unittest discover -s tests -p test_walkbox_history_controls.py
-      - name: Move the Lighthouse walkboxes in real Studio
-        env:
-          PYTHONPATH: src:tests:.
-        run: python tests/gradio_browser_v6_walkbox_group_move.py /tmp/walkbox-group-studio
+          gh api "repos/${{ github.repository }}/actions/artifacts/16605779856/zip" >/tmp/walkbox-origin.zip
+          echo '8a7f10b33fefb1332d2127a074c9ac537d452fcc737eec99dcd7078924cdde4b  /tmp/walkbox-origin.zip' | sha256sum -c
+          mkdir -p /tmp/walkbox-replay
+          unzip -q /tmp/walkbox-origin.zip 1440.zip 430.zip -d /tmp/walkbox-replay
+          cmp /tmp/walkbox-replay/{1440,430}.zip
+          echo '6fbf3510d802ce40cc146e9c97380918d2b30cc6e1f13e40acc243e0509c7c80  /tmp/walkbox-replay/430.zip' | sha256sum -c
+          test "$(unzip -p /tmp/walkbox-replay/430.zip tentacle.000 | sha256sum | cut -d' ' -f1)" = 30996cd5fa47bd846dd3a3acee29b338d1165bc6d1cfaede9f125927cb56bebc
+          test "$(unzip -p /tmp/walkbox-replay/430.zip tentacle.001 | sha256sum | cut -d' ' -f1)" = b80d75a912281475170774a45b1d9a59d74686076e754bac55c18fcec0b05338
       - name: Walk the moved corridor in unchanged ScummVM and play both endings
         env:
           PYTHONPATH: src:tests:.
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_v6_walkbox_group_move.py /tmp/walkbox-group-studio
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_v6_walkbox_group_move.py /tmp/walkbox-replay
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v6-walkbox-group-studio
-          path: /tmp/walkbox-group-studio/
+          name: v6-walkbox-original-export-replay
+          path: /tmp/walkbox-replay/
           if-no-files-found: warn
