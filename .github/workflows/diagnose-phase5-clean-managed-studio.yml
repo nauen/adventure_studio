@@ -1,0 +1,72 @@
+name: Clean managed Studio launch and independent game export
+on:
+  push:
+    branches: ['diagnostics/phase5-clean-managed-studio']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      OUT: /tmp/clean-managed-studio-evidence
+      PYTHONPATH: src:tests:.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install host-side observer only
+        run: |
+          mkdir -p "$OUT"
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Start clean exact configured Dev Container image
+        run: |
+          set -euo pipefail
+          image="$(python -c 'import json; print(json.load(open(".devcontainer/devcontainer.json"))["image"])')"
+          docker pull "$image"
+          docker image inspect "$image" --format '{{json .RepoDigests}}' > "$OUT/container-digests.json"
+          docker run -d --name clean-managed-studio --user vscode -e HOME=/home/vscode \
+            -e CODESPACES=true -e GRADIO_ANALYTICS_ENABLED=False \
+            -p 127.0.0.1:7860:7860 --workdir /studio "$image" sleep infinity
+          docker exec -u root clean-managed-studio chown vscode:vscode /studio
+          git archive HEAD | docker exec -i clean-managed-studio tar -x -C /studio
+          docker exec clean-managed-studio bash -ec 'test ! -e "$HOME/.cache/adventure-studio"'
+      - name: Run existing setup and startup unchanged as unprivileged user
+        run: |
+          set -euo pipefail
+          setup="$(python -c 'import json; print(json.load(open(".devcontainer/devcontainer.json"))["postCreateCommand"])')"
+          start="$(python -c 'import json; print(json.load(open(".devcontainer/devcontainer.json"))["postStartCommand"])')"
+          docker exec clean-managed-studio bash -ec "$setup" | tee "$OUT/setup.log"
+          docker exec clean-managed-studio bash -ec "$start"
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config > "$OUT/first-start-config.json"; then break; fi
+            sleep 1
+          done
+          test -s "$OUT/first-start-config.json"
+          docker exec clean-managed-studio bash -ec "$start" | tee "$OUT/resume.log"
+          grep -F 'already listens on port 7860' "$OUT/resume.log"
+          docker exec clean-managed-studio cat /home/vscode/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2/.adventure-studio-revision > "$OUT/compiler-revision.txt"
+      - name: Open and export in normal desktop and 430px Studio
+        run: python tests/check_v6_clean_managed_start.py browser "$OUT"
+      - name: Play the detached export in host stock ScummVM
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_clean_managed_start.py native "$OUT"
+      - name: Collect startup log and stop disposable container
+        if: always()
+        run: |
+          mkdir -p "$OUT"
+          if docker container inspect clean-managed-studio >/dev/null 2>&1; then
+            docker cp clean-managed-studio:/tmp/adventure-studio/gradio.log "$OUT/gradio.log" || true
+            docker rm -f clean-managed-studio
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clean-managed-studio
+          path: /tmp/clean-managed-studio-evidence/
+          if-no-files-found: warn
