@@ -51,7 +51,7 @@ from .scumm_action_room_image import RoomActionImageStep, verb_bitmap_position
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
 from .scumm_palette_lookup import SamplePaletteColorStep
 from .scumm_player_switch import ORIGINAL_PLAYER, SwitchPlayerStep
-from .scumm_game_state_sample import SampleGameStateStep, game_state_source_choices
+from .scumm_game_state_sample import SampleGameStateStep, game_state_expression, game_state_source_choices, object_state_subject
 from .scumm_room_box_queries import RoomBoxQuery, SampleRoomBoxStep
 from .scumm_held_key import HeldKeySample
 from .scumm_actor_local_value import ActorLocalValue, ActorLocalReadStep, ActorLocalWriteStep
@@ -1081,9 +1081,10 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
         elif isinstance(step, CueTemporaryValue) and step.operation in ("start-value", "publish"):
             names.add(step.value)
         elif isinstance(step, (CueComparison, CueCases)):
-            if local_cue_value(step.name) is None:
+            if local_cue_value(step.name) is None and game_state_expression(step.name) is None:
                 names.add(step.name)
-            if isinstance(step, CueComparison) and isinstance(step.value, str) and local_cue_value(step.value) is None:
+            if (isinstance(step, CueComparison) and isinstance(step.value, str)
+                    and local_cue_value(step.value) is None and game_state_expression(step.value) is None):
                 names.add(step.value)
         elif isinstance(step, SetMasterMusicLevelStep) and isinstance(step.value, str):
             names.add(step.value)
@@ -2214,6 +2215,17 @@ def _validate_document(document: GameDocument) -> None:
         return (any(h.id == reference for h in room.hotspots)
                 and _supported_object_state(room, reference, state))
 
+    def validate_decision_source(room, operand):
+        if game_state_expression(operand) is None:
+            return False
+        subject = object_state_subject(operand)
+        if subject is not None:
+            if not valid_condition_object(room, subject, 0):
+                raise ValueError("Bitte ein vorhandenes Raumobjekt als Zustandsquelle wählen.")
+        elif operand.split(":", 1)[1] not in actors_by_id:
+            raise ValueError("Bitte eine vorhandene Figur als Inventarquelle wählen.")
+        return True
+
     def valid_pickup(room, reference):
         if not isinstance(reference, str):
             return False
@@ -2283,6 +2295,8 @@ def _validate_document(document: GameDocument) -> None:
                 if any(name is not None and name not in local_names
                        for name in map(local_cue_value, operands)):
                     raise ValueError("Bitte einen temporären Wert dieses Ablaufs wählen.")
+                for operand in operands:
+                    validate_decision_source(room, operand)
                 continue
             if isinstance(step, AuthoredPlayerCommand):
                 if cancelling or cue.scope != "room":
@@ -2511,9 +2525,9 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, BranchCue):
                 for action in walk_cue_actions((step,)):
                     if isinstance(action, BranchCue):
-                        check_value_reference(action.name)
-                        if isinstance(action.value, str):
-                            check_value_reference(action.value)
+                        for operand in (action.name, action.value):
+                            if isinstance(operand, str) and not validate_decision_source(room, operand):
+                                check_value_reference(operand)
                     elif isinstance(action, ObjectStateStep):
                         if (not isinstance(action.hotspot_id, str)
                                 or action.hotspot_id not in {obj.id for obj in room.hotspots}

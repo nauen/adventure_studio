@@ -2,6 +2,7 @@
 
 from .scumm_cue_handoff import cue_handoff_targets
 from .scumm_cue_cases import CASES_CUE_KIND, CueCases
+from .scumm_game_state_sample import game_state_source_choices
 from .scumm_cue_condition import BRANCH_CUE_KIND, COMPARISONS, CONTINUE_CUE_KIND, LOCAL_CUE_VALUE_PREFIX, OPERATORS, BranchCue, cue_operand_description
 from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS
 from .scumm_frame_wait import FRAME_WAIT_KIND
@@ -27,6 +28,7 @@ def cue_decision_choices(document, room_name, cue_id):
     if document is None:
         return []
     choices = [(name, "var:" + name) for name in game_variable_names(document)]
+    choices.extend(game_state_source_choices(document, room_name))
     current = next((cue for cue in document.room_cues
                     if (cue.room, cue.id) == (room_name, cue_id)), None)
     if current is not None:
