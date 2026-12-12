@@ -47,3 +47,13 @@ class GroupWalkboxRemovalTest(unittest.TestCase):
                                                         before.rooms[1])))
         with self.assertRaisesRegex(ValueError, "BOXM"):
             remove_room_walkboxes(edited, "Harbor", (2, 3))
+
+    def test_removal_preview_locks_scope_and_selection(self):
+        from adventure_studio.studio_walkbox_group_controls import group_remove_preview
+
+        raw = arrangement()
+        review, updated = group_remove_preview(raw, "Harbor", ["1", "2"])
+        revised, _ = group_remove_preview(raw, "Harbor", ["1"])
+        self.assertNotEqual(review, revised)
+        self.assertEqual(readings(updated)[0], 1)
+        self.assertEqual(readings(raw)[0], 3)
