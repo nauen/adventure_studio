@@ -207,7 +207,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                        localize_story: bool = False,
                        graphical_language_buttons: bool = False,
                        screen_language_gui: bool = False,
-                       stock_fonts_probe: bool = False, *, native_inspection=None,
+                       stock_fonts_probe: bool = False, *, native_inspection=None, native_boot_value=None,
                        write_room_names: bool = False, write_dependency_report: bool = False) -> Path:
     """Compile and link all validated rooms; return a loadable research fixture."""
     document = parse_document((build_directory / "project.json").read_text(encoding="utf-8"))
@@ -317,6 +317,10 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                 raise ValueError(f"Native Zeichencode-Variable kollidiert: {symbol}")
             header += f"\nint {symbol};\n"
     bootstrap, header = inject_starting_inventory(bootstrap, header, start, document.starting_inventory)
+    if native_boot_value is not None:
+        from .scumm_native_inspection import diagnostic_boot_value, inject_diagnostic_boot_value
+        variable, _ = diagnostic_boot_value(document, native_boot_value, native_inspection)
+        bootstrap = inject_diagnostic_boot_value(bootstrap, start, variable)
     bootstrap = inject_game_start_cues(bootstrap, start, tuple(
         (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
          cue.native_start_flags)
