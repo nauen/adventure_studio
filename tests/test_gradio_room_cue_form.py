@@ -87,16 +87,14 @@ class RoomCueFormTest(unittest.TestCase):
         from adventure_studio.studio_sequences import remove_room_cue
         raw = remove_room_cue(raw, "Service", target_id)
 
-        _, target_choices = handler("refresh_action_target_options")
-        # The named cue uses a real choice, not the shared free-text
-        # action operand. Changing kind no longer repurposes that control.
-        self.assertEqual(target_choices(raw, "Service", ROOM_CUE_START, None), {"__type__": "update"})
         labels, describe = handler("native_action_labels")
         cue_control = components["native-action-cue"]["id"]
 
         def controls(room):
             updates = dict(zip(labels["outputs"], describe(ROOM_CUE_START, raw, room), strict=True))
-            self.assertFalse(updates[components["native-action-target"]["id"]]["visible"])
+            ordinary_target = updates[components["native-action-target"]["id"]]
+            self.assertFalse(ordinary_target["visible"])
+            self.assertNotIn("choices", ordinary_target)  # Only the named cue control gets new choices.
             self.assertFalse(updates[components["native-action-x"]["id"]]["visible"])
             return updates[cue_control]
 

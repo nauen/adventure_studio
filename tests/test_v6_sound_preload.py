@@ -62,8 +62,12 @@ class SoundPreloadTest(unittest.TestCase):
         ui = make_app()
         components = {item["props"].get("elem_id"): item for item in ui.config["components"]}
         self.assertIn((KIND, KIND), map(tuple, components["native-action-kind"]["props"]["choices"]))
-        choices, = [f.fn for f in ui.fns.values()
-                    if getattr(f.fn, "__name__", "") == "refresh_action_target_options"]
+        labels, = [f for f in ui.fns.values() if getattr(f.fn, "__name__", "") == "native_action_labels"]
+        target = next(i for i, control in enumerate(labels.outputs) if control.elem_id == "native-action-target")
+
+        def choices(raw, room, kind, value):
+            return labels.fn(kind, raw, room, target=value)[target]
+
         service = choices(self.native, "Service", KIND, "StatusPanel")
         self.assertEqual(service["value"], None)
         self.assertIn((f"Sound: {SOUND}", SOUND), service["choices"])

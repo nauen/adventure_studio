@@ -4712,7 +4712,7 @@ def make_app():
             return gr.update(label=label, visible=True, allow_custom_value=False, choices=animations,
                              value=current if current in animations else animations[0] if animations else None)
 
-        def native_action_labels(kind, raw=None, room=None, actor=None, animation=None):
+        def action_field_labels(kind, raw=None, room=None, actor=None, animation=None):
             if kind == SWITCH_PLAYER_KIND:
                 hidden = [gr.update(visible=False) for _ in action_field_outputs]
                 hidden[6] = gr.update(visible=True, label="Neue Spielfigur")
@@ -4816,10 +4816,6 @@ def make_app():
                                 native_target, native_actor, native_animation, native_face_direction, native_cue_target,
                                 native_notice_text, native_notice_position, native_notice, native_verb_availability,
                                 native_verb_background, native_raster_layout, native_rectangle_end, native_snapshot_verbs]
-        native_kind.change(native_action_labels,
-                           [native_kind, native_state, native_room, native_actor, native_animation], action_field_outputs,
-                           preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
-
         native_kind.change(lambda kind: gr.update(visible=kind == ROOM_SHADOW_KIND),
                            [native_kind], [native_shadow_source], preprocess=False, queue=False,
                            trigger_mode="always_last", show_progress="hidden")
@@ -4986,10 +4982,20 @@ def make_app():
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 
-        # Read the previous target as-is when its action's choices just changed.
-        native_kind.input(refresh_action_target_options,
-                          [native_state, native_room, native_kind, native_target, native_hotspot], [native_target],
-                          preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
+        def native_action_labels(kind, raw=None, room=None, actor=None, animation=None,
+                                 target=None, source_id=None):
+            updates = list(action_field_labels(kind, raw, room, actor, animation))
+            # The target label and options must arrive together. A delayed
+            # second update could otherwise clear a target already selected.
+            choices = refresh_action_target_options(raw, room, kind, target, source_id)
+            if "__type__" in updates[5] and "choices" in choices:
+                updates[5].update(choices)
+            return tuple(updates)
+
+        native_kind.change(native_action_labels,
+                           [native_kind, native_state, native_room, native_actor, native_animation,
+                            native_target, native_hotspot], action_field_outputs,
+                           preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def shuffle_range_defaults(raw, kind, target):
             if raw and kind == SHUFFLE_STATE_LIST_KIND:

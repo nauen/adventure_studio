@@ -76,9 +76,8 @@ class RoomPointDistanceTest(unittest.TestCase):
             field = outputs[ids["native-action-" + key]["id"]]
             self.assertTrue(field["visible"], key)
             self.assertEqual(field["label"], label)
-        _, target_choices = handler("refresh_action_target_options")
         self.assertIn(("Variable: Distance", "var:Distance"),
-                      target_choices(raw, "Harbor", ACTION, None)["choices"])
+                      outputs[ids["native-action-target"]["id"]]["choices"])
         binding, reopen = handler("native_step_update")
         saved = dict(zip(binding["outputs"], reopen(raw, "|".join(SEQUENCE), 0), strict=True))
         self.assertEqual(saved[ids["native-action-actor"]["id"]]["value"], "var:MeasuredX")
