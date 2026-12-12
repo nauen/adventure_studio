@@ -17,12 +17,16 @@ class StateListFormTest(unittest.TestCase):
 
         with TemporaryDirectory() as work:
             _, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
-        callbacks = {getattr(entry.fn, "__name__", ""): entry.fn for entry in make_app().fns.values()}
+        handlers = {getattr(entry.fn, "__name__", ""): entry for entry in make_app().fns.values()}
+        callbacks = {name: entry.fn for name, entry in handlers.items()}
         saved, option, snapshot, status = callbacks["save_list"](raw, None, "Archivcodes", [[2], [0], [-3]], None)
         self.assertIn("gespeichert", status)
         self.assertEqual(callbacks["show_list"](saved, option["value"]), ("Archivcodes", [[2], [0], [-3]], snapshot, "word"))
         label, target = "Werteliste: Archivcodes · Platz 2", "var:cell:List1:2"
-        update = callbacks["refresh_action_target_options"](saved, "Office", "Spielvariable setzen", None)
+        labels = handlers["native_action_labels"]
+        target_index = next(i for i, control in enumerate(labels.outputs)
+                            if control.elem_id == "native-action-target")
+        update = labels.fn("Spielvariable setzen", saved, "Office")[target_index]
         self.assertIn((label, target), update["choices"])
         revised = append_sequence_step(saved, "Office", "Photo", "Pull", "Spielvariable setzen",
                                        None, None, target, 7)
