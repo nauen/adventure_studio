@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Mehrere Laufbereiche gemeinsam entfernen:** Die visuelle Mehrfachauswahl
+zeigt vor dem Bestätigen, was verbleibt. Einmal Rückgängig stellt die
+Gruppe samt Abfragezuordnungen wieder her. [Station 7 am Desktop,
+Handy und in unverändertem ScummVM](acceptance/V6_WALKBOX_GROUP_REMOVAL_PLAN.md#nachweis-im-regulären-studio)
+belegt den richtigen verbleibenden Bereich und beide bisherigen Enden.
+
 **Laufbereich-Abfragen bleiben beim Rückgängigmachen richtig zugeordnet:**
 [Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_WALKBOX_QUERY_HISTORY_PLAN.md#nachweis-im-regulären-studio)
 belegt denselben Zielbereich nach Entfernen, Rückgängig und Wiederholen.
