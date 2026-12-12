@@ -1,0 +1,48 @@
+name: Replay native scene boundaries against exact Studio outputs
+on:
+  push:
+    branches: ['diagnostics/v6-scene-boundary-cues-replay']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      OUT: /tmp/v6-scene-boundary-cues-replay
+      PYTHONPATH: src:tests:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install stock interpreter and observation tools
+        run: |
+          python -m pip install 'Pillow>=10' 'fonttools>=4'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Verify the exact original Studio saves and archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          gh api "repos/${{ github.repository }}/actions/artifacts/16634226440/zip" > /tmp/locked-boundaries.zip
+          echo '5c7c6039bf884253f33f4f13b1e64e88d97f75cf0da97eda9093c6335dfb3250  /tmp/locked-boundaries.zip' | sha256sum -c
+          unzip -q /tmp/locked-boundaries.zip 1440.zip 430.zip saved.studio.json mobile.studio.json -d "$OUT"
+          cd "$OUT"
+          for name in 1440.zip 430.zip; do
+            echo "b435fe165fa848e026a7c99f0d57910dfd8860099d9de40e36f0a0036be65c17  $name" | sha256sum -c
+          done
+          for name in saved.studio.json mobile.studio.json; do
+            echo "87597c02894656e9d272c9a9075c166a87b190443019fd84069fe226baa06696  $name" | sha256sum -c
+          done
+      - name: Watch real normal and Escape scene endings, then replay both reference paths
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_scene_boundary_cue.py native "$OUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-scene-boundary-cues-replay
+          path: /tmp/v6-scene-boundary-cues-replay/
+          if-no-files-found: warn
