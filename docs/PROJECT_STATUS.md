@@ -6,6 +6,11 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Rätselgegenstände nach Namen auswählen:** Im normalen Rätsel-Editor
+auswählen, welcher Gegenstand benutzt wird und welche nur mitgeführt
+werden. [Desktop, Handy und unverändertes ScummVM](acceptance/V6_STORY_PUZZLE_PICKER_PLAN.md#nachweis-im-regulären-studio)
+bestätigen den Wechsel vom Schlüssel zum Siegel und beide Sperrfälle.
+
 **Größere Rätselgeschichten ohne unnötigen Analyseabbruch:** Bei
 unabhängigen dauerhaften Fortschritten muss das Studio nicht alle
 Reihenfolgen durchspielen. [Rätsel mit 18 Pflichtgegenständen](acceptance/V6_LARGE_STORY_GOAL_PLAN.md#nachweis-im-regulären-studio)
