@@ -3,6 +3,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
@@ -37,7 +38,8 @@ def run(out):
             (game / name).write_bytes(data)
         if 'tentacle.sou' in linked.namelist():
             (game / 'tentacle.sou').write_bytes(linked.read('tentacle.sou'))
-    args = ['scummvm', f'--path={game.resolve()}', f'--savepath={out.resolve()}',
+    trace = out / 'scummvm.log'
+    args = ['scummvm', '--debuglevel=3', f'--path={game.resolve()}', f'--savepath={out.resolve()}',
             f'--config={(out / "native.ini").resolve()}', 'tentacle']
 
     def key(*args):
@@ -63,7 +65,31 @@ def run(out):
         return sum(max(abs(a - b) for a, b in zip(pixel, background)) >= 24
                    for pixel in region.getdata())
 
-    with (out / 'scummvm.log').open('wb') as log:
+    def action_event(process, trigger):
+        size = trace.stat().st_size
+        trigger()
+        deadline = time.monotonic() + 5
+        observed = ""
+        while time.monotonic() < deadline and process.poll() is None:
+            with trace.open("rb") as log:
+                log.seek(size)
+                observed = log.read().decode(errors="replace")
+            match = re.search(r"Area=1 cmd=(\d+) button=1", observed)
+            if match:
+                return int(match[1])
+            time.sleep(.1)
+        raise AssertionError(f"Native verb selection not observed: {observed[-1200:]}")
+
+    def selection(process):
+        check = action_event(process, lambda: _click(496, 574))
+        scan_click = action_event(process, lambda: _click(346, 574))
+        scan_key = action_event(process, lambda: key("key", "z"))
+        assert check > 0 and scan_click > 0 and check != scan_click
+        assert scan_click == scan_key, (scan_click, scan_key)
+        key("mousemove", "10", "10")
+        return {"control": check, "click": scan_click, "shortcut": scan_key}
+
+    with trace.open('wb') as log:
         proc = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT,
                                 env={**os.environ, 'SDL_AUDIODRIVER': 'dummy'})
         try:
@@ -80,10 +106,13 @@ def run(out):
             key('key', '1')
             de_key = wait(proc, 'de-key', lambda i: differing(de[0], i[0]) <= 4)
             assert differing(en[1], de_key[1]) <= 4
+            selection_de = selection(proc)
             _click(267, SCREEN_GUI_CLICK_Y)
             key('mousemove', '10', '10')
             en_click = wait(proc, 'en-click', lambda i: differing(en[0], i[0]) <= 4)
             assert differing(en[1], en_click[1]) <= 4
+            selection_en = selection(proc)
+            assert selection_en == selection_de, (selection_en, selection_de)
         finally:
             if proc.poll() is None:
                 proc.terminate()
@@ -92,7 +121,7 @@ def run(out):
         **manifest, 'en_de_pixel_difference': differing(en[0], de[0]),
         'tail_pixel_difference': differing(en[2], de[2]),
         'unbound_pixel_difference': differing(en[1], de[1]),
-        'both_selectors_passed': True,
+        'both_selectors_passed': True, 'same_custom_action_input': selection_en,
     }, indent=2) + '\n')
 
 
