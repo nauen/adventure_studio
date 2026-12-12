@@ -2359,12 +2359,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         restore_room_notice = False
         restore_actor_text = False
         track_music = tracks_ordered_music(sequence)
+        track_branch_objects = tracks_branch_objects(sequence)
         for step in sequence.steps:
             if track_music and is_ordered_music_action(step):
                 continue  # Escaped sequences that sample music replay only pending actions, in authored order.
             if track_motion and ordered_reset_setting(sequence, step):
                 continue  # Already replayed in order with the full reset.
-            if tracks_branch_objects(sequence) and isinstance(step, ordered_branch_object_steps):
+            if track_branch_objects and isinstance(step, ordered_branch_object_steps):
                 continue  # A branch outcome and ordinary object mutations share the ordered commits.
             if isinstance(step, SetGameVariableStep):
                 if not track_variables:

@@ -2516,7 +2516,7 @@ def _validate_document(document: GameDocument) -> None:
                         for name in action.references():
                             check_value_reference(name)
                     else:
-                        raise ValueError("Dieser Wenn-/Sonst-Schritt unterstützt unmittelbare Spielwertänderungen; "
+                        raise ValueError("Dieser Wenn-/Sonst-Schritt unterstützt unmittelbare Spielwertänderungen und Objektzustände; "
                                          "Warten und Inszenierung bleiben normale Ablaufschritte oder Hintergrundabläufe.")
             elif isinstance(step, SetGameVariableStep):
                 check_value_step(step)
