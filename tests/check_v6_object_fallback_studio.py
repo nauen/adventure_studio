@@ -55,7 +55,9 @@ def browser(output):
                         field = kinds.get_by_role("combobox")
                         if field.input_value() != ROOM_NOTICE_KIND:
                             field.click()
-                            field.fill(ROOM_NOTICE_KIND)
+                            # Gradio filters on real key events, not fill alone.
+                            field.press("Control+a")
+                            field.press_sequentially(ROOM_NOTICE_KIND)
                             kinds.get_by_role("option", name=ROOM_NOTICE_KIND, exact=True).click()
                         expect(field).to_have_value(ROOM_NOTICE_KIND)
                         for field, value in zip(("text", "x", "y"), (message, *POSITION), strict=True):
