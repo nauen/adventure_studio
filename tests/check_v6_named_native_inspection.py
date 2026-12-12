@@ -30,7 +30,7 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
            frame_area=(380, 240, 680, 460), run_control=True, extra_readings=(),
            target_verb="Close", warmup_verb="Open", warmup_seconds=4,
            target_point=None, reset_walk=None, pause_color=None,
-           warmup_point=None, warmup_checkpoint=None):
+           warmup_point=None, warmup_checkpoint=None, native_boot_param=None):
     from PIL import ImageChops, ImageGrab
     from adventure_studio.scumm_station_probe import PANELS, run as play_station
     from replay_station_cue_capture import VERBS
@@ -131,7 +131,8 @@ def native(normal, diagnostic, output, *, value=VALUE, readings=(0, CLEAR_VALUE)
         raise AssertionError("The original VM did not resume after the test point")
 
     p = play_station(test_game, output / "diagnostic", test_game / "project.json",
-                     service_observer=witness, service_check_only=True, engine_debug=True)
+                     service_observer=witness, service_check_only=True, engine_debug=True,
+                     native_boot_param=native_boot_param)
     assert p["service_check_passed"]
     control = {}
     if run_control:

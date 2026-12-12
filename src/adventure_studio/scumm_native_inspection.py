@@ -120,6 +120,37 @@ def inspection_value_choices(document, identity):
     )
 
 
+def diagnostic_boot_value(document, option, native_inspection):
+    """Validate an optional launch preset against the real project globals."""
+    if option is None:
+        return None
+    if native_inspection is None:
+        raise ValueError("Ein vorbereiteter Startwert gehört nur ins separate Testspiel.")
+    from .scumm_project import game_variable_names
+
+    if (not isinstance(option, tuple) or len(option) != 2 or not isinstance(option[0], str)
+            or option[0] not in game_variable_names(document)):
+        raise ValueError("Für den Teststart einen vorhandenen Spielwert wählen.")
+    name, value = option
+    if type(value) is not int or not -32768 <= value <= 32767:
+        raise ValueError("Der Teststartwert muss eine ganze Zahl zwischen −32768 und 32767 sein.")
+    return name, value
+
+
+def inject_diagnostic_boot_value(source, room, variable):
+    if variable is None:
+        return source
+    from .scumm_project import game_variable_symbol
+
+    marker = f"startRoom({room});"
+    main = "script main (int bootParam) {"
+    prefix, delimiter, suffix = source.partition(main)
+    if not delimiter or suffix.count(marker) != 1 or source.count(main) != 1:
+        raise ValueError("Der native Startpunkt für den Testwert ist nicht eindeutig.")
+    assignment = f"{game_variable_symbol(variable)} = bootParam;\n        "
+    return prefix + delimiter + suffix.replace(marker, assignment + marker, 1)
+
+
 def inspection_points(point):
     from .scumm_inspection_watches import NativeInspectionWatches
 

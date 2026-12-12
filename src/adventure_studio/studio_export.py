@@ -110,7 +110,7 @@ def export_playable(raw: str, scummc_directory: Path, zip_path: Path,
 
 def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
                           runner=subprocess.run, story_raw: str | None = None,
-                          language_catalog_raw: str | None = None, *, native_inspection=None,
+                          language_catalog_raw: str | None = None, *, native_inspection=None, native_boot_value=None,
                           write_room_names: bool = False, write_dependency_report: bool = False) -> Path:
     """Build a validated GameDocument, including authored interaction sequences."""
     if story_raw is not None:
@@ -119,6 +119,9 @@ def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
         story_raw = canonical_story_json(parse_story_document(story_raw))
         raw = compose_story_project(story_raw, raw)
     document = parse_document(raw)
+    if native_boot_value is not None:
+        from .scumm_native_inspection import diagnostic_boot_value
+        native_boot_value = diagnostic_boot_value(document, native_boot_value, native_inspection)
     canonical = canonical_json(document)
     upstream = Path(scummc_directory).resolve()
     if not (upstream / "examples" / "road" / "common.scc").is_file():
@@ -149,6 +152,8 @@ def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
             # Text-only projects need the same visible choice as voiced ones.
             screen_language_gui = len(parse_catalog(language_catalog_raw).languages) > 1
         options = {"native_inspection": native_inspection} if native_inspection is not None else {}
+        if native_boot_value is not None:
+            options["native_boot_value"] = native_boot_value
         if write_room_names:
             options["write_room_names"] = True
         if write_dependency_report:
@@ -161,8 +166,13 @@ def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
                               "Adventure Studio native SCUMM v6 project", zip_path,
                               story_json=story_raw, include_goal_manifest=True)
         else:
-            _publish_game_zip(game, "project.json", canonical,
-                              "Adventure Studio Diagnosetest, kein Spiel zur Weitergabe", zip_path,
+            launch = "scummvm --path=. --savepath=. --config=./diagnostic.ini -d1"
+            heading = "Adventure Studio Diagnosetest, kein Spiel zur Weitergabe"
+            if native_boot_value is not None:
+                name, value = native_boot_value
+                launch += f" --boot-param={value}"
+                heading += f"\nTeststartwert: {name} = {value}"
+            _publish_game_zip(game, "project.json", canonical, heading, zip_path,
                               story_json=story_raw, include_goal_manifest=True,
-                              launch_command="scummvm --path=. --savepath=. --config=./diagnostic.ini -d1 tentacle")
+                              launch_command=launch + " tentacle")
     return zip_path
