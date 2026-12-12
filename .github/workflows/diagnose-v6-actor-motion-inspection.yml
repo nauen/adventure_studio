@@ -15,46 +15,43 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio, ScummC build tools and stock ScummVM
-        timeout-minutes: 18
+      - name: Install the stock interpreter and test tools
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
+          python -m pip install -e . 'Pillow>=10,<13'
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
-      - name: Build pinned ScummC and unchanged required upstream assets
-        run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git checkout --quiet FETCH_HEAD
-          test -f man/tools/scc.xml
-          test -f man/tools/header.xslt
-          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Start the normal Studio
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
+      - name: Retrieve the immutable browser export
         env:
-          CODESPACES: 'true'
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-          GRADIO_ANALYTICS_ENABLED: 'False'
-          PYTHONPATH: src:tests:.
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p /tmp/actor-motion-studio
-          nohup python -m adventure_studio.studio_gradio >/tmp/actor-motion-studio/gradio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/actor-motion-studio/gradio.log
-          exit 1
-      - name: Build and verify the ordinary and diagnostic exports
+          mkdir -p /tmp/actor-original /tmp/actor-motion-studio
+          gh api "repos/${{ github.repository }}/actions/artifacts/16599504669/zip" >/tmp/actor-original.zip
+          echo 'de892e1c71ae4b7f6e6171769dbe26b8e1c1aa8feb88d591fd0996d1b3d293aa  /tmp/actor-original.zip' | sha256sum -c
+          unzip -q /tmp/actor-original.zip normal.zip normal-mobile.zip Close-diagnostic.zip -d /tmp/actor-original
+          cd /tmp/actor-original
+          cmp normal.zip normal-mobile.zip
+          echo 'c208877db32f485379327f22aaea5e672e3de01809466649f3d01acd3c888ca0  normal.zip' | sha256sum -c
+          echo '78a4be656fa996fb1a5b906017c9b2fa42c190ddff14d41d8a04f0b475bcee29  Close-diagnostic.zip' | sha256sum -c
+      - name: Select the original StatusPanel and replay the recorded export
         env:
           PYTHONPATH: src:tests:.
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_actor_motion_studio.py /tmp/actor-motion-studio
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python - <<'PYTHON'
+          from pathlib import Path
+          from check_v6_actor_motion_studio import CASES
+          from check_v6_named_native_inspection import native
+          from adventure_studio.scumm_station_probe import PANELS
+
+          original = Path('/tmp/actor-original')
+          root = Path('/tmp/actor-motion-studio')
+          _, watch = CASES[0]
+          keys = tuple((f'inspection-actor-{axis}:{actor}', pair) for axis, actor, pair in watch)
+          native(original / 'normal.zip', original / 'Close-diagnostic.zip', root,
+                 value=keys[0][0], readings=keys[0][1], extra_readings=keys[1:],
+                 target_point=PANELS['status'][2], warmup_verb=None,
+                 frame_area=(310, 347, 712, 370), pause_color=(255, 222, 74),
+                 run_control=False)
+          PYTHON
       - uses: actions/upload-artifact@v4
         if: always()
         with:
