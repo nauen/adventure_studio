@@ -2479,37 +2479,40 @@
     "builtin:setCursorImage": {
       "status": "Teilbelegt",
       "bereich": "Spieloberfläche",
-      "studio": "Projektübersicht → Mauszeiger im Spiel → PNG für den spielweiten Startzeiger importieren.",
-      "export": "Station 7: Der bytegleiche Desktop-/Handy-Export zeigt die eigene asymmetrische Grafik im unveränderten ScummVM. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Zeigergrafik während des Spiels wechseln und weitere Grafikmodi getrennt prüfen.",
+      "studio": "Projektübersicht → Mauszeiger im Spiel → PNG für den spielweiten Startzeiger importieren. Im normalen Ablauf auch ein benanntes Objektbild aus einem beliebigen vorhandenen Raum übernehmen und den Projektzeiger wiederherstellen.",
+      "export": "Station 7: Der bytegleiche Desktop-/Handy-Export zeigt die eigene asymmetrische Grafik im unveränderten ScummVM. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten. Station 7 übernimmt das erste Werkzeugbild im Technikgang ohne Raumwechsel, normal und nach Escape.",
+      "offen": "Weitere native Grafikmodi und Bildgrößen separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L184",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48017716436/artifacts/16147414602",
-        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640"
+        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640",
+        "https://github.com/nauen/adventure_studio/actions/runs/48985537099/artifacts/16621926852"
       ]
     },
     "builtin:setCursorHotspot": {
       "status": "Teilbelegt",
       "bereich": "Spieloberfläche",
-      "studio": "Projektübersicht → Mauszeiger im Spiel → Klickpunkt in der Vorschau setzen oder X/Y direkt eingeben.",
-      "export": "Station 7: (9, 5) visuell gesetzt und mobil wieder geöffnet; unverändertes ScummVM misst die erwarteten Bildgrenzen. Der native Kontrolllauf variiert den Klickpunkt unabhängig vom Bild.",
-      "offen": "Laufzeitänderungen des Klickpunkts und andere Grafikmodi getrennt prüfen.",
+      "studio": "Projektübersicht → Mauszeiger im Spiel → Klickpunkt in der Vorschau setzen oder X/Y direkt eingeben. Im Ablauf Klickpunkt eines übernommenen Objektbilds einstellen.",
+      "export": "Station 7: (9, 5) visuell gesetzt und mobil wieder geöffnet; unverändertes ScummVM misst die erwarteten Bildgrenzen. Der native Kontrolllauf variiert den Klickpunkt unabhängig vom Bild. Der Rahmen des Werkzeugzeigers liegt normal und nach Escape genau am authorierten Klickpunkt (3, 5).",
+      "offen": "Andere Grafikmodi und das Ändern des Klickpunkts ohne Grafikwechsel separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L187",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48017716436/artifacts/16147414602",
-        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640"
+        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640",
+        "https://github.com/nauen/adventure_studio/actions/runs/48985537099/artifacts/16621926852"
       ]
     },
     "builtin:setCursorTransparency": {
       "status": "Teilbelegt",
       "bereich": "Spieloberfläche",
-      "studio": "Projektübersicht → Mauszeiger im Spiel → Transparente Bildteile des Projektzeigers aus dem PNG übernehmen.",
-      "export": "Station 7: Der unveränderte ScummVM-Export zeigt genau 212 deckende Bildschirmpixel mit durchsichtigem Hintergrund. Der native Kontrolllauf weist zusätzlich einen anderen transparenten Farbindex nach.",
-      "offen": "Beliebige transparente Farbwerte und Wechsel während des Spiels sind noch nicht im Editor nachgewiesen.",
+      "studio": "Projektübersicht → Mauszeiger im Spiel → Transparente Bildteile des Projektzeigers aus dem PNG übernehmen. Für ein Objektbild im Ablauf einen transparenten Palettenplatz wählen.",
+      "export": "Station 7: Der unveränderte ScummVM-Export zeigt genau 212 deckende Bildschirmpixel mit durchsichtigem Hintergrund. Der native Kontrolllauf weist zusätzlich einen anderen transparenten Farbindex nach. Beim Werkzeugzeiger bleibt der gelbe Rahmen sichtbar, während Palettenplatz 2 den Spielhintergrund durchscheinen lässt.",
+      "offen": "Weitere Farbwerte und Grafikmodi getrennt prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L196",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48017716436/artifacts/16147414602",
-        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640"
+        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640",
+        "https://github.com/nauen/adventure_studio/actions/runs/48985537099/artifacts/16621926852"
       ]
     },
     "builtin:setVerbObject": {
