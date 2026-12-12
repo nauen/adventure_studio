@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 from adventure_studio.scumm_bootstrap import inject_starting_inventory
-from adventure_studio.scumm_project import canonical_json, parse_document
+from adventure_studio.scumm_project import assign_starting_inventory, canonical_json, parse_document, starting_inventory_for
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import compose_story_project
 from examples.build_station import EXAMPLE, author_project
@@ -41,3 +41,20 @@ class StartingInventoryOwnersTest(unittest.TestCase):
         self.assertNotIn("setObjectOwner(Control::Tool", code)
         self.assertRegex(code, r"(?s)pickupObject\(Service::Relay,Service\);"
                                r".*setObjectOwner\(Service::Relay,SpeakerPilot\);.*startRoom\(Control\);")
+
+    def test_one_figures_edit_or_clear_preserves_the_other_figure(self):
+        doc = parse_document(self.raw)
+        previous = assign_starting_inventory(doc, "", ["Control::Tool"])
+        both = assign_starting_inventory(previous, "SpeakerPilot", ["Service::Relay"])
+        self.assertEqual(starting_inventory_for(both), ("Control::Tool",))
+        self.assertEqual(starting_inventory_for(both, "SpeakerPilot"), ("Service::Relay",))
+        with self.assertRaisesRegex(ValueError, "schon einer anderen Figur"):
+            assign_starting_inventory(both, "SpeakerPilot", ["Control::Tool"])
+        self.assertEqual(assign_starting_inventory(both, "SpeakerPilot", []), previous)
+
+    def test_assignments_cannot_point_to_unused_items_or_missing_figures(self):
+        for owners in ({"Service::Relay": "SpeakerPilot"}, {"Control::Tool": "MissingActor"},
+                       {"Control::Tool": []}, []):
+            with self.subTest(owners=owners), self.assertRaisesRegex(ValueError, "Startinventar"):
+                parse_document(json.dumps({**self.original, "starting_inventory": ["Control::Tool"],
+                                           "starting_inventory_owners": owners}))

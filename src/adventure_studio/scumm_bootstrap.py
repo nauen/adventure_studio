@@ -201,13 +201,14 @@ def _cue_start(name: str, arguments: tuple[str, ...], flags: int) -> str:
     return call if flags & 2 else f"if (!isScriptRunning({name})) {call}"
 
 
-def inject_starting_inventory(source: str, header: str, room_name: str, items):
+def inject_starting_inventory(source: str, header: str, room_name: str, items, actor_owners=()):
     if not items:
         return source, header
     start = f"startRoom({room_name});"
     if source.count(start) != 1:
         raise ValueError("Der Spielstart für das Startinventar ist nicht eindeutig.")
     calls = []
+    owners = dict(actor_owners)
     for item in items:
         room, _ = item.split("::")
         declaration = f"room {room};"
@@ -217,6 +218,10 @@ def inject_starting_inventory(source: str, header: str, room_name: str, items):
         # Pickup supplies the native inventory resource; like a room pickup,
         # clear the room image before that room can be entered.
         calls.append(f"pickupObject({item},{room});\n        setObjectState({item},0);\n        ")
+        # The pickup copies the inventory resource; native owner assignment
+        # then moves that same resource before the hero can interact with it.
+        if owner := owners.get(item):
+            calls.append(f"setObjectOwner({item},{owner});\n        ")
     return source.replace(start, "".join(calls) + start, 1), header
 
 

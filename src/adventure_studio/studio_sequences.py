@@ -4566,6 +4566,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        device_sound_assets=native.device_sound_assets,
                        room_cues=native.room_cues,
                        inventory_layout=native.inventory_layout, starting_inventory=native.starting_inventory,
+                       starting_inventory_owners=native.starting_inventory_owners,
                        cursor_appearance=native.cursor_appearance,
                        verb_icons=native.verb_icons, custom_verbs=native.custom_verbs,
                        cursor_action_order=native.cursor_action_order,
