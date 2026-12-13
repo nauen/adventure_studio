@@ -103,6 +103,7 @@ def native(browser_output, output):
     from check_v6_named_native_inspection import extract
     from replay_station_cue_capture import VERBS
 
+    output.mkdir(parents=True, exist_ok=True)
     archive = browser_output / "430.zip"
     assert archive.read_bytes() == (browser_output / "1440.zip").read_bytes()
     game = extract(archive, output / "game")
