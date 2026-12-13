@@ -2819,6 +2819,8 @@ def make_app():
                 label="Optional: vollständiger Story-Sprachkatalog (language-catalog.json)",
                 file_types=[".json"], type="filepath", elem_id="native-localization-catalog")
             gr.Markdown("Der Sprachkatalog bleibt beim Speichern im gemeinsamen Studio-Projekt. Der native Export übersetzt Story-Texte und VOC-Untertitel gemeinsam. Die Quellsprache muss der VOC-Standardsprache entsprechen; jede VOC-Sprache muss im Katalog stehen.")
+            from .studio_language_catalog_controls import build_language_catalog_controls
+            bind_language_editor = build_language_catalog_controls(gr)
             build_charset_preview_controls(gr, native_translation_file, native_state, scummc_path)
             native_write_room_names = gr.Checkbox(
                 label="Raumnamen im Paket mitgeben", value=False, elem_id="native-export-write-room-names")
@@ -3113,6 +3115,7 @@ def make_app():
                              concurrency_id="native-step-editor", concurrency_limit=1)
 
         bind_custom_verbs(native_state, native_verb, native_sequence, native_translation_file)
+        bind_language_editor(state, native_state, native_linked, native_translation_file)
 
         from .scumm_cursor import import_cursor_png, preview_cursor
 
