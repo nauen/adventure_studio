@@ -1,10 +1,9 @@
 # Hintergrundabläufe auf laufenden Dialog abstimmen
 
-Vorbereitung für 2-V6, noch nicht implementiert. Eine Sprachausgabe
-wartet im Studio bereits auf die eigene Zeile. Ein anderer regulärer
-Hintergrundablauf kann aber nicht auf den gerade offenen gemeinsamen
-Sprach-/Meldungskanal warten. Die alternative Sekundenzahl ist nicht
-gleichwertig: Zeilen können je Sprache unterschiedlich lang sein.
+Eine Sprachausgabe wartet im Studio bereits auf die eigene Zeile.
+Ein unabhängiger Hintergrundablauf kann jetzt auf den gerade offenen
+gemeinsamen Sprach-/Meldungskanal warten. Eine feste Sekundenzahl ist
+nicht gleichwertig: Zeilen können je Sprache unterschiedlich lang sein.
 
 **Ein normaler Schritt:** „Auf laufenden Dialog oder Meldung warten“
 im vorhandenen Hintergrundablauf, ohne feste Dauer oder Sprecherwahl.
@@ -24,17 +23,18 @@ native Zeichen-Wartepunkt `waitForAnimation` ist ein anderer Fall:
 Er wartet auf ausstehendes Neuzeichnen im aktuellen Raum, nicht
 auf ein beliebiges Animationsende.
 
-## Kleine, unterscheidbare Abnahme
+## Nachweis im regulären Studio
 
-Professor: Eine vorhandene vertonte Zeile regulär starten. Ein
-unabhängiger Ablauf, der während der gesprochenen Zeile bereits
-erreicht ist, zeigt seinen Folgeschritt erst nach dem tatsächlichen
-Ende. Eine kürzere Zeile oder übersprungene Ansicht macht ihn
-entsprechend früher verfügbar; ohne aktive Meldung gibt es keine
-künstliche Verzögerung. Den Hintergrundablauf während des Wartens
-stoppen: keine spätere Fortsetzung. In beiden Browserbreiten
-speichern, erneut öffnen und identisch exportieren. In unverändertem
-ScummVM war das Ausgangssignal hörbar und der sichtbare
-Folgeschritt erst danach da; die vorhandenen Professor-Enden
-weiterhin nachweisen. Modeltest prüft die getrennte, einmalige
-native Warteanweisung und ungültige Wartepositionen im Ablauf.
+In Station 7 zeigt das Statusfeld eine nichtmodale Raummeldung.
+Ein separater Hintergrundablauf setzt eine sichtbare Raumfarbe erst,
+wenn die Meldung endet. Wird der Ablauf während des Wartens gestoppt,
+bleibt der Farbwechsel aus. Ohne aktive Meldung wartet der neue Schritt
+nicht. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+
+- [Chrome: Desktop und 430 px, gespeichert, erneut geöffnet und bytegleich exportiert](https://github.com/nauen/adventure_studio/actions/runs/49136109124/artifacts/16685163083).
+- [Unverändertes ScummVM: derselbe Browserexport, drei Fälle und beide Referenzenden](https://github.com/nauen/adventure_studio/actions/runs/49139481987/artifacts/16687610940).
+- Der Modeltest prüft die einmalige native Warteanweisung und ungültige Wartepositionen.
+
+Die Exportprüfung für klassische Stimmen mit gebundenem Wartepunkt
+bleibt separat. Ein unabhängiger Warteablauf bei aufgezeichneten Stimmen
+sowie die spielweite Nutzung sind noch nicht in ScummVM geprüft.
