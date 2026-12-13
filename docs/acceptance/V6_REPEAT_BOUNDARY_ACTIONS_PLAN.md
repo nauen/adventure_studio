@@ -34,8 +34,10 @@ hinter die Schleife. Der Studio-Emitter setzt die Skriptpause heute ans
 Ende des Schleifenkörpers. Ein nacktes `continue` würde sie auslassen.
 Den Scheduler-Wartepunkt also auch auf dem Überspringpfad vor dem
 nächsten Durchlauf ausführen (nicht nach dem letzten). Beim Abschließen
-genau einmal die bestehende Folgeübergabe erreichen. Die zusätzliche
-Branch-Distanz vor dem Linken prüfen, nicht still kürzen.
+genau einmal die bestehende Folgeübergabe erreichen. Die tatsächlichen
+Sprungweiten vor dem Linken prüfen, nicht still kürzen. Eine Folge
+von Übergaben darf nicht ohne Wartepunkt im Kreis laufen. Eine Pause
+nach einem möglichen frühen Abschluss schützt diese Folge nicht.
 Das ist vom schon belegten
 [Wiederholen bis zum Stopp](V6_CONTINUOUS_CUE_PLAN.md) getrennt.
 

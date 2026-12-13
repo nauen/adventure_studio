@@ -53,7 +53,7 @@ jobs:
       - name: Verify repeat, branch and round-trip contracts
         env:
           PYTHONPATH: src:tests:.
-        run: python -m unittest -q test_v6_repeat_boundary_actions test_scumm_cue_repeat_contract test_scumm_cue_cases test_scumm_live_cue_branches
+        run: python -m unittest -q test_v6_repeat_boundary_actions test_scumm_cue_repeat_contract test_scumm_cue_cases test_scumm_live_cue_branches test_scumm_cue_handoff
       - name: Author and reopen repeat controls in ordinary branches
         env:
           PYTHONPATH: src:tests:.
