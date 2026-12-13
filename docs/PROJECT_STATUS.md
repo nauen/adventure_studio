@@ -6,6 +6,25 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Objekte können eigene benannte Eigenschaften haben:** Im normalen
+Objekteditor „Prüfpflichtig“ oder eine andere Starteigenschaft zuweisen.
+In den bestehenden Aktionen und Bedingungen dieselbe Eigenschaft
+namentlich auswählen. [Station 7 am Desktop, Handy und in ScummVM](acceptance/V6_NAMED_OBJECT_CLASS_PLAN.md#nachweis-im-regulären-studio)
+belegt den getrennten Objektzustand und das Wiederherstellen aus dem
+Spielstand.
+
+**Hintergrundabläufe können auf bestimmte Inventargegenstände reagieren:**
+Im normalen Editor „Bei einer Inventaraktion“ für alle oder für einen
+Gegenstand wählen. [Station 7 am Desktop, Handy und in unverändertem
+ScummVM](acceptance/V6_INVENTORY_ITEM_REACTION_PLAN.md#nachweis-im-regulären-studio)
+belegt den Unterschied zwischen Relais, Raumwechsel und Werkzeug.
+
+**Hintergrundabläufe können Spielmarken prüfen:** Im normalen Editor
+„Wenn …, sonst …“ oder „Ablauf nur fortsetzen, wenn“ mit einer
+Ja/Nein-Marke verwenden. [Station 7 am Desktop, Handy und in unverändertem
+ScummVM](acceptance/V6_CUE_PUZZLE_FLAG_CONDITIONS_PLAN.md#nachweis-im-regulären-studio)
+belegt beide Zweige und den gemeinsamen Folgeschritt.
+
 **Benannte Spielmarken für Rätsel:** „Siegel geprüft“ im normalen Editor
 setzen, zurücksetzen und direkt als Ja/Nein-Bedingung nutzen. [Station 7
 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_NAMED_PUZZLE_FLAGS_PLAN.md#nachweis-im-regulären-studio)

@@ -336,7 +336,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     bootstrap, header = inject_inventory_cues(bootstrap, header, start, tuple(
         (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
          cue.native_start_flags)
-        for cue in document.room_cues if cue.start_on_inventory_update))
+        for cue in document.room_cues if cue.start_on_inventory_update), item_filters={
+            global_cue_symbol(cue): (cue.inventory_update_item if "::" in cue.inventory_update_item
+                                    else f"{cue.room}::{cue.inventory_update_item}")
+            for cue in document.room_cues if cue.inventory_update_item is not None
+        })
     from .scumm_assets import runtime_object_name_symbol
     bootstrap = inject_save_load_cues(bootstrap, *(
         tuple((global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
@@ -451,9 +455,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         document.interaction_sequences,
     )
     if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues or renamed_objects:
-        from .scumm_assets import inventory_use_sources, object_arrival_rooms, room_combination_bindings, scummc_room_source
+        from .scumm_assets import (initial_object_class_symbols, inventory_use_sources, object_arrival_rooms,
+                                   room_combination_bindings, scummc_room_source)
         sources = inventory_use_sources(document.rooms)
         native_arrivals = object_arrival_rooms(document.rooms)
+        class_symbols = initial_object_class_symbols(document.rooms)
         for room in document.rooms:
             if not (localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues
                     or room.name in renamed_objects):
@@ -468,7 +474,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                    use_source_ids={item for owner, item in sources if owner == room.name},
                                    combination_bindings=room_combination_bindings(room.name, document.rooms),
                                    traversed_passages=traversed_passages,
-                                   runtime_object_names=renamed_objects.get(room.name))
+                                   runtime_object_names=renamed_objects.get(room.name),
+                                   initial_class_symbols=class_symbols)
             if graphical_language_buttons and action_labels.names:
                 room_source = refresh_action_labels_after_language_change(room_source, qualified=True)
             (resources / f"{room.name}.scc").write_text(room_source, encoding="utf-8")

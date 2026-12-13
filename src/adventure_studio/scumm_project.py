@@ -11,6 +11,7 @@ import json
 from itertools import chain
 import re
 import sys
+import unicodedata
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
@@ -30,7 +31,7 @@ from .scumm_actor_palette_mapping import (ActorPaletteStep, CLASSIC_ACTOR_SHADOW
                                           resolve_actor_palette_operands)
 from .scumm_palette_transition import RoomPaletteTransition
 from .scumm_room_routes import room_route_aliases
-from .scumm_frame_wait import WaitScriptUpdates
+from .scumm_frame_wait import WaitForActiveMessage, WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
 from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
@@ -82,7 +83,7 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_
 from .scumm_walk_target import FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep, validate_actor_target
 
 from .scumm_cursor import CursorAppearance, ObjectImageCursorStep, PlayfieldCursorStep, RestoreProjectCursorStep, standard_project_cursor
-from .scumm_assets import (DEFAULT_INVENTORY_LAYOUT, inventory_layout, CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
+from .scumm_assets import (AUTHORED_OBJECT_CLASS_SLOTS, DEFAULT_INVENTORY_LAYOUT, inventory_layout, CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources, talk_opening_line_id)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
 from .studio_native_device_sound import (NativeDeviceSoundAsset, decode_device_sound, encode_device_sound,
@@ -967,7 +968,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | CueRepeatAction | BranchCue | CueCases | DelayStep | WaitScriptUpdates | WalkActorStep | WaitActorStep | StopActorStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep | RoomNoticeStep
+RoomCueAction = CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | CueRepeatAction | BranchCue | CueCases | DelayStep | WaitScriptUpdates | WaitForActiveMessage | WalkActorStep | WaitActorStep | StopActorStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep | RoomNoticeStep
 
 
 @dataclass(frozen=True)
@@ -992,6 +993,7 @@ class RoomCue:
     start_on_unhandled_action: bool = False
     scene_boundary_trigger: str | None = None
     unhandled_action_verb: str | None = None
+    inventory_update_item: str | None = None
 
     @property
     def controls_gameplay(self) -> bool:
@@ -1103,6 +1105,19 @@ class SharedRoomRoute:
 
 
 @dataclass(frozen=True)
+class NamedObjectClass:
+    slot: int
+    label: str
+
+    def __post_init__(self):
+        if type(self.slot) is not int or self.slot not in AUTHORED_OBJECT_CLASS_SLOTS:
+            raise ValueError("Die Objekteigenschaft braucht einen freien nativen Klassenplatz.")
+        if not isinstance(self.label, str) or not self.label.strip():
+            raise ValueError("Bitte einen Namen für die Objekteigenschaft eingeben.")
+        object.__setattr__(self, "label", unicodedata.normalize("NFC", self.label.strip()))
+
+
+@dataclass(frozen=True)
 class GameDocument:
     id: str
     rooms: tuple[RoomAsset, ...]
@@ -1132,6 +1147,7 @@ class GameDocument:
     cursor_action_order: tuple[str, ...] = ()
     starting_inventory: tuple[str, ...] = ()
     starting_inventory_owners: tuple[tuple[str, str], ...] = ()
+    object_classes: tuple[NamedObjectClass, ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -1407,6 +1423,7 @@ def _step_dict(step) -> dict:
         else {"type": "end_game"}
         if isinstance(step, EndGameStep)
         else {"type": "authored_player_command", **vars(step)} if isinstance(step, AuthoredPlayerCommand)
+        else {"type": "wait_for_active_message"} if isinstance(step, WaitForActiveMessage)
         else {"type": "queued_game_action", "operation": step.operation} if isinstance(step, QueuedGameActionStep)
         else {"type": "gameplay_control", "operation": step.operation} if isinstance(step, GameplayControlStep)
         else {"type": "pause_game"} if isinstance(step, PauseGameStep)
@@ -1607,6 +1624,7 @@ def document_dict(document: GameDocument) -> dict:
              **({"start_on_game": True} if cue.start_on_game else {}),
              **({"start_on_exit": True} if cue.start_on_exit else {}),
              **({"start_on_inventory_update": True} if cue.start_on_inventory_update else {}),
+             **({"inventory_update_item": cue.inventory_update_item} if cue.inventory_update_item is not None else {}),
              **({"save_load_trigger": cue.save_load_trigger} if cue.save_load_trigger is not None else {}),
              **({"start_on_unhandled_action": True} if cue.start_on_unhandled_action else {}),
              **({"unhandled_action_verb": cue.unhandled_action_verb} if cue.unhandled_action_verb is not None else {}),
@@ -1644,6 +1662,7 @@ def document_dict(document: GameDocument) -> dict:
                               **({"centered": True} if verb.centered else {}),
                               **({"catalog_key": verb.catalog_key} if verb.catalog_key is not None else {})}
                              for verb in document.custom_verbs]} if document.custom_verbs else {}),
+        **({"object_classes": [vars(item) for item in document.object_classes]} if document.object_classes else {}),
         **({"shared_room_routes": [vars(route) for route in document.shared_room_routes]}
            if document.shared_room_routes else {}),
         **({"music_assets": [{"id": asset.id, "midi": _encode_pixels(asset.midi)}
@@ -1740,6 +1759,7 @@ def document_dict(document: GameDocument) -> dict:
                           **({"arrival_position": list(h.arrival_position)} if h.arrival_position is not None else {}),
                           **({"arrival_object": h.arrival_object} if h.arrival_object is not None else {}),
                           **({"approach_direction": h.approach_direction} if h.approach_direction is not None else {}),
+                          **({"initial_object_classes": list(h.initial_object_classes)} if h.initial_object_classes else {}),
                           **({"object_zplane_pixels": _encode_pixels(h.object_zplane_pixels)}
                              if h.object_zplane_pixels is not None else {}),
                           **({"open_object_zplane_pixels": _encode_pixels(h.open_object_zplane_pixels)}
@@ -1868,6 +1888,19 @@ def assign_starting_inventory(document: GameDocument, actor: str, items):
 
 def _validate_document(document: GameDocument) -> None:
     inventory_layout(document.inventory_layout)
+    if not isinstance(document.object_classes, tuple) or any(
+            not isinstance(item, NamedObjectClass) for item in document.object_classes):
+        raise ValueError("Benannte Objekteigenschaften benötigen gültige Einträge.")
+    slots = {item.slot for item in document.object_classes}
+    if (len(slots) != len(document.object_classes)
+            or len({item.label.casefold() for item in document.object_classes}) != len(slots)):
+        raise ValueError("Jede benannte Objekteigenschaft braucht einen eindeutigen Namen und Klassenplatz.")
+    for room in document.rooms:
+        for hotspot in room.hotspots:
+            initial = hotspot.initial_object_classes
+            if (not isinstance(initial, tuple) or any(type(slot) is not int or slot not in slots for slot in initial)
+                    or len(set(initial)) != len(initial)):
+                raise ValueError("Für das Raumobjekt vorhandene Starteigenschaften einmalig auswählen.")
     items = document.starting_inventory
     if not isinstance(items, tuple):
         raise ValueError("Für das Startinventar eine Liste vorhandener Gegenstände wählen.")
@@ -2431,6 +2464,9 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Ein Ablauf beim Spielstart muss spielweit sein.")
         if cue.scope != "game" and cue.start_on_inventory_update:
             raise ValueError("Ein Ablauf bei Inventaraktionen muss spielweit sein.")
+        if cue.inventory_update_item is not None and (
+                not cue.start_on_inventory_update or not valid_pickup(room, cue.inventory_update_item)):
+            raise ValueError("Für den Inventarauslöser einen vorhandenen aufnehmbaren Gegenstand wählen.")
         if cue.scope != "game" and cue.save_load_trigger is not None:
             raise ValueError("Ein Ablauf beim Speichern oder Laden muss spielweit sein.")
         if cue.scope != "game" and cue.start_on_unhandled_action:
@@ -2454,7 +2490,8 @@ def _validate_document(document: GameDocument) -> None:
                        *((step, True) for step in walk_cue_actions(cue.on_cancel)))
         for step, cancelling in cue_actions:
             if local_departure and not cancelling and isinstance(step, (
-                    DelayStep, WaitScriptUpdates, WaitActorStep, RoomNoticeStep, AuthoredPlayerCommand, QueuedGameActionStep)):
+                    DelayStep, WaitScriptUpdates, WaitForActiveMessage, WaitActorStep, RoomNoticeStep,
+                    AuthoredPlayerCommand, QueuedGameActionStep)):
                 raise ValueError("Ein raumlokaler Ablauf muss beim Verlassen sofort enden. "
                                  "Warten und geplante Aktionen brauchen einen anderen Start.")
             if isinstance(step, CueTemporaryValue):
@@ -2484,6 +2521,10 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Eine Spieleraktion braucht einen laufenden Hintergrundablauf in ihrem Raum.")
                 if not any(h.id == step.target for h in room.hotspots):
                     raise ValueError(f"{room.name}/{cue.label}: Wähle ein vorhandenes Objekt in diesem Raum.")
+                continue
+            if isinstance(step, WaitForActiveMessage):
+                if cancelling:
+                    raise ValueError("Auf Dialog wartet nur ein Schritt im laufenden Hintergrundablauf.")
                 continue
             if isinstance(step, QueuedGameActionStep):
                 if cancelling:
@@ -3863,6 +3904,9 @@ def _parse_steps(raw_steps) -> tuple:
             keys = {"type", "verb", "target"}
             step = _only(raw_step, keys, keys)
             steps.append(AuthoredPlayerCommand(step["verb"], step["target"]))
+        elif kind == "wait_for_active_message":
+            _only(raw_step, {"type"}, {"type"})
+            steps.append(WaitForActiveMessage())
         elif kind == "queued_game_action":
             step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
             steps.append(QueuedGameActionStep(step["operation"]))
@@ -4028,7 +4072,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners", "object_classes"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -4414,13 +4458,17 @@ def parse_document(source: str) -> GameDocument:
                              "third_object_zplane_pixels", "third_object_zplane2_pixels",
                              "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite", "return_of",
                              "authored_hotspot_position", "object_background_key", "indexed_sprite_states",
-                             "parent_id", "parent_state", "arrival_object", "approach_direction", "shared_room_route"},
+                             "parent_id", "parent_state", "arrival_object", "approach_direction", "shared_room_route",
+                             "initial_object_classes"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
                        "sprite_pixels", "open_sprite_pixels", "exit_destination"})
             if "arrival_position" in h and not isinstance(h["arrival_position"], list):
                 raise ValueError("Arrival position must be a coordinate pair")
             if type(h["pickup"]) is not bool:
                 raise ValueError("Pickup must be a Boolean")
+            initial_classes = h.get("initial_object_classes", [])
+            if not isinstance(initial_classes, list):
+                raise ValueError("Objekt-Starteigenschaften als Liste auswählen.")
             indexed_sprite_states = h.get("indexed_sprite_states", [])
             if not isinstance(indexed_sprite_states, list):
                 raise ValueError("Exact indexed object states must be a list")
@@ -4472,6 +4520,7 @@ def parse_document(source: str) -> GameDocument:
                 h.get("arrival_object"),
                 h.get("approach_direction"),
                 h.get("shared_room_route"),
+                tuple(initial_classes),
             ))
         rules = []
         for item in room["use_rules"]:
@@ -4582,7 +4631,7 @@ def parse_document(source: str) -> GameDocument:
         item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game", "start_on_exit",
                                "continue_during_scene", "allow_parallel_starts", "handoff_to", "repetitions", "repeat_until_stopped",
                                "start_on_inventory_update", "save_load_trigger", "start_on_unhandled_action",
-                               "scene_boundary_trigger", "unhandled_action_verb"},
+                               "scene_boundary_trigger", "unhandled_action_verb", "inventory_update_item"},
                      {"id", "room", "label", "steps"})
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
                                  _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
@@ -4592,7 +4641,7 @@ def parse_document(source: str) -> GameDocument:
                                  item.get("handoff_to"), item.get("repetitions", 1), item.get("repeat_until_stopped", False),
                                  item.get("start_on_inventory_update", False), item.get("save_load_trigger"),
                                  item.get("start_on_unhandled_action", False), item.get("scene_boundary_trigger"),
-                                 item.get("unhandled_action_verb")))
+                                 item.get("unhandled_action_verb"), item.get("inventory_update_item")))
     raw_state_lists = data.get("state_lists", [])
     if not isinstance(raw_state_lists, list):
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")
@@ -4642,6 +4691,12 @@ def parse_document(source: str) -> GameDocument:
     owners = data.get("starting_inventory_owners", {})
     if not isinstance(owners, dict):
         raise ValueError("Für das Startinventar Gegenstände ihren Figuren zuordnen.")
+    raw_object_classes = data.get("object_classes", [])
+    if not isinstance(raw_object_classes, list):
+        raise ValueError("Benannte Objekteigenschaften müssen eine Liste sein.")
+    class_fields = {"slot", "label"}
+    object_classes = tuple(NamedObjectClass(**_only(item, class_fields, class_fields))
+                           for item in raw_object_classes)
     document = GameDocument(data["id"], tuple(rooms), tuple(costumes), tuple(actors),
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),
@@ -4651,7 +4706,8 @@ def parse_document(source: str) -> GameDocument:
                             device_sounds, tuple(room_cues),
                             inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists), cursor,
                             verb_icons, custom_verbs, shared_room_routes, tuple(state_grids),
-                            tuple(cursor_action_order), tuple(starting_inventory), tuple(sorted(owners.items())))
+                            tuple(cursor_action_order), tuple(starting_inventory), tuple(sorted(owners.items())),
+                            object_classes)
     _validate_document(document)
     return document
 
