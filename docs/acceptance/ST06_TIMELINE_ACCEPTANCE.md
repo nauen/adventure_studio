@@ -206,15 +206,15 @@ Kontrollspielstand blieben erhalten. Das ist ein durchgehender
 Nachweis für diesen Vorbereitungszweig, keine Integration in
 `main` und keine formale Phasenabnahme.
 
-### Erneuter Nachweis mit Hauptstand vom 13.12.
+### Erneuter Nachweis nach der Tabellenänderung (#947)
 
-Der [Lauf für den angeglichenen Vorbereitungszweig](https://github.com/nauen/adventure_studio/actions/runs/49055408665/artifacts/16651264070)
+Der [Lauf für den angeglichenen Vorbereitungszweig](https://github.com/nauen/adventure_studio/actions/runs/49065768476/artifacts/16655734188)
 prüft denselben normalen Editorpfad samt vier Änderungen, Verschieben,
 Rückgängig und Wiederöffnen. Desktop und Handy erzeugen erneut das
 bytegleiche ZIP `dc84e4de3d5c70699a4bacf92afd418fc1b6cf2eff595706ed637bd019825a69`.
 
 Unverändertes ScummVM: bearbeitete Kamera X472, Pilotin X495,75, Halt
-3,972 s normal bzw. 1,570 s nach Escape. Der Kontrollschnitt bleibt bei
+4,001 s normal bzw. 1,558 s nach Escape. Der Kontrollschnitt bleibt bei
 6,070 s; die Kamera kehrt jeweils zu X160 zurück. Beide Enden und der
 Kontrollspielstand bestehen weiterhin. Der Nachweis steht auf dem
 Vorbereitungszweig; weder eine Integration in `main` noch die formale
