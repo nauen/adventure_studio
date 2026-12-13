@@ -6,9 +6,9 @@ import sys
 
 from adventure_studio.scumm_live_caption import CAPTION_SET_KIND
 from adventure_studio.scumm_project import canonical_json, export_document, parse_document
-from adventure_studio.scumm_room_notice import NoticePart, ROOM_NOTICE_KIND, RoomNoticeStep
+from adventure_studio.scumm_room_notice import NoticePart, ROOM_NOTICE_KIND
 from adventure_studio.scumm_toolchain import compile_story_game
-from adventure_studio.studio_sequences import append_sequence_step, set_sequence_condition
+from adventure_studio.studio_sequences import append_sequence_step, replace_sequence_step, set_sequence_condition
 from station_live_state_notice_scenario import PANEL, POSITION, ROOM, VARIABLE, seed as base_seed
 
 CAPTION = "Maintenance"
@@ -37,11 +37,10 @@ def seed(composed=True):
     raw = append_sequence_step(raw, ROOM, PANEL, "Pull", "Warten", None, None, None, 1)
     if not composed:
         return story, raw
-    doc = parse_document(raw)
-    return story, canonical_json(replace(doc, interaction_sequences=tuple(
-        replace(item, steps=(RoomNoticeStep("", *POSITION, parts=PARTS),))
-        if (item.room, item.hotspot_id, item.verb) == (ROOM, PANEL, "Pull") else item
-        for item in doc.interaction_sequences)))
+    raw = replace_sequence_step(raw, f"{ROOM}|{PANEL}|Pull", 0, ROOM_NOTICE_KIND,
+                                None, None, None, None, *POSITION, subtitle=PARTS)
+    return story, raw
+
 
 
 def run(upstream, output):

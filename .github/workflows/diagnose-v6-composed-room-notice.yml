@@ -1,13 +1,14 @@
-name: Mehrere aktuelle Werte in einer Station-7-Statusmeldung
+name: Zusammengesetzte Raummeldung vom Studio bis zum Spiel
 on:
   push:
     branches: ['diagnostics/v6-composed-room-notice']
 permissions:
   contents: read
 jobs:
-  verify:
+  calculate:
+    name: Raummeldung im normalen Studio und unveränderten ScummVM prüfen
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,7 +17,8 @@ jobs:
       - name: Install Studio, ScummC build tools and stock ScummVM
         timeout-minutes: 18
         run: |
-          python -m pip install 'Pillow>=11,<13'
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
           bash .github/scripts/prepare-native-apt.sh
           sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
       - name: Build pinned ScummC and unchanged required upstream assets
@@ -33,10 +35,33 @@ jobs:
           make -j2
           make -C examples/road
           test -s examples/road/vera-gui.char
-      - name: Compare live numbers and text with literal native witnesses
+      - name: Start the normal Studio
+        env:
+          CODESPACES: 'true'
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:tests:.
+        run: |
+          mkdir -p /tmp/v6-composed-room-notice
+          nohup python -m adventure_studio.studio_gradio >/tmp/v6-composed-room-notice/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/v6-composed-room-notice/gradio.log
+          exit 1
+      - name: Verify native expansion limits and project round trips
         env:
           PYTHONPATH: src:tests:.
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_composed_room_notice.py /tmp/scummc-upstream /tmp/v6-composed-room-notice
+        run: python -m unittest -q test_v6_composed_room_notice test_scumm_room_notice test_room_notice_caption_source test_v6_live_state_in_room_notice
+      - name: Author ordered status parts and reopen on desktop and phone
+        env:
+          PYTHONPATH: src:tests:.
+        run: python tests/check_v6_composed_room_notice_browser.py browser /tmp/v6-composed-room-notice
+      - name: Compare live values to literal text and replay both endings in stock ScummVM
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_composed_room_notice_browser.py native /tmp/v6-composed-room-notice
       - uses: actions/upload-artifact@v4
         if: always()
         with:
