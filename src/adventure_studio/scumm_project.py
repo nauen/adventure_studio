@@ -992,6 +992,7 @@ class RoomCue:
     start_on_unhandled_action: bool = False
     scene_boundary_trigger: str | None = None
     unhandled_action_verb: str | None = None
+    inventory_update_item: str | None = None
 
     @property
     def controls_gameplay(self) -> bool:
@@ -1607,6 +1608,7 @@ def document_dict(document: GameDocument) -> dict:
              **({"start_on_game": True} if cue.start_on_game else {}),
              **({"start_on_exit": True} if cue.start_on_exit else {}),
              **({"start_on_inventory_update": True} if cue.start_on_inventory_update else {}),
+             **({"inventory_update_item": cue.inventory_update_item} if cue.inventory_update_item is not None else {}),
              **({"save_load_trigger": cue.save_load_trigger} if cue.save_load_trigger is not None else {}),
              **({"start_on_unhandled_action": True} if cue.start_on_unhandled_action else {}),
              **({"unhandled_action_verb": cue.unhandled_action_verb} if cue.unhandled_action_verb is not None else {}),
@@ -2431,6 +2433,9 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Ein Ablauf beim Spielstart muss spielweit sein.")
         if cue.scope != "game" and cue.start_on_inventory_update:
             raise ValueError("Ein Ablauf bei Inventaraktionen muss spielweit sein.")
+        if cue.inventory_update_item is not None and (
+                not cue.start_on_inventory_update or not valid_pickup(room, cue.inventory_update_item)):
+            raise ValueError("Für den Inventarauslöser einen vorhandenen aufnehmbaren Gegenstand wählen.")
         if cue.scope != "game" and cue.save_load_trigger is not None:
             raise ValueError("Ein Ablauf beim Speichern oder Laden muss spielweit sein.")
         if cue.scope != "game" and cue.start_on_unhandled_action:
@@ -4582,7 +4587,7 @@ def parse_document(source: str) -> GameDocument:
         item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game", "start_on_exit",
                                "continue_during_scene", "allow_parallel_starts", "handoff_to", "repetitions", "repeat_until_stopped",
                                "start_on_inventory_update", "save_load_trigger", "start_on_unhandled_action",
-                               "scene_boundary_trigger", "unhandled_action_verb"},
+                               "scene_boundary_trigger", "unhandled_action_verb", "inventory_update_item"},
                      {"id", "room", "label", "steps"})
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
                                  _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
@@ -4592,7 +4597,7 @@ def parse_document(source: str) -> GameDocument:
                                  item.get("handoff_to"), item.get("repetitions", 1), item.get("repeat_until_stopped", False),
                                  item.get("start_on_inventory_update", False), item.get("save_load_trigger"),
                                  item.get("start_on_unhandled_action", False), item.get("scene_boundary_trigger"),
-                                 item.get("unhandled_action_verb")))
+                                 item.get("unhandled_action_verb"), item.get("inventory_update_item")))
     raw_state_lists = data.get("state_lists", [])
     if not isinstance(raw_state_lists, list):
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")

@@ -336,7 +336,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     bootstrap, header = inject_inventory_cues(bootstrap, header, start, tuple(
         (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
          cue.native_start_flags)
-        for cue in document.room_cues if cue.start_on_inventory_update))
+        for cue in document.room_cues if cue.start_on_inventory_update), item_filters={
+            global_cue_symbol(cue): (cue.inventory_update_item if "::" in cue.inventory_update_item
+                                    else f"{cue.room}::{cue.inventory_update_item}")
+            for cue in document.room_cues if cue.inventory_update_item is not None
+        })
     from .scumm_assets import runtime_object_name_symbol
     bootstrap = inject_save_load_cues(bootstrap, *(
         tuple((global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
