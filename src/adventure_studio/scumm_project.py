@@ -11,6 +11,7 @@ import json
 from itertools import chain
 import re
 import sys
+import unicodedata
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
@@ -82,7 +83,7 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_
 from .scumm_walk_target import FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep, validate_actor_target
 
 from .scumm_cursor import CursorAppearance, ObjectImageCursorStep, PlayfieldCursorStep, RestoreProjectCursorStep, standard_project_cursor
-from .scumm_assets import (DEFAULT_INVENTORY_LAYOUT, inventory_layout, CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
+from .scumm_assets import (AUTHORED_OBJECT_CLASS_SLOTS, DEFAULT_INVENTORY_LAYOUT, inventory_layout, CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources, talk_opening_line_id)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
 from .studio_native_device_sound import (NativeDeviceSoundAsset, decode_device_sound, encode_device_sound,
@@ -1104,6 +1105,19 @@ class SharedRoomRoute:
 
 
 @dataclass(frozen=True)
+class NamedObjectClass:
+    slot: int
+    label: str
+
+    def __post_init__(self):
+        if type(self.slot) is not int or self.slot not in AUTHORED_OBJECT_CLASS_SLOTS:
+            raise ValueError("Die Objekteigenschaft braucht einen freien nativen Klassenplatz.")
+        if not isinstance(self.label, str) or not self.label.strip():
+            raise ValueError("Bitte einen Namen für die Objekteigenschaft eingeben.")
+        object.__setattr__(self, "label", unicodedata.normalize("NFC", self.label.strip()))
+
+
+@dataclass(frozen=True)
 class GameDocument:
     id: str
     rooms: tuple[RoomAsset, ...]
@@ -1133,6 +1147,7 @@ class GameDocument:
     cursor_action_order: tuple[str, ...] = ()
     starting_inventory: tuple[str, ...] = ()
     starting_inventory_owners: tuple[tuple[str, str], ...] = ()
+    object_classes: tuple[NamedObjectClass, ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -1647,6 +1662,7 @@ def document_dict(document: GameDocument) -> dict:
                               **({"centered": True} if verb.centered else {}),
                               **({"catalog_key": verb.catalog_key} if verb.catalog_key is not None else {})}
                              for verb in document.custom_verbs]} if document.custom_verbs else {}),
+        **({"object_classes": [vars(item) for item in document.object_classes]} if document.object_classes else {}),
         **({"shared_room_routes": [vars(route) for route in document.shared_room_routes]}
            if document.shared_room_routes else {}),
         **({"music_assets": [{"id": asset.id, "midi": _encode_pixels(asset.midi)}
@@ -1743,6 +1759,7 @@ def document_dict(document: GameDocument) -> dict:
                           **({"arrival_position": list(h.arrival_position)} if h.arrival_position is not None else {}),
                           **({"arrival_object": h.arrival_object} if h.arrival_object is not None else {}),
                           **({"approach_direction": h.approach_direction} if h.approach_direction is not None else {}),
+                          **({"initial_object_classes": list(h.initial_object_classes)} if h.initial_object_classes else {}),
                           **({"object_zplane_pixels": _encode_pixels(h.object_zplane_pixels)}
                              if h.object_zplane_pixels is not None else {}),
                           **({"open_object_zplane_pixels": _encode_pixels(h.open_object_zplane_pixels)}
@@ -1871,6 +1888,19 @@ def assign_starting_inventory(document: GameDocument, actor: str, items):
 
 def _validate_document(document: GameDocument) -> None:
     inventory_layout(document.inventory_layout)
+    if not isinstance(document.object_classes, tuple) or any(
+            not isinstance(item, NamedObjectClass) for item in document.object_classes):
+        raise ValueError("Benannte Objekteigenschaften benötigen gültige Einträge.")
+    slots = {item.slot for item in document.object_classes}
+    if (len(slots) != len(document.object_classes)
+            or len({item.label.casefold() for item in document.object_classes}) != len(slots)):
+        raise ValueError("Jede benannte Objekteigenschaft braucht einen eindeutigen Namen und Klassenplatz.")
+    for room in document.rooms:
+        for hotspot in room.hotspots:
+            initial = hotspot.initial_object_classes
+            if (not isinstance(initial, tuple) or any(type(slot) is not int or slot not in slots for slot in initial)
+                    or len(set(initial)) != len(initial)):
+                raise ValueError("Für das Raumobjekt vorhandene Starteigenschaften einmalig auswählen.")
     items = document.starting_inventory
     if not isinstance(items, tuple):
         raise ValueError("Für das Startinventar eine Liste vorhandener Gegenstände wählen.")
@@ -4042,7 +4072,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners", "object_classes"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -4428,13 +4458,17 @@ def parse_document(source: str) -> GameDocument:
                              "third_object_zplane_pixels", "third_object_zplane2_pixels",
                              "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite", "return_of",
                              "authored_hotspot_position", "object_background_key", "indexed_sprite_states",
-                             "parent_id", "parent_state", "arrival_object", "approach_direction", "shared_room_route"},
+                             "parent_id", "parent_state", "arrival_object", "approach_direction", "shared_room_route",
+                             "initial_object_classes"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
                        "sprite_pixels", "open_sprite_pixels", "exit_destination"})
             if "arrival_position" in h and not isinstance(h["arrival_position"], list):
                 raise ValueError("Arrival position must be a coordinate pair")
             if type(h["pickup"]) is not bool:
                 raise ValueError("Pickup must be a Boolean")
+            initial_classes = h.get("initial_object_classes", [])
+            if not isinstance(initial_classes, list):
+                raise ValueError("Objekt-Starteigenschaften als Liste auswählen.")
             indexed_sprite_states = h.get("indexed_sprite_states", [])
             if not isinstance(indexed_sprite_states, list):
                 raise ValueError("Exact indexed object states must be a list")
@@ -4486,6 +4520,7 @@ def parse_document(source: str) -> GameDocument:
                 h.get("arrival_object"),
                 h.get("approach_direction"),
                 h.get("shared_room_route"),
+                tuple(initial_classes),
             ))
         rules = []
         for item in room["use_rules"]:
@@ -4656,6 +4691,12 @@ def parse_document(source: str) -> GameDocument:
     owners = data.get("starting_inventory_owners", {})
     if not isinstance(owners, dict):
         raise ValueError("Für das Startinventar Gegenstände ihren Figuren zuordnen.")
+    raw_object_classes = data.get("object_classes", [])
+    if not isinstance(raw_object_classes, list):
+        raise ValueError("Benannte Objekteigenschaften müssen eine Liste sein.")
+    class_fields = {"slot", "label"}
+    object_classes = tuple(NamedObjectClass(**_only(item, class_fields, class_fields))
+                           for item in raw_object_classes)
     document = GameDocument(data["id"], tuple(rooms), tuple(costumes), tuple(actors),
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),
@@ -4665,7 +4706,8 @@ def parse_document(source: str) -> GameDocument:
                             device_sounds, tuple(room_cues),
                             inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists), cursor,
                             verb_icons, custom_verbs, shared_room_routes, tuple(state_grids),
-                            tuple(cursor_action_order), tuple(starting_inventory), tuple(sorted(owners.items())))
+                            tuple(cursor_action_order), tuple(starting_inventory), tuple(sorted(owners.items())),
+                            object_classes)
     _validate_document(document)
     return document
 

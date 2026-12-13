@@ -1730,25 +1730,29 @@
     "builtin:isObjectOfClass": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Rätsel",
-      "studio": "Interaktionsvarianten → Raumobjekt ist anklickbar/unanklickbar oder hat/hat nicht eine Klasse; speichern und erneut öffnen.",
-      "export": "Leuchtturm: Der Rückweg reagiert vor der Sperre, währenddessen und nach Freigabe auf die tatsächliche Klasse des Lichtschalters. Beide Endläufe bestanden.",
-      "offen": "Kombinierte Klassen und weitere Zielobjekte mit kleinen Tests belegen.",
+      "studio": "Interaktionsvarianten → Raumobjekt ist anklickbar/unanklickbar oder hat/hat nicht eine benannte Eigenschaft.",
+      "export": "Station 7: Das Relais meldet die Starteigenschaft, nach Entfernen und Raumwechsel nicht mehr; Laden des vorherigen Spielstands stellt sie wieder her. Leuchtturm: Anklickbarkeit vor, während und nach Sperre geprüft.",
+      "offen": "Kombinierte Klassenbedingungen und weitere native Zielobjekte separat nachweisen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L203-L208",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918597515",
-        "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918023904"
+        "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918023904",
+        "https://github.com/nauen/adventure_studio/actions/runs/49132764444/artifacts/16684217042",
+        "https://github.com/nauen/adventure_studio/actions/runs/49135945094/artifacts/16685766975"
       ]
     },
     "builtin:setObjectClass": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Rätsel",
-      "studio": "Interaktionsaktionen → Objekt anklickbar/unanklickbar; eigene Objektklasse setzen/entfernen.",
-      "export": "Leuchtturm: Der Lichtschalter funktioniert zunächst, löst während der Sperre nichts aus und bewegt die Lampenabdeckung nach Freigabe wieder. Beide Endläufe bestanden.",
-      "offen": "Andere Klassen, mehrere Klassen in einem Aufruf sowie native Sonderobjekte separat belegen.",
+      "studio": "Interaktionsaktionen → Objekt anklickbar/unanklickbar oder eine benannte Objekteigenschaft setzen/entfernen.",
+      "export": "Station 7: Die regulär gespeicherte Aktion entfernt „Prüfpflichtig“ am Relais, ohne die Starteigenschaft zu spiegeln. Leuchtturm: Sperren und Freigeben des Lichtschalters im selben Spiel belegt.",
+      "offen": "Mehrere Klassen in einem Aufruf, die Gegenrichtung für eigene Klassen und native Sonderobjekte separat nachweisen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L203-L208",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918597515",
-        "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918023904"
+        "https://github.com/nauen/adventure_studio/actions/runs/47485632859/artifacts/15918023904",
+        "https://github.com/nauen/adventure_studio/actions/runs/49132764444/artifacts/16684217042",
+        "https://github.com/nauen/adventure_studio/actions/runs/49135945094/artifacts/16685766975"
       ]
     },
     "builtin:setObjectName": {
@@ -4575,6 +4579,23 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47834810451/artifacts/16065388415",
         "https://github.com/nauen/adventure_studio/actions/runs/47840627992/artifacts/16068283846",
         "https://github.com/nauen/adventure_studio/actions/runs/49027241806/artifacts/16640066707"
+      ]
+    },
+    "object-starting-classes": {
+      "anzeige": "Benannte Starteigenschaften je Objekt (DOBJ)",
+      "regeln": [
+        "gresdecl",
+        "classlist"
+      ],
+      "bereich": "Objekte und Rätsel",
+      "status": "Teilbelegt",
+      "studio": "Visueller Raumeditor → ausgewähltes Objekt → Eigenschaften beim Spielstart. Dieselben Namen in Aktionen und Bedingungen.",
+      "export": "Desktop und 430 px exportieren bytegleich. Zwei Objektmasken behalten Pickable und erhalten eine bzw. zwei benannte Eigenschaften. ScummVM bestätigt Start, Änderung, Raumwechsel und Rückkehr zum gespeicherten Zustand des Relais.",
+      "offen": "Mehrfachbedingungen und getrennte Laufzeitprüfung des zweiten Gegenstands offen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L817-L855",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49132764444/artifacts/16684217042",
+        "https://github.com/nauen/adventure_studio/actions/runs/49135945094/artifacts/16685766975"
       ]
     },
     "inventory-update-global-cue": {
