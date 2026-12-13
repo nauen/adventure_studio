@@ -4486,13 +4486,14 @@
         ],
         "bereich": "Spielablauf",
         "status": "Teilbelegt",
-        "studio": "Im normalen Interaktions- oder Hintergrundablauf-Editor eine benannte Spielmarke setzen oder zurücksetzen. Interaktionsbedingungen wählen gesetzt oder nicht gesetzt, auch zusammen mit einer zweiten Marke. Zahlen bleiben getrennt.",
-        "export": "Station 7: Zwei Spielmarken im regulären Chrome-Editor anlegen, bei 430 px wieder öffnen und bytegleich exportieren. Unverändertes ScummVM bestätigt die kombinierte Bedingung nach nativem Speichern, Laden und Rückkehr. Beide Enden und der Kontrollspielstand bleiben erhalten. Separater Linkernachweis belegt die getrennte Bit- und Wortverwaltung.",
-        "offen": "Eigene Abfrage in einem Hintergrundablauf, weitere gespeicherte Zustandskombinationen und feste native Adressen sind getrennt zu prüfen.",
+        "studio": "Im normalen Interaktions- oder Hintergrundablauf-Editor eine benannte Spielmarke setzen oder zurücksetzen. Interaktionsbedingungen wählen gesetzt oder nicht gesetzt, auch zusammen mit einer zweiten Marke. Zahlen bleiben getrennt. Hintergrundabläufe prüfen die Marke in Wenn/Sonst oder als Fortsetzen-Bedingung.",
+        "export": "Station 7: Zwei Spielmarken im regulären Chrome-Editor anlegen, bei 430 px wieder öffnen und bytegleich exportieren. Unverändertes ScummVM bestätigt die kombinierte Bedingung nach nativem Speichern, Laden und Rückkehr. Beide Enden und der Kontrollspielstand bleiben erhalten. Separater Linkernachweis belegt die getrennte Bit- und Wortverwaltung. Station 7 prüft den gesetzten und geleerten Wert auch im normalen Hintergrundablauf.",
+        "offen": "Weitere gespeicherte Zustandskombinationen und feste native Adressen sind getrennt zu prüfen.",
         "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L360-L389",
         "belege": [
           "https://github.com/nauen/adventure_studio/actions/runs/49100120414/artifacts/16670846752",
-          "https://github.com/nauen/adventure_studio/actions/runs/49094258928/artifacts/16667184014"
+          "https://github.com/nauen/adventure_studio/actions/runs/49094258928/artifacts/16667184014",
+          "https://github.com/nauen/adventure_studio/actions/runs/49111128793/artifacts/16675577146"
         ]
       },
     "global-word-variable": {
@@ -4706,14 +4707,15 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundablauf → Ablauf nur fortsetzen, wenn → aktuelle Spielwerte vergleichen; den Schritt hinter einem Wartepunkt einfügen. Als Vergleichsquelle ist auch die wirkliche Inventaranzahl einer benannten Figur auswählbar.",
-      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM läuft der Folgeschritt nur bei gültigem Ergebnis. Nach Änderung während der Pause endet nur der geprüfte Ablauf. Der andere Ablauf und beide Station-7-Enden bleiben. Station 7 setzt bei leerem Roboterinventar fort und unterdrückt nach Relaisübergabe denselben Folgeschritt.",
-      "offen": "Allgemeines Wenn/Sonst in Hintergrundabläufen ist separat belegt; weitere Bedingungsformen und Skriptkontexte separat prüfen.",
+      "studio": "Hintergrundablauf → Ablauf nur fortsetzen, wenn → aktuelle Spielwerte vergleichen; den Schritt hinter einem Wartepunkt einfügen. Als Vergleichsquelle ist auch die wirkliche Inventaranzahl einer benannten Figur auswählbar. Eine benannte Spielmarke direkt als gesetzt oder nicht gesetzt wählen.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM läuft der Folgeschritt nur bei gültigem Ergebnis. Nach Änderung während der Pause endet nur der geprüfte Ablauf. Der andere Ablauf und beide Station-7-Enden bleiben. Station 7 setzt bei leerem Roboterinventar fort und unterdrückt nach Relaisübergabe denselben Folgeschritt. Station 7 prüft zusätzlich eine nicht gesetzte Marke als erfüllte Fortsetzen-Bedingung vor dem Folgeschritt.",
+      "offen": "Die gesetzte Sperrmarke als eigener negativer Lauf sowie andere Bedingungsformen und Skriptkontexte bleiben getrennt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1140-L1161",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48542613725/artifacts/16405065837",
         "https://github.com/nauen/adventure_studio/actions/runs/48544351724/artifacts/16403589882",
-        "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559"
+        "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559",
+        "https://github.com/nauen/adventure_studio/actions/runs/49111128793/artifacts/16675577146"
       ]
     },
     "room-cue-live-branches": {
@@ -4723,8 +4725,8 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundablauf → Wenn/Sonst-Verzweigung; mit der normalen Aktionsliste Hauptablauf, Dann und Sonst bearbeiten. Wahlweise einen Spielwert oder einen temporären Wert des gewählten Ablaufs vergleichen. Objektinteraktion → Wertentscheidungen im Ablauf → aktuelle Spielwerte vergleichen und sofortige Wertschritte oder Raumobjektzustände in Dann und Sonst bearbeiten. In der Objektinteraktion als aktuelle Quelle auch ein nach Raum benanntes Objekt verwenden. Im gewählten Interaktionszweig kann ein Wartepunkt zwischen zwei Wertaktionen liegen.",
-      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM beobachtet nach einem Wartepunkt beide Zweige, die gemeinsame Fortsetzung und deren Ausbleiben bei Stopp innerhalb eines Zweigs. Zwei überlappende Aufrufe verzweigen nach unabhängigen temporären Werten 8 und 42 trotz eines gleichnamigen Spielwerts. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten. In der Objektinteraktion ändert Station 7 den Wert vor oder nach der gewählten Verzweigung; beide normalen Wege und Escape vor bzw. nach der Entscheidung ergeben ohne doppelte Anwendung den korrekten Folgezustand. Der ausgewählte Zweig ändert dabei direkt eine sichtbare Statuslampe; alle vier Wege erhalten die gemeinsame Fortsetzung. Station 7 verzweigt in den beiden normalen Wegen nach dem wirklichen Objektzustand im anderen Raum und wahrt die Entscheidung auch bei Escape. Station 7 belegt zwei unterschiedlich lange Wege und dieselbe Fortsetzung im unveränderten ScummVM. Ein sich während des gewählten Zweigs ändernder Vergleichswert wechselt den Arm nicht; Escape davor, darin und danach bewahrt die Wirkungen genau einmal.",
+      "studio": "Hintergrundablauf → Wenn/Sonst-Verzweigung; mit der normalen Aktionsliste Hauptablauf, Dann und Sonst bearbeiten. Wahlweise einen Spielwert oder einen temporären Wert des gewählten Ablaufs vergleichen. Objektinteraktion → Wertentscheidungen im Ablauf → aktuelle Spielwerte vergleichen und sofortige Wertschritte oder Raumobjektzustände in Dann und Sonst bearbeiten. In der Objektinteraktion als aktuelle Quelle auch ein nach Raum benanntes Objekt verwenden. Im gewählten Interaktionszweig kann ein Wartepunkt zwischen zwei Wertaktionen liegen. Die Verzweigung eines Hintergrundablaufs kann auch direkt eine benannte Spielmarke prüfen.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM beobachtet nach einem Wartepunkt beide Zweige, die gemeinsame Fortsetzung und deren Ausbleiben bei Stopp innerhalb eines Zweigs. Zwei überlappende Aufrufe verzweigen nach unabhängigen temporären Werten 8 und 42 trotz eines gleichnamigen Spielwerts. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten. In der Objektinteraktion ändert Station 7 den Wert vor oder nach der gewählten Verzweigung; beide normalen Wege und Escape vor bzw. nach der Entscheidung ergeben ohne doppelte Anwendung den korrekten Folgezustand. Der ausgewählte Zweig ändert dabei direkt eine sichtbare Statuslampe; alle vier Wege erhalten die gemeinsame Fortsetzung. Station 7 verzweigt in den beiden normalen Wegen nach dem wirklichen Objektzustand im anderen Raum und wahrt die Entscheidung auch bei Escape. Station 7 belegt zwei unterschiedlich lange Wege und dieselbe Fortsetzung im unveränderten ScummVM. Ein sich während des gewählten Zweigs ändernder Vergleichswert wechselt den Arm nicht; Escape davor, darin und danach bewahrt die Wirkungen genau einmal. Station 7 nimmt mit und ohne gesetzte Marke verschiedene Zweige und danach denselben Folgeschritt.",
       "offen": "Weitere Bedingungsformen, weitere zeitverbrauchende Zweigaktionen und nativer Nachweis tiefer Verschachtelung bleiben offen. Keine Switch-Abdeckung.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1140-L1161",
       "belege": [
@@ -4734,7 +4736,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48958564632/artifacts/16610706786",
         "https://github.com/nauen/adventure_studio/actions/runs/48970689534/artifacts/16615254223",
         "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559",
-        "https://github.com/nauen/adventure_studio/actions/runs/48993703648/artifacts/16624599460"
+        "https://github.com/nauen/adventure_studio/actions/runs/48993703648/artifacts/16624599460",
+        "https://github.com/nauen/adventure_studio/actions/runs/49111128793/artifacts/16675577146"
       ]
     },
     "room-cue-multi-case": {
