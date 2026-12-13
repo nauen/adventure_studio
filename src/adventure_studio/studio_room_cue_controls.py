@@ -3,6 +3,7 @@
 from .scumm_cue_handoff import cue_handoff_targets
 from .scumm_cue_cases import CASES_CUE_KIND, CueCases
 from .scumm_cue_repeat import CUE_REPEAT_ACTIONS
+from .scumm_verb_presentation import FALLBACK_GAME_VERBS
 from .scumm_game_state_sample import game_state_source_choices
 from .scumm_cue_condition import BRANCH_CUE_KIND, COMPARISONS, CONTINUE_CUE_KIND, LOCAL_CUE_VALUE_PREFIX, OPERATORS, BranchCue, cue_operand_description
 from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS
@@ -84,6 +85,12 @@ def build_room_cue_controls(gr):
     def trigger_choices(mode):
         return game_triggers if mode == "game" else local_triggers
 
+    any_feedback_verb = "-"
+    def feedback_choices(document):
+        return [("Alle unbelegten Verben", any_feedback_verb),
+                *((label, verb) for verb, label in FALLBACK_GAME_VERBS.items()),
+                *((verb.label, verb.id) for verb in (document.custom_verbs if document else ()))]
+
     no_handoff = "-"
     finish = ("Ablauf endet hier", no_handoff)
 
@@ -114,6 +121,10 @@ def build_room_cue_controls(gr):
                          value="room", label="Geltungsbereich", interactive=True, elem_id="room-cue-scope")
         trigger = gr.Radio(trigger_choices("room"),
                            value="manual", label="Starten", interactive=True, elem_id="room-cue-trigger")
+        feedback_verb = gr.Dropdown(choices=feedback_choices(None), value=any_feedback_verb,
+                                    label="Rückmeldung für Spielverb", visible=False,
+                                    elem_id="room-cue-feedback-verb",
+                                    info="Eine passende Antwort für ein bestimmtes Verb hat Vorrang.")
         continues = gr.Checkbox(label="Während einer Szenenpause weiterlaufen",
                                  info="Für Abläufe, die eine Einspielung ausdrücklich nicht anhalten soll.",
                                  elem_id="room-cue-continues-during-scene")
@@ -193,6 +204,7 @@ def build_room_cue_controls(gr):
             selected_handoff = gr.skip()
             selected_repetitions = gr.skip()
             selected_repeat_mode = gr.skip()
+            selected_feedback = gr.skip()
             if item is not None and (activate or different_cue):
                 mode = (f"scene-{item.scene_boundary_trigger}" if item.scene_boundary_trigger is not None
                         else f"save-load-{item.save_load_trigger}" if item.save_load_trigger is not None
@@ -206,6 +218,9 @@ def build_room_cue_controls(gr):
                 selected_overlaps = item.allow_parallel_starts
                 selected_repetitions = gr.update(value=item.repetitions, interactive=not item.repeat_until_stopped)
                 selected_repeat_mode = item.repeat_until_stopped
+                selected_feedback = gr.update(choices=feedback_choices(document),
+                                              value=item.unhandled_action_verb or any_feedback_verb,
+                                              visible=item.start_on_unhandled_action)
                 selected_handoff = gr.update(choices=handoff_choices(document, selected_room, item.scope),
                                              value=item.handoff_to or no_handoff)
             elif item is None and (user_selection or activate or loaded is None):
@@ -215,6 +230,7 @@ def build_room_cue_controls(gr):
                 selected_overlaps = False
                 selected_repetitions = gr.update(value=1, interactive=True)
                 selected_repeat_mode = False
+                selected_feedback = gr.update(choices=feedback_choices(document), value=any_feedback_verb, visible=False)
                 selected_handoff = gr.update(choices=handoff_choices(document, selected_room, "room"),
                                              value=no_handoff)
             pick = gr.update(choices=[(value.label, value.id) for value in cues],
@@ -227,12 +243,12 @@ def build_room_cue_controls(gr):
             return (pick, name, gr.update(choices=options,
                     value=selected_step if retain_step else None), identity, selected_scope,
                     selected_trigger, selected_continues, selected_overlaps, selected_handoff, selected_repetitions,
-                    selected_repeat_mode, gr.update(choices=[(fields[0], key) for key, fields in lists.items()],
+                    selected_repeat_mode, selected_feedback, gr.update(choices=[(fields[0], key) for key, fields in lists.items()],
                                                     value=selected_branch, visible=len(lists) > 1))
 
         inputs = [native, room, cue, section, step, snapshot, branch]
         outputs = [cue, label, step, snapshot, scope, trigger, continues, overlaps, handoff, repetitions,
-                   repeat_until_stopped, branch]
+                   repeat_until_stopped, feedback_verb, branch]
         repeat_until_stopped.input(lambda enabled: gr.update(interactive=not enabled),
                                    [repeat_until_stopped], [repetitions], queue=False, show_progress="hidden")
         gr.on([native.change, room.change, section.input, branch.input], view, inputs, outputs,
@@ -248,6 +264,7 @@ def build_room_cue_controls(gr):
                         gr.update(choices=trigger_choices("room"), value="manual"), False, False,
                         gr.update(choices=handoff_choices(parse_document(raw) if raw else None,
                                                          selected_room, "room"), value=no_handoff), 1, False,
+                        gr.update(value=any_feedback_verb, visible=False),
                         gr.update(choices=[("Hauptablauf", ROOT_BRANCH)], value=ROOT_BRANCH, visible=False)),
                     [native, room], outputs, show_progress="hidden")
 
@@ -258,6 +275,14 @@ def build_room_cue_controls(gr):
             if part == "on_cancel":
                 actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, *DECISION_ACTIONS, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds, *CUE_TEMPORARY_LABELS, ROOM_NOTICE_KIND, "Auf Actor warten"))
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
+
+        def show_feedback_verb(raw, mode, start):
+            if (mode, start) != ("game", "unhandled-action"):
+                return gr.update(visible=False)
+            return gr.update(choices=feedback_choices(parse_document(raw) if raw else None), visible=True)
+
+        gr.on([scope.change, trigger.change], show_feedback_verb, [native, scope, trigger],
+              [feedback_verb], queue=False, show_progress="hidden")
 
         def scope_trigger_options(mode, previous):
             choices = trigger_choices(mode)
@@ -462,7 +487,7 @@ def build_room_cue_controls(gr):
 
         def name_action(raw, selected_room, selected_cue, name, selected_section, number, mode, loaded,
                         selected_scope=None, continue_during_scene=None, allow_parallel_starts=None,
-                        selected_handoff=None, repetitions=None, repeat_mode=None):
+                        selected_handoff=None, repetitions=None, repeat_mode=None, selected_feedback=None):
             try:
                 if mode not in {key for _, key in trigger_choices(selected_scope)}:
                     raise ValueError("Bitte wählen, wann der Ablauf startet.")
@@ -474,6 +499,9 @@ def build_room_cue_controls(gr):
                                            start_on_game=mode == "game-start", start_on_exit=mode == "exit",
                                            start_on_inventory_update=mode == "inventory-update",
                                            start_on_unhandled_action=mode == "unhandled-action",
+                                           unhandled_action_verb=(selected_feedback if mode == "unhandled-action"
+                                                                  and selected_feedback not in (None, any_feedback_verb)
+                                                                  else ""),
                                            scene_boundary_trigger=(mode.removeprefix("scene-")
                                                                    if mode in ("scene-start", "scene-end") else ""),
                                            save_load_trigger=(mode.removeprefix("save-load-")
@@ -490,15 +518,14 @@ def build_room_cue_controls(gr):
         def delete_action(raw, selected_room, selected_cue, selected_section):
             try:
                 new = remove_room_cue(raw, selected_room, selected_cue)
-                choice, _, action, loaded, mode, start, keep, parallel, after, count, repeat_mode, branches = view(
-                    new, selected_room, None, selected_section, None, None, activate=True)
-                return (new, choice, "", action, loaded, mode, start, keep, parallel, after, count, repeat_mode, branches,
+                choice, _, *details = view(new, selected_room, None, selected_section, None, None, activate=True)
+                return (new, choice, "", *details,
                         "Hintergrundablauf gelöscht.")
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
 
         results = [native, *outputs, status]
-        save.click(name_action, [native, room, cue, label, section, step, trigger, snapshot, scope, continues, overlaps, handoff, repetitions, repeat_until_stopped], results,
+        save.click(name_action, [native, room, cue, label, section, step, trigger, snapshot, scope, continues, overlaps, handoff, repetitions, repeat_until_stopped, feedback_verb], results,
                    concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
         delete.click(delete_action, [native, room, cue, section], results,
                      concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")

@@ -67,7 +67,7 @@ from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_l
                                 state_list_cell, state_list_symbol)
 from .scumm_custom_verbs import ActionBarSlotStep, CustomVerb, validate_custom_verbs
 from .scumm_action_position import SampleActionPositionStep
-from .scumm_verb_presentation import (SCREEN_VERBS, VerbIconBinding, VerbPresentationStep,
+from .scumm_verb_presentation import (FALLBACK_GAME_VERBS, SCREEN_VERBS, VerbIconBinding, VerbPresentationStep,
                                      VerbSnapshotStep, validate_cursor_action_order)
 from .scumm_costume_sound import CostumeSoundBinding, costume_sound_table
 from .scumm_music_stop_all import StopAllMusicStep
@@ -921,6 +921,7 @@ class RoomCue:
     save_load_trigger: str | None = None
     start_on_unhandled_action: bool = False
     scene_boundary_trigger: str | None = None
+    unhandled_action_verb: str | None = None
 
     @property
     def controls_gameplay(self) -> bool:
@@ -1537,6 +1538,7 @@ def document_dict(document: GameDocument) -> dict:
              **({"start_on_inventory_update": True} if cue.start_on_inventory_update else {}),
              **({"save_load_trigger": cue.save_load_trigger} if cue.save_load_trigger is not None else {}),
              **({"start_on_unhandled_action": True} if cue.start_on_unhandled_action else {}),
+             **({"unhandled_action_verb": cue.unhandled_action_verb} if cue.unhandled_action_verb is not None else {}),
              **({"scene_boundary_trigger": cue.scene_boundary_trigger} if cue.scene_boundary_trigger is not None else {}),
              **({"continue_during_scene": True} if cue.continue_during_scene else {}),
              **({"allow_parallel_starts": True} if cue.allow_parallel_starts else {}),
@@ -2310,6 +2312,8 @@ def _validate_document(document: GameDocument) -> None:
         return any(h.id == reference and h.pickup for h in room.hotspots)
 
     from .scumm_cue_repeat import checked_repetitions
+    custom_verb_ids = {verb.id for verb in document.custom_verbs}
+    feedback_verbs = FALLBACK_GAME_VERBS.keys() | custom_verb_ids
     room_cue_keys = set()
     for cue in document.room_cues:
         room = rooms_by_name.get(cue.room) if isinstance(cue, RoomCue) and isinstance(cue.room, str) else None
@@ -2349,6 +2353,10 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Ein Ablauf beim Speichern oder Laden muss spielweit sein.")
         if cue.scope != "game" and cue.start_on_unhandled_action:
             raise ValueError("Ein Ablauf bei einer unbelegten Spielaktion muss spielweit sein.")
+        if cue.unhandled_action_verb is not None and (
+                not cue.start_on_unhandled_action or not isinstance(cue.unhandled_action_verb, str)
+                or cue.unhandled_action_verb not in feedback_verbs):
+            raise ValueError("Für die Rückmeldung ein vorhandenes Spielverb mit Ersatzreaktion wählen.")
         if cue.scope != "game" and cue.scene_boundary_trigger is not None:
             raise ValueError("Ein Ablauf zum Szenenbeginn oder -ende muss spielweit sein.")
         local_departure = cue.scope == "room" and cue.start_on_exit
@@ -2465,7 +2473,6 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError(f"{actor.id}: „{cue}“ ist kein vorhandener spielweiter Hintergrundablauf.")
 
     timed_targets = set()
-    custom_verb_ids = {verb.id for verb in document.custom_verbs}
     allowed_verbs = set(INTERACTION_SEQUENCE_VERBS) | custom_verb_ids
     snapshot_verbs = SCREEN_VERBS.keys() | custom_verb_ids
     for sequence in document.interaction_sequences:
@@ -4487,7 +4494,7 @@ def parse_document(source: str) -> GameDocument:
         item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game", "start_on_exit",
                                "continue_during_scene", "allow_parallel_starts", "handoff_to", "repetitions", "repeat_until_stopped",
                                "start_on_inventory_update", "save_load_trigger", "start_on_unhandled_action",
-                               "scene_boundary_trigger"},
+                               "scene_boundary_trigger", "unhandled_action_verb"},
                      {"id", "room", "label", "steps"})
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
                                  _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
@@ -4496,7 +4503,8 @@ def parse_document(source: str) -> GameDocument:
                                  item.get("continue_during_scene", False), item.get("allow_parallel_starts", False),
                                  item.get("handoff_to"), item.get("repetitions", 1), item.get("repeat_until_stopped", False),
                                  item.get("start_on_inventory_update", False), item.get("save_load_trigger"),
-                                 item.get("start_on_unhandled_action", False), item.get("scene_boundary_trigger")))
+                                 item.get("start_on_unhandled_action", False), item.get("scene_boundary_trigger"),
+                                 item.get("unhandled_action_verb")))
     raw_state_lists = data.get("state_lists", [])
     if not isinstance(raw_state_lists, list):
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")

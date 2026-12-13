@@ -16,6 +16,7 @@ SCREEN_VERBS = {
     "LookAt": "Ansehen", "Push": "Drücken", "Close": "Schließen", "TalkTo": "Sprechen",
     "Pull": "Ziehen",
 }
+FALLBACK_GAME_VERBS = {verb: label for verb, label in SCREEN_VERBS.items() if verb != "PickUp"}
 VERB_AVAILABILITY_LABELS = {"available": "Anklickbar", "disabled": "Sichtbar, aber gesperrt",
                             "hidden": "Ausgeblendet"}
 # Zero matches the initialized native array and the legacy default.
