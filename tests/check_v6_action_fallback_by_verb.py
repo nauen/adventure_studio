@@ -3,25 +3,55 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import sys
+import re
+import time
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import edit_room_cue_action, save_custom_verb, save_room_cue
+from adventure_studio.scumm_room_notice import DEBUG_CHECKPOINT_KIND
+from adventure_studio.studio_sequences import (
+    append_sequence_step, duplicate_sequence_variant, edit_room_cue_action, replace_sequence_step,
+    save_custom_verb, save_room_cue, sequence_choices, set_sequence_condition,
+)
 from check_v6_gamewide_action_feedback import LABEL, NAME, ROOM, seed as general_fixture
 
-OPEN, CUSTOM, VERB_LABEL = "Hinweis beim Öffnen", "Hinweis beim Prüfen", "Prüfen"
+OPEN, CUSTOM, VERB_LABEL = "Hinweis beim Öffnen", "Hinweis beim Untersuchen", "Untersuchen"
 CASES = ((NAME, "Alle unbelegten Verben", None), (OPEN, "Öffnen", "Open"),
          (CUSTOM, VERB_LABEL, "ASCustomVerb0"))
 
 
 def seed():
     story, raw = general_fixture()
-    raw, custom = save_custom_verb(raw, None, VERB_LABEL, 8, 160)
+    raw, custom = save_custom_verb(raw, None, VERB_LABEL, 8, 160, key=ord("x"))
     assert custom == "ASCustomVerb0"
     for label, variable in ((OPEN, "AntwortOeffnen"), (CUSTOM, "AntwortPruefen")):
         raw, cue = save_room_cue(raw, ROOM, None, label, scope="game")
         raw = edit_room_cue_action(raw, ROOM, cue, "steps", "append", kind="Spielvariable ändern",
                                    target_id="var:" + variable, amount=1)
+    # Add normal, unrelated observer actions; none of the tested
+    # fallback sentences gets an authored object-verb entry.
+    raw = append_sequence_step(raw, ROOM, "AlarmPanel", "LookAt", "Objektklasse setzen",
+                               None, None, "AlarmPanel", 1)
+    raw = append_sequence_step(raw, ROOM, "AlarmPanel", "LookAt", DEBUG_CHECKPOINT_KIND,
+                               None, None, None, None, subtitle="AS_VFB_READY")
+    key = f"{ROOM}|StatusPanel|Close"
+    general, opened, examined = "var:AllgemeineReaktionen", "var:AntwortOeffnen", "var:AntwortPruefen"
+    raw = append_sequence_step(raw, ROOM, "StatusPanel", "Close", DEBUG_CHECKPOINT_KIND,
+                               None, None, None, None, subtitle="AS_VFB_BASE")
+    raw = set_sequence_condition(raw, key, general, 0,
+                                 second_target=opened, second_value=0,
+                                 additional_conditions=(("and", examined, "==", 0), ("and", "AlarmPanel", "==", 0)))
+    base, = (value for _, value in sequence_choices(raw) if value.startswith(key + "|"))
+    for mark, g, o, c, state in (("OPEN", 0, 1, 0, 0), ("CUSTOM", 0, 1, 1, 0),
+                                   ("GENERAL", 1, 1, 1, 0), ("DOOROPEN", 1, 1, 1, 1)):
+        prior = {value for _, value in sequence_choices(raw)}
+        raw = duplicate_sequence_variant(raw, base, general, g,
+                                         second_target=opened, second_value=o,
+                                         additional_conditions=(("and", examined, "==", c),
+                                                                ("and", "AlarmPanel", "==", state)))
+        new, = (value for _, value in sequence_choices(raw) if value not in prior)
+        raw = replace_sequence_step(raw, new, 0, DEBUG_CHECKPOINT_KIND,
+                                    None, None, None, None, subtitle="AS_VFB_" + mark)
     return story, raw
 
 
@@ -97,5 +127,119 @@ def browser(output):
     }, indent=2) + "\n")
 
 
+def native(output):
+    from PIL import ImageGrab
+    from adventure_studio.scumm_binary import _descendants, parse_chunks
+    from adventure_studio.scumm_dialogue_probe import _click, _run
+    from adventure_studio.scumm_export_inspection import inspect_export
+    from adventure_studio.scumm_station_probe import ITEMS, PANELS, run
+    from check_v6_named_native_inspection import extract
+    from replay_station_cue_capture import VERBS
+
+    archive = output / "430.zip"
+    payload = archive.read_bytes()
+    report = json.loads((output / "fallback-by-verb-browser.json").read_text())
+    assert payload == (output / "1440.zip").read_bytes()
+    assert report["archive_sha256"] == sha256(payload).hexdigest()
+    assert report["project_sha256"] == sha256((output / "saved.studio.json").read_bytes()).hexdigest()
+    game = extract(archive, output / "linked")
+    verify((game / "project.json").read_text())
+    # Identify the actual loaded default script from the compiled resource
+    # index, not from assumptions about its slot number on another build.
+    fallback, = (r.number for r in inspect_export(archive) if r.tag == "SCRP"
+                 and b"It's not the kind of thing that can be opened." in r.data)
+    linked = bytes(byte ^ 0x69 for byte in (game / "tentacle.001").read_bytes())
+    objects = [chunk for chunk in _descendants(parse_chunks(linked)) if chunk.tag == "OBCD"]
+    panels = {}
+    for key, marker, center in (("status", b"AS_VFB_BASE", PANELS["status"][2]),
+                                ("alarm", b"AS_VFB_READY", PANELS["alarm"][2]),
+                                ("relay", b"LOKALE REAKTION", ITEMS["relay"][2])):
+        block, = (chunk for chunk in objects if marker in linked[chunk.offset:chunk.end])
+        header, = block.find("CDHD")
+        panels[key] = (center, int.from_bytes(linked[header.offset + 8:header.offset + 10], "little"))
+
+    def witness(folder, process):
+        log = folder / "scummvm.log"
+        observed = []
+        commands = {"Open": 4, "LookAt": 5, "Close": 7, "Pull": 9}
+
+        def read_since(offset):
+            with log.open("rb") as stream:
+                stream.seek(offset)
+                return stream.read().decode(errors="replace")
+
+        def wait_until(callback, seconds, label=None):
+            deadline = time.monotonic() + seconds
+            while process.poll() is None and time.monotonic() < deadline:
+                if callback():
+                    return True
+                time.sleep(.07)
+            if label is not None:
+                ImageGrab.grab().save(folder / f"missing-{label}.png")
+                raise AssertionError(f"Native marker or action missing: {label}")
+            return False
+
+        def press(verb, panel, route, expected=None):
+            for attempt in range(3):
+                offset = log.stat().st_size
+                if verb == "Custom" or (verb == "LookAt" and attempt):
+                    _run(["xdotool", "key", "x" if verb == "Custom" else "l"], timeout=5)
+                else:
+                    _click(*VERBS[verb])
+
+                def selected():
+                    found = [int(n) for n in re.findall(r"Area=1 cmd=(\d+) button=", read_since(offset))]
+                    return any(n > 12 for n in found) if verb == "Custom" else commands[verb] in found
+
+                if wait_until(selected, 1.4):
+                    break
+            else:
+                raise AssertionError((verb, "selection", read_since(offset).splitlines()[-25:]))
+            center, ident = panels[panel]
+            offset = log.stat().st_size
+            _click(*center)
+            number = fallback if route == "default" else ident
+            complete = rf"Script {number}, offset [^:]+: \[[0-9a-fA-F]+\] o6_stopObjectCode\(\)"
+            wait_until(lambda: bool(re.search(complete, read_since(offset))), 21, f"{panel}-{verb}-{route}")
+            recent = read_since(offset)
+            if route == "explicit":
+                assert not re.search(rf"Script {fallback}, offset", recent), (verb, panel, recent.splitlines()[-30:])
+            if expected:
+                actual = re.findall(r"DEBUG: (AS_VFB_[A-Z]+)", recent)
+                assert actual == ["AS_VFB_" + expected], (verb, panel, expected, actual)
+                observed.append(expected)
+
+        def measure(expected):
+            press("Close", "status", "explicit", expected)
+
+        press("LookAt", "alarm", "explicit", "READY")
+        measure("BASE")
+        press("Pull", "relay", "explicit")
+        measure("BASE")
+        press("Open", "status", "default")
+        measure("OPEN")
+        press("Custom", "status", "default")
+        measure("CUSTOM")
+        press("Pull", "status", "default")
+        measure("GENERAL")
+        press("Open", "alarm", "default")
+        measure("DOOROPEN")
+        press("Close", "alarm", "default")
+        measure("GENERAL")
+        assert observed == ["READY", "BASE", "BASE", "OPEN", "CUSTOM", "GENERAL", "DOOROPEN", "GENERAL"]
+        return {"paths": observed, "default_script": fallback}
+
+    result = run(game, output / "observed", game / "project.json", service_observer=witness,
+                 service_check_only=True, engine_debug=9)
+    ref = run(game, output / "reference", game / "project.json")
+    assert result["service_check_passed"]
+    assert ref["passed"] and ref["native_both_endings_same_visible_consequence"] and ref["native_checkpoint_unchanged"]
+    (output / "fallback-by-verb-native.json").write_text(json.dumps({
+        **report, **result["service_observation"], "both_endings_passed": True,
+        "reference_checkpoint_unchanged": True,
+        "linked_sha256": {p.name: sha256(p.read_bytes()).hexdigest() for p in game.glob("tentacle.00?")},
+    }, indent=2) + "\n")
+
+
 if __name__ == "__main__":
-    browser(Path(sys.argv[1]))
+    {"browser": browser, "native": native}[sys.argv[1]](Path(sys.argv[2]))
