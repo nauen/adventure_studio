@@ -10,7 +10,7 @@ from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PL
 from .scumm_frame_wait import FRAME_WAIT_KIND
 from .scumm_room_notice import ROOM_NOTICE_KIND
 from .scumm_cue_local_layout import CUE_TEMPORARY_LABELS
-from .scumm_project import PUZZLE_FLAG_ACTIONS, puzzle_flag_label, puzzle_flag_names
+from .scumm_project import PUZZLE_FLAG_ACTIONS, puzzle_flag_form_choices, puzzle_flag_label, puzzle_flag_names
 from .scumm_project import GAMEPLAY_CONTROL_LABELS, RoomCue, game_variable_names, parse_document, room_cue_temporaries
 from .scumm_state_lists import state_value_choices
 from .scumm_state_grid import grid_value_choices
@@ -25,6 +25,10 @@ from .studio_sequences import (
 ROOT_BRANCH = "main"
 CONDITION_ACTIONS = (CONTINUE_CUE_KIND, BRANCH_CUE_KIND)
 DECISION_ACTIONS = (*CONDITION_ACTIONS, CASES_CUE_KIND)
+
+
+def _flag_condition_choice(value):
+    return isinstance(value, str) and value.startswith("mark:")
 
 
 def cue_decision_choices(document, room_name, cue_id):
@@ -49,7 +53,7 @@ def _branch_lists(actions):
         for i, action in enumerate(children):
             if isinstance(action, BranchCue):
                 arms = (("when_true", "Dann", action.when_true), ("when_false", "Sonst", action.when_false))
-                condition = f"{cue_operand_description(action.name)} {action.operator} {cue_operand_description(action.value)}"
+                condition = action.describe()
             elif isinstance(action, CueCases):
                 arms = action.arm_lists()
                 condition = cue_operand_description(action.name)
@@ -340,13 +344,15 @@ def build_room_cue_controls(gr):
             if selected_kind in CONDITION_ACTIONS:
                 choices = [("Feste Zahl", "literal"), *values]
                 rhs = source if source in dict(choices).values() else "literal"
-                return (gr.update(label="Wert prüfen", choices=values, value=value,
+                flags = puzzle_flag_form_choices(document) if document else []
+                visible = not _flag_condition_choice(value)
+                return (gr.update(label="Wert oder Spielmarke prüfen", choices=[*values, *flags], value=value,
                                   allow_custom_value=False, visible=True),
                         gr.update(label="Vergleichszahl", value=number if number is not None else 0,
-                                  visible=rhs == "literal"),
+                                  visible=visible and rhs == "literal"),
                         *[gr.update(visible=False) for _ in range(3)],
-                        gr.update(label="Vergleichen mit", choices=choices, value=rhs, visible=True, allow_custom_value=False),
-                        gr.update(label="Vergleich", choices=COMPARISONS, value=operator if operator in OPERATORS else "==", visible=True))
+                        gr.update(label="Vergleichen mit", choices=choices, value=rhs, visible=visible, allow_custom_value=False),
+                        gr.update(label="Vergleich", choices=COMPARISONS, value=operator if operator in OPERATORS else "==", visible=visible))
             sound = selected_kind in SOUND_EFFECT_KINDS
             player_command = selected_kind == AUTHORED_PLAYER_COMMAND_KIND
             obj = selected_kind == "Objektzustand setzen"
@@ -414,11 +420,15 @@ def build_room_cue_controls(gr):
 
         operand_outputs = [target, amount, first, last, color, source_value, comparison, right_value]
 
-        def condition_number_visibility(selected_kind, source):
-            return gr.update(visible=source == "literal") if selected_kind in CONDITION_ACTIONS else gr.skip()
+        def condition_field_visibility(selected_kind, selected_target, source):
+            if selected_kind not in CONDITION_ACTIONS:
+                return gr.skip(), gr.skip(), gr.skip()
+            visible = not _flag_condition_choice(selected_target)
+            return gr.update(visible=visible and source == "literal"), gr.update(visible=visible), gr.update(visible=visible)
 
-        source_value.change(condition_number_visibility, [kind, source_value], [amount],
-                            queue=False, show_progress="hidden")
+        gr.on([target.input, source_value.input], condition_field_visibility,
+              [kind, target, source_value], [amount, source_value, comparison],
+              queue=False, show_progress="hidden")
 
         def refresh_action_scope(raw, selected_room, mode, current, part, selected_cue):
             document = parse_document(raw) if raw else None

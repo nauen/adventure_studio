@@ -23,6 +23,7 @@ from .scumm_music_master_level import (MASTER_MUSIC_LEVEL_READ, MASTER_MUSIC_LEV
 from .scumm_speech_placement import SpeechPlacement
 from .scumm_project import (
     PUZZLE_FLAG_ACTIONS, PUZZLE_FLAG_SET, PUZZLE_FLAG_CLEAR, is_puzzle_flag, puzzle_flag_label, puzzle_flag_reference,
+    puzzle_flag_form_target, puzzle_flag_form_value,
 )
 from .scumm_project import STOP_OTHER_SCRIPTS_KIND, StopOtherScriptsStep
 from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
@@ -4886,7 +4887,8 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
             return _build_step(kind, target_id, None, None, amount, x, y, None, subtitle)
         if kind not in (CONTINUE_CUE_KIND, BRANCH_CUE_KIND):
             return _build_step(kind, source, None, target_id, amount, x, y, None, subtitle)
-        return decision_from_form(kind, target_id, source, amount, comparison, previous)
+        return decision_from_form(kind, target_id, source, amount, comparison, previous,
+                                  allow_flag=True)
 
     actions = edit_action_tree(getattr(cue, section), branch_path, operation, position, kind, cue_form_step)
     updated = replace(cue, **{section: actions})
@@ -4894,14 +4896,19 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
     return _checked(replace(document, room_cues=cues))
 
 
-def decision_from_form(kind, target, source, amount, comparison, previous):
-    left = cue_operand_from_form(target)
-    if source in (None, "literal"):
-        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
-            raise ValueError("Eine ganze Zahl oder einen Vergleichswert wählen.")
-        right = int(amount)
+def decision_from_form(kind, target, source, amount, comparison, previous, *, allow_flag=False):
+    flag = puzzle_flag_form_value(target) if allow_flag else None
+    if flag is not None:
+        flag_target, right = flag
+        left, comparison = flag_target[4:], "=="
     else:
-        right = cue_operand_from_form(source)
+        left = cue_operand_from_form(target)
+        if source in (None, "literal"):
+            if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+                raise ValueError("Eine ganze Zahl oder einen Vergleichswert wählen.")
+            right = int(amount)
+        else:
+            right = cue_operand_from_form(source)
     if kind == BRANCH_CUE_KIND:
         if isinstance(previous, BranchCue):
             return replace(previous, name=left, operator=comparison, value=right)
@@ -5688,12 +5695,12 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, CueCases):
         values = ", ".join(str(case.value) for case in step.cases)
         return f"Nach {cue_operand_description(step.name)} verzweigen: {values + ' / ' if values else ''}Sonst"
-    if isinstance(step, BranchCue):
-        return f"Wenn {cue_operand_description(step.name)} {step.operator} {cue_operand_description(step.value)} · dann / sonst"
+    if isinstance(step, (BranchCue, ContinueCueIf)):
+        condition = step.describe()
+        return (f"Wenn {condition} · dann / sonst" if isinstance(step, BranchCue)
+                else f"{CONTINUE_CUE_KIND} {condition}")
     if isinstance(step, CueRepeatAction):
         return step.label
-    if isinstance(step, ContinueCueIf):
-        return f"{CONTINUE_CUE_KIND} {cue_operand_description(step.name)} {step.operator} {cue_operand_description(step.value)}"
     if isinstance(step, RoomNoticeStep):
         position = f" ({step.x}, {step.y})" if step.x is not None else ""
         if step.presentation == "shared-layout":
@@ -6704,7 +6711,9 @@ def _step_fields(step):
         return (step.label, None, None, None, None, None, None, None)
     if isinstance(step, (BranchCue, ContinueCueIf)):
         source, amount = ((cue_operand_to_form(step.value), None) if isinstance(step.value, str) else ("literal", step.value))
-        return (BRANCH_CUE_KIND if isinstance(step, BranchCue) else CONTINUE_CUE_KIND, source, None, cue_operand_to_form(step.name), amount, None, None, step.operator, "")
+        target = puzzle_flag_form_target(cue_operand_to_form(step.name), step.value)
+        return (BRANCH_CUE_KIND if isinstance(step, BranchCue) else CONTINUE_CUE_KIND,
+                source, None, target, amount, None, None, step.operator, "")
     if isinstance(step, AuthoredPlayerCommand):
         return (AUTHORED_PLAYER_COMMAND_KIND, step.verb, None, step.target, None, None, None, "S")
     if isinstance(step, QueuedGameActionStep):

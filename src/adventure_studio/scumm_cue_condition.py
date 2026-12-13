@@ -59,12 +59,27 @@ class CueComparison:
     value: int | str
 
     def __post_init__(self):
+        from .scumm_project import is_puzzle_flag, puzzle_flag_label
+
+        if is_puzzle_flag(self.name):
+            puzzle_flag_label(self.name)
+            if self.operator != "==" or type(self.value) is not int or self.value not in (0, 1):
+                raise ValueError("Spielmarke: gesetzt oder nicht gesetzt wählen.")
+            return
         if not _value_reference(self.name):
             raise ValueError("Für die Bedingung einen vorhandenen Spielwert wählen.")
         if not isinstance(self.operator, str) or self.operator not in OPERATORS:
             raise ValueError("Einen gültigen Vergleich für den Ablauf wählen.")
         if not (type(self.value) is int and -32768 <= self.value <= 32767 or _value_reference(self.value)):
             raise ValueError("Einen darstellbaren SCUMM-Wert oder einen zweiten Spielwert wählen.")
+
+    def describe(self):
+        from .scumm_project import is_puzzle_flag, puzzle_flag_label
+
+        if is_puzzle_flag(self.name):
+            state = "gesetzt" if self.value else "nicht gesetzt"
+            return f"Spielmarke {puzzle_flag_label(self.name)} {state}"
+        return f"{cue_operand_description(self.name)} {self.operator} {cue_operand_description(self.value)}"
 
     def expression(self, native_symbol):
         lhs = native_symbol(self.name)

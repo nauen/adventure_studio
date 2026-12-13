@@ -5,7 +5,7 @@ from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_interaction_sequences
 from adventure_studio.scumm_cue_condition import BRANCH_CUE_KIND, CONTINUE_CUE_KIND, BranchCue
 from adventure_studio.scumm_project import parse_document, puzzle_flag_form_choices, puzzle_flag_symbol
-from adventure_studio.studio_sequences import edit_room_cue_action
+from adventure_studio.studio_sequences import _step_fields, edit_room_cue_action
 from station_live_cue_condition_fixture import CUE, ROOM, seed
 
 
@@ -32,6 +32,8 @@ class CuePuzzleFlagConditions(TestCase):
         cue = next(c for c in d.room_cues if c.id == self.cue_id)
         branch = cue.steps[index]
         self.assertIsInstance(branch, BranchCue)
+        self.assertEqual(_step_fields(branch)[3], self.form["Siegel geprüft: gesetzt"])
+        self.assertEqual(branch.describe(), "Spielmarke Siegel geprüft gesetzt")
         self.assertEqual((len(branch.when_true), len(branch.when_false)), (1, 1))
         room = next(r for r in d.rooms if r.name == ROOM)
         text = inject_interaction_sequences(scummc_room_source(room), ROOM, d.interaction_sequences,
@@ -44,3 +46,12 @@ class CuePuzzleFlagConditions(TestCase):
                         target_id=self.form["Siegel geprüft: nicht gesetzt"])
         guard = next(c.steps[-1] for c in parse_document(raw).room_cues if c.id == self.cue_id)
         self.assertEqual((guard.operator, guard.value), ("==", 0))
+
+    def test_numeric_comparisons_cannot_use_flags_as_words(self):
+        for name, operator, value in (("Pressure", "==", "flag:Lock"),
+                                      ("flag:Lock", ">", 0),
+                                      ("flag:Lock", "==", 2),
+                                      ("flag:Lock", "==", "Pressure")):
+            with self.subTest(name=name, operator=operator, value=value):
+                with self.assertRaises(ValueError):
+                    BranchCue(name, operator, value)
