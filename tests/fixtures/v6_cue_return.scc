@@ -1,0 +1,41 @@
+room Handoff;
+script Handoff::Immediate;
+script Handoff::Delayed;
+
+room Handoff {
+    image = "Room.bmp";
+    chset Gui @1 = "Fixture.char";
+
+    script Immediate(int input) {
+        return input + 1;
+    }
+
+    script Delayed(int input) {
+        delaySeconds(4);
+        drawBox(180,52,187,59,4);
+        return input + 1;
+    }
+
+    script main(int bootParam) {
+        int result;
+        setScreen(0,144);
+        startRoom(Handoff);
+        delaySeconds(2);
+        result = Immediate(40);
+        if (result == 41) drawBox(60,48,67,55,2);
+        else drawBox(60,48,67,55,6);
+        result = Immediate(16);
+        if (result == 17) drawBox(60,64,67,71,5);
+        else drawBox(60,64,67,71,6);
+        result = Delayed(98);
+        if (result == 17) drawBox(120,48,127,55,3);
+        else drawBox(120,48,127,55,6);
+        if (result != 99) drawBox(120,64,127,71,5);
+        else drawBox(120,64,127,71,6);
+        delaySeconds(8);
+        if (result == 17) drawBox(180,64,187,71,4);
+        else drawBox(180,64,187,71,6);
+        delaySeconds(3);
+        pauseGame();
+    }
+}
