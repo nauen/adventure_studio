@@ -1,6 +1,6 @@
 # Im Rätsel die aktive Zeile und Spalte einer Tabelle verwenden
 
-**Vorbereitung für 2-V6, noch nicht implementiert.** Ein Schaltbrett,
+**Teilfunktion für 2-V6; Browser- und Spielprüfung ausstehend.** Ein Schaltbrett,
 Terminal oder eine Raummatrix soll mit derselben Interaktion die aktuell
 ausgewählte Zelle lesen und ändern können. Das Studio kann bereits feste
 Tabellenzellen und den zur Laufzeit gewählten Index einer Werteliste.

@@ -61,7 +61,7 @@ from .studio_screen_overlay import ScreenOverlayStep
 from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                      validate_room_object_start, validate_room_object_stop)
 from .scumm_membership import ChoiceValue, intersect_domains, membership_ranges, membership_values
-from .scumm_state_grid import StateGrid, state_grid_cell, state_grid_symbol
+from .scumm_state_grid import StateGrid, dynamic_grid_cell, state_grid_cell, state_grid_symbol
 from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_list_cell,
                                 state_list_cell, state_list_symbol)
 from .scumm_custom_verbs import ActionBarSlotStep, CustomVerb, validate_custom_verbs
@@ -289,6 +289,12 @@ def game_value_expression(name: str) -> str:
     if grid is not None:
         key, row, column = grid
         return f"{state_grid_symbol(key)}[{row},{column}]"
+    live_grid = dynamic_grid_cell(name)
+    if live_grid is not None:
+        key, *axes = live_grid
+        row, column = (f"{game_variable_symbol(index)} - 1" if isinstance(index, str)
+                       else str(index - 1) for index in axes)
+        return f"{state_grid_symbol(key)}[{row},{column}]"
     dynamic = dynamic_state_list_cell(name)
     if dynamic is not None:
         key, variable = dynamic
@@ -306,7 +312,8 @@ def requires_ordered_value_commit(step) -> bool:
     return isinstance(step, CAPTION_STEP_TYPES) or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (BranchCue, CueCases, GameplayControlStep, RemapSharedRoomRouteStep, CalculateGameValueStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleGameStateStep, SampleRoomPositionStep, SampleRoomBoxStep, ActorLocalReadStep, ActorLocalWriteStep, SetActorApproachWidthStep, SampleActorApproachWidthStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep, SetMasterMusicLevelStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep)) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
                                                    or isinstance(step.value, str)
-                                                   or dynamic_state_list_cell(step.name) is not None))
+                                                   or dynamic_state_list_cell(step.name) is not None
+                                                   or dynamic_grid_cell(step.name) is not None))
 
 
 def relative_value_snapshot_names(steps) -> set[str]:
@@ -1074,7 +1081,7 @@ def _encode_pixels(pixels: bytes | None) -> str | None:
     return base64.b64encode(pixels).decode("ascii") if pixels is not None else None
 
 
-def game_variable_names(document: GameDocument) -> tuple[str, ...]:
+def authored_value_references(document: GameDocument) -> set[str]:
     steps = (step for block in document.interaction_sequences for step in walk_cue_actions(block.steps))
     from_cues = (step for cue in document.room_cues for step in walk_cue_actions((*cue.steps, *cue.on_cancel)))
     names = set()
@@ -1119,12 +1126,18 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
         for value in (sequence.condition_state, *(row[3] for row in sequence.condition_tail)):
             entries = value if isinstance(value, tuple) else (value,)
             names.update(entry[4:] for entry in entries if isinstance(entry, str))
-    def scalar(name):
-        dynamic = dynamic_state_list_cell(name)
-        return dynamic[1] if dynamic is not None else name
+    return names
 
-    return tuple(sorted({scalar(name) for name in names
-                         if state_list_cell(name) is None and state_grid_cell(name) is None}))
+
+def game_variable_names(document: GameDocument) -> tuple[str, ...]:
+    def scalars(name):
+        if cell := dynamic_grid_cell(name):
+            return tuple(index for index in cell[1:] if isinstance(index, str))
+        if dynamic := dynamic_state_list_cell(name):
+            return (dynamic[1],)
+        return () if state_list_cell(name) is not None or state_grid_cell(name) is not None else (name,)
+
+    return tuple(sorted({scalar for name in authored_value_references(document) for scalar in scalars(name)}))
 
 
 def _step_dict(step) -> dict:
@@ -1822,13 +1835,22 @@ def _validate_document(document: GameDocument) -> None:
             or len({item.label.strip().casefold() for item in state_grids.values()}) != len(state_grids)):
         raise ValueError("Wertetabellen brauchen eindeutige Namen und IDs.")
 
-    def check_value_reference(name):
+    def check_value_reference(name, *, allow_dynamic_grid=False):
         grid = state_grid_cell(name)
         if grid is not None:
             key, row, column = grid
             current = state_grids.get(key)
             if current is None or row >= len(current.values) or column >= len(current.values[0]):
                 raise ValueError("Wähle eine vorhandene Tabellenzelle.")
+            return
+        if live := dynamic_grid_cell(name):
+            key, *axes = live
+            table = state_grids.get(key)
+            if table is None or any(type(index) is int and index > length for index, length in
+                                    zip(axes, (len(table.values), len(table.values[0])), strict=True)):
+                raise ValueError("Wähle vorhandene Zeilen und Spalten einer Wertetabelle.")
+            if not allow_dynamic_grid:
+                raise ValueError("Variable Tabellenachsen hier zuerst in einen Spielwert übernehmen.")
             return
         dynamic = dynamic_state_list_cell(name)
         if dynamic is not None:
@@ -1843,10 +1865,10 @@ def _validate_document(document: GameDocument) -> None:
 
     declared_captions = frozenset(caption_value_names(document))
 
-    def check_member_references(items):
+    def check_member_references(items, *, allow_dynamic_grid=False):
         for value in membership_values(items):
             if isinstance(value, str):
-                check_value_reference(value[4:])
+                check_value_reference(value[4:], allow_dynamic_grid=allow_dynamic_grid)
 
     def check_value_step(step, *, cue_frame=False):
         if type(step.capture_at_cue_start) is not bool:
@@ -1857,11 +1879,11 @@ def _validate_document(document: GameDocument) -> None:
             if not isinstance(step.value, str) or step.relative or step.random_upper is not None:
                 raise ValueError("Wähle einen Spielwert, der beim Ablaufstart übernommen wird.")
             game_variable_symbol(step.value)
-        check_value_reference(step.name)
+        check_value_reference(step.name, allow_dynamic_grid=True)
         if type(step.relative) is not bool:
             raise ValueError("Game variable change must be a boolean")
         if isinstance(step.value, str):
-            check_value_reference(step.value)
+            check_value_reference(step.value, allow_dynamic_grid=True)
             if step.relative:
                 raise ValueError("Beim Übernehmen eines Spielwerts keine Differenz angeben.")
         elif type(step.value) is not int or not -32768 <= step.value <= 32767:
@@ -2528,14 +2550,14 @@ def _validate_document(document: GameDocument) -> None:
                                     costume_ids=costumes_by_name,
                                     cue_symbols={cue.id: cue.id for cue in available_room_cues(document.room_cues, room.name)})
         if sequence.condition_variable is not None:
-            check_value_reference(sequence.condition_variable)
+            check_value_reference(sequence.condition_variable, allow_dynamic_grid=True)
             value = sequence.condition_state
             if sequence.condition_hotspot_id is not None:
                 raise ValueError("Variable condition cannot also compare an object state")
             if sequence.condition_operator == "one_of":
-                check_member_references(value)
+                check_member_references(value, allow_dynamic_grid=True)
             elif isinstance(value, str) and value.startswith("var:"):
-                check_value_reference(value[4:])
+                check_value_reference(value[4:], allow_dynamic_grid=True)
             elif type(value) is not int or not -32768 <= value <= 32767:
                 raise ValueError("Variable condition requires a game value or a signed 16-bit number")
         elif (sequence.condition_hotspot_id is None) != (sequence.condition_state is None):
@@ -2562,11 +2584,11 @@ def _validate_document(document: GameDocument) -> None:
                     or join not in ("and", "or") or operator not in VALUE_COMPARISON_OPERATORS):
                 raise ValueError("Combined condition requires valid comparisons")
             if target.startswith("var:"):
-                check_value_reference(target[4:])
+                check_value_reference(target[4:], allow_dynamic_grid=True)
                 if operator == "one_of":
-                    check_member_references(value)
+                    check_member_references(value, allow_dynamic_grid=True)
                 elif isinstance(value, str) and value.startswith("var:"):
-                    check_value_reference(value[4:])
+                    check_value_reference(value[4:], allow_dynamic_grid=True)
                 elif type(value) is not int or not -32768 <= value <= 32767:
                     raise ValueError("Additional variable value outside signed 16-bit range")
             elif type(value) is not int or operator != "==" or not valid_condition_object(room, target, value):
@@ -3120,6 +3142,25 @@ def _validate_document(document: GameDocument) -> None:
                 ">": ((value+1, high),), ">=": ((value, high),)}[operator]
 
     def condition_regions(item):
+        def index_regions(*names):
+            limits = {}
+            for name in names:
+                if grid := dynamic_grid_cell(name):
+                    key, *axes = grid
+                    table = state_grids[key]
+                    bounds = zip(axes, (len(table.values), len(table.values[0])), strict=True)
+                elif dynamic := dynamic_state_list_cell(name):
+                    key, axis = dynamic
+                    bounds = ((axis, len(state_lists[key].values)),)
+                else:
+                    continue
+                for index, length in bounds:
+                    if isinstance(index, str):
+                        column = ("variable", index)
+                        prior = limits.get(column, ((1, length),))[0][1]
+                        limits[column] = ((1, min(prior, length)),)
+            return limits
+
         def regions(target, operator, value):
             if operator == "one_of":
                 references = tuple(entry[4:] for entry in value if isinstance(entry, str))
@@ -3130,25 +3171,13 @@ def _validate_document(document: GameDocument) -> None:
                     # multiplication of unrelated live members across clauses.
                     if len(references) == 1 and not literals:
                         return regions(target, "==", "var:" + references[0])
-                    required = {}
-                    dynamic = dynamic_state_list_cell(target[1])
-                    if dynamic is not None:
-                        key, index = dynamic
-                        required[("variable", index)] = ((1, len(state_lists[key].values)),)
-                    return [required]
+                    return [index_regions(target[1])]
             extra = {}
             low, high = -32768, 32767
             if target[0] == "variable":
                 lhs = target[1]
                 rhs = value[4:] if isinstance(value, str) else None
-                for name in (lhs, rhs):
-                    dynamic = dynamic_state_list_cell(name)
-                    if dynamic is not None:
-                        key, index = dynamic
-                        column = ("variable", index)
-                        length = len(state_lists[key].values)
-                        prior = extra.get(column, ((1, length),))[0][1]
-                        extra[column] = ((1, min(prior, length)),)
+                extra = index_regions(lhs, rhs)
                 if rhs is not None:
                     a, b = sorted((lhs, rhs))
                     if a != lhs:
@@ -3324,7 +3353,8 @@ def _validate_document(document: GameDocument) -> None:
         guards = [item for item in group if item.has_condition]
         if any(item.condition_native is not None or item.condition_second_target is not None
                or isinstance(item.condition_state, (str, tuple))
-               or dynamic_state_list_cell(item.condition_variable) is not None for item in guards):
+               or dynamic_state_list_cell(item.condition_variable) is not None
+               or dynamic_grid_cell(item.condition_variable) is not None for item in guards):
             # As for Use and traversal, distinguish genuinely ambiguous
             # guards from multiple provably disjoint compound states.
             validate_guard_alternatives(group)

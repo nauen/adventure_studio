@@ -90,8 +90,14 @@ def inject_state_lists(source, header, start_room, state_lists):
 
 
 def state_cell_label(name, labels=None):
-    from .scumm_state_grid import state_grid_cell
+    from .scumm_state_grid import dynamic_grid_cell, state_grid_cell
 
+    if live := dynamic_grid_cell(name):
+        key, row, column = live
+        label = (labels or {}).get(f"grid:{key}", key)
+        a = f"aus {row}" if isinstance(row, str) else row
+        b = f"aus {column}" if isinstance(column, str) else column
+        return f"{label} · Zeile {a}, Spalte {b}"
     grid = state_grid_cell(name)
     if grid is not None:
         key, row, column = grid
