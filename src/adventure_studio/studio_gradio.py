@@ -4965,7 +4965,10 @@ def make_app():
                 updates[5].setdefault("info", None)
             updates[3].setdefault("lines", 1)
             updates[6].setdefault("allow_custom_value", kind == CALCULATE_GAME_VALUE_KIND)
-            updates[7] = action_animation_choices(raw, actor, kind, animation)
+            # A programmatic selection already supplied the formula input.
+            # An action-kind refresh can still observe the preceding Actor's
+            # animation on mobile; do not write that stale value over it.
+            updates[7] = gr.skip() if kind == NAMED_CALCULATION_KIND else action_animation_choices(raw, actor, kind, animation)
             text_label = ("Text im Bild" if kind == RASTER_TEXT_KIND else
                           "Text des Bestätigungsfensters" if kind == MODAL_TEXT_KIND else
                           "Text im Testprotokoll" if kind == DEBUG_CHECKPOINT_KIND else
@@ -5831,8 +5834,16 @@ def make_app():
             [native_scal_y1, native_scal_y2, native_scal_sample, *scal_preview_outputs],
             concurrency_id="scal-preview", show_progress="hidden")
 
+        native_kind.input(lambda kind: gr.update(visible=False, value=None, allow_custom_value=True)
+                          if kind == NAMED_CALCULATION_KIND else gr.skip(),
+                          [native_kind], [native_animation], queue=False, show_progress="hidden")
+        native_actor.input(lambda raw, actor, kind: action_animation_choices(raw, actor, kind, None)
+                           if kind == NAMED_CALCULATION_KIND else gr.skip(),
+                           [native_state, native_actor, native_kind], [native_animation],
+                           queue=False, show_progress="hidden")
+
         def native_actor_update(raw, actor, kind, animation):
-            if kind in (CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND):
+            if kind in (NAMED_CALCULATION_KIND, CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND):
                 return gr.skip()
             return action_animation_choices(raw, actor, kind, animation)
 
