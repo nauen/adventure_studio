@@ -1479,7 +1479,7 @@ def render_scale_object_layers(raw: str, room_name: str, layers, plane_index: in
         if state == 0:
             continue
         obj = objects[object_id]
-        prefix = ("", "open_", "third_")[state - 1]
+        image = obj.image_state(state)
         position = (obj.x // 8 * 8, obj.y)
         from .scumm_object_background_key import compose_object_indices
 
@@ -1487,12 +1487,10 @@ def render_scale_object_layers(raw: str, room_name: str, layers, plane_index: in
                                  compose_object_indices(room, obj, state, obj.object_background_key))
         sprite.putpalette(palette)
         art.paste(sprite.convert("RGB"), position)
-        if 1 <= plane_index <= 4:
-            field = prefix + "object_zplane" + (str(plane_index) if plane_index > 1 else "") + "_pixels"
-            pixels = getattr(obj, field)
-            if pixels is not None:
-                mask.paste(Image.frombytes("L", (obj.width, obj.height), pixels).point(
-                    [0, 255] + [0] * 254), position)
+        if 1 <= plane_index <= len(image.masks):
+            pixels = image.masks[plane_index - 1]
+            mask.paste(Image.frombytes("L", (obj.width, obj.height), pixels).point(
+                [0, 255] + [0] * 254), position)
     return art, mask
 
 

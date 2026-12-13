@@ -3,9 +3,6 @@
 from dataclasses import replace
 
 
-IMAGE_STATES = {1: "sprite_pixels", 2: "open_sprite_pixels", 3: "third_sprite_pixels"}
-
-
 def validate_object_background_key(key):
     if key is not None and (type(key) is not int or not 0 <= key <= 255):
         raise ValueError("Der Palettenplatz muss eine ganze Zahl von 0 bis 255 sein.")
@@ -15,10 +12,10 @@ def validate_object_background_key(key):
 def compose_object_indices(room, hotspot, state, key):
     """Match ScummC's own authored-coordinate read from the static room bitmap."""
     validate_object_background_key(key)
-    field = IMAGE_STATES.get(state)
-    sprite = getattr(hotspot, field) if field is not None else None
-    if sprite is None:
+    image = hotspot.image_state(state) if type(state) is int else None
+    if image is None:
         raise ValueError("Das Objekt hat kein Bild für diesen Zustand.")
+    sprite = image.pixels
     if key is None:
         return sprite
     stride = room.geometry.room_width
@@ -60,7 +57,7 @@ def object_background_key_preview(raw, room_id, object_id, state, key):
 
     _, room, hotspot = _read_selection(raw, room_id, object_id)
     pixels = compose_object_indices(room, hotspot, state, key)
-    original = getattr(hotspot, IMAGE_STATES[state])
+    original = hotspot.image_state(state).pixels
     palette = [component for rgb in room.palette for component in rgb]
 
     def render(indices):

@@ -2,6 +2,9 @@ name: Mehrere Objektbilder im Studio und in ScummVM
 on:
   push:
     branches: ['diagnostics/v6-object-image-states']
+concurrency:
+  group: v6-object-image-states-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

@@ -88,3 +88,12 @@ class ObjectImageStatesTest(unittest.TestCase):
         checked = replace(document.interaction_sequences[0], condition_hotspot_id="Door", condition_state=4)
         self.assertEqual(parse_document(canonical_json(replace(document, interaction_sequences=(checked,))))
                          .interaction_sequences[0].condition_state, 4)
+
+    def test_existing_background_and_composition_previews_use_the_selected_image(self):
+        from adventure_studio.scumm_object_background_key import compose_object_indices
+        from adventure_studio.studio_sequences import render_scale_object_layers
+        door = replace(self.base, extra_image_states=(self.extra,))
+        document = self.document(door)
+        self.assertEqual(compose_object_indices(document.rooms[0], door, 4, None), self.extra.pixels)
+        image, _ = render_scale_object_layers(canonical_json(document), self.room.name, (("Door", 4),), 0)
+        self.assertEqual(image.getpixel((door.x // 8 * 8, door.y)), self.room.palette[self.extra.pixels[0]])

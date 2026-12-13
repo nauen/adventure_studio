@@ -1759,7 +1759,7 @@ def make_app():
             with gr.Row():
                 native_object_zplane_state = gr.Dropdown(label="Objektbildzustand",
                     choices=[(str(state), state) for state in range(1, MAX_OBJECT_IMAGE_STATE + 1)],
-                    value=None, interactive=False, elem_id="native-object-zplane-state")
+                    value=None, interactive=False, allow_custom_value=True, elem_id="native-object-zplane-state")
                 native_object_zplane_layer = gr.Dropdown(label="Objekt-Z-Ebene", choices=[("ZP01 (1)", 1), ("ZP02 (2)", 2), ("ZP03 (3)", 3), ("ZP04 (4)", 4)], value=1, elem_id="native-object-zplane-layer")
                 native_object_zplane_file = gr.File(label="Objekt-Z-Maske (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-zplane-file")
                 native_object_zplane_add = gr.Button("Objekt-Z-Maske übernehmen", elem_id="native-object-zplane-add")
@@ -1798,7 +1798,7 @@ def make_app():
             with gr.Row():
                 native_object_extra_state = gr.Dropdown(label="Bildzustand zum Hinzufügen oder Ersetzen",
                     choices=[(str(state), state) for state in range(3, MAX_OBJECT_IMAGE_STATE + 1)],
-                    value=None, interactive=False, elem_id="native-object-extra-state")
+                    value=None, interactive=False, allow_custom_value=True, elem_id="native-object-extra-state")
                 native_object_third_file = gr.File(label="Objektbild (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-third-file")
                 native_object_third_add = gr.Button("Objektbild übernehmen", elem_id="native-object-third-add")
             from .studio_object_background_key_controls import build_object_background_key_controls
@@ -3727,9 +3727,9 @@ def make_app():
             if 3 <= next_state <= MAX_OBJECT_IMAGE_STATE:
                 more.append((f"Bildzustand {next_state} hinzufügen", next_state))
             options = {value for _, value in more}
-            return (gr.update(choices=more, interactive=bool(more),
+            return (gr.update(choices=more, interactive=bool(more), allow_custom_value=True,
                               value=edit if edit in options else min(options, default=None)),
-                    gr.update(choices=choices, interactive=bool(choices),
+                    gr.update(choices=choices, interactive=bool(choices), allow_custom_value=True,
                               value=mask if mask in states else (states[0] if states else None)))
 
         # Update both views from the saved model, including after reopening.
@@ -3740,20 +3740,22 @@ def make_app():
               preprocess=False, trigger_mode="always_last", show_progress="hidden")
         def add_second_image(raw, room, hotspot, path, mask):
             result = native_object_open_import(raw, room, hotspot, path)
-            return (*result, *object_image_selectors(result[0], room, hotspot, None, mask))
+            updated, report = result[0], result[-1]
+            return (updated, report, *object_image_selectors(updated, room, hotspot, None, mask))
 
         def add_more_images(raw, room, hotspot, state, path, mask):
             result = native_object_extra_import(raw, room, hotspot, state, path)
-            return (*result, *object_image_selectors(result[0], room, hotspot, state, mask))
+            updated, report, cleared = result[0], result[-2], result[-1]
+            return (updated, report, cleared, *object_image_selectors(updated, room, hotspot, state, mask))
 
         image_select_outputs = [native_object_extra_state, native_object_zplane_state]
         native_object_open_add.click(add_second_image,
             [native_state, native_room, native_hotspot, native_object_open_file, native_object_zplane_state],
-            [native_state, *native_outputs, native_report, *image_select_outputs])
+            [native_state, native_report, *image_select_outputs])
         native_object_third_add.click(add_more_images,
             [native_state, native_room, native_hotspot, native_object_extra_state,
              native_object_third_file, native_object_zplane_state],
-            [native_state, *native_outputs, native_report, native_object_third_file, *image_select_outputs])
+            [native_state, native_report, native_object_third_file, *image_select_outputs])
         # Save geometry and the dependent route form in the same response.
         # The report must not advertise completion while a queued old-form
         # refresh is still able to clear a newly typed connection.
