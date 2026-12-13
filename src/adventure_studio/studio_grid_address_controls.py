@@ -24,7 +24,7 @@ def build_grid_address_controls(gr):
             target = gr.Button("Als Ziel verwenden", elem_id="grid-address-target")
             condition = gr.Button("Als Bedingung verwenden", elem_id="grid-address-condition")
 
-    choices_revision = gr.State(None)
+    draft = gr.State((None, None, None))
 
     def options(doc, selected, current_row=None, current_column=None):
         grid = next((item for item in doc.state_grids if item.id == selected), None)
@@ -34,33 +34,41 @@ def build_grid_address_controls(gr):
 
         def axis(length, current):
             choices = [(str(i), i) for i in range(1, length + 1)] + names
-            return gr.update(choices=choices, value=current if any(current == value for _, value in choices) else 1)
+            return gr.update(choices=choices, value=current if any(current == value for _, value in choices) else None)
 
         return axis(len(grid.values), current_row), axis(len(grid.values[0]), current_column)
 
     def bind(raw, room, kind, condition_revision, condition_target, action_source, action_target,
              source_choices, target_choices, write_kinds, copy_kind):
-        def refresh(project, selected, current_row, current_column, previous):
+        def refresh(project, remembered):
             if not project:
-                return gr.update(visible=False), gr.update(choices=[], value=None), *options_empty(), None
+                return gr.update(visible=False), gr.update(choices=[], value=None), *options_empty(), (None, None, None)
             doc = parse_document(project)
-            sizes = tuple((item.id, item.label, len(item.values), len(item.values[0])) for item in doc.state_grids)
-            revision = sizes, game_variable_names(doc)
-            if revision == previous:
-                # Saving a step does not replace the coordinates for the next one.
-                return (gr.skip(),) * 5
-            choices = [(label, key) for key, label, _, _ in sizes]
-            key = selected if any(key == selected for _, key in choices) else next((key for _, key in choices), None)
-            return (gr.update(visible=bool(choices)), gr.update(choices=choices, value=key), *options(
-                doc, key, current_row if key == selected else None, current_column if key == selected else None), revision)
+            choices = [(item.label, item.id) for item in doc.state_grids]
+            key, x, y = remembered
+            if key not in {identifier for _, identifier in choices}:
+                key, x, y = next((identifier for _, identifier in choices), None), None, None
+            first, second = options(doc, key, x, y)
+            return (gr.update(visible=bool(choices)), gr.update(choices=choices, value=key), first, second,
+                    (key, first["value"], second["value"]))
 
         def options_empty():
             return (gr.update(choices=[], value=None),) * 2
 
-        raw.change(refresh, [raw, table, row, column, choices_revision], [panel, table, row, column, choices_revision],
-                   trigger_mode="always_last", show_progress="hidden")
-        table.input(lambda project, key: options(parse_document(project), key) if project else options_empty(),
-                    [raw, table], [row, column], trigger_mode="always_last", show_progress="hidden")
+        def switch_table(project, key, remembered):
+            if key == remembered[0]:
+                return (gr.skip(),) * 3
+            return (*(options(parse_document(project), key) if project else options_empty()), (key, None, None))
+
+        gr.on([raw.change, kind.input], refresh, [raw, draft], [panel, table, row, column, draft],
+                       trigger_mode="always_last", concurrency_id="native-step-editor", concurrency_limit=1,
+                       show_progress="hidden")
+        table.input(switch_table, [raw, table, draft], [row, column, draft],
+                    trigger_mode="always_last", concurrency_id="native-step-editor", concurrency_limit=1,
+                    show_progress="hidden")
+        gr.on([row.input, column.input], lambda key, x, y: (key, x, y),
+              [table, row, column], draft, trigger_mode="always_last",
+              concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
 
         def selected_value(project, key, x, y):
             if not project:
@@ -94,15 +102,19 @@ def build_grid_address_controls(gr):
                 if action not in write_kinds:
                     raise gr.Error("Bitte eine Aktion zum Setzen, Ändern oder Übernehmen eines Spielwerts wählen.")
                 choices = target_choices(project, area, action)
-            return gr.update(choices=[*choices, *([] if any(value == option[1] for _, value in choices) else [option])],
-                             value=option[1])
+            choices = list(choices)
+            if all(value != option[1] for _, value in choices):
+                choices.append(option)
+            # Save the coordinates in the same event that hands them to the action.
+            # Widget refreshes alone are not a reliable store for this draft.
+            return gr.update(choices=choices, value=option[1]), (key, x, y)
 
         inputs = [raw, table, row, column, room, kind, condition_revision]
         for button, output, destination in ((source, action_source, "source"),
                                             (target, action_target, "target"),
                                             (condition, condition_target, "condition")):
             button.click(lambda *args, destination=destination: apply(*args, destination=destination),
-                         inputs, output, concurrency_id="native-step-editor", concurrency_limit=1,
+                         inputs, [output, draft], concurrency_id="native-step-editor", concurrency_limit=1,
                          show_progress="hidden")
 
     return bind
