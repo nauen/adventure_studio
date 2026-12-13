@@ -30,6 +30,17 @@ neue Laufzeit, kein zweiter Projektzustand und kein Export-Rohskript.
 
 ## Bereits nachgewiesen
 
+Auf dem Vorbereitungszweig mit Basis #946 erneut geprüft:
+[Positiver Chrome- und ScummVM-Lauf](https://github.com/nauen/adventure_studio/actions/runs/49060787402/artifacts/16654057408)
+und [Chrome-Negativtest](https://github.com/nauen/adventure_studio/actions/runs/49060787713/artifacts/16654165873).
+Der positive Desktop-/Handy-Export ist bytegleich mit dem früheren
+Nachweis. Der zuvor sichtbare Schlüssel öffnet die Werkstatt weiterhin
+nicht, das bearbeitete Siegel schon. Der Negativtest bestätigt, dass weder
+eine nicht unterstützte Änderung noch ein Vorschlag aus einem zuvor
+geöffneten Projekt übernommen werden kann. Beide Tests verwenden den
+festen Anbieter ausschließlich im Testprozess.
+
+
 In Chrome am Stand #926 erzeugte der reguläre KI-Knopf einen sichtbaren
 Prüfbericht. Vor Bestätigung enthielt der heruntergeladene gemeinsame
 Projektstand keine Änderung. Nach ausdrücklicher Übernahme enthält
