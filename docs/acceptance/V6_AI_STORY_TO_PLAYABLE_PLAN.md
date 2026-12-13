@@ -30,9 +30,9 @@ neue Laufzeit, kein zweiter Projektzustand und kein Export-Rohskript.
 
 ## Bereits nachgewiesen
 
-Auf dem Vorbereitungszweig mit Basis #946 erneut geprüft:
-[Positiver Chrome- und ScummVM-Lauf](https://github.com/nauen/adventure_studio/actions/runs/49060787402/artifacts/16654057408)
-und [Chrome-Negativtest](https://github.com/nauen/adventure_studio/actions/runs/49060787713/artifacts/16654165873).
+Auf dem Vorbereitungszweig mit Basis #948 erneut geprüft:
+[Positiver Chrome- und ScummVM-Lauf](https://github.com/nauen/adventure_studio/actions/runs/49073228063/artifacts/16659217058)
+und [Chrome-Negativtest](https://github.com/nauen/adventure_studio/actions/runs/49073228109/artifacts/16659201465).
 Der positive Desktop-/Handy-Export ist bytegleich mit dem früheren
 Nachweis. Der zuvor sichtbare Schlüssel öffnet die Werkstatt weiterhin
 nicht, das bearbeitete Siegel schon. Der Negativtest bestätigt, dass weder
