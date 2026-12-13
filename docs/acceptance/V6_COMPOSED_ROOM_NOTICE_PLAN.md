@@ -1,6 +1,6 @@
 # Mehrere aktuelle Werte in einer Statusmeldung
 
-**2-V6, in Arbeit.** Autoren sollen den Zustand eines Rätsels in einer
+**2-V6, Teilnachweis.** Autoren können den Zustand eines Rätsels in einer
 einzigen Meldung zusammenfassen können, zum Beispiel „Druck: 37 bar,
 Ladung: 84 %, Anlage bereit“. Die Reihenfolge der Text- und Wertebausteine
 ist Teil der Meldung. Die Werte werden beim Anzeigen gelesen, nicht beim
@@ -24,13 +24,14 @@ unverändert.
   der bekannte Höchstwert des bestehenden Textwert-Typs; eine genauere
   Grenze kann später aus allen möglichen Zuweisungen abgeleitet werden.
 
-## Abnahme
+## Nachweis im normalen Studio
 
-In Station 7 eine einzige Meldung normal authorieren, mit Druck, Ladung
-und wechselndem Textwert. Zwei Schalter ändern die Werte: 37 / 84 / „Ready“
-und −2 / 9 / „Check“. Jede Live-Ausgabe muss in unverändertem ScummVM am
-selben Ort pixelgleich zu einer getrennten statischen Vergleichsmeldung
-sein. Prozentzeichen bleiben erhalten. Am Desktop und bei 430 px wieder
-öffnen, bytegleich exportieren und beide alten Enden samt Kontrollspielstand
-prüfen. Ein vorbereiteter Modell- oder Spieltest ersetzt den Editorbeleg
-nicht.
+In Station 7 wurde eine Meldung mit sechs Text- und Wertebausteinen
+erstellt, gespeichert und frisch am Desktop und bei 430 px geöffnet.
+[GitHub Actions](https://github.com/nauen/adventure_studio/actions/runs/49177415343/artifacts/16702894495) vergleicht denselben bytegleichen Export
+(SHA-256 `0d1e4a00cb09f82f7a323ff53a1a0fe65aee78ecba060c7fe52fbb437fa35ff2`)
+im unveränderten ScummVM. Die Varianten 37 / 84 / „Ready“ und
+−2 / 9 / „Check“ sind pixelgleich zu ihren getrennten statischen
+Vergleichsmeldungen am gleichen Ort. Prozentzeichen bleiben erhalten.
+Beide alten Station-7-Enden und der Kontrollspielstand blieben erhalten.
+
