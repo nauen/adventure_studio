@@ -96,6 +96,13 @@ def build_room_cue_controls(gr):
                 *((label, verb) for verb, label in FALLBACK_GAME_VERBS.items()),
                 *((verb.label, verb.id) for verb in (document.custom_verbs if document else ()))]
 
+    any_inventory_item = "-"
+
+    def inventory_choices(document, room_name):
+        return [("Jeder Gegenstand", any_inventory_item),
+                *((f"{item.label} ({room.name})", item.id if room.name == room_name else f"{room.name}::{item.id}")
+                  for room in (document.rooms if document else ()) for item in room.hotspots if item.pickup)]
+
     no_handoff = "-"
     finish = ("Ablauf endet hier", no_handoff)
 
@@ -130,6 +137,9 @@ def build_room_cue_controls(gr):
                                     label="Rückmeldung für Spielverb", visible=False,
                                     elem_id="room-cue-feedback-verb",
                                     info="Eine passende Antwort für ein bestimmtes Verb hat Vorrang.")
+        inventory_item = gr.Dropdown(choices=inventory_choices(None, None), value=any_inventory_item,
+                                     label="Inventaraktion für Gegenstand", visible=False,
+                                     elem_id="room-cue-inventory-item")
         continues = gr.Checkbox(label="Während einer Szenenpause weiterlaufen",
                                  info="Für Abläufe, die eine Einspielung ausdrücklich nicht anhalten soll.",
                                  elem_id="room-cue-continues-during-scene")
@@ -210,6 +220,7 @@ def build_room_cue_controls(gr):
             selected_repetitions = gr.skip()
             selected_repeat_mode = gr.skip()
             selected_feedback = gr.skip()
+            selected_inventory = gr.skip()
             if item is not None and (activate or different_cue):
                 mode = (f"scene-{item.scene_boundary_trigger}" if item.scene_boundary_trigger is not None
                         else f"save-load-{item.save_load_trigger}" if item.save_load_trigger is not None
@@ -226,6 +237,9 @@ def build_room_cue_controls(gr):
                 selected_feedback = gr.update(choices=feedback_choices(document),
                                               value=item.unhandled_action_verb or any_feedback_verb,
                                               visible=item.start_on_unhandled_action)
+                selected_inventory = gr.update(choices=inventory_choices(document, selected_room),
+                                               value=item.inventory_update_item or any_inventory_item,
+                                               visible=item.start_on_inventory_update)
                 selected_handoff = gr.update(choices=handoff_choices(document, selected_room, item.scope),
                                              value=item.handoff_to or no_handoff)
             elif item is None and (user_selection or activate or loaded is None):
@@ -236,6 +250,7 @@ def build_room_cue_controls(gr):
                 selected_repetitions = gr.update(value=1, interactive=True)
                 selected_repeat_mode = False
                 selected_feedback = gr.update(choices=feedback_choices(document), value=any_feedback_verb, visible=False)
+                selected_inventory = gr.update(value=any_inventory_item, visible=False)
                 selected_handoff = gr.update(choices=handoff_choices(document, selected_room, "room"),
                                              value=no_handoff)
             pick = gr.update(choices=[(value.label, value.id) for value in cues],
@@ -248,12 +263,12 @@ def build_room_cue_controls(gr):
             return (pick, name, gr.update(choices=options,
                     value=selected_step if retain_step else None), identity, selected_scope,
                     selected_trigger, selected_continues, selected_overlaps, selected_handoff, selected_repetitions,
-                    selected_repeat_mode, selected_feedback, gr.update(choices=[(fields[0], key) for key, fields in lists.items()],
+                    selected_repeat_mode, selected_feedback, selected_inventory, gr.update(choices=[(fields[0], key) for key, fields in lists.items()],
                                                     value=selected_branch, visible=len(lists) > 1))
 
         inputs = [native, room, cue, section, step, snapshot, branch]
         outputs = [cue, label, step, snapshot, scope, trigger, continues, overlaps, handoff, repetitions,
-                   repeat_until_stopped, feedback_verb, branch]
+                   repeat_until_stopped, feedback_verb, inventory_item, branch]
         repeat_until_stopped.input(lambda enabled: gr.update(interactive=not enabled),
                                    [repeat_until_stopped], [repetitions], queue=False, show_progress="hidden")
         gr.on([native.change, room.change, section.input, branch.input], view, inputs, outputs,
@@ -270,6 +285,7 @@ def build_room_cue_controls(gr):
                         gr.update(choices=handoff_choices(parse_document(raw) if raw else None,
                                                          selected_room, "room"), value=no_handoff), 1, False,
                         gr.update(value=any_feedback_verb, visible=False),
+                        gr.update(value=any_inventory_item, visible=False),
                         gr.update(choices=[("Hauptablauf", ROOT_BRANCH)], value=ROOT_BRANCH, visible=False)),
                     [native, room], outputs, show_progress="hidden")
 
@@ -288,6 +304,15 @@ def build_room_cue_controls(gr):
 
         gr.on([scope.change, trigger.change], show_feedback_verb, [native, scope, trigger],
               [feedback_verb], queue=False, show_progress="hidden")
+
+        def show_inventory_item(raw, selected_room, mode, start):
+            if (mode, start) != ("game", "inventory-update"):
+                return gr.update(visible=False)
+            return gr.update(choices=inventory_choices(parse_document(raw) if raw else None, selected_room),
+                             visible=True)
+
+        gr.on([scope.change, trigger.change], show_inventory_item, [native, room, scope, trigger],
+              [inventory_item], queue=False, show_progress="hidden")
 
         def scope_trigger_options(mode, previous):
             choices = trigger_choices(mode)
@@ -507,7 +532,8 @@ def build_room_cue_controls(gr):
 
         def name_action(raw, selected_room, selected_cue, name, selected_section, number, mode, loaded,
                         selected_scope=None, continue_during_scene=None, allow_parallel_starts=None,
-                        selected_handoff=None, repetitions=None, repeat_mode=None, selected_feedback=None):
+                        selected_handoff=None, repetitions=None, repeat_mode=None, selected_feedback=None,
+                        selected_inventory=None):
             try:
                 if mode not in {key for _, key in trigger_choices(selected_scope)}:
                     raise ValueError("Bitte wählen, wann der Ablauf startet.")
@@ -518,6 +544,9 @@ def build_room_cue_controls(gr):
                                            start_on_entry=mode == "entry", scope=selected_scope,
                                            start_on_game=mode == "game-start", start_on_exit=mode == "exit",
                                            start_on_inventory_update=mode == "inventory-update",
+                                           inventory_update_item=(selected_inventory if mode == "inventory-update"
+                                                                  and selected_inventory not in (None, any_inventory_item)
+                                                                  else ""),
                                            start_on_unhandled_action=mode == "unhandled-action",
                                            unhandled_action_verb=(selected_feedback if mode == "unhandled-action"
                                                                   and selected_feedback not in (None, any_feedback_verb)
@@ -545,7 +574,7 @@ def build_room_cue_controls(gr):
                 raise gr.Error(str(exc)) from exc
 
         results = [native, *outputs, status]
-        save.click(name_action, [native, room, cue, label, section, step, trigger, snapshot, scope, continues, overlaps, handoff, repetitions, repeat_until_stopped, feedback_verb], results,
+        save.click(name_action, [native, room, cue, label, section, step, trigger, snapshot, scope, continues, overlaps, handoff, repetitions, repeat_until_stopped, feedback_verb, inventory_item], results,
                    concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
         delete.click(delete_action, [native, room, cue, section], results,
                      concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")

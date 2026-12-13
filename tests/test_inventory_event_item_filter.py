@@ -1,10 +1,12 @@
 """One ordinary inventory trigger can listen for a specific pickup."""
 from unittest import TestCase
 
+from adventure_studio.scumm_bootstrap import inject_inventory_cues
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import save_room_cue
 from test_global_puzzle_routine import authored_diagnosis
+from test_inventory_event_room_cue import FIRST, SECOND, SOURCE
 
 
 class InventoryEventItemFilterTest(TestCase):
@@ -35,3 +37,23 @@ class InventoryEventItemFilterTest(TestCase):
         manual, _ = save_room_cue(raw, "Service", self.cue, "Wartungsdiagnose",
                                   start_on_inventory_update=False)
         self.assertIsNone(parse_document(manual).room_cues[0].inventory_update_item)
+
+    def test_native_dispatches_are_filtered_before_redraw_without_a_last_item_slot(self):
+        third = "Reactor::ASGlobalCue_GameCue3"
+        source, header = inject_inventory_cues(
+            SOURCE, "room Control;\nobject Control::Tool;\n", "Service",
+            ((FIRST, (), 0), (SECOND, (), 0), (third, (), 0)),
+            item_filters={SECOND: "Control::Tool", third: "Service::Relay"})
+        self.assertIn("ASInventoryCuesReady && obj > 0 && !isScriptRunning(ASDispatchInventoryCues)", source)
+        for index, name, item in ((1, SECOND, "Control::Tool"), (2, third, "Service::Relay")):
+            prefix = f"ASInventoryCuesReady && obj == {item} && !isScriptRunning(ASDispatchInventoryCues{index})"
+            self.assertBefore(prefix, "obj = 0;", source)
+            self.assertRegex(source, rf"script ASDispatchInventoryCues{index}\(\) \{{\n\s+breakScript\(\);\n[^\n]*{name}")
+        self.assertEqual(header.splitlines().count("object Control::Tool;"), 1)
+        self.assertIn("object Service::Relay;", header)
+        with self.assertRaisesRegex(ValueError, "Inventory"):
+            inject_inventory_cues(SOURCE, "", "Service", ((FIRST, (), 0),),
+                                  item_filters={FIRST: "bad;name"})
+
+    def assertBefore(self, first, second, source):
+        self.assertLess(source.index(first), source.index(second))

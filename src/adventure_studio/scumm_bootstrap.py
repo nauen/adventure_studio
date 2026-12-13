@@ -308,7 +308,11 @@ def inject_game_start_cues(source: str, room_name: str, cues: tuple[tuple[str, t
 
 
 def inject_inventory_cues(source: str, header: str, room_name: str,
-                          cues: tuple[tuple[str, tuple[str, ...], int], ...]) -> tuple[str, str]:
+                          cues: tuple[tuple[str, tuple[str, ...], int], ...], *,
+                          item_filters: dict[str, str] | None = None) -> tuple[str, str]:
+    targets = item_filters or {}
+    if set(targets) - {name for name, _, _ in cues}:
+        raise ValueError("Unknown native Inventory cue filter")
     if not cues:
         return source, header
     handler = "    script inventoryHandler(int obj) {\n        int i, count;\n"
@@ -318,19 +322,40 @@ def inject_inventory_cues(source: str, header: str, room_name: str,
             or any(name in source or name in header for name in (ready, dispatch))):
         raise ValueError("Unexpected native Inventory handler layout")
     calls = []
+    matched = {}
     for name, args, flags in cues:
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", name):
             raise ValueError("Invalid native Inventory cue identifier")
         if any(not re.fullmatch(r"ASGameVar_[A-Za-z][A-Za-z0-9_]*", arg) for arg in args):
             raise ValueError("Invalid native Inventory cue input")
-        calls.append("        " + _cue_start(name, args, flags))
-    # The native handler is non-reentrant and overwrites its argument when it
-    # redraws inventory. Schedule one reaction after the engine update(s),
-    # preserve the redraw, and do not react to its manual calls with zero.
-    callback = (f"    script {dispatch}() {{\n        breakScript();\n"
-                + "\n".join(calls) + "\n    }\n\n")
-    notify = (f"        if ({ready} && obj > 0 && !isScriptRunning({dispatch}))\n"
-              f"            startScript(1,{dispatch},[]);\n")
+        action = "        " + _cue_start(name, args, flags)
+        if name in targets:
+            item = targets[name]
+            if not isinstance(item, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::[A-Za-z][A-Za-z0-9_]*", item):
+                raise ValueError("Invalid native Inventory cue object")
+            matched.setdefault(item, []).append(action)
+        else:
+            calls.append(action)
+
+    def deferred(script, actions):
+        return f"    script {script}() {{\n        breakScript();\n" + "\n".join(actions) + "\n    }\n\n"
+
+    def start_deferred(script, test):
+        return (f"        if ({ready} && {test} && !isScriptRunning({script}))\n"
+                f"            startScript(1,{script},[]);\n")
+
+    # The handler redraw overwrites obj. Bind each distinct target to its own
+    # deferred script before that redraw; different items in the same engine
+    # update cannot overwrite each other's activation.
+    callback = deferred(dispatch, calls) if calls else ""
+    notify = start_deferred(dispatch, "obj > 0") if calls else ""
+    for index, (item, actions) in enumerate(matched.items(), 1):
+        script = f"{dispatch}{index}"
+        for declaration in (f"room {item.split('::')[0]};", f"object {item};"):
+            if declaration not in header.splitlines():
+                header += "\n" + declaration
+        callback += deferred(script, actions)
+        notify += start_deferred(script, f"obj == {item}")
     source = source.replace(handler, callback + handler + notify, 1)
     source = source.replace(start, f"{ready} = 1;\n        {start}", 1)
     return source, header + f"\nint {ready};\n"
