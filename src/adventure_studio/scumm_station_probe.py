@@ -525,7 +525,10 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
             f"--config={saves.resolve() / 'scummvm.ini'}", "--music-driver=fluidsynth",
             f"--soundfont={soundfonts[0]}", "--music-volume=255"]
     if engine_debug:
-        args.append("-d1")
+        # Keep the existing default, but allow a probe to observe native
+        # script dispatch rather than guessing when a player's walk is done.
+        debug_level = engine_debug if type(engine_debug) is int else 1
+        args.append(f"-d{debug_level}")
     if native_boot_param is not None:
         if type(native_boot_param) is not int or not -32768 <= native_boot_param <= 32767:
             raise ValueError("Invalid signed SCUMM v6 boot parameter")
