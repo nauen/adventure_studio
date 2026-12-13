@@ -1,9 +1,9 @@
 # Benannte Ja/Nein-Spielzustände
 
-**Vorbereitung für 2-V6, noch nicht implementiert oder abgenommen.**
+**Belegter Teil von 2-V6; die vollständige Pflichtabnahme bleibt offen.**
 Für Rätselzustände wie „Siegel geprüft“ und „Generator bereit“ soll der
 Autor im bestehenden Editor einen benannten Ja/Nein-Zustand setzen und
-als Bedingung verwenden können. Zahlenwerte bleiben unverändert. Kein
+als Bedingung verwenden. Zahlenwerte bleiben unverändert. Kein
 Expertenmodus, keine Adressfelder und keine neue Skriptsprache.
 
 Im aktuellen Modell gibt es numerische Spielvariablen mit Vergleichswert.
@@ -53,3 +53,24 @@ Desktop und bei 430 px speichern und bytegleich exportieren. Im verlinkten
 Paket Bit- statt Wortzugriff und korrekte Bitpuffergröße feststellen; den
 Spieltest in unverändertem ScummVM ohne handgeänderte Dateien ausführen.
 Beide vorhandenen Enden und der Kontrollspielstand bleiben erhalten.
+
+## Nachweis im regulären Studio
+
+[GitHub Actions 49100120414](https://github.com/nauen/adventure_studio/actions/runs/49100120414/job/151036074080)
+hat in Chrome „Siegel geprüft“ und „Backup“ über den normalen
+Interaktionseditor angelegt, gesetzt und zurückgesetzt. Eine Regel
+kombiniert „Backup gesetzt“ UND „Siegel geprüft nicht gesetzt“.
+Die gespeicherten Desktop- und Handy-Projekte sind bytegleich;
+der erneut erstellte Export bei 430 px stimmt exakt mit dem Desktop-Export
+überein (SHA-256 `6c580beb04be3609fccb2ffc1bcf6aa162048ced20769caf7828d841d9c5fd35`).
+
+Im unveränderten ScummVM zeigt das reguläre Station-7-Spiel zunächst
+Open → Close → Pull → LookAt. Der native Zwischenstand wird tatsächlich
+gespeichert und geladen; nach Rückkehr in den Raum bleibt die kombinierte
+Bedingung erfüllt. Beide bisherigen Enden und der Kontrollspielstand
+bleiben erhalten. Das [Testartefakt](https://github.com/nauen/adventure_studio/actions/runs/49100120414/artifacts/16670846752)
+enthält beide Exporte, Projektdateien und den Laufzeitnachweis.
+Der [getrennte Linkernachweis](https://github.com/nauen/adventure_studio/actions/runs/49094258928/artifacts/16667184014)
+belegt den nativen Bit- statt Wortzugriff und die unabhängige Zahl.
+Getrennt offen bleiben die Abfrage direkt in einem Hintergrundablauf,
+feste native Adressen und die vollständige Pflichtabnahme 2-V6.
