@@ -67,11 +67,12 @@ class ConditionDraftContextTest(unittest.TestCase):
 
         # Entering value zero and creating a new action must not reuse the
         # previously selected step's value or break when no guard is selected.
-        create = callbacks["add_with_use_source"].fn
-        created = create(None, raw, "Service", "StatusPanel", "Close", "Objektzustand setzen",
-                         None, None, "StatusPanel", 0, 320, 100, "S", "",
-                         None, None, None, None, 0, None, "==", "", None, None, "", None, None, "unchanged", None,
-                         "default", None)
+        create = callbacks["add_with_use_source"]
+        fields = {"native-room": "Service", "native-hotspot": "StatusPanel",
+                  "native-action-verb": "Close", "native-action-kind": "Objektzustand setzen",
+                  "native-action-target": "StatusPanel", "native-action-amount": 0}
+        created = create.fn(None, raw, *(fields.get(getattr(widget, "elem_id", None), widget.value)
+                                         for widget in create.inputs[2:]))
         created_doc = parse_document(next(iter(created.values())))
         created_step = next(s.steps[0] for s in created_doc.interaction_sequences
                             if (s.room, s.hotspot_id, s.verb) == ("Service", "StatusPanel", "Close"))
