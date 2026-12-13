@@ -1,0 +1,78 @@
+from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from adventure_studio.scumm_assets import (MAX_OBJECT_IMAGE_STATE, ObjectImageState,
+    destination_fixture, scrolling_fixture, write_room_sources)
+from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
+
+
+class ObjectImageStatesTest(unittest.TestCase):
+    def setUp(self):
+        self.room = scrolling_fixture()
+        self.door = next(h for h in self.room.hotspots if h.id == "Door")
+        self.base = replace(self.door, third_sprite_pixels=self.door.sprite_pixels)
+        self.mask = bytes([1, 0]) * (self.door.width * self.door.height // 2)
+        self.extra = ObjectImageState(self.door.open_sprite_pixels, (self.mask,))
+
+    def document(self, door):
+        room = replace(self.room, hotspots=tuple(door if h.id == door.id else h for h in self.room.hotspots))
+        return GameDocument("image_states", (room, destination_fixture()))
+
+    def test_roundtrip_compiler_assets_and_independent_masks(self):
+        door = replace(self.base, extra_image_states=(self.extra,))
+        initial = self.document(door)
+        restored = parse_document(canonical_json(initial))
+        self.assertEqual(restored, initial)
+        self.assertEqual(door.image_state(4).masks, (self.mask,))
+        self.assertEqual(door.image_state(3).masks, ())
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            _, source = write_room_sources(restored.rooms[0], folder)
+            self.assertIn('{ 0, 0, "DoorThird.bmp" }, { 0, 0, "Door.state04.bmp", { "Door.state04Z01.bmp" } }', source.read_text())
+            self.assertEqual((folder / "Door.state04.bmp").read_bytes(),
+                             (folder / "DoorOpen.bmp").read_bytes())
+            self.assertTrue((folder / "Door.state04Z01.bmp").is_file())
+            self.assertTrue((folder / "Door.bmp").is_file())
+            self.assertFalse((folder / "DoorThirdZ01.bmp").is_file())
+
+    def test_native_source_bound_and_no_gaps(self):
+        count = MAX_OBJECT_IMAGE_STATE - 3
+        last = replace(self.base, extra_image_states=(self.extra,) * count)
+        self.assertEqual(last.image_state(MAX_OBJECT_IMAGE_STATE), self.extra)
+        with TemporaryDirectory() as work:
+            _, source = write_room_sources(self.document(last).rooms[0], Path(work))
+            self.assertIn('"Door.state09.bmp"', source.read_text())
+        for bad, message in (
+            (replace(last, extra_image_states=(self.extra,) * (count + 1)), "ScummC supports"),
+            (replace(self.door, extra_image_states=(self.extra,)), "without gaps"),
+            (replace(self.base, extra_image_states=(replace(self.extra, masks=(b'\x01',)),)), "must match sprite"),
+        ):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                parse_document(canonical_json(self.document(bad)))
+
+    def test_normal_png_import_and_mask_replacement(self):
+        from PIL import Image
+        from adventure_studio.studio_sequences import (import_object_state_image, import_object_zplane,
+            load_object_zplane_draft, remove_object_zplane, scale_object_state_choices)
+        raw = canonical_json(self.document(self.base))
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            png = folder / "image.png"
+            mask = folder / "mask.png"
+            size = self.door.width, self.door.height
+            Image.new("RGB", size, self.room.palette[2]).save(png)
+            Image.new("L", size, 255).save(mask)
+            with self.assertRaisesRegex(ValueError, "Bildzustand 4"):
+                import_object_state_image(raw, self.room.name, "Door", png, 5)
+            raw = import_object_state_image(raw, self.room.name, "Door", png, 4)
+            self.assertEqual(scale_object_state_choices(raw, self.room.name, "Door"), (0, 1, 2, 3, 4))
+            raw = import_object_zplane(raw, self.room.name, "Door", mask, 4, 1)
+            raw = import_object_state_image(raw, self.room.name, "Door", png, 4)
+            draft = load_object_zplane_draft(raw, self.room.name, "Door", 4, 1)
+            self.assertEqual(draft[-1], bytes([1]) * (size[0] * size[1]))
+            raw = remove_object_zplane(raw, draft)
+            door = next(h for h in parse_document(raw).rooms[0].hotspots if h.id == "Door")
+            self.assertEqual(door.image_state(4).masks, ())
+            self.assertEqual(door.image_state(1), self.base.image_state(1))

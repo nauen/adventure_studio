@@ -70,6 +70,7 @@ from .studio_service import (accept_proposal, add_inventory_recipe, add_room_ite
                              report_text, scene_preview, translation_draft, validate_translation_draft)
 from .story_document import canonical_story_json, parse_story_document
 from .studio_export import export_playable, export_native_project
+from .scumm_assets import MAX_OBJECT_IMAGE_STATE
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout
 from .scumm_project import INTERACTION_SEQUENCE_CHOICES, MAX_OBJECT_WINDOW_SECONDS, OBJECT_FALLBACK_LABEL, OBJECT_FALLBACK_VERB
 from .scumm_room_cycle_speed import native_cycle_ticks
@@ -83,7 +84,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                sequence_scene_input_context, set_sequence_scene_input, sequence_playfield_context, set_sequence_playfield,
                                project_choices, sequence_choices, sequence_steps, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_objects, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
-                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_third_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
+                               import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_state_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
                                ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, object_movement_choices, CAMERA_POSITION_KINDS, CAMERA_SAVED_KINDS, CAMERA_FOLLOW_EGO_KIND, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, PLAY_MENU_KINDS, CHECKPOINT_LABELS, DRAW_SCREEN_RECTANGLE_KIND, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_POSITION_KINDS, MUSIC_WAIT_KIND, STOP_ACTOR_KIND, WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, refresh_walkbox_geometry_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids, room_action_sound_ids, assign_room_device_sound, room_device_sound_scope,
                                edit_voice_variant, set_default_voice_language,
@@ -844,7 +845,7 @@ def make_app():
         except (ValueError, OSError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
-    def native_object_third_import(raw, room, hotspot, file_path):
+    def native_object_extra_import(raw, room, hotspot, state, file_path):
         if raw is None or not file_path:
             raise gr.Error("Bitte natives Projekt, Objekt und PNG-Bild wählen")
         try:
@@ -1753,9 +1754,10 @@ def make_app():
                 native_zplane_draft_reset = gr.Button("Z-Masken-Entwurf verwerfen", elem_id="native-zplane-draft-reset")
                 native_zplane_draft_apply = gr.Button("Z-Masken-Entwurf übernehmen", elem_id="native-zplane-draft-apply")
                 native_zplane_remove = gr.Button("Gespeicherte Raum-Z-Maske löschen", elem_id="native-zplane-remove", variant="stop")
-            gr.Markdown("**R07 Objektbild-Z-Masken (IM01/IM02/IM03):** Für das ausgewählte Objekt PNG-Masken in exakter Objektbildgröße importieren. Das Grundbild unterstützt ZP01–ZP04 (ZP04 setzt ZP01, ZP02 und ZP03 voraus); das offene Bild unterstützt ZP01–ZP04 (ZP04 setzt ZP01, ZP02 und ZP03 im offenen Bild voraus). Zustand 1 nutzt das Grundbild, Zustand 2 das offene Bild, Zustand 3 das dritte Bild (ZP01–ZP04; höhere Ebenen setzen alle vorherigen Ebenen voraus); ihre Masken bleiben unabhängig. Weiß verdeckt Actors, Schwarz/Transparenz bleibt frei. Projekt-JSON exportieren, um die Änderung dauerhaft zu sichern.")
+            gr.Markdown("**Objektbild-Z-Masken:** Bildzustand und Ebene wählen. Weiß verdeckt Figuren, "
+                        "Schwarz oder Transparenz bleibt frei. Die Ebenen einer Maske werden der Reihe nach angelegt.")
             with gr.Row():
-                native_object_zplane_state = gr.Dropdown(label="Objektbildzustand", choices=[("Grundbild (1)", 1), ("Offenes Bild (2)", 2), ("Drittes Bild (3)", 3)], value=1, elem_id="native-object-zplane-state")
+                native_object_zplane_state = gr.Dropdown(label="Objektbildzustand", choices=[("Grundbild (1)", 1)], value=1, elem_id="native-object-zplane-state")
                 native_object_zplane_layer = gr.Dropdown(label="Objekt-Z-Ebene", choices=[("ZP01 (1)", 1), ("ZP02 (2)", 2), ("ZP03 (3)", 3), ("ZP04 (4)", 4)], value=1, elem_id="native-object-zplane-layer")
                 native_object_zplane_file = gr.File(label="Objekt-Z-Maske (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-zplane-file")
                 native_object_zplane_add = gr.Button("Objekt-Z-Maske übernehmen", elem_id="native-object-zplane-add")
@@ -1786,13 +1788,16 @@ def make_app():
             with gr.Row():
                 native_object_base_file = gr.File(label="Grundbild (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-base-file")
                 native_object_base_add = gr.Button("IM01 übernehmen", elem_id="native-object-base-add")
-            gr.Markdown("**Drittes Objektbild (IM03):** PNG in exakter Objektgröße, deckend und mit Farben der vorhandenen Raumpalette. Grundbild und offenes Bild müssen vorhanden sein. Zustand 3 zeigt IM03; unabhängige IM03-ZP01–ZP04-Masken sind verfügbar; höhere Z-Ebenen werden nicht unterstützt.")
             with gr.Row():
                 native_object_open_file = gr.File(label="Zweites Bild für Dekorationsobjekt (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-open-file")
                 native_object_open_add = gr.Button("IM02 übernehmen", elem_id="native-object-open-add")
+            gr.Markdown("**Weitere Objektbilder:** Ein vorhandenes Bild ersetzen oder den nächsten "
+                        "Zustand hinzufügen. PNG in Objektgröße mit Farben aus der Raumpalette.")
             with gr.Row():
-                native_object_third_file = gr.File(label="Drittes Objektbild (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-third-file")
-                native_object_third_add = gr.Button("IM03 übernehmen", elem_id="native-object-third-add")
+                native_object_extra_state = gr.Dropdown(label="Bildzustand zum Hinzufügen oder Ersetzen",
+                    choices=[], elem_id="native-object-extra-state")
+                native_object_third_file = gr.File(label="Objektbild (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-third-file")
+                native_object_third_add = gr.Button("Objektbild übernehmen", elem_id="native-object-third-add")
             from .studio_object_background_key_controls import build_object_background_key_controls
             bind_object_background_key = build_object_background_key_controls(gr)
             from .studio_indexed_object_controls import build_indexed_object_controls
@@ -1990,7 +1995,7 @@ def make_app():
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
                 native_cue_target = gr.Radio(label="Hintergrundablauf", visible=False, elem_id="native-action-cue")
-                native_amount = gr.Number(label="Sekunden / Objektzustand (0–3, 3 mit IM03) / Z-Clipping (0–4) / Raumprofil (-1) / Sprechfarbe (0–255) / Objektklasse (1–32) / Variablenwert (-32768–32767) / Blendeffekt", value=1, precision=0, elem_id="native-action-amount")
+                native_amount = gr.Number(label="Sekunden / Objektzustand (0 = ausgeblendet) / Z-Clipping (0–4) / Raumprofil (-1) / Sprechfarbe (0–255) / Objektklasse (1–32) / Variablenwert (-32768–32767) / Blendeffekt", value=1, precision=0, elem_id="native-action-amount")
             bind_grid_address = build_grid_address_controls(gr)
             native_palette_query_color = gr.ColorPicker(label="Suchfarbe", value="#000000", visible=False,
                                                         elem_id="native-palette-query-color")
@@ -2155,7 +2160,7 @@ def make_app():
                                                      elem_id="native-condition-selection")
             with gr.Row():
                 native_second_target = gr.Dropdown(label="Zweite Bedingung (optional)", choices=[("Keine", None)], elem_id="native-second-target")
-                native_second_value = gr.Number(label="Zweiter Wert (Objektzustand 0–3, 3 mit IM03)", value=0, precision=0, elem_id="native-second-value")
+                native_second_value = gr.Number(label="Zweiter Wert (Objektzustand, 0 = ausgeblendet)", value=0, precision=0, elem_id="native-second-value")
                 native_second_rhs = gr.Dropdown(label="Vergleichen mit", visible=False, elem_id="native-condition-second-rhs")
                 native_second_members = condition_members("native-condition-second-members")
                 native_second_operator = gr.Dropdown(label="Zweiter Vergleich", choices=numeric_comparisons, value="==", elem_id="native-second-operator")
@@ -3709,8 +3714,30 @@ def make_app():
         native_object_open_add.click(native_object_open_import,
                                      [native_state, native_room, native_hotspot, native_object_open_file],
                                      [native_state, *native_outputs, native_report])
-        native_object_third_add.click(native_object_third_import,
-                                      [native_state, native_room, native_hotspot, native_object_third_file],
+        def object_image_selectors(raw, room_id, object_id, edit, mask):
+            doc = parse_document(raw) if raw else None
+            room = next((r for r in doc.rooms if r.name == room_id), None) if doc else None
+            obj = next((h for h in room.hotspots if h.id == object_id), None) if room else None
+            states = [number for number, _ in obj.image_states()] if obj else []
+            choices = [(("Grundbild (1)" if number == 1 else "Offenes Bild (2)" if number == 2
+                        else "Drittes Bild (3)" if number == 3 else f"Bildzustand {number}"), number)
+                       for number in states]
+            more = [(f"Bildzustand {number} ersetzen", number) for number in states if number >= 3]
+            next_state = max(states, default=0) + 1
+            if 3 <= next_state <= MAX_OBJECT_IMAGE_STATE:
+                more.append((f"Bildzustand {next_state} hinzufügen", next_state))
+            options = {value for _, value in more}
+            return (gr.update(choices=more, value=edit if edit in options else next(iter(sorted(options)), None)),
+                    gr.update(choices=choices, value=mask if mask in states else (states[0] if states else None)))
+
+        # Update both views from the saved model, including after reopening.
+        gr.on([native_state.change, native_room.change, native_hotspot.change],
+              object_image_selectors,
+              [native_state, native_room, native_hotspot, native_object_extra_state, native_object_zplane_state],
+              [native_object_extra_state, native_object_zplane_state],
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
+        native_object_third_add.click(native_object_extra_import,
+                                      [native_state, native_room, native_hotspot, native_object_extra_state, native_object_third_file],
                                       [native_state, *native_outputs, native_report])
         # Save geometry and the dependent route form in the same response.
         # The report must not advertise completion while a queued old-form
@@ -4666,7 +4693,7 @@ def make_app():
                         gr.update(visible=False), gr.update(label="Objekt im Raum", visible=True,
                                                           allow_custom_value=False),
                         gr.update(visible=False), gr.update(visible=False))
-            amount = "Sekunden / Objektzustand (0–3, 3 mit IM03) / Z-Clipping (0–4) / Raumprofil (-1) / Sprechfarbe (0–255) / Objektklasse (1–32) / Variablenwert (-32768–32767) / Blendeffekt"
+            amount = "Sekunden / Objektzustand (0 = ausgeblendet) / Z-Clipping (0–4) / Raumprofil (-1) / Sprechfarbe (0–255) / Objektklasse (1–32) / Variablenwert (-32768–32767) / Blendeffekt"
             x = "Actor-/Objekt-/Kamera-Ziel X / Sprechtext-Offset X / Zeitfenster aktiv"
             y = "Actor-/Objekt-Ziel Y / Sprechtext-Offset Y / Zeitfenster abgelaufen"
             text, placeholder = ("Untertitel für gesprochene Zeile (Ziel leer = ohne VOC, maximal 160 Zeichen)",

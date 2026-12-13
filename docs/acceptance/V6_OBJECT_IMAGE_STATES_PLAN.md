@@ -1,23 +1,21 @@
 # Mehrere sichtbare Bildzustände eines Raumobjekts
 
-**Konkrete 2-V6-Lücke, noch nicht umgesetzt oder abgenommen.** Eine Tür,
+**2-V6: auf dem Arbeitszweig implementiert, noch nicht abgenommen.** Eine Tür,
 Anzeige oder Maschine soll mehr als drei unterschiedliche Zustände zeigen
 können, ohne sie durch mehrere sich überlagernde Objekte nachbauen zu
-müssen. Das Studio exportiert aktuell nur Grundbild, offenes Bild und
-drittes Bild; der Quellfall ist keine Variante einer Schrift oder Musik.
+müssen. Bisher gab es im Studio nur Grundbild, offenes Bild und drittes Bild.
+Der Arbeitszweig erweitert den normalen Objektbildeditor.
 
 ## Belegte Grenze, noch nicht im Referenzspiel geprüft
 
 - Der [gepinnte Parser](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L859-L896)
   liest eine Liste von Bildern mit optional jeweils eigenen Masken.
   Der [Writer](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L1194-L1243)
-  schreibt die Anzahl und iteriert über die Bildblöcke.
+  schreibt die Anzahl und iteriert über die Bildblöcke. Der [Bild-Tag](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L1259-L1266) verwendet allerdings `0 + Index` als einzelnes ASCII-Zeichen. Ab zehn entstehen Zeichen wie `:` statt der von ScummVM erwarteten Hex-Ziffer. Der [Linker](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_ld.c#L669-L694) schreibt diese Bild-Tags unverändert weiter.
 - Die [feste klassische ScummVM-Bildtabelle](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/object.cpp#L1377-L1425)
   reicht von IM00 bis IM10 (hexadezimal, Zustand 16). Ein 8-Bit-Zustandswert
   bedeutet nicht, dass der Interpreter 255 sichtbare Bilder adressieren kann.
-  Zustand 0 bleibt der bisherige ausgeblendete Zustand. Native Quellgrenze
-  vor Freigabe am oberen Ende bestätigen; keine unbeschränkten Werte
-  an den Bild-Lookup weitergeben.
+  Zustand 0 bleibt ausgeblendet. Der gepinnte, unveränderte ScummC-Exportweg ist daher auf sichtbare Zustände 1–9 begrenzt, obwohl der Interpreter mehr Tags kennt. Die obere exportierbare Grenze noch mit echten Linkerdaten und ScummVM bestätigen.
 - Die Grenze auf drei sichtbare Bilder liegt in Studio-Speicherung, Editor,
   Uploadprüfung und Writer; eine vierte Sonderbehandlung würde nur die
   künstliche Grenze verschieben. Masken je Bild bleiben von der Anzahl
