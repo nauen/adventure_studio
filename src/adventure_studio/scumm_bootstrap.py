@@ -160,23 +160,38 @@ def inject_object_fallback(source: str, header: str) -> tuple[str, str]:
     return source.replace(marker, branch, 1), header + f"\nverb {OBJECT_FALLBACK_VERB};\n"
 
 
-def inject_unhandled_action_cues(source: str, cues) -> str:
+def inject_unhandled_action_cues(source: str, cues, *, filtered_cues=()) -> str:
     """Replace default feedback, not explicit actions or classic state changes."""
-    if not cues:
+    if not cues and not filtered_cues:
         return source
+    from .scumm_verb_presentation import CUSTOM_VERB_ID, FALLBACK_GAME_VERBS
+
     marker = "    script defaultAction(int vrb, int objA, int objB) {\n"
     if source.count(marker) != 1:
         raise ValueError("Unexpected ScummC fallback handler layout")
-    calls = []
-    for name, args, flags in cues:
-        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", name):
-            raise ValueError("Invalid native fallback cue identifier")
-        if any(not re.fullmatch(r"ASGameVar_[A-Za-z][A-Za-z0-9_]*", arg) for arg in args):
-            raise ValueError("Invalid native fallback cue input")
-        calls.append("            " + _cue_start(name, args, flags))
+
+    def calls(entries, indent):
+        for name, args, flags in entries:
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", name):
+                raise ValueError("Invalid native fallback cue identifier")
+            if any(not re.fullmatch(r"ASGameVar_[A-Za-z][A-Za-z0-9_]*", arg) for arg in args):
+                raise ValueError("Invalid native fallback cue input")
+            yield indent + _cue_start(name, args, flags) + "\n"
+
+    by_verb = {}
+    for verb, name, args, flags in filtered_cues:
+        if (not isinstance(verb, str)
+                or verb not in FALLBACK_GAME_VERBS and not CUSTOM_VERB_ID.fullmatch(verb)):
+            raise ValueError("Für die Rückmeldung ein Spielverb mit Ersatzreaktion wählen.")
+        by_verb.setdefault(verb, []).append((name, args, flags))
+    specific = []
+    for verb, entries in by_verb.items():
+        specific.extend((f"            if(vrb == {verb}) {{\n", *calls(entries, "                "),
+                         "                return;\n", "            }\n"))
+    generic = (*calls(cues, "            "), "            return;\n") if cues else ()
     reaction = ("        if(vrb != WalkTo && vrb != PickUp"
                 " && !((vrb == Open || vrb == Close) && objA > 0xF && objA is Openable)) {\n"
-                + "\n".join(calls) + "\n            return;\n        }\n")
+                + "".join((*specific, *generic)) + "        }\n")
     return source.replace(marker, marker + reaction, 1)
 
 

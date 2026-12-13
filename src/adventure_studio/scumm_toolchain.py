@@ -32,7 +32,7 @@ from .scumm_room_notice import RoomNoticeStep
 from .scumm_verb_presentation import VerbPresentationStep, inject_classic_verb_availability, inject_cursor_action_cycle
 from .scumm_action_room_image import RoomActionImageStep
 from .scumm_project import (VoiceLineStep, actor_palette_export_sequences, parse_document,
-                            game_variable_names, game_variable_symbol)
+                            game_variable_names, game_variable_symbol, puzzle_flag_label, puzzle_flag_names, puzzle_flag_symbol)
 
 
 def _voice_charset(document, resources: Path, upstream: Path,
@@ -311,6 +311,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if symbol in header or symbol in bootstrap:
             raise ValueError(f"Native game variable symbol conflicts with bootstrap: {symbol}")
         header += f"\nint {symbol};\n"
+    for name in puzzle_flag_names(document):
+        symbol = puzzle_flag_symbol(name)
+        if symbol in header or symbol in bootstrap:
+            raise ValueError(f"Native Spielmarke kollidiert mit einem bestehenden Symbol: {puzzle_flag_label(name)}")
+        header += f"\nbit {symbol};\n"
     from .scumm_glyph_code_copy import CopyGlyphCodeStep, GLYPH_CODE_SCRATCH
     if any(isinstance(step, CopyGlyphCodeStep)
            for sequence in document.interaction_sequences for step in sequence.steps):
@@ -520,10 +525,16 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         from .scumm_bootstrap import inject_object_fallback
         bootstrap, header = inject_object_fallback(bootstrap, header)
     from .scumm_bootstrap import inject_unhandled_action_cues
-    bootstrap = inject_unhandled_action_cues(bootstrap, tuple(
-        (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
-         cue.native_start_flags)
-        for cue in document.room_cues if cue.start_on_unhandled_action))
+    feedback, feedback_by_verb = [], []
+    for cue in document.room_cues:
+        if cue.start_on_unhandled_action:
+            action = (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
+                      cue.native_start_flags)
+            if cue.unhandled_action_verb is None:
+                feedback.append(action)
+            else:
+                feedback_by_verb.append((cue.unhandled_action_verb, *action))
+    bootstrap = inject_unhandled_action_cues(bootstrap, feedback, filtered_cues=feedback_by_verb)
     from .scumm_cursor import RestoreProjectCursorStep, cursor_for_export, install_cursor_appearance, install_cursor_restore
     cursor = cursor_for_export(document)
     if cursor is not None:
