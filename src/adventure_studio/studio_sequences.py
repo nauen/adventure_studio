@@ -21,6 +21,9 @@ from .scumm_music_stop_all import STOP_ALL_MUSIC_KIND, StopAllMusicStep
 from .scumm_music_master_level import (MASTER_MUSIC_LEVEL_READ, MASTER_MUSIC_LEVEL_SET,
                                      ReadMasterMusicLevelStep, SetMasterMusicLevelStep)
 from .scumm_speech_placement import SpeechPlacement
+from .scumm_project import (
+    PUZZLE_FLAG_ACTIONS, PUZZLE_FLAG_SET, PUZZLE_FLAG_CLEAR, is_puzzle_flag, puzzle_flag_symbol,
+)
 from .scumm_project import STOP_OTHER_SCRIPTS_KIND, StopOtherScriptsStep
 from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
@@ -5747,6 +5750,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, SelectGameValueStep):
         return f"{CHOICE_GAME_VALUE_KIND}: {step.index} → {step.name}"
     if isinstance(step, SetGameVariableStep):
+        if is_puzzle_flag(step.name):
+            return f"Spielmarke {step.name[5:]} {'setzen' if step.value else 'zurücksetzen'}"
         from .scumm_state_lists import state_cell_label
         value = state_cell_label(step.name, list_labels) or f"Spielvariable {step.name}"
         if isinstance(step.value, str):
@@ -6128,6 +6133,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not all(isinstance(item, str) and item.startswith("var:") for item in (actor_id, target_id)):
             raise ValueError("Quell- und Zielwert zum Übernehmen wählen.")
         step = SetGameVariableStep(target_id[4:], actor_id[4:], capture_at_cue_start=kind == CAPTURE_CUE_VALUE_KIND)
+    elif kind in PUZZLE_FLAG_ACTIONS:
+        if not isinstance(target_id, str) or not target_id.strip():
+            raise ValueError("Bitte eine Spielmarke wählen oder benennen.")
+        name = "flag:" + target_id.strip()
+        puzzle_flag_symbol(name)
+        step = SetGameVariableStep(name, int(kind == PUZZLE_FLAG_SET))
     elif kind in ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen"):
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Variable als var:Name im Zielfeld eingeben")
@@ -6969,6 +6980,9 @@ def _step_fields(step):
         return (CHOICE_GAME_VALUE_KIND, "var:" + step.index, None, "var:" + step.name,
                 step.fallback, None, None, "S", "\n".join(map(str, step.values)))
     if isinstance(step, SetGameVariableStep):
+        if is_puzzle_flag(step.name):
+            return (PUZZLE_FLAG_SET if step.value else PUZZLE_FLAG_CLEAR,
+                    None, None, step.name[5:], None, None, None, "S")
         if isinstance(step.value, str):
             kind = CAPTURE_CUE_VALUE_KIND if step.capture_at_cue_start else COPY_GAME_VALUE_KIND
             return kind, "var:" + step.value, None, "var:" + step.name, None, None, None, "S"

@@ -285,6 +285,34 @@ def game_variable_symbol(name: str) -> str:
     return "ASGameVar_" + name
 
 
+PUZZLE_FLAG_SET = "Spielmarke setzen"
+PUZZLE_FLAG_CLEAR = "Spielmarke zurücksetzen"
+PUZZLE_FLAG_ACTIONS = (PUZZLE_FLAG_SET, PUZZLE_FLAG_CLEAR)
+
+
+def puzzle_flag_form_choices(document):
+    return [(f"{reference[5:]}: {'gesetzt' if bit else 'nicht gesetzt'}",
+             f"mark:{bit}:{reference[5:]}")
+            for reference in puzzle_flag_names(document) for bit in (1, 0)]
+
+
+def puzzle_flag_form_target(target, value):
+    if isinstance(target, str) and target.startswith("var:flag:"):
+        return f"mark:{value}:{target[9:]}"
+    return target
+
+
+def puzzle_flag_form_value(target):
+    if not isinstance(target, str) or not target.startswith("mark:"):
+        return None
+    _, bit, name = target.split(":", 2)
+    reference = "flag:" + name
+    puzzle_flag_symbol(reference)
+    if bit not in ("0", "1"):
+        raise ValueError("Spielmarke: gesetzt oder nicht gesetzt wählen.")
+    return "var:" + reference, int(bit)
+
+
 def is_puzzle_flag(name) -> bool:
     return isinstance(name, str) and name.startswith("flag:")
 

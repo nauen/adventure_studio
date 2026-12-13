@@ -16,6 +16,10 @@ from math import isfinite
 from pathlib import Path
 
 from .scumm_actor_movement_animation import MOVEMENT_ANIMATION_KINDS
+from .scumm_project import (
+    PUZZLE_FLAG_ACTIONS, puzzle_flag_names, puzzle_flag_form_choices,
+    puzzle_flag_form_target, puzzle_flag_form_value,
+)
 from .scumm_project import REMOVE_PLACED_PROP_KIND, STOP_OTHER_SCRIPTS_KIND
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      room_object_start_choices, room_object_stop_choices)
@@ -551,6 +555,8 @@ def make_app():
             return [("Nur Untertitel", None),
                     *[(f"Sound: {name}", name) for name in room_sound_ids(raw, room)]]
         document = parse_document(raw)
+        if kind in PUZZLE_FLAG_ACTIONS:
+            return [(name[5:], name[5:]) for name in puzzle_flag_names(document)]
         if kind == MODAL_TEXT_KIND:
             return [("Nicht speichern", None), *((name, f"var:{name}") for name in game_variable_names(document))]
         if kind == ACTOR_RESET_KIND:
@@ -1966,7 +1972,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", SWITCH_PLAYER_KIND, *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, ACTOR_RESET_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, OBJECT_IMAGE_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_SHADOW_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", ACTOR_RENAME_KIND, TURN_FIGURE_KIND, HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_SET_KIND, ACTOR_APPROACH_WIDTH_SET, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", STOP_ALL_MUSIC_KIND, MASTER_MUSIC_LEVEL_SET, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, STOP_OTHER_SCRIPTS_KIND, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", SWITCH_PLAYER_KIND, *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, ACTOR_RESET_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, OBJECT_IMAGE_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_SHADOW_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", ACTOR_RENAME_KIND, TURN_FIGURE_KIND, HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_SET_KIND, ACTOR_APPROACH_WIDTH_SET, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *PUZZLE_FLAG_ACTIONS, *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", STOP_ALL_MUSIC_KIND, MASTER_MUSIC_LEVEL_SET, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, STOP_OTHER_SCRIPTS_KIND, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -4777,6 +4783,11 @@ def make_app():
                              value=current if current in animations else animations[0] if animations else None)
 
         def action_field_labels(kind, raw=None, room=None, actor=None, animation=None):
+            if kind in PUZZLE_FLAG_ACTIONS:
+                fields = [gr.update(visible=False) for _ in action_field_outputs]
+                fields[5] = gr.update(visible=True, label="Spielmarke wählen oder benennen",
+                                      allow_custom_value=True)
+                return tuple(fields)
             if kind == SWITCH_PLAYER_KIND:
                 hidden = [gr.update(visible=False) for _ in action_field_outputs]
                 hidden[6] = gr.update(visible=True, label="Neue Spielfigur")
@@ -5775,7 +5786,8 @@ def make_app():
             return isinstance(target, str) and target.startswith(f"native:{OBJECT_CLASS}:")
 
         def has_named_condition_value(target):
-            return (is_motion_condition(target) or is_running_condition(target)
+            return ((isinstance(target, str) and target.startswith("mark:"))
+                    or is_motion_condition(target) or is_running_condition(target)
                     or (isinstance(target, str) and target.startswith((
                         f"native:{ACTOR_FACING}:", f"native:{ROOM_OBJECT_MEMBERSHIP_KIND}:", f"native:{ACTIVE_PLAYER}:")))
                     or (is_object_class_condition(target) and target.endswith((":clickable", ":untouchable"))))
@@ -5910,11 +5922,13 @@ def make_app():
             return variable_value(target) and operator == "one_of"
 
         def operator_choices(target):
-            if is_animation_condition(target) or (isinstance(target, str) and target.startswith(INVENTORY_POSSESSED_PREFIX)):
+            if (isinstance(target, str) and target.startswith("mark:")) or is_animation_condition(target) or (isinstance(target, str) and target.startswith(INVENTORY_POSSESSED_PREFIX)):
                 return ["=="]
             return [*numeric_comparisons, membership_label] if variable_value(target) else numeric_comparisons
 
         def operator_control(target, operator, **kwargs):
+            kwargs.setdefault("visible", not has_named_condition_value(target)
+                              and not is_object_class_condition(target) and not is_animation_condition(target))
             return gr.update(choices=operator_choices(target), value=operator, **kwargs)
 
         def parse_choice_editor(text, choices):
@@ -5963,11 +5977,13 @@ def make_app():
             names = {value: label for label, value in choices}
             labels = [("Neue Zeile", -1)]
             for i, (join, target, op, value) in enumerate(rows):
+                shown = puzzle_flag_form_target(target, value)
                 display = (f"ist einer von: {', '.join(str(names.get(entry, entry)) for entry in value) or '(keine Werte)'}"
                            if op == "one_of" else f"{op} {names.get(value, value)}")
-                labels.append((f"{i + 3}. {'UND' if join == 'and' else 'ODER'} "
-                               f"{names.get(target, target)} {display}", i))
+                detail = names.get(shown, shown) if shown != target else f"{names.get(target, target)} {display}"
+                labels.append((f"{i + 3}. {'UND' if join == 'and' else 'ODER'} {detail}", i))
             join, target, op, value = rows[index] if index >= 0 else ("and", None, "==", 0)
+            target = puzzle_flag_form_target(target, value)
             return (gr.update(choices=labels, value=index), join,
                     gr.update(choices=choices, value=target), operator_control(target, op),
                     numeric_condition(target, value, op), gr.update(interactive=index >= 0),
@@ -6002,10 +6018,12 @@ def make_app():
             room = room_asset.name
             form = sequence_condition_form(document, identity)
             target, state, operator, second, value, second_operator, join = form
+            target = puzzle_flag_form_target(target, state)
+            second = puzzle_flag_form_target(second, value)
             choices = [(hotspot.id, hotspot.id) for hotspot in room_asset.hotspots]
             choices += [(f"{other.name}: {h.id}", f"{other.name}::{h.id}")
                         for other in document.rooms if other.name != room for h in other.hotspots]
-            choices += live_value_choices(document) + live_grid_choices(document)
+            choices += live_value_choices(document) + live_grid_choices(document) + puzzle_flag_form_choices(document)
             sounds = [(f"Nativer Soundstatus: {asset.id}", f"native:sound-active:{asset.id}")
                       for asset in (*document.sound_assets, *document.device_sound_assets) if asset.room == room]
             player_checks = [
@@ -6398,9 +6416,16 @@ def make_app():
             else:
                 if not second:
                     raise gr.Error("Bitte zuerst die zweite Bedingung wählen.")
-                value = rhs_value(target, value, reference, op, members, choices)
-                if target not in {key for _, key in choices} or value is None:
-                    raise gr.Error("Bitte ein Objekt oder eine Spielvariable und einen Wert wählen.")
+                flag = puzzle_flag_form_value(target)
+                if target not in {key for _, key in choices}:
+                    raise gr.Error("Bitte eine vorhandene Bedingung wählen.")
+                if flag:
+                    target, value = flag
+                    op = "=="
+                else:
+                    value = rhs_value(target, value, reference, op, members, choices)
+                if value is None:
+                    raise gr.Error("Bitte einen Wert wählen.")
                 row = (join, target, op, value)
                 if index == -1:
                     index = len(rows)
@@ -6431,15 +6456,20 @@ def make_app():
                                      rhs, second_rhs, members, second_members):
             choices = (live_value_choices(parse_document(raw))
                        if "one_of" in (operator, second_operator) else ())
-            return (rhs_value(target, state, rhs, operator, members, choices), operator, second,
-                    rhs_value(second, value, second_rhs, second_operator, second_members, choices), second_operator, join)
+            a = puzzle_flag_form_value(target)
+            b = puzzle_flag_form_value(second)
+            return (a[0] if a else target,
+                    a[1] if a else rhs_value(target, state, rhs, operator, members, choices), "==" if a else operator,
+                    b[0] if b else second,
+                    b[1] if b else rhs_value(second, value, second_rhs, second_operator, second_members, choices),
+                    "==" if b else second_operator, join)
 
         def native_condition_save_form(raw, identity, target, box, x, y, loaded, action_room, draft, *args):
             rows = extra_rows(raw, identity, loaded, draft)
             if target is None and box:
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0], x, y)
-            result = native_edit(set_sequence_condition, raw, identity, target, *condition_form_arguments(raw, target, *args),
+            result = native_edit(set_sequence_condition, raw, identity, *condition_form_arguments(raw, target, *args),
                                  additional_conditions=rows, condition_groups=draft[2])
             return publish_condition(publish_action(result, 0), action_room)
 
@@ -6663,7 +6693,7 @@ def make_app():
             if target is None and box:
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0], x, y)
-            result = publish_action(native_edit(duplicate_sequence_variant, raw, identity, target,
+            result = publish_action(native_edit(duplicate_sequence_variant, raw, identity,
                                                 *condition_form_arguments(raw, target, *args), additional_conditions=rows, condition_groups=draft[2]), 0)
             return publish_condition(result, action_room)
 

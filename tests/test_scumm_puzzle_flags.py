@@ -6,7 +6,13 @@ from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
 from adventure_studio.scumm_bootstrap import inject_interaction_sequences
 from adventure_studio.scumm_project import (
     GameDocument, InteractionSequence, SetGameVariableStep, canonical_json,
-    game_variable_names, parse_document, puzzle_flag_names,
+    game_variable_names, parse_document, puzzle_flag_names, puzzle_flag_form_choices,
+    puzzle_flag_form_target, puzzle_flag_form_value,
+)
+
+
+from adventure_studio.studio_sequences import (
+    append_sequence_step, edit_room_cue_action, save_room_cue, set_sequence_condition,
 )
 
 
@@ -21,6 +27,24 @@ class PuzzleFlagTests(unittest.TestCase):
             condition_state=1, condition_second_target="var:Gate", condition_second_value=37)
         self.document = GameDocument("PuzzleFlag", (self.room, destination_fixture()),
                                      interaction_sequences=(self.start, self.observe))
+
+    def test_normal_action_and_cue_form_do_not_require_internal_ids(self):
+        raw = canonical_json(GameDocument("FormFlags", (self.room, destination_fixture())))
+        raw = append_sequence_step(raw, "Harbor", "Key", "Close", "Spielmarke setzen",
+                                   None, None, "Gate", None)
+        raw, cue = save_room_cue(raw, "Harbor", None, "Reset", scope="game")
+        raw = edit_room_cue_action(raw, "Harbor", cue, "steps", "append",
+                                   kind="Spielmarke zurücksetzen", target_id="Gate")
+        raw = append_sequence_step(raw, "Harbor", "Key", "Push", "Warten",
+                                   None, None, None, 1)
+        doc = parse_document(raw)
+        form = dict(puzzle_flag_form_choices(doc))["Gate: nicht gesetzt"]
+        target, bit = puzzle_flag_form_value(form)
+        raw = set_sequence_condition(raw, "Harbor|Key|Push", target, bit)
+        doc = parse_document(raw)
+        self.assertEqual(doc.room_cues[0].steps, (SetGameVariableStep("flag:Gate", 0),))
+        self.assertEqual(doc.interaction_sequences[0].steps, (SetGameVariableStep("flag:Gate", 1),))
+        self.assertEqual(puzzle_flag_form_target(target, doc.interaction_sequences[1].condition_state), form)
 
     def test_round_trip_separates_flag_and_word_with_same_name(self):
         restored = parse_document(canonical_json(self.document))
