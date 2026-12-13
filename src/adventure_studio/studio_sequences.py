@@ -5800,6 +5800,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
                 "debug": "Testmarke"}[step.presentation]
         value = step.caption_name or step.value_name
         content = step.text if value is None else f"{step.text}[{value}]{step.suffix}"
+        if step.parts:
+            content = "".join(part.value if part.kind == "text" else f"[{part.value}]" for part in step.parts)
         response = f" → {step.response_name}" if step.response_name is not None else ""
         return f"{kind}{position}: {content}{response}" + (" · vorübergehend" if not step.imprint else "")
     if isinstance(step, VoiceLineStep):
@@ -6415,11 +6417,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 raise ValueError("Wähle einen Spiel- oder Textwert für die Raummeldung.")
         response = (target_id.removeprefix("var:").strip() or None
                     if mode == "modal" and isinstance(target_id, str) else None)
-        step = RoomNoticeStep(subtitle if subtitle is not None else "",
+        parts = subtitle if isinstance(subtitle, tuple) and mode == "notice" else ()
+        step = RoomNoticeStep("" if parts or subtitle is None else subtitle,
                               None if x is None else int(x), None if y is None else int(y),
                               mode, align, None if clip is None else int(clip),
                               value_name, (animation or "") if (value_name is not None or caption_name is not None) else "",
-                              raster_imprint, color, response, caption_name)
+                              raster_imprint, color, response, caption_name, parts)
     elif kind in ("Gesprochene Zeile", THOUGHT_KIND):
         thought = kind == THOUGHT_KIND
         step = VoiceLineStep(None if thought else target_id or None, subtitle, actor_id,
@@ -7032,7 +7035,7 @@ def _step_fields(step):
         return (step.action_kind, source,
                 step.suffix or None, target,
                 step.clip_right, step.x, step.y, step.alignment or "S", step.text,
-                *((False,) if not step.imprint else ()))
+                *((step.parts,) if step.parts else (False,) if not step.imprint else ()))
     if isinstance(step, VoiceLineStep):
         placement = step.placement
         point = (placement.x, placement.y, placement.alignment) if placement else (320, 100, "S")

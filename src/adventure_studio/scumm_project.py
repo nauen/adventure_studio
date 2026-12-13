@@ -42,7 +42,7 @@ from .scumm_speech_placement import SpeechPlacement
 from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
 from .scumm_glyph_code_copy import CopyGlyphCodeStep, GlyphCodeSource
 from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep, caption_value_names
-from .scumm_room_notice import RoomNoticeStep
+from .scumm_room_notice import NoticePart, RoomNoticeStep
 from .scumm_cue_cases import CueCase, CueCases
 from .scumm_condition_groups import condition_group_spans, fold_condition_rows
 from .scumm_cue_repeat import CueRepeatAction
@@ -1200,7 +1200,7 @@ def authored_value_references(document: GameDocument) -> set[str]:
                                SamplePlayfieldPixelStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep)):
             names.add(step.name)
         elif isinstance(step, RoomNoticeStep):
-            names.update(name for name in (step.value_name, step.response_name) if name is not None)
+            names.update(step.number_references())
         elif isinstance(step, SavedActorPositionStep):
             names.update((step.x_value, step.y_value))
         elif isinstance(step, (PanCameraStep, SetCameraStep)) and isinstance(step.x, str):
@@ -1491,6 +1491,7 @@ def _step_dict(step) -> dict:
               **({"clip_right": step.clip_right} if step.clip_right is not None else {}),
               **({"value_name": step.value_name} if step.value_name is not None else {}),
               **({"caption_name": step.caption_name} if step.caption_name is not None else {}),
+              **({"parts": [{"kind": item.kind, "value": item.value} for item in step.parts]} if step.parts else {}),
               **({"suffix": step.suffix} if step.suffix else {}),
               **({"imprint": False} if not step.imprint else {}),
               **({"color_index": step.color_index} if step.color_index is not None else {}),
@@ -2595,7 +2596,7 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, RoomNoticeStep):
                 if cancelling or step.presentation != "notice":
                     raise ValueError("Eine Raummeldung gehört in den laufenden Ablauf, nicht zur Aktion beim Stoppen.")
-                if step.caption_name is not None and step.caption_name not in declared_captions:
+                if any(name not in declared_captions for name in step.caption_references()):
                     raise ValueError("Wähle einen im Projekt vorhandenen Textwert.")
             elif isinstance(step, (DelayStep, WaitScriptUpdates)) and not cancelling:
                 pass  # DelayStep validates the native timer range.
@@ -3300,7 +3301,7 @@ def _validate_document(document: GameDocument) -> None:
                         raise ValueError("Projektzeiger nach dem begrenzten Spielbild wiederherstellen: "
                                          "Dafür muss die native Zeigergrafik oben ins aktive Spielfeld passen.")
             elif isinstance(step, RoomNoticeStep):
-                if step.caption_name is not None and step.caption_name not in declared_captions:
+                if any(name not in declared_captions for name in step.caption_references()):
                     raise ValueError("Wähle einen im Projekt vorhandenen Textwert.")
             elif not isinstance(step, (DelayStep, WaitScriptUpdates, PauseGameStep, DrawScreenRectangleStep, GameplayControlStep, StopOtherScriptsStep, ScreenOverlayStep)):
                 raise ValueError("Unsupported interaction sequence step")
@@ -4070,13 +4071,17 @@ def _parse_steps(raw_steps) -> tuple:
             steps.append(VerbPresentationStep(step["verb"], step.get("label"), step.get("key"),
                                               step.get("availability"), step.get("background_index")))
         elif kind == "room_notice":
-            step = _only(raw_step, {"type", "text", "x", "y", "presentation", "alignment", "clip_right", "value_name", "suffix", "imprint", "color_index", "response_name", "caption_name"},
+            step = _only(raw_step, {"type", "text", "x", "y", "presentation", "alignment", "clip_right", "value_name", "suffix", "imprint", "color_index", "response_name", "caption_name", "parts"},
                          {"type", "text"})
+            raw_parts = step.get("parts", [])
+            if not isinstance(raw_parts, list):
+                raise ValueError("Die Raummeldung braucht eine Liste von Meldungsbausteinen.")
+            parts = tuple(NoticePart(**_only(item, {"kind", "value"}, {"kind", "value"})) for item in raw_parts)
             steps.append(RoomNoticeStep(step["text"], step.get("x"), step.get("y"),
                                         step.get("presentation", "notice"), step.get("alignment"),
                                         step.get("clip_right"), step.get("value_name"), step.get("suffix", ""),
                                         step.get("imprint", True), step.get("color_index"), step.get("response_name"),
-                                        step.get("caption_name")))
+                                        step.get("caption_name"), parts))
         elif kind == "voice_line":
             step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks", "thought", "placement"},
                          {"type", "sound_id", "text"})

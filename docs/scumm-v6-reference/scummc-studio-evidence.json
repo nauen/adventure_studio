@@ -4876,6 +4876,22 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/49171821471/artifacts/16700832789"
       ]
+    },
+    "composed-live-room-notice": {
+      "anzeige": "Mehrere aktuelle Werte in einer Raummeldung",
+      "regeln": [
+        "string",
+        "str"
+      ],
+      "bereich": "Text und Ton",
+      "status": "Teilbelegt",
+      "studio": "Raummeldung anzeigen → Text- und Wertebausteine einfügen, auswählen und anordnen. Zahlen und vorhandene Textwerte können in derselben Meldung stehen.",
+      "export": "In Station 7 zeigt dieselbe Meldung in unverändertem ScummVM 37/84/Ready und −2/9/Check jeweils pixelgleich zur getrennten statischen Vergleichsmeldung. Wörtliche Prozentzeichen bleiben erhalten. Desktop und 430 px exportieren bytegleich; beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Getrennte native Substitutionen für Objekt- und Aktionsnamen sowie weitere Textkanäle sind nicht in diesem Nachweis enthalten.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_lexer.c#L90-L155",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49177415343/artifacts/16702894495"
+      ]
     }
   }
 }
