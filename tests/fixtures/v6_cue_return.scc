@@ -1,5 +1,5 @@
 // The compiler's hidden return operand uses this reserved v6 variable.
-// Declare it so the ordinary linker allocates the slot even in a tiny game.
+// Reference it by name below so the linker allocates the slot in this tiny game.
 int VAR_RETURN @254;
 
 room Handoff;
@@ -37,7 +37,7 @@ room Handoff {
         if (result != 99) drawBox(120,64,127,71,5);
         else drawBox(120,64,127,71,6);
         delaySeconds(8);
-        if (result == 17) drawBox(180,64,187,71,4);
+        if (result == 17 && VAR_RETURN == 99) drawBox(180,64,187,71,4);
         else drawBox(180,64,187,71,6);
         delaySeconds(3);
         pauseGame();
