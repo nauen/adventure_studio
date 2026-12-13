@@ -171,7 +171,7 @@ def build_room_cue_controls(gr):
             add = gr.Button("Schritt hinzufügen", elem_id="room-cue-add")
             replace_step = gr.Button("Schritt ersetzen", elem_id="room-cue-replace")
             remove = gr.Button("Schritt entfernen")
-            up = gr.Button("Schritt nach oben")
+            up = gr.Button("Schritt nach oben", elem_id="room-cue-step-up")
             down = gr.Button("Schritt nach unten")
         status = gr.Textbox(label="Hintergrundablauf-Status", interactive=False, elem_id="room-cue-status")
         snapshot = gr.State(None)
