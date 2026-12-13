@@ -2459,8 +2459,6 @@ def _validate_document(document: GameDocument) -> None:
         repeat = checked_repetitions(cue.repetitions)
         if type(cue.repeat_until_stopped) is not bool:
             raise ValueError("Bitte wählen, ob der Ablauf bis zum Stopp wiederholt wird.")
-        if cue.repeat_until_stopped and cue.handoff_to is not None:
-            raise ValueError("Ein Ablauf ohne festen letzten Durchlauf kann nicht automatisch danach übergeben.")
         if type(cue.allow_parallel_starts) is not bool:
             raise ValueError("Für parallele Auslösungen muss Ein oder Aus gewählt werden.")
         if sum(triggers) > 1:
@@ -2488,6 +2486,10 @@ def _validate_document(document: GameDocument) -> None:
                              "Für Wiederholungen einen spielweiten Ablauf wählen.")
         if not isinstance(cue.steps, tuple) or not isinstance(cue.on_cancel, tuple):
             raise ValueError("Ein Hintergrundablauf braucht geordnete Aktionen.")
+        if cue.repeat_until_stopped and cue.handoff_to is not None and not any(
+                isinstance(step, CueRepeatAction) and step.operation == "finish"
+                for step in walk_cue_actions(cue.steps)):
+            raise ValueError("Für die Übergabe aus einer offenen Wiederholung zuerst „Wiederholung beenden“ einsetzen.")
         sound_ids = {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
                      if asset.room == room.name}
         local_names = set(room_cue_temporaries(cue))
@@ -2508,8 +2510,8 @@ def _validate_document(document: GameDocument) -> None:
                     game_variable_symbol(step.value)
                 continue
             if isinstance(step, CueRepeatAction):
-                if cancelling or repeat < 2 or cue.repeat_until_stopped:
-                    raise ValueError("Die Aktion gehört in eine feste Wiederholung mit mehreren Durchläufen, nicht zu „Beim Stoppen“.")
+                if cancelling or (repeat < 2 and not cue.repeat_until_stopped):
+                    raise ValueError("Die Aktion gehört in eine Wiederholung, nicht zu „Beim Stoppen“.")
                 continue
             if isinstance(step, (CueComparison, CueCases)):
                 if cancelling:

@@ -1471,7 +1471,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             raise ValueError("Unsupported interaction value-branch step")
         return f"{indent}{code}\n"
 
-    def cue_action(step, indent, captured=None, temporaries=None, repetitions=1):
+    def cue_action(step, indent, captured=None, temporaries=None, repetitions=1, until_stopped=False):
         def operand_symbol(operand):
             if native := game_state_expression(operand):
                 return native
@@ -1482,13 +1482,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return f"{indent}{step.scummc(temporaries[step.name], captured, game_variable_symbol)}\n"
         if isinstance(step, BranchCue):
             return branch_source(step, indent, step.expression(operand_symbol),
-                                 lambda child, level: cue_action(child, level, captured, temporaries, repetitions))
+                                 lambda child, level: cue_action(child, level, captured, temporaries, repetitions, until_stopped))
         if isinstance(step, CueCases):
             def render_actions(steps, level):
-                return "".join(cue_action(child, level, captured, temporaries, repetitions) for child in steps)
+                return "".join(cue_action(child, level, captured, temporaries, repetitions, until_stopped) for child in steps)
             return step.scummc(operand_symbol, render_actions, indent)
         if isinstance(step, CueRepeatAction):
-            return step.scummc(repetitions, indent)
+            return step.scummc(repetitions, indent, until_stopped=until_stopped)
         if isinstance(step, ContinueCueIf):
             return f"{indent}{step.scummc(operand_symbol)}\n"
         if isinstance(step, AuthoredPlayerCommand):
@@ -1809,7 +1809,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         signature, captured = cue_signature(cue)
         layout = room_cue_layout(cue)
         temporaries = layout.temporary_symbols()
-        actions = "".join(cue_action(step, "        ", captured, temporaries, cue.repetitions) for step in cue.steps)
+        actions = "".join(cue_action(step, "        ", captured, temporaries, cue.repetitions,
+                                     cue.repeat_until_stopped) for step in cue.steps)
         body = layout.declarations("        ") + emit_cue_repeat(
             cue.repetitions, actions, "        ", until_stopped=cue.repeat_until_stopped,
             has_boundary_actions=any(isinstance(step, CueRepeatAction) for step in walk_cue_actions(cue.steps)))

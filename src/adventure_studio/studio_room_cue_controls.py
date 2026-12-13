@@ -148,8 +148,8 @@ def build_room_cue_controls(gr):
                                     "Beim Stoppen enden alle Aufrufe dieses Ablaufs.",
                                elem_id="room-cue-parallel-starts")
         repeat_until_stopped = gr.Checkbox(
-            label="Bis zum Stopp wiederholen", value=False, elem_id="room-cue-repeat-until-stopped",
-            info="Wiederholt die Schritte, bis eine Stoppaktion oder eine Ablaufbedingung sie beendet.")
+            label="Ohne feste Durchlaufzahl wiederholen", value=False, elem_id="room-cue-repeat-until-stopped",
+            info="Mit „Wiederholung beenden“ geht es zur gewählten Übergabe. Ein ausdrücklicher Stopp nutzt „Beim Stoppen“.")
         repetitions = gr.Number(label="Durchläufe", value=1, precision=0, minimum=1,
                                 info="1 führt die Schritte einmal aus. Mehrere Durchläufe können normal gestoppt werden.",
                                 elem_id="room-cue-repetitions")
@@ -291,7 +291,7 @@ def build_room_cue_controls(gr):
 
         def scope_actions(mode, current, part, repeats, until_stopped, inline_departure):
             actions = ("Warten", DIALOGUE_WAIT_KIND, *variable_kinds, *PUZZLE_FLAG_ACTIONS, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
-            if part == "steps" and type(repeats) in (int, float) and repeats > 1 and not until_stopped:
+            if part == "steps" and (until_stopped or (type(repeats) in (int, float) and repeats > 1)):
                 actions = (*actions, *CUE_REPEAT_ACTIONS)
             if part == "on_cancel":
                 actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, *DECISION_ACTIONS, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds, *CUE_TEMPORARY_LABELS, ROOM_NOTICE_KIND, "Auf Actor warten"))

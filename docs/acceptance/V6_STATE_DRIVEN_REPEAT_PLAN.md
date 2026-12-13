@@ -27,17 +27,13 @@ Scheduler einmal freigegeben werden; ein normales Break hat nicht noch
 einen künstlichen Warteschritt. Die Übergabe bleibt nach der Schleife.
 Ohne neuen Pfad alte Daten und erzeugten Quellcode unverändert lassen.
 
-Noch zu verbinden: die Typ-/Kontextprüfung und das Editor-Angebot für
-offene Wiederholungen, die Ausgabe der Schritte mit ihrem Schleifenkontext,
-die Bedingung für reguläre Übergabe sowie die Verifikation nach dem
-Kompilieren. Ein in den Aktionen enthaltenes Break ist eine notwendige,
-keine hinreichende Voraussetzung dafür, dass ein offener Ablauf wirklich
-endet. Den bestehenden Zyklenschutz nicht mit einem Pausebefehl nach
-einem möglicherweise sofort eintretenden Break erfüllen. Die Sprungweiten
-im kompilierten Ablauf gezielt prüfen: der jetzige offene Prüfer geht
-davon aus, dass unmittelbar nach dem Schleifenende der Skriptabschluss
-folgt. Bei Übergabe diesen Fall explizit erweitern, statt den Prüfer zu
-überspringen.
+Bei offener Wiederholung eine Übergabe erst nach dem Einfügen von
+„Wiederholung beenden“ speichern. Die vorhandene Zyklusprüfung bewertet
+ein mögliches frühes Ende vor einer Warteaktion weiterhin als unmittelbare
+Übergabe. Nach der Kompilierung prüft der Export den Vorwärts- und
+Rücksprung vor dem Übergabebefehl; ein übergelaufener 16-Bit-Sprung ist
+kein gültiger Export. Editor- und Laufzeitprüfung bleiben getrennt von den
+lokalen Modell- und Sprungtests.
 
 ## Abnahme vor Integration
 

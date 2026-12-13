@@ -32,16 +32,17 @@ class RepeatBoundaryActionsTest(TestCase):
         _, raw = single_seed()
         cue_id = next(row.id for row in parse_document(raw).room_cues if row.label == LABEL)
         for option in (NEXT, FINISH):
-            with self.assertRaisesRegex(ValueError, "feste Wiederholung"):
+            with self.assertRaisesRegex(ValueError, "eine Wiederholung"):
                 edit_room_cue_action(raw, ROOM, cue_id, "steps", "append", kind=option)
         looping, _ = save_room_cue(raw, ROOM, cue_id, LABEL, repeat_until_stopped=True)
-        with self.assertRaisesRegex(ValueError, "feste Wiederholung"):
-            edit_room_cue_action(looping, ROOM, cue_id, "steps", "append", kind=NEXT)
+        looping = edit_room_cue_action(looping, ROOM, cue_id, "steps", "append", kind=NEXT)
+        self.assertIn(CueRepeatAction("next"), next(cue.steps for cue in parse_document(looping).room_cues
+                                                    if cue.id == cue_id))
         fixed, _ = save_room_cue(raw, ROOM, cue_id, LABEL, repetitions=4)
         with self.assertRaisesRegex(ValueError, "Beim Stoppen"):
             edit_room_cue_action(fixed, ROOM, cue_id, "on_cancel", "append", kind=FINISH)
         fixed = edit_room_cue_action(fixed, ROOM, cue_id, "steps", "append", kind=NEXT)
-        with self.assertRaisesRegex(ValueError, "feste Wiederholung"):
+        with self.assertRaisesRegex(ValueError, "eine Wiederholung"):
             save_room_cue(fixed, ROOM, cue_id, LABEL, repetitions=1)
         with self.assertRaisesRegex(ValueError, "gültige Wiederholungsaktion"):
             CueRepeatAction("unknown")
