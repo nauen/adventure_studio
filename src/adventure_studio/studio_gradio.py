@@ -3711,9 +3711,6 @@ def make_app():
         native_object_base_add.click(native_object_base_import,
                                      [native_state, native_room, native_hotspot, native_object_base_file],
                                      [native_state, *native_outputs, native_report])
-        native_object_open_add.click(native_object_open_import,
-                                     [native_state, native_room, native_hotspot, native_object_open_file],
-                                     [native_state, *native_outputs, native_report])
         def object_image_selectors(raw, room_id, object_id, edit, mask):
             doc = parse_document(raw) if raw else None
             room = next((r for r in doc.rooms if r.name == room_id), None) if doc else None
@@ -3736,9 +3733,22 @@ def make_app():
               [native_state, native_room, native_hotspot, native_object_extra_state, native_object_zplane_state],
               [native_object_extra_state, native_object_zplane_state],
               preprocess=False, trigger_mode="always_last", show_progress="hidden")
-        native_object_third_add.click(native_object_extra_import,
-                                      [native_state, native_room, native_hotspot, native_object_extra_state, native_object_third_file],
-                                      [native_state, *native_outputs, native_report, native_object_third_file])
+        def add_second_image(raw, room, hotspot, path, mask):
+            result = native_object_open_import(raw, room, hotspot, path)
+            return (*result, *object_image_selectors(result[0], room, hotspot, None, mask))
+
+        def add_more_images(raw, room, hotspot, state, path, mask):
+            result = native_object_extra_import(raw, room, hotspot, state, path)
+            return (*result, *object_image_selectors(result[0], room, hotspot, state, mask))
+
+        image_select_outputs = [native_object_extra_state, native_object_zplane_state]
+        native_object_open_add.click(add_second_image,
+            [native_state, native_room, native_hotspot, native_object_open_file, native_object_zplane_state],
+            [native_state, *native_outputs, native_report, *image_select_outputs])
+        native_object_third_add.click(add_more_images,
+            [native_state, native_room, native_hotspot, native_object_extra_state,
+             native_object_third_file, native_object_zplane_state],
+            [native_state, *native_outputs, native_report, native_object_third_file, *image_select_outputs])
         # Save geometry and the dependent route form in the same response.
         # The report must not advertise completion while a queued old-form
         # refresh is still able to clear a newly typed connection.
