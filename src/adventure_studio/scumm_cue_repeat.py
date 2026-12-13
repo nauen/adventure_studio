@@ -1,6 +1,35 @@
 """Native repetition of already-authored steps in one cue slot."""
+from dataclasses import dataclass
+
 MAX_NATIVE_CUE_REPEAT = 2 ** 31 - 1
 CUE_INDEX = "ASCueIteration"
+CUE_LOOP_LABEL = "ASRepeatCue"
+CUE_REPEAT_ACTIONS = {"Nächster Durchlauf": "next", "Wiederholung beenden": "finish"}
+
+
+@dataclass(frozen=True)
+class CueRepeatAction:
+    operation: str
+
+    def __post_init__(self):
+        if self.operation not in CUE_REPEAT_ACTIONS.values():
+            raise ValueError("Bitte eine gültige Wiederholungsaktion wählen.")
+
+    @property
+    def label(self):
+        return next(label for label, action in CUE_REPEAT_ACTIONS.items() if action == self.operation)
+
+    def scummc(self, repetitions, indent):
+        if repetitions < 2:
+            raise ValueError("Die Aktion braucht eine feste Wiederholung mit mehreren Durchläufen.")
+        if self.operation == "finish":
+            return f"{indent}break {CUE_LOOP_LABEL};\n"
+        return (f"{indent}{_yield_before_next(repetitions)}\n"
+                f"{indent}continue {CUE_LOOP_LABEL};\n")
+
+
+def _yield_before_next(repetitions):
+    return f"if ({CUE_INDEX} + 1 < {positive_operand(repetitions)}) breakScript();"
 
 
 def checked_repetitions(value: int) -> int:
@@ -18,7 +47,7 @@ def positive_operand(value: int) -> str:
     return f"({positive_operand(high)} * 256 + {low})"
 
 
-def emit_cue_repeat(value: int, body: str, indent: str, *, until_stopped=False) -> str:
+def emit_cue_repeat(value: int, body: str, indent: str, *, until_stopped=False, has_boundary_actions=False) -> str:
     """Wrap a named cue body without changing its serialized action sequence."""
     value = checked_repetitions(value)
     if not body or (value == 1 and not until_stopped):
@@ -27,10 +56,11 @@ def emit_cue_repeat(value: int, body: str, indent: str, *, until_stopped=False) 
     if until_stopped:
         return f"{indent}while (1) {{\n{nested}{indent}    breakScript();\n{indent}}}\n"
     amount = positive_operand(value)
+    label = CUE_LOOP_LABEL + ": " if has_boundary_actions else ""
     return (f"{indent}int {CUE_INDEX};\n"
-            f"{indent}for ({CUE_INDEX} = 0; {CUE_INDEX} < {amount}; {CUE_INDEX} += 1) {{\n"
+            f"{indent}{label}for ({CUE_INDEX} = 0; {CUE_INDEX} < {amount}; {CUE_INDEX} += 1) {{\n"
             f"{nested}"
-            f"{indent}    if ({CUE_INDEX} + 1 < {amount}) breakScript();\n"
+            f"{indent}    {_yield_before_next(value)}\n"
             f"{indent}}}\n")
 
 
