@@ -4717,7 +4717,7 @@
       ]
     },
     "room-cue-multi-case": {
-      "anzeige": "Mehrere Ausgänge für einen Spielwert im Hintergrundablauf",
+      "anzeige": "Mehrere Ausgänge für einen Spielwert in Abläufen und Interaktionen",
       "regeln": [
         "switchblock",
         "switchhead",
@@ -4726,12 +4726,13 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundabläufe → Nach Spielwert verzweigen → Spielwert und feste Fallwerte wählen. Pro Fall und Sonst normale Aktionslisten bearbeiten.",
-      "export": "1440- und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM bestätigt zwei gefüllte Fälle, einen leeren Fall und Sonst mit gemeinsamer Fortsetzung. Eine Änderung am Auswahlwert im gewählten Fall startet keinen anderen Fall. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
+      "studio": "Hintergrundabläufe oder Wertentscheidungen in Interaktionen → Nach Spielwert verzweigen → Spielwert und feste Fallwerte wählen. Pro Fall und Sonst normale Aktionslisten bearbeiten.",
+      "export": "1440- und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM bestätigt zwei gefüllte Fälle, einen leeren Fall und Sonst mit gemeinsamer Fortsetzung. Eine Änderung am Auswahlwert startet keinen anderen Fall. In der zeitgesteuerten Station-7-Interaktion bleiben der gewählte Rätselweg und die gemeinsame Fortsetzung auch nach Escape erhalten. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
       "offen": "Dynamische Fallausdrücke, Fallverkettung, markierte Sprünge und weitere Skriptkontexte bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1243-L1335",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/48726807121/artifacts/16494020497"
+        "https://github.com/nauen/adventure_studio/actions/runs/48726807121/artifacts/16494020497",
+        "https://github.com/nauen/adventure_studio/actions/runs/49041876444/artifacts/16645189523"
       ]
     },
     "cursor-action-input-script": {

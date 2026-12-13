@@ -1,10 +1,16 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 12.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 13.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
+
+**Eine Interaktion kann zwischen mehreren Rätselwegen wählen:**
+Fälle und „Sonst“ im normalen Editor anlegen. Ein leerer passender
+Fall löst „Sonst“ nicht aus. [Station 7 am Desktop, Handy und in
+unverändertem ScummVM](acceptance/V6_INTERACTION_CASE_SELECTION_PLAN.md#nachweis-im-regulären-studio)
+belegt den gemeinsamen Folgeschritt und Escape ohne neue Entscheidung.
 
 **Ein Hintergrundablauf rechnet mit seinen eigenen temporären Werten:**
 In der normalen Berechnung können beide Eingaben und das Ziel zum

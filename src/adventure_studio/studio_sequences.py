@@ -6503,7 +6503,7 @@ INTERACTION_BRANCH_VALUE_KINDS = ("Spielvariable setzen", "Spielvariable ändern
 
 def edit_interaction_value_decision(raw, identity, path, operation, position=None, *,
                                     kind=None, target=None, source=None, amount=None,
-                                    comparison="==", right=None, random_upper=None):
+                                    comparison="==", right=None, random_upper=None, cases_text=None):
     document = parse_document(raw)
     sequence = next((item for item in document.interaction_sequences
                      if not item.story_generated and _identity(item) == identity), None)
@@ -6513,6 +6513,8 @@ def edit_interaction_value_decision(raw, identity, path, operation, position=Non
     def form(previous=None):
         if kind == BRANCH_CUE_KIND:
             return decision_from_form(kind, target, source, amount, comparison, previous)
+        if kind == CASES_CUE_KIND:
+            return cue_cases_from_form(cue_operand_from_form(target), cases_text, previous)
         if path and kind in INTERACTION_BRANCH_VALUE_KINDS:
             if kind == CALCULATE_GAME_VALUE_KIND:
                 return calculation_from_form(target, source, comparison, right)
@@ -6520,7 +6522,7 @@ def edit_interaction_value_decision(raw, identity, path, operation, position=Non
         raise ValueError("Bitte eine Wertentscheidung oder einen Wertschritt im Zweig wählen.")
 
     if operation != "append" and not path and (type(position) is not int
-            or not 0 <= position < len(sequence.steps) or not isinstance(sequence.steps[position], BranchCue)):
+            or not 0 <= position < len(sequence.steps) or not isinstance(sequence.steps[position], (BranchCue, CueCases))):
         raise ValueError("Bitte eine vorhandene Wertentscheidung wählen.")
     steps = edit_action_tree(sequence.steps, path, operation, position, kind, form)
     return _checked(replace(document, interaction_sequences=tuple(
@@ -6546,7 +6548,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     selected = int(step_number)
     if not 0 <= selected < len(steps):
         raise ValueError("Schritt existiert nicht")
-    if isinstance(steps[selected], BranchCue):
+    if isinstance(steps[selected], (BranchCue, CueCases)):
         raise ValueError("Bitte die Wertentscheidung in ihrem eigenen Abschnitt bearbeiten.")
     actor_id = _resolve_action_box(document, sequences[index].room, kind, actor_id)
     replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,

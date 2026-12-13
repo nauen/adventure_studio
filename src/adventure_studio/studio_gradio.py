@@ -2090,6 +2090,7 @@ def make_app():
             native_add = gr.Button("Schritt an Interaktion anhängen", variant="primary", elem_id="native-action-add")
             native_sequence = gr.Dropdown(label="Vorhandene Interaktion", elem_id="native-condition-sequence")
             from .scumm_cue_condition import BRANCH_CUE_KIND
+            from .scumm_cue_cases import CASES_CUE_KIND
             from .studio_interaction_decision_controls import build_interaction_decision_controls
             bind_interaction_decisions = build_interaction_decision_controls(gr)
             native_add_selected = gr.Button("Schritt an ausgewählte Variante anhängen", elem_id="native-action-add-selected")
@@ -6421,7 +6422,7 @@ def make_app():
                 # refresh of the same step must not overwrite an in-progress edit.
                 return (gr.skip(),) * len(step_form)
             fields = context[2]
-            if fields[0] == BRANCH_CUE_KIND:
+            if fields[0] in (BRANCH_CUE_KIND, CASES_CUE_KIND):
                 fields = sequence_step_fields(raw, identity, None)
             selection = (action_subject(raw, identity) + f" / Schritt {int(number)+1}"
                          if identity and number is not None else "")
