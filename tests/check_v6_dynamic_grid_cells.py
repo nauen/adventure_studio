@@ -168,7 +168,8 @@ def browser(output):
 
 
 def stock(output):
-    from adventure_studio.scumm_dialogue_probe import _click
+    from PIL import ImageGrab
+    from adventure_studio.scumm_dialogue_probe import _click, _run
     from adventure_studio.scumm_station_probe import PANELS, run
     from check_v6_named_native_inspection import extract
     from replay_station_cue_capture import VERBS
@@ -179,11 +180,39 @@ def stock(output):
         checkpoint = saves / f"tentacle.c{SLOT:02d}"
         observed = []
 
+        commands = {"Open": 4, "LookAt": 5, "Push": 6, "Close": 7, "Pull": 9}
+
+        def read_log():
+            return log.read_text(errors="replace")
+
         def press(verb, name="status"):
-            _click(*((420, 534) if verb == "Push" else VERBS[verb]))
-            time.sleep(.15)
-            _click(*PANELS[name][2])
-            time.sleep(.3)
+            point = (420, 534) if verb == "Push" else VERBS[verb]
+            event = re.compile(r"Area=1 cmd=(\d+) button=")
+            for attempt in range(3):
+                offset = len(read_log())
+                if verb == "LookAt" and attempt:
+                    _run(["xdotool", "key", "l"], timeout=5)
+                else:
+                    _click(*point)
+                until = time.monotonic() + 1.1
+                chosen = []
+                while time.monotonic() < until and process.poll() is None:
+                    chosen = [int(value) for value in event.findall(read_log()[offset:])]
+                    if chosen:
+                        break
+                    time.sleep(.06)
+                if commands[verb] in chosen:
+                    _click(*PANELS[name][2])
+                    time.sleep(.45)
+                    return
+                # cmd=0 is an ignored click, not a failed puzzle result.
+                # Never repeat a dispatched action after clicking its object.
+                if any(chosen):
+                    break
+                ImageGrab.grab().save(folder / f"ignored-{verb}-{attempt}.png")
+                time.sleep(.55)
+            ImageGrab.grab().save(folder / f"could-not-select-{verb}.png")
+            raise AssertionError((verb, name, chosen, read_log()[offset:]))
 
         def wait(*markers):
             observed.extend(markers)
@@ -194,7 +223,8 @@ def stock(output):
                 if actual == observed:
                     return
                 time.sleep(.08)
-            raise AssertionError((markers, observed))
+            ImageGrab.grab().save(folder / f"missing-grid-marker-{len(observed)}.png")
+            raise AssertionError((markers, observed, read_log().splitlines()[-24:]))
 
         for verb, name, result in (("Close", "status", HIT), ("Push", "status", HIT),
                                     ("Pull", "status", MISS), ("Pull", "alarm", MISS),
