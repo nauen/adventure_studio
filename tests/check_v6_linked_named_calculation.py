@@ -15,28 +15,27 @@ from examples.build_station import EXAMPLE, author_project
 ROOM, PANEL = "Service", "StatusPanel"
 
 
-def authored_station():
+def seed():
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+    raw = append_sequence_step(raw, ROOM, PANEL, "Pull", DEBUG_CHECKPOINT_KIND, None, None,
+                               None, None, subtitle="AS_CALIBRATION_DONE")
+    raw = set_sequence_condition(raw, f"{ROOM}|{PANEL}|Pull", "var:CalibrationA", 41,
+                                 second_target="var:CalibrationB", second_value=17)
+    return story, raw
+
+
+def authored_station():
+    story, raw = seed()
     raw, identifier = save_named_calculation(raw, None, "Wartungswert", ("Messwert",),
                                              ("+", ("*", "Messwert", 2), 1))
     for verb, value, target in (("Open", 20, "CalibrationA"), ("Close", 8, "CalibrationB")):
         raw = append_sequence_step(raw, ROOM, PANEL, verb, NAMED_CALCULATION_KIND, identifier,
                                    None, "var:" + target, None, subtitle=(value,))
-    raw = append_sequence_step(raw, ROOM, PANEL, "Pull", DEBUG_CHECKPOINT_KIND, None, None,
-                               None, None, subtitle="AS_CALIBRATION_DONE")
-    raw = set_sequence_condition(raw, f"{ROOM}|{PANEL}|Pull", "var:CalibrationA", 41,
-                                 second_target="var:CalibrationB", second_value=17)
     return story, raw, identifier
 
 
 def check(upstream, output):
-    from adventure_studio.scumm_dialogue_probe import _click
-    from adventure_studio.scumm_station_probe import PANELS, run
-    from replay_station_cue_capture import VERBS
-    import json
-    import time
-
     _, raw, _ = authored_station()
     build = output / "build"
     build.mkdir(parents=True, exist_ok=True)
@@ -44,6 +43,15 @@ def check(upstream, output):
     export_document(parse_document(raw), build / "resources")
     linked = compile_story_game(build, upstream, output / "linked")
 
+    check_linked(linked, build / "project.json", output)
+
+
+def check_linked(linked, project, output):
+    from adventure_studio.scumm_dialogue_probe import _click
+    from adventure_studio.scumm_station_probe import PANELS, run
+    from replay_station_cue_capture import VERBS
+    import json
+    import time
     from adventure_studio.scumm_binary import _descendants, parse_chunks
     from PIL import ImageGrab
     import re
@@ -88,9 +96,9 @@ def check(upstream, output):
         wait_for(offset, lambda seen: "DEBUG: AS_CALIBRATION_DONE" in seen, 2, "calibration-result")
         return {"first": 41, "second": 17}
 
-    observed = run(linked, output / "observed", build / "project.json", service_observer=witness,
+    observed = run(linked, output / "observed", project, service_observer=witness,
                    service_check_only=True, engine_debug=9)
-    ref = run(linked, output / "reference", build / "project.json")
+    ref = run(linked, output / "reference", project)
     assert observed["service_check_passed"]
     assert ref["passed"] and ref["native_both_endings_same_visible_consequence"] and ref["native_checkpoint_unchanged"]
     (output / "named-result.json").write_text(json.dumps({**observed["service_observation"],

@@ -69,3 +69,11 @@ kleines Quellenprojekt, nicht den regulären Autoreneditor. Die normale
 Projektdatei speichert benannte Formeln und Interaktionsaufrufe getrennt;
 der Compiler exportiert nur in Interaktionen verwendete Formeln.
 Der sichtbare Editor und sein vollständiger Nachweis bleiben offen.
+
+Der sichtbare erste Autorenweg bietet für die Stations-Kalibrierung eine
+benannte Eingabe, die gewählte Rechenart mit einer festen Zahl und einen
+optionalen Korrekturwert. Eine Aktion übernimmt eine Zahl oder einen
+vorhandenen Spielwert und speichert das Ergebnis. Mehrteilige Formeln
+und mehrere Eingaben sind auf Modell-/Compilerebene vorhanden, aber
+noch kein freigegebener Autorenweg. Beim Öffnen einer komplexeren
+Definition darf der Editor sie nicht vereinfachen oder überschreiben.

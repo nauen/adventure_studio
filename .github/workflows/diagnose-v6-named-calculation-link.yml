@@ -1,13 +1,14 @@
-name: Benannte Berechnung im echten Station-Export
+name: Wiederverwendbare Berechnung vom Studio bis zum Spiel
 on:
   push:
     branches: ['diagnostics/v6-named-calculation-link']
 permissions:
   contents: read
 jobs:
-  verify:
+  calculate:
+    name: Berechnung im normalen Studio und unveränderten ScummVM prüfen
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,7 +17,8 @@ jobs:
       - name: Install Studio, ScummC build tools and stock ScummVM
         timeout-minutes: 18
         run: |
-          python -m pip install 'Pillow>=11,<13'
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
           bash .github/scripts/prepare-native-apt.sh
           sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
       - name: Build pinned ScummC and unchanged required upstream assets
@@ -33,10 +35,33 @@ jobs:
           make -j2
           make -C examples/road
           test -s examples/road/vera-gui.char
-      - name: Prove two formula calls in the ordinary linked Station export
+      - name: Start the normal Studio
+        env:
+          CODESPACES: 'true'
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:tests:.
+        run: |
+          mkdir -p /tmp/v6-named-calculation-link
+          nohup python -m adventure_studio.studio_gradio >/tmp/v6-named-calculation-link/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/v6-named-calculation-link/gradio.log
+          exit 1
+      - name: Verify formula, target and persistence contracts
         env:
           PYTHONPATH: src:tests:.
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_linked_named_calculation.py /tmp/scummc-upstream /tmp/v6-named-calculation-link
+        run: python -m unittest -q test_scumm_named_calculation test_scumm_value_calculation test_studio_project
+      - name: Author two calls and reopen on desktop and phone
+        env:
+          PYTHONPATH: src:tests:.
+        run: python tests/check_v6_named_calculation_editor.py browser /tmp/v6-named-calculation-link
+      - name: Prove both formula results and reference endings in stock ScummVM
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_named_calculation_editor.py native /tmp/v6-named-calculation-link
       - uses: actions/upload-artifact@v4
         if: always()
         with:
