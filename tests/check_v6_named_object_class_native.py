@@ -13,7 +13,7 @@ from adventure_studio.scumm_dialogue_probe import _click, _run, _walk_click
 from adventure_studio.scumm_save_load_probe import (
     open_native_global_menu, verify_global_menu_ready, verify_no_original_menu_behind_gmm,
 )
-from adventure_studio.scumm_station_probe import ITEMS, in_room, observation, run
+from adventure_studio.scumm_station_probe import ITEMS, close_rgb, in_room, observation, run
 from check_v6_named_native_inspection import extract
 
 RGB = (250, 48, 96)
@@ -40,7 +40,8 @@ def wait(output, process, label, predicate, timeout=14):
 
 def ink(frame):
     colors = frame.crop(PLAYFIELD).getcolors(640 * 400)
-    return sum(count for count, rgb in colors if rgb == RGB)
+    # Stock ScummVM may quantize the palette in a 16-bit window (RGB565).
+    return sum(count for count, rgb in colors if close_rgb(rgb, RGB, 8))
 
 
 def act(verb):
