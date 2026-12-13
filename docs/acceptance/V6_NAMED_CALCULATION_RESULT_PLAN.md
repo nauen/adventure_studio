@@ -1,7 +1,8 @@
 # Eine wiederverwendbare Berechnung aufrufen und ihr Ergebnis nutzen
 
-**2-V6, Vorbereitung. Pinned ScummC und unverändertes ScummVM sind
-geprüft; der reguläre Autorenweg ist noch nicht umgesetzt.**
+**2-V6, Teilnachweis:** Eine benannte Berechnung mit einer Eingabe lässt
+sich im regulären Studio anlegen und mehrfach verwenden. Die volle
+visuelle Abdeckung komplexer Definitionen bleibt offen.
 
 In einem Rätsel wird dieselbe Berechnung mit unterschiedlichen Eingaben
 gebraucht, zum Beispiel für das Kalibrieren mehrerer Stationsfelder.
@@ -44,36 +45,26 @@ Warten. Die Quelldiagnose ist nicht der Produktnachweis.
   Aufrufe erst dann freigeben, wenn für alle Pfade dieselbe Garantie gilt.
 - Nur tatsächlich benutzten nativen Ergebnisslot symbolisch reservieren.
   Die vorhandenen 16 lokalen Script-Slots sind die native Grenze für
-  Eingaben und lokale Werte. Keine kleinere Formulargrenze. Bestehende
+  Eingaben und lokale Werte. Das bleibt das Ziel auch für den Definitionseditor. Bestehende
   Projekte ohne Berechnung sollen dieselben Exportdateien erzeugen.
 - Speichern/Wiederöffnen, Umbenennen und Entfernen mit verständlichem
   Hinweis bei echten Verweisen. Keine zweite allgemeine Skriptoberfläche.
 
-## Abnahme vor Integration
+## Nachweis im regulären Studio
 
-Dieselbe benannte Berechnung mit zwei verschiedenen Eingaben im normalen
-Station-7-Editor aufrufen und die Ergebnisse unmittelbar in zwei
-vorhandene Spielwerte schreiben. Zwei sichtbare Bedingungen werten die
-Werte getrennt aus; ein weiterer Aufruf zeigt, dass er nicht irrtümlich
-den letzten Wert übernimmt. Nicht berechenbare Eingaben und Verweise
-werden nachvollziehbar behandelt. Dieselbe Projektdatei bei 430 px
-wieder öffnen, Exportbytes vergleichen, unverändert in ScummVM starten
-und Kontrollspielstand sowie beide bisherigen Enden erhalten. Die
-Quelldiagnose hier ersetzt keine Abnahme im regulären Studio.
+Im Station-7-Editor wurde die Berechnung „Wartungswert“ angelegt:
+Messwert mal zwei, danach eins addieren. Zwei gewöhnliche Aktionen am
+Statusfeld verwenden dieselbe Formel mit 20 und 8; eine nachfolgende
+Bedingung prüft die beiden getrennten Ergebniswerte 41 und 17.
+[GitHub Actions](https://github.com/nauen/adventure_studio/actions/runs/49171821471/artifacts/16700832789) öffnete das gespeicherte Projekt in Chrome am
+Desktop und bei 430 px erneut, verglich die bytegleichen Exporte
+(SHA-256 `01e0ab87e446ca30e84231aebbeaaa563aa6d17fd7832b1c030469963f1f1356`)
+und spielte genau dieses Paket in unverändertem ScummVM. Beide alten
+Station-7-Enden und der Kontrollspielstand blieben erhalten.
 
-## Zwischenstand der Implementierung
-
-Der [Lauf mit vom Studio-Modul erzeugtem nativen Ausdruck](https://github.com/nauen/adventure_studio/actions/runs/49164878491/artifacts/16697418371)
-prüft im unveränderten ScummVM erneut die Werte 41 und 17. Er benutzt ein
-kleines Quellenprojekt, nicht den regulären Autoreneditor. Die normale
-Projektdatei speichert benannte Formeln und Interaktionsaufrufe getrennt;
-der Compiler exportiert nur in Interaktionen verwendete Formeln.
-Der sichtbare Editor und sein vollständiger Nachweis bleiben offen.
-
-Der sichtbare erste Autorenweg bietet für die Stations-Kalibrierung eine
-benannte Eingabe, die gewählte Rechenart mit einer festen Zahl und einen
-optionalen Korrekturwert. Eine Aktion übernimmt eine Zahl oder einen
-vorhandenen Spielwert und speichert das Ergebnis. Mehrteilige Formeln
-und mehrere Eingaben sind auf Modell-/Compilerebene vorhanden, aber
-noch kein freigegebener Autorenweg. Beim Öffnen einer komplexeren
-Definition darf der Editor sie nicht vereinfachen oder überschreiben.
+Die normale Aktion kann alle deklarierten Eingaben als feste Zahlen
+oder vorhandene Spielwerte belegen. Im Definitionseditor ist die hier
+geprüfte Ein-Eingaben-Formel vollständig bearbeitbar; bereits gespeicherte
+komplexere Definitionen werden nicht vereinfacht oder überschrieben.
+Für komplexe Definitionen und weitere Aufrufkontexte fehlen noch der
+vollständige Autorenweg und der zugehörige Spielnachweis.
