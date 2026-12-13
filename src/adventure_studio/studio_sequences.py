@@ -21,6 +21,9 @@ from .scumm_music_stop_all import STOP_ALL_MUSIC_KIND, StopAllMusicStep
 from .scumm_music_master_level import (MASTER_MUSIC_LEVEL_READ, MASTER_MUSIC_LEVEL_SET,
                                      ReadMasterMusicLevelStep, SetMasterMusicLevelStep)
 from .scumm_speech_placement import SpeechPlacement
+from .scumm_project import (
+    PUZZLE_FLAG_ACTIONS, PUZZLE_FLAG_SET, PUZZLE_FLAG_CLEAR, is_puzzle_flag, puzzle_flag_label, puzzle_flag_reference,
+)
 from .scumm_project import STOP_OTHER_SCRIPTS_KIND, StopOtherScriptsStep
 from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
@@ -5024,10 +5027,19 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         label = "ist einer von" if operator == "one_of" else operator
         return f"{label} {comparison_label(value)}"
 
+    def describe_comparison(target, operator, value):
+        if target.startswith("var:flag:"):
+            return f"Spielmarke {puzzle_flag_label(target[4:])} {'gesetzt' if value else 'nicht gesetzt'}"
+        return f"{target_label(target)} {comparison_text(operator, value)}"
+
     def describe(item):
         if item.condition_variable is not None:
-            label = state_cell_label(item.condition_variable, list_labels) or f"Variable {item.condition_variable}"
-            primary = f"{label} {comparison_text(item.condition_operator, item.condition_state)}"
+            if is_puzzle_flag(item.condition_variable):
+                primary = describe_comparison("var:" + item.condition_variable,
+                                              item.condition_operator, item.condition_state)
+            else:
+                label = state_cell_label(item.condition_variable, list_labels) or f"Variable {item.condition_variable}"
+                primary = f"{label} {comparison_text(item.condition_operator, item.condition_state)}"
         elif item.condition_hotspot_id is not None:
             primary = f"{item.condition_hotspot_id}={item.condition_state}"
         elif item.condition_native is not None:
@@ -5035,7 +5047,7 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         else:
             primary = None
         if item.additional_conditions:
-            rows = [(join, f"{target_label(target)} {comparison_text(operator, value)}")
+            rows = [(join, describe_comparison(target, operator, value))
                     for join, target, operator, value in item.condition_tail]
             expression = fold_condition_rows(primary, rows, item.condition_groups,
                 lambda join, left, right: f"({left} {'UND' if join == 'and' else 'ODER'} {right})")
@@ -5043,8 +5055,9 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         else:
             guard = f" [wenn {primary}]" if primary is not None else " [sonst/immer]"
             if item.condition_second_target is not None:
-                guard += (f" {item.condition_join.upper()} {target_label(item.condition_second_target)} "
-                          f"{comparison_text(item.condition_second_operator, item.condition_second_value)}")
+                comparison = describe_comparison(item.condition_second_target,
+                                                item.condition_second_operator, item.condition_second_value)
+                guard += f" {item.condition_join.upper()} {comparison}"
         return (f"{item.room} / {item.hotspot_id} / {verb_labels.get(item.verb, item.verb)}" + guard
                 + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else "")
                 + (f" [Quelle: {item.use_item_id}]" if item.use_item_id is not None else ""))
@@ -5747,6 +5760,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, SelectGameValueStep):
         return f"{CHOICE_GAME_VALUE_KIND}: {step.index} → {step.name}"
     if isinstance(step, SetGameVariableStep):
+        if is_puzzle_flag(step.name):
+            return f"Spielmarke {puzzle_flag_label(step.name)} {'setzen' if step.value else 'zurücksetzen'}"
         from .scumm_state_lists import state_cell_label
         value = state_cell_label(step.name, list_labels) or f"Spielvariable {step.name}"
         if isinstance(step.value, str):
@@ -6128,6 +6143,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not all(isinstance(item, str) and item.startswith("var:") for item in (actor_id, target_id)):
             raise ValueError("Quell- und Zielwert zum Übernehmen wählen.")
         step = SetGameVariableStep(target_id[4:], actor_id[4:], capture_at_cue_start=kind == CAPTURE_CUE_VALUE_KIND)
+    elif kind in PUZZLE_FLAG_ACTIONS:
+        if not isinstance(target_id, str) or not target_id.strip():
+            raise ValueError("Bitte eine Spielmarke wählen oder benennen.")
+        step = SetGameVariableStep(puzzle_flag_reference(target_id), int(kind == PUZZLE_FLAG_SET))
     elif kind in ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen"):
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Variable als var:Name im Zielfeld eingeben")
@@ -6969,6 +6988,9 @@ def _step_fields(step):
         return (CHOICE_GAME_VALUE_KIND, "var:" + step.index, None, "var:" + step.name,
                 step.fallback, None, None, "S", "\n".join(map(str, step.values)))
     if isinstance(step, SetGameVariableStep):
+        if is_puzzle_flag(step.name):
+            return (PUZZLE_FLAG_SET if step.value else PUZZLE_FLAG_CLEAR,
+                    None, None, puzzle_flag_label(step.name), None, None, None, "S")
         if isinstance(step.value, str):
             kind = CAPTURE_CUE_VALUE_KIND if step.capture_at_cue_start else COPY_GAME_VALUE_KIND
             return kind, "var:" + step.value, None, "var:" + step.name, None, None, None, "S"

@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Benannte Spielmarken für Rätsel:** „Siegel geprüft“ im normalen Editor
+setzen, zurücksetzen und direkt als Ja/Nein-Bedingung nutzen. [Station 7
+am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_NAMED_PUZZLE_FLAGS_PLAN.md#nachweis-im-regulären-studio)
+belegt zwei unabhängige Marken und den erhaltenen Zustand nach Laden.
+2-V6 bleibt offen.
+
 **Unbelegte Spielaktionen können je Verb anders reagieren:**
 Ein spielweiter Hintergrundablauf kann ein vorhandenes klassisches oder
 eigenes Spielverb wählen. [Station 7 am Desktop, Handy und in unverändertem

@@ -285,7 +285,77 @@ def game_variable_symbol(name: str) -> str:
     return "ASGameVar_" + name
 
 
+PUZZLE_FLAG_SET = "Spielmarke setzen"
+PUZZLE_FLAG_CLEAR = "Spielmarke zurücksetzen"
+PUZZLE_FLAG_ACTIONS = (PUZZLE_FLAG_SET, PUZZLE_FLAG_CLEAR)
+
+
+def puzzle_flag_reference(label: str) -> str:
+    from unicodedata import category, normalize
+    from urllib.parse import quote
+
+    if not isinstance(label, str):
+        raise ValueError("Bitte eine Spielmarke wählen oder benennen.")
+    name = normalize("NFC", label.strip())
+    if not name or any(category(char) in ("Cc", "Cs") for char in name):
+        raise ValueError("Bitte eine Spielmarke ohne Steuerzeichen benennen.")
+    return "flag:" + quote(name, safe="")
+
+
+def puzzle_flag_label(reference: str) -> str:
+    from urllib.parse import unquote
+
+    if not is_puzzle_flag(reference):
+        raise ValueError("Bitte eine Spielmarke wählen.")
+    name = unquote(reference[5:], errors="strict")
+    if puzzle_flag_reference(name) != reference:
+        raise ValueError("Die Spielmarke hat keinen gültigen Namen.")
+    return name
+
+
+def puzzle_flag_form_choices(document):
+    return [(f"{puzzle_flag_label(reference)}: {'gesetzt' if bit else 'nicht gesetzt'}",
+             f"mark:{bit}:{reference[5:]}")
+            for reference in puzzle_flag_names(document) for bit in (1, 0)]
+
+
+def puzzle_flag_form_target(target, value):
+    if isinstance(target, str) and target.startswith("var:flag:"):
+        return f"mark:{value}:{target[9:]}"
+    return target
+
+
+def puzzle_flag_form_value(target):
+    if not isinstance(target, str) or not target.startswith("mark:"):
+        return None
+    _, bit, name = target.split(":", 2)
+    reference = "flag:" + name
+    puzzle_flag_symbol(reference)
+    if bit not in ("0", "1"):
+        raise ValueError("Spielmarke: gesetzt oder nicht gesetzt wählen.")
+    return "var:" + reference, int(bit)
+
+
+def is_puzzle_flag(name) -> bool:
+    return isinstance(name, str) and name.startswith("flag:")
+
+
+def puzzle_flag_symbol(name: str) -> str:
+    from hashlib import sha256
+
+    label = puzzle_flag_label(name)
+    if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", label):
+        return "ASGameFlag_" + label
+    return "ASGameFlag_U_" + sha256(label.encode("utf-8")).hexdigest()[:32]
+
+
+def puzzle_flag_names(document: GameDocument) -> tuple[str, ...]:
+    return tuple(sorted(name for name in authored_value_references(document) if is_puzzle_flag(name)))
+
+
 def game_value_expression(name: str) -> str:
+    if is_puzzle_flag(name):
+        return puzzle_flag_symbol(name)
     grid = state_grid_cell(name)
     if grid is not None:
         key, row, column = grid
@@ -1139,7 +1209,8 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
             return (dynamic[1],)
         return () if state_list_cell(name) is not None or state_grid_cell(name) is not None else (name,)
 
-    return tuple(sorted({scalar for name in authored_value_references(document) for scalar in scalars(name)}))
+    return tuple(sorted({scalar for name in authored_value_references(document) if not is_puzzle_flag(name)
+                         for scalar in scalars(name)}))
 
 
 def _step_dict(step) -> dict:
@@ -1875,9 +1946,20 @@ def _validate_document(document: GameDocument) -> None:
             if isinstance(value, str):
                 check_value_reference(value[4:], allow_dynamic_grid=allow_dynamic_grid)
 
+    def check_flag_condition(name, operator, value):
+        puzzle_flag_symbol(name)
+        if operator != "==" or type(value) is not int or value not in (0, 1):
+            raise ValueError("Eine Spielmarke nur auf gesetzt oder nicht gesetzt prüfen.")
+
     def check_value_step(step, *, cue_frame=False):
         if type(step.capture_at_cue_start) is not bool:
             raise ValueError("Die Auswahl für den Ablaufstart muss eindeutig sein.")
+        if is_puzzle_flag(step.name):
+            puzzle_flag_symbol(step.name)
+            if (step.relative is not False or step.random_upper is not None or step.capture_at_cue_start
+                    or type(step.value) is not int or step.value not in (0, 1)):
+                raise ValueError("Eine Spielmarke nur setzen oder zurücksetzen.")
+            return
         if step.capture_at_cue_start:
             if not cue_frame:
                 raise ValueError("Ein Wert vom Ablaufstart ist nur im Hintergrundablauf verfügbar.")
@@ -2564,16 +2646,19 @@ def _validate_document(document: GameDocument) -> None:
                                     costume_ids=costumes_by_name,
                                     cue_symbols={cue.id: cue.id for cue in available_room_cues(document.room_cues, room.name)})
         if sequence.condition_variable is not None:
-            check_value_reference(sequence.condition_variable, allow_dynamic_grid=True)
             value = sequence.condition_state
             if sequence.condition_hotspot_id is not None:
                 raise ValueError("Variable condition cannot also compare an object state")
-            if sequence.condition_operator == "one_of":
-                check_member_references(value, allow_dynamic_grid=True)
-            elif isinstance(value, str) and value.startswith("var:"):
-                check_value_reference(value[4:], allow_dynamic_grid=True)
-            elif type(value) is not int or not -32768 <= value <= 32767:
-                raise ValueError("Variable condition requires a game value or a signed 16-bit number")
+            if is_puzzle_flag(sequence.condition_variable):
+                check_flag_condition(sequence.condition_variable, sequence.condition_operator, value)
+            else:
+                check_value_reference(sequence.condition_variable, allow_dynamic_grid=True)
+                if sequence.condition_operator == "one_of":
+                    check_member_references(value, allow_dynamic_grid=True)
+                elif isinstance(value, str) and value.startswith("var:"):
+                    check_value_reference(value[4:], allow_dynamic_grid=True)
+                elif type(value) is not int or not -32768 <= value <= 32767:
+                    raise ValueError("Variable condition requires a game value or a signed 16-bit number")
         elif (sequence.condition_hotspot_id is None) != (sequence.condition_state is None):
             raise ValueError("Interaction condition requires both an object and a state")
         if sequence.condition_hotspot_id is not None and not valid_condition_object(
@@ -2597,7 +2682,9 @@ def _validate_document(document: GameDocument) -> None:
             if (not isinstance(target, str) or not sequence.has_condition
                     or join not in ("and", "or") or operator not in VALUE_COMPARISON_OPERATORS):
                 raise ValueError("Combined condition requires valid comparisons")
-            if target.startswith("var:"):
+            if target.startswith("var:") and is_puzzle_flag(target[4:]):
+                check_flag_condition(target[4:], operator, value)
+            elif target.startswith("var:"):
                 check_value_reference(target[4:], allow_dynamic_grid=True)
                 if operator == "one_of":
                     check_member_references(value, allow_dynamic_grid=True)
@@ -3383,6 +3470,7 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Interaction alternatives need distinct states of one object or variable and at most one fallback")
     variable_names = game_variable_names(document)
     reserved = ({game_variable_symbol(name) for name in variable_names}
+                | {puzzle_flag_symbol(name) for name in puzzle_flag_names(document)}
                 | {state_list_symbol(name) for name in state_lists}
                 | {state_grid_symbol(name) for name in state_grids})
     symbols = ({room.name for room in document.rooms}

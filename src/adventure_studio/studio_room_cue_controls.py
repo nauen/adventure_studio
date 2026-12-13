@@ -10,6 +10,7 @@ from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PL
 from .scumm_frame_wait import FRAME_WAIT_KIND
 from .scumm_room_notice import ROOM_NOTICE_KIND
 from .scumm_cue_local_layout import CUE_TEMPORARY_LABELS
+from .scumm_project import PUZZLE_FLAG_ACTIONS, puzzle_flag_label, puzzle_flag_names
 from .scumm_project import GAMEPLAY_CONTROL_LABELS, RoomCue, game_variable_names, parse_document, room_cue_temporaries
 from .scumm_state_lists import state_value_choices
 from .scumm_state_grid import grid_value_choices
@@ -104,7 +105,7 @@ def build_room_cue_controls(gr):
                       COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND, CALCULATE_GAME_VALUE_KIND)
     queue_kinds = tuple(label for label, _ in QUEUED_GAME_ACTIONS.values())
     kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten", FRAME_WAIT_KIND, ROOM_NOTICE_KIND,
-             *ROOM_PALETTE_ACTION_KINDS, *variable_kinds, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(),
+             *ROOM_PALETTE_ACTION_KINDS, *variable_kinds, *PUZZLE_FLAG_ACTIONS, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(),
              AUTHORED_PLAYER_COMMAND_KIND, *CUE_ACTOR_ACTIONS, *queue_kinds)
     with gr.Group(elem_id="room-cue-editor"):
         gr.Markdown("### Hintergrundabläufe\nDiese Schritte laufen unabhängig von einer Interaktion. "
@@ -269,7 +270,7 @@ def build_room_cue_controls(gr):
                     [native, room], outputs, show_progress="hidden")
 
         def scope_actions(mode, current, part, repeats, until_stopped):
-            actions = ("Warten", *variable_kinds, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
+            actions = ("Warten", *variable_kinds, *PUZZLE_FLAG_ACTIONS, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
             if part == "steps" and type(repeats) in (int, float) and repeats > 1 and not until_stopped:
                 actions = (*actions, *CUE_REPEAT_ACTIONS)
             if part == "on_cancel":
@@ -302,6 +303,11 @@ def build_room_cue_controls(gr):
                      source=None, operator=None, selected_cue=None):
             document = parse_document(raw) if raw else None
             area = next((r for r in document.rooms if r.name == selected_room), None) if document else None
+            if selected_kind in PUZZLE_FLAG_ACTIONS:
+                names = [(puzzle_flag_label(name), puzzle_flag_label(name)) for name in puzzle_flag_names(document)] if document else []
+                return (gr.update(label="Spielmarke wählen oder benennen", choices=names, value=value,
+                                  allow_custom_value=True, visible=True),
+                        *(gr.update(visible=False) for _ in range(5)), gr.update(visible=False))
             if selected_kind in CUE_TEMPORARY_LABELS:
                 if selected_cue is None:
                     return (gr.skip(),) * (len(operand_outputs) - 1)
@@ -459,7 +465,7 @@ def build_room_cue_controls(gr):
               operand_outputs, queue=False, show_progress="hidden")
 
         def refresh_variable_choices(raw, selected_room, selected_kind, selected_cue, part):
-            if selected_kind not in (*variable_kinds, *DECISION_ACTIONS, *CUE_TEMPORARY_LABELS):
+            if selected_kind not in (*variable_kinds, *PUZZLE_FLAG_ACTIONS, *DECISION_ACTIONS, *CUE_TEMPORARY_LABELS):
                 return gr.skip(), gr.skip(), gr.skip()
             if selected_kind in CUE_TEMPORARY_LABELS and selected_cue is None:
                 return gr.skip(), gr.skip(), gr.skip()
