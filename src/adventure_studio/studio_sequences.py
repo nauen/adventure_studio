@@ -4644,6 +4644,8 @@ def remove_custom_verb(raw, identifier):
                                          for step in seq.steps)
            for seq in document.interaction_sequences):
         raise ValueError("Entferne zuerst die Interaktionen dieser Spielaktion.")
+    if any(cue.unhandled_action_verb == identifier for cue in document.room_cues):
+        raise ValueError("Entferne zuerst die spielweite Rückmeldung für diese Spielaktion.")
     return _checked(replace(document,
         custom_verbs=tuple(verb for verb in document.custom_verbs if verb.id != identifier),
         cursor_action_order=tuple(verb for verb in document.cursor_action_order if verb != identifier)))
@@ -4756,6 +4758,7 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
                   start_on_game: bool | None = None, start_on_exit: bool | None = None,
                   start_on_inventory_update: bool | None = None, save_load_trigger: str | None = None,
                   start_on_unhandled_action: bool | None = None, scene_boundary_trigger: str | None = None,
+                  unhandled_action_verb: str | None = None,
                   continue_during_scene: bool | None = None,
                   allow_parallel_starts: bool | None = None, handoff_to: str | None = None,
                   repetitions: int | None = None, repeat_until_stopped: bool | None = None) -> tuple[str, str]:
@@ -4776,6 +4779,10 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
         settings["save_load_trigger"] = None if save_load_trigger == "" else save_load_trigger
     if start_on_unhandled_action is not None:
         settings["start_on_unhandled_action"] = start_on_unhandled_action
+    if unhandled_action_verb is not None:
+        settings["unhandled_action_verb"] = None if unhandled_action_verb == "" else unhandled_action_verb
+    elif start_on_unhandled_action is False:
+        settings["unhandled_action_verb"] = None
     if scene_boundary_trigger is not None:
         settings["scene_boundary_trigger"] = None if scene_boundary_trigger == "" else scene_boundary_trigger
     if continue_during_scene is not None:
