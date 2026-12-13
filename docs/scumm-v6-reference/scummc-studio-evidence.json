@@ -4585,11 +4585,12 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundabläufe → Spielweit → Starten → Bei einer Inventaraktion.",
-      "export": "Station 7 reagiert im unveränderten ScummVM auf zwei Aufnahmen in verschiedenen Räumen. Der sichtbare Zähler wechselt 0 → 1 → 1 → 2; ein Raumwechsel ohne Aufnahme bleibt ohne Signal. Desktop und 430 px exportieren bytegleich; beide Spielenden und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Besitzübergabe und Laden sind keine separaten Spielnachweise. Mehrere Meldungen desselben Skriptupdates können zusammenfallen; kein eigener Filter auf die native Objekt-ID.",
+      "studio": "Hintergrundabläufe → Spielweit → Starten → Bei einer Inventaraktion → Jeder Gegenstand oder namentlich gewählter Gegenstand.",
+      "export": "Station 7 reagiert im unveränderten ScummVM auf zwei Aufnahmen in verschiedenen Räumen. Gesamt: 0 → 1 → 1 → 2; nur Werkzeug: 0 → 0 → 0 → 1. Ein Raumwechsel ohne Aufnahme bleibt ohne Signal. Desktop und 430 px exportieren bytegleich; beide Spielenden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Besitzübergabe und Laden sind keine separaten Spielnachweise. Mehrere Meldungen desselben Gegenstands im selben Skriptupdate können zusammenfallen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc#L670-L689",
       "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49117244896/artifacts/16678176173",
         "https://github.com/nauen/adventure_studio/actions/runs/49000329124/artifacts/16628153182",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script.cpp#L886-L892"
       ]
