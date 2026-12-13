@@ -97,8 +97,14 @@ def browser(output):
     assert (output / "1440.zip").read_bytes() == (output / "430.zip").read_bytes()
 
 
+def message_ink(baseline, current):
+    glyph_color = (65, 129, 189)
+    return sum(old != glyph_color and new == glyph_color
+               for old, new in zip(baseline.getdata(), current.getdata(), strict=True))
+
+
 def native(browser_output, output):
-    from PIL import ImageChops, ImageGrab
+    from PIL import ImageGrab
     from adventure_studio.scumm_station_probe import PANELS, _walk_click, close_rgb, in_room, observation, run
     from check_v6_named_native_inspection import extract
     from replay_station_cue_capture import VERBS
@@ -131,8 +137,9 @@ def native(browser_output, output):
 
         baseline = frame().crop((295, 230, 806, 280))
         def ink(image):
-            diff = ImageChops.difference(baseline, image.crop((295, 230, 806, 280)))
-            return sum(diff.convert("L").histogram()[25:])
+            # Palette marker can recolor this crop too; count only new caption glyphs.
+            live = image.crop((295, 230, 806, 280))
+            return message_ink(baseline, live)
 
         def marker(image):
             colors = image.crop((204, 300, 820, 490)).getcolors(640 * 400)

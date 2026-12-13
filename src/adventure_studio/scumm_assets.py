@@ -18,6 +18,22 @@ from .scumm_direction import actor_facing_angle
 from .scumm_room_routes import room_route_symbol
 from .targets import RoomGeometry, validate_geometry, validate_project_room_count
 
+# The pinned Road bootstrap uses 1 (Pickable) and 2 (Openable).
+# The classic target reserves the remaining engine class IDs listed here.
+AUTHORED_OBJECT_CLASS_SLOTS = frozenset(range(1, 33)) - {1, 2, 20, 21, 22, 29, 30, 31, 32}
+
+
+def initial_object_class_symbols(rooms):
+    occupied = {room.name for room in rooms} | {h.id for room in rooms for h in room.hotspots}
+    slots = sorted({slot for room in rooms for h in room.hotspots for slot in h.initial_object_classes})
+    result = {}
+    for slot in slots:
+        name = f"ASInitialClass{slot}"
+        while name in occupied:
+            name += "_"
+        result[slot] = name
+    return result
+
 _IDENTIFIER = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 
 
@@ -68,6 +84,7 @@ class RoomHotspot:
     arrival_object: str | None = None  # hotspot ID in the existing destination room
     approach_direction: str | None = None
     shared_room_route: str | None = None
+    initial_object_classes: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -370,6 +387,11 @@ def _validate(room: RoomAsset) -> None:
                 not isinstance(hotspot.approach_direction, str)
                 or hotspot.approach_direction not in OBJECT_APPROACH_DIRECTIONS):
             raise ValueError("Für die Objektausrichtung eine Himmelsrichtung wählen.")
+        classes = hotspot.initial_object_classes
+        if (not isinstance(classes, tuple)
+                or any(type(slot) is not int or slot not in AUTHORED_OBJECT_CLASS_SLOTS for slot in classes)
+                or len(set(classes)) != len(classes)):
+            raise ValueError("Für das Raumobjekt gültige Starteigenschaften einmalig auswählen.")
         if hotspot.pickup:
             pickups.add(hotspot.id)
         _scumm_string(hotspot.label)
@@ -1056,7 +1078,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                        dialogue_voice_cues=(), dialogue_animation_cues=(),
                        authored_arrival: bool = False, use_source_ids=(),
                        combination_bindings=None, traversed_passages=frozenset(),
-                       runtime_object_names=None, object_arrival: bool = False, shared_route_aliases=None) -> str:
+                       runtime_object_names=None, object_arrival: bool = False, shared_route_aliases=None,
+                       initial_class_symbols=None) -> str:
     shared_route_aliases = shared_route_aliases or {}
     # Assets still belong to the physical resource, even while the actor
     # and room scripts use a logical room number.
@@ -1219,6 +1242,10 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     # The external test bootstrap provides verbs, actor and UI. A generated
     # room always owns its own entry script, even when it has no hotspots.
     parts = ["#include <scummVars6.s>\n", '#include "common.sch"\n']
+    symbols = (initial_object_class_symbols((room,)) if initial_class_symbols is None
+               else initial_class_symbols)
+    for slot in sorted({slot for h in room.hotspots for slot in h.initial_object_classes}):
+        parts.append(f"class {symbols[slot]} @{slot};\n")
     destinations = ({r.destination_room for r in room.use_rules if r.destination_room}
                     | {h.exit_destination for h in room.hotspots if h.exit_destination})
     requirements = _inventory_references(room) | recipe_operands
@@ -1346,8 +1373,10 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                              else f', {{ 0, 0, "{hotspot.id}Third.bmp" }}')
                 parts.append(f'        states = {{ {first}, {second}{third} }};\n')
             parts.append("        state = 0;\n" if hotspot.id in hidden else "        state = 1;\n")
-        if hotspot.pickup:
-            parts.append("        class = { Pickable };\n")
+        classes = (["Pickable"] if hotspot.pickup else []) + [
+            symbols[slot] for slot in sorted(hotspot.initial_object_classes)]
+        if classes:
+            parts.append(f"        class = {{ {', '.join(classes)} }};\n")
         parts.extend([
             "        verb(int vrb, int objA, int objB) {\n",
             "        case LookAt:\n" + say(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.description", hotspot.description, 12) + "            return;\n",
@@ -1593,13 +1622,14 @@ def scummc_room_source(room: RoomAsset, catalog=None,
 def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bool = False,
                        use_source_ids=(), inventory_icon_pixels: dict[str, bytes] | None = None,
                        combination_bindings=None, traversed_passages=frozenset(),
-                       verb_icon_ids=frozenset(), object_arrival: bool = False, shared_route_aliases=None) -> tuple[Path, Path]:
+                       verb_icon_ids=frozenset(), object_arrival: bool = False, shared_route_aliases=None,
+                       initial_class_symbols=None) -> tuple[Path, Path]:
     """Write independent ScummC room inputs, never claim a linked game."""
     binary = indexed_bmp(room)
     source = scummc_room_source(room, authored_arrival=authored_arrival, use_source_ids=use_source_ids,
                                 combination_bindings=combination_bindings,
                                 traversed_passages=traversed_passages, object_arrival=object_arrival,
-                                shared_route_aliases=shared_route_aliases)
+                                shared_route_aliases=shared_route_aliases, initial_class_symbols=initial_class_symbols)
     directory.mkdir(parents=True, exist_ok=True)
     bmp = directory / f"{room.name}.bmp"
     scc = directory / f"{room.name}.scc"
@@ -1855,12 +1885,14 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
     native_arrivals = object_arrival_rooms(rooms)
     sources = inventory_use_sources(rooms)
     rooms, icons = _align_inventory_icon_palettes(rooms)
+    initial_class_symbols = initial_object_class_symbols(rooms)
     generated = tuple(write_room_sources(room, directory, authored_arrival=room.name in arrival_rooms,
                                         use_source_ids={item for owner, item in sources if owner == room.name},
                                         inventory_icon_pixels=icons, verb_icon_ids=verb_icon_ids,
                                         combination_bindings=room_combination_bindings(room.name, rooms),
                                         traversed_passages=traversed_passages,
-                                        object_arrival=room.name in native_arrivals, shared_route_aliases=shared_route_aliases)
+                                        object_arrival=room.name in native_arrivals, shared_route_aliases=shared_route_aliases,
+                                        initial_class_symbols=initial_class_symbols)
                       for room in rooms)
     inventory = {(room.name, hotspot.id): (room, hotspot)
                  for room in rooms for hotspot in room.hotspots if hotspot.pickup}
