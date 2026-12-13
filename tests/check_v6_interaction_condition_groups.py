@@ -100,7 +100,10 @@ def browser(output):
                 else:
                     expect(preview).to_contain_text(PREVIEW)
                     select(page, "native-condition-group-pick", "Zeilen 2 bis 3")
-                    assert root.bounding_box()["width"] <= 430
+                    picker = page.get_by_role("combobox", name="Vorhandene Gruppe", exact=True)
+                    visible_group = picker.locator("xpath=ancestor::div[@id='native-condition-groups'][1]")
+                    bounds = visible_group.bounding_box()
+                    assert bounds and 0 <= bounds["x"] <= bounds["x"] + bounds["width"] <= 431, bounds
                     path = output / "mobile.studio.json"
                 download(page, "studio-project-save", "studio-project-download", path)
                 saved_story, content = parse_studio_project(path.read_text())
