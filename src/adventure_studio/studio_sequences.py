@@ -5008,6 +5008,8 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
             return state_cell_label(value[4:], list_labels) or f"Variable {value[4:]}"
         return value
 
+    from .scumm_condition_groups import fold_condition_rows
+
     def comparison_text(operator, value):
         label = "ist einer von" if operator == "one_of" else operator
         return f"{label} {comparison_label(value)}"
@@ -5023,9 +5025,10 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         else:
             primary = None
         if item.additional_conditions:
-            expression = primary
-            for join, target, operator, value in item.condition_tail:
-                expression = f"({expression} {'UND' if join == 'and' else 'ODER'} {target_label(target)} {comparison_text(operator, value)})"
+            rows = [(join, f"{target_label(target)} {comparison_text(operator, value)}")
+                    for join, target, operator, value in item.condition_tail]
+            expression = fold_condition_rows(primary, rows, item.condition_groups,
+                lambda join, left, right: f"({left} {'UND' if join == 'and' else 'ODER'} {right})")
             guard = f" [wenn {expression[1:-1]}]"
         else:
             guard = f" [wenn {primary}]" if primary is not None else " [sonst/immer]"
@@ -5079,6 +5082,11 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
     return (target, state, operator, sequence.condition_second_target,
             0 if sequence.condition_second_value is None else sequence.condition_second_value,
             sequence.condition_second_operator, sequence.condition_join)
+
+
+def sequence_condition_groups(document: GameDocument, identity: str | None) -> tuple:
+    sequence = next((item for item in document.interaction_sequences if _identity(item) == identity), None)
+    return sequence.condition_groups if sequence else ()
 
 
 def sequence_additional_conditions(document: GameDocument, identity: str | None) -> tuple:
@@ -5347,7 +5355,7 @@ def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
                            state: int | float | str | tuple[int, ...] | None, operator: str = "==",
                            second_target: str | None = None, second_value: int | str | tuple[int, ...] = 0,
                            second_operator: str = "==", join: str = "and", *,
-                           additional_conditions=None) -> str:
+                           additional_conditions=None, condition_groups=None) -> str:
     """Set or clear a native guard; foreign objects use Room::Object references."""
     document = parse_document(raw)
     index = next((i for i, item in enumerate(document.interaction_sequences)
@@ -5358,7 +5366,9 @@ def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
     sequences[index] = replace(sequences[index], **_primary_condition(hotspot_id, state, operator),
                                **_second_condition(second_target, second_value, second_operator, join),
                                additional_conditions=(sequences[index].additional_conditions
-                                                      if additional_conditions is None else tuple(additional_conditions)))
+                                                      if additional_conditions is None else tuple(additional_conditions)),
+                               condition_groups=(sequences[index].condition_groups if condition_groups is None
+                                                 else tuple(condition_groups)))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
 
 
@@ -5366,7 +5376,7 @@ def duplicate_sequence_variant(raw: str, identity: str, hotspot_id: str | None,
                                state: int | float | str | tuple[int, ...] | None, operator: str = "==",
                                second_target: str | None = None, second_value: int | str | tuple[int, ...] = 0,
                                second_operator: str = "==", join: str = "and", *,
-                           additional_conditions=None) -> str:
+                               additional_conditions=None, condition_groups=None) -> str:
     """Copy the selected action sequence as an independently editable state branch."""
     document = parse_document(raw)
     original = next((item for item in document.interaction_sequences
@@ -5378,13 +5388,17 @@ def duplicate_sequence_variant(raw: str, identity: str, hotspot_id: str | None,
     variant = replace(original, **_primary_condition(hotspot_id, state, operator),
                       **_second_condition(second_target, second_value, second_operator, join),
                       additional_conditions=(original.additional_conditions
-                                             if additional_conditions is None else tuple(additional_conditions)))
+                                             if additional_conditions is None else tuple(additional_conditions)),
+                      condition_groups=(original.condition_groups if condition_groups is None
+                                        else tuple(condition_groups)))
     return _checked(replace(document, interaction_sequences=(*document.interaction_sequences, variant)))
 
 
 def _identity(sequence: InteractionSequence) -> str:
-    return _base_identity(sequence) + "".join(
+    rows = "".join(
         f"|{join}|{target}|{operator}|{value}" for join, target, operator, value in sequence.additional_conditions)
+    groups = "".join(f"|group:{start}:{stop}" for start, stop in sequence.condition_groups)
+    return _base_identity(sequence) + rows + groups
 
 
 def _base_identity(sequence: InteractionSequence) -> str:
