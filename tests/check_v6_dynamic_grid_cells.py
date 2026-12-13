@@ -23,6 +23,18 @@ ADDRESS = f"Wertetabelle: {TABLE} · Zeile aus BoardRow, Spalte aus BoardColumn"
 ROW, COL, READ = "BoardRow", "BoardColumn", "BoardRead"
 HIT, MISS, PASS, MUTATED = "AS_GRID_HIT", "AS_GRID_MISS", "AS_GRID_BOARD", "AS_GRID_ERASED"
 SLOT = 9
+AXES = (
+    (STATUS, "status", "Close", 1, 3, HIT),
+    (STATUS, "status", "Push", 2, 1, HIT),
+    (STATUS, "status", "Pull", 0, 1, MISS),
+    (ALARM, "alarm", "Pull", 1, 4, MISS),
+    ("Back2", "return", "Close", 3, 1, MISS),
+    ("Relay", "relay", "Close", 1, 0, MISS),
+)
+
+
+def axes_marker(row, column):
+    return f"AS_AXES_R{row}_C{column}"
 
 
 def seed():
@@ -34,11 +46,10 @@ def seed():
         nonlocal raw
         raw = append_sequence_step(raw, ROOM, target, verb, kind, None, None, value, amount, subtitle=label)
 
-    for target, verb, axes in ((STATUS, "Close", (1, 3)), (STATUS, "Push", (2, 1)),
-                               (STATUS, "Pull", (0, 1)), (ALARM, "Pull", (1, 4)),
-                               (ALARM, "Push", (3, 1))):
-        for name, value in zip((ROW, COL), axes, strict=True):
+    for target, _, verb, row, column, _ in AXES:
+        for name, value in ((ROW, row), (COL, column)):
             add(target, verb, "Spielvariable setzen", "var:" + name, value)
+        add(target, verb, DEBUG_CHECKPOINT_KIND, label=axes_marker(row, column))
     add(STATUS, "Open", "Spielvariable setzen", "var:" + READ, 77)
     add(STATUS, "LookAt", DEBUG_CHECKPOINT_KIND, label=MISS)
     raw = duplicate_sequence_variant(raw, f"{ROOM}|{STATUS}|LookAt", "var:" + READ, 513)
@@ -171,7 +182,7 @@ def stock(output):
     from PIL import ImageGrab
     from adventure_studio.scumm_binary import _descendants, parse_chunks
     from adventure_studio.scumm_dialogue_probe import _click, _run
-    from adventure_studio.scumm_station_probe import PANELS, run
+    from adventure_studio.scumm_station_probe import ITEMS, PANELS, run
     from check_v6_named_native_inspection import extract
     from replay_station_cue_capture import VERBS
 
@@ -182,13 +193,15 @@ def stock(output):
         observed = []
 
         commands = {"Open": 4, "LookAt": 5, "Push": 6, "Close": 7, "Pull": 9}
+        centers = {name: panel[2] for name, panel in PANELS.items()}
+        centers.update({"return": (240, 400), "relay": ITEMS["relay"][2]})
 
         def read_log(offset=0):
             with log.open("rb") as stream:
                 stream.seek(offset)
                 return stream.read().decode(errors="replace")
 
-        def press(verb, name="status", *, completes=True):
+        def press(verb, name="status", *, completes=True, marker=None):
             point = (420, 534) if verb == "Push" else VERBS[verb]
             event = re.compile(r"Area=1 cmd=(\d+) button=")
             for attempt in range(3):
@@ -206,14 +219,16 @@ def stock(output):
                     time.sleep(.06)
                 if commands[verb] in chosen:
                     offset = log.stat().st_size
-                    _click(*PANELS[name][2])
+                    _click(*centers[name])
                     # Selecting the verb is not the action: the native
                     # sentence script first walks the actor to the panel.
                     script = rf"Script {object_ids[name]}, offset [^:]+:"
                     opcode = r" \[[0-9a-fA-F]+\] o6_stopObjectCode\(\)" if completes else ""
                     expires = time.monotonic() + 16
                     while time.monotonic() < expires and process.poll() is None:
-                        if re.search(script + opcode, read_log(offset)):
+                        recent = read_log(offset)
+                        if re.search(script + opcode, recent):
+                            assert marker is None or f"DEBUG: {marker}" in recent, (verb, name, marker)
                             return
                         time.sleep(.07)
                     ImageGrab.grab().save(folder / f"unfinished-{name}-{verb}.png")
@@ -239,10 +254,8 @@ def stock(output):
             ImageGrab.grab().save(folder / f"missing-grid-marker-{len(observed)}.png")
             raise AssertionError((markers, observed, read_log().splitlines()[-24:]))
 
-        for verb, name, result in (("Close", "status", HIT), ("Push", "status", HIT),
-                                    ("Pull", "status", MISS), ("Pull", "alarm", MISS),
-                                    ("Push", "alarm", MISS)):
-            press(verb, name)
+        for _, name, verb, row, column, result in AXES:
+            press(verb, name, marker=axes_marker(row, column))
             press("Open")
             press("LookAt")
             wait(result)
@@ -260,7 +273,8 @@ def stock(output):
         press("LookAt", "alarm")
         wait(PASS)
         assert sha256(checkpoint.read_bytes()).hexdigest() == checkpoint_hash
-        return {"paths": observed, "checkpoint_sha256": checkpoint_hash}
+        return {"paths": observed, "axes": [[row, column] for _, _, _, row, column, _ in AXES],
+                "checkpoint_sha256": checkpoint_hash}
 
     archive = output / "430.zip"
     assert archive.read_bytes() == (output / "1440.zip").read_bytes()
@@ -268,11 +282,12 @@ def stock(output):
     linked = bytes(byte ^ 0x69 for byte in (game / "tentacle.001").read_bytes())
     objects = [chunk for chunk in _descendants(parse_chunks(linked)) if chunk.tag == "OBCD"]
     object_ids = {}
-    for panel, marker in (("status", HIT), ("alarm", PASS)):
+    for panel, marker in (("status", HIT), ("alarm", PASS), ("return", axes_marker(3, 1)),
+                          ("relay", axes_marker(1, 0))):
         block, = (chunk for chunk in objects if marker.encode() in linked[chunk.offset:chunk.end])
         header, = block.find("CDHD")
         object_ids[panel] = int.from_bytes(linked[header.offset + 8:header.offset + 10], "little")
-    assert object_ids["status"] != object_ids["alarm"]
+    assert len(set(object_ids.values())) == len(object_ids)
     observed = run(game, output / "observed", game / "project.json", service_observer=witness,
                    service_check_only=True, engine_debug=9)
     reference = run(game, output / "reference", game / "project.json")
