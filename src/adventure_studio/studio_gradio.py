@@ -3740,20 +3740,22 @@ def make_app():
               preprocess=False, trigger_mode="always_last", show_progress="hidden")
         def add_second_image(raw, room, hotspot, path, mask):
             result = native_object_open_import(raw, room, hotspot, path)
-            return (*result, *object_image_selectors(result[0], room, hotspot, None, mask))
+            updated, report = result[0], result[-1]
+            return (updated, report, *object_image_selectors(updated, room, hotspot, None, mask))
 
         def add_more_images(raw, room, hotspot, state, path, mask):
             result = native_object_extra_import(raw, room, hotspot, state, path)
-            return (*result, *object_image_selectors(result[0], room, hotspot, state, mask))
+            updated, report, cleared = result[0], result[-2], result[-1]
+            return (updated, report, cleared, *object_image_selectors(updated, room, hotspot, state, mask))
 
         image_select_outputs = [native_object_extra_state, native_object_zplane_state]
         native_object_open_add.click(add_second_image,
             [native_state, native_room, native_hotspot, native_object_open_file, native_object_zplane_state],
-            [native_state, *native_outputs, native_report, *image_select_outputs])
+            [native_state, native_report, *image_select_outputs])
         native_object_third_add.click(add_more_images,
             [native_state, native_room, native_hotspot, native_object_extra_state,
              native_object_third_file, native_object_zplane_state],
-            [native_state, *native_outputs, native_report, native_object_third_file, *image_select_outputs])
+            [native_state, native_report, native_object_third_file, *image_select_outputs])
         # Save geometry and the dependent route form in the same response.
         # The report must not advertise completion while a queued old-form
         # refresh is still able to clear a newly typed connection.
