@@ -27,6 +27,7 @@ from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUS
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
 from .scumm_room_notice import ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RoomNoticeStep
 from .scumm_cue_cases import CASES_CUE_KIND, CueCases, cue_cases_from_form
+from .scumm_cue_repeat import CUE_REPEAT_ACTIONS, CueRepeatAction
 from .scumm_cue_condition import (
     BRANCH_CUE_KIND, CONTINUE_CUE_KIND, BranchCue, ContinueCueIf,
     cue_operand_description, cue_operand_from_form, cue_operand_to_form,
@@ -4847,6 +4848,8 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
         raise ValueError("Wähle, wann die Aktionen ausgeführt werden.")
     cue = document.room_cues[index]
     def cue_form_step(previous=None):
+        if kind in CUE_REPEAT_ACTIONS:
+            return CueRepeatAction(CUE_REPEAT_ACTIONS[kind])
         if kind == CALCULATE_GAME_VALUE_KIND:
             return calculation_from_form(target_id, source, comparison, calculation_right, cue_frame=True)
         if kind in CUE_TEMPORARY_LABELS:
@@ -5667,6 +5670,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Nach {cue_operand_description(step.name)} verzweigen: {values + ' / ' if values else ''}Sonst"
     if isinstance(step, BranchCue):
         return f"Wenn {cue_operand_description(step.name)} {step.operator} {cue_operand_description(step.value)} · dann / sonst"
+    if isinstance(step, CueRepeatAction):
+        return step.label
     if isinstance(step, ContinueCueIf):
         return f"{CONTINUE_CUE_KIND} {cue_operand_description(step.name)} {step.operator} {cue_operand_description(step.value)}"
     if isinstance(step, RoomNoticeStep):
@@ -6669,6 +6674,8 @@ def _step_fields(step):
     if isinstance(step, CueCases):
         return (CASES_CUE_KIND, None, None, cue_operand_to_form(step.name), None, None, None, None,
                 ", ".join(str(case.value) for case in step.cases))
+    if isinstance(step, CueRepeatAction):
+        return (step.label, None, None, None, None, None, None, None)
     if isinstance(step, (BranchCue, ContinueCueIf)):
         source, amount = ((cue_operand_to_form(step.value), None) if isinstance(step.value, str) else ("literal", step.value))
         return (BRANCH_CUE_KIND if isinstance(step, BranchCue) else CONTINUE_CUE_KIND, source, None, cue_operand_to_form(step.name), amount, None, None, step.operator, "")

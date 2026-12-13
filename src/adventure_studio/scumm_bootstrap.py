@@ -1164,8 +1164,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         number += 1
 
     from .scumm_state_lists import ShuffleStateListStep, dynamic_state_list_cell
+    from .scumm_state_grid import dynamic_grid_cell
 
     list_lengths = {entry.id: len(entry.values) for entry in state_lists}
+    grid_sizes = {entry.id: (len(entry.values), len(entry.values[0])) for entry in state_grids}
 
     control_cues = {cue.id for cue in cues.values() if cue.controls_gameplay}
 
@@ -1183,6 +1185,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             requires_ordered_value_commit(step) or ordered_control_cue(step) for step in sequence.steps)
 
     def valid_list_index(name):
+        if grid := dynamic_grid_cell(name):
+            key, *axes = grid
+            terms = []
+            for axis, length in zip(axes, grid_sizes[key], strict=True):
+                if isinstance(axis, str):
+                    symbol = game_variable_symbol(axis)
+                    upper = f"({symbol} - 1) <= 32767" if length == 32768 else f"{symbol} <= {length}"
+                    terms.extend((f"{symbol} >= 1", upper))
+            return " && ".join(dict.fromkeys(terms))
         dynamic = dynamic_state_list_cell(name)
         if dynamic is None:
             return None
@@ -1351,6 +1362,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     from .scumm_cue_cases import CueCases
     from .scumm_cue_condition import BranchCue, ContinueCueIf, CueComparison, cue_call_values, local_cue_value, walk_cue_actions
+    from .scumm_cue_repeat import CueRepeatAction, emit_cue_repeat
 
     from .scumm_cue_local_layout import CueTemporaryValue
     from .scumm_value_calculation import CalculateGameValueStep
@@ -1419,7 +1431,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             raise ValueError("Unsupported interaction value-branch step")
         return f"{indent}{code}\n"
 
-    def cue_action(step, indent, captured=None, temporaries=None):
+    def cue_action(step, indent, captured=None, temporaries=None, repetitions=1):
         def operand_symbol(operand):
             if native := game_state_expression(operand):
                 return native
@@ -1430,11 +1442,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return f"{indent}{step.scummc(temporaries[step.name], captured, game_variable_symbol)}\n"
         if isinstance(step, BranchCue):
             return branch_source(step, indent, step.expression(operand_symbol),
-                                 lambda child, level: cue_action(child, level, captured, temporaries))
+                                 lambda child, level: cue_action(child, level, captured, temporaries, repetitions))
         if isinstance(step, CueCases):
             def render_actions(steps, level):
-                return "".join(cue_action(child, level, captured, temporaries) for child in steps)
+                return "".join(cue_action(child, level, captured, temporaries, repetitions) for child in steps)
             return step.scummc(operand_symbol, render_actions, indent)
+        if isinstance(step, CueRepeatAction):
+            return step.scummc(repetitions, indent)
         if isinstance(step, ContinueCueIf):
             return f"{indent}{step.scummc(operand_symbol)}\n"
         if isinstance(step, AuthoredPlayerCommand):
@@ -1734,7 +1748,6 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             + "    }\n"
             for target, (name, step) in timers.items()]
     from .scumm_cue_handoff import emit_cue_handoff
-    from .scumm_cue_repeat import emit_cue_repeat
 
     def cue_signature(cue):
         name = cue_symbols[cue.id].rsplit("::", 1)[-1]
@@ -1754,9 +1767,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         signature, captured = cue_signature(cue)
         layout = room_cue_layout(cue)
         temporaries = layout.temporary_symbols()
-        actions = "".join(cue_action(step, "        ", captured, temporaries) for step in cue.steps)
+        actions = "".join(cue_action(step, "        ", captured, temporaries, cue.repetitions) for step in cue.steps)
         body = layout.declarations("        ") + emit_cue_repeat(
-            cue.repetitions, actions, "        ", until_stopped=cue.repeat_until_stopped)
+            cue.repetitions, actions, "        ", until_stopped=cue.repeat_until_stopped,
+            has_boundary_actions=any(isinstance(step, CueRepeatAction) for step in walk_cue_actions(cue.steps)))
         if cue.handoff_to is not None:
             target = cues[cue.handoff_to]
             arguments = tuple(game_variable_symbol(value) for value in room_cue_inputs(target))
@@ -3048,7 +3062,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             inverse = {"==": "!=", "!=": "==", "<": ">=", "<=": ">", ">": "<=", ">=": "<"}
             if (sequence.condition_native is not None or sequence.condition_second_target is not None
                     or isinstance(sequence.condition_state, (str, tuple))
-                    or dynamic_state_list_cell(sequence.condition_variable) is not None):
+                    or valid_list_index(sequence.condition_variable) is not None):
                 guard = f"            if(!({full_condition(sequence)})) return;\n"
             else:
                 guard = (f"            if({expression} {inverse[sequence.condition_operator]} {sequence.condition_state}) return;\n"
