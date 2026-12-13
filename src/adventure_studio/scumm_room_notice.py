@@ -26,6 +26,42 @@ TEXT_LIMITS = {"notice": NOTICE_BYTES, "raster": RASTER_BYTES, "modal": MODAL_BY
 
 
 @dataclass(frozen=True)
+class NoticePart:
+    """An author-entered text fragment or a selected named game value."""
+    kind: str
+    value: str
+
+    def __post_init__(self):
+        if not isinstance(self.value, str):
+            raise ValueError("Ein Meldungsbaustein braucht Text oder einen vorhandenen Spielwert.")
+        if self.kind == "text":
+            if not self.value or any(c != "\n" and (ord(c) < 32 or 127 <= ord(c) <= 159) for c in self.value):
+                raise ValueError("Ein Textbaustein braucht Text ohne unzulässige Steuerzeichen.")
+        elif self.kind == "number":
+            if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.value) is None:
+                raise ValueError("Bitte einen benannten Zahlenwert wählen.")
+        elif self.kind == "caption":
+            from .scumm_live_caption import caption_variable_symbol
+            caption_variable_symbol(self.value)
+        else:
+            raise ValueError("Unbekannter Baustein für Raummeldungen.")
+
+    def worst_case_bytes(self):
+        if self.kind == "text":
+            return len(self.value) + self.value.count("\n")
+        return INT32_DECIMAL_BYTES if self.kind == "number" else RASTER_BYTES
+
+    def scummc_content(self, byte_for=None):
+        if self.kind == "number":
+            from .scumm_project import game_variable_symbol
+            return f"%i{{{game_variable_symbol(self.value)}}}"
+        if self.kind == "caption":
+            from .scumm_live_caption import caption_variable_symbol
+            return f"%s{{{caption_variable_symbol(self.value)}}}"
+        return room_notice_literal(self.value, byte_for)[1:-1]
+
+
+@dataclass(frozen=True)
 class RoomNoticeStep:
     text: str
     x: int | None = None
@@ -39,12 +75,30 @@ class RoomNoticeStep:
     color_index: int | None = None
     response_name: str | None = None
     caption_name: str | None = None
+    parts: tuple[NoticePart, ...] = ()
 
     @property
     def action_kind(self):
         return next(kind for kind, value in ROOM_NOTICE_KINDS.items() if value == self.presentation)
 
+    def number_references(self):
+        return tuple(name for name in (self.value_name, self.response_name) if name is not None) + tuple(
+            part.value for part in self.parts if part.kind == "number")
+
+    def caption_references(self):
+        return (() if self.caption_name is None else (self.caption_name,)) + tuple(
+            part.value for part in self.parts if part.kind == "caption")
+
     def __post_init__(self):
+        if not isinstance(self.parts, tuple) or any(not isinstance(part, NoticePart) for part in self.parts):
+            raise ValueError("Die Raummeldung braucht geordnete Meldungsbausteine.")
+        if self.parts:
+            if self.presentation != "notice" or any((self.text, self.value_name, self.caption_name, self.suffix)):
+                raise ValueError("Zusammengesetzte Raummeldungen verwenden nur ihre Meldungsbausteine.")
+            if not any(part.kind != "text" or part.value.strip() for part in self.parts):
+                raise ValueError("Die Aktion braucht Text oder einen Spielwert.")
+            if sum(part.worst_case_bytes() for part in self.parts) > NOTICE_BYTES:
+                raise ValueError(f"Die Meldung kann mehr als {NOTICE_BYTES} SCUMM-Textbytes belegen.")
         if not isinstance(self.presentation, str) or self.presentation not in ROOM_NOTICE_KINDS.values():
             raise ValueError("Unbekannte Textausgabe.")
         if type(self.imprint) is not bool or (not self.imprint and self.presentation != "raster"):
@@ -69,7 +123,7 @@ class RoomNoticeStep:
                 raise ValueError("Für die Textvorgabe beide Koordinaten und die Ausrichtung angeben.")
         if not isinstance(self.suffix, str) or (self.suffix and not (live or caption)):
             raise ValueError("Text danach braucht einen ausgewählten Wert.")
-        if not isinstance(self.text, str) or (not self.text.strip() and not (live or caption)
+        if not isinstance(self.text, str) or (not self.text.strip() and not (live or caption or self.parts)
                                              and self.presentation != "shared-layout"):
             raise ValueError("Die Aktion braucht einen Text.")
         text = self.text + self.suffix
@@ -177,7 +231,9 @@ def emit_room_notice(step, indent, byte_for=None, *, palette=None, value_symbol=
         commands.append("printEnd();")
         return "".join(indent + command + "\n" for command in commands)
     literal = room_notice_literal(step.text, byte_for, limit=TEXT_LIMITS[step.presentation])
-    if step.value_name is not None:
+    if step.parts:
+        literal = '"' + "".join(part.scummc_content(byte_for) for part in step.parts) + '"'
+    elif step.value_name is not None:
         if value_symbol != "ASGameVar_" + step.value_name:
             raise ValueError("Die Raummeldung benötigt ein gültiges Spielvariablensymbol.")
         suffix = room_notice_literal(step.suffix, byte_for)
