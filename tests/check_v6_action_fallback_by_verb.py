@@ -26,7 +26,8 @@ CASES = ((NAME, "Alle unbelegten Verben", None), (OPEN, "Öffnen", "Open"),
 
 def seed():
     story, raw = general_fixture()
-    raw, custom = save_custom_verb(raw, None, VERB_LABEL, 8, 160, key=ord("x"))
+    # Use the free bottom row so the added verb does not overlap Pick up.
+    raw, custom = save_custom_verb(raw, None, VERB_LABEL, 10, 192, key=ord("x"))
     assert custom == "ASCustomVerb0"
     for label, variable in ((OPEN, "AntwortOeffnen"), (CUSTOM, "AntwortPruefen")):
         raw, cue = save_room_cue(raw, ROOM, None, label, scope="game")
