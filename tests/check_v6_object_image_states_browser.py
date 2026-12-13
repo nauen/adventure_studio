@@ -64,12 +64,20 @@ def browser(output, linked):
                         field.fill("Objektzustand setzen")
                         field.press("ArrowDown")
                         page.get_by_role("option", name="Objektzustand setzen", exact=True).click()
-                        select(page, "native-action-target", f"{obj.label} ({OBJECT})")
+                        select(page, "native-action-target", f"Objekt: {OBJECT}")
                         amount = page.locator("#native-action-amount input")
                         amount.fill(str(state))
                         amount.press("Tab")
                         page.locator("#native-action-add").click()
                         expect(page.locator("#native-action-steps textarea")).to_have_value(re.compile(OBJECT))
+                    select(page, "native-condition-sequence", f"{ROOM} / {OBJECT} / Close [sonst/immer]")
+                    select(page, "native-condition-object", OBJECT)
+                    value = page.locator("#native-condition-state input")
+                    value.fill("4")
+                    value.press("Tab")
+                    page.locator("#native-condition-save").click()
+                select(page, "native-condition-sequence", f"{ROOM} / {OBJECT} / Close [wenn {OBJECT}=4]")
+                expect(page.locator("#native-condition-state input")).to_have_value("4")
                 select(page, "native-object-extra-state", "Bildzustand 4 ersetzen")
                 select(page, "native-object-zplane-state", "Bildzustand 4")
                 goal = saved if width == 1440 else mobile
@@ -82,6 +90,8 @@ def browser(output, linked):
                     seq, = (seq for seq in doc.interaction_sequences
                             if (seq.room, seq.hotspot_id, seq.verb) == (ROOM, OBJECT, verb))
                     assert seq.steps == (ObjectStateStep(OBJECT, state),)
+                    if verb == "Close":
+                        assert (seq.condition_hotspot_id, seq.condition_state) == (OBJECT, 4)
                 if linked:
                     download(page, "native-game-export-button", "native-game-export-file", output / f"{width}.zip")
             except Exception:
