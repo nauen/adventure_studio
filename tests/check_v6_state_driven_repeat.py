@@ -105,6 +105,13 @@ def browser(output):
                 expect(repeat).to_be_checked()
                 picker = page.locator("#room-cue-step [role=combobox]")
                 for arm, kind in ARMS:
+                    # An empty branch can already show a blank picker before
+                    # Gradio loads it. Start from a genuinely selected root
+                    # step so the reset proves that the requested arm loaded.
+                    select(page, "room-cue-branch", "Hauptablauf")
+                    picker.click()
+                    page.locator("#room-cue-step").get_by_role("option", name=re.compile(r"^1\. ")).click()
+                    expect(picker).to_have_value(re.compile(r"^1\. "))
                     select(page, "room-cue-branch", arm)
                     expect(picker).to_have_value("")
                     if width == 1440:
