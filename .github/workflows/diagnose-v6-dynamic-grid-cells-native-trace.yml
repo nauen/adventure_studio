@@ -1,0 +1,65 @@
+name: Originalexport der Tabellenzellen nativ verfolgen
+on:
+  push:
+    branches: ['diagnostics/v6-dynamic-grid-cells-native-trace']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    name: Exakten Desktop- und Handy-Export in unverändertem ScummVM spielen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PYTHONPATH: src:tests:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install stock ScummVM and probe dependencies
+        run: |
+          python -m pip install -e '.[studio]'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Pin original Studio assets and verify exact linked bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/grid-proof
+          gh api "repos/${{ github.repository }}/actions/artifacts/16651502473/zip" >/tmp/grid-original.zip
+          echo 'f5f399479d6dcab00b2da79cf2c78e02f855c4e1d38cd83f7a6179b8b6731b76  /tmp/grid-original.zip' | sha256sum -c
+          unzip -q /tmp/grid-original.zip '1440.zip' '430.zip' 'saved.studio.json' 'mobile.studio.json' -d /tmp/grid-proof
+          cd /tmp/grid-proof
+          cmp saved.studio.json mobile.studio.json
+          cmp 1440.zip 430.zip
+          echo '2feae4089397b50276861909cd8d9b8e89bc1f3a062dabf91f2dca78e8c0f954  saved.studio.json' | sha256sum -c
+          echo 'e78caaa58401088f7c6e5f83b3da977ccbc43e97d2aca8f83d92f554a32dd492  430.zip' | sha256sum -c
+          python - <<'PY'
+          from hashlib import sha256
+          from zipfile import ZipFile
+          with ZipFile("430.zip") as archive:
+              assert sha256(archive.read("tentacle.000")).hexdigest() == "fe408e7844d1adcf2c3cacadfbb9d834447b0b2d33909438f1264b37ee107c73"
+              assert sha256(archive.read("tentacle.001")).hexdigest() == "a865eda5b056e5fc11726600918baac2870e9938af25368abcf981e3f44e1955"
+          PY
+      - name: Inspect variable writes around the first native puzzle attempt
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          file = Path("src/adventure_studio/scumm_station_probe.py")
+          src = file.read_text()
+          assert src.count('args.append("-d1")') == 1
+          file.write_text(src.replace('args.append("-d1")', 'args.append("-d9")'))
+          PY
+      - name: Check both table axes, invalid positions and native restore
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_dynamic_grid_cells.py native /tmp/grid-proof
+      - name: Collect native input and variable trace
+        if: always()
+        run: |
+          grep -E 'Area=|writeVar\(|AS_GRID_|readArray|writeArray' /tmp/grid-proof/observed/scummvm.log | tail -1600 >/tmp/grid-proof/filtered-trace.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-dynamic-grid-native-trace
+          path: /tmp/grid-proof/
+          if-no-files-found: warn
