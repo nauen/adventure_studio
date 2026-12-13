@@ -1,10 +1,10 @@
 # Spielübersetzungen im normalen Studio bearbeiten
 
-**In Arbeit.** Ein bereits gespeicherter Sprachkatalog ist exportierbar,
-aber derzeit werden neue Übersetzungen für gewöhnliche Story-Texte in
-einer externen JSON-Datei nachgetragen. Der normale Arbeitsweg soll beim
-Story-/Sprachbereich anfangen und in demselben gespeicherten Studio-Projekt
-enden. Keine Änderung der ScummC-Toolchain oder der Übersetzungsdateiformate.
+**Teilnachweis für den bisherigen Leuchtturm-Export.** Ein bereits
+gespeicherter Sprachkatalog lässt sich direkt im Studio bearbeiten. Die
+Änderungen bleiben im gemeinsamen Projekt; Autoren müssen keine externe
+JSON-Datei nachbearbeiten. Das Katalogformat und die ScummC-Toolchain
+bleiben unverändert.
 
 - Eine bestehende Übersetzung öffnen oder Quell- und Zielsprachen für einen
   neuen Katalog wählen. Aus der aktuellen Story und dem zu exportierenden
@@ -27,12 +27,19 @@ enden. Keine Änderung der ScummC-Toolchain oder der Übersetzungsdateiformate.
 
 ## Nachweis
 
-Im Leuchtturm zwei bestehende Sprachen öffnen, eine Übersetzung eines
-Objektnamens und eine Objektbeschreibung ändern, speichern und ohne separate
-Katalogdatei wieder öffnen. Am Desktop und bei 430 px bytegleich
-exportieren. Im gleichen unveränderten ScummVM-Spiel beide Sprachen
-umschalten: die bearbeiteten deutschen Texte sind im verlinkten Spiel vorhanden, während zugeordnete
-Aufnahmen, beide Enden und gespeicherter Sprachzustand bleiben erhalten.
-Separat prüfen, dass ein neu begonnener unvollständiger Katalog im
-Projekt gespeichert werden kann, der Export ihn aber nicht als vollständig
-behandelt.
+Im Leuchtturm wurden zwei deutsche Übersetzungen im normalen Studio
+bearbeitet: der Objektname „Notiz am Kai“ und die Beschreibung „Das
+Leuchtfeuer ist noch aus.“. Die englischen Texte und alle anderen
+Katalogeinträge blieben unverändert. Frischer Desktop- und Handy-Editor
+(430 px) öffneten das Projekt ohne separate Katalogdatei und exportierten
+bytegleich. Im [zugehörigen GitHub-Actions-Artefakt](https://github.com/nauen/adventure_studio/actions/runs/49177859667/artifacts/16702634997)
+sind beide bearbeiteten Zeichenketten im exakt gespielten Paket vorhanden.
+Unverändertes ScummVM schaltete die sichtbare Sprache um, stellte nach
+dem Laden deutsche Objektbeschriftung, Untertitel und Sprachausgabe wieder
+her und erreichte beide bisherigen Leuchtturm-Enden. Die ursprüngliche
+Zuordnung der englischen und deutschen Sprachaufnahmen blieb erhalten.
+
+Ein neuer, noch unvollständiger Katalog kann im Projekt bleiben. Der
+Modelltest weist nach, dass unübersetzte Zeilen am strengen Export-Check
+nicht vorbeikommen. Das Erweitern der aktiven Sprachliste eines
+bestehenden Katalogs bleibt getrennt.

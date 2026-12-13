@@ -8,6 +8,7 @@ from adventure_studio.studio_language_catalog import (
     put_catalog_entry, remove_obsolete_catalog_entry,
 )
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project_with_catalog
+from adventure_studio.story_localization import validate_story_catalog
 from adventure_studio.studio_sequences import compose_story_project
 
 STORY = Path(__file__).parents[1] / "examples" / "mini_story.json"
@@ -30,6 +31,8 @@ class StudioLanguageCatalogEditorTest(TestCase):
         self.assertEqual(dict(rows[key].translations)["fr"], "Une clé rouillée.")
         self.assertEqual(sum(r.status == "translated" for r in rows.values()), 1)
         self.assertEqual(data, canonical_studio_project(story, opened, i18n))
+        with self.assertRaisesRegex(ValueError, "missing="):
+            validate_story_catalog(parse_document(opened), parse_catalog(i18n))
 
     def test_update_is_lossless_and_stale_or_removed_sources_need_explicit_action(self):
         current = {"room.one.description": "Früh am Morgen", "room.two.goal": "Done"}
