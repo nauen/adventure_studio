@@ -62,7 +62,7 @@ class ConditionDraftContextTest(unittest.TestCase):
         add = callbacks["edit_extra_row"].fn
         authored, *_ = add(raw, identity, loaded, draft, -1,
                             "var:AlarmAcknowledged", "and", "var:AirlockOpened", "==", 1)
-        self.assertEqual(authored, (identity, (("and", "var:AirlockOpened", "==", 1),)))
+        self.assertEqual(authored, (identity, (("and", "var:AirlockOpened", "==", 1),), ()))
         self.assertEqual(update.fn(raw, identity, "Service", loaded, box), (gr.skip(),) * len(report))
 
         # Entering value zero and creating a new action must not reuse the
@@ -82,6 +82,18 @@ class ConditionDraftContextTest(unittest.TestCase):
                 "var:AlarmAcknowledged", "and", "var:AirlockOpened", "==", 0)
 
         left, right = "var:AirlockOpened", "var:AlarmAcknowledged"
+        group = callbacks["edit_condition_group"].fn
+        grouped = group(raw, identity, loaded, authored, left, right, 1, 2, None)
+        self.assertEqual(grouped, (identity, authored[1], ((1, 2),)))
+        with self.assertRaisesRegex(gr.Error, "Gruppe dieser Zeile auflösen"):
+            add(raw, identity, loaded, grouped, 0, right, remove=True)
+        changed = save(raw, identity, left, None, None, None, loaded, "Service", grouped,
+                       1, "==", right, 1, "==", "or", None, None, "", "")
+        self.assertEqual(changed[context_state][-1], ((1, 2),))
+        self.assertEqual(changed[rows_state][2], ((1, 2),))
+        self.assertEqual(group(raw, identity, loaded, grouped, left, right, None, None, "1:2", remove=True),
+                         authored)
+
         comparison_draft, *_ = add(raw, identity, loaded, draft, -1,
                                    left, "and", left, "!=", 0, right)
         both = save(raw, identity, left, None, None, None, loaded, "Service", comparison_draft,
