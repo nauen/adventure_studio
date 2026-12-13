@@ -208,7 +208,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                        graphical_language_buttons: bool = False,
                        screen_language_gui: bool = False,
                        stock_fonts_probe: bool = False, *, native_inspection=None, native_boot_value=None,
-                       write_room_names: bool = False, write_dependency_report: bool = False) -> Path:
+                       write_room_names: bool = False, write_dependency_report: bool = False,
+                       write_linker_bundle: bool = False) -> Path:
     """Compile and link all validated rooms; return a loadable research fixture."""
     document = parse_document((build_directory / "project.json").read_text(encoding="utf-8"))
     from .scumm_native_predicates import GEOMETRIC_WALKBOX
@@ -741,10 +742,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         staged = Path(tmp).resolve()
         target = staged / "tentacle"
         name_options = ["-write-room-names"] if write_room_names else []
-        runner([str(linker), "-o", str(target), "-key", "0x69", *name_options,
-                *floating_prop_link_options(document), *inventory_link_options(document.rooms),
-                *array_link_options(bootstrap, document.interaction_sequences),
-                str(bootstrap_object), *(str(obj) for obj in objects)], check=True, cwd=road)
+        link_options = ["-key", "0x69", *name_options, *floating_prop_link_options(document),
+                        *inventory_link_options(document.rooms),
+                        *array_link_options(bootstrap, document.interaction_sequences)]
+        linked_objects = (bootstrap_object, *objects)
+        runner([str(linker), "-o", str(target), *link_options, *map(str, linked_objects)],
+               check=True, cwd=road)
         for suffix in (".000", ".001"):
             binary = target.with_suffix(suffix)
             if not binary.is_file() or binary.stat().st_size == 0:
@@ -754,6 +757,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             validate_linked_cursor(target.with_suffix(".001").read_bytes())
         sou = target.with_suffix(".sou")
         validate_classic_sou(sou.read_bytes() if sou.is_file() else None, classic_voices)
+        from .scumm_link_bundle import LINK_BUNDLE_NAME, write_link_bundle
+        if write_linker_bundle:
+            outputs = [target.with_suffix(".000"), target.with_suffix(".001")]
+            if classic_voices:
+                outputs.append(sou)
+            write_link_bundle(staged / LINK_BUNDLE_NAME, linker, link_options, linked_objects, outputs)
         shutil.copyfile(resources / "game-goal.json", staged / "game-goal.json")
         from .scumm_build_dependencies import DEPENDENCY_REPORT_NAME
         if dependency_rows:
@@ -769,6 +778,10 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             (staged / DEPENDENCY_REPORT_NAME).replace(output / DEPENDENCY_REPORT_NAME)
         else:
             (output / DEPENDENCY_REPORT_NAME).unlink(missing_ok=True)
+        if write_linker_bundle:
+            (staged / LINK_BUNDLE_NAME).replace(output / LINK_BUNDLE_NAME)
+        else:
+            (output / LINK_BUNDLE_NAME).unlink(missing_ok=True)
         if classic_voices:
             sou.replace(output / sou.name)
         else:
