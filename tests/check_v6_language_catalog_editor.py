@@ -8,6 +8,7 @@ import sys
 from zipfile import ZipFile
 
 from adventure_studio.localization import parse_catalog
+from adventure_studio.studio_language_catalog import catalog_editor_rows, current_source_texts
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project_with_catalog
 from gradio_browser_saved_language_catalog import prepare
 
@@ -29,6 +30,9 @@ def browser(output, *, export=True):
     _, native, _ = parse_studio_project_with_catalog(seed.read_text())
     original = upload.read_text()
     original_rows = translations(original)
+    inventory = current_source_texts(document, original_story)
+    rows = {row.key: row for row in catalog_editor_rows(parse_catalog(original), inventory)}
+    note = next(h for room in document.rooms if room.name == "Harbor" for h in room.hotspots if h.id == "HarborNote")
     expected = {key: dict(values) for key, values in original_rows.items()}
     for key, text in NEW.items():
         expected[key]["de"] = text
@@ -61,14 +65,17 @@ def browser(output, *, export=True):
                 expect(page.locator("#studio-language-summary textarea")).to_have_value(
                     re.compile(r"\d+ übersetzt · 0 fehlen"))
                 for key, changed in NEW.items():
-                    source = original_rows[key]["en"]
+                    source = inventory[key]
                     preview = source[:86] + ("…" if len(source) > 86 else "")
-                    match = r"^Harbor · .* · " + re.escape(preview) + r" \("
+                    kind = "Name" if key == NAME_KEY else "Beschreibung"
+                    state = "prüfen" if entry == attached and rows[key].status == "review" else "übersetzt"
+                    match = f"Harbor · {note.label or note.id}: {kind} · {preview} ({state})"
                     field = page.locator("#studio-language-line [role=combobox]")
-                    field.fill(source[:55])
-                    field.press("ArrowDown")
-                    page.locator("#studio-language-line").get_by_role("option",
-                        name=re.compile(match)).click()
+                    if field.input_value() != match:
+                        field.click()
+                        page.locator("#studio-language-line").get_by_role("option", name=match, exact=True).click()
+                    expect(field).to_have_value(match)
+                    expect(page.locator("#studio-language-original textarea")).to_have_value(source)
                     current = page.locator("#studio-language-translation-1 textarea")
                     expect(current).to_have_value(original_rows[key]["de"] if entry == attached else changed)
                     if entry == attached:
