@@ -1451,7 +1451,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             if native := game_state_expression(operand):
                 return native
             name = local_cue_value(operand)
-            return game_variable_symbol(operand) if name is None else temporaries[name]
+            return game_value_expression(operand) if name is None else temporaries[name]
 
         if isinstance(step, CueTemporaryValue):
             return f"{indent}{step.scummc(temporaries[step.name], captured, game_variable_symbol)}\n"
