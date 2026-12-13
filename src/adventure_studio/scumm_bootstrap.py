@@ -1164,8 +1164,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         number += 1
 
     from .scumm_state_lists import ShuffleStateListStep, dynamic_state_list_cell
+    from .scumm_state_grid import dynamic_grid_cell
 
     list_lengths = {entry.id: len(entry.values) for entry in state_lists}
+    grid_sizes = {entry.id: (len(entry.values), len(entry.values[0])) for entry in state_grids}
 
     control_cues = {cue.id for cue in cues.values() if cue.controls_gameplay}
 
@@ -1183,6 +1185,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             requires_ordered_value_commit(step) or ordered_control_cue(step) for step in sequence.steps)
 
     def valid_list_index(name):
+        if grid := dynamic_grid_cell(name):
+            key, *axes = grid
+            terms = []
+            for axis, length in zip(axes, grid_sizes[key], strict=True):
+                if isinstance(axis, str):
+                    symbol = game_variable_symbol(axis)
+                    upper = f"({symbol} - 1) <= 32767" if length == 32768 else f"{symbol} <= {length}"
+                    terms.extend((f"{symbol} >= 1", upper))
+            return " && ".join(dict.fromkeys(terms))
         dynamic = dynamic_state_list_cell(name)
         if dynamic is None:
             return None
@@ -3048,7 +3059,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             inverse = {"==": "!=", "!=": "==", "<": ">=", "<=": ">", ">": "<=", ">=": "<"}
             if (sequence.condition_native is not None or sequence.condition_second_target is not None
                     or isinstance(sequence.condition_state, (str, tuple))
-                    or dynamic_state_list_cell(sequence.condition_variable) is not None):
+                    or valid_list_index(sequence.condition_variable) is not None):
                 guard = f"            if(!({full_condition(sequence)})) return;\n"
             else:
                 guard = (f"            if({expression} {inverse[sequence.condition_operator]} {sequence.condition_state}) return;\n"

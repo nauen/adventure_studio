@@ -528,6 +528,13 @@ def make_app():
                             GAME_STATE_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, PALETTE_LOOKUP_KIND, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, ACTOR_APPROACH_WIDTH_READ, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND, MASTER_MUSIC_LEVEL_READ)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
     from .scumm_state_grid import grid_value_choices
+    from .scumm_project import authored_value_references
+    from .studio_grid_address_controls import build_grid_address_controls, named_grid_addresses
+    grid_write_kinds = ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen", COPY_GAME_VALUE_KIND)
+
+    def live_grid_choices(document):
+        return named_grid_addresses(document, authored_value_references(document))
+
 
     def live_value_choices(document):
         names = game_variable_names(document)
@@ -564,12 +571,14 @@ def make_app():
         if kind == "Spielvariable zufällig setzen":
             return [*((name, "var:" + name) for name in game_variable_names(document)),
                     *state_value_choices(document.state_lists, game_variable_names(document)),
-                    *grid_value_choices(document.state_grids)]
+                    *grid_value_choices(document.state_grids), *live_grid_choices(document)]
         if kind in (CAPTION_SET_KIND, CAPTION_COPY_KIND, CAPTION_CLEAR_KIND):
             return [(name, name) for name in caption_value_names(document)]
         if kind == CAPTION_APPLY_KIND:
             return [*((label, "verb:" + verb) for verb, label in SCREEN_VERBS.items()),
                     *((verb.label, "verb:" + verb.id) for verb in document.custom_verbs)]
+        if kind in grid_write_kinds:
+            return live_value_choices(document) + live_grid_choices(document)
         if kind in ("Spielvariable setzen", "Spielvariable ändern", *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions):
             return live_value_choices(document)
         if kind in (*ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND):
@@ -1964,6 +1973,7 @@ def make_app():
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
                 native_cue_target = gr.Radio(label="Hintergrundablauf", visible=False, elem_id="native-action-cue")
                 native_amount = gr.Number(label="Sekunden / Objektzustand (0–3, 3 mit IM03) / Z-Clipping (0–4) / Raumprofil (-1) / Sprechfarbe (0–255) / Objektklasse (1–32) / Variablenwert (-32768–32767) / Blendeffekt", value=1, precision=0, elem_id="native-action-amount")
+            bind_grid_address = build_grid_address_controls(gr)
             native_palette_query_color = gr.ColorPicker(label="Suchfarbe", value="#000000", visible=False,
                                                         elem_id="native-palette-query-color")
             native_fade_help = gr.Markdown(visible=False, elem_id="native-action-fade-help")
@@ -5996,7 +6006,7 @@ def make_app():
             choices = [(hotspot.id, hotspot.id) for hotspot in room_asset.hotspots]
             choices += [(f"{other.name}: {h.id}", f"{other.name}::{h.id}")
                         for other in document.rooms if other.name != room for h in other.hotspots]
-            choices += live_value_choices(document)
+            choices += live_value_choices(document) + live_grid_choices(document)
             sounds = [(f"Nativer Soundstatus: {asset.id}", f"native:sound-active:{asset.id}")
                       for asset in (*document.sound_assets, *document.device_sound_assets) if asset.room == room]
             player_checks = [
@@ -6602,6 +6612,19 @@ def make_app():
             return data
 
         bind_interaction_decisions(native_state, native_sequence, native_edit, publish_action, action_outputs)
+        def grid_condition_view(raw, target, identity, room, previous_rhs, current_operator):
+            box, state, _, x, y = refresh_condition_resource(raw, target, identity, room)
+            rhs, number, members, operator = choose_condition_target(target, previous_rhs, current_operator)
+            return box, {**state, **number}, operator, x, y, rhs, members
+
+        bind_grid_address(native_state, native_room, native_kind, native_sequence, native_condition_loaded,
+                          native_condition_object, native_actor, native_target,
+                          action_source_choices, action_target_choices, grid_write_kinds, COPY_GAME_VALUE_KIND,
+                          grid_condition_view,
+                          ([native_condition_rhs, native_condition_operator],
+                           [native_condition_box, native_condition_state, native_condition_operator,
+                            native_point_x, native_point_y, native_condition_rhs, native_condition_members]))
+
 
         cue_start_input.input(
             lambda loaded, name: cue_start_fields(loaded[3] if loaded else ((), (), ()), name),

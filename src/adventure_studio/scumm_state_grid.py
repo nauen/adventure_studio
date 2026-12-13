@@ -28,6 +28,31 @@ def state_grid_cell(value):
     return identifier, row - 1, column - 1
 
 
+def dynamic_grid_cell(reference):
+    """Decode a named table with independently selected one-based axes."""
+    if not isinstance(reference, str) or not reference.startswith("gridvar:"):
+        return None
+    variable = r"[A-Za-z][A-Za-z0-9_]{0,31}"
+    axis = rf"(?:{_COORD}|{variable})"
+    match = re.fullmatch(rf"gridvar:({_GRID_ID}):({axis}):({axis})", reference)
+    if match is None:
+        raise ValueError("Für Zeile und Spalte eine feste Position oder einen Spielwert wählen.")
+    key, *axes = match.groups()
+    parsed = tuple(int(value) if value.isdigit() else value for value in axes)
+    if all(type(index) is int for index in parsed) or any(
+            type(index) is int and index > _MAX_AXIS for index in parsed):
+        raise ValueError("Mindestens eine Tabellenachse braucht einen Spielwert; feste Positionen müssen gültig sein.")
+    return key, *parsed
+
+
+def dynamic_grid_reference(key, row, column):
+    state_grid_symbol(key)
+    tag = "grid" if type(row) is int and type(column) is int else "gridvar"
+    token = f"{tag}:{key}:{row}:{column}"
+    (state_grid_cell if tag == "grid" else dynamic_grid_cell)(token)
+    return token
+
+
 @dataclass(frozen=True)
 class StateGrid:
     id: str

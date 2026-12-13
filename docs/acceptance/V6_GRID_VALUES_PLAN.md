@@ -40,3 +40,5 @@ Der [Laufnachweis](https://github.com/nauen/adventure_studio/actions/runs/484673
 Desktop-/Handy-Exporte und die Wiedergabe in unverändertem ScummVM.
 Die beiden bisherigen Enden funktionieren unverändert. Dynamische
 Zelladressen und Texttabellen sind nicht Teil dieses Nachweises.
+Die [separate Prüfung dynamischer Zelladressen](V6_DYNAMIC_GRID_CELLS_PLAN.md#nachweis-im-regulären-studio)
+belegt laufzeitabhängige Achsen in Worttabellen.
