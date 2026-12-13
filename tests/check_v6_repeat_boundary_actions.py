@@ -118,13 +118,16 @@ def browser(output):
             try:
                 open_project(page, entry, width == 430)
                 select(page, "room-cue-select", LABEL)
+                picker = page.locator("#room-cue-step [role=combobox]")
                 for arm, kind in ARMS:
                     select(page, "room-cue-branch", arm)
+                    # The branch label updates on input; only the reset of
+                    # the old step confirms that the editor loaded this arm.
+                    expect(picker).to_have_value("")
                     if width == 1440:
                         select(page, "room-cue-action", kind)
                         page.locator("#room-cue-add").click()
                         expect(page.locator("#room-cue-status textarea")).to_have_value("Aktionen gespeichert: 1 Schritt.")
-                    picker = page.locator("#room-cue-step [role=combobox]")
                     picker.click()
                     page.locator("#room-cue-step").get_by_role("option", name="1. " + kind, exact=True).click()
                     expect(page.locator("#room-cue-action [role=combobox]")).to_have_value(kind)
