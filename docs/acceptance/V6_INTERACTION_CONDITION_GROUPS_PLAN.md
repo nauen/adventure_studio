@@ -1,6 +1,6 @@
 # Alternative Voraussetzungen im normalen Rätsel-Editor gruppieren
 
-**Vorbereitung für 2-V6, noch nicht implementiert.** Eine Tür darf sich
+**Teilfunktion für 2-V6, Browser- und Spielprüfung ausstehend.** Eine Tür darf sich
 öffnen, wenn der Spieler die Zugangsfreigabe besitzt **oder** beide
 Notfallbedingungen erfüllt sind. Eine flache Zeilenfolge mit bisheriger
 Linksassoziation erzwingt die letzte Notfallbedingung auch bei regulärer
@@ -16,7 +16,7 @@ Bestehende Projekte bleiben ohne ausdrücklich gewählte Gruppierung in
 Bedeutung und Export unverändert. Modell, Vorschau/Bezeichnung, Studio
 und native Überlappungsprüfung müssen dieselbe Auswertung verwenden.
 
-Der vorläufige Modellvertrag nutzt optionale, verschachtelbare
+Das Modell nutzt optionale, verschachtelbare
 Zeilenbereiche statt doppelter Vergleiche. Grenzen und Paarigkeit
 prüfen; sich kreuzende Gruppen ablehnen. Beim Entfernen, Verschieben oder
 Duplizieren dürfen Gruppen nicht still ihre Bedeutung wechseln.

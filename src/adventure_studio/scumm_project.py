@@ -43,6 +43,7 @@ from .scumm_glyph_code_copy import CopyGlyphCodeStep, GlyphCodeSource
 from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep, caption_value_names
 from .scumm_room_notice import RoomNoticeStep
 from .scumm_cue_cases import CueCase, CueCases
+from .scumm_condition_groups import condition_group_spans, fold_condition_rows
 from .scumm_cue_condition import BranchCue, ContinueCueIf, CueComparison, cue_call_values, local_cue_value, walk_cue_actions
 from .scumm_cue_local_layout import CueLocalLayout, CueTemporaryValue
 from .scumm_value_calculation import CalculateGameValueStep
@@ -984,6 +985,7 @@ class InteractionSequence:
     hide_cursor: bool = False
     pause_background: bool = False
     playfield_bounds: tuple[int, int] | None = None
+    condition_groups: tuple[tuple[int, int], ...] = ()
 
     @property
     def condition_tail(self) -> tuple[tuple[str, str, str, ComparisonValue], ...]:
@@ -1495,6 +1497,8 @@ def document_dict(document: GameDocument) -> dict:
                                            if sequence.condition_second_target is not None else {}),
                                         **({"additional_conditions": [list(row) for row in sequence.additional_conditions]}
                                            if sequence.additional_conditions else {}),
+                                        **({"condition_groups": [list(group) for group in sequence.condition_groups]}
+                                           if sequence.condition_groups else {}),
                                         **({"requires_inventory": list(sequence.requires_inventory)}
                                            if sequence.requires_inventory else {}),
                                         **({"skippable": True} if sequence.skippable else {}),
@@ -2544,6 +2548,9 @@ def _validate_document(document: GameDocument) -> None:
             if (sequence.condition_second_value is not None or sequence.condition_second_operator != "=="
                     or sequence.condition_join != "and"):
                 raise ValueError("Second condition requires a target")
+        if sequence.condition_groups != condition_group_spans(
+                sequence.condition_groups, int(sequence.has_condition) + len(sequence.condition_tail)):
+            raise ValueError("Bedingungsgruppen sind nicht in Leseordnung.")
         clauses = sequence.additional_conditions
         if not isinstance(clauses, tuple) or (clauses and second is None):
             raise ValueError("Additional conditions require an existing second comparison")
@@ -3262,20 +3269,21 @@ def _validate_document(document: GameDocument) -> None:
             first = (("variable", item.condition_variable) if item.condition_variable is not None
                      else ("object", item.condition_hotspot_id))
             left = regions(first, item.condition_operator, item.condition_state)
-        for join, operand, operator, value in item.condition_tail:
-            target = ("variable", operand[4:]) if operand.startswith("var:") else ("object", operand)
-            right = regions(target, operator, value)
+        def combine(join, a, b):
             if join == "or":
-                left += right
-                continue
-            left = [common for a in left for b in right
-                    if (common := intersect_domains(a, b)) is not None]
-        return left
+                return a + b
+            return [common for first in a for second in b
+                    if (common := intersect_domains(first, second)) is not None]
+
+        rows = [(join, regions(("variable", operand[4:]) if operand.startswith("var:")
+                               else ("object", operand), operator, value))
+                for join, operand, operator, value in item.condition_tail]
+        return fold_condition_rows(left, rows, item.condition_groups, combine)
 
     def validate_guard_alternatives(variants):
         guarded = [item for item in variants if item.has_condition]
         keys = {(item.condition_hotspot_id, item.condition_state, item.condition_variable,
-                 item.condition_operator, item.condition_native, item.condition_tail) for item in guarded}
+                 item.condition_operator, item.condition_native, item.condition_tail, item.condition_groups) for item in guarded}
         if len(keys) != len(guarded):
             raise ValueError("Interaction alternatives have duplicate conditions")
         if len(variants) - len(guarded) > 1:
@@ -4002,7 +4010,7 @@ def parse_document(source: str) -> GameDocument:
     for raw_sequence in raw_sequences:
         item = _only(raw_sequence, {"room", "hotspot_id", "verb", "steps",
                                     "condition_hotspot_id", "condition_state", "skippable", "condition_variable", "condition_operator", "condition_second_target",
-                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id", "condition_native", "additional_conditions",
+                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id", "condition_native", "additional_conditions", "condition_groups",
                                     "block_input", "hide_cursor", "pause_background", "playfield_bounds"},
                      {"room", "hotspot_id", "verb", "steps"})
         steps = _parse_steps(item["steps"])
@@ -4070,6 +4078,9 @@ def parse_document(source: str) -> GameDocument:
         clauses = item.get("additional_conditions", [])
         if not isinstance(clauses, list) or any(not isinstance(row, list) or len(row) != 4 for row in clauses):
             raise ValueError("Additional conditions require a list of comparisons")
+        groups = condition_group_spans(item.get("condition_groups", []),
+            int(any(item.get(key) is not None for key in ("condition_hotspot_id", "condition_variable", "condition_native")))
+            + int(item.get("condition_second_target") is not None) + len(clauses))
         def comparison_operand(operator, value):
             return membership_values(value) if operator == "one_of" else value
 
@@ -4091,7 +4102,8 @@ def parse_document(source: str) -> GameDocument:
                                                          block_input=item.get("block_input", False),
                                                          hide_cursor=item.get("hide_cursor", False),
                                                          pause_background=item.get("pause_background", False),
-                                                         playfield_bounds=tuple(bounds) if bounds is not None else None))
+                                                         playfield_bounds=tuple(bounds) if bounds is not None else None,
+                                                         condition_groups=groups))
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "palette_sets", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",
@@ -4533,7 +4545,9 @@ def export_document(document: GameDocument, directory: Path) -> None:
                          "condition_join": sequence.condition_join}
                         if sequence.condition_second_target is not None else {}),
                      **({"additional_conditions": [list(row) for row in sequence.additional_conditions]}
-                        if sequence.additional_conditions else {})}
+                        if sequence.additional_conditions else {}),
+                     **({"condition_groups": [list(group) for group in sequence.condition_groups]}
+                        if sequence.condition_groups else {})}
                     for sequence in document.interaction_sequences
                     if isinstance(sequence.steps[-1], EndGameStep))
     write_game_sources(rooms, directory, endings=endings, shared_route_aliases=room_route_aliases(document.shared_room_routes),

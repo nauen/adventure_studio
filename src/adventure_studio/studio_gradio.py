@@ -44,8 +44,9 @@ from .scumm_queued_actor_turn import HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FAC
 from .scumm_custom_verbs import ACTION_BAR_SLOT_LABELS
 from .scumm_action_room_image import ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND
 from .scumm_frame_wait import FRAME_WAIT_KIND
+from .scumm_condition_groups import condition_group_spans, fold_condition_rows
 from .studio_sequences import (SCRIPT_CACHE_LABELS, ROOM_CACHE_KINDS, REMAP_SHARED_ROOM_ROUTE_KIND, ROOM_EVICTION_HINT_KIND, ROOM_PRELOAD_KIND, SOUND_EFFECT_KINDS, object_rename_target_choices,
-                               sequence_additional_conditions, sequence_condition_form)
+                               sequence_additional_conditions, sequence_condition_form, sequence_condition_groups)
 from .studio_walkbox_predicate_choices import (is_walkbox_condition_target, walkbox_condition_choices,
                                                walkbox_condition_target)
 from .studio_walkbox_history_controls import WalkboxHistoryControls
@@ -2152,6 +2153,16 @@ def make_app():
                     native_extra_apply = gr.Button("Zeile übernehmen", elem_id="native-condition-row-apply")
                     native_extra_remove = gr.Button("Gewählte Zeile entfernen", interactive=False,
                                                      elem_id="native-condition-row-remove")
+                with gr.Group(visible=False, elem_id="native-condition-groups") as native_groups:
+                    gr.Markdown("**Bedingungen gruppieren** · Eine Gruppe zählt als eine gemeinsame Voraussetzung.")
+                    native_group_preview = gr.Markdown(elem_id="native-condition-group-preview")
+                    with gr.Row():
+                        native_group_first = gr.Dropdown(label="Erste Bedingung der Gruppe", elem_id="native-condition-group-first")
+                        native_group_last = gr.Dropdown(label="Letzte Bedingung der Gruppe", elem_id="native-condition-group-last")
+                        native_group_add = gr.Button("Zeilen gruppieren", elem_id="native-condition-group-add")
+                    with gr.Row():
+                        native_group_pick = gr.Dropdown(label="Vorhandene Gruppe", elem_id="native-condition-group-pick")
+                        native_group_remove = gr.Button("Gruppe auflösen", elem_id="native-condition-group-remove")
                 gr.Markdown("Die Zeilen werden erst mit „Bedingung speichern“ oder beim Duplizieren der Variante übernommen.")
             with gr.Row():
                 native_condition_save = gr.Button("Bedingung speichern", elem_id="native-condition-save")
@@ -6063,12 +6074,13 @@ def make_app():
                                *player_checks, *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *distances, *object_positions, *object_classes, *room_membership, *actor_facings, *actor_costumes, *actor_animations, *cue_states, *object_scripts]
             secondary_choices = [("Keine", None), *choices]
             extras = sequence_additional_conditions(document, identity)
+            groups = sequence_condition_groups(document, identity)
             context = (identity, form, extras, tuple(primary_choices), tuple(secondary_choices),
                        (tuple(boxes), tuple(costume.name for costume in document.costumes),
-                        tuple(animation_condition_choices(document))))
+                        tuple(animation_condition_choices(document))), groups)
             if context == loaded:
                 return (gr.skip(),) * len(condition_outputs)
-            if loaded is not None and context[:3] == loaded[:3]:
+            if loaded is not None and context[:3] == loaded[:3] and context[-1] == loaded[-1]:
                 # Refresh available resources without replacing a pending condition edit.
                 return (gr.update(choices=primary_choices), gr.skip(), gr.skip(),
                         gr.update(choices=secondary_choices), gr.skip(), gr.skip(), gr.skip(),
@@ -6111,7 +6123,7 @@ def make_app():
                     gr.update(choices=secondary_choices, value=second),
                     numeric_condition(second, value, second_operator), operator_control(second, second_operator), join,
                     condition_resource_widget(document, boxes, target, box, room), context, selection,
-                    *point_fields(target, box), (identity, extras),
+                    *point_fields(target, box), (identity, extras, groups),
                     gr.update(visible=bool(second or extras)), *extra_row_view(extras, choices),
                     rhs_control(choices, target, state, operator),
                     rhs_control(choices, second, value, second_operator),
@@ -6286,8 +6298,9 @@ def make_app():
         def validate_condition_selection(raw, identity, loaded):
             if raw is not None and identity and loaded is not None:
                 document = parse_document(raw)
-                if loaded[:3] == (identity, sequence_condition_form(document, identity),
-                                  sequence_additional_conditions(document, identity)):
+                if (loaded[:3] == (identity, sequence_condition_form(document, identity),
+                                   sequence_additional_conditions(document, identity))
+                        and loaded[-1] == sequence_condition_groups(document, identity)):
                     return
             raise gr.Error("Bitte zuerst den Bedingungsentwurf der ausgewählten Interaktion laden.")
 
@@ -6300,6 +6313,56 @@ def make_app():
         def extra_choices(loaded):
             return loaded[4][1:]
 
+        def show_condition_groups(draft, first, second, join, loaded):
+            if not (draft and first and second and loaded):
+                return (gr.update(visible=False), "", gr.update(choices=[], value=None),
+                        gr.update(choices=[], value=None), gr.update(choices=[], value=None, interactive=False),
+                        gr.update(interactive=False))
+            labels = dict((key, label) for label, key in (*loaded[3], *loaded[4]))
+            rows = [(join, str(second)), *((row[0], row[1]) for row in draft[1])]
+            choices = [(f"{i + 1}. {labels.get(key, key)}", i)
+                       for i, key in enumerate([first, *(key for _, key in rows)])]
+            preview = fold_condition_rows("1", [(op, str(i)) for i, (op, _) in enumerate(rows, 2)],
+                                          draft[2], lambda op, a, b: f"({a} {'UND' if op == 'and' else 'ODER'} {b})")
+            present = [(f"Zeilen {start + 1} bis {stop + 1}", f"{start}:{stop}") for start, stop in draft[2]]
+            return (gr.update(visible=True), f"Auswertung: **{preview}**",
+                    gr.update(choices=choices[:-1], value=None), gr.update(choices=choices[1:], value=None),
+                    gr.update(choices=present, value=None, interactive=bool(present)),
+                    gr.update(interactive=bool(present)))
+
+        group_view = [native_groups, native_group_preview, native_group_first,
+                      native_group_last, native_group_pick, native_group_remove]
+        gr.on([native_extra_draft.change, native_condition_object.change, native_second_target.change,
+               native_condition_join.change], show_condition_groups,
+              [native_extra_draft, native_condition_object, native_second_target, native_condition_join,
+               native_condition_loaded], group_view, trigger_mode="always_last",
+              concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
+
+        def edit_condition_group(raw, identity, loaded, draft, first, second, start, stop, selected, *, remove=False):
+            rows = extra_rows(raw, identity, loaded, draft)
+            if not first or not second:
+                raise gr.Error("Bitte zuerst die Voraussetzungen auswählen.")
+            groups = draft[2]
+            if remove:
+                if selected not in {f"{a}:{b}" for a, b in groups}:
+                    raise gr.Error("Bitte eine Gruppe zum Auflösen auswählen.")
+                groups = tuple((a, b) for a, b in groups if f"{a}:{b}" != selected)
+            else:
+                try:
+                    groups = condition_group_spans((*groups, (start, stop)), 2 + len(rows))
+                except ValueError as error:
+                    raise gr.Error(str(error)) from error
+            return identity, rows, groups
+
+        group_inputs = [native_state, native_sequence, native_condition_loaded, native_extra_draft,
+                        native_condition_object, native_second_target, native_group_first, native_group_last,
+                        native_group_pick]
+        native_group_add.click(edit_condition_group, group_inputs, native_extra_draft,
+                               concurrency_id="native-step-editor", concurrency_limit=1)
+        native_group_remove.click(lambda *args: edit_condition_group(*args, remove=True), group_inputs,
+                                  native_extra_draft, concurrency_id="native-step-editor", concurrency_limit=1)
+
+
         def select_extra_row(raw, identity, loaded, draft, index):
             rows = extra_rows(raw, identity, loaded, draft)
             if index is None or not -1 <= index < len(rows):
@@ -6310,11 +6373,17 @@ def make_app():
                            join=None, target=None, op=None, value=None, reference=None, members=None, *, remove=False):
             rows = list(extra_rows(raw, identity, loaded, draft))
             choices = extra_choices(loaded)
+            groups = draft[2]
             if index is None or not -1 <= index < len(rows):
                 raise gr.Error("Bitte eine vorhandene Zeile auswählen.")
             if remove:
                 if index == -1:
                     raise gr.Error("Bitte zuerst die zu entfernende Zeile auswählen.")
+                position = index + 2
+                if any(start <= position <= stop for start, stop in groups):
+                    raise gr.Error("Bitte zuerst die Gruppe dieser Zeile auflösen.")
+                groups = tuple((start - int(start > position), stop - int(stop > position))
+                               for start, stop in groups)
                 del rows[index]
                 index = -1
             else:
@@ -6329,7 +6398,7 @@ def make_app():
                     rows.append(row)
                 else:
                     rows[index] = row
-            return ((identity, tuple(rows)), *extra_row_view(rows, choices, index))
+            return ((identity, tuple(rows), groups), *extra_row_view(rows, choices, index))
 
         native_second_target.change(
             lambda second, draft: gr.update(visible=bool(second or (draft and draft[1]))),
@@ -6362,7 +6431,7 @@ def make_app():
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0], x, y)
             result = native_edit(set_sequence_condition, raw, identity, target, *condition_form_arguments(raw, target, *args),
-                                 additional_conditions=rows)
+                                 additional_conditions=rows, condition_groups=draft[2])
             return publish_condition(publish_action(result, 0), action_room)
 
         def action_choice_pickers(raw, kind):
@@ -6573,7 +6642,7 @@ def make_app():
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0], x, y)
             result = publish_action(native_edit(duplicate_sequence_variant, raw, identity, target,
-                                                *condition_form_arguments(raw, target, *args), additional_conditions=rows), 0)
+                                                *condition_form_arguments(raw, target, *args), additional_conditions=rows, condition_groups=draft[2]), 0)
             return publish_condition(result, action_room)
 
         native_variant_add.click(native_duplicate_variant,
