@@ -28,10 +28,10 @@ enden. Keine Änderung der ScummC-Toolchain oder der Übersetzungsdateiformate.
 ## Nachweis
 
 Im Leuchtturm zwei bestehende Sprachen öffnen, eine Übersetzung eines
-Objektnamens und eine Dialogzeile ändern, speichern und ohne separate
+Objektnamens und eine Objektbeschreibung ändern, speichern und ohne separate
 Katalogdatei wieder öffnen. Am Desktop und bei 430 px bytegleich
 exportieren. Im gleichen unveränderten ScummVM-Spiel beide Sprachen
-umschalten: nur die gezielt bearbeiteten Texte ändern sich, zugeordnete
+umschalten: die bearbeiteten deutschen Texte sind im verlinkten Spiel vorhanden, während zugeordnete
 Aufnahmen, beide Enden und gespeicherter Sprachzustand bleiben erhalten.
 Separat prüfen, dass ein neu begonnener unvollständiger Katalog im
 Projekt gespeichert werden kann, der Export ihn aber nicht als vollständig

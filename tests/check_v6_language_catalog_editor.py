@@ -100,5 +100,32 @@ def browser(output, *, export=True):
             "archive_sha256": sha256(linked.read_bytes()).hexdigest()}, indent=2) + "\n")
 
 
+def native(output):
+    from adventure_studio.scumm_dialogue_probe import run as play_lighthouse
+    from replay_saved_language_catalog import run as play_language
+
+    play_language(output, require_visible_selector=True)
+    game = output / "game"
+    with ZipFile(output / "adventure.zip") as bundle:
+        for name in ("game-goal.json", "project.json", "story.json"):
+            (game / name).write_bytes(bundle.read(name))
+    # The target language changes were compiled into the exact played export.
+    linked = bytes(value ^ 0x69 for value in (game / "tentacle.001").read_bytes())
+    for phrase in NEW.values():
+        assert phrase.encode("ascii") in linked, phrase
+    end = play_lighthouse(game, output / "gameplay", reward_rgb=(255, 220, 75),
+                          bound_actor_rgb=(195, 40, 45), bound_actor_region=(192, 184, 832, 472))
+    exit_codes = [end.get("uninterrupted_native_ending_exit_code"), end.get("loaded_native_ending_exit_code")]
+    assert end["passed"] and exit_codes == [0, 0]
+    (output / "native-language-editor.json").write_text(json.dumps({
+        "passed": True, "actual_edited_texts": list(NEW.values()), "ending_exit_codes": exit_codes,
+        "linked_sha256": {name: sha256((game / name).read_bytes()).hexdigest()
+                          for name in ("tentacle.000", "tentacle.001")},
+    }, indent=2) + "\n")
+
+
 if __name__ == "__main__":
-    browser(Path(sys.argv[1]), export="--no-export" not in sys.argv[2:])
+    if "--native" in sys.argv[2:]:
+        native(Path(sys.argv[1]))
+    else:
+        browser(Path(sys.argv[1]), export="--no-export" not in sys.argv[2:])
