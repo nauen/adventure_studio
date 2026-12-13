@@ -120,30 +120,25 @@ def browser(output):
                     expect(value).to_have_value("3")
                 select(page, "room-cue-branch", "Hauptablauf")
                 if width == 1440:
-                    pick_step(3)
-                    expect(kind).to_have_value("Spielvariable setzen")
-                    expect(target).to_have_value(REACHED)
                     select(page, "room-cue-action", CONTINUE_CUE_KIND)
                     expect(page.locator("#room-cue-target")).to_contain_text("Wert oder Spielmarke prüfen")
                     select_flag(f"{LOCK}: nicht gesetzt")
                     expect(page.locator("#room-cue-value")).to_be_hidden()
-                    page.locator("#room-cue-replace").click()
-                    expect(status).to_have_value("Aktionen gespeichert: 3 Schritte.")
+                    add()
+                    expect(status).to_have_value("Aktionen gespeichert: 4 Schritte.")
+                    pick_step(4)
+                    # The saved step, not just the unchanged checkbox form,
+                    # must be named as the guard before moving it.
+                    expect(picker).to_have_value(f"4. Ablauf nur fortsetzen, wenn Spielmarke {LOCK} nicht gesetzt")
+                    page.locator("#room-cue-step-up").click()
+                    expect(picker).to_have_value(f"3. Ablauf nur fortsetzen, wenn Spielmarke {LOCK} nicht gesetzt")
+                pick_step(4)
+                expect(kind).to_have_value("Spielvariable setzen")
+                expect(target).to_have_value(REACHED)
                 pick_step(3)
                 expect(kind).to_have_value(CONTINUE_CUE_KIND)
                 expect(target).to_have_value(f"{LOCK}: nicht gesetzt")
                 expect(page.locator("#room-cue-source")).to_be_hidden()
-                if width == 1440:
-                    select(page, "room-cue-action", "Spielvariable setzen")
-                    expect(page.locator("#room-cue-value")).to_contain_text("Neuer Wert")
-                    select(page, "room-cue-target", REACHED)
-                    value.fill("1")
-                    value.press("Tab")
-                    add()
-                    expect(status).to_have_value("Aktionen gespeichert: 4 Schritte.")
-                pick_step(4)
-                expect(kind).to_have_value("Spielvariable setzen")
-                expect(target).to_have_value(REACHED)
                 if width == 1440:
                     download(page, "studio-project-save", "studio-project-download", saved)
                     saved_story, saved_raw = parse_studio_project(saved.read_text())
@@ -152,6 +147,7 @@ def browser(output):
                 download_game(page, archive)
             except Exception:
                 page.screenshot(path=str(output / f"chrome-{width}-failure.png"), timeout=10000)
+                (output / f"chrome-{width}-failure.txt").write_text(page.locator("body").aria_snapshot())
                 raise
             finally:
                 page.context.close()
