@@ -38,8 +38,8 @@ def build_grid_address_controls(gr):
 
         return axis(len(grid.values), current_row), axis(len(grid.values[0]), current_column)
 
-    def bind(raw, room, kind, condition_revision, condition_target, action_source, action_target,
-             source_choices, target_choices, write_kinds, copy_kind):
+    def bind(raw, room, kind, sequence, condition_revision, condition_target, action_source, action_target,
+             source_choices, target_choices, write_kinds, copy_kind, condition_view, condition_fields):
         def refresh(project, remembered):
             if not project:
                 return gr.update(visible=False), gr.update(choices=[], value=None), *options_empty(), (None, None, None)
@@ -88,11 +88,11 @@ def build_grid_address_controls(gr):
                 raise gr.Error(str(error)) from error
             return f"Wertetabelle: {state_cell_label(ref, {f'grid:{key}': grid.label})}", "var:" + ref
 
-        def apply(project, key, x, y, area, action, revision, *, destination):
+        def apply(project, key, x, y, area, action, identity, revision, *, destination, condition_controls=()):
             option = selected_value(project, key, x, y)
             if destination == "condition":
-                if not revision or not revision[0]:
-                    raise gr.Error("Bitte zuerst eine Interaktion für die Bedingung auswählen.")
+                if not identity or not revision or revision[0] != identity:
+                    raise gr.Error("Bitte warten, bis die Bedingungen der ausgewählten Interaktion geladen sind.")
                 choices = revision[3]
             elif destination == "source":
                 if action != copy_kind:
@@ -107,14 +107,23 @@ def build_grid_address_controls(gr):
                 choices.append(option)
             # Save the coordinates in the same event that hands them to the action.
             # Widget refreshes alone are not a reliable store for this draft.
-            return gr.update(choices=choices, value=option[1]), (key, x, y)
+            result = gr.update(choices=choices, value=option[1]), (key, x, y)
+            if destination == "condition":
+                return (*result, *condition_view(project, option[1], identity, area, *condition_controls))
+            return result
 
-        inputs = [raw, table, row, column, room, kind, condition_revision]
-        for button, output, destination in ((source, action_source, "source"),
-                                            (target, action_target, "target"),
-                                            (condition, condition_target, "condition")):
+        inputs = [raw, table, row, column, room, kind, sequence, condition_revision]
+        for button, output, destination in ((source, action_source, "source"), (target, action_target, "target")):
             button.click(lambda *args, destination=destination: apply(*args, destination=destination),
                          inputs, [output, draft], concurrency_id="native-step-editor", concurrency_limit=1,
                          show_progress="hidden")
+
+        # Selecting a field through a button is a programmatic update, so its
+        # normal .input callbacks would not run. Update the same related inputs.
+        read_controls, write_controls = condition_fields
+        condition.click(lambda *args: apply(*args[:len(inputs)], destination="condition",
+                                             condition_controls=args[len(inputs):]),
+                        [*inputs, *read_controls], [condition_target, draft, *write_controls],
+                        concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
 
     return bind

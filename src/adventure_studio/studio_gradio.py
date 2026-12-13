@@ -6612,9 +6612,18 @@ def make_app():
             return data
 
         bind_interaction_decisions(native_state, native_sequence, native_edit, publish_action, action_outputs)
-        bind_grid_address(native_state, native_room, native_kind, native_condition_loaded,
+        def grid_condition_view(raw, target, identity, room, previous_rhs, current_operator):
+            box, state, _, x, y = refresh_condition_resource(raw, target, identity, room)
+            rhs, number, members, operator = choose_condition_target(target, previous_rhs, current_operator)
+            return box, {**state, **number}, operator, x, y, rhs, members
+
+        bind_grid_address(native_state, native_room, native_kind, native_sequence, native_condition_loaded,
                           native_condition_object, native_actor, native_target,
-                          action_source_choices, action_target_choices, grid_write_kinds, COPY_GAME_VALUE_KIND)
+                          action_source_choices, action_target_choices, grid_write_kinds, COPY_GAME_VALUE_KIND,
+                          grid_condition_view,
+                          ([native_condition_rhs, native_condition_operator],
+                           [native_condition_box, native_condition_state, native_condition_operator,
+                            native_point_x, native_point_y, native_condition_rhs, native_condition_members]))
 
 
         cue_start_input.input(
