@@ -25,7 +25,7 @@ from .scumm_project import (
     PUZZLE_FLAG_ACTIONS, PUZZLE_FLAG_SET, PUZZLE_FLAG_CLEAR, is_puzzle_flag, puzzle_flag_label, puzzle_flag_reference,
     puzzle_flag_form_target, puzzle_flag_form_value,
 )
-from .scumm_project import STOP_OTHER_SCRIPTS_KIND, StopOtherScriptsStep
+from .scumm_project import STOP_OTHER_SCRIPTS_KIND, StopOtherScriptsStep, NamedObjectClass
 from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
@@ -34,7 +34,7 @@ from .scumm_cue_cases import CASES_CUE_KIND, CueCases, cue_cases_from_form
 from .scumm_cue_repeat import CUE_REPEAT_ACTIONS, CueRepeatAction
 from .scumm_cue_condition import (
     BRANCH_CUE_KIND, CONTINUE_CUE_KIND, BranchCue, ContinueCueIf,
-    cue_operand_description, cue_operand_from_form, cue_operand_to_form,
+    cue_operand_description, cue_operand_from_form, cue_operand_to_form, walk_cue_actions,
 )
 from .scumm_cue_local_layout import CUE_TEMPORARY_LABELS, CueTemporaryValue
 from .scumm_glyph_code_copy import CAPTION_COPY_KIND, CopyGlyphCodeStep, GlyphCodeSource
@@ -112,7 +112,7 @@ from .scumm_room_shadow import (
 )
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
-from .scumm_assets import CAMERA_HOLD_MAX_TICKS, CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale, talk_opening_line_id
+from .scumm_assets import AUTHORED_OBJECT_CLASS_SLOTS, CAMERA_HOLD_MAX_TICKS, CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale, talk_opening_line_id
 
 
 THOUGHT_KIND = "Gedanken einer Figur anzeigen"
@@ -517,6 +517,50 @@ def author_object_approach_direction(raw: str, room_name: str, hotspot_id: str,
     if room is None or all(h.id != hotspot_id for h in room.hotspots):
         raise ValueError("Bitte ein vorhandenes Raumobjekt wählen.")
     updated = replace(room, hotspots=tuple(replace(h, approach_direction=direction)
+                                          if h.id == hotspot_id else h for h in room.hotspots))
+    return _checked(replace(document, rooms=tuple(updated if r.name == room_name else r
+                                                   for r in document.rooms)))
+
+
+def create_object_class(raw: str, label: str) -> tuple[str, int]:
+    document = parse_document(raw)
+    if not isinstance(label, str) or not label.strip():
+        raise ValueError("Bitte einen Namen für die Objekteigenschaft eingeben.")
+    label = unicodedata.normalize("NFC", label.strip())
+    for item in document.object_classes:
+        if item.label.casefold() == label.casefold():
+            return raw, item.slot
+
+    def class_steps(steps):
+        return {step.class_id for step in walk_cue_actions(steps) if isinstance(step, ObjectClassStep)}
+
+    occupied = {item.slot for item in document.object_classes}
+    for sequence in document.interaction_sequences:
+        occupied.update(class_steps(sequence.steps))
+        if isinstance(sequence.condition_native, ObjectClassPredicate):
+            occupied.add(sequence.condition_native.class_id)
+        occupied.update(value for _, target, _, value in sequence.condition_tail
+                        if target.startswith(f"native:{OBJECT_CLASS}:") and type(value) is int)
+    for cue in document.room_cues:
+        occupied.update(class_steps((*cue.steps, *cue.on_cancel)))
+    free = AUTHORED_OBJECT_CLASS_SLOTS - occupied
+    if not free:
+        raise ValueError("Alle nativen Klassenplätze für eigene Objekteigenschaften sind belegt.")
+    slot = min(free)
+    item = NamedObjectClass(slot, label)
+    return _checked(replace(document, object_classes=(*document.object_classes, item))), slot
+
+
+def author_object_starting_classes(raw: str, room_name: str, hotspot_id: str, slots) -> str:
+    document = parse_document(raw)
+    room = next((r for r in document.rooms if r.name == room_name), None)
+    if room is None or all(h.id != hotspot_id for h in room.hotspots):
+        raise ValueError("Bitte ein vorhandenes Raumobjekt wählen.")
+    available = {item.slot for item in document.object_classes}
+    if (not isinstance(slots, (tuple, list)) or any(type(slot) is not int or slot not in available for slot in slots)
+            or len(set(slots)) != len(slots)):
+        raise ValueError("Für das Raumobjekt vorhandene Starteigenschaften einmalig auswählen.")
+    updated = replace(room, hotspots=tuple(replace(h, initial_object_classes=tuple(sorted(slots)))
                                           if h.id == hotspot_id else h for h in room.hotspots))
     return _checked(replace(document, rooms=tuple(updated if r.name == room_name else r
                                                    for r in document.rooms)))
@@ -4313,6 +4357,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
         if removed.authored_hotspot_position or removed.approach_direction is not None:
             raise ValueError(f"Story removed positioned or oriented native hotspot: {room.name}/{removed.id}")
+        if removed.initial_object_classes:
+            raise ValueError(f"Story removed object with initial properties: {room.name}/{removed.id}")
         if removed.authored_sprite:
             raise ValueError(f"Story removed native IM01 target: {room.name}/{removed.id}")
         if removed.object_background_key is not None:
@@ -4427,6 +4473,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             if (old_hotspot.authored_hotspot_position
                     and (room.name, hotspot.id) not in story_items):
                 hotspot = replace(hotspot, x=old_hotspot.x, y=old_hotspot.y, authored_hotspot_position=True)
+            if old_hotspot.initial_object_classes:
+                hotspot = replace(hotspot, initial_object_classes=old_hotspot.initial_object_classes)
             if old_hotspot.approach_direction is not None:
                 hotspot = replace(hotspot, approach_direction=old_hotspot.approach_direction)
             if old_hotspot.parent_id is not None:
@@ -4577,6 +4625,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        cursor_action_order=native.cursor_action_order,
                        shared_room_routes=native.shared_room_routes,
                        state_lists=native.state_lists, state_grids=native.state_grids,
+                       object_classes=native.object_classes,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,

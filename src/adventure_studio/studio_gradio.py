@@ -1654,6 +1654,8 @@ def make_app():
                     interactive=False, format="png", elem_id="native-hotspot-preview")
                 from .studio_object_visibility_controls import build_object_visibility_controls
                 bind_object_visibility = build_object_visibility_controls(gr)
+                from .studio_object_class_controls import build_object_class_controls
+                bind_object_classes = build_object_class_controls(gr)
                 native_hotspot_size = gr.Textbox(label="Ausgewählte Objektgröße", interactive=False,
                     elem_id="native-hotspot-size")
                 with gr.Row():
@@ -3537,6 +3539,7 @@ def make_app():
         bind_palette_sets(native_state, native_room)
         bind_room_trns(native_state,native_room,native_report)
         bind_object_visibility(native_state, native_room, native_hotspot, native_report)
+        bind_object_classes(native_state, native_room, native_hotspot, native_report)
         bind_object_direction(native_state, native_room, native_hotspot, native_report)
         bind_object_background_key(native_state, native_room, native_hotspot)
         bind_indexed_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
