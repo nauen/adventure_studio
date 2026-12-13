@@ -7,7 +7,8 @@ from adventure_studio.scumm_assets import destination_fixture, scrolling_fixture
 from adventure_studio.scumm_project import GameDocument, canonical_json, parse_document
 from adventure_studio.studio_sequences import (
     append_sequence_step, author_object_starting_classes, create_object_class,
-    set_sequence_condition,
+    sequence_step_fields, sequence_condition_form, sequence_choices, sequence_steps,
+    named_object_class_action_target, named_object_class_condition_target, set_sequence_condition,
 )
 
 
@@ -41,6 +42,27 @@ class NamedObjectClassesTest(unittest.TestCase):
         self.assertEqual(slot, 5)
         same, alias = create_object_class(raw, " PRÜFPFLICHTIG ")
         self.assertEqual((same, alias), (raw, slot))
+
+    def test_same_named_property_is_restored_for_action_and_condition(self):
+        raw, slot = create_object_class(self.raw, "Prüfpflichtig")
+        action = named_object_class_action_target("Key", slot)
+        raw = append_sequence_step(raw, "Harbor", "Door", "Push",
+                                   "Objektklasse entfernen", None, None, action, None)
+        condition = named_object_class_condition_target("native:object-class:Key:has", slot)
+        raw = set_sequence_condition(raw, "Harbor|Door|Push", condition, None)
+        model = parse_document(raw)
+        seq, = model.interaction_sequences
+        self.assertEqual(seq.steps[0].class_id, slot)
+        self.assertEqual(seq.steps[0].hotspot_id, "Key")
+        self.assertFalse(seq.steps[0].enabled)
+        self.assertTrue(seq.condition_native.want)
+        label, key = sequence_choices(raw)[0]
+        self.assertIn("Key hat Prüfpflichtig", label)
+        self.assertEqual(sequence_steps(raw, key), ("Objekt Key: Prüfpflichtig entfernen",))
+        self.assertEqual(sequence_step_fields(raw, key, 0)[3], action)
+        self.assertEqual(sequence_condition_form(model, key)[0], condition)
+        with self.assertRaisesRegex(ValueError, "vorhandene Objekteigenschaft"):
+            set_sequence_condition(raw, key, "native:object-class:Key:has@5", None)
 
     def test_invalid_assignments_and_memberships_rejected(self):
         raw, slot = create_object_class(self.raw, "Prüfpflichtig")

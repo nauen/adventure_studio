@@ -522,6 +522,29 @@ def author_object_approach_direction(raw: str, room_name: str, hotspot_id: str,
                                                    for r in document.rooms)))
 
 
+OBJECT_CLASS_ACTIONS = ("Objektklasse setzen", "Objektklasse entfernen")
+
+
+def named_object_class_action_target(obj, slot):
+    return f"property:{obj}:{slot}"
+
+
+def resolve_named_object_class_action(document, kind, target, amount):
+    if kind not in OBJECT_CLASS_ACTIONS or not isinstance(target, str) or not target.startswith("property:"):
+        return target, amount
+    token, _, index = target.rpartition(":")
+    if not index.isascii() or not index.isdecimal() or len(index) > 2:
+        raise ValueError("Bitte eine vorhandene Objekteigenschaft wählen.")
+    slot = int(index)
+    if not any(item.slot == slot for item in document.object_classes):
+        raise ValueError("Bitte eine vorhandene Objekteigenschaft wählen.")
+    return token.removeprefix("property:"), slot
+
+
+def named_object_class_condition_target(target, slot):
+    return f"{target}@{slot}"
+
+
 def create_object_class(raw: str, label: str) -> tuple[str, int]:
     document = parse_document(raw)
     if not isinstance(label, str) or not label.strip():
@@ -5008,7 +5031,7 @@ def edit_action_tree(current, path, operation, position, kind, make_step):
     return tuple(actions)
 
 
-def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | None = None) -> str:
+def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | None = None, class_labels=None) -> str:
     if isinstance(predicate, DistancePredicate):
         end = predicate.right
         target = end.resource if end.resource is not None else f"Raumpunkt {end.point}"
@@ -5021,7 +5044,8 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
     if isinstance(predicate, ObjectClassPredicate):
         if predicate.class_id == UNTOUCHABLE_CLASS:
             return f"{predicate.subject} ist {'unanklickbar' if predicate.want else 'anklickbar'}"
-        return f"{predicate.subject} {'hat' if predicate.want else 'hat nicht'} Objektklasse {predicate.class_id}"
+        name = (class_labels or {}).get(predicate.class_id, f"Objektklasse {predicate.class_id}")
+        return f"{predicate.subject} {'hat' if predicate.want else 'hat nicht'} {name}"
     if isinstance(predicate, ActorAnimationCountPredicate):
         return f"{predicate.subject}: Animationsmarker {predicate.operator} {predicate.value}"
     if isinstance(predicate, ActorLayerPredicate):
@@ -5104,7 +5128,9 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         elif item.condition_hotspot_id is not None:
             primary = f"{item.condition_hotspot_id}={item.condition_state}"
         elif item.condition_native is not None:
-            primary = _native_condition_label(item.condition_native, cue_labels.get((item.room, item.condition_native.subject)))
+            primary = _native_condition_label(item.condition_native,
+                                              cue_labels.get((item.room, item.condition_native.subject)),
+                                              {entry.slot: entry.label for entry in document.object_classes})
         else:
             primary = None
         if item.additional_conditions:
@@ -5138,7 +5164,10 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
     list_labels.update({f"grid:{item.id}": item.label for item in document.state_grids})
     verb_labels = {verb.id: verb.label for verb in document.custom_verbs}
     route_labels = {route.id: route.label for route in document.shared_room_routes}
-    return tuple(f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
+    class_labels = {entry.slot: entry.label for entry in document.object_classes}
+    return tuple(f"Objekt {step.hotspot_id}: {class_labels[step.class_id]} {'setzen' if step.enabled else 'entfernen'}"
+                 if isinstance(step, ObjectClassStep) and step.class_id in class_labels else
+                 f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
                  + (f", höchstens {step.timeout_seconds} s" if step.operation == "wait" else "")
                  if isinstance(step, RoomCueStep) else _describe(step, list_labels, verb_labels, route_labels) for step in sequence.steps)
 
@@ -5154,6 +5183,8 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
                                    sequence.condition_native.value, sequence.condition_native.operator)
     elif isinstance(sequence.condition_native, ObjectClassPredicate):
         target, state = native_predicate_target(sequence.condition_native), sequence.condition_native.class_id
+        if any(entry.slot == state for entry in document.object_classes):
+            target = named_object_class_condition_target(target, state)
     elif isinstance(sequence.condition_native, ActorFacingPredicate):
         target, state = native_predicate_target(sequence.condition_native), 1
     elif sequence.condition_native is not None:
@@ -5307,7 +5338,7 @@ def _second_condition(target, value, operator, join):
                 condition_second_operator=operator, condition_join=join)
 
 
-def _primary_condition(target: str | None, state, operator: str = "=="):
+def _primary_condition(target: str | None, state, operator: str = "==", *, object_classes=()):
     if target is None:
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=None)
@@ -5350,6 +5381,13 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
     if isinstance(target, str) and target.startswith(f"native:{OBJECT_CLASS}:"):
         _, _, selected = target.split(":", 2)
         subject, _, mode = selected.partition(":")
+        mode, sep, index = mode.partition("@")
+        if sep:
+            if mode not in ("has", "lacks") or not index.isascii() or not index.isdecimal() or len(index) > 2:
+                raise ValueError("Bitte eine vorhandene Objekteigenschaft wählen.")
+            state = int(index)
+            if not any(item.slot == state for item in object_classes):
+                raise ValueError("Bitte eine vorhandene Objekteigenschaft wählen.")
         if mode not in ("untouchable", "clickable", "has", "lacks"):
             raise ValueError("Bitte ein Objekt und eine Objektklasse wählen.")
         if mode in ("untouchable", "clickable"):
@@ -5447,7 +5485,7 @@ def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
     if index is None:
         raise ValueError("Bitte eine vorhandene Interaktion wählen")
     sequences = list(document.interaction_sequences)
-    sequences[index] = replace(sequences[index], **_primary_condition(hotspot_id, state, operator),
+    sequences[index] = replace(sequences[index], **_primary_condition(hotspot_id, state, operator, object_classes=document.object_classes),
                                **_second_condition(second_target, second_value, second_operator, join),
                                additional_conditions=(sequences[index].additional_conditions
                                                       if additional_conditions is None else tuple(additional_conditions)),
@@ -5469,7 +5507,7 @@ def duplicate_sequence_variant(raw: str, identity: str, hotspot_id: str | None,
         raise ValueError("Bitte eine vorhandene Interaktion wählen")
     if hotspot_id is None:
         raise ValueError("Alternative benötigt eine ausdrückliche Bedingung")
-    variant = replace(original, **_primary_condition(hotspot_id, state, operator),
+    variant = replace(original, **_primary_condition(hotspot_id, state, operator, object_classes=document.object_classes),
                       **_second_condition(second_target, second_value, second_operator, join),
                       additional_conditions=(original.additional_conditions
                                              if additional_conditions is None else tuple(additional_conditions)),
@@ -6542,6 +6580,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
     if verb != "Use" and use_item_id is not None:
         raise ValueError("Inventarquelle nur bei Use wählen")
     actor_id = _resolve_action_box(document, room, kind, actor_id)
+    target_id, amount = resolve_named_object_class_action(document, kind, target_id, amount)
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                        rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path,
                        capture_hotspot=capture_hotspot, raster_imprint=raster_imprint, text_right=text_right,
@@ -6556,7 +6595,8 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
         if not condition_target or condition_state is None:
             raise ValueError(f"{verb} benötigt eine ausdrückliche Zustandsbedingung")
         sequences.append(InteractionSequence(room, hotspot_id, verb, (step,),
-                                             **_primary_condition(condition_target, condition_state, condition_operator)))
+                                             **_primary_condition(condition_target, condition_state, condition_operator,
+                                                                  object_classes=document.object_classes)))
     elif index is None:
         sequences.append(InteractionSequence(room, hotspot_id, verb, (step,), use_item_id=use_item_id))
     else:
@@ -6593,6 +6633,7 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
     if index is None:
         raise ValueError("Bitte eine vorhandene Interaktion wählen")
     actor_id = _resolve_action_box(document, document.interaction_sequences[index].room, kind, actor_id)
+    target_id, amount = resolve_named_object_class_action(document, kind, target_id, amount)
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                        rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path,
                        capture_hotspot=capture_hotspot, raster_imprint=raster_imprint, text_right=text_right,
@@ -6657,6 +6698,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     if isinstance(steps[selected], (BranchCue, CueCases)):
         raise ValueError("Bitte die Wertentscheidung in ihrem eigenen Abschnitt bearbeiten.")
     actor_id = _resolve_action_box(document, sequences[index].room, kind, actor_id)
+    target_id, amount = resolve_named_object_class_action(document, kind, target_id, amount)
     replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                               rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs,
                               overlay_path=overlay_path, previous_overlay=steps[selected], capture_hotspot=capture_hotspot,
@@ -6740,6 +6782,9 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         return empty
     step = sequence.steps[int(step_number)]
     fields = _step_fields(step)
+    if (isinstance(step, ObjectClassStep) and fields[0] in OBJECT_CLASS_ACTIONS
+            and any(entry.slot == step.class_id for entry in document.object_classes)):
+        return (*fields[:3], named_object_class_action_target(step.hotspot_id, step.class_id), *fields[4:])
     if isinstance(step, SampleRoomBoxStep) and step.query.box is not None:
         from .studio_walkbox_predicate_choices import walkbox_condition_choices
         choice = next((v for _, v in walkbox_condition_choices(document, sequence.room)

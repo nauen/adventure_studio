@@ -6,6 +6,7 @@ from .studio_sequences import author_object_starting_classes, create_object_clas
 
 def build_object_class_controls(gr):
     selection = gr.State(None)
+    subject = gr.Markdown(elem_id="object-class-context")
     with gr.Row():
         properties = gr.Dropdown(label="Eigenschaften beim Spielstart", multiselect=True,
                                  elem_id="object-starting-classes", interactive=False)
@@ -18,13 +19,13 @@ def build_object_class_controls(gr):
         room = next((r for r in document.rooms if r.name == room_id), None) if document else None
         obj = next((h for h in room.hotspots if h.id == object_id), None) if room else None
         if obj is None:
-            return (None, gr.update(choices=[], value=[], interactive=False),
+            return (None, "", gr.update(choices=[], value=[], interactive=False),
                     gr.update(value="", interactive=False), gr.update(interactive=False))
         choices = tuple((item.label, item.slot) for item in document.object_classes)
         context = (room_id, object_id, choices, obj.initial_object_classes)
         if previous == context:
-            return (gr.skip(),) * 4
-        return (context, gr.update(choices=choices, value=list(obj.initial_object_classes), interactive=True),
+            return (gr.skip(),) * 5
+        return (context, f"**Eigenschaften für {room_id} / {object_id}**", gr.update(choices=choices, value=list(obj.initial_object_classes), interactive=True),
                 gr.update(value="", interactive=True), gr.update(interactive=True))
 
     def apply(raw, room_id, object_id, loaded, selected, new_label):
@@ -43,7 +44,7 @@ def build_object_class_controls(gr):
 
     def bind(native_state, room, hotspot, report):
         gr.on([native_state.change, room.change, hotspot.change],
-              select, [native_state, room, hotspot, selection], [selection, properties, new_name, save],
+              select, [native_state, room, hotspot, selection], [selection, subject, properties, new_name, save],
               preprocess=False, trigger_mode="always_last", show_progress="hidden")
         save.click(apply, [native_state, room, hotspot, selection, properties, new_name],
                    [native_state, report, new_name])

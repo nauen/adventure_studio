@@ -545,6 +545,12 @@ def make_app():
         return ([(f"Variable: {name}", f"var:{name}") for name in names]
                 + state_value_choices(document.state_lists, names) + grid_value_choices(document.state_grids))
 
+    from .studio_sequences import (OBJECT_CLASS_ACTIONS, named_object_class_action_target,
+                                   named_object_class_condition_target)
+
+    def class_action_named(kind, target):
+        return kind in OBJECT_CLASS_ACTIONS and isinstance(target, str) and target.startswith("property:")
+
     def action_target_choices(raw, room, kind=None, source_id=None):
         rooms, objects, _ = project_choices(raw, room)
         if kind in ROOM_TEXT_LAYOUT_KINDS:
@@ -620,6 +626,11 @@ def make_app():
         if kind == OBJECT_MOVEMENT_KIND:
             return object_movement_choices(document, room)
         active_room = next((item for item in document.rooms if item.name == room), document.rooms[0])
+        if kind in OBJECT_CLASS_ACTIONS:
+            return [(f"{obj.label or obj.id} ({obj.id}): {entry.label}",
+                     named_object_class_action_target(obj.id, entry.slot))
+                    for obj in active_room.hotspots for entry in document.object_classes] + [
+                        (obj.id, obj.id) for obj in active_room.hotspots]
         if kind == STOP_ROOM_OBJECT_KIND:
             return room_object_stop_choices(room, active_room.hotspots, document.interaction_sequences, source_id)
         if kind == START_ROOM_OBJECT_KIND:
@@ -5073,6 +5084,10 @@ def make_app():
         def native_action_labels(kind, raw=None, room=None, actor=None, animation=None,
                                  target=None, source_id=None):
             updates = list(action_field_labels(kind, raw, room, actor, animation))
+            if kind in OBJECT_CLASS_ACTIONS:
+                updates[0] = gr.update(visible=not class_action_named(kind, target),
+                                       label="Objektklasse (1–32)", precision=0)
+                updates[5] = gr.update(label="Objekt und Eigenschaft", visible=True, allow_custom_value=False)
             # The target label and options must arrive together. A delayed
             # second update could otherwise clear a target already selected.
             choices = refresh_action_target_options(raw, room, kind, target, source_id)
@@ -5084,6 +5099,10 @@ def make_app():
                            [native_kind, native_state, native_room, native_actor, native_animation,
                             native_target, native_hotspot], action_field_outputs,
                            preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
+
+        native_target.input(lambda kind, target: gr.update(visible=not class_action_named(kind, target))
+                            if kind in OBJECT_CLASS_ACTIONS else gr.skip(),
+                            [native_kind, native_target], [native_amount], queue=False, show_progress="hidden")
 
         def shuffle_range_defaults(raw, kind, target):
             if raw and kind == SHUFFLE_STATE_LIST_KIND:
@@ -5793,7 +5812,8 @@ def make_app():
                     or is_motion_condition(target) or is_running_condition(target)
                     or (isinstance(target, str) and target.startswith((
                         f"native:{ACTOR_FACING}:", f"native:{ROOM_OBJECT_MEMBERSHIP_KIND}:", f"native:{ACTIVE_PLAYER}:")))
-                    or (is_object_class_condition(target) and target.endswith((":clickable", ":untouchable"))))
+                    or (is_object_class_condition(target) and (
+                        target.endswith((":clickable", ":untouchable")) or "@" in target)))
 
         def is_actor_room_condition(target):
             return isinstance(target, str) and target.startswith(f"native:{ACTOR_IN_ROOM}:")
@@ -6071,6 +6091,11 @@ def make_app():
                                                   ("untouchable", "ist unanklickbar"),
                                                   ("has", "hat Objektklasse"),
                                                   ("lacks", "hat nicht Objektklasse"))]
+            object_classes += [
+                (f"{item.label or item.id} ({item.id}): {wording} {entry.label}",
+                 named_object_class_condition_target(f"native:{OBJECT_CLASS}:{item.id}:{mode}", entry.slot))
+                for item in room_asset.hotspots for entry in document.object_classes
+                for mode, wording in (("has", "hat"), ("lacks", "hat nicht"))]
             room_check_targets = [(item.label or item.id, item.id) for item in room_asset.hotspots]
             room_check_targets.extend((label, key) for label, key in object_movement_choices(document, room)
                                       if "::" in key)
@@ -6581,7 +6606,9 @@ def make_app():
                     gr.update(choices=action_target_choices(raw, sequence_room, fields[0]),
                               value=(fields[3] or "text-default") if fields[0] in ROOM_TEXT_LAYOUT_KINDS else fields[3]),
                     cue,
-                    gr.update(value=amount, precision=2 if fields[0] == ROOM_PALETTE_TRANSITION_KIND else 0),
+                    gr.update(value=amount, precision=2 if fields[0] == ROOM_PALETTE_TRANSITION_KIND else 0,
+                              **({"visible": not class_action_named(fields[0], fields[3])}
+                                 if fields[0] in OBJECT_CLASS_ACTIONS else {})),
                     gr.update(value=None if fields[0] == VERB_PRESENTATION_KIND else fields[5],
                               precision=2 if fields[0] == MUSIC_LEVEL_KIND else 0),
                     fields[6], "S" if fixed_speech else face, text, None,

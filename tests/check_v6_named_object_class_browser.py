@@ -43,6 +43,7 @@ def run(output):
                 for room, item, wanted in OBJECTS:
                     select(page, "native-room", room)
                     select(page, "native-hotspot", item)
+                    expect(page.locator("#object-class-context")).to_have_text(f"Eigenschaften für {room} / {item}")
                     expect(new_name).to_be_enabled()
                     if width == 1440:
                         if item == "Tool":
@@ -58,6 +59,43 @@ def run(output):
                         expect(box.get_by_text(name, exact=True)).to_be_visible()
                     if item == "Relay":
                         expect(box.get_by_text(FRAGILE, exact=True)).to_have_count(0)
+                select(page, "native-room", "Service")
+                select(page, "native-hotspot", "Relay")
+                expect(page.locator("#object-class-context")).to_have_text("Eigenschaften für Service / Relay")
+                relay = next(h for r in parse_document(parse_studio_project(source.read_text())[1]).rooms
+                             if r.name == "Service" for h in r.hotspots if h.id == "Relay")
+                action_choice = f"{relay.label} (Relay): {COMMON}"
+                condition_choice = f"{relay.label} (Relay): hat {COMMON}"
+                step = page.locator("#native-action-steps textarea")
+                if width == 1440:
+                    select(page, "native-action-verb", "Push")
+                    select(page, "native-action-kind", "Objektklasse entfernen")
+                    select(page, "native-action-target", action_choice)
+                    expect(page.locator("#native-action-amount input")).to_be_hidden()
+                    page.locator("#native-action-add").click()
+                    expect(step).to_have_value(f"1. Objekt Relay: {COMMON} entfernen")
+
+                    select(page, "native-action-verb", "Close")
+                    select(page, "native-action-kind", "Raumfarbe setzen")
+                    field = page.locator("#native-action-amount input")
+                    expect(field).to_have_accessible_name("Palettenplatz (0–255)")
+                    field.fill("12")
+                    field.press("Tab")
+                    color = page.locator("#native-action-subtitle input, #native-action-subtitle textarea").first
+                    color.fill("#fa3060")
+                    color.press("Tab")
+                    page.locator("#native-action-add").click()
+                    expect(step).to_have_value("1. Raumfarbe: Platz 12 → #fa3060")
+                    select(page, "native-condition-sequence", "Service / Relay / Close [sonst/immer]")
+                    select(page, "native-condition-object", condition_choice)
+                    expect(page.locator("#native-condition-state input")).to_be_hidden()
+                    page.locator("#native-condition-save").click()
+
+                select(page, "native-condition-sequence", f"Service / Relay / Close [wenn Relay hat {COMMON}]")
+                expect(page.locator("#native-condition-object [role=combobox]")).to_have_value(condition_choice)
+                select(page, "native-condition-sequence", "Service / Relay / Push [sonst/immer]")
+                expect(step).to_have_value(f"1. Objekt Relay: {COMMON} entfernen")
+                expect(page.locator("#native-action-target [role=combobox]")).to_have_value(action_choice)
                 authored = saved if width == 1440 else mobile
                 download(page, "studio-project-save", "studio-project-download", authored)
                 project_story, raw = parse_studio_project(authored.read_text())
@@ -68,6 +106,13 @@ def run(output):
                     room_asset, = (r for r in document.rooms if r.name == room)
                     item, = (h for h in room_asset.hotspots if h.id == target)
                     assert item.pickup and {labels[slot] for slot in item.initial_object_classes} == set(wanted)
+                mutation, = (seq for seq in document.interaction_sequences
+                             if (seq.room, seq.hotspot_id, seq.verb) == ("Service", "Relay", "Push"))
+                check, = (seq for seq in document.interaction_sequences
+                          if (seq.room, seq.hotspot_id, seq.verb) == ("Service", "Relay", "Close"))
+                assert mutation.steps[0].hotspot_id == "Relay" and not mutation.steps[0].enabled
+                assert check.condition_native.subject == "Relay" and check.condition_native.want
+                assert labels[mutation.steps[0].class_id] == labels[check.condition_native.class_id] == COMMON
                 download(page, "native-game-export-button", "native-game-export-file", output / f"{width}.zip")
             except Exception:
                 page.screenshot(path=str(output / f"chrome-{width}-failure.png"), timeout=10000)
