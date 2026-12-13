@@ -16,6 +16,10 @@ from adventure_studio.studio_sequences import (
 from check_v6_gamewide_action_feedback import LABEL, NAME, ROOM, seed as general_fixture
 
 OPEN, CUSTOM, VERB_LABEL = "Hinweis beim Öffnen", "Hinweis beim Untersuchen", "Untersuchen"
+# The pinned Road bootstrap links Openable as class 2 (verified below
+# against the emitted original default handler rather than hard-coding
+# assumptions about declaration order in the upstream linker).
+OPENABLE_CLASS = 2
 CASES = ((NAME, "Alle unbelegten Verben", None), (OPEN, "Öffnen", "Open"),
          (CUSTOM, VERB_LABEL, "ASCustomVerb0"))
 
@@ -31,7 +35,7 @@ def seed():
     # Add normal, unrelated observer actions; none of the tested
     # fallback sentences gets an authored object-verb entry.
     raw = append_sequence_step(raw, ROOM, "AlarmPanel", "LookAt", "Objektklasse setzen",
-                               None, None, "AlarmPanel", 1)
+                               None, None, "AlarmPanel", OPENABLE_CLASS)
     raw = append_sequence_step(raw, ROOM, "AlarmPanel", "LookAt", DEBUG_CHECKPOINT_KIND,
                                None, None, None, None, subtitle="AS_VFB_READY")
     key = f"{ROOM}|StatusPanel|Close"
@@ -148,8 +152,18 @@ def native(output):
     verify((game / "project.json").read_text())
     # Identify the actual loaded default script from the compiled resource
     # index, not from assumptions about its slot number on another build.
-    fallback, = (r.number for r in inspect_export(archive) if r.tag == "SCRP"
-                 and b"It's not the kind of thing that can be opened." in r.data)
+    script, = (r for r in inspect_export(archive) if r.tag == "SCRP"
+               and b"It's not the kind of thing that can be opened." in r.data)
+    fallback = script.number
+    # In the stock negative Openable guard, local word 1 is objA.
+    # The compiler emits class word, then class count 1, then ifClassOfIs.
+    assert b"\x03\x01\x40\x01" + OPENABLE_CLASS.to_bytes(2, "little") + b"\x00\x01\x6d" in script.data
+    # Read the linked action IDs from the two specific guard expressions.
+    # Their test is load vrb, push verb, equals, branch-if-not.
+    guards = [int.from_bytes(word, "little")
+              for word in re.findall(rb"\x03\x00\x40\x01(..)\x0e\x5d", script.data, re.DOTALL)]
+    assert len(guards) == 2 and guards[0] == 4 and guards[1] > 12, guards
+    custom_id = guards[1]
     linked = bytes(byte ^ 0x69 for byte in (game / "tentacle.001").read_bytes())
     objects = [chunk for chunk in _descendants(parse_chunks(linked)) if chunk.tag == "OBCD"]
     panels = {}
@@ -163,7 +177,7 @@ def native(output):
     def witness(folder, process):
         log = folder / "scummvm.log"
         observed = []
-        commands = {"Open": 4, "LookAt": 5, "Close": 7, "Pull": 9}
+        commands = {"Open": 4, "LookAt": 5, "Close": 7, "Pull": 9, "Custom": custom_id}
 
         def read_since(offset):
             with log.open("rb") as stream:
@@ -191,7 +205,7 @@ def native(output):
 
                 def selected():
                     found = [int(n) for n in re.findall(r"Area=1 cmd=(\d+) button=", read_since(offset))]
-                    return any(n > 12 for n in found) if verb == "Custom" else commands[verb] in found
+                    return commands[verb] in found
 
                 if wait_until(selected, 1.4):
                     break
