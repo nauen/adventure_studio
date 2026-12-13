@@ -529,7 +529,10 @@ def make_app():
     speech_actions = ("Gesprochene Zeile", THOUGHT_KIND)
     # A None dropdown value means “no selection”; it cannot display this choice.
     current_speaker = "speech:current-player"
-    value_source_actions = (*CAPTION_ACTIONS, COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, CALCULATE_GAME_VALUE_KIND,
+    from .scumm_cue_local_layout import LOCAL_COUNT as FORMULA_INPUT_COUNT
+    from .studio_named_calculation_controls import build_named_calculation_controls, formula_definition
+    from .studio_sequences import NAMED_CALCULATION_KIND
+    value_source_actions = (NAMED_CALCULATION_KIND, *CAPTION_ACTIONS, COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, CALCULATE_GAME_VALUE_KIND,
                             GAME_STATE_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, PALETTE_LOOKUP_KIND, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, ACTOR_APPROACH_WIDTH_READ, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND, MASTER_MUSIC_LEVEL_READ)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
     from .scumm_state_grid import grid_value_choices
@@ -1987,6 +1990,7 @@ def make_app():
             bind_state_lists = build_state_list_controls(gr)
             from .studio_state_grid_controls import build_state_grid_controls
             bind_state_grids = build_state_grid_controls(gr)
+            bind_named_calculations = build_named_calculation_controls(gr)
             from .studio_sequences import (ROOM_COLOR_KIND, ROOM_BRIGHTNESS_KIND, ROOM_TINT_KIND,
                                             ROOM_PALETTE_ACTION_KINDS, ROOM_PALETTE_TRANSFER_LABELS, render_room_palette_action_preview,
                                             ACTOR_PALETTE_KIND, actor_palette_form_summary,
@@ -1999,6 +2003,14 @@ def make_app():
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
                 native_cue_target = gr.Radio(label="Hintergrundablauf", visible=False, elem_id="native-action-cue")
                 native_amount = gr.Number(label="Sekunden / Objektzustand (0 = ausgeblendet) / Z-Clipping (0–4) / Raumprofil (-1) / Sprechfarbe (0–255) / Objektklasse (1–32) / Variablenwert (-32768–32767) / Blendeffekt", value=1, precision=0, elem_id="native-action-amount")
+            with gr.Group(visible=False) as named_call_panel:
+                named_call_formula = gr.Dropdown(label="Berechnung", elem_id="native-action-formula")
+                with gr.Row():
+                    named_call_values = [
+                        gr.Dropdown(label=f"Eingabe {index + 1}", visible=False, allow_custom_value=True,
+                                    elem_id=f"native-action-formula-input-{index + 1}")
+                        for index in range(FORMULA_INPUT_COUNT)
+                    ]
             bind_grid_address = build_grid_address_controls(gr)
             native_palette_query_color = gr.ColorPicker(label="Suchfarbe", value="#000000", visible=False,
                                                         elem_id="native-palette-query-color")
@@ -3424,6 +3436,7 @@ def make_app():
         bind_room_cues(native_state, native_room)
         bind_state_lists(native_state)
         bind_state_grids(native_state)
+        bind_named_calculations(native_state)
         bind_midi_tracks(native_state, native_room, native_music_id, native_music_import,
                          native_outputs, native_report)
         native_music_add.click(native_music_import,
@@ -4300,7 +4313,7 @@ def make_app():
                     gr.update(choices=action_source_choices(raw, room, kind),
                               value=actors[0] if actors and kind not in (*value_source_actions, QUEUE_MUSIC_KIND, THOUGHT_KIND) else None),
                     gr.update(choices=animations, value=animations[0] if animations else None)
-                    if kind not in (CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND) else gr.skip())
+                    if kind not in (NAMED_CALCULATION_KIND, CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND) else gr.skip())
 
         def native_action_actor_ids(raw, room, kind):
             document = parse_document(raw)
@@ -4559,6 +4572,10 @@ def make_app():
                         gr.update(label="Abstand speichern in", visible=True),
                         gr.update(label="Gemerkter Raumpunkt: X-Spielwert", visible=True),
                         gr.update(visible=True))
+            if kind == NAMED_CALCULATION_KIND:
+                return (*[gr.update(visible=False) for _ in range(5)],
+                        gr.update(label="Ergebnis speichern in", visible=True, allow_custom_value=False),
+                        gr.update(visible=False), gr.update(visible=False))
             if kind == CALCULATE_GAME_VALUE_KIND:
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Ergebnis speichern in", visible=True, allow_custom_value=False),
@@ -4832,21 +4849,21 @@ def make_app():
         def action_animation_choices(raw, actor, kind, current):
             if kind == CALCULATE_GAME_VALUE_KIND:
                 choices = live_value_choices(parse_document(raw)) if raw is not None else []
-                return gr.update(label="Zweiter Spielwert oder Zahl", visible=True,
+                return gr.update(label="Zweiter Spielwert oder Zahl", visible=True, interactive=True,
                                  allow_custom_value=True, choices=choices, value=current)
             if kind in (CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, *SAVED_ACTOR_POSITION_KINDS):
                 choices = live_value_choices(parse_document(raw)) if raw is not None else []
                 return gr.update(label=("Gemerkter Raumpunkt: Y-Spielwert" if kind == ROOM_POINT_DISTANCE_KIND else
                                         "Y-Spielwert" if kind in SAVED_ACTOR_POSITION_KINDS else "Zweiter Spielwert"),
-                                 visible=True, allow_custom_value=False,
+                                 visible=True, interactive=True, allow_custom_value=False,
                                  choices=choices, value=current if current in {v for _, v in choices} else None)
             if kind not in ("Actor animieren", *MOVEMENT_ANIMATION_KINDS):
                 # Gradio pre-processes even hidden inputs. Ignore a stale
                 # animation value during this transition; the step does not use it.
-                return gr.update(visible=False, allow_custom_value=True, value=None)
+                return gr.update(visible=False, interactive=True, allow_custom_value=True, value=None)
             animations = actor_animations(raw, actor, movement_role=kind in MOVEMENT_ANIMATION_KINDS) if raw is not None else ()
             label = "Kostümanimation" if kind in MOVEMENT_ANIMATION_KINDS else "Costume-Animation"
-            return gr.update(label=label, visible=True, allow_custom_value=False, choices=animations,
+            return gr.update(label=label, visible=True, interactive=True, allow_custom_value=False, choices=animations,
                              value=current if current in animations else animations[0] if animations else None)
 
         def action_field_labels(kind, raw=None, room=None, actor=None, animation=None):
@@ -5811,8 +5828,28 @@ def make_app():
             [native_scal_y1, native_scal_y2, native_scal_sample, *scal_preview_outputs],
             concurrency_id="scal-preview", show_progress="hidden")
 
+        def named_call_choices(raw, **selected):
+            formulas = parse_document(raw).named_calculations if raw else ()
+            return gr.update(choices=[(item.label, item.id) for item in formulas], **selected)
+
+        def named_call_arguments(raw, identifier, operands=()):
+            formula = formula_definition(raw, identifier)
+            names = formula.inputs if formula else ()
+            choices = live_value_choices(parse_document(raw)) if names else []
+            return [gr.update(label=f"{names[i]}: Spielwert oder Zahl", visible=True, choices=choices,
+                              value=str(operands[i]) if i < len(operands) else None)
+                    if i < len(names) else gr.update(visible=False, value=None, choices=[])
+                    for i in range(FORMULA_INPUT_COUNT)]
+
+        native_kind.change(lambda kind: gr.update(visible=kind == NAMED_CALCULATION_KIND),
+                           [native_kind], [named_call_panel], queue=False, show_progress="hidden")
+        native_state.change(named_call_choices, [native_state], [named_call_formula],
+                            trigger_mode="always_last", show_progress="hidden")
+        named_call_formula.input(named_call_arguments, [native_state, named_call_formula], named_call_values,
+                                 queue=False, show_progress="hidden")
+
         def native_actor_update(raw, actor, kind, animation):
-            if kind in (CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND):
+            if kind in (NAMED_CALCULATION_KIND, CALCULATE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND):
                 return gr.skip()
             return action_animation_choices(raw, actor, kind, animation)
 
@@ -6632,7 +6669,7 @@ def make_app():
             # control. Gradio still validates that compass on the next action.
             face = "S" if fields[0] in ROOM_TEXT_LAYOUT_KINDS else fields[7]
             amount, availability = fields[4], None
-            text = fields[8] if len(fields) > 8 else ""
+            text = fields[8] if len(fields) > 8 and fields[0] != NAMED_CALCULATION_KIND else ""
             picker, fallback = action_choice_pickers(raw, fields[0])
             if fields[0] == CALCULATE_GAME_VALUE_KIND:
                 fallback["value"] = text
@@ -6653,6 +6690,10 @@ def make_app():
             fixed_speech = fields[0] in speech_actions and fields[7] in ("left", "center")
             selected_actor = (current_speaker if fields[0] in speech_actions and fields[1] is None
                               else None if live_notice else fields[1])
+            named = fields[0] == NAMED_CALCULATION_KIND
+            selected_actor = None if named else selected_actor
+            formula_form = (named_call_choices(raw, value=fields[1]), *named_call_arguments(raw, fields[1], fields[8])
+                            ) if named else (gr.skip(),) * (1 + FORMULA_INPUT_COUNT)
             return (fields[0], gr.update(choices=sources, value=selected_actor),
                     animation,
                     gr.skip() if fields[0] in ROOM_CUE_KINDS else
@@ -6682,7 +6723,7 @@ def make_app():
                     fields[7] if fixed_speech else "default",
                     *(fields[5:7] if fixed_speech else (None, None)),
                     str(fields[9]) if fixed_speech and len(fields) > 9 else "", *cue_start_view(context[3]),
-                    *(fields[9:11] if fields[0] == ROOM_SHADOW_KIND else ("", "")))
+                    *(fields[9:11] if fields[0] == ROOM_SHADOW_KIND else ("", "")), *formula_form)
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -6694,7 +6735,7 @@ def make_app():
                      native_overlay_file, native_overlay_name, native_cursor_hotspot_x, native_cursor_hotspot_y,
                      native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
                      cue_start_panel, cue_start_input, cue_start_source, cue_start_number,
-                     native_shadow_first, native_shadow_last]
+                     native_shadow_first, native_shadow_last, named_call_formula, *named_call_values]
         def native_choose_sequence(raw, identity, room=None, loaded=None):
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
@@ -8567,6 +8608,7 @@ def make_app():
                 raise gr.Error("Bitte eine ganze Zahl als rechten Textrand eingeben.") from error
 
         def movement_guarded_edit(action, draft, raw, *form, **options):
+            form, named_fields = form[:-1 - FORMULA_INPUT_COUNT], form[-1 - FORMULA_INPUT_COUNT:]
             *args, cue, notice_text, notice_x, notice_y, verb_availability, verb_background, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path, notice_value, notice_suffix, cursor_x, cursor_y, palette_color, raster_imprint, speech_align, speech_left, speech_top, speech_edge, shadow_first, shadow_last = form
             if action is append_sequence_step:
                 room, kind, index = args[0], args[3], 6
@@ -8583,6 +8625,21 @@ def make_app():
                 args = (*args[:index + 5], palette_color, *args[index + 6:])
             if kind == CALCULATE_GAME_VALUE_KIND:
                 args = (*args[:index + 5], choice_fallback, *args[index + 6:])
+            if kind == NAMED_CALCULATION_KIND:
+                formula = formula_definition(raw, named_fields[0])
+                if formula is None:
+                    raise gr.Error("Bitte eine Berechnung auswählen.")
+                live = {key for _, key in live_value_choices(parse_document(raw))}
+                operands = []
+                for value in named_fields[1:1 + len(formula.inputs)]:
+                    if value not in live:
+                        try:
+                            value = int(value)
+                        except (TypeError, ValueError) as error:
+                            raise gr.Error("Bitte für jede Eingabe einen Spielwert oder eine ganze Zahl wählen.") from error
+                    operands.append(value)
+                args = (*args[:index - 2], formula.id, None, *args[index:index + 5],
+                        tuple(operands), *args[index + 6:])
             if kind == CHOICE_GAME_VALUE_KIND and raw:
                 choices = live_value_choices(parse_document(raw))
                 entries = parse_choice_editor(args[index + 5], choices)
@@ -8677,7 +8734,7 @@ def make_app():
                          native_rectangle_x, native_rectangle_y, native_snapshot_verbs, native_overlay_file,
                          native_notice_value, native_notice_suffix, native_cursor_hotspot_x, native_cursor_hotspot_y,
                          native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
-                         native_shadow_first, native_shadow_last]
+                         native_shadow_first, native_shadow_last, named_call_formula, *named_call_values]
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,

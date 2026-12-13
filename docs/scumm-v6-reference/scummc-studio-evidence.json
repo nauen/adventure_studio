@@ -4486,24 +4486,24 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47669990620/artifacts/15996576928"
       ]
     },
-      "global-bit-variable": {
-        "anzeige": "Globale Spielmarke (bit)",
-        "regeln": [
-          "gvardecl",
-          "typemod"
-        ],
-        "bereich": "Spielablauf",
-        "status": "Teilbelegt",
-        "studio": "Im normalen Interaktions- oder Hintergrundablauf-Editor eine benannte Spielmarke setzen oder zurücksetzen. Interaktionsbedingungen wählen gesetzt oder nicht gesetzt, auch zusammen mit einer zweiten Marke. Zahlen bleiben getrennt. Hintergrundabläufe prüfen die Marke in Wenn/Sonst oder als Fortsetzen-Bedingung.",
-        "export": "Station 7: Zwei Spielmarken im regulären Chrome-Editor anlegen, bei 430 px wieder öffnen und bytegleich exportieren. Unverändertes ScummVM bestätigt die kombinierte Bedingung nach nativem Speichern, Laden und Rückkehr. Beide Enden und der Kontrollspielstand bleiben erhalten. Separater Linkernachweis belegt die getrennte Bit- und Wortverwaltung. Station 7 prüft den gesetzten und geleerten Wert auch im normalen Hintergrundablauf.",
-        "offen": "Weitere gespeicherte Zustandskombinationen und feste native Adressen sind getrennt zu prüfen.",
-        "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L360-L389",
-        "belege": [
-          "https://github.com/nauen/adventure_studio/actions/runs/49100120414/artifacts/16670846752",
-          "https://github.com/nauen/adventure_studio/actions/runs/49094258928/artifacts/16667184014",
-          "https://github.com/nauen/adventure_studio/actions/runs/49111128793/artifacts/16675577146"
-        ]
-      },
+    "global-bit-variable": {
+      "anzeige": "Globale Spielmarke (bit)",
+      "regeln": [
+        "gvardecl",
+        "typemod"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Im normalen Interaktions- oder Hintergrundablauf-Editor eine benannte Spielmarke setzen oder zurücksetzen. Interaktionsbedingungen wählen gesetzt oder nicht gesetzt, auch zusammen mit einer zweiten Marke. Zahlen bleiben getrennt. Hintergrundabläufe prüfen die Marke in Wenn/Sonst oder als Fortsetzen-Bedingung.",
+      "export": "Station 7: Zwei Spielmarken im regulären Chrome-Editor anlegen, bei 430 px wieder öffnen und bytegleich exportieren. Unverändertes ScummVM bestätigt die kombinierte Bedingung nach nativem Speichern, Laden und Rückkehr. Beide Enden und der Kontrollspielstand bleiben erhalten. Separater Linkernachweis belegt die getrennte Bit- und Wortverwaltung. Station 7 prüft den gesetzten und geleerten Wert auch im normalen Hintergrundablauf.",
+      "offen": "Weitere gespeicherte Zustandskombinationen und feste native Adressen sind getrennt zu prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L360-L389",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49100120414/artifacts/16670846752",
+        "https://github.com/nauen/adventure_studio/actions/runs/49094258928/artifacts/16667184014",
+        "https://github.com/nauen/adventure_studio/actions/runs/49111128793/artifacts/16675577146"
+      ]
+    },
     "global-word-variable": {
       "anzeige": "Globale Spielvariable (int)",
       "regeln": [
@@ -4858,6 +4858,23 @@
       "offen": "Höchstes exportierbares Bild, eigene zusätzliche Masken und Entfernen im regulären Autorenablauf separat prüfen.",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/49148732994/artifacts/16690712969"
+      ]
+    },
+    "named-calculation-result": {
+      "anzeige": "Wiederverwendbare Berechnung mit direkter Rückgabe",
+      "regeln": [
+        "scriptargs",
+        "call",
+        "oneinstruct"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Wiederverwendbare Berechnungen → Eingabe und Rechenart wählen; in Objektaktionen dieselbe Berechnung auswählen, Eingabe belegen und Ergebnis in einem Spielwert speichern.",
+      "export": "Station 7: Zwei Aufrufe derselben im Editor angelegten Formel ergeben in unverändertem ScummVM 41 und 17. Desktop und 430 px speichern und exportieren bytegleich; beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Komplexere Formeln und Definitionen mit mehreren Eingaben sind noch kein durchgehend belegter visueller Autorenweg. Aufrufe mit Wartepause geben kein unmittelbares Ergebnis zurück.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1693-L1734",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49171821471/artifacts/16700832789"
       ]
     }
   }

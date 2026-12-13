@@ -11,6 +11,7 @@ import re
 import tempfile
 import unicodedata
 
+from .scumm_named_calculation import CalculateWithNamedFormula, NamedCalculation
 from .scumm_value_calculation import CALCULATE_GAME_VALUE_KIND, CalculateGameValueStep, calculation_from_form
 
 from .scumm_music_loop import (
@@ -4604,12 +4605,50 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        cursor_action_order=native.cursor_action_order,
                        shared_room_routes=native.shared_room_routes,
                        state_lists=native.state_lists, state_grids=native.state_grids,
-                       object_classes=native.object_classes,
+                       object_classes=native.object_classes, named_calculations=native.named_calculations,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
                        speaking_sequence_templates=native.speaking_sequence_templates)
     return canonical_json(composed)
+
+
+NAMED_CALCULATION_KIND = "Benannte Berechnung anwenden"
+
+
+def save_named_calculation(raw, identifier, label, inputs, expression, zero_divisor_result=None):
+    document = parse_document(raw)
+    items = list(document.named_calculations)
+    if identifier is None:
+        occupied = {item.id for item in items}
+        number = 1
+        while f"Formula{number}" in occupied:
+            number += 1
+        identifier = f"Formula{number}"
+        items.append(NamedCalculation(identifier, label, inputs, expression, zero_divisor_result))
+    else:
+        index = next((index for index, item in enumerate(items) if item.id == identifier), None)
+        if index is None:
+            raise ValueError("Bitte eine vorhandene Berechnung wählen.")
+        if items[index].inputs != inputs and _formula_in_use(document, identifier):
+            raise ValueError("Diese Berechnung wird verwendet. Zum Ändern der Eingaben zuerst eine neue Berechnung anlegen.")
+        items[index] = NamedCalculation(identifier, label, inputs, expression, zero_divisor_result)
+    return _checked(replace(document, named_calculations=tuple(items))), identifier
+
+
+def _formula_in_use(document, identifier):
+    return any(isinstance(step, CalculateWithNamedFormula) and step.calculation_id == identifier
+               for scene in document.interaction_sequences for step in walk_cue_actions(scene.steps))
+
+
+def remove_named_calculation(raw, identifier):
+    document = parse_document(raw)
+    items = tuple(item for item in document.named_calculations if item.id != identifier)
+    if len(items) == len(document.named_calculations):
+        raise ValueError("Bitte eine vorhandene Berechnung wählen.")
+    if _formula_in_use(document, identifier):
+        raise ValueError("Diese Berechnung wird noch in einer Interaktion verwendet.")
+    return _checked(replace(document, named_calculations=items))
 
 
 def save_shared_room_route(raw, route_id, label, initial_room):
@@ -5809,6 +5848,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
             return f"Objektausrichtung von {step.subject} in {step.name} speichern"
         measure = OBJECT_IMAGE_MEASURES[step.axis] if step.subject_kind == "object-image" else f"{step.axis.upper()}-Position"
         return f"{measure} von {step.subject} in {step.name} speichern"
+    if isinstance(step, CalculateWithNamedFormula):
+        return f"{NAMED_CALCULATION_KIND} → {step.target}"
     if isinstance(step, CalculateGameValueStep):
         left, right, result = (cue_operand_description(v) for v in (step.left, step.right, step.name))
         return f"{CALCULATE_GAME_VALUE_KIND}: {left} {step.operator} {right} → {result}"
@@ -5967,7 +6008,7 @@ def render_room_palette_action_preview(raw, room_name, kind, amount, x, y, value
 def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 target_id: str | None, amount: int | float | None,
                 x: int | float | None, y: int | float | None,
-                direction: str | None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None,
+                direction: str | None, subtitle: str | tuple | None = None, *, rectangle_corner=None, snapshot_verbs=None,
                 overlay_path=None, previous_overlay=None, capture_hotspot=None, raster_imprint=True, text_right=None,
                 shadow_source=SHADOW_SOURCE_UNCHANGED):
     if kind in VERB_SNAPSHOT_LABELS.values():
@@ -6173,6 +6214,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 and isinstance(target_id, str) and target_id.startswith("var:")):
             raise ValueError("Quellposition und Zielwert auswählen.")
         step = SampleRoomPositionStep(target_id[4:], *actor_id.split(":"))
+    elif kind == NAMED_CALCULATION_KIND:
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+        step = CalculateWithNamedFormula(actor_id, target_id[4:], tuple(subtitle or ()))
     elif kind == CALCULATE_GAME_VALUE_KIND:
         step = calculation_from_form(target_id, actor_id, subtitle, animation)
     elif kind in (GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND):
@@ -6528,7 +6573,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          kind: str, actor_id: str | None, animation: str | None,
                          target_id: str | None, amount: int | float | None,
                          x: int | float | None = None, y: int | float | None = None,
-                         direction: str | None = None, subtitle: str | None = None,
+                         direction: str | None = None, subtitle: str | tuple | None = None,
                          condition_target: str | None = None, condition_state: int | float | str | tuple[int, ...] | None = None,
                          use_item_id: str | None = None, *, condition_operator: str = "==", rectangle_corner=None,
                          snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True,
@@ -6585,7 +6630,7 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
                                   actor_id: str | None, animation: str | None,
                                   target_id: str | None, amount: int | float | None,
                                   x: int | float | None = None, y: int | float | None = None,
-                                  direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None,
+                                  direction: str | None = None, subtitle: str | tuple | None = None, *, rectangle_corner=None,
                                   snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True,
                                   text_right=None, shadow_source=SHADOW_SOURCE_UNCHANGED) -> str:
     """Append to an existing guarded or unguarded variant, preserving its trigger."""
@@ -6642,7 +6687,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
                           kind: str, actor_id: str | None, animation: str | None,
                           target_id: str | None, amount: int | float | None,
                           x: int | float | None = None, y: int | float | None = None,
-                          direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None,
+                          direction: str | None = None, subtitle: str | tuple | None = None, *, rectangle_corner=None,
                           snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True,
                           text_right=None, shadow_source=SHADOW_SOURCE_UNCHANGED) -> str:
     """Edit an existing action in place without changing its order or trigger."""
@@ -7049,6 +7094,9 @@ def _step_fields(step):
             return (OBJECT_DIRECTION_VALUE_KIND, step.subject, None, "var:" + step.name, None, None, None, "S")
         return (ROOM_POSITION_VALUE_KIND, f"{step.subject_kind}:{step.axis}:{step.subject}",
                 None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, CalculateWithNamedFormula):
+        return (NAMED_CALCULATION_KIND, step.calculation_id, None, "var:" + step.target,
+                None, None, None, "S", step.arguments)
     if isinstance(step, CalculateGameValueStep):
         return (CALCULATE_GAME_VALUE_KIND, str(step.left), str(step.right), step.form_target(),
                 None, None, None, "S", step.operator)

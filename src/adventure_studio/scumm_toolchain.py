@@ -555,6 +555,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                for sequence in document.interaction_sequences for step in sequence.steps):
             bootstrap, header = install_cursor_restore(bootstrap, header, cursor)
     from .scumm_cue_condition import walk_cue_actions
+    from .scumm_named_calculation import CalculateWithNamedFormula, install_named_calculations
+    used_formulas = {step.calculation_id for scene in document.interaction_sequences
+                     for step in walk_cue_actions(scene.steps) if isinstance(step, CalculateWithNamedFormula)}
+    bootstrap, header = install_named_calculations(
+        bootstrap, header, tuple(item for item in document.named_calculations if item.id in used_formulas))
     controls = tuple(step for steps in
                      (*(scene.steps for scene in document.interaction_sequences),
                       *(walk_cue_actions((*cue.steps, *cue.on_cancel)) for cue in document.room_cues))
