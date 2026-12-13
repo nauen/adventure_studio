@@ -44,18 +44,49 @@ def check(upstream, output):
     export_document(parse_document(raw), build / "resources")
     linked = compile_story_game(build, upstream, output / "linked")
 
+    from adventure_studio.scumm_binary import _descendants, parse_chunks
+    from PIL import ImageGrab
+    import re
+
+    resource = next(linked.glob("*.001"))
+    data = bytes(byte ^ 0x69 for byte in resource.read_bytes())
+    block, = (chunk for chunk in _descendants(parse_chunks(data))
+              if chunk.tag == "OBCD" and b"AS_CALIBRATION_DONE" in data[chunk.offset:chunk.end])
+    header, = block.find("CDHD")
+    panel_id = int.from_bytes(data[header.offset + 8:header.offset + 10], "little")
+
     def witness(folder, process):
-        for label in ("Open", "Close", "Pull"):
-            _click(*VERBS[label])
-            _click(*PANELS["status"][2])
-            time.sleep(.28)
         log = folder / "scummvm.log"
-        deadline = time.monotonic() + 10
-        while process.poll() is None and time.monotonic() < deadline:
-            if "DEBUG: AS_CALIBRATION_DONE" in log.read_text(errors="replace"):
-                return {"first": 41, "second": 17}
-            time.sleep(.1)
-        raise AssertionError("The live condition did not read both distinct formula results")
+
+        def wait_for(offset, predicate, seconds, label):
+            deadline = time.monotonic() + seconds
+            while process.poll() is None and time.monotonic() < deadline:
+                with log.open("rb") as stream:
+                    stream.seek(offset)
+                    seen = stream.read().decode(errors="replace")
+                if predicate(seen):
+                    return
+                time.sleep(.07)
+            ImageGrab.grab().save(folder / f"missing-{label}.png")
+            raise AssertionError(f"Native input or witness missing: {label} (target object {panel_id})")
+
+        for label, command in (("Open", 4), ("Close", 7), ("Pull", 9)):
+            for _ in range(3):
+                offset = log.stat().st_size
+                _click(*VERBS[label])
+                try:
+                    wait_for(offset, lambda seen: f"Area=1 cmd={command} button=" in seen, 1.2, label)
+                    break
+                except AssertionError:
+                    continue
+            else:
+                raise AssertionError(f"Verb selection not confirmed: {label}")
+            offset = log.stat().st_size
+            _click(*PANELS["status"][2])
+            complete = rf"Script {panel_id}, offset [^:]+: \[[0-9a-fA-F]+\] o6_stopObjectCode\(\)"
+            wait_for(offset, lambda seen: bool(re.search(complete, seen)), 16, label)
+        wait_for(offset, lambda seen: "DEBUG: AS_CALIBRATION_DONE" in seen, 2, "calibration-result")
+        return {"first": 41, "second": 17}
 
     observed = run(linked, output / "observed", build / "project.json", service_observer=witness,
                    service_check_only=True, engine_debug=9)
