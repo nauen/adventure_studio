@@ -32,7 +32,7 @@ from .scumm_room_notice import RoomNoticeStep
 from .scumm_verb_presentation import VerbPresentationStep, inject_classic_verb_availability, inject_cursor_action_cycle
 from .scumm_action_room_image import RoomActionImageStep
 from .scumm_project import (VoiceLineStep, actor_palette_export_sequences, parse_document,
-                            game_variable_names, game_variable_symbol)
+                            game_variable_names, game_variable_symbol, puzzle_flag_names, puzzle_flag_symbol)
 
 
 def _voice_charset(document, resources: Path, upstream: Path,
@@ -311,6 +311,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if symbol in header or symbol in bootstrap:
             raise ValueError(f"Native game variable symbol conflicts with bootstrap: {symbol}")
         header += f"\nint {symbol};\n"
+    for name in puzzle_flag_names(document):
+        symbol = puzzle_flag_symbol(name)
+        if symbol in header or symbol in bootstrap:
+            raise ValueError(f"Native Spielmarke kollidiert mit einem bestehenden Symbol: {name[5:]}")
+        header += f"\nbit {symbol};\n"
     from .scumm_glyph_code_copy import CopyGlyphCodeStep, GLYPH_CODE_SCRATCH
     if any(isinstance(step, CopyGlyphCodeStep)
            for sequence in document.interaction_sequences for step in sequence.steps):
