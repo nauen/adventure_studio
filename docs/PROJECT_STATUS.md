@@ -6,6 +6,25 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Hintergrundabläufe können Spielmarken prüfen:** Im normalen Editor
+„Wenn …, sonst …“ oder „Ablauf nur fortsetzen, wenn“ mit einer
+Ja/Nein-Marke verwenden. [Station 7 am Desktop, Handy und in unverändertem
+ScummVM](acceptance/V6_CUE_PUZZLE_FLAG_CONDITIONS_PLAN.md#nachweis-im-regulären-studio)
+belegt beide Zweige und den gemeinsamen Folgeschritt.
+
+**Benannte Spielmarken für Rätsel:** „Siegel geprüft“ im normalen Editor
+setzen, zurücksetzen und direkt als Ja/Nein-Bedingung nutzen. [Station 7
+am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_NAMED_PUZZLE_FLAGS_PLAN.md#nachweis-im-regulären-studio)
+belegt zwei unabhängige Marken und den erhaltenen Zustand nach Laden.
+2-V6 bleibt offen.
+
+**Unbelegte Spielaktionen können je Verb anders reagieren:**
+Ein spielweiter Hintergrundablauf kann ein vorhandenes klassisches oder
+eigenes Spielverb wählen. [Station 7 am Desktop, Handy und in unverändertem
+ScummVM](acceptance/V6_ACTION_FALLBACK_BY_VERB_PLAN.md#nachweis-im-regulären-studio)
+belegt den Vorrang eigener Objektaktionen und die unveränderte native
+Behandlung öffnungsfähiger Objekte.
+
 **Wiederholte Rätselabläufe können einen Durchlauf überspringen oder
 regulär früher enden:** [Station 7 am Desktop, Handy und in unverändertem
 ScummVM](acceptance/V6_REPEAT_BOUNDARY_ACTIONS_PLAN.md#nachweis-im-regulären-studio)

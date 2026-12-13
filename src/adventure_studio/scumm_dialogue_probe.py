@@ -428,7 +428,9 @@ def _push_terminal(x: int, y: int) -> None:
     time.sleep(0.25)
     _click(x, y)
     time.sleep(0.25)
-    _run(["xdotool", "mousemove", "10", "10"])
+    # Keep the pointer inside the rendered game viewport. At an outer black
+    # border the engine may leave its last software cursor over the terminal.
+    _run(["xdotool", "mousemove", "--sync", "210", "200"])
 
 
 def _observe_workshop_room_transition(output, prefix, *, skip, process):
