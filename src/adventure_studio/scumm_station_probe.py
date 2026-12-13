@@ -484,7 +484,7 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
         post_alarm_observer=None, opened_hatch_observer=None,
         service_check_only=False, alarm_stopped_by_ack=False,
         loaded_service_observer=None, post_alarm_check_only=False,
-        park_custom_cursor=False, engine_debug=False,
+        park_custom_cursor=False, engine_debug=False, native_boot_param=None,
         expected_evacuation_goal: tuple[int, int] | None = None) -> dict:
     # Move the live cursor away after each playback click. Only the dedicated
     # pointer observer should deliberately leave authored artwork in a sample.
@@ -526,6 +526,10 @@ def run(game: Path, output: Path, project_path: Path, *, shake: bool = False,
             f"--soundfont={soundfonts[0]}", "--music-volume=255"]
     if engine_debug:
         args.append("-d1")
+    if native_boot_param is not None:
+        if type(native_boot_param) is not int or not -32768 <= native_boot_param <= 32767:
+            raise ValueError("Invalid signed SCUMM v6 boot parameter")
+        args.append(f"--boot-param={native_boot_param}")
     report = {"game": "Station7", "passed": False, "music_driver": "fluidsynth"}
     trace = []
     evacuation_traces = {}

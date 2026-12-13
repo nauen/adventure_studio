@@ -3,6 +3,7 @@ from dataclasses import dataclass, fields, replace
 
 from .scumm_assets import RoomAsset, _room_matrix_bytes
 from .scumm_native_predicates import has_walkbox_reference
+from .scumm_room_box_queries import SampleRoomBoxStep
 from .scumm_project import InteractionSequence, GameDocument, canonical_json, parse_document
 
 
@@ -15,6 +16,7 @@ class RoomWalkboxState:
     values: tuple[tuple[str, object], ...]
     gates: tuple[tuple[tuple[str, str, tuple[str, ...]], int, bool], ...]
     guards: tuple[InteractionSequence, ...] = ()
+    queries: tuple[tuple[InteractionSequence, tuple[tuple[int, SampleRoomBoxStep], ...]], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -34,6 +36,11 @@ def _rule_key(rule):
     return rule.item_id, rule.target_id, rule.requires_inventory
 
 
+def _explicit_box_queries(sequence: InteractionSequence):
+    return tuple((index, step) for index, step in enumerate(sequence.steps)
+                 if isinstance(step, SampleRoomBoxStep) and step.query.box is not None)
+
+
 def room_walkbox_state(room: RoomAsset, sequences=()) -> RoomWalkboxState:
     supported = {field.name for field in fields(room)}
     values = tuple((name, getattr(room, name)) for name in (*_GEOMETRY_FIELDS, *_LAYOUT_FIELDS)
@@ -45,7 +52,9 @@ def room_walkbox_state(room: RoomAsset, sequences=()) -> RoomWalkboxState:
         raise ValueError("Rätselsperren dieser Walkbox-Aktion sind nicht eindeutig.")
     # Match the referencing rule but leave independently edited actions untouched.
     guards = tuple(replace(item, steps=()) for item in sequences if has_walkbox_reference(item, room.name))
-    return RoomWalkboxState(values, gates, guards)
+    queries = tuple((replace(item, steps=()), checks) for item in sequences if item.room == room.name
+                    and (checks := _explicit_box_queries(item)))
+    return RoomWalkboxState(values, gates, guards, queries)
 
 
 def _room(document: GameDocument, name: str) -> RoomAsset:
@@ -87,9 +96,23 @@ def _restore(raw: str, change: WalkboxChange, *, undo: bool) -> str:
         rules.append(rule)
     updated = replace(room, **dict(target.values), use_rules=tuple(rules))
     references = iter(target.guards)
-    sequences = tuple(replace(item, condition_native=next(references).condition_native)
-                      if has_walkbox_reference(item, room.name) else item
-                      for item in document.interaction_sequences)
+    query_references = iter(target.queries)
+
+    def restore_references(item):
+        if has_walkbox_reference(item, room.name):
+            item = replace(item, condition_native=next(references).condition_native)
+        if item.room != room.name or not _explicit_box_queries(item):
+            return item
+        _, target_steps = next(query_references)
+        steps = list(item.steps)
+        for index, target_step in target_steps:
+            # Snapshot comparison above ensures the query's identity and
+            # its operands still match. Only restore the renumbered box.
+            current = steps[index]
+            steps[index] = replace(current, query=replace(current.query, box=target_step.query.box))
+        return replace(item, steps=tuple(steps))
+
+    sequences = tuple(restore_references(item) for item in document.interaction_sequences)
     output = canonical_json(replace(document, rooms=tuple(
         updated if item.name == room.name else item for item in document.rooms),
         interaction_sequences=sequences))

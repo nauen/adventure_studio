@@ -1421,7 +1421,7 @@ class NativeSequenceEditorTests(unittest.TestCase):
         raw = append_sequence_step(raw, "Harbor", "Key", "Close", "Actor drehen", "Guide",
                                    None, None, None, direction="N")
         self.assertEqual(sequence_steps(raw, identity)[-1], "Actor Guide: Richtung N")
-        with self.assertRaisesRegex(ValueError, "Interaction state step"):
+        with self.assertRaisesRegex(ValueError, "vorhandenes Objekt und einen gültigen Bildzustand"):
             append_sequence_step(raw, "Harbor", "Key", "Pull", "Objektzustand setzen",
                                  None, None, "MissingObject", 2)
 

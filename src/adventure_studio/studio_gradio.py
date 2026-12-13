@@ -26,7 +26,7 @@ from .studio_catalog import relationship_svg, story_catalog
 from .studio_charset_preview_controls import build_charset_preview_controls
 from .studio_walkbox_lifecycle import remove_room_walkbox
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND
-from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR
+from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, OBJECT_IMAGE_CURSOR, RESTORE_PROJECT_CURSOR
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT
 from .scumm_room_shadow import (
     ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND, shadow_source_from_fields,
@@ -44,8 +44,9 @@ from .scumm_queued_actor_turn import HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FAC
 from .scumm_custom_verbs import ACTION_BAR_SLOT_LABELS
 from .scumm_action_room_image import ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND
 from .scumm_frame_wait import FRAME_WAIT_KIND
+from .scumm_condition_groups import condition_group_spans, fold_condition_rows
 from .studio_sequences import (SCRIPT_CACHE_LABELS, ROOM_CACHE_KINDS, REMAP_SHARED_ROOM_ROUTE_KIND, ROOM_EVICTION_HINT_KIND, ROOM_PRELOAD_KIND, SOUND_EFFECT_KINDS, object_rename_target_choices,
-                               sequence_additional_conditions, sequence_condition_form)
+                               sequence_additional_conditions, sequence_condition_form, sequence_condition_groups)
 from .studio_walkbox_predicate_choices import (is_walkbox_condition_target, walkbox_condition_choices,
                                                walkbox_condition_target)
 from .studio_walkbox_history_controls import WalkboxHistoryControls
@@ -147,7 +148,8 @@ from .studio_sequences import (dialogue_ending_animation_selection,
                                dialogue_costume_isolation_preview,
                                isolate_dialogue_speaker_costume)
 from .scumm_project import canonical_json as canonical_project_json, parse_document
-from .scumm_project import game_variable_names, starting_inventory_choices, VALUE_COMPARISON_OPERATORS
+from .scumm_project import (assign_starting_inventory, game_variable_names, starting_inventory_choices,
+                            starting_inventory_for, VALUE_COMPARISON_OPERATORS)
 from .scumm_membership import choice_label, choices_text, membership_text
 from .studio_room_workspace import room_workspace_preview
 from .studio_project import canonical_studio_project, parse_studio_project_with_catalog
@@ -189,10 +191,22 @@ def item_giver_fields(raw: str, item_id: str) -> dict:
     return {"choices": choices, "value": item.given_by or "", "interactive": True}
 
 
-def puzzle_fields(raw: str, puzzle_id: str) -> tuple[str, str]:
+def puzzle_inventory_choices(story):
+    scenes = {scene.id: scene.title for scene in story.scenes}
+    base = [(f"{item.name} ({scenes[item.scene_id]})", item.id)
+            for item in story.items if item.role in ("pickup", "crafted")]
+    from collections import Counter
+    duplicates = Counter(label for label, _ in base)
+    return [(f"{label} · {key}" if duplicates[label] > 1 else label, key) for label, key in base]
+
+
+def puzzle_fields(raw: str, puzzle_id: str):
     story = parse_story_document(raw)
     puzzle = next((p for p in story.puzzles if p.id == puzzle_id), None)
-    return (puzzle.title, ", ".join(puzzle.requires)) if puzzle else ("", "")
+    choices = puzzle_inventory_choices(story)
+    key, *carried = puzzle.requires if puzzle and puzzle.requires else (None,)
+    return (puzzle.title if puzzle else "", dict(choices=choices, value=key),
+            dict(choices=[pair for pair in choices if pair[1] != key], value=carried))
 
 
 def inventory_handover_summary(raw: str | None) -> str:
@@ -371,7 +385,7 @@ def make_app():
                 f"**Kapitel**\n{chapters}\n\n**Spielbarer Pfad:** {path}",
                 *scene_fields(raw, scene), *item_fields(raw, item or ""),
                 gr.update(**item_giver_fields(raw, item or "")),
-                *puzzle_fields(raw, puzzle or ""), *position_fields(raw, selected_object or ""),
+                *puzzle_editor(raw, puzzle or ""), *position_fields(raw, selected_object or ""),
                 safe_render_scene(raw, scene),
                 gr.update(choices=[(f"{n.speaker_id}: {n.text[:48]}", n.id) for n in dialogue_nodes],
                           value=node_id),
@@ -399,9 +413,20 @@ def make_app():
         except (ValueError, OSError) as error:
             raise gr.Error(str(error)) from error
 
-    def propose_puzzle(raw, puzzle_id, title, required):
-        ids = tuple(text.strip() for text in required.split(",")) if required.strip() else ()
-        return propose(change_puzzle, raw, puzzle_id, title, ids)
+    def puzzle_editor(raw, puzzle_id):
+        title, key, carried = puzzle_fields(raw, puzzle_id)
+        return title, gr.update(**key), gr.update(**carried)
+
+    def puzzle_carried_choices(raw, key, carried):
+        return gr.update(
+            choices=[pair for pair in puzzle_inventory_choices(parse_story_document(raw)) if pair[1] != key],
+            value=[item for item in (carried or ()) if item != key],
+        )
+
+    def propose_puzzle(raw, puzzle_id, title, key, carried):
+        if not key and carried:
+            raise gr.Error("Wähle auch den Gegenstand, der am Rätsel benutzt wird.")
+        return propose(change_puzzle, raw, puzzle_id, title, (key, *(carried or ())) if key else ())
 
     def propose_position(raw, item_id, x, y):
         if x is None or y is None or int(x) != x or int(y) != y:
@@ -560,6 +585,16 @@ def make_app():
             return [(f"Sound: {name}", name) for name in room_action_sound_ids(raw, room)]
         if kind == "Objekt umbenennen":
             return list(object_rename_target_choices(document, room))
+        if kind == OBJECT_IMAGE_CURSOR:
+            return [(f"{label} ({area.name})", object_id if area.name == room else f"{area.name}::{object_id}")
+                    for area in document.rooms
+                    for label, object_id in object_rename_target_choices(document, area.name)
+                    if any(obj.id == object_id and obj.sprite_pixels is not None for obj in area.hotspots)]
+        if kind == "Objektzustand setzen":
+            return [*((f"Objekt: {name}", name) for name in objects),
+                    *((f"{label} ({area.name})", f"{area.name}::{object_id}")
+                      for area in document.rooms if area.name != room
+                      for label, object_id in object_rename_target_choices(document, area.name))]
         if kind == REMOVE_PLACED_PROP_KIND:
             return [(label, target) for label, target in object_movement_choices(document, room) if "::" in target]
         if kind == STAMP_ROOM_OBJECT:
@@ -1045,7 +1080,8 @@ def make_app():
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"Nativer SCUMM-Export fehlgeschlagen: {error}") from error
 
-    def native_inspection_game(raw, scummc_path, linked, story_raw, translation_file, interaction, variable, extra_values=None):
+    def native_inspection_game(raw, scummc_path, linked, story_raw, translation_file, interaction, variable,
+                               extra_values=None, boot_variable=None, boot_number=None, pause="after"):
         if raw is None or not scummc_path.strip():
             raise gr.Error("Bitte ein natives Projekt und die vorhandene Export-Toolchain wählen.")
         from uuid import uuid4
@@ -1055,13 +1091,16 @@ def make_app():
         try:
             captions = {value: name for name, value in inspection_value_choices(parse_document(raw), interaction)}
             nonce = uuid4().hex[:12]
-            point = (NativeInspectionWatches.from_selection(interaction, (variable, *extra_values), nonce, captions)
-                     if extra_values else NativeInspectionPoint(interaction, variable, nonce, captions.get(variable)))
+            point = (NativeInspectionWatches.from_selection(interaction, (variable, *extra_values), nonce,
+                                                           captions, pause=pause)
+                     if extra_values else NativeInspectionPoint(
+                         interaction, variable, nonce, captions.get(variable), pause=pause))
             catalog_raw = (Path(translation_file).read_text(encoding="utf-8")
                            if translation_file else None)
             game = export_native_project(raw, Path(scummc_path.strip()), path,
                                          story_raw=story_raw if linked else None, language_catalog_raw=catalog_raw,
-                                         native_inspection=point)
+                                         native_inspection=point,
+                                         native_boot_value=(boot_variable, boot_number) if boot_variable else None)
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"Testspiel konnte nicht gebaut werden: {error}") from error
         return str(game), point, ""
@@ -1266,8 +1305,12 @@ def make_app():
             new_role = gr.Dropdown(label="Objektart", choices=[("Dekoration", "decoration"),
                                    ("Inventargegenstand", "pickup")], value="decoration")
             add_item = gr.Button("Objekt hinzufügen: Vorschau")
-            gr.Markdown("### Startinventar\nDiese Gegenstände hat die Spielfigur schon beim neuen Spiel. "
-                        "Ihr Herkunftsraum bleibt erhalten, aber sie liegen dort nicht mehr zum Aufnehmen.")
+            gr.Markdown("### Startinventar\nWähle die Gegenstände, die eine Figur schon beim neuen Spiel besitzt. "
+                        "Sie liegen dann nicht mehr in ihren Herkunftsräumen. "
+                        "Für einen Besitzerwechsel den Gegenstand zuerst bei der bisherigen Figur entfernen.")
+            inventory_start_owner = gr.Dropdown(label="Figur", choices=[("Erste Spielfigur", "")], value="",
+                                                visible=False, elem_id="starting-inventory-owner")
+            inventory_start_loaded_owner = gr.State(None)
             inventory_start_items = gr.Dropdown(label="Gegenstände beim Spielstart", multiselect=True,
                                                 interactive=False, elem_id="starting-inventory-items")
             inventory_start_save = gr.Button("Startinventar übernehmen", interactive=False,
@@ -1291,7 +1334,11 @@ def make_app():
         with gr.Tab("Rätsel"):
             puzzle_select = gr.Dropdown(label="Rätsel")
             puzzle_title = gr.Textbox(label="Rätseltitel")
-            puzzle_items = gr.Textbox(label="Benötigte Gegenstands-IDs aus beliebigen Räumen, mit Komma getrennt")
+            puzzle_key = gr.Dropdown(label="Gegenstand zum Benutzen", elem_id="story-puzzle-key",
+                                     info="Diesen Gegenstand wählt die Spielfigur für die Aktion.")
+            puzzle_items = gr.Dropdown(label="Weitere Gegenstände im Inventar", multiselect=True,
+                                       elem_id="story-puzzle-carried",
+                                       info="Diese Gegenstände muss sie nur dabeihaben.")
             save_puzzle = gr.Button("Rätseländerung prüfen")
             gr.Markdown("### Inventar-Kombinationsrezept\nZwei vorhandene Inventarobjekte aus beliebigen Räumen kombinieren. Der Ergebnisraum ist die Herkunftsressource, nicht der Ort, an dem kombiniert werden muss. Neue Ergebnisse werden mit dem Rezept angelegt. Für einen alternativen Herstellungsweg die ID eines vorhandenen Ergebnisgegenstands eingeben; Name, Beschreibung und Raum leer lassen oder unverändert übernehmen.")
             recipe_id = gr.Textbox(label="Rezept-ID", elem_id="story-add-recipe-id")
@@ -1911,7 +1958,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", SWITCH_PLAYER_KIND, *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, ACTOR_RESET_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_SHADOW_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", ACTOR_RENAME_KIND, TURN_FIGURE_KIND, HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_SET_KIND, ACTOR_APPROACH_WIDTH_SET, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", STOP_ALL_MUSIC_KIND, MASTER_MUSIC_LEVEL_SET, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, STOP_OTHER_SCRIPTS_KIND, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", SWITCH_PLAYER_KIND, *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, ACTOR_RESET_KIND, "Auf Actor warten", WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, OBJECT_IMAGE_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_SHADOW_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", ACTOR_RENAME_KIND, TURN_FIGURE_KIND, HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_SET_KIND, ACTOR_APPROACH_WIDTH_SET, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", STOP_ALL_MUSIC_KIND, MASTER_MUSIC_LEVEL_SET, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, STOP_OTHER_SCRIPTS_KIND, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
@@ -2043,6 +2090,10 @@ def make_app():
             gr.Markdown("**Spielvariable ändern:** Positive oder negative Differenz zum aktuellen Wert. Vergleichsoperatoren gelten für Spielvariablen; alternative Bedingungen dürfen sich nicht überschneiden.")
             native_add = gr.Button("Schritt an Interaktion anhängen", variant="primary", elem_id="native-action-add")
             native_sequence = gr.Dropdown(label="Vorhandene Interaktion", elem_id="native-condition-sequence")
+            from .scumm_cue_condition import BRANCH_CUE_KIND
+            from .scumm_cue_cases import CASES_CUE_KIND
+            from .studio_interaction_decision_controls import build_interaction_decision_controls
+            bind_interaction_decisions = build_interaction_decision_controls(gr)
             native_add_selected = gr.Button("Schritt an ausgewählte Variante anhängen", elem_id="native-action-add-selected")
             gr.Markdown("Bei Use gilt die oben gewählte Inventarquelle. Eine bestehende eindeutige Altsequenz kann vor Anlage einer weiteren Use-Regel explizit gebunden werden.")
             native_bind_use = gr.Button("Vorhandene Use-Sequenz an ihre Quelle binden", elem_id="native-bind-use")
@@ -2102,6 +2153,16 @@ def make_app():
                     native_extra_apply = gr.Button("Zeile übernehmen", elem_id="native-condition-row-apply")
                     native_extra_remove = gr.Button("Gewählte Zeile entfernen", interactive=False,
                                                      elem_id="native-condition-row-remove")
+                with gr.Group(visible=False, elem_id="native-condition-groups") as native_groups:
+                    gr.Markdown("**Bedingungen gruppieren** · Eine Gruppe zählt als eine gemeinsame Voraussetzung.")
+                    native_group_preview = gr.Markdown(elem_id="native-condition-group-preview")
+                    with gr.Row():
+                        native_group_first = gr.Dropdown(label="Erste Bedingung der Gruppe", elem_id="native-condition-group-first")
+                        native_group_last = gr.Dropdown(label="Letzte Bedingung der Gruppe", elem_id="native-condition-group-last")
+                        native_group_add = gr.Button("Zeilen gruppieren", elem_id="native-condition-group-add")
+                    with gr.Row():
+                        native_group_pick = gr.Dropdown(label="Vorhandene Gruppe", elem_id="native-condition-group-pick")
+                        native_group_remove = gr.Button("Gruppe auflösen", elem_id="native-condition-group-remove")
                 gr.Markdown("Die Zeilen werden erst mit „Bedingung speichern“ oder beim Duplizieren der Variante übernommen.")
             with gr.Row():
                 native_condition_save = gr.Button("Bedingung speichern", elem_id="native-condition-save")
@@ -2727,6 +2788,16 @@ def make_app():
             native_inspection_value = gr.Dropdown(label="Messwert beobachten", elem_id="native-inspection-value")
             native_inspection_extra = gr.Dropdown(label="Weitere Messwerte", multiselect=True,
                                                    elem_id="native-inspection-extra")
+            with gr.Row():
+                native_boot_variable = gr.Dropdown(label="Spielwert beim Teststart vorbelegen",
+                                                   elem_id="native-inspection-boot-variable",
+                                                   info="Optional. Ändert nur das separate Testspiel.")
+                native_boot_number = gr.Number(label="Wert beim Teststart", value=0, precision=0,
+                                               visible=False, elem_id="native-inspection-boot-number")
+            native_inspection_pause = gr.Radio(
+                label="Im Test anhalten",
+                choices=[("Vor der Aktion", "before"), ("Nach der Aktion", "after")],
+                value="after", elem_id="native-inspection-pause")
             native_inspection_build = gr.Button("Testspiel mit Messpunkt bauen", elem_id="native-inspection-build")
             native_inspection_download = gr.File(label="Separates SCUMM-Testspiel", elem_id="native-inspection-file")
             native_inspection_log = gr.File(label="Protokoll des Testspiels", type="filepath", elem_id="native-inspection-log")
@@ -2739,7 +2810,7 @@ def make_app():
         confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary")
 
         refreshed = [scene_select, item_select, puzzle_select, position_item, overview, scene_title,
-                     scene_description, item_name, item_description, item_giver, puzzle_title, puzzle_items,
+                     scene_description, item_name, item_description, item_giver, puzzle_title, puzzle_key, puzzle_items,
                      position_x, position_y, preview, dialogue_node_select, dialogue_text,
                      dialogue_speaker,
                      catalog_summary, chapter_grid, scene_grid,
@@ -2769,7 +2840,9 @@ def make_app():
         item_select.input(item_fields, inputs=[state, item_select], outputs=[item_name, item_description])
         item_select.input(lambda raw, item: gr.update(**item_giver_fields(raw, item)),
                            inputs=[state, item_select], outputs=[item_giver])
-        puzzle_select.input(puzzle_fields, inputs=[state, puzzle_select], outputs=[puzzle_title, puzzle_items])
+        puzzle_select.input(puzzle_editor, inputs=[state, puzzle_select],
+                            outputs=[puzzle_title, puzzle_key, puzzle_items])
+        puzzle_key.input(puzzle_carried_choices, [state, puzzle_key, puzzle_items], [puzzle_items])
         recipe_select.input(recipe_fields, inputs=[state, recipe_select],
                              outputs=[recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result])
         dialogue_node_select.change(dialogue_line_fields, inputs=[state, dialogue_node_select], outputs=[dialogue_text])
@@ -2791,7 +2864,7 @@ def make_app():
                               [state, item_select, item_giver], [pending, report])
         add_item.click(lambda *args: propose(add_room_item, *args),
                        [state, scene_select, new_id, new_name, new_description, new_role], [pending, report])
-        save_puzzle.click(propose_puzzle, [state, puzzle_select, puzzle_title, puzzle_items],
+        save_puzzle.click(propose_puzzle, [state, puzzle_select, puzzle_title, puzzle_key, puzzle_items],
                           [pending, report])
         add_recipe.click(lambda *args: propose(add_inventory_recipe, *args),
                          [state, recipe_id, recipe_title, recipe_first, recipe_second,
@@ -2885,29 +2958,46 @@ def make_app():
         translation_validate_button.click(validate_translations, inputs=[state, translation_file],
                                           outputs=[translation_validated_download])
         game_export_button.click(export_scumm, inputs=[state, scummc_path], outputs=[game_download])
-        def inventory_start_loaded(raw):
+        def inventory_start_loaded(raw, actor):
             document = parse_document(raw) if raw else None
+            first = ("Erste Spielfigur", "")
             if document is None:
-                return gr.update(choices=[], value=[], interactive=False), gr.update(interactive=False), "Öffne zuerst ein Studio-Projekt."
-            choices = starting_inventory_choices(document)
-            labels = dict((ref, label) for label, ref in choices)
-            stored = ", ".join(labels[ref] for ref in document.starting_inventory)
-            return (gr.update(choices=choices, value=list(document.starting_inventory), interactive=bool(choices)),
+                return (gr.update(choices=[first], value="", visible=False),
+                        gr.update(choices=[], value=[], interactive=False), gr.update(interactive=False),
+                        "Öffne zuerst ein Studio-Projekt.", None)
+            names = [entry.display_name or entry.id for entry in document.actors]
+            actors = [first, *((name if names.count(name) == 1 and name != first[0] else f"{name} ({entry.id})",
+                                entry.id) for entry, name in zip(document.actors, names))]
+            actor = actor if any(actor == key for _, key in actors) else ""
+            labels = dict((ref, label) for label, ref in starting_inventory_choices(document))
+            owned = starting_inventory_for(document, actor)
+            unavailable = set(document.starting_inventory).difference(owned)
+            choices = [(label, ref) for ref, label in labels.items() if ref not in unavailable]
+            stored = ", ".join(labels[ref] for ref in owned)
+            return (gr.update(choices=actors, value=actor, visible=len(actors) > 1),
+                    gr.update(choices=choices, value=list(owned), interactive=bool(choices)),
                     gr.update(interactive=bool(choices)),
-                    f"Gespeichertes Startinventar: {stored}" if stored else "Gespeichertes Startinventar: leer.")
+                    f"Gespeichertes Startinventar: {stored}" if stored else "Gespeichertes Startinventar: leer.",
+                    actor)
 
-        def save_inventory_start(raw, items):
+        def save_inventory_start(raw, owner, loaded, items):
             if not raw:
                 raise gr.Error("Öffne zuerst ein Studio-Projekt.")
+            if owner != loaded:
+                raise gr.Error("Bitte warte, bis das Startinventar der gewählten Figur angezeigt wird.")
             try:
-                return canonical_project_json(replace(parse_document(raw), starting_inventory=tuple(items or ())))
+                return canonical_project_json(assign_starting_inventory(parse_document(raw), owner, items))
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
-        native_state.change(inventory_start_loaded, [native_state],
-                            [inventory_start_items, inventory_start_save, inventory_start_report],
-                            show_progress="hidden", concurrency_id="native-step-editor", concurrency_limit=1)
-        inventory_start_save.click(save_inventory_start, [native_state, inventory_start_items],
+        gr.on([native_state.change, inventory_start_owner.input], inventory_start_loaded,
+              [native_state, inventory_start_owner],
+              [inventory_start_owner, inventory_start_items, inventory_start_save,
+               inventory_start_report, inventory_start_loaded_owner],
+              trigger_mode="always_last", show_progress="hidden",
+              concurrency_id="native-step-editor", concurrency_limit=1)
+        inventory_start_save.click(save_inventory_start, [native_state, inventory_start_owner,
+                                                           inventory_start_loaded_owner, inventory_start_items],
                                    [native_state], concurrency_id="native-step-editor", concurrency_limit=1)
 
         def inventory_layout_loaded(raw):
@@ -4520,6 +4610,11 @@ def make_app():
                                         "Eingesetzte Requisite" if kind == REMOVE_PLACED_PROP_KIND else
                                         "Anderes Objekt im Raum", visible=True, allow_custom_value=False),
                         gr.update(visible=False), gr.update(visible=False))
+            if kind == "Objektzustand setzen":
+                return (gr.update(label="Objektzustand", precision=0, visible=True),
+                        *[gr.update(visible=False) for _ in range(4)],
+                        gr.update(label="Zielobjekt", visible=True, allow_custom_value=False),
+                        gr.update(visible=False), gr.update(visible=False))
             if kind == STAMP_ROOM_OBJECT:
                 return (gr.update(label="Bildzustand (0 = Standardbild)", visible=True,
                                   info="X und Y leer lassen, um am aktuellen Ort zu zeichnen."),
@@ -4675,7 +4770,7 @@ def make_app():
             return gr.update(label=label, visible=True, allow_custom_value=False, choices=animations,
                              value=current if current in animations else animations[0] if animations else None)
 
-        def native_action_labels(kind, raw=None, room=None, actor=None, animation=None):
+        def action_field_labels(kind, raw=None, room=None, actor=None, animation=None):
             if kind == SWITCH_PLAYER_KIND:
                 hidden = [gr.update(visible=False) for _ in action_field_outputs]
                 hidden[6] = gr.update(visible=True, label="Neue Spielfigur")
@@ -4693,6 +4788,14 @@ def make_app():
                 hidden[0] = gr.update(visible=True, label="Anzeigedauer (Sekunden)", info=None)
                 hidden[1] = gr.update(visible=True, label="Abstand von links (X)", precision=0)
                 hidden[2] = gr.update(visible=True, label="Abstand von oben (Y)", precision=0)
+                return tuple(hidden)
+            if kind == OBJECT_IMAGE_CURSOR:
+                hidden = [gr.update(visible=False) for _ in action_field_outputs]
+                hidden[0] = gr.update(visible=True, label="Durchsichtige Farbe (0–255)",
+                                      info="255 ist die normale Transparenz.")
+                hidden[1] = gr.update(visible=True, label="Klickpunkt: X", precision=0)
+                hidden[2] = gr.update(visible=True, label="Klickpunkt: Y", precision=0)
+                hidden[5] = gr.update(visible=True, label="Objektbild", allow_custom_value=False)
                 return tuple(hidden)
             if kind in (DRAW_SCREEN_RECTANGLE_KIND, CAPTURE_PLAYFIELD_CURSOR):
                 hidden = [gr.update(visible=False) for _ in action_field_outputs]
@@ -4779,10 +4882,6 @@ def make_app():
                                 native_target, native_actor, native_animation, native_face_direction, native_cue_target,
                                 native_notice_text, native_notice_position, native_notice, native_verb_availability,
                                 native_verb_background, native_raster_layout, native_rectangle_end, native_snapshot_verbs]
-        native_kind.change(native_action_labels,
-                           [native_kind, native_state, native_room, native_actor, native_animation], action_field_outputs,
-                           preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
-
         native_kind.change(lambda kind: gr.update(visible=kind == ROOM_SHADOW_KIND),
                            [native_kind], [native_shadow_source], preprocess=False, queue=False,
                            trigger_mode="always_last", show_progress="hidden")
@@ -4896,6 +4995,8 @@ def make_app():
               trigger_mode="always_last", show_progress="hidden")
 
         def native_action_initial_values(kind):
+            if kind == OBJECT_IMAGE_CURSOR:
+                return 255, 0, 0, ""
             if kind == STAMP_ROOM_OBJECT:
                 return 1, None, None, ""
             if kind == CHOICE_GAME_VALUE_KIND:
@@ -4945,14 +5046,24 @@ def make_app():
                 return gr.update(choices=choices, value="fixed")
             if kind == ACTOR_RESET_KIND and current not in {mode for _, mode in choices}:
                 return gr.update(choices=choices, value="keep_heading")
-            if kind in ("Gesprochene Zeile", THOUGHT_KIND, "Objekt umbenennen", OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, *MUSIC_MIX_KINDS, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND) and current not in {value for _, value in choices}:
+            if kind in ("Gesprochene Zeile", THOUGHT_KIND, "Objekt umbenennen", "Objektzustand setzen", OBJECT_IMAGE_CURSOR, OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, *value_source_actions, SHUFFLE_STATE_LIST_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, ACTOR_COSTUME_CHANGE_KIND, *COSTUME_CACHE_KINDS, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, *ROOM_CACHE_KINDS, *INVENTORY_HANDOFF_KINDS, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, *SOUND_EFFECT_KINDS, *MUSIC_MIX_KINDS, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND) and current not in {value for _, value in choices}:
                 return gr.update(choices=choices, value=None)
             return gr.update(choices=choices)
 
-        # Read the previous target as-is when its action's choices just changed.
-        native_kind.input(refresh_action_target_options,
-                          [native_state, native_room, native_kind, native_target, native_hotspot], [native_target],
-                          preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
+        def native_action_labels(kind, raw=None, room=None, actor=None, animation=None,
+                                 target=None, source_id=None):
+            updates = list(action_field_labels(kind, raw, room, actor, animation))
+            # The target label and options must arrive together. A delayed
+            # second update could otherwise clear a target already selected.
+            choices = refresh_action_target_options(raw, room, kind, target, source_id)
+            if "__type__" in updates[5] and "choices" in choices:
+                updates[5].update(choices)
+            return tuple(updates)
+
+        native_kind.change(native_action_labels,
+                           [native_kind, native_state, native_room, native_actor, native_animation,
+                            native_target, native_hotspot], action_field_outputs,
+                           preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
 
         def shuffle_range_defaults(raw, kind, target):
             if raw and kind == SHUFFLE_STATE_LIST_KIND:
@@ -5966,12 +6077,13 @@ def make_app():
                                *player_checks, *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *distances, *object_positions, *object_classes, *room_membership, *actor_facings, *actor_costumes, *actor_animations, *cue_states, *object_scripts]
             secondary_choices = [("Keine", None), *choices]
             extras = sequence_additional_conditions(document, identity)
+            groups = sequence_condition_groups(document, identity)
             context = (identity, form, extras, tuple(primary_choices), tuple(secondary_choices),
                        (tuple(boxes), tuple(costume.name for costume in document.costumes),
-                        tuple(animation_condition_choices(document))))
+                        tuple(animation_condition_choices(document))), groups)
             if context == loaded:
                 return (gr.skip(),) * len(condition_outputs)
-            if loaded is not None and context[:3] == loaded[:3]:
+            if loaded is not None and context[:3] == loaded[:3] and context[-1] == loaded[-1]:
                 # Refresh available resources without replacing a pending condition edit.
                 return (gr.update(choices=primary_choices), gr.skip(), gr.skip(),
                         gr.update(choices=secondary_choices), gr.skip(), gr.skip(), gr.skip(),
@@ -6014,7 +6126,7 @@ def make_app():
                     gr.update(choices=secondary_choices, value=second),
                     numeric_condition(second, value, second_operator), operator_control(second, second_operator), join,
                     condition_resource_widget(document, boxes, target, box, room), context, selection,
-                    *point_fields(target, box), (identity, extras),
+                    *point_fields(target, box), (identity, extras, groups),
                     gr.update(visible=bool(second or extras)), *extra_row_view(extras, choices),
                     rhs_control(choices, target, state, operator),
                     rhs_control(choices, second, value, second_operator),
@@ -6189,8 +6301,9 @@ def make_app():
         def validate_condition_selection(raw, identity, loaded):
             if raw is not None and identity and loaded is not None:
                 document = parse_document(raw)
-                if loaded[:3] == (identity, sequence_condition_form(document, identity),
-                                  sequence_additional_conditions(document, identity)):
+                if (loaded[:3] == (identity, sequence_condition_form(document, identity),
+                                   sequence_additional_conditions(document, identity))
+                        and loaded[-1] == sequence_condition_groups(document, identity)):
                     return
             raise gr.Error("Bitte zuerst den Bedingungsentwurf der ausgewählten Interaktion laden.")
 
@@ -6203,6 +6316,56 @@ def make_app():
         def extra_choices(loaded):
             return loaded[4][1:]
 
+        def show_condition_groups(draft, first, second, join, loaded):
+            if not (draft and first and second and loaded):
+                return (gr.update(visible=False), "", gr.update(choices=[], value=None),
+                        gr.update(choices=[], value=None), gr.update(choices=[], value=None, interactive=False),
+                        gr.update(interactive=False))
+            labels = dict((key, label) for label, key in (*loaded[3], *loaded[4]))
+            rows = [(join, str(second)), *((row[0], row[1]) for row in draft[1])]
+            choices = [(f"{i + 1}. {labels.get(key, key)}", i)
+                       for i, key in enumerate([first, *(key for _, key in rows)])]
+            preview = fold_condition_rows("1", [(op, str(i)) for i, (op, _) in enumerate(rows, 2)],
+                                          draft[2], lambda op, a, b: f"({a} {'UND' if op == 'and' else 'ODER'} {b})")
+            present = [(f"Zeilen {start + 1} bis {stop + 1}", f"{start}:{stop}") for start, stop in draft[2]]
+            return (gr.update(visible=True), f"Auswertung: **{preview}**",
+                    gr.update(choices=choices[:-1], value=None), gr.update(choices=choices[1:], value=None),
+                    gr.update(choices=present, value=None, interactive=bool(present)),
+                    gr.update(interactive=bool(present)))
+
+        group_view = [native_groups, native_group_preview, native_group_first,
+                      native_group_last, native_group_pick, native_group_remove]
+        gr.on([native_extra_draft.change, native_condition_object.change, native_second_target.change,
+               native_condition_join.change], show_condition_groups,
+              [native_extra_draft, native_condition_object, native_second_target, native_condition_join,
+               native_condition_loaded], group_view, trigger_mode="always_last",
+              concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
+
+        def edit_condition_group(raw, identity, loaded, draft, first, second, start, stop, selected, *, remove=False):
+            rows = extra_rows(raw, identity, loaded, draft)
+            if not first or not second:
+                raise gr.Error("Bitte zuerst die Voraussetzungen auswählen.")
+            groups = draft[2]
+            if remove:
+                if selected not in {f"{a}:{b}" for a, b in groups}:
+                    raise gr.Error("Bitte eine Gruppe zum Auflösen auswählen.")
+                groups = tuple((a, b) for a, b in groups if f"{a}:{b}" != selected)
+            else:
+                try:
+                    groups = condition_group_spans((*groups, (start, stop)), 2 + len(rows))
+                except ValueError as error:
+                    raise gr.Error(str(error)) from error
+            return identity, rows, groups
+
+        group_inputs = [native_state, native_sequence, native_condition_loaded, native_extra_draft,
+                        native_condition_object, native_second_target, native_group_first, native_group_last,
+                        native_group_pick]
+        native_group_add.click(edit_condition_group, group_inputs, native_extra_draft,
+                               concurrency_id="native-step-editor", concurrency_limit=1)
+        native_group_remove.click(lambda *args: edit_condition_group(*args, remove=True), group_inputs,
+                                  native_extra_draft, concurrency_id="native-step-editor", concurrency_limit=1)
+
+
         def select_extra_row(raw, identity, loaded, draft, index):
             rows = extra_rows(raw, identity, loaded, draft)
             if index is None or not -1 <= index < len(rows):
@@ -6213,11 +6376,17 @@ def make_app():
                            join=None, target=None, op=None, value=None, reference=None, members=None, *, remove=False):
             rows = list(extra_rows(raw, identity, loaded, draft))
             choices = extra_choices(loaded)
+            groups = draft[2]
             if index is None or not -1 <= index < len(rows):
                 raise gr.Error("Bitte eine vorhandene Zeile auswählen.")
             if remove:
                 if index == -1:
                     raise gr.Error("Bitte zuerst die zu entfernende Zeile auswählen.")
+                position = index + 2
+                if any(start <= position <= stop for start, stop in groups):
+                    raise gr.Error("Bitte zuerst die Gruppe dieser Zeile auflösen.")
+                groups = tuple((start - int(start > position), stop - int(stop > position))
+                               for start, stop in groups)
                 del rows[index]
                 index = -1
             else:
@@ -6232,7 +6401,7 @@ def make_app():
                     rows.append(row)
                 else:
                     rows[index] = row
-            return ((identity, tuple(rows)), *extra_row_view(rows, choices, index))
+            return ((identity, tuple(rows), groups), *extra_row_view(rows, choices, index))
 
         native_second_target.change(
             lambda second, draft: gr.update(visible=bool(second or (draft and draft[1]))),
@@ -6265,7 +6434,7 @@ def make_app():
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0], x, y)
             result = native_edit(set_sequence_condition, raw, identity, target, *condition_form_arguments(raw, target, *args),
-                                 additional_conditions=rows)
+                                 additional_conditions=rows, condition_groups=draft[2])
             return publish_condition(publish_action(result, 0), action_room)
 
         def action_choice_pickers(raw, kind):
@@ -6325,6 +6494,8 @@ def make_app():
                 # refresh of the same step must not overwrite an in-progress edit.
                 return (gr.skip(),) * len(step_form)
             fields = context[2]
+            if fields[0] in (BRANCH_CUE_KIND, CASES_CUE_KIND):
+                fields = sequence_step_fields(raw, identity, None)
             selection = (action_subject(raw, identity) + f" / Schritt {int(number)+1}"
                          if identity and number is not None else "")
             sequence_room = identity.split("|", 1)[0] if identity else None
@@ -6433,6 +6604,8 @@ def make_app():
             data.update(zip(step_form, native_step_update(data[native_state], identity, number)))
             return data
 
+        bind_interaction_decisions(native_state, native_sequence, native_edit, publish_action, action_outputs)
+
         cue_start_input.input(
             lambda loaded, name: cue_start_fields(loaded[3] if loaded else ((), (), ()), name),
             [native_step_loaded, cue_start_input], [cue_start_source, cue_start_number],
@@ -6480,7 +6653,7 @@ def make_app():
                 raise gr.Error("Bitte zuerst die Bedingung für die gewählte Laufbox auswählen.")
             target = condition_box_target(raw, target, box, identity.split("|", 1)[0], x, y)
             result = publish_action(native_edit(duplicate_sequence_variant, raw, identity, target,
-                                                *condition_form_arguments(raw, target, *args), additional_conditions=rows), 0)
+                                                *condition_form_arguments(raw, target, *args), additional_conditions=rows, condition_groups=draft[2]), 0)
             return publish_condition(result, action_room)
 
         native_variant_add.click(native_duplicate_variant,
@@ -8422,21 +8595,28 @@ def make_app():
         from .scumm_native_inspection import inspection_value_choices
 
         def native_inspection_values(raw, identity, primary):
-            choices = inspection_value_choices(parse_document(raw), identity) if raw else ()
+            from .scumm_project import game_variable_names
+            document = parse_document(raw) if raw else None
+            choices = inspection_value_choices(document, identity) if document else ()
             # Late updates from room/sequence refreshes must not overwrite
             # the author's selection. The build revalidates it against the
             # current interaction and project before compiling.
             return (gr.update(choices=list(choices)),
-                    gr.update(choices=[pair for pair in choices if pair[1] != primary]))
+                    gr.update(choices=[pair for pair in choices if pair[1] != primary]),
+                    gr.update(choices=list(game_variable_names(document)) if document else []))
 
         gr.on([native_state.change, native_sequence.change, native_inspection_value.input], native_inspection_values,
               [native_state, native_sequence, native_inspection_value],
-              [native_inspection_value, native_inspection_extra],
+              [native_inspection_value, native_inspection_extra, native_boot_variable],
               queue=False, show_progress="hidden")
+        native_boot_variable.change(lambda name: gr.update(visible=bool(name)),
+                                    [native_boot_variable], [native_boot_number],
+                                    queue=False, show_progress="hidden")
         native_inspection_build.click(native_inspection_game,
                                       [native_state, scummc_path, native_linked, state,
                                        native_translation_file, native_sequence, native_inspection_value,
-                                       native_inspection_extra],
+                                       native_inspection_extra, native_boot_variable, native_boot_number,
+                                       native_inspection_pause],
                                       [native_inspection_download, native_inspection_point, native_inspection_result])
         native_inspection_log.change(native_inspection_read, [native_inspection_log, native_inspection_point],
                                     [native_inspection_result])

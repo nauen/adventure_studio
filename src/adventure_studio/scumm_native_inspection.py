@@ -40,6 +40,7 @@ class NativeInspectionPoint:
     variable: str
     marker: str
     caption: str | None = None
+    pause: str = "after"
 
     def __post_init__(self):
         if not isinstance(self.interaction, str) or not self.interaction:
@@ -53,6 +54,8 @@ class NativeInspectionPoint:
             raise ValueError("Für den Test einen vorhandenen Messwert wählen.")
         if not isinstance(self.marker, str) or not re.fullmatch(r"[a-z0-9]{12}", self.marker):
             raise ValueError("Der Testlauf braucht eine gültige Kennung.")
+        if self.pause not in ("before", "after"):
+            raise ValueError("Für den Test einen gültigen Zeitpunkt zum Anhalten wählen.")
 
     @property
     def uses_scratch(self) -> bool:
@@ -89,13 +92,16 @@ class NativeInspectionPoint:
         return (sample + f"{indent}dbgPrintBegin();\n"
                 f'{indent}dbgPrint("AS-DIAG {self.marker} {phase} %i{{{symbol}}}");\n')
 
+    def phase_commands(self, phase: str, label: str, palette, indent: str,
+                       byte_for=None, *, cue_symbols=None) -> str:
+        sample = self.marker_commands(phase, indent, cue_symbols=cue_symbols)
+        if self.pause != phase:
+            return sample
+        return sample + emit_room_notice(
+            RoomNoticeStep(label, presentation="modal"), indent, byte_for, palette=palette)
+
     def after_commands(self, label: str, palette, indent: str, byte_for=None, *, cue_symbols=None) -> str:
-        # The existing native banner handles normal continuation, palette,
-        # localized authored text and percent conversion. It is not a debug
-        # console and does not ask the player to enter a native identifier.
-        step = RoomNoticeStep(label, presentation="modal")
-        return (self.marker_commands("after", indent, cue_symbols=cue_symbols)
-                + emit_room_notice(step, indent, byte_for, palette=palette))
+        return self.phase_commands("after", label, palette, indent, byte_for, cue_symbols=cue_symbols)
 
 
 def inspection_value_choices(document, identity):
@@ -118,6 +124,37 @@ def inspection_value_choices(document, identity):
           for actor in document.actors for kind, (label, _) in _ACTOR_READERS.items()),
         *cue_choices,
     )
+
+
+def diagnostic_boot_value(document, option, native_inspection):
+    """Validate an optional launch preset against the real project globals."""
+    if option is None:
+        return None
+    if native_inspection is None:
+        raise ValueError("Ein vorbereiteter Startwert gehört nur ins separate Testspiel.")
+    from .scumm_project import game_variable_names
+
+    if (not isinstance(option, tuple) or len(option) != 2 or not isinstance(option[0], str)
+            or option[0] not in game_variable_names(document)):
+        raise ValueError("Für den Teststart einen vorhandenen Spielwert wählen.")
+    name, value = option
+    if type(value) is not int or not -32768 <= value <= 32767:
+        raise ValueError("Der Teststartwert muss eine ganze Zahl zwischen −32768 und 32767 sein.")
+    return name, value
+
+
+def inject_diagnostic_boot_value(source, room, variable):
+    if variable is None:
+        return source
+    from .scumm_project import game_variable_symbol
+
+    marker = f"startRoom({room});"
+    main = "script main (int bootParam) {"
+    prefix, delimiter, suffix = source.partition(main)
+    if not delimiter or suffix.count(marker) != 1 or source.count(main) != 1:
+        raise ValueError("Der native Startpunkt für den Testwert ist nicht eindeutig.")
+    assignment = f"{game_variable_symbol(variable)} = bootParam;\n        "
+    return prefix + delimiter + suffix.replace(marker, assignment + marker, 1)
 
 
 def inspection_points(point):

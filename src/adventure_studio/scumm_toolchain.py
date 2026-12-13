@@ -207,7 +207,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                        localize_story: bool = False,
                        graphical_language_buttons: bool = False,
                        screen_language_gui: bool = False,
-                       stock_fonts_probe: bool = False, *, native_inspection=None,
+                       stock_fonts_probe: bool = False, *, native_inspection=None, native_boot_value=None,
                        write_room_names: bool = False, write_dependency_report: bool = False) -> Path:
     """Compile and link all validated rooms; return a loadable research fixture."""
     document = parse_document((build_directory / "project.json").read_text(encoding="utf-8"))
@@ -257,7 +257,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     original = (road / "common.scc").read_text(encoding="utf-8")
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
-    from .scumm_bootstrap import inject_game_start_cues, inject_gameplay_controls, inject_playfield_verb_redraw, inject_starting_inventory
+    from .scumm_bootstrap import (inject_game_start_cues, inject_gameplay_controls, inject_inventory_cues,
+                                  inject_playfield_verb_redraw, inject_save_load_cues, inject_scene_boundary_cues,
+                                  inject_starting_inventory)
     from .scumm_project import GameplayControlStep, RemovePlacedPropStep, RenameObjectStep, global_cue_symbol, room_cue_inputs, room_cue_temporaries
     bootstrap = retarget_upstream_bootstrap(original, start)
     from .scumm_room_routes import install_room_routes, retain_room_route_actors, room_route_aliases
@@ -316,12 +318,33 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             if symbol in header or symbol in bootstrap:
                 raise ValueError(f"Native Zeichencode-Variable kollidiert: {symbol}")
             header += f"\nint {symbol};\n"
-    bootstrap, header = inject_starting_inventory(bootstrap, header, start, document.starting_inventory)
+    bootstrap, header = inject_starting_inventory(
+        bootstrap, header, start, document.starting_inventory, document.starting_inventory_owners)
+    if native_boot_value is not None:
+        from .scumm_native_inspection import diagnostic_boot_value, inject_diagnostic_boot_value
+        variable, _ = diagnostic_boot_value(document, native_boot_value, native_inspection)
+        bootstrap = inject_diagnostic_boot_value(bootstrap, start, variable)
     bootstrap = inject_game_start_cues(bootstrap, start, tuple(
         (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
          cue.native_start_flags)
         for cue in document.room_cues if cue.start_on_game))
+    bootstrap, header = inject_inventory_cues(bootstrap, header, start, tuple(
+        (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
+         cue.native_start_flags)
+        for cue in document.room_cues if cue.start_on_inventory_update))
     from .scumm_assets import runtime_object_name_symbol
+    bootstrap = inject_save_load_cues(bootstrap, *(
+        tuple((global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
+               cue.native_start_flags)
+              for cue in document.room_cues if cue.save_load_trigger == phase)
+        for phase in ("before", "after")
+    ))
+    bootstrap = inject_scene_boundary_cues(bootstrap, *(
+        tuple((global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
+               cue.native_start_flags)
+              for cue in document.room_cues if cue.scene_boundary_trigger == phase)
+        for phase in ("start", "end")
+    ))
     renamed_objects: dict[str, dict[str, list[str]]] = {}
     for sequence in document.interaction_sequences:
         for step in sequence.steps:
@@ -496,6 +519,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     if any(item.verb == OBJECT_FALLBACK_VERB for item in document.interaction_sequences):
         from .scumm_bootstrap import inject_object_fallback
         bootstrap, header = inject_object_fallback(bootstrap, header)
+    from .scumm_bootstrap import inject_unhandled_action_cues
+    bootstrap = inject_unhandled_action_cues(bootstrap, tuple(
+        (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
+         cue.native_start_flags)
+        for cue in document.room_cues if cue.start_on_unhandled_action))
     from .scumm_cursor import RestoreProjectCursorStep, cursor_for_export, install_cursor_appearance, install_cursor_restore
     cursor = cursor_for_export(document)
     if cursor is not None:
@@ -572,6 +600,13 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             from .scumm_build_dependencies import compiler_dependencies
             dependency_rows.append((scope, compiler_dependencies(compiler, source, search, resources,
                                                                  upstream, road, runner)))
+    from .scumm_cursor import ObjectImageCursorStep, verify_compiled_object_cursors
+    object_cursors = {}
+    for sequence in sequences:
+        for step in sequence.steps:
+            if isinstance(step, ObjectImageCursorStep):
+                owner, image = step.image(document.rooms, sequence.room, sequence.playfield_bounds)
+                object_cursors.setdefault(owner, set()).add(image.id)
     objects = []
     overlays = {}
     from .scumm_screen_overlay import prepare_screen_overlays
@@ -653,6 +688,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if room.palette_sets:
             from .scumm_room_palette_sets import install_room_palette_sets
             target.write_bytes(install_room_palette_sets(target.read_bytes(), room.palette_sets))
+        if room.name in object_cursors:
+            verify_compiled_object_cursors(target.read_bytes(), room.name, object_cursors[room.name])
         objects.append(target)
 
     bootstrap_object = resources / "bootstrap.roobj"

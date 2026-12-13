@@ -1,10 +1,140 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 12.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 13.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
+
+**Rätselbedingungen unabhängig gruppieren:** Eine Freigabe kann
+genügen oder eine Gruppe aus mehreren Notfallvoraussetzungen.
+[Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_INTERACTION_CONDITION_GROUPS_PLAN.md#nachweis-im-regulären-studio)
+belegt beide Erfolgswege und den Rückfall bei unvollständiger Gruppe.
+
+**Eine Interaktion kann zwischen mehreren Rätselwegen wählen:**
+Fälle und „Sonst“ im normalen Editor anlegen. Ein leerer passender
+Fall löst „Sonst“ nicht aus. [Station 7 am Desktop, Handy und in
+unverändertem ScummVM](acceptance/V6_INTERACTION_CASE_SELECTION_PLAN.md#nachweis-im-regulären-studio)
+belegt den gemeinsamen Folgeschritt und Escape ohne neue Entscheidung.
+
+**Ein Hintergrundablauf rechnet mit seinen eigenen temporären Werten:**
+In der normalen Berechnung können beide Eingaben und das Ziel zum
+selben Ablauf gehören. [Station 7 am Desktop, Handy und in unverändertem
+ScummVM](acceptance/V6_TEMPORARY_CUE_CALCULATION_PLAN.md#nachweis-im-regulären-studio)
+belegt getrennte Ergebnisse für zwei überlappende Aufrufe.
+
+**Ein laufender Hintergrundablauf kann nach Laden fortsetzen:**
+[Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_RESUME_BACKGROUND_AFTER_LOAD_PLAN.md#nachweis-im-regulären-studio)
+belegt den echten Zwischenstand: dasselbe interne Ergebnis, ohne
+den wartenden Ablauf erneut zu starten.
+
+**Rätsel im Testspiel vor der Aktion prüfen:** Den vorhandenen Testpunkt
+vor oder nach der Aktion setzen. [Station 7 am Desktop, Handy und in
+unverändertem ScummVM](acceptance/V6_TEST_PAUSE_BEFORE_ACTION_PLAN.md#nachweis-im-regulären-studio)
+zeigt den Halt vor der Zustandsänderung und beide Messwerte nach
+Fortsetzen. Das normale Spiel bleibt unverändert.
+
+**Mehrere Laufbereiche gemeinsam entfernen:** Die visuelle Mehrfachauswahl
+zeigt vor dem Bestätigen, was verbleibt. Einmal Rückgängig stellt die
+Gruppe samt Abfragezuordnungen wieder her. [Station 7 am Desktop,
+Handy und in unverändertem ScummVM](acceptance/V6_WALKBOX_GROUP_REMOVAL_PLAN.md#nachweis-im-regulären-studio)
+belegt den richtigen verbleibenden Bereich und beide bisherigen Enden.
+
+**Laufbereich-Abfragen bleiben beim Rückgängigmachen richtig zugeordnet:**
+[Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_WALKBOX_QUERY_HISTORY_PLAN.md#nachweis-im-regulären-studio)
+belegt denselben Zielbereich nach Entfernen, Rückgängig und Wiederholen.
+
+**Hintergrundabläufe können bei Szenenbeginn oder -ende starten:** Die
+beiden Startauslöser ergänzen vorhandene Zwischenszenen, auch wenn sie mit
+Escape übersprungen werden. [Station 7 am Desktop, Handy und in
+unverändertem ScummVM](acceptance/V6_SCENE_BOUNDARY_CUE_PLAN.md#nachweis-im-regulären-studio)
+belegt den Beginn, das Ende und die danach wieder nutzbaren Spielaktionen.
+
+**Eigene Rückmeldung für unbelegte Spielaktionen:** Ein spielweiter
+Hintergrundablauf kann den eingebauten Standardtext ersetzen, ohne
+vorhandene Objektaktionen zu übergehen. [Station 7 am Desktop,
+Handy und in unverändertem ScummVM](acceptance/V6_GAMEWIDE_ACTION_FEEDBACK_PLAN.md#nachweis-im-regulären-studio)
+belegt den Auslöser in zwei Räumen und das normale Aufheben und Laufen.
+
+**Spielabläufe reagieren vor und nach Speichern oder Laden:** Beide
+Auslöser stehen unter „Starten“ im spielweiten Hintergrundablauf.
+[Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_SAVE_LOAD_EVENT_CUE_PLAN.md#nachweis-im-regulären-studio)
+belegt den Unterschied zwischen gespeichertem Wert und späterer
+Reaktion sowie den unveränderten Zwischenstand beim manuellen Speichern.
+
+**Inventaraktionen starten einen Hintergrundablauf:** Unter „Starten“
+eines spielweiten Ablaufs lässt sich auf eine Aufnahme reagieren, auch
+wenn sie in einem anderen Raum passiert. [Station 7 am Desktop,
+Handy und in unverändertem ScummVM](acceptance/V6_INVENTORY_EVENT_CUE_PLAN.md#nachweis-im-regulären-studio)
+belegt zwei Aufnahmen und den unveränderten Zähler bei einem bloßen Raumwechsel.
+
+**Spielfiguren starten mit getrennten Inventaren:** Unter Gegenstände →
+Startinventar lässt sich die Figur auswählen. [Desktop, Handy und
+unverändertes ScummVM](acceptance/V6_ACTOR_STARTING_INVENTORY_PLAN.md#nachweis-im-regulären-studio)
+belegen die Zuteilung, den Figurenwechsel und die bisherigen Referenzenden.
+Das Laden des neuen Figurenbesitzes ist noch kein eigener Nachweis.
+
+**Wenn-/Sonst-Zweige können unterschiedlich lange dauern:** Im
+gewöhnlichen Interaktionseditor kann ein gewählter Arm warten und
+anschließend zur gemeinsamen Aktion zurückkehren. [Station 7](acceptance/V6_TIMED_INTERACTION_BRANCH_PLAN.md#nachweis-im-regulären-studio)
+belegt beide Wege und Escape vor, während und nach dem gewählten Arm
+im unveränderten ScummVM; das gewählte Ergebnis bleibt verbindlich.
+
+**Spielentscheidungen prüfen den wirklichen Objektzustand und das Inventar:**
+Im normalen Editor eine benannte Quelle wählen, statt eine Hilfsvariable
+mitzuführen. [Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_LIVE_NATIVE_STATE_DECISION_PLAN.md#nachweis-im-regulären-studio)
+belegt den Zustandswechsel über Raumgrenzen, Escape und die
+Inventarprüfung im unabhängigen Hintergrundablauf.
+
+**Vorhandenes Objektbild als Zeiger verwenden:** Die normale Aktion
+wählt das Bild auch aus einem anderen Raum, ohne es in der Szene zu
+zeichnen. [Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_OBJECT_IMAGE_CURSOR_PLAN.md#nachweis-im-regulären-studio)
+belegt den Klickpunkt, die durchsichtige Mitte und die Rückkehr zum
+Projektzeiger, auch nachdem der vorherige Ablauf mit Escape übersprungen wurde.
+
+**Aktionsziele bleiben beim Umschalten ausgewählt:** Beschriftung und
+verfügbare Ziele werden gemeinsam geladen. Der [reguläre Tonimport in
+Station 7](acceptance/RAW_PCM_TO_VOC.md#importierte-töne-im-aktionseditor-zuverlässig-auswählen)
+belegt Auswahl und Wiederöffnen, bytegleichen Handy-Export und den hörbaren
+Ton im unveränderten ScummVM.
+
+**Ein Objekt in einem anderen Raum direkt schalten:** Die normale
+Interaktion wählt das Objekt am Namen und ändert seinen Zustand, ohne
+die Spielfigur zu versetzen. [Station 7 am Desktop, Handy und in
+unverändertem ScummVM](acceptance/V6_SET_CROSS_ROOM_OBJECT_STATE_PLAN.md#nachweis-im-regulären-studio)
+belegt Aus- und Wiedereinblenden sowie Escape vor der laufenden Änderung.
+
+**Raumobjekte je nach Entscheidung ändern:** In der normalen Objektaktion
+kann Dann oder Sonst direkt eine Statuslampe setzen. [Station 7 am Desktop,
+Handy und in unverändertem ScummVM](acceptance/V6_INTERACTION_BRANCH_OBJECT_STATE_PLAN.md#nachweis-im-regulären-studio)
+belegt den sichtbaren Zustand und die gemeinsame Fortsetzung, auch nach Escape.
+
+**Rätselgegenstände nach Namen auswählen:** Im normalen Rätsel-Editor
+auswählen, welcher Gegenstand benutzt wird und welche nur mitgeführt
+werden. [Desktop, Handy und unverändertes ScummVM](acceptance/V6_STORY_PUZZLE_PICKER_PLAN.md#nachweis-im-regulären-studio)
+bestätigen den Wechsel vom Schlüssel zum Siegel und beide Sperrfälle.
+
+**Größere Rätselgeschichten ohne unnötigen Analyseabbruch:** Bei
+unabhängigen dauerhaften Fortschritten muss das Studio nicht alle
+Reihenfolgen durchspielen. [Rätsel mit 18 Pflichtgegenständen](acceptance/V6_LARGE_STORY_GOAL_PLAN.md#nachweis-im-regulären-studio)
+im regulären Editor gespeichert und im unveränderten ScummVM geprüft.
+Verbrauchende Rezepte behalten die exakte Prüfung samt Schutzbudget.
+
+**Spielwerte beim Teststart vorbelegen:** Ein separates Testspiel kann
+einen vorhandenen Wert vor dem ersten Raum aus einem nativen Startargument
+setzen. [Station 7](acceptance/V6_INSPECTION_BOOT_VALUE_PLAN.md#nachweis-im-regulären-studio)
+belegt den gewählten Startwert und den Standard beim Start ohne Argument;
+normale Projekt- und Spieldaten bleiben unverändert.
+
+**Escape bei größeren Rätselaktionen:** Ausdrücklich gesetzte
+Spielwerte verbrauchen keine Plätze für Ausgangswerte. [Station 7](acceptance/V6_RELATIVE_VALUE_SNAPSHOT_BUDGET_PLAN.md#nachweis-im-regulären-studio)
+belegt zwölf geänderte Werte und eine einmalige Zählererhöhung im
+normalen Ablauf und nach Escape.
+
+**Spielwerte während einer Interaktion neu prüfen:** Die normale
+Objektaktion kann nach einer Wartezeit zwischen Dann und Sonst wählen
+und danach gemeinsam fortsetzen. [Station 7](acceptance/V6_INTERACTION_LIVE_BRANCH_PLAN.md#nachweis-im-regulären-studio)
+belegt auch Escape vor und nach der Entscheidung ohne doppelte Änderung.
 
 **Verbundene Laufbereiche gemeinsam verschieben:** Im visuellen
 Raumeditor bleiben gemeinsame Kanten und Routen bei einer Verschiebung
@@ -167,7 +297,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 - **Abläufe:** [Wenn/Sonst im selben Hintergrundablauf](acceptance/V6_LIVE_CUE_BRANCHES_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt beide Zweige, ihre gemeinsame Fortsetzung und den Stopp vor der Fortsetzung.
 - **Spielpaket:** [Kompletten Gerätesound wiederverwenden](acceptance/V6_WHOLE_DEVICE_SOUND_REUSE_PLAN.md#nachweis-im-regulären-studio). Station 7 spielt AdLib und General MIDI aus einem ungeteilten, wieder importierten Block; beide Spielenden und Kontrollspielstand bleiben erhalten.
 - **Figuren und Rätsel:** [Auf die gerade gesteuerte Figur reagieren](acceptance/V6_ACTIVE_PLAYER_CONDITION_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt: Der anwesende Roboter allein reicht nicht; erst die tatsächlich übernommene Steuerung aktiviert dieselbe Relaisinteraktion.
-- **Figuren:** [Spielfigur mitten im Spiel wechseln](acceptance/V6_PLAYER_SWITCH_PLAN.md#nachweis-im-regulären-studio). Station 7 übernimmt die Pilotin in einem anderen Raum und verwendet ihr eigenes Inventar; beim Rückwechsel bleibt das Relais erhalten. Der normale Desktop-/Handy-Export ist bytegleich.
+- **Figuren:** [Spielfigur mitten im Spiel wechseln](acceptance/V6_PLAYER_SWITCH_PLAN.md#nachweis-im-regulären-studio). Station 7 übernimmt die Pilotin in einem anderen Raum und verwendet ihr eigenes Inventar; beim Rückwechsel bleibt das Relais erhalten. Der normale Desktop-/Handy-Export ist bytegleich. [Beim Laden](acceptance/V6_PLAYER_CHECKPOINT_PLAN.md#nachweis-im-regulären-studio) kehren die gewählte Figur, ihre Position und ihr Inventar zurück; beide Enden und der Kontrollspielstand bleiben erhalten.
 - **Abläufe:** [Bis zur Spielbedingung oder zum Stopp wiederholen](acceptance/V6_CONTINUOUS_CUE_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt beide Endarten ohne zugewiesene Durchlaufzahl und ohne blockierte Eingaben.
 - **Figuren und Rätsel:** [Auf einen benannten Aufenthaltsraum einer Figur reagieren](acceptance/V6_NAMED_ACTOR_ROOM_PLAN.md#nachweis-im-regulären-studio). Station 7 aktiviert das Statuspult erst nach dem tatsächlichen Wechsel des Roboters in den Kontrollraum.
 - **Rätsel:** [Objektzustände aus anderen Räumen als Spielwert speichern](acceptance/V6_CROSS_ROOM_OBJECT_STATE_PLAN.md#nachweis-im-regulären-studio). Station 7 liest im Technikgang den echten Zustand des Werkzeugs im Kontrollraum.

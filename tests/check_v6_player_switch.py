@@ -24,11 +24,11 @@ def seed():
     return story, raw
 
 
-def browser(output):
+def browser(output, source_fixture=seed, *, verify_mobile_save=False):
     from playwright.sync_api import expect, sync_playwright
     from gradio_browser_v6_costume_preload import download, open_project, select
 
-    story, raw = seed()
+    story, raw = source_fixture()
     source = output / "seed.studio.json"
     saved = output / "authored.studio.json"
     source.write_text(canonical_studio_project(story, raw))
@@ -64,6 +64,10 @@ def browser(output):
                                for s in parse_document(saved_raw).interaction_sequences
                                for step in s.steps if isinstance(step, SwitchPlayerStep)}
                     assert current == {(r, h): name for r, h, _, name in STEPS}
+                elif verify_mobile_save:
+                    mobile = output / "mobile.studio.json"
+                    download(page, "studio-project-save", "studio-project-download", mobile)
+                    assert mobile.read_bytes() == saved.read_bytes()
                 download(page, "native-game-export-button", "native-game-export-file", output / f"game-{width}.zip")
             except Exception:
                 page.screenshot(path=str(output / f"chrome-{width}-failure.png"), timeout=10000)

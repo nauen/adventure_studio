@@ -5,6 +5,7 @@ from math import pi, sin
 import os
 from pathlib import Path
 import re
+import sys
 from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
@@ -20,6 +21,55 @@ ROOM, TARGET, SOUND = "Airlock", "EvacuationPanel", "RawSignal"
 VERB = "Open"
 RATE = 8000
 SAMPLES = RATE * 2
+
+
+def open_project(page, path, *, mobile=False):
+    page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
+    page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
+    expect(page.locator("#story-change-report textarea")).to_have_value(
+        "Gemeinsames Studio-Projekt geladen", timeout=60000)
+    tab = page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)
+    if mobile:
+        page.get_by_role("button", name="More tabs", exact=True).click()
+        page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
+    else:
+        tab.click()
+    expect(tab).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
+        re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"), timeout=60000)
+
+
+def mobile_roundtrip(browser, evidence, compiler):
+    from gradio_browser_v6_costume_preload import download, select
+
+    page = browser.new_page(viewport={"width": 430, "height": 900}, accept_downloads=True)
+    page.set_default_timeout(60000)
+    try:
+        open_project(page, evidence / "station-raw-pcm.studio.json", mobile=True)
+        select(page, "native-condition-sequence", "Airlock / EvacuationPanel / Open [sonst/immer]")
+        expect(page.locator("#native-action-steps textarea")).to_have_value(
+            "1. Sound RawSignal: starten", timeout=30000)
+        target = page.locator("#native-action-target").get_by_role("combobox")
+        expect(target).to_have_value(f"Sound: {SOUND}", timeout=30000)
+        target.scroll_into_view_if_needed()
+        bounds = target.bounding_box()
+        assert bounds and 0 <= bounds["x"] < bounds["x"] + bounds["width"] <= 431
+        page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
+        page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
+        phone = evidence / "adventure-430.zip"
+        download(page, "native-game-export-button", "native-game-export-file", phone)
+        desktop = evidence / "adventure.zip"
+        assert phone.read_bytes() == desktop.read_bytes()
+        (evidence / "mobile-raw-pcm.json").write_text(json.dumps({
+            "width": 430, "selection": f"Sound: {SOUND}",
+            "archive_sha256": hashlib.sha256(phone.read_bytes()).hexdigest(),
+        }, indent=2) + "\n")
+    except Exception:
+        page.screenshot(path=str(evidence / "mobile-raw-pcm-failure.png"), timeout=10000)
+        (evidence / "mobile-raw-pcm-aria.txt").write_text(page.locator("body").aria_snapshot())
+        raise
+    finally:
+        page.context.close()
 
 
 def run(evidence: Path, compiler: Path) -> None:
@@ -61,12 +111,6 @@ def run(evidence: Path, compiler: Path) -> None:
                 option.click()
             expect(field).to_have_value(label, timeout=30000)
 
-        def open_project(path):
-            page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
-            page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
-            expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
-                                         timeout=60000)
 
         def download(button, selector, target):
             button.click()
@@ -77,7 +121,7 @@ def run(evidence: Path, compiler: Path) -> None:
             artifact.value.save_as(str(target))
 
         try:
-            open_project(source)
+            open_project(page, source)
             select("native-room", ROOM)
             page.get_by_text("Rohes 8-Bit-Mono-PCM als VOC importieren", exact=True).click()
             page.locator("#native-raw-pcm-file input[type=file]").set_input_files(str(pcm))
@@ -101,7 +145,7 @@ def run(evidence: Path, compiler: Path) -> None:
             new_story, native = parse_studio_project(saved.read_text(encoding="utf-8"))
             assert new_story == story
             verify(native)
-            open_project(saved)
+            open_project(page, saved)
             select("native-condition-sequence", "Airlock / EvacuationPanel / Open [sonst/immer]")
             expect(steps).to_have_value("1. Sound RawSignal: starten", timeout=30000)
             page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
@@ -112,6 +156,8 @@ def run(evidence: Path, compiler: Path) -> None:
                 verify(bundle.read("project.json").decode("utf-8"))
                 hashes = {name: hashlib.sha256(bundle.read(name)).hexdigest()
                           for name in ("tentacle.000", "tentacle.001")}
+            if os.environ.get("CHECK_MOBILE_ROUNDTRIP") == "1":
+                mobile_roundtrip(browser, evidence, compiler)
             (evidence / "browser-raw-pcm.json").write_text(json.dumps(
                 {"passed": True, "sound_id": SOUND, "native_hz": RATE,
                  "pcm_sha256": hashlib.sha256(samples).hexdigest(),
@@ -125,4 +171,14 @@ def run(evidence: Path, compiler: Path) -> None:
 
 
 if __name__ == "__main__":
-    run(Path(os.environ["ADVENTURE_STUDIO_RAW_PCM_EVIDENCE"]), Path(os.environ["ADVENTURE_STUDIO_SCUMMC"]))
+    evidence = Path(os.environ["ADVENTURE_STUDIO_RAW_PCM_EVIDENCE"])
+    compiler = Path(os.environ["ADVENTURE_STUDIO_SCUMMC"])
+    if sys.argv[1:] == ["--reopen-existing"]:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+            try:
+                mobile_roundtrip(browser, evidence, compiler)
+            finally:
+                browser.close()
+    else:
+        run(evidence, compiler)
