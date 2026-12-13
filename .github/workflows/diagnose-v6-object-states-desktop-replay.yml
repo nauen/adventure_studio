@@ -1,0 +1,42 @@
+name: Vorhandenen Desktop-Export mit vier Objektbildern in ScummVM prüfen
+on:
+  push:
+    branches: ['diagnostics/v6-object-states-desktop-replay']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install stock ScummVM and probe dependencies
+        run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - name: Verify the original desktop artifact for this feature
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/v6-object-states-desktop
+          cd /tmp/v6-object-states-desktop
+          gh api repos/${{ github.repository }}/actions/artifacts/16690545343/zip >original.zip
+          echo 'eba876ccde177ef861d35e890ebd780babb0460b8ca19dcbe2d43f5ad0ae59fd  original.zip' | sha256sum -c
+          unzip -q original.zip 1440.zip saved.studio.json
+          echo 'f691f49fbb6a9392d8be4649d0f651d969bd6ee03032dd01c86dc8115867cef9  1440.zip' | sha256sum -c
+          echo '40c2c884ff51b9e2ce43a686a63541eeeae8550c18f794b5a35e97177c45bf24  saved.studio.json' | sha256sum -c
+      - name: Replay fourth image and both unchanged reference endings
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_object_image_states_native.py /tmp/v6-object-states-desktop /tmp/v6-object-states-desktop/native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-object-states-desktop-stock
+          path: /tmp/v6-object-states-desktop/
+          if-no-files-found: warn

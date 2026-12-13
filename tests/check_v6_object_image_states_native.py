@@ -17,10 +17,10 @@ from check_v6_object_image_states_browser import get_object
 
 def native(browser, output):
     output.mkdir(parents=True, exist_ok=True)
-    desktop, mobile = browser / "1440.zip", browser / "430.zip"
-    assert desktop.read_bytes() == mobile.read_bytes()
+    desktop = browser / "1440.zip"  # desktop-only stock replay
+    mobile = desktop
     game = extract(mobile, output / "game")
-    _, _, room, hotspot = get_object(browser / "mobile.studio.json")
+    _, _, room, hotspot = get_object(browser / "saved.studio.json")
     state = hotspot.image_state(4)
     colors = {room.palette[index] for index in state.pixels}
     assert len(colors) == 1
@@ -63,7 +63,7 @@ def native(browser, output):
     assert reference["passed"] and reference["native_both_endings_same_visible_consequence"]
     assert reference["native_checkpoint_unchanged"]
     (output / "object-image-states.json").write_text(json.dumps({
-        **result["service_observation"], "both_endings_passed": True, "checkpoint_unchanged": True,
+        **result["service_observation"], "browser_evidence": "desktop-only", "both_endings_passed": True, "checkpoint_unchanged": True,
         "archive_sha256": sha256(mobile.read_bytes()).hexdigest(),
         "linked_sha256": {p.name: sha256(p.read_bytes()).hexdigest() for p in game.glob("tentacle.00?")},
     }, indent=2) + "\n")
