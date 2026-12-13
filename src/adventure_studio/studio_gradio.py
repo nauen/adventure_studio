@@ -740,8 +740,7 @@ def make_app():
                                     set_costume_direction_speaking_pose,
                                     edit_costume_timeline) else
                       args[1] if action is add_actor else None)
-            selected_actor = args[0] if action in (set_actor_initial_animation, set_actor_initial_zclip,
-                                                   set_actor_talk_target, move_actor) else (
+            selected_actor = args[0] if action in (set_actor_initial_zclip, set_actor_talk_target, move_actor) else (
                 args[0] if action is add_actor else None)
             actor_room = next((actor.room for actor in parse_document(updated).actors
                                if actor.id == selected_actor), None)
