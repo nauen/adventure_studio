@@ -31,14 +31,15 @@ def browser(output, *, export=True):
 
     output.mkdir(parents=True, exist_ok=True)
     story, raw = seed()
-    baseline, saved, mobile = (output / name for name in ("seed.studio.json", "saved.studio.json", "mobile.studio.json"))
+    baseline, saved, desktop, mobile = (output / name for name in (
+        "seed.studio.json", "saved.studio.json", "desktop-reopened.studio.json", "mobile.studio.json"))
     baseline.write_text(canonical_studio_project(story, raw))
     with sync_playwright() as pw:
         browser = pw.chromium.launch(
             **({"executable_path": os.environ["STUDIO_TEST_CHROMIUM"]} if "STUDIO_TEST_CHROMIUM" in os.environ
                else {"channel": "chrome"}), headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
         expect.set_options(timeout=60000)
-        for width, entry, result in ((1440, baseline, saved), (430, saved, mobile)):
+        for width, entry, result in ((1440, baseline, saved), (1440, saved, desktop), (430, saved, mobile)):
             page = browser.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
             page.set_default_timeout(60000)
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
@@ -51,7 +52,7 @@ def browser(output, *, export=True):
                 report = page.locator("#named-calculation-report textarea")
                 number_input = page.locator("#named-calculation-number input")
                 adjustment = page.locator("#named-calculation-offset input")
-                if width == 1440:
+                if entry == baseline:
                     label.fill(LABEL)
                     name.fill("Messwert")
                     choose("named-calculation-operator", "Multiplizieren")
@@ -68,9 +69,9 @@ def browser(output, *, export=True):
                             kind.press("ArrowDown")
                             page.locator("#native-action-kind").get_by_role(
                                 "option", name=NAMED_CALCULATION_KIND, exact=True).click()
-                        choose("native-action-actor", LABEL)
+                        choose("native-action-formula", LABEL)
                         choose("native-action-target", f"Variable: {target}")
-                        argument = page.locator("#native-action-animation [role=combobox]")
+                        argument = page.locator("#native-action-formula-input-1 [role=combobox]")
                         expect(argument).to_have_accessible_name("Messwert: Spielwert oder Zahl")
                         argument.fill(value)
                         argument.press("Enter")
@@ -86,14 +87,14 @@ def browser(output, *, export=True):
                 for verb, value, target in CASES:
                     choose("native-condition-sequence", f"{ROOM} / {PANEL} / {verb} [sonst/immer]")
                     expect(page.locator("#native-action-kind [role=combobox]")).to_have_value(NAMED_CALCULATION_KIND)
-                    expect(page.locator("#native-action-actor [role=combobox]")).to_have_value(LABEL)
-                    expect(page.locator("#native-action-animation [role=combobox]")).to_have_value(value)
+                    expect(page.locator("#native-action-formula [role=combobox]")).to_have_value(LABEL)
+                    expect(page.locator("#native-action-formula-input-1 [role=combobox]")).to_have_value(value)
                     expect(page.locator("#native-action-target [role=combobox]")).to_have_value(f"Variable: {target}")
 
                 download(page, "studio-project-save", "studio-project-download", result)
                 _, raw = parse_studio_project(result.read_text())
                 verify(raw)
-                if export:
+                if export and entry != baseline:
                     download(page, "native-game-export-button", "native-game-export-file", output / f"{width}.zip")
             except Exception:
                 page.screenshot(path=str(output / f"failure-{width}.png"), timeout=10000)
@@ -102,7 +103,7 @@ def browser(output, *, export=True):
             finally:
                 page.context.close()
         browser.close()
-    assert saved.read_bytes() == mobile.read_bytes()
+    assert saved.read_bytes() == desktop.read_bytes() == mobile.read_bytes()
     if export:
         a, b = output / "1440.zip", output / "430.zip"
         assert a.read_bytes() == b.read_bytes()
