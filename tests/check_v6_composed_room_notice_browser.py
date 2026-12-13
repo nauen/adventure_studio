@@ -67,7 +67,9 @@ def browser(output, *, export=True):
                         expect(preview).to_have_value(current)
                     page.locator("#native-action-replace").click()
                 else:
-                    pick(re.compile(re.escape(DISPLAY))).click()
+                    # Playwright role-regex treats the "/" between variables as a delimiter.
+                    picker.get_by_role("option", name=f"1. Raummeldung ({POSITION[0]}, {POSITION[1]}): {DISPLAY}",
+                                       exact=True).click()
                 expect(page.locator("#native-action-steps textarea")).to_have_value(re.compile(re.escape(DISPLAY)))
                 expect(page.locator("#room-notice-part-preview textarea")).to_have_value(DISPLAY)
                 if width == 430:
