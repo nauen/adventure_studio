@@ -529,6 +529,7 @@ def make_app():
     speech_actions = ("Gesprochene Zeile", THOUGHT_KIND)
     # A None dropdown value means “no selection”; it cannot display this choice.
     current_speaker = "speech:current-player"
+    from .studio_notice_composer import build_notice_composer, complete_notice_parts
     from .scumm_cue_local_layout import LOCAL_COUNT as FORMULA_INPUT_COUNT
     from .studio_named_calculation_controls import build_named_calculation_controls, formula_definition
     from .studio_sequences import NAMED_CALCULATION_KIND
@@ -2078,6 +2079,7 @@ def make_app():
                                                       elem_id="native-notice-value")
                     native_notice_suffix = gr.Textbox(label="Text danach (optional)",
                                                       elem_id="native-notice-suffix")
+                notice_parts, notice_composer_outputs, render_notice_parts, bind_notice_composer = build_notice_composer(gr)
                 native_verb_availability = gr.Radio(
                     label="Verfügbarkeit im Spiel",
                     choices=[("Unverändert", "unchanged"),
@@ -5015,6 +5017,8 @@ def make_app():
                 choices += [(f"Textwert: {name}", f"caption:{name}") for name in caption_value_names(document)]
             return choices
 
+        bind_notice_composer(native_state, native_kind, ROOM_NOTICE_KIND, notice_value_choices)
+
         def show_notice_value(kind, raw):
             return (gr.update(visible=kind == ROOM_NOTICE_KIND),
                     gr.update(choices=notice_value_choices(raw)) if kind == ROOM_NOTICE_KIND else gr.skip())
@@ -6723,7 +6727,8 @@ def make_app():
                     fields[7] if fixed_speech else "default",
                     *(fields[5:7] if fixed_speech else (None, None)),
                     str(fields[9]) if fixed_speech and len(fields) > 9 else "", *cue_start_view(context[3]),
-                    *(fields[9:11] if fields[0] == ROOM_SHADOW_KIND else ("", "")), *formula_form)
+                    *(fields[9:11] if fields[0] == ROOM_SHADOW_KIND else ("", "")), *formula_form,
+                    *render_notice_parts(fields[9] if live_notice and len(fields) > 9 else ()))
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -6735,7 +6740,8 @@ def make_app():
                      native_overlay_file, native_overlay_name, native_cursor_hotspot_x, native_cursor_hotspot_y,
                      native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
                      cue_start_panel, cue_start_input, cue_start_source, cue_start_number,
-                     native_shadow_first, native_shadow_last, named_call_formula, *named_call_values]
+                     native_shadow_first, native_shadow_last, named_call_formula, *named_call_values,
+                     *notice_composer_outputs]
         def native_choose_sequence(raw, identity, room=None, loaded=None):
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
@@ -8608,6 +8614,7 @@ def make_app():
                 raise gr.Error("Bitte eine ganze Zahl als rechten Textrand eingeben.") from error
 
         def movement_guarded_edit(action, draft, raw, *form, **options):
+            form, extra_notice_parts = form[:-1], form[-1]
             form, named_fields = form[:-1 - FORMULA_INPUT_COUNT], form[-1 - FORMULA_INPUT_COUNT:]
             *args, cue, notice_text, notice_x, notice_y, verb_availability, verb_background, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path, notice_value, notice_suffix, cursor_x, cursor_y, palette_color, raster_imprint, speech_align, speech_left, speech_top, speech_edge, shadow_first, shadow_last = form
             if action is append_sequence_step:
@@ -8671,7 +8678,19 @@ def make_app():
                     options["text_right"] = optional_text_right(raster_clip)
                     if notice_value is not None and notice_value not in {value for _, value in notice_value_choices(raw)}:
                         raise gr.Error("Wähle einen vorhandenen Spiel- oder Textwert.")
-                    args = (*args[:index - 2], notice_value, notice_suffix, *args[index:])
+                    try:
+                        allowed = {value for _, value in notice_value_choices(raw)}
+                        for part in extra_notice_parts:
+                            if part.kind != "text" and (("var:" if part.kind == "number" else "caption:") + part.value
+                                                        not in allowed):
+                                raise ValueError("Bitte die Spiel- oder Textwerte der Meldung erneut auswählen.")
+                        composed = complete_notice_parts(notice_text, notice_value, notice_suffix, extra_notice_parts)
+                    except ValueError as error:
+                        raise gr.Error(str(error)) from error
+                    if composed:
+                        args = (*args[:index - 2], None, None, *args[index:index + 5], composed, *args[index + 6:])
+                    else:
+                        args = (*args[:index - 2], notice_value, notice_suffix, *args[index:])
             elif kind in speech_actions:
                 if args[index - 2] == current_speaker:
                     args = (*args[:index - 2], None, *args[index - 1:])
@@ -8734,7 +8753,8 @@ def make_app():
                          native_rectangle_x, native_rectangle_y, native_snapshot_verbs, native_overlay_file,
                          native_notice_value, native_notice_suffix, native_cursor_hotspot_x, native_cursor_hotspot_y,
                          native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
-                         native_shadow_first, native_shadow_last, named_call_formula, *named_call_values]
+                         native_shadow_first, native_shadow_last, named_call_formula, *named_call_values,
+                         notice_parts]
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,

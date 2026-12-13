@@ -4,6 +4,7 @@ from unittest import TestCase
 from adventure_studio.scumm_project import canonical_json, game_variable_names, parse_document
 from adventure_studio.scumm_room_notice import NoticePart, RoomNoticeStep, emit_room_notice
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import sequence_step_fields, sequence_steps
 from check_v6_composed_room_notice import PANEL, PARTS, ROOM, seed
 
 
@@ -17,6 +18,8 @@ class ComposedRoomNoticeTest(TestCase):
         notice, = next(s.steps for s in document.interaction_sequences
                        if (s.room, s.hotspot_id, s.verb) == (ROOM, PANEL, "Pull"))
         self.assertEqual(notice.parts, PARTS)
+        self.assertEqual(sequence_step_fields(reopened, f"{ROOM}|{PANEL}|Pull", 0)[9], PARTS)
+        self.assertIn("[ReactorPressure]/[Battery]% [Maintenance]", sequence_steps(reopened, f"{ROOM}|{PANEL}|Pull")[0])
         self.assertIn("Battery", game_variable_names(document))
         self.assertIn('print("P (100%%): %i{ASGameVar_ReactorPressure}/%i{ASGameVar_Battery}%% %s{ASCaption_Maintenance}");',
                       emit_room_notice(notice, ""))
