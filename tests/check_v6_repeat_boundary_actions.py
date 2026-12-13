@@ -52,15 +52,17 @@ def seed():
          target_id="var:" + MODE, amount=0)
     edit("Spielvariable ändern", target_id="var:" + TAIL, amount=1)
 
-    def action(verb, kind, operand=None, amount=None, label=None):
+    def action(verb, kind, operand=None, amount=None, label=None, *, target=PANEL):
         nonlocal raw
-        raw = append_sequence_step(raw, ROOM, PANEL, verb, kind, None, None, operand, amount, subtitle=label)
+        raw = append_sequence_step(raw, ROOM, target, verb, kind, None, None, operand, amount, subtitle=label)
 
-    for verb, mode in (("Open", 0), ("Push", 1)):
+    # Keep the original StatusPanel Push (alarm disarm) intact and avoid
+    # inheriting its existing Alarm == 1 guard in the quiet test start.
+    for target, mode in ((PANEL, 0), ("Relay", 1)):
         for name, value in ((COUNT, 0), (STOPPED, 0), (FOLLOW, 0), (TAIL, 0), (MODE, mode)):
-            action(verb, "Spielvariable setzen", "var:" + name, value)
-        action(verb, DEBUG_CHECKPOINT_KIND, label="AS_BOUNDARY_START")
-        action(verb, ROOM_CUE_START, cue)
+            action("Open", "Spielvariable setzen", "var:" + name, value, target=target)
+        action("Open", DEBUG_CHECKPOINT_KIND, label="AS_BOUNDARY_START", target=target)
+        action("Open", ROOM_CUE_START, cue, target=target)
     action("Close", ROOM_CUE_STOP, cue)
     action("Pull", DEBUG_CHECKPOINT_KIND, label="AS_BOUNDARY_EARLY")
     raw = set_sequence_condition(raw, f"{ROOM}|{PANEL}|Pull", "var:" + COUNT, 3,
@@ -167,7 +169,7 @@ def native(output):
     def witness(folder, process):
         log = folder / "scummvm.log"
         observed = []
-        commands = {"Open": 4, "LookAt": 5, "Push": 6, "Close": 7, "Pull": 9}
+        commands = {"Open": 4, "LookAt": 5, "Close": 7, "Pull": 9}
 
         def read_since(offset):
             with log.open("rb") as stream:
@@ -193,7 +195,7 @@ def native(output):
                 if verb == "LookAt" and attempt:
                     _run(["xdotool", "key", "l"], timeout=5)
                 else:
-                    _click(*((420, 534) if verb == "Push" else VERBS[verb]))
+                    _click(*VERBS[verb])
                 if wait_until(lambda: f"Area=1 cmd={commands[verb]} button=" in read_since(offset), 1.2, None):
                     break
             else:
@@ -211,7 +213,7 @@ def native(output):
         press("Open", expected="START")
         time.sleep(6.6)
         press("Pull", expected="EARLY")
-        press("Push", expected="START")
+        press("Open", "relay", expected="START")
         time.sleep(8.7)
         press("LookAt", expected="LAST")
         press("Open", expected="START")
