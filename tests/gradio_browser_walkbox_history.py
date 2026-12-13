@@ -112,9 +112,18 @@ def run(evidence: Path, source: Path, compiler: Path | None = None) -> None:
             flag.press("ArrowDown")
             page.locator("#native-walkbox-flag").get_by_role("option", name="Unsichtbar", exact=True).click()
             expect(flag).to_have_value("Unsichtbar")
+            # The dropdown label updates before the selected property's state.
+            # Only edit after the matching response has loaded; otherwise it can
+            # overwrite the click or the save can see an obsolete selection.
+            expect(page.locator("#native-walkbox-flag-info")).to_contain_text(
+                "als Zielbereich übersprungen", timeout=30000)
             active = page.locator("#native-walkbox-flag-state input")
+            save_flag = page.locator("#native-walkbox-flag-save")
+            expect(save_flag).to_be_enabled(timeout=30000)
+            expect(active).not_to_be_checked()
             active.set_checked(True)
-            page.locator("#native-walkbox-flag-save").click()
+            expect(active).to_be_checked()
+            save_flag.click()
             expect(status).to_have_value(re.compile("Walkbox 2: Unsichtbar gespeichert"), timeout=30000)
             page.locator("#native-walkbox-remove").click()
             expect(status).to_have_value("Walkbox 2 aus Workshop entfernt.", timeout=30000)
