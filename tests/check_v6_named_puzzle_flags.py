@@ -77,8 +77,8 @@ def browser(output):
                 def select_guard(verb, flag, edit):
                     seq_dropdown = page.locator("#native-condition-sequence").get_by_role("combobox")
                     seq_dropdown.click()
-                    option = page.locator("#native-condition-sequence").get_by_role(
-                        "option", name=re.compile(f"^{ROOM} / {PANEL} / {verb} "))
+                    option = page.locator("#native-condition-sequence").get_by_role("option").filter(
+                        has_text=f"{ROOM} / {PANEL} / {verb} ")
                     expect(option).to_have_count(1)
                     option.click()
                     if edit:
