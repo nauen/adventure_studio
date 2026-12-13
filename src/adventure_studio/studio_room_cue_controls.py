@@ -2,6 +2,7 @@
 
 from .scumm_cue_handoff import cue_handoff_targets
 from .scumm_cue_cases import CASES_CUE_KIND, CueCases
+from .scumm_cue_repeat import CUE_REPEAT_ACTIONS
 from .scumm_game_state_sample import game_state_source_choices
 from .scumm_cue_condition import BRANCH_CUE_KIND, COMPARISONS, CONTINUE_CUE_KIND, LOCAL_CUE_VALUE_PREFIX, OPERATORS, BranchCue, cue_operand_description
 from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS
@@ -250,8 +251,10 @@ def build_room_cue_controls(gr):
                         gr.update(choices=[("Hauptablauf", ROOT_BRANCH)], value=ROOT_BRANCH, visible=False)),
                     [native, room], outputs, show_progress="hidden")
 
-        def scope_actions(mode, current, part):
+        def scope_actions(mode, current, part, repeats, until_stopped):
             actions = ("Warten", *variable_kinds, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
+            if part == "steps" and type(repeats) in (int, float) and repeats > 1 and not until_stopped:
+                actions = (*actions, *CUE_REPEAT_ACTIONS)
             if part == "on_cancel":
                 actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, *DECISION_ACTIONS, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds, *CUE_TEMPORARY_LABELS, ROOM_NOTICE_KIND, "Auf Actor warten"))
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
@@ -387,12 +390,16 @@ def build_room_cue_controls(gr):
                             queue=False, show_progress="hidden")
 
         def refresh_action_scope(raw, selected_room, mode, current, part, selected_cue):
-            update = scope_actions(mode, current, part)
+            document = parse_document(raw) if raw else None
+            active = next((entry for entry in document.room_cues
+                           if (entry.room, entry.id) == (selected_room, selected_cue)), None) if document else None
+            update = scope_actions(mode, current, part, active.repetitions if active else 1,
+                                   active.repeat_until_stopped if active else False)
             next_kind = update.get("value")
             return (update, *(operands(raw, selected_room, next_kind, selected_cue=selected_cue, part=part) if next_kind else
                               (gr.skip(),) * len(operand_outputs)))
 
-        gr.on([scope.change, section.input], refresh_action_scope, [native, room, scope, kind, section, cue],
+        gr.on([scope.change, section.input, cue.change, native.change], refresh_action_scope, [native, room, scope, kind, section, cue],
               [kind, *operand_outputs], queue=False, show_progress="hidden")
         def select_action_kind(raw, selected_room, selected_kind, selected_cue, part):
             if selected_kind in CUE_TEMPORARY_LABELS:

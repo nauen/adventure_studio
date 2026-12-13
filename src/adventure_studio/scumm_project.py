@@ -44,6 +44,7 @@ from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCa
 from .scumm_room_notice import RoomNoticeStep
 from .scumm_cue_cases import CueCase, CueCases
 from .scumm_condition_groups import condition_group_spans, fold_condition_rows
+from .scumm_cue_repeat import CueRepeatAction
 from .scumm_cue_condition import BranchCue, ContinueCueIf, CueComparison, cue_call_values, local_cue_value, walk_cue_actions
 from .scumm_cue_local_layout import CueLocalLayout, CueTemporaryValue
 from .scumm_value_calculation import CalculateGameValueStep
@@ -896,7 +897,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | BranchCue | CueCases | DelayStep | WaitScriptUpdates | WalkActorStep | WaitActorStep | StopActorStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep | RoomNoticeStep
+RoomCueAction = CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | CueRepeatAction | BranchCue | CueCases | DelayStep | WaitScriptUpdates | WalkActorStep | WaitActorStep | StopActorStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep | RoomNoticeStep
 
 
 @dataclass(frozen=True)
@@ -1187,6 +1188,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, CueCases)
         else {"type": "continue_cue_if", **vars(step)}
         if isinstance(step, ContinueCueIf)
+        else {"type": "cue_repeat_action", "operation": step.operation}
+        if isinstance(step, CueRepeatAction)
         else {"type": "set_master_music_level", **vars(step)}
         if isinstance(step, SetMasterMusicLevelStep)
         else {"type": "read_master_music_level", **vars(step)}
@@ -2372,6 +2375,10 @@ def _validate_document(document: GameDocument) -> None:
                 if step.operation in ("start-value", "publish"):
                     game_variable_symbol(step.value)
                 continue
+            if isinstance(step, CueRepeatAction):
+                if cancelling or repeat < 2 or cue.repeat_until_stopped:
+                    raise ValueError("Die Aktion gehört in eine feste Wiederholung mit mehreren Durchläufen, nicht zu „Beim Stoppen“.")
+                continue
             if isinstance(step, (CueComparison, CueCases)):
                 if cancelling:
                     raise ValueError("Eine Ablaufbedingung gehört in den laufenden Ablauf, nicht zur Aktion beim Stoppen.")
@@ -3450,6 +3457,10 @@ def _parse_steps(raw_steps) -> tuple:
                 case = _only(raw_case, fields, fields)
                 cases.append(CueCase(case["value"], _parse_steps(case["steps"])))
             steps.append(CueCases(step["name"], tuple(cases), _parse_steps(step["otherwise"])))
+        elif kind == "cue_repeat_action":
+            fields = {"type", "operation"}
+            step = _only(raw_step, fields, fields)
+            steps.append(CueRepeatAction(step["operation"]))
         elif kind == "continue_cue_if":
             fields = {"type", "name", "operator", "value"}
             step = _only(raw_step, fields, fields)
