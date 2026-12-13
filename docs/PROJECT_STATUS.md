@@ -6,6 +6,11 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Rätselbedingungen unabhängig gruppieren:** Eine Freigabe kann
+genügen oder eine Gruppe aus mehreren Notfallvoraussetzungen.
+[Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_INTERACTION_CONDITION_GROUPS_PLAN.md#nachweis-im-regulären-studio)
+belegt beide Erfolgswege und den Rückfall bei unvollständiger Gruppe.
+
 **Eine Interaktion kann zwischen mehreren Rätselwegen wählen:**
 Fälle und „Sonst“ im normalen Editor anlegen. Ein leerer passender
 Fall löst „Sonst“ nicht aus. [Station 7 am Desktop, Handy und in

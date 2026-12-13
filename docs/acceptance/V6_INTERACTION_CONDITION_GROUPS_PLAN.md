@@ -1,6 +1,6 @@
 # Alternative Voraussetzungen im normalen Rätsel-Editor gruppieren
 
-**Teilfunktion für 2-V6, Browser- und Spielprüfung ausstehend.** Eine Tür darf sich
+**Teilfunktion für 2-V6, Browser- und Spielprüfung bestanden.** Eine Tür darf sich
 öffnen, wenn der Spieler die Zugangsfreigabe besitzt **oder** beide
 Notfallbedingungen erfüllt sind. Eine flache Zeilenfolge mit bisheriger
 Linksassoziation erzwingt die letzte Notfallbedingung auch bei regulärer
@@ -34,3 +34,18 @@ sie frei. Eine unpassende Variante darf den bisherigen Rückfall nicht
 erneut öffnen und bytegleich exportieren. Beide bestehenden Enden und
 der Kontrollspielstand bleiben erhalten. Keine neue formale Abnahme,
 bis das gesamte Pflichtkriterium 2-V6 erfüllt ist.
+
+## Nachweis im regulären Studio
+
+[Browser und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49047800313/artifacts/16648422504). Desktop: Gruppe
+erstellen, auflösen, wieder gruppieren und speichern. Handy: dieselbe
+sichtbare Gruppe öffnen und speichern. Studio-Dateien und verlinkte
+Spiel-ZIPs sind jeweils bytegleich. ZIP-SHA256:
+`a9c22c31c2e7e0e60ece4fae9d203a7d35397fab1b030ed9238979e71c39091a`.
+
+Station 7 prüfte fünf Zustände derselben Interaktion: keine Voraussetzung
+erfüllt → Rückfall; Freigabe allein → Erfolg; Handbetrieb allein und
+Siegel allein → jeweils Rückfall; Handbetrieb mit Siegel → Erfolg.
+Beide bisherigen Spielenden und der Kontrollspielstand blieben erhalten.
+Der Modelltest belegt zusätzlich verschachtelte Gruppen und die Prüfung
+der Überlappung. Damit ist nicht die gesamte Pflichtabnahme 2-V6 erfüllt.
