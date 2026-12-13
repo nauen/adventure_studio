@@ -851,7 +851,7 @@ def make_app():
         try:
             updated = import_object_state_image(raw, room, hotspot, file_path, state)
             return (updated, *native_selectors(updated, selected_room=room),
-                    f"IM{state:02} für {hotspot} gespeichert. Projekt-JSON exportieren.")
+                    f"IM{state:02} für {hotspot} gespeichert. Projekt-JSON exportieren.", None)
         except (ValueError, OSError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
@@ -3738,7 +3738,7 @@ def make_app():
               preprocess=False, trigger_mode="always_last", show_progress="hidden")
         native_object_third_add.click(native_object_extra_import,
                                       [native_state, native_room, native_hotspot, native_object_extra_state, native_object_third_file],
-                                      [native_state, *native_outputs, native_report])
+                                      [native_state, *native_outputs, native_report, native_object_third_file])
         # Save geometry and the dependent route form in the same response.
         # The report must not advertise completion while a queued old-form
         # refresh is still able to clear a newly typed connection.
