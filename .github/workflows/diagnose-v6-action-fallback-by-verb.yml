@@ -57,7 +57,11 @@ jobs:
       - name: Author and reopen classic and custom verb fallback
         env:
           PYTHONPATH: src:tests:.
-        run: python tests/check_v6_action_fallback_by_verb.py /tmp/v6-action-fallback-by-verb
+        run: python tests/check_v6_action_fallback_by_verb.py browser /tmp/v6-action-fallback-by-verb
+      - name: Replay fallback counters and stock door behavior in ScummVM
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_action_fallback_by_verb.py native /tmp/v6-action-fallback-by-verb
       - uses: actions/upload-artifact@v4
         if: always()
         with:
