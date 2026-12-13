@@ -48,6 +48,7 @@ from .scumm_condition_groups import condition_group_spans, fold_condition_rows
 from .scumm_cue_repeat import CueRepeatAction
 from .scumm_cue_condition import BranchCue, ContinueCueIf, CueComparison, cue_call_values, local_cue_value, walk_cue_actions
 from .scumm_cue_local_layout import CueLocalLayout, CueTemporaryValue
+from .scumm_named_calculation import NamedCalculation
 from .scumm_value_calculation import CalculateGameValueStep
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_action_room_image import RoomActionImageStep, verb_bitmap_position
@@ -1148,6 +1149,7 @@ class GameDocument:
     starting_inventory: tuple[str, ...] = ()
     starting_inventory_owners: tuple[tuple[str, str], ...] = ()
     object_classes: tuple[NamedObjectClass, ...] = ()
+    named_calculations: tuple[NamedCalculation, ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -1639,6 +1641,11 @@ def document_dict(document: GameDocument) -> dict:
         **({"state_lists": [{"id": item.id, "label": item.label, "values": list(item.values),
                             **({"byte_storage": True} if item.byte_storage else {})}
                             for item in document.state_lists]} if document.state_lists else {}),
+        **({"named_calculations": [{"id": item.id, "label": item.label, "inputs": list(item.inputs),
+                                   "expression": item.expression,
+                                   **({"zero_divisor_result": item.zero_divisor_result}
+                                      if item.zero_divisor_result is not None else {})}
+                                  for item in document.named_calculations]} if document.named_calculations else {}),
         **({"state_grids": [{"id": item.id, "label": item.label, "values": [list(row) for row in item.values],
                             **({"byte_storage": True} if item.byte_storage else {})}
                             for item in document.state_grids]} if document.state_grids else {}),
@@ -1940,6 +1947,13 @@ def _validate_document(document: GameDocument) -> None:
     if (len(state_lists) != len(document.state_lists)
             or len({item.label.strip().casefold() for item in document.state_lists}) != len(state_lists)):
         raise ValueError("Wertelisten brauchen eindeutige Namen und IDs.")
+
+    if not isinstance(document.named_calculations, tuple) or any(
+            not isinstance(item, NamedCalculation) for item in document.named_calculations):
+        raise ValueError("Berechnungen müssen aus typisierten Einträgen bestehen.")
+    if (len({item.id for item in document.named_calculations}) != len(document.named_calculations)
+            or len({item.label.casefold() for item in document.named_calculations}) != len(document.named_calculations)):
+        raise ValueError("Berechnungen brauchen eindeutige Namen und IDs.")
 
     if not isinstance(document.state_grids, tuple) or any(
             not isinstance(item, StateGrid) for item in document.state_grids):
@@ -4077,7 +4091,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners", "object_classes"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners", "object_classes", "named_calculations"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -4667,6 +4681,23 @@ def parse_document(source: str) -> GameDocument:
         if not isinstance(item["values"], list):
             raise ValueError("Werte einer Werteliste müssen als Liste gespeichert sein.")
         state_lists.append(StateList(item["id"], item["label"], tuple(item["values"]), item.get("byte_storage", False)))
+    def expression_from_json(value):
+        if isinstance(value, list):
+            return tuple(expression_from_json(item) for item in value)
+        return value
+
+    raw_calculations = data.get("named_calculations", [])
+    if not isinstance(raw_calculations, list):
+        raise ValueError("Berechnungen müssen als Liste gespeichert sein.")
+    named_calculations = []
+    for row in raw_calculations:
+        keys = {"id", "label", "inputs", "expression"}
+        item = _only(row, keys | {"zero_divisor_result"}, keys)
+        if not isinstance(item["inputs"], list):
+            raise ValueError("Eingaben einer Berechnung brauchen eine Liste.")
+        named_calculations.append(NamedCalculation(item["id"], item["label"], tuple(item["inputs"]),
+                                                  expression_from_json(item["expression"]),
+                                                  item.get("zero_divisor_result")))
     raw_grids = data.get("state_grids", [])
     if not isinstance(raw_grids, list):
         raise ValueError("Wertetabellen müssen als Liste gespeichert sein.")
@@ -4723,7 +4754,7 @@ def parse_document(source: str) -> GameDocument:
                             inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists), cursor,
                             verb_icons, custom_verbs, shared_room_routes, tuple(state_grids),
                             tuple(cursor_action_order), tuple(starting_inventory), tuple(sorted(owners.items())),
-                            object_classes)
+                            object_classes, tuple(named_calculations))
     _validate_document(document)
     return document
 
