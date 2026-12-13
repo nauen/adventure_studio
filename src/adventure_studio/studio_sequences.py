@@ -5027,10 +5027,19 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         label = "ist einer von" if operator == "one_of" else operator
         return f"{label} {comparison_label(value)}"
 
+    def describe_comparison(target, operator, value):
+        if target.startswith("var:flag:"):
+            return f"Spielmarke {target[9:]} {'gesetzt' if value else 'nicht gesetzt'}"
+        return f"{target_label(target)} {comparison_text(operator, value)}"
+
     def describe(item):
         if item.condition_variable is not None:
-            label = state_cell_label(item.condition_variable, list_labels) or f"Variable {item.condition_variable}"
-            primary = f"{label} {comparison_text(item.condition_operator, item.condition_state)}"
+            if is_puzzle_flag(item.condition_variable):
+                primary = describe_comparison("var:" + item.condition_variable,
+                                              item.condition_operator, item.condition_state)
+            else:
+                label = state_cell_label(item.condition_variable, list_labels) or f"Variable {item.condition_variable}"
+                primary = f"{label} {comparison_text(item.condition_operator, item.condition_state)}"
         elif item.condition_hotspot_id is not None:
             primary = f"{item.condition_hotspot_id}={item.condition_state}"
         elif item.condition_native is not None:
@@ -5038,7 +5047,7 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         else:
             primary = None
         if item.additional_conditions:
-            rows = [(join, f"{target_label(target)} {comparison_text(operator, value)}")
+            rows = [(join, describe_comparison(target, operator, value))
                     for join, target, operator, value in item.condition_tail]
             expression = fold_condition_rows(primary, rows, item.condition_groups,
                 lambda join, left, right: f"({left} {'UND' if join == 'and' else 'ODER'} {right})")
@@ -5046,8 +5055,9 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         else:
             guard = f" [wenn {primary}]" if primary is not None else " [sonst/immer]"
             if item.condition_second_target is not None:
-                guard += (f" {item.condition_join.upper()} {target_label(item.condition_second_target)} "
-                          f"{comparison_text(item.condition_second_operator, item.condition_second_value)}")
+                comparison = describe_comparison(item.condition_second_target,
+                                                item.condition_second_operator, item.condition_second_value)
+                guard += f" {item.condition_join.upper()} {comparison}"
         return (f"{item.room} / {item.hotspot_id} / {verb_labels.get(item.verb, item.verb)}" + guard
                 + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else "")
                 + (f" [Quelle: {item.use_item_id}]" if item.use_item_id is not None else ""))

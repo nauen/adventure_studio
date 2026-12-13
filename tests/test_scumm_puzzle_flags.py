@@ -12,7 +12,7 @@ from adventure_studio.scumm_project import (
 
 
 from adventure_studio.studio_sequences import (
-    append_sequence_step, edit_room_cue_action, save_room_cue, set_sequence_condition,
+    append_sequence_step, edit_room_cue_action, save_room_cue, sequence_choices, set_sequence_condition,
 )
 
 
@@ -45,6 +45,7 @@ class PuzzleFlagTests(unittest.TestCase):
         self.assertEqual(doc.room_cues[0].steps, (SetGameVariableStep("flag:Gate", 0),))
         self.assertEqual(doc.interaction_sequences[0].steps, (SetGameVariableStep("flag:Gate", 1),))
         self.assertEqual(puzzle_flag_form_target(target, doc.interaction_sequences[1].condition_state), form)
+        self.assertIn("Spielmarke Gate nicht gesetzt", sequence_choices(raw)[1][0])
 
     def test_round_trip_separates_flag_and_word_with_same_name(self):
         restored = parse_document(canonical_json(self.document))
