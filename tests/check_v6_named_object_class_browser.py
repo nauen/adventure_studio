@@ -87,7 +87,15 @@ def run(output):
                     page.locator("#native-action-add").click()
                     expect(step).to_have_value("1. Raumfarbe: Platz 12 → #fa3060")
                     select(page, "native-condition-sequence", "Service / Relay / Close [sonst/immer]")
-                    select(page, "native-condition-object", condition_choice)
+                    # Gradio initially renders only the first 100 options.
+                    # Type in the real search field before selecting a late match.
+                    condition = page.locator("#native-condition-object")
+                    field = condition.get_by_role("combobox")
+                    field.click()
+                    field.fill(condition_choice)
+                    field.press("ArrowDown")
+                    condition.get_by_role("option", name=condition_choice, exact=True).click()
+                    expect(field).to_have_value(condition_choice)
                     expect(page.locator("#native-condition-state input")).to_be_hidden()
                     page.locator("#native-condition-save").click()
 
