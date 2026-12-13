@@ -118,6 +118,8 @@ def browser(output):
                     steps = page.locator("#native-action-steps textarea")
                     expect(steps).to_have_value(re.compile("Spalte aus BoardColumn = 513"))
                     pick("native-action-kind", "Wert übernehmen")
+                    expect(current("grid-address-row")).to_have_value(f"Spielwert: {ROW}")
+                    expect(current("grid-address-column")).to_have_value(f"Spielwert: {COL}")
                     click("grid-address-source")
                     expect(current("native-action-actor")).to_have_value(ADDRESS)
                     pick("native-action-target", f"Variable: {READ}")

@@ -24,6 +24,8 @@ def build_grid_address_controls(gr):
             target = gr.Button("Als Ziel verwenden", elem_id="grid-address-target")
             condition = gr.Button("Als Bedingung verwenden", elem_id="grid-address-condition")
 
+    choices_revision = gr.State(None)
+
     def options(doc, selected, current_row=None, current_column=None):
         grid = next((item for item in doc.state_grids if item.id == selected), None)
         if grid is None:
@@ -38,19 +40,24 @@ def build_grid_address_controls(gr):
 
     def bind(raw, room, kind, condition_revision, condition_target, action_source, action_target,
              source_choices, target_choices, write_kinds, copy_kind):
-        def refresh(project, selected, current_row, current_column):
+        def refresh(project, selected, current_row, current_column, previous):
             if not project:
-                return gr.update(visible=False), gr.update(choices=[], value=None), *options_empty()
+                return gr.update(visible=False), gr.update(choices=[], value=None), *options_empty(), None
             doc = parse_document(project)
-            choices = [(item.label, item.id) for item in doc.state_grids]
+            sizes = tuple((item.id, item.label, len(item.values), len(item.values[0])) for item in doc.state_grids)
+            revision = sizes, game_variable_names(doc)
+            if revision == previous:
+                # Saving a step does not replace the coordinates for the next one.
+                return (gr.skip(),) * 5
+            choices = [(label, key) for key, label, _, _ in sizes]
             key = selected if any(key == selected for _, key in choices) else next((key for _, key in choices), None)
-            return gr.update(visible=bool(choices)), gr.update(choices=choices, value=key), *options(
-                doc, key, current_row if key == selected else None, current_column if key == selected else None)
+            return (gr.update(visible=bool(choices)), gr.update(choices=choices, value=key), *options(
+                doc, key, current_row if key == selected else None, current_column if key == selected else None), revision)
 
         def options_empty():
             return (gr.update(choices=[], value=None),) * 2
 
-        raw.change(refresh, [raw, table, row, column], [panel, table, row, column],
+        raw.change(refresh, [raw, table, row, column, choices_revision], [panel, table, row, column, choices_revision],
                    trigger_mode="always_last", show_progress="hidden")
         table.input(lambda project, key: options(parse_document(project), key) if project else options_empty(),
                     [raw, table], [row, column], trigger_mode="always_last", show_progress="hidden")
