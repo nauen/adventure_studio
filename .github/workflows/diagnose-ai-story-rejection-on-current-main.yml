@@ -1,0 +1,38 @@
+name: KI-Vorschlag ablehnen und Projektversion wechseln
+on:
+  push:
+    branches: ['diagnostics/ai-story-proof-after-puzzle-controls']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      CODESPACES: 'true'
+      GRADIO_ANALYTICS_ENABLED: 'False'
+      PYTHONPATH: src:tests:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+      - run: python -m unittest -q test_story_ai
+      - name: Start the ordinary Studio with the isolated deterministic reply only in the test process
+        run: |
+          mkdir -p /tmp/ai-rejections
+          nohup python -c 'from adventure_studio import ai_provider; from adventure_studio.studio_gradio import main; from gradio_browser_review_ai_rejections import fixture_provider; ai_provider.generate_openai_operations = fixture_provider; main()' >/tmp/ai-rejections/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/ai-rejections/gradio.log
+          exit 1
+      - name: Reject an unsupported proposal and invalidate an older draft on project reopen
+        run: python tests/gradio_browser_review_ai_rejections.py /tmp/ai-rejections
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai-story-rejections
+          path: /tmp/ai-rejections/
