@@ -34,7 +34,11 @@ jobs:
           make -C examples/road
           test -s examples/road/vera-gui.char
       - name: Compare immediate results with a yielding call in stock ScummVM
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_v6_cue_return.py /tmp/scummc-upstream /tmp/scummc-upstream/examples/road/vera-gui.char /tmp/v6-cue-return
+        run: |
+          compiler="$(find /tmp/scummc-upstream -type f -name scc -executable -print -quit)"
+          test -n "$compiler"
+          test -x "$(dirname "$compiler")/sld"
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_v6_cue_return.py "$(dirname "$compiler")" /tmp/scummc-upstream/examples/road/vera-gui.char /tmp/v6-cue-return
       - uses: actions/upload-artifact@v4
         if: always()
         with:
