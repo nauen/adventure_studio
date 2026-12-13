@@ -3714,11 +3714,20 @@ def make_app():
         native_object_base_add.click(native_object_base_import,
                                      [native_state, native_room, native_hotspot, native_object_base_file],
                                      [native_state, *native_outputs, native_report])
-        def object_image_selectors(raw, room_id, object_id, edit, mask):
+        object_image_context = gr.State(None)
+
+        def object_image_selectors(raw, room_id, object_id, edit, mask, previous=None):
             doc = parse_document(raw) if raw else None
             room = next((r for r in doc.rooms if r.name == room_id), None) if doc else None
             obj = next((h for h in room.hotspots if h.id == object_id), None) if room else None
             states = [number for number, _ in obj.image_states()] if obj else []
+            context = (room_id, object_id, tuple(states))
+            # The action and condition editors also publish native_state. A
+            # read-only refresh must not restore a choice from before a click.
+            if context == previous:
+                return gr.skip(), gr.skip(), gr.skip()
+            if previous is not None and previous[:2] != context[:2]:
+                edit, mask = None, None
             choices = [(("Grundbild (1)" if number == 1 else "Offenes Bild (2)" if number == 2
                         else "Drittes Bild (3)" if number == 3 else f"Bildzustand {number}"), number)
                        for number in states]
@@ -3730,13 +3739,14 @@ def make_app():
             return (gr.update(choices=more, interactive=bool(more), allow_custom_value=True,
                               value=edit if edit in options else min(options, default=None)),
                     gr.update(choices=choices, interactive=bool(choices), allow_custom_value=True,
-                              value=mask if mask in states else (states[0] if states else None)))
+                              value=mask if mask in states else (states[0] if states else None)), context)
 
-        # Update both views from the saved model, including after reopening.
+        image_select_outputs = [native_object_extra_state, native_object_zplane_state, object_image_context]
+        # Refresh the choices when the selected object or its image list changes.
         gr.on([native_state.change, native_room.change, native_hotspot.change],
               object_image_selectors,
-              [native_state, native_room, native_hotspot, native_object_extra_state, native_object_zplane_state],
-              [native_object_extra_state, native_object_zplane_state],
+              [native_state, native_room, native_hotspot, native_object_extra_state, native_object_zplane_state,
+               object_image_context], image_select_outputs,
               preprocess=False, trigger_mode="always_last", show_progress="hidden")
         def add_second_image(raw, room, hotspot, path, mask):
             result = native_object_open_import(raw, room, hotspot, path)
@@ -3748,7 +3758,6 @@ def make_app():
             updated, report, cleared = result[0], result[-2], result[-1]
             return (updated, report, cleared, *object_image_selectors(updated, room, hotspot, state, mask))
 
-        image_select_outputs = [native_object_extra_state, native_object_zplane_state]
         native_object_open_add.click(add_second_image,
             [native_state, native_room, native_hotspot, native_object_open_file, native_object_zplane_state],
             [native_state, native_report, *image_select_outputs])
