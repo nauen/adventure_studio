@@ -6,6 +6,11 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Rätselaktionen nutzen die gerade gewählte Tabellenzelle:** Zeile und
+Spalte können aus Spielwerten stammen. [Station 7 am Desktop, Handy und
+in unverändertem ScummVM](acceptance/V6_DYNAMIC_GRID_CELLS_PLAN.md#nachweis-im-regulären-studio)
+belegt Lesen, Schreiben, Bedingungen und Speichern/Laden.
+
 **Rätselbedingungen unabhängig gruppieren:** Eine Freigabe kann
 genügen oder eine Gruppe aus mehreren Notfallvoraussetzungen.
 [Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_INTERACTION_CONDITION_GROUPS_PLAN.md#nachweis-im-regulären-studio)
