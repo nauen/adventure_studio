@@ -1,4 +1,4 @@
-"""One exact scheduler-counted wait in classic SCUMM v6."""
+"""Native scheduler wait steps in classic SCUMM v6."""
 from dataclasses import dataclass
 
 
@@ -17,3 +17,12 @@ class WaitScriptUpdates:
 
     def scummc(self):
         return f"breakXTimes({self.frames});"
+
+
+DIALOGUE_WAIT_KIND = "Auf laufenden Dialog oder Meldung warten"
+
+
+@dataclass(frozen=True)
+class WaitForActiveMessage:
+    def scummc(self):
+        return "waitForMessage();"
