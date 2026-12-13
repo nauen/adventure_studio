@@ -41,6 +41,10 @@ def run(evidence: Path, source: Path, compiler: Path):
             field = page.locator(f"#{control} input")
             if field.input_value() != label:
                 field.press("ArrowDown")
+                if control == "native-action-kind":
+                    # Gradio initially renders only the first 100 choices.
+                    # Use its visible search field to reach later actions.
+                    field.fill(label)
                 option = page.locator(f"#{control}").get_by_role("option", name=label, exact=True)
                 expect(option).to_be_visible(timeout=30000)
                 option.click()
