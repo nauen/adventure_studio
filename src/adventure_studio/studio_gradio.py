@@ -1757,7 +1757,9 @@ def make_app():
             gr.Markdown("**Objektbild-Z-Masken:** Bildzustand und Ebene wählen. Weiß verdeckt Figuren, "
                         "Schwarz oder Transparenz bleibt frei. Die Ebenen einer Maske werden der Reihe nach angelegt.")
             with gr.Row():
-                native_object_zplane_state = gr.Dropdown(label="Objektbildzustand", choices=[("Grundbild (1)", 1)], value=1, elem_id="native-object-zplane-state")
+                native_object_zplane_state = gr.Dropdown(label="Objektbildzustand",
+                    choices=[(str(state), state) for state in range(1, MAX_OBJECT_IMAGE_STATE + 1)],
+                    value=None, interactive=False, elem_id="native-object-zplane-state")
                 native_object_zplane_layer = gr.Dropdown(label="Objekt-Z-Ebene", choices=[("ZP01 (1)", 1), ("ZP02 (2)", 2), ("ZP03 (3)", 3), ("ZP04 (4)", 4)], value=1, elem_id="native-object-zplane-layer")
                 native_object_zplane_file = gr.File(label="Objekt-Z-Maske (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-zplane-file")
                 native_object_zplane_add = gr.Button("Objekt-Z-Maske übernehmen", elem_id="native-object-zplane-add")
@@ -1795,7 +1797,8 @@ def make_app():
                         "Zustand hinzufügen. PNG in Objektgröße mit Farben aus der Raumpalette.")
             with gr.Row():
                 native_object_extra_state = gr.Dropdown(label="Bildzustand zum Hinzufügen oder Ersetzen",
-                    choices=[], elem_id="native-object-extra-state")
+                    choices=[(str(state), state) for state in range(3, MAX_OBJECT_IMAGE_STATE + 1)],
+                    value=None, interactive=False, elem_id="native-object-extra-state")
                 native_object_third_file = gr.File(label="Objektbild (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-third-file")
                 native_object_third_add = gr.Button("Objektbild übernehmen", elem_id="native-object-third-add")
             from .studio_object_background_key_controls import build_object_background_key_controls
@@ -3724,8 +3727,10 @@ def make_app():
             if 3 <= next_state <= MAX_OBJECT_IMAGE_STATE:
                 more.append((f"Bildzustand {next_state} hinzufügen", next_state))
             options = {value for _, value in more}
-            return (gr.update(choices=more, value=edit if edit in options else next(iter(sorted(options)), None)),
-                    gr.update(choices=choices, value=mask if mask in states else (states[0] if states else None)))
+            return (gr.update(choices=more, interactive=bool(more),
+                              value=edit if edit in options else min(options, default=None)),
+                    gr.update(choices=choices, interactive=bool(choices),
+                              value=mask if mask in states else (states[0] if states else None)))
 
         # Update both views from the saved model, including after reopening.
         gr.on([native_state.change, native_room.change, native_hotspot.change],
