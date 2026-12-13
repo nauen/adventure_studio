@@ -40,9 +40,8 @@ def prepare_indexed_background(raw, room_name, source, expand=False):
         raise ValueError(f"Der Raum benötigt {width} × {room.geometry.room_height} Pixel.")
     if artwork.width != width:
         validate_background_width(width, artwork.width)
-    protected = {0} | {index for hotspot in room.hotspots for sprite in
-                       (hotspot.sprite_pixels, hotspot.open_sprite_pixels, hotspot.third_sprite_pixels)
-                       if sprite is not None for index in sprite}
+    protected = {0} | {index for hotspot in room.hotspots for _, image in hotspot.image_states()
+                       for index in image.pixels}
     palette = artwork.palette + room.palette[len(artwork.palette):]
     conflicts = sorted(index for index in protected if palette[index] != room.palette[index])
     if conflicts:

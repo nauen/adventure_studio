@@ -83,7 +83,7 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_
 from .scumm_walk_target import FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep, validate_actor_target
 
 from .scumm_cursor import CursorAppearance, ObjectImageCursorStep, PlayfieldCursorStep, RestoreProjectCursorStep, standard_project_cursor
-from .scumm_assets import (AUTHORED_OBJECT_CLASS_SLOTS, DEFAULT_INVENTORY_LAYOUT, inventory_layout, CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
+from .scumm_assets import (AUTHORED_OBJECT_CLASS_SLOTS, DEFAULT_INVENTORY_LAYOUT, inventory_layout, CameraCue, CombineRule, ObjectImageState, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources, talk_opening_line_id)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
 from .studio_native_device_sound import (NativeDeviceSoundAsset, decode_device_sound, encode_device_sound,
@@ -1741,6 +1741,11 @@ def document_dict(document: GameDocument) -> dict:
                              if h.parent_id is not None else {}),
                           **({"indexed_sprite_states": list(h.indexed_sprite_states)}
                              if h.indexed_sprite_states else {}),
+                          **({"extra_image_states": [{"pixels": _encode_pixels(image.pixels),
+                                                    **({"masks": [_encode_pixels(mask) for mask in image.masks]}
+                                                       if image.masks else {})}
+                                                   for image in h.extra_image_states]}
+                             if h.extra_image_states else {}),
                           **({"third_sprite_pixels": _encode_pixels(h.third_sprite_pixels)}
                              if h.third_sprite_pixels is not None else {}),
                           **({"third_object_zplane_pixels": _encode_pixels(h.third_object_zplane_pixels)}
@@ -1839,9 +1844,9 @@ def document_dict(document: GameDocument) -> dict:
 
 
 def _supported_object_state(room, hotspot_id, state):
-    # Preserve the historical 0–2 contract; IM03 is valid only if authored.
+    # Preserve the historical 0–2 contract; further states need a real image.
     return (type(state) is int and (0 <= state <= 2 or
-            (state == 3 and any(h.id == hotspot_id and h.third_sprite_pixels is not None
+            (state >= 3 and any(h.id == hotspot_id and h.image_state(state) is not None
                                 for h in room.hotspots))))
 
 
@@ -3064,10 +3069,8 @@ def _validate_document(document: GameDocument) -> None:
                                for rule in room.talk_rules)
                         or any(r.target_id == target.id for r in room.use_rules)
                         or type(step.active_state) is not int or type(step.expired_state) is not int
-                        or step.active_state not in (0, 2, 3) or step.expired_state == step.active_state
-                        or any(state not in (0, 1, 2, 3)
-                               or state == 2 and target.open_sprite_pixels is None
-                               or state == 3 and target.third_sprite_pixels is None
+                        or step.active_state == 1 or step.expired_state == step.active_state
+                        or any(state != 0 and target.image_state(state) is None
                                for state in (step.active_state, step.expired_state))
                         or sequence.verb not in ("Push", "Pull", "Open", "Close")
                         or sequence.skippable or len(sequence.steps) != 1
@@ -4459,13 +4462,24 @@ def parse_document(source: str) -> GameDocument:
                              "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite", "return_of",
                              "authored_hotspot_position", "object_background_key", "indexed_sprite_states",
                              "parent_id", "parent_state", "arrival_object", "approach_direction", "shared_room_route",
-                             "initial_object_classes"},
+                             "initial_object_classes", "extra_image_states"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
                        "sprite_pixels", "open_sprite_pixels", "exit_destination"})
             if "arrival_position" in h and not isinstance(h["arrival_position"], list):
                 raise ValueError("Arrival position must be a coordinate pair")
             if type(h["pickup"]) is not bool:
                 raise ValueError("Pickup must be a Boolean")
+            raw_images = h.get("extra_image_states", [])
+            if not isinstance(raw_images, list):
+                raise ValueError("Additional object images must be a list")
+            extra_images = []
+            for image in raw_images:
+                image = _only(image, {"pixels", "masks"}, {"pixels"})
+                masks = image.get("masks", [])
+                if not isinstance(masks, list):
+                    raise ValueError("Object image masks must be a list")
+                extra_images.append(ObjectImageState(_decode_pixels(image["pixels"]),
+                                                     tuple(_decode_pixels(mask) for mask in masks)))
             initial_classes = h.get("initial_object_classes", [])
             if not isinstance(initial_classes, list):
                 raise ValueError("Objekt-Starteigenschaften als Liste auswählen.")
@@ -4520,7 +4534,7 @@ def parse_document(source: str) -> GameDocument:
                 h.get("arrival_object"),
                 h.get("approach_direction"),
                 h.get("shared_room_route"),
-                tuple(initial_classes),
+                tuple(initial_classes), tuple(extra_images),
             ))
         rules = []
         for item in room["use_rules"]:
@@ -4805,9 +4819,8 @@ def _align_costume_room_palettes(document: GameDocument) -> tuple[tuple[RoomAsse
         reserved.update(index for variant in room.palette_sets for index, _ in variant.changes
                         if 16 <= index <= 47)
         for hotspot in room.hotspots:
-            for pixels in (hotspot.sprite_pixels, hotspot.open_sprite_pixels, hotspot.third_sprite_pixels):
-                if pixels is not None:
-                    reserved.update(value for value in pixels if 16 <= value <= 47)
+            for _, image in hotspot.image_states():
+                reserved.update(value for value in image.pixels if 16 <= value <= 47)
     free = (slot for slot in range(17, 48) if slot not in reserved)
     global_colors: dict[tuple[int, int, int], int] = {}
     revised = []

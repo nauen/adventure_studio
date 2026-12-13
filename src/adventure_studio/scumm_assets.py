@@ -37,6 +37,17 @@ def initial_object_class_symbols(rooms):
 _IDENTIFIER = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 
 
+# ScummC's pinned writer uses the byte ('0' + state) in the IM0x tag.
+# From ten onward that is punctuation, not a classic ScummVM image tag.
+MAX_OBJECT_IMAGE_STATE = 9
+
+
+@dataclass(frozen=True)
+class ObjectImageState:
+    pixels: bytes
+    masks: tuple[bytes, ...] = ()
+
+
 OBJECT_APPROACH_DIRECTIONS = {"W": 0, "E": 1, "S": 2, "N": 3}
 
 
@@ -85,6 +96,45 @@ class RoomHotspot:
     approach_direction: str | None = None
     shared_room_route: str | None = None
     initial_object_classes: tuple[int, ...] = ()
+    extra_image_states: tuple[ObjectImageState, ...] = ()  # IM04 onward
+
+    def image_state(self, number: int) -> ObjectImageState | None:
+        if number in (1, 2, 3):
+            prefix = ("", "open_", "third_")[number - 1]
+            pixels = getattr(self, prefix + "sprite_pixels")
+            if pixels is None:
+                return None
+            masks = tuple(mask for layer in ("", "2", "3", "4")
+                          if (mask := getattr(self, f"{prefix}object_zplane{layer}_pixels")) is not None)
+            return ObjectImageState(pixels, masks)
+        return self.extra_image_states[number - 4] if 4 <= number < 4 + len(self.extra_image_states) else None
+
+    def image_states(self):
+        for number in range(1, 4 + len(self.extra_image_states)):
+            image = self.image_state(number)
+            if image is not None:
+                yield number, image
+
+    def with_image_state(self, number: int, image: ObjectImageState):
+        if type(number) is not int or not 1 <= number <= MAX_OBJECT_IMAGE_STATE:
+            raise ValueError(f"Bildzustand muss zwischen 1 und {MAX_OBJECT_IMAGE_STATE} liegen.")
+        if number > 1 and self.image_state(number - 1) is None:
+            raise ValueError(f"Zuerst Bildzustand {number - 1} hinzufügen.")
+        if number <= 3:
+            prefix = ("", "open_", "third_")[number - 1]
+            fields = {prefix + "sprite_pixels": image.pixels}
+            fields.update({f"{prefix}object_zplane{suffix}_pixels":
+                           image.masks[i] if i < len(image.masks) else None
+                           for i, suffix in enumerate(("", "2", "3", "4"))})
+            return replace(self, **fields)
+        images = list(self.extra_image_states)
+        images[number - 4:number - 3] = [image]
+        return replace(self, extra_image_states=tuple(images))
+
+
+def object_image_stem(object_id: str, state: int) -> str:
+    suffix = {1: "", 2: "Open", 3: "Third"}.get(state, f".state{state:02}")
+    return object_id + suffix
 
 
 @dataclass(frozen=True)
@@ -419,12 +469,9 @@ def _validate(room: RoomAsset) -> None:
                 or hotspot.authored_sprite and hotspot.sprite_pixels is None):
             raise ValueError("Authored IM01 requires an existing sprite")
         indexed = hotspot.indexed_sprite_states
-        if (type(indexed) is not tuple or any(type(i) is not int or i not in (1, 2, 3) for i in indexed)
+        if (type(indexed) is not tuple or any(type(i) is not int or not 1 <= i <= MAX_OBJECT_IMAGE_STATE for i in indexed)
                 or tuple(sorted(set(indexed))) != indexed):
             raise ValueError(f"{room.name}/{hotspot.id}: Invalid exact indexed object states")
-        state_pixels = (hotspot.sprite_pixels, hotspot.open_sprite_pixels, hotspot.third_sprite_pixels)
-        if any(state_pixels[i-1] is None for i in indexed) or (1 in indexed and not hotspot.authored_sprite):
-            raise ValueError(f"{room.name}/{hotspot.id}: Exact indexing requires an authored image for each state")
         if hotspot.object_background_key is not None:
             from .scumm_object_background_key import validate_object_background_key
 
@@ -495,6 +542,23 @@ def _validate(room: RoomAsset) -> None:
                 raise ValueError("Open sprite dimensions do not match closed sprite")
             if max(hotspot.open_sprite_pixels) >= len(room.palette):
                 raise ValueError("Open sprite references missing palette entries")
+        extras = hotspot.extra_image_states
+        if not isinstance(extras, tuple) or len(extras) > MAX_OBJECT_IMAGE_STATE - 3:
+            raise ValueError(f"{room.name}/{hotspot.id}: ScummC supports visible image states 1–{MAX_OBJECT_IMAGE_STATE}")
+        if extras and hotspot.third_sprite_pixels is None:
+            raise ValueError("Additional object images must follow the first three images without gaps")
+        image_size = hotspot.width * hotspot.height
+        for image in extras:
+            if (not isinstance(image, ObjectImageState) or not isinstance(image.pixels, bytes)
+                    or len(image.pixels) != image_size
+                    or any(index >= len(room.palette) for index in image.pixels)):
+                raise ValueError("Additional object image must match sprite dimensions and room palette")
+            if (not isinstance(image.masks, tuple) or len(image.masks) > 4
+                    or any(not isinstance(mask, bytes) or len(mask) != image_size
+                           or any(pixel not in (0, 1) for pixel in mask) for mask in image.masks)):
+                raise ValueError("Object image masks must match sprite dimensions, be binary and use at most four layers")
+        if any(hotspot.image_state(i) is None for i in indexed) or (1 in indexed and not hotspot.authored_sprite):
+            raise ValueError(f"{room.name}/{hotspot.id}: Exact indexing requires an authored image for each state")
         if hotspot.third_sprite_pixels is not None:
             if (hotspot.sprite_pixels is None or hotspot.open_sprite_pixels is None
                     or len(hotspot.third_sprite_pixels) != hotspot.width * hotspot.height):
@@ -634,9 +698,8 @@ def _validate(room: RoomAsset) -> None:
     # their canonical asset error instead of a misleading cycle error.
     protected = {0}
     for hotspot in room.hotspots:
-        for sprite in (hotspot.sprite_pixels, hotspot.open_sprite_pixels, hotspot.third_sprite_pixels):
-            if sprite is not None:
-                protected.update(sprite)
+        for _, image in hotspot.image_states():
+            protected.update(image.pixels)
     validate_cycles(room.palette, room.palette_cycles, frozenset(protected))
     validate_room_palette_sets(room.palette_sets, len(room.palette))
     if any(c.period_ticks > 16384 or not _IDENTIFIER.fullmatch(c.name)
@@ -1338,40 +1401,13 @@ def scummc_room_source(room: RoomAsset, catalog=None,
         if hotspot.object_background_key is not None:
             parts.append(f"        trans = {hotspot.object_background_key};\n")
         if hotspot.sprite_pixels is not None:
-            if hotspot.open_sprite_pixels is None:
-                if hotspot.object_zplane_pixels is None:
-                    parts.append(f'        states = {{ {{ 0, 0, "{hotspot.id}.bmp" }} }};\n')
-                else:
-                    masks = ', '.join(f'"{hotspot.id}Z{i:02}.bmp"' for i in range(
-                        1, 5 if hotspot.object_zplane4_pixels is not None else
-                        4 if hotspot.object_zplane3_pixels is not None else
-                        3 if hotspot.object_zplane2_pixels is not None else 2))
-                    parts.append(f'        states = {{ {{ 0, 0, "{hotspot.id}.bmp", {{ {masks} }} }} }};\n')
-            else:
-                masks = ', '.join(f'"{hotspot.id}Z{i:02}.bmp"' for i in range(
-                    1, 5 if hotspot.object_zplane4_pixels is not None else
-                    4 if hotspot.object_zplane3_pixels is not None else
-                    3 if hotspot.object_zplane2_pixels is not None else 2))
-                first = (f'{{ 0, 0, "{hotspot.id}.bmp", {{ {masks} }} }}'
-                         if hotspot.object_zplane_pixels is not None
-                         else f'{{ 0, 0, "{hotspot.id}.bmp" }}')
-                second_masks = ', '.join(f'"{hotspot.id}OpenZ{i:02}.bmp"' for i in range(
-                    1, 5 if hotspot.open_object_zplane4_pixels is not None else
-                    4 if hotspot.open_object_zplane3_pixels is not None else
-                    3 if hotspot.open_object_zplane2_pixels is not None else 2))
-                second = (f'{{ 0, 0, "{hotspot.id}Open.bmp", {{ {second_masks} }} }}'
-                          if hotspot.open_object_zplane_pixels is not None
-                          else f'{{ 0, 0, "{hotspot.id}Open.bmp" }}')
-                third = ""
-                if hotspot.third_sprite_pixels is not None:
-                    third_masks = ', '.join(f'"{hotspot.id}ThirdZ{i:02}.bmp"' for i in range(
-                        1, 5 if hotspot.third_object_zplane4_pixels is not None else
-                        4 if hotspot.third_object_zplane3_pixels is not None else
-                        3 if hotspot.third_object_zplane2_pixels is not None else 2))
-                    third = (f', {{ 0, 0, "{hotspot.id}Third.bmp", {{ {third_masks} }} }}'
-                             if hotspot.third_object_zplane_pixels is not None
-                             else f', {{ 0, 0, "{hotspot.id}Third.bmp" }}')
-                parts.append(f'        states = {{ {first}, {second}{third} }};\n')
+            entries = []
+            for state, image in hotspot.image_states():
+                stem = object_image_stem(hotspot.id, state)
+                masks = ", ".join(f'"{stem}Z{layer:02}.bmp"' for layer in range(1, len(image.masks) + 1))
+                mask_arg = f", {{ {masks} }}" if masks else ""
+                entries.append(f'{{ 0, 0, "{stem}.bmp"{mask_arg} }}')
+            parts.append(f'        states = {{ {", ".join(entries)} }};\n')
             parts.append("        state = 0;\n" if hotspot.id in hidden else "        state = 1;\n")
         classes = (["Pickable"] if hotspot.pickup else []) + [
             symbols[slot] for slot in sorted(hotspot.initial_object_classes)]
@@ -1650,53 +1686,13 @@ def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bo
             (directory / f"{room.name}.scal").write_bytes(files.scal)
     for hotspot in room.hotspots:
         if hotspot.sprite_pixels is not None:
-            if hotspot.object_zplane_pixels is not None:
-                (directory / f"{hotspot.id}Z01.bmp").write_bytes(
-                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.object_zplane_pixels))
-            if hotspot.object_zplane2_pixels is not None:
-                (directory / f"{hotspot.id}Z02.bmp").write_bytes(
-                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.object_zplane2_pixels))
-            if hotspot.object_zplane3_pixels is not None:
-                (directory / f"{hotspot.id}Z03.bmp").write_bytes(
-                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.object_zplane3_pixels))
-            if hotspot.object_zplane4_pixels is not None:
-                (directory / f"{hotspot.id}Z04.bmp").write_bytes(
-                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.object_zplane4_pixels))
-            (directory / f"{hotspot.id}.bmp").write_bytes(
-                _indexed_bmp(hotspot.width, hotspot.height, hotspot.sprite_pixels, room.palette)
-            )
-            if hotspot.open_object_zplane_pixels is not None:
-                (directory / f"{hotspot.id}OpenZ01.bmp").write_bytes(
-                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.open_object_zplane_pixels))
-            if hotspot.open_object_zplane2_pixels is not None:
-                (directory / f"{hotspot.id}OpenZ02.bmp").write_bytes(
-                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.open_object_zplane2_pixels))
-            if hotspot.open_object_zplane3_pixels is not None:
-                (directory / f"{hotspot.id}OpenZ03.bmp").write_bytes(
-                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.open_object_zplane3_pixels))
-            if hotspot.open_object_zplane4_pixels is not None:
-                (directory / f"{hotspot.id}OpenZ04.bmp").write_bytes(
-                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.open_object_zplane4_pixels))
-            if hotspot.open_sprite_pixels is not None:
-                (directory / f"{hotspot.id}Open.bmp").write_bytes(
-                    _indexed_bmp(hotspot.width, hotspot.height, hotspot.open_sprite_pixels, room.palette)
-                )
-            if hotspot.third_object_zplane_pixels is not None:
-                (directory / f"{hotspot.id}ThirdZ01.bmp").write_bytes(
-                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.third_object_zplane_pixels))
-            if hotspot.third_object_zplane2_pixels is not None:
-                (directory / f"{hotspot.id}ThirdZ02.bmp").write_bytes(
-                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.third_object_zplane2_pixels))
-            if hotspot.third_object_zplane3_pixels is not None:
-                (directory / f"{hotspot.id}ThirdZ03.bmp").write_bytes(
-                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.third_object_zplane3_pixels))
-            if hotspot.third_object_zplane4_pixels is not None:
-                (directory / f"{hotspot.id}ThirdZ04.bmp").write_bytes(
-                    _binary_mask_bmp(hotspot.width, hotspot.height, hotspot.third_object_zplane4_pixels))
-            if hotspot.third_sprite_pixels is not None:
-                (directory / f"{hotspot.id}Third.bmp").write_bytes(
-                    _indexed_bmp(hotspot.width, hotspot.height, hotspot.third_sprite_pixels, room.palette)
-                )
+            for state, image in hotspot.image_states():
+                stem = object_image_stem(hotspot.id, state)
+                (directory / f"{stem}.bmp").write_bytes(
+                    _indexed_bmp(hotspot.width, hotspot.height, image.pixels, room.palette))
+                for layer, mask in enumerate(image.masks, start=1):
+                    (directory / f"{stem}Z{layer:02}.bmp").write_bytes(
+                        _binary_mask_bmp(hotspot.width, hotspot.height, mask))
             if hotspot.pickup:
                 # The inherited SCUMM verb UI allocates 40x16 pixels per item.
                 # Use the same source sprite, centered on a GUI-blue backdrop.

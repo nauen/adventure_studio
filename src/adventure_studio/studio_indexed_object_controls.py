@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from .scumm_assets import MAX_OBJECT_IMAGE_STATE
 from .studio_indexed_object_review import review_indexed_object
 
 
@@ -18,7 +19,7 @@ def build_indexed_object_controls(gr, apply_review):
                     "Das Studio behält die tatsächlichen Palettenplätze bei, auch wenn "
                     "zwei davon gleich aussehen. Die Raumpalette bleibt unverändert.")
         state = gr.Dropdown(label="Ziel-Bildzustand", value=1,
-                            choices=[(f"IM0{index}",index) for index in (1,2,3)],
+                            choices=[(f"IM0{index}",index) for index in range(1, MAX_OBJECT_IMAGE_STATE + 1)],
                             elem_id="native-indexed-object-image-state")
         file = gr.File(label="Deckendes indiziertes Objektbild (BMP oder PNG)", type="filepath",
                        file_types=[".bmp",".png"], elem_id="native-indexed-object-image-file")
