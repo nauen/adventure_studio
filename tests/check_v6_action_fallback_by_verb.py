@@ -40,10 +40,12 @@ def seed():
                                None, None, None, None, subtitle="AS_VFB_BASE")
     raw = set_sequence_condition(raw, key, general, 0,
                                  second_target=opened, second_value=0,
-                                 additional_conditions=(("and", examined, "==", 0), ("and", "AlarmPanel", "==", 0)))
+                                 additional_conditions=(("and", examined, "==", 0), ("and", "AlarmPanel", "==", 1)))
     base, = (value for _, value in sequence_choices(raw) if value.startswith(key + "|"))
-    for mark, g, o, c, state in (("OPEN", 0, 1, 0, 0), ("CUSTOM", 0, 1, 1, 0),
-                                   ("GENERAL", 1, 1, 1, 0), ("DOOROPEN", 1, 1, 1, 1)):
+    # The fixture's visible AlarmPanel starts in state 1. Its stock
+    # Close and Open paths must change that state without using a cue.
+    for mark, g, o, c, state in (("OPEN", 0, 1, 0, 1), ("CUSTOM", 0, 1, 1, 1),
+                                   ("GENERAL", 1, 1, 1, 1), ("DOORCLOSED", 1, 1, 1, 0)):
         prior = {value for _, value in sequence_choices(raw)}
         raw = duplicate_sequence_variant(raw, base, general, g,
                                          second_target=opened, second_value=o,
@@ -222,11 +224,11 @@ def native(output):
         measure("CUSTOM")
         press("Pull", "status", "default")
         measure("GENERAL")
-        press("Open", "alarm", "default")
-        measure("DOOROPEN")
         press("Close", "alarm", "default")
+        measure("DOORCLOSED")
+        press("Open", "alarm", "default")
         measure("GENERAL")
-        assert observed == ["READY", "BASE", "BASE", "OPEN", "CUSTOM", "GENERAL", "DOOROPEN", "GENERAL"]
+        assert observed == ["READY", "BASE", "BASE", "OPEN", "CUSTOM", "GENERAL", "DOORCLOSED", "GENERAL"]
         return {"paths": observed, "default_script": fallback}
 
     result = run(game, output / "observed", game / "project.json", service_observer=witness,
