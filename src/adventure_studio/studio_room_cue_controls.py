@@ -499,7 +499,11 @@ def build_room_cue_controls(gr):
             return (fields[0], *operands(raw, selected_room, fields[0], resource, fields[4], fields[5],
                                          fields[6], fields[8] if len(fields) > 8 else None, fields[1], fields[7], selected_cue, fields[2], selected_section))
 
-        step.input(selected, [native, room, cue, section, step, branch], [kind, *operand_outputs], show_progress="hidden")
+        # A branch refresh can replace Gradio's list of choices while a
+        # click is in flight. Validate the received index against the active
+        # branch in selected(), not against the transient dropdown choices.
+        step.input(selected, [native, room, cue, section, step, branch], [kind, *operand_outputs],
+                   preprocess=False, trigger_mode="always_last", show_progress="hidden")
 
         def name_action(raw, selected_room, selected_cue, name, selected_section, number, mode, loaded,
                         selected_scope=None, continue_during_scene=None, allow_parallel_starts=None,
