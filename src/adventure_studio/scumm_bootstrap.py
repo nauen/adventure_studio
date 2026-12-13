@@ -2947,6 +2947,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return f"getObjectState({sequence.condition_hotspot_id})"
         return None
 
+    from .scumm_condition_groups import fold_condition_rows
+
     def full_condition(sequence):
         if sequence.condition_native is not None:
             expression = native_predicate_source(sequence.condition_native, (item.id for item in room_sounds),
@@ -2962,12 +2964,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                              sequence.condition_state)
                           if sequence.condition_variable is not None
                           else f"{first} {sequence.condition_operator} {sequence.condition_state}")
-        for join, target, operator, value in sequence.condition_tail:
-            comparison = (compare_game_value(target[4:], operator, value) if target.startswith("var:")
-                          else f"getObjectState({target}) {operator} {value}")
+        def combine(join, left, right):
             token = "&&" if join == "and" else "||"
-            expression = f"({expression}) {token} ({comparison})"
-        return expression
+            return f"({left}) {token} ({right})"
+
+        rows = [(join, compare_game_value(target[4:], operator, value) if target.startswith("var:")
+                 else f"getObjectState({target}) {operator} {value}")
+                for join, target, operator, value in sequence.condition_tail]
+        return fold_condition_rows(expression, rows, sequence.condition_groups, combine)
 
     for group in grouped.values():
         sequence = group[0]
