@@ -76,3 +76,15 @@ class ObjectImageStatesTest(unittest.TestCase):
             door = next(h for h in parse_document(raw).rooms[0].hotspots if h.id == "Door")
             self.assertEqual(door.image_state(4).masks, ())
             self.assertEqual(door.image_state(1), self.base.image_state(1))
+
+    def test_existing_interaction_can_set_and_check_image_four(self):
+        from adventure_studio.studio_sequences import append_sequence_step
+        from adventure_studio.scumm_project import ObjectStateStep
+        raw = canonical_json(self.document(replace(self.base, extra_image_states=(self.extra,))))
+        raw = append_sequence_step(raw, self.room.name, "Door", "Push",
+                                   "Objektzustand setzen", None, None, "Door", 4)
+        assert parse_document(raw).interaction_sequences[0].steps == (ObjectStateStep("Door", 4),)
+        document = parse_document(raw)
+        checked = replace(document.interaction_sequences[0], condition_hotspot_id="Door", condition_state=4)
+        self.assertEqual(parse_document(canonical_json(replace(document, interaction_sequences=(checked,))))
+                         .interaction_sequences[0].condition_state, 4)

@@ -849,9 +849,9 @@ def make_app():
         if raw is None or not file_path:
             raise gr.Error("Bitte natives Projekt, Objekt und PNG-Bild wählen")
         try:
-            updated = import_object_third_image(raw, room, hotspot, file_path)
+            updated = import_object_state_image(raw, room, hotspot, file_path, state)
             return (updated, *native_selectors(updated, selected_room=room),
-                    f"IM03 für {hotspot} gespeichert. Projekt-JSON exportieren.")
+                    f"IM{state:02} für {hotspot} gespeichert. Projekt-JSON exportieren.")
         except (ValueError, OSError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
@@ -861,9 +861,9 @@ def make_app():
         try:
             updated = import_object_zplane(raw, room, hotspot, file_path, image_state, zplane_index)
             return (updated, *native_selectors(updated, selected_room=room),
-                    (f"Objekt-Z-Maske für {hotspot}, IM03 ZP{zplane_index:02} importiert. "
-                     f"Native IM03-ZP{zplane_index:02} beim Export."
-                     if image_state == 3 else
+                    (f"Objekt-Z-Maske für {hotspot}, IM{image_state:02} ZP{zplane_index:02} importiert. "
+                     f"Native IM{image_state:02}-ZP{zplane_index:02} beim Export."
+                     if image_state >= 3 else
                      f"Objekt-Z-Maske für {hotspot}, IM01 ZP03 importiert. "
                      "Native IM01-ZP03 beim Export."
                      if (image_state, zplane_index) == (1, 3) else
