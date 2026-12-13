@@ -695,7 +695,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             raise RuntimeError(f"ScummC did not produce {target.name}")
         collect_dependencies(f"Raum {room.name}", compiler_source, resources)
         repeats = tuple((cue.scope, len(room_cue_inputs(cue)) + len(room_cue_temporaries(cue)),
-                         None if cue.repeat_until_stopped else cue.repetitions)
+                         None if cue.repeat_until_stopped else cue.repetitions,
+                         cue.repeat_until_stopped and cue.handoff_to is not None)
                         for cue in document.room_cues if cue.room == room.name and cue.steps
                         and (cue.repeat_until_stopped or cue.repetitions > 1))
         if repeats:

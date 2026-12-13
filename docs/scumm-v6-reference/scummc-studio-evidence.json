@@ -4714,15 +4714,16 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundablauf → Durchläufe → Anzahl einstellen; dieselben Aktionen behalten. Start und Stopp aus der normalen Interaktion. Alternativ „Bis zum Stopp wiederholen“ aktivieren; eine vorhandene Live-Bedingung kann die laufende Wiederholung beenden. In festen Wiederholungen können normale Wenn-Zweige und Fälle einen Durchlauf überspringen oder die Wiederholung gezielt abschließen.",
-      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM laufen drei Passagen, dann ein vorzeitig gestoppter und schließlich ein neuer vollständiger Ablauf. Das Aufräumen beim Stopp erfolgt einmal; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten. Der bytegleiche Desktop-/Handy-Export von Station 7 bestätigt mindestens vier Durchläufe, bedingtes Ende ohne Aufräumaktion und nach Neustart einen ausdrücklichen Stopp mit genau einer Aufräumaktion. Beide Enden und Kontrollspielstand bestehen. Ein weiterer unveränderter Station-7-Spieltest belegt Überspringen in einem Fall, vorzeitigen Abschluss in einem verschachtelten Wenn-Zweig und jeweils genau eine Folgeübergabe. Der ausdrückliche Stopp führt dagegen nur die Abbruchaktion aus.",
-      "offen": "Verschachtelte Schleifen, die neuen Ablaufaktionen bei Wiederholung ohne feste Zahl, weitere Aufrufvarianten und Extremwerte getrennt prüfen.",
+      "studio": "Hintergrundablauf → Durchläufe → Anzahl einstellen; dieselben Aktionen behalten. Start und Stopp aus der normalen Interaktion. Alternativ „Ohne feste Durchlaufzahl wiederholen“ aktivieren. Wenn-Zweige und Fälle können in beiden Modi einen Durchlauf überspringen oder die Wiederholung regulär beenden und übergeben.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM laufen drei Passagen, dann ein vorzeitig gestoppter und schließlich ein neuer vollständiger Ablauf. Das Aufräumen beim Stopp erfolgt einmal; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten. Der bytegleiche Desktop-/Handy-Export von Station 7 bestätigt mindestens vier Durchläufe, bedingtes Ende ohne Aufräumaktion und nach Neustart einen ausdrücklichen Stopp mit genau einer Aufräumaktion. Beide Enden und Kontrollspielstand bestehen. Ein weiterer unveränderter Station-7-Spieltest belegt Überspringen in einem Fall, vorzeitigen Abschluss in einem verschachtelten Wenn-Zweig und jeweils genau eine Folgeübergabe. Der ausdrückliche Stopp führt dagegen nur die Abbruchaktion aus. Die offene Wiederholung in Station 7 belegt null Durchläufe, eine Live-Änderung mit übersprungenem Rest, genau eine reguläre Übergabe und den getrennten ausdrücklichen Stopp.",
+      "offen": "Verschachtelte Schleifen, weitere Aufrufvarianten und Extremwerte getrennt prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1185-L1239",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48535621207/artifacts/16399739344",
         "https://github.com/nauen/adventure_studio/actions/runs/48538478446/artifacts/16402588203",
         "https://github.com/nauen/adventure_studio/actions/runs/48644243196/artifacts/16454618487",
-        "https://github.com/nauen/adventure_studio/actions/runs/49068151172/artifacts/16656533605"
+        "https://github.com/nauen/adventure_studio/actions/runs/49068151172/artifacts/16656533605",
+        "https://github.com/nauen/adventure_studio/actions/runs/49158260534/artifacts/16695780030"
       ]
     },
     "room-cue-live-condition": {
