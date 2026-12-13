@@ -169,6 +169,7 @@ def browser(output):
 
 def stock(output):
     from PIL import ImageGrab
+    from adventure_studio.scumm_binary import _descendants, parse_chunks
     from adventure_studio.scumm_dialogue_probe import _click, _run
     from adventure_studio.scumm_station_probe import PANELS, run
     from check_v6_named_native_inspection import extract
@@ -182,14 +183,16 @@ def stock(output):
 
         commands = {"Open": 4, "LookAt": 5, "Push": 6, "Close": 7, "Pull": 9}
 
-        def read_log():
-            return log.read_text(errors="replace")
+        def read_log(offset=0):
+            with log.open("rb") as stream:
+                stream.seek(offset)
+                return stream.read().decode(errors="replace")
 
-        def press(verb, name="status"):
+        def press(verb, name="status", *, completes=True):
             point = (420, 534) if verb == "Push" else VERBS[verb]
             event = re.compile(r"Area=1 cmd=(\d+) button=")
             for attempt in range(3):
-                offset = len(read_log())
+                offset = log.stat().st_size
                 if verb == "LookAt" and attempt:
                     _run(["xdotool", "key", "l"], timeout=5)
                 else:
@@ -197,14 +200,24 @@ def stock(output):
                 until = time.monotonic() + 1.1
                 chosen = []
                 while time.monotonic() < until and process.poll() is None:
-                    chosen = [int(value) for value in event.findall(read_log()[offset:])]
+                    chosen = [int(value) for value in event.findall(read_log(offset))]
                     if chosen:
                         break
                     time.sleep(.06)
                 if commands[verb] in chosen:
+                    offset = log.stat().st_size
                     _click(*PANELS[name][2])
-                    time.sleep(.45)
-                    return
+                    # Selecting the verb is not the action: the native
+                    # sentence script first walks the actor to the panel.
+                    script = rf"Script {object_ids[name]}, offset [^:]+:"
+                    opcode = r" \[[0-9a-fA-F]+\] o6_stopObjectCode\(\)" if completes else ""
+                    expires = time.monotonic() + 16
+                    while time.monotonic() < expires and process.poll() is None:
+                        if re.search(script + opcode, read_log(offset)):
+                            return
+                        time.sleep(.07)
+                    ImageGrab.grab().save(folder / f"unfinished-{name}-{verb}.png")
+                    raise AssertionError((verb, name, read_log(offset).splitlines()[-25:]))
                 # cmd=0 is an ignored click, not a failed puzzle result.
                 # Never repeat a dispatched action after clicking its object.
                 if any(chosen):
@@ -212,7 +225,7 @@ def stock(output):
                 ImageGrab.grab().save(folder / f"ignored-{verb}-{attempt}.png")
                 time.sleep(.55)
             ImageGrab.grab().save(folder / f"could-not-select-{verb}.png")
-            raise AssertionError((verb, name, chosen, read_log()[offset:]))
+            raise AssertionError((verb, name, chosen, read_log(offset)))
 
         def wait(*markers):
             observed.extend(markers)
@@ -241,7 +254,7 @@ def stock(output):
         while not checkpoint.is_file() and time.monotonic() < limit:
             time.sleep(.1)
         checkpoint_hash = sha256(checkpoint.read_bytes()).hexdigest()
-        press("Close", "alarm")
+        press("Close", "alarm", completes=False)  # Loading can replace the calling script.
         wait(MUTATED)
         time.sleep(1.0)
         press("LookAt", "alarm")
@@ -252,8 +265,16 @@ def stock(output):
     archive = output / "430.zip"
     assert archive.read_bytes() == (output / "1440.zip").read_bytes()
     game = extract(archive, output / "linked")
+    linked = bytes(byte ^ 0x69 for byte in (game / "tentacle.001").read_bytes())
+    objects = [chunk for chunk in _descendants(parse_chunks(linked)) if chunk.tag == "OBCD"]
+    object_ids = {}
+    for panel, marker in (("status", HIT), ("alarm", PASS)):
+        block, = (chunk for chunk in objects if marker.encode() in linked[chunk.offset:chunk.end])
+        header, = block.find("CDHD")
+        object_ids[panel] = int.from_bytes(linked[header.offset + 8:header.offset + 10], "little")
+    assert object_ids["status"] != object_ids["alarm"]
     observed = run(game, output / "observed", game / "project.json", service_observer=witness,
-                   service_check_only=True, engine_debug=True)
+                   service_check_only=True, engine_debug=9)
     reference = run(game, output / "reference", game / "project.json")
     assert observed["service_check_passed"]
     assert reference["passed"] and reference["native_both_endings_same_visible_consequence"]
