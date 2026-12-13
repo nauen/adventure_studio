@@ -1073,7 +1073,7 @@
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
       "studio": "Native Interaktionsabläufe → Objektzustand setzen oder Objekt-Zeitfenster starten. Derselbe Schritt steht direkt in Dann oder Sonst einer Objektinteraktion zur Auswahl. Der normale Ablaufschritt kann Objekte anderer Räume am Namen auswählen.",
-      "export": "In Station 7 ändern Timer und Interaktion sichtbare Zustände der Schleuse; Gespeichertes und Rückkehrschutz geprüft. Professor zeigt die neuen Themen neben den alten Antworten; die alte bedingte Archiv-Auskunft schließt das zuvor geöffnete Themenmenü. In Station 7 ist eine vom Zweig geschaltete Lampe auch nach Escape im gewählten Zustand sichtbar oder verborgen. Die Statuskonsole blendet das Werkzeug im Kontrollraum aus und ein, ohne die Figur zu versetzen; Escape vor dem Wechsel ändert den Zustand ebenfalls.",
+      "export": "In Station 7 ändern Timer und Interaktion sichtbare Zustände der Schleuse; Gespeichertes und Rückkehrschutz geprüft. Professor zeigt die neuen Themen neben den alten Antworten; die alte bedingte Archiv-Auskunft schließt das zuvor geöffnete Themenmenü. In Station 7 ist eine vom Zweig geschaltete Lampe auch nach Escape im gewählten Zustand sichtbar oder verborgen. Die Statuskonsole blendet das Werkzeug im Kontrollraum aus und ein, ohne die Figur zu versetzen; Escape vor dem Wechsel ändert den Zustand ebenfalls. Station 7 setzt im normalen Autorenprojekt Bild 4 der Statusanzeige und stellt das Grundbild nur bei aktivem Bild 4 wieder her.",
       "offen": "Elternzustände und weitere Objekt-Ressourcenprofile getrennt prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L209-L213",
       "belege": [
@@ -1081,7 +1081,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47683579142/artifacts/16001767155",
         "https://github.com/nauen/adventure_studio/actions/runs/47683237297/artifacts/16001884580",
         "https://github.com/nauen/adventure_studio/actions/runs/48970689534/artifacts/16615254223",
-        "https://github.com/nauen/adventure_studio/actions/runs/48976556624/artifacts/16618013046"
+        "https://github.com/nauen/adventure_studio/actions/runs/48976556624/artifacts/16618013046",
+        "https://github.com/nauen/adventure_studio/actions/runs/49148732994/artifacts/16690712969"
       ]
     },
     "builtin:getObjectOwner": {
@@ -1105,7 +1106,7 @@
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
       "studio": "Für Interaktionen und Use-Regeln eine Bedingung auf einen nativen Objektzustand setzen. Separat ist der Zustand eines benannten Raumobjekts im Testspiel direkt auswählbar. Im normalen Interaktionsablauf unter „Spielzustand als Spielwert speichern“ den Zustand oder Bestand eines Objekts im Raum abfragen. Die Auswahl berücksichtigt auch Objekte anderer Räume; der Raumname steht am Objekt. Im normalen Wenn/Sonst-Ablauf direkt den Zustand eines benannten Objekts vergleichen.",
-      "export": "Station 7 benutzt den Zustand der Stromversorgung als Voraussetzung für den Kühlmitteleinsatz; im abgenommenen Spiel gibt es Ablehnung und Erfolg. Station 7 liest im echten Diagnoseprotokoll den Objektzustand des Ersatzrelais 1 → 0. Im gewöhnlichen Desktop-/Handy-Export von Station 7 speichert der Schritt nach der Übergabe den Objektzustand des Relais 0 anstelle des Kontrollwertes 9; beide Spielenden und der Kontrollspielstand bleiben erhalten. In Station 7 speichert der Technikgang außerdem den tatsächlichen Zustand des Werkzeugs im Kontrollraum: 9 → 1, gleicher Export am Desktop und Handy, beide Enden und Kontrollspielstand bestanden. Station 7 verzweigt nach dem tatsächlichen Werkzeugzustand im anderen Raum; Escape vor und nach der Entscheidung wurde gespielt.",
+      "export": "Station 7 benutzt den Zustand der Stromversorgung als Voraussetzung für den Kühlmitteleinsatz; im abgenommenen Spiel gibt es Ablehnung und Erfolg. Station 7 liest im echten Diagnoseprotokoll den Objektzustand des Ersatzrelais 1 → 0. Im gewöhnlichen Desktop-/Handy-Export von Station 7 speichert der Schritt nach der Übergabe den Objektzustand des Relais 0 anstelle des Kontrollwertes 9; beide Spielenden und der Kontrollspielstand bleiben erhalten. In Station 7 speichert der Technikgang außerdem den tatsächlichen Zustand des Werkzeugs im Kontrollraum: 9 → 1, gleicher Export am Desktop und Handy, beide Enden und Kontrollspielstand bestanden. Station 7 verzweigt nach dem tatsächlichen Werkzeugzustand im anderen Raum; Escape vor und nach der Entscheidung wurde gespielt. Station 7 setzt im normalen Autorenprojekt Bild 4 der Statusanzeige und stellt das Grundbild nur bei aktivem Bild 4 wieder her.",
       "offen": "Weitere Skriptkontexte und zusätzliche Varianten der Ressourcenzuordnung prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L207-L213",
       "belege": [
@@ -1113,7 +1114,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48622496841/artifacts/16444160712",
         "https://github.com/nauen/adventure_studio/actions/runs/48626516898/artifacts/16446392799",
         "https://github.com/nauen/adventure_studio/actions/runs/48632246002/artifacts/16450881945",
-        "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559"
+        "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559",
+        "https://github.com/nauen/adventure_studio/actions/runs/49148732994/artifacts/16690712969"
       ]
     },
     "builtin:startSound": {
@@ -4349,7 +4351,7 @@
       "bereich": "Räume und Grafik",
       "studio": "Visueller Raumeditor: ein indiziertes Objektbild (BMP/PNG) und Zustand wählen, verwendete Palettenplätze prüfen und die exakten Indizes übernehmen.",
       "export": "Leuchtturm-Hafennotiz: zwei äußerlich gleichfarbige Importe behalten unterschiedliche Palettenplätze. Der Objekt-Hintergrundschlüssel ersetzt jeweils die anderen 98 Pixel in Stock ScummVM; 60 Rahmenpixel bleiben. Beide ursprünglichen Endläufe im BMP-Export bestanden.",
-      "offen": "Weitere sichtbare Zustände, native Masken und abweichende Bildformate getrennt abnehmen.",
+      "offen": "Eigene native Masken im Spiel und abweichende Bildformate getrennt abnehmen. Die erweiterte Zustandsliste ist separat erfasst.",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47287135318/artifacts/15819841967",
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L906-L916"
@@ -4836,6 +4838,25 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48567421493/artifacts/16415607419",
         "https://github.com/nauen/adventure_studio/actions/runs/48568776818/artifacts/16415729039"
+      ]
+    },
+    "object-image-state-list": {
+      "anzeige": "Mehrere sichtbare Bildzustände eines Raumobjekts",
+      "regeln": [
+        "roomobjdecl",
+        "objectparam",
+        "imgdecls",
+        "imgdecl",
+        "zbufs"
+      ],
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L859-L896",
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Normaler Objektbildeditor: Bilder hinzufügen, einzeln auswählen und für Zustandswechsel oder Bedingungen nutzen. Auswahl auch nach Wiederöffnung bei 430 px.",
+      "export": "Station 7 zeigt das 4. Bild in Stock ScummVM und stellt das Grundbild nach der passenden Bedingung wieder her. Desktop und Handy liefern dasselbe Exportarchiv; beide Enden und der Kontrollspielstand bestanden.",
+      "offen": "Höchstes exportierbares Bild, eigene zusätzliche Masken und Entfernen im regulären Autorenablauf separat prüfen.",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49148732994/artifacts/16690712969"
       ]
     }
   }
