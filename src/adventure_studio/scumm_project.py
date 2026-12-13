@@ -290,8 +290,31 @@ PUZZLE_FLAG_CLEAR = "Spielmarke zurücksetzen"
 PUZZLE_FLAG_ACTIONS = (PUZZLE_FLAG_SET, PUZZLE_FLAG_CLEAR)
 
 
+def puzzle_flag_reference(label: str) -> str:
+    from unicodedata import category, normalize
+    from urllib.parse import quote
+
+    if not isinstance(label, str):
+        raise ValueError("Bitte eine Spielmarke wählen oder benennen.")
+    name = normalize("NFC", label.strip())
+    if not name or any(category(char) in ("Cc", "Cs") for char in name):
+        raise ValueError("Bitte eine Spielmarke ohne Steuerzeichen benennen.")
+    return "flag:" + quote(name, safe="")
+
+
+def puzzle_flag_label(reference: str) -> str:
+    from urllib.parse import unquote
+
+    if not is_puzzle_flag(reference):
+        raise ValueError("Bitte eine Spielmarke wählen.")
+    name = unquote(reference[5:], errors="strict")
+    if puzzle_flag_reference(name) != reference:
+        raise ValueError("Die Spielmarke hat keinen gültigen Namen.")
+    return name
+
+
 def puzzle_flag_form_choices(document):
-    return [(f"{reference[5:]}: {'gesetzt' if bit else 'nicht gesetzt'}",
+    return [(f"{puzzle_flag_label(reference)}: {'gesetzt' if bit else 'nicht gesetzt'}",
              f"mark:{bit}:{reference[5:]}")
             for reference in puzzle_flag_names(document) for bit in (1, 0)]
 
@@ -318,9 +341,12 @@ def is_puzzle_flag(name) -> bool:
 
 
 def puzzle_flag_symbol(name: str) -> str:
-    if not is_puzzle_flag(name) or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", name[5:]) is None:
-        raise ValueError("Eine Spielmarke braucht einen gültigen Namen.")
-    return "ASGameFlag_" + name[5:]
+    from hashlib import sha256
+
+    label = puzzle_flag_label(name)
+    if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", label):
+        return "ASGameFlag_" + label
+    return "ASGameFlag_U_" + sha256(label.encode("utf-8")).hexdigest()[:32]
 
 
 def puzzle_flag_names(document: GameDocument) -> tuple[str, ...]:

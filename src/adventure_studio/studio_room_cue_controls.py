@@ -10,7 +10,7 @@ from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PL
 from .scumm_frame_wait import FRAME_WAIT_KIND
 from .scumm_room_notice import ROOM_NOTICE_KIND
 from .scumm_cue_local_layout import CUE_TEMPORARY_LABELS
-from .scumm_project import PUZZLE_FLAG_ACTIONS, puzzle_flag_names
+from .scumm_project import PUZZLE_FLAG_ACTIONS, puzzle_flag_label, puzzle_flag_names
 from .scumm_project import GAMEPLAY_CONTROL_LABELS, RoomCue, game_variable_names, parse_document, room_cue_temporaries
 from .scumm_state_lists import state_value_choices
 from .scumm_state_grid import grid_value_choices
@@ -304,7 +304,7 @@ def build_room_cue_controls(gr):
             document = parse_document(raw) if raw else None
             area = next((r for r in document.rooms if r.name == selected_room), None) if document else None
             if selected_kind in PUZZLE_FLAG_ACTIONS:
-                names = [(name[5:], name[5:]) for name in puzzle_flag_names(document)] if document else []
+                names = [(puzzle_flag_label(name), puzzle_flag_label(name)) for name in puzzle_flag_names(document)] if document else []
                 return (gr.update(label="Spielmarke wählen oder benennen", choices=names, value=value,
                                   allow_custom_value=True, visible=True),
                         *(gr.update(visible=False) for _ in range(5)), gr.update(visible=False))

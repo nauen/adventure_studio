@@ -7,7 +7,7 @@ from adventure_studio.scumm_bootstrap import inject_interaction_sequences
 from adventure_studio.scumm_project import (
     GameDocument, InteractionSequence, SetGameVariableStep, canonical_json,
     game_variable_names, parse_document, puzzle_flag_names, puzzle_flag_form_choices,
-    puzzle_flag_form_target, puzzle_flag_form_value,
+    puzzle_flag_form_target, puzzle_flag_form_value, puzzle_flag_label, puzzle_flag_reference, puzzle_flag_symbol,
 )
 
 
@@ -46,6 +46,20 @@ class PuzzleFlagTests(unittest.TestCase):
         self.assertEqual(doc.interaction_sequences[0].steps, (SetGameVariableStep("flag:Gate", 1),))
         self.assertEqual(puzzle_flag_form_target(target, doc.interaction_sequences[1].condition_state), form)
         self.assertIn("Spielmarke Gate nicht gesetzt", sequence_choices(raw)[1][0])
+
+    def test_natural_label_round_trips_without_compiler_syntax(self):
+        label = "Siegel geprüft | Fach 2: bereit"
+        ref = puzzle_flag_reference(label)
+        self.assertNotIn("|", ref)
+        self.assertEqual(puzzle_flag_label(ref), label)
+        self.assertEqual(ref, puzzle_flag_reference("Siegel geprüft | Fach 2: bereit"))
+        self.assertRegex(puzzle_flag_symbol(ref), r"^ASGameFlag_U_[0-9a-f]{32}$")
+        raw = canonical_json(GameDocument("NamedFlags", (self.room, destination_fixture())))
+        raw = append_sequence_step(raw, "Harbor", "Key", "Close", "Spielmarke setzen",
+                                   None, None, label, None)
+        doc = parse_document(raw)
+        self.assertEqual(doc.interaction_sequences[0].steps, (SetGameVariableStep(ref, 1),))
+        self.assertIn(label + ": gesetzt", dict(puzzle_flag_form_choices(doc)))
 
     def test_round_trip_separates_flag_and_word_with_same_name(self):
         restored = parse_document(canonical_json(self.document))

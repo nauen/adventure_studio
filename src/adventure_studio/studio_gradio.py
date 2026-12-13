@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .scumm_actor_movement_animation import MOVEMENT_ANIMATION_KINDS
 from .scumm_project import (
-    PUZZLE_FLAG_ACTIONS, puzzle_flag_names, puzzle_flag_form_choices,
+    PUZZLE_FLAG_ACTIONS, puzzle_flag_label, puzzle_flag_names, puzzle_flag_form_choices,
     puzzle_flag_form_target, puzzle_flag_form_value,
 )
 from .scumm_project import REMOVE_PLACED_PROP_KIND, STOP_OTHER_SCRIPTS_KIND
@@ -556,7 +556,7 @@ def make_app():
                     *[(f"Sound: {name}", name) for name in room_sound_ids(raw, room)]]
         document = parse_document(raw)
         if kind in PUZZLE_FLAG_ACTIONS:
-            return [(name[5:], name[5:]) for name in puzzle_flag_names(document)]
+            return [(puzzle_flag_label(name), puzzle_flag_label(name)) for name in puzzle_flag_names(document)]
         if kind == MODAL_TEXT_KIND:
             return [("Nicht speichern", None), *((name, f"var:{name}") for name in game_variable_names(document))]
         if kind == ACTOR_RESET_KIND:

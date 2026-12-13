@@ -7,7 +7,7 @@ import sys
 import time
 from tempfile import TemporaryDirectory
 
-from adventure_studio.scumm_project import parse_document
+from adventure_studio.scumm_project import parse_document, puzzle_flag_reference
 from adventure_studio.scumm_room_notice import DEBUG_CHECKPOINT_KIND
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import append_sequence_step
@@ -16,6 +16,7 @@ from gradio_browser_v6_costume_preload import download, open_project
 from check_v6_named_native_inspection import extract
 
 ROOM, PANEL = "Service", "StatusPanel"
+SEAL = "Siegel geprüft"
 
 
 def fixture(output):
@@ -96,22 +97,22 @@ def browser(output):
 
                 open_project(page, start, width == 430)
                 if width == 1440:
-                    add("Open", "Spielmarke setzen", "Seal", "Spielmarke Seal setzen")
-                    add("Pull", "Spielmarke zurücksetzen", "Seal", "Spielmarke Seal zurücksetzen")
+                    add("Open", "Spielmarke setzen", SEAL, f"Spielmarke {SEAL} setzen")
+                    add("Pull", "Spielmarke zurücksetzen", SEAL, f"Spielmarke {SEAL} zurücksetzen")
                     add("Pull", "Spielmarke setzen", "Backup", "Spielmarke Backup setzen")
-                select_guard("Close", "Seal", width == 1440)
-                select_guard("LookAt", "Backup", width == 1440, second="Seal: nicht gesetzt")
+                select_guard("Close", SEAL, width == 1440)
+                select_guard("LookAt", "Backup", width == 1440, second=f"{SEAL}: nicht gesetzt")
                 download(page, "studio-project-save", "studio-project-download", dest)
                 saved_story, raw = parse_studio_project(dest.read_text())
                 assert saved_story == story
                 doc = parse_document(raw)
                 actions = {s.verb: s for s in doc.interaction_sequences if (s.room, s.hotspot_id) == (ROOM, PANEL)}
-                assert actions["Close"].condition_variable == "flag:Seal" and actions["Close"].condition_state == 1
+                assert actions["Close"].condition_variable == puzzle_flag_reference(SEAL) and actions["Close"].condition_state == 1
                 assert actions["LookAt"].condition_variable == "flag:Backup" and actions["LookAt"].condition_state == 1
                 assert (actions["LookAt"].condition_second_target, actions["LookAt"].condition_second_value,
-                        actions["LookAt"].condition_join) == ("var:flag:Seal", 0, "and")
+                        actions["LookAt"].condition_join) == ("var:" + puzzle_flag_reference(SEAL), 0, "and")
                 assert [(s.name, s.value) for s in actions["Pull"].steps if hasattr(s, "name")] == [
-                    ("flag:Seal", 0), ("flag:Backup", 1)]
+                    (puzzle_flag_reference(SEAL), 0), ("flag:Backup", 1)]
                 download(page, "native-game-export-button", "native-game-export-file", output / f"{width}.zip")
             except Exception:
                 page.screenshot(path=str(output / f"failure-{width}.png"))
