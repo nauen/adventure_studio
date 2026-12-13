@@ -1,3 +1,7 @@
+// The compiler's hidden return operand uses this reserved v6 variable.
+// Declare it so the ordinary linker allocates the slot even in a tiny game.
+int VAR_RETURN @254;
+
 room Handoff;
 script Handoff::Immediate;
 script Handoff::Delayed;
