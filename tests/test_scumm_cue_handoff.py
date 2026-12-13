@@ -39,6 +39,17 @@ class CueHandoff(TestCase):
         validate_cue_handoffs((Cue("A", handoff_to="B", steps=(DelayStep(1),)), Cue("B", handoff_to="A")))
         validate_cue_handoffs((Cue("A", handoff_to="B"), Cue("B", handoff_to="C"), Cue("C")))
 
+    def test_early_loop_finish_before_delay_does_not_make_a_handoff_cycle_safe(self):
+        from adventure_studio.scumm_cue_cases import CueCase, CueCases
+        from adventure_studio.scumm_cue_repeat import CueRepeatAction
+
+        condition = CueCases("Heat", (CueCase(1, (CueRepeatAction("finish"),)),))
+        target = Cue("B", handoff_to="A")
+        with self.assertRaisesRegex(ValueError, "Schleife"):
+            validate_cue_handoffs((Cue("A", handoff_to="B", steps=(condition, DelayStep(1))), target))
+        validate_cue_handoffs((Cue("A", handoff_to="B", steps=(DelayStep(1), condition)), target))
+        validate_cue_handoffs((Cue("A", handoff_to="B", steps=(condition, DelayStep(1))), Cue("B")))
+
     def test_transfer_keeps_native_flags_and_captured_values(self):
         self.assertEqual(emit_cue_handoff(Cue("A", native_start_flags=3), "Control::Target",
                                           ("ASGameVar_Signal",), "    "),

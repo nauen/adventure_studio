@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Wiederholte Rätselabläufe können einen Durchlauf überspringen oder
+regulär früher enden:** [Station 7 am Desktop, Handy und in unverändertem
+ScummVM](acceptance/V6_REPEAT_BOUNDARY_ACTIONS_PLAN.md#nachweis-im-regulären-studio)
+belegt den nächsten Durchlauf, die einmalige Übergabe und den getrennten
+ausdrücklichen Stopp.
+
 **Rätselaktionen nutzen die gerade gewählte Tabellenzelle:** Zeile und
 Spalte können aus Spielwerten stammen. [Station 7 am Desktop, Handy und
 in unverändertem ScummVM](acceptance/V6_DYNAMIC_GRID_CELLS_PLAN.md#nachweis-im-regulären-studio)
