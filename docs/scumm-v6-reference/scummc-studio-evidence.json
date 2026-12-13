@@ -4601,13 +4601,14 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundabläufe → Spielweit → Starten → Wenn eine Spielaktion keine eigene Reaktion hat.",
-      "export": "Desktop und 430 px exportieren bytegleich. Unverändertes ScummVM beobachtet in Station 7 den Zähler 0 → 0 → 1 → 1 → 1 → 2. Eigene Objektreaktion, Betrachten, Raumwechsel und Aufheben lösen den Hintergrundablauf nicht aus; unbelegte Aktionen in zwei Räumen tun es. Beide Enden und Kontrollspielstand bleiben erhalten.",
-      "offen": "Kein Filter nach Verb oder Zielobjekt. Die geschützte native Behandlung öffnungsfähiger Objekte wurde im Quelltest, aber nicht separat im Spiel geprüft.",
+      "studio": "Hintergrundabläufe → Spielweit → Wenn eine Spielaktion keine eigene Reaktion hat. Klassisches oder eigenes Spielverb wählen oder die allgemeine Rückmeldung behalten.",
+      "export": "Desktop und 430 px speichern und exportieren bytegleich. Unverändertes ScummVM bestätigt passende Antworten für Öffnen, ein eigenes Verb und den allgemeinen Rückfall; eigene Objektreaktionen und das native Öffnen/Schließen eines öffnungsfähigen Objekts behalten Vorrang. Beide Station-7-Enden und Kontrollspielstand bleiben erhalten.",
+      "offen": "Kein zusätzlicher Filter nach Zielobjekt. Der native Rückfall ohne einen allgemeinen Ablauf ist im Quelltest, aber nicht separat im Spieltest belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc#L548-L575",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/49008715131/artifacts/16631746341",
-        "https://github.com/nauen/adventure_studio/actions/runs/49011860768/artifacts/16633336725"
+        "https://github.com/nauen/adventure_studio/actions/runs/49011860768/artifacts/16633336725",
+        "https://github.com/nauen/adventure_studio/actions/runs/49078201504/artifacts/16661203417"
       ]
     },
     "scene-boundary-global-cue": {

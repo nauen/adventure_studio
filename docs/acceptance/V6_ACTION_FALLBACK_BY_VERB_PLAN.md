@@ -1,11 +1,10 @@
 # Spielweite Rückmeldungen passend zur gewählten Aktion
 
-**Vorbereitung für 2-V6, noch nicht im Editor abgenommen.** Ein Spiel
-kann bereits eine Antwort für alle unbelegten Aktionen festlegen. Es
-kann aber nicht eine wiederverwendbare Antwort fürs Öffnen und eine
-andere fürs Anschauen definieren, ohne die Reaktionen Gegenstand für
-Gegenstand zu pflegen. Die passende Antwort ist Teil der gewöhnlichen
-Spieloberfläche, kein neues Spielmenü.
+**Im regulären Studio und in unverändertem ScummVM nachgewiesen; keine vollständige Phase.**
+Ein Spiel kann eine eigene Antwort fürs Öffnen, eine andere für ein
+selbst angelegtes Spielverb und eine gemeinsame Antwort für andere
+unbelegte Aktionen festlegen. Die Reaktion muss nicht für jeden
+Gegenstand einzeln gepflegt werden.
 
 ## Regulärer Autorenweg
 
@@ -26,21 +25,22 @@ eingebaute Antwort. Alte Projekte und Exporte ohne Auswahl bleiben
 unverändert. Kein gesonderter Arbeitsbereich, keine Eingabe von
 Compiler-Bezeichnern. Objektgenaue Antworten bleiben im Objekteditor.
 
-## Abnahme vor dem Merge
+## Nachweis im regulären Studio
 
-Im normalen Station-7-Editor einen Ablauf für Öffnen und einen für
-Ziehen anlegen, die verschiedene Spielwerte ändern. Die Beobachtung
-durch eine separate normale Spielaktion ausgeben lassen. Mit und ohne
-allgemeine Rückmeldung prüfen: unbelegtes Öffnen und Ziehen wählen
-nur ihre eigene Folge; ein drittes unbelegtes Verb erhält die allgemeine
-oder, wenn sie fehlt, die eingebaute Antwort. Eine ausdrücklich belegte
-Aktion und eine objektweite Antwort dürfen keine spielweite Folge
-auslösen. Eine öffnungsfähige Tür öffnet und schließt noch ganz normal.
-Ergänzend das eigene Spielverb in Save/Load und Spiel prüfen. Desktop
-und Handy sollen denselben Projektstand speichern und bytegleich
-exportieren; Stock ScummVM prüft genau das generierte Paket. Beide
-Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+[Browser und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49078201504/artifacts/16661203417): Für
+„Öffnen“, „Untersuchen“ (eigenes Spielverb) und „Alle unbelegten Verben“
+wurden drei spielweite Abläufe in der normalen Oberfläche gespeichert
+und bei 430 px wieder geöffnet. Projektdatei und Export stimmen
+bytegenau zwischen Desktop und Handy überein. Das geprüfte Spielpaket
+hat den SHA-256 `1622a2ed221372b5357f13b1e25287a9736c65c0ac7c3169779963d83899abe8`.
 
-Die bestehenden Belege für [allgemeine Rückmeldung](V6_GAMEWIDE_ACTION_FEEDBACK_PLAN.md)
-und [Objektantwort](V6_OBJECT_FALLBACK_ACTION.md) sind getrennt und nicht
-bereits der Nachweis für die Verbauswahl.
+Am unbelegten Ziel läuft bei „Öffnen“ nur die Öffnen-Antwort, bei
+„Untersuchen“ nur die eigene Antwort, bei „Ziehen“ nur die allgemeine
+Antwort. Eine ausdrücklich belegte Aktion und die Objektantwort
+haben Vorrang. Ein öffnungsfähiges Objekt schließt und öffnet weiterhin
+ohne spielweite Antwort. Beide Station-7-Enden und der Kontrollspielstand
+bleiben erhalten. Das eingebaute Verhalten ohne allgemeinen Ablauf
+ist im Quelltest, nicht separat in diesem Spieltest belegt.
+
+Die älteren Nachweise für [allgemeine Rückmeldung](V6_GAMEWIDE_ACTION_FEEDBACK_PLAN.md)
+und [Objektantwort](V6_OBJECT_FALLBACK_ACTION.md) bleiben separat.
