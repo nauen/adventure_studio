@@ -4,6 +4,7 @@ on:
     branches: ['diagnostics/v6-named-flag-storage']
 permissions:
   contents: read
+  actions: read
 jobs:
   storage:
     runs-on: ubuntu-24.04
@@ -18,20 +19,19 @@ jobs:
           python -m pip install 'Pillow>=10,<12'
           bash .github/scripts/prepare-native-apt.sh
           sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Build pinned ScummC and Road assets
+      - name: Restore the two exact compiled packages
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git checkout --quiet FETCH_HEAD
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
+          gh api "repos/${{ github.repository }}/actions/artifacts/16667090711/zip" >/tmp/v6-bit-input.zip
+          echo "33dd899a64ed07e097af4a9ce808e812b69420949418eff89d4607bf30a4720c  /tmp/v6-bit-input.zip" | sha256sum -c -
+          mkdir -p /tmp/v6-bit-flags
+          unzip -p /tmp/v6-bit-input.zip 'word.zip' >/tmp/v6-bit-flags/word.zip
+          unzip -p /tmp/v6-bit-input.zip 'bit.zip' >/tmp/v6-bit-flags/bit.zip
       - name: Compare linked natives and play two independent bit states
         env:
           PYTHONPATH: src:tests:.
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_v6_named_native_flags.py /tmp/scummc-upstream /tmp/v6-bit-flags
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_v6_named_native_flags.py --replay-existing /tmp/v6-bit-flags
       - uses: actions/upload-artifact@v4
         if: always()
         with:

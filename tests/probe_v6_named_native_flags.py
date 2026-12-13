@@ -17,7 +17,6 @@ from adventure_studio.studio_export import export_native_project
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import (append_sequence_step, duplicate_sequence_variant,
                                                replace_sequence_step, sequence_choices, set_sequence_condition)
-from check_v6_named_native_inspection import extract
 from examples.build_station import EXAMPLE, author_project
 from replay_station_cue_capture import VERBS
 
@@ -74,6 +73,7 @@ def run(compiler, output):
 
         export_native_project(fixture(), compiler, output / f"{mode}.zip", runner=compile_tools)
 
+def replay_export(output):
     def capacity(name):
         with ZipFile(output / f"{name}.zip") as z:
             unmasked = bytes(byte ^ 0x69 for byte in z.read("tentacle.000"))
@@ -85,7 +85,11 @@ def run(compiler, output):
     word, bit = capacity("word"), capacity("bit")
     assert bit[0] == word[0] - 2 and bit[1] >= word[1] and bit[1] % 8 == 0, (word, bit)
     archive = output / "bit.zip"
-    game = extract(archive, output / "linked")
+    game = output / "linked"
+    game.mkdir(exist_ok=True)
+    with ZipFile(archive) as linked:
+        for name in ("tentacle.000", "tentacle.001", "game-goal.json", "project.json"):
+            (game / name).write_bytes(linked.read(name))
 
     def witness(folder, process):
         log = folder / "scummvm.log"
@@ -119,4 +123,6 @@ def run(compiler, output):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), Path(sys.argv[2]))
+    if sys.argv[1] != "--replay-existing":
+        run(Path(sys.argv[1]), Path(sys.argv[2]))
+    replay_export(Path(sys.argv[2]))
