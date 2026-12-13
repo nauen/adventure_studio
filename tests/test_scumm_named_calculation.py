@@ -91,3 +91,30 @@ class NamedCalculationTest(TestCase):
             operation.validate_definition({})
         with self.assertRaisesRegex(ValueError, "jede Eingabe"):
             operation.validate_definition({"Signal": NamedCalculation("Signal", "Signal", (), 0)})
+
+    def test_interactions_reuse_one_definition_and_keep_call_sites_stable(self):
+        from adventure_studio.scumm_assets import scummc_room_source
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.scumm_project import game_variable_names, parse_document
+        from adventure_studio.studio_sequences import remove_named_calculation, save_named_calculation
+        from check_v6_linked_named_calculation import authored_station
+
+        _, raw, identifier = authored_station()
+        document = parse_document(raw)
+        self.assertIn("CalibrationA", game_variable_names(document))
+        self.assertIn("CalibrationB", game_variable_names(document))
+        branch_source = inject_interaction_sequences(
+            scummc_room_source(next(r for r in document.rooms if r.name == "Service")), "Service",
+            document.interaction_sequences, document.actors, document.costumes,
+            next(r for r in document.rooms if r.name == "Service"), document.sound_assets,
+            room_cues=document.room_cues, inventory_rooms=document.rooms)
+        self.assertIn(f"ASGameVar_CalibrationA = ResRoom::ASCalculation_{identifier}(20);", branch_source)
+        self.assertIn(f"ASGameVar_CalibrationB = ResRoom::ASCalculation_{identifier}(8);", branch_source)
+        with self.assertRaisesRegex(ValueError, "noch in einer Interaktion"):
+            remove_named_calculation(raw, identifier)
+        with self.assertRaisesRegex(ValueError, "wird verwendet"):
+            save_named_calculation(raw, identifier, "Neue Eingabe", ("X",), ("+", "X", 1))
+        raw, updated = save_named_calculation(raw, identifier, "Andere Beschriftung", ("Messwert",),
+                                             ("+", ("*", "Messwert", 2), 1))
+        self.assertEqual(updated, identifier)
+        self.assertEqual(parse_document(raw).named_calculations[0].label, "Andere Beschriftung")

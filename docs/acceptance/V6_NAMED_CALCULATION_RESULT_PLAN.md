@@ -60,3 +60,12 @@ werden nachvollziehbar behandelt. Dieselbe Projektdatei bei 430 px
 wieder öffnen, Exportbytes vergleichen, unverändert in ScummVM starten
 und Kontrollspielstand sowie beide bisherigen Enden erhalten. Die
 Quelldiagnose hier ersetzt keine Abnahme im regulären Studio.
+
+## Zwischenstand der Implementierung
+
+Der [Lauf mit vom Studio-Modul erzeugtem nativen Ausdruck](https://github.com/nauen/adventure_studio/actions/runs/49164878491/artifacts/16697418371)
+prüft im unveränderten ScummVM erneut die Werte 41 und 17. Er benutzt ein
+kleines Quellenprojekt, nicht den regulären Autoreneditor. Die normale
+Projektdatei speichert benannte Formeln und Interaktionsaufrufe getrennt;
+der Compiler exportiert nur in Interaktionen verwendete Formeln.
+Der sichtbare Editor und sein vollständiger Nachweis bleiben offen.

@@ -1405,6 +1405,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_cue_repeat import CueRepeatAction, emit_cue_repeat
 
     from .scumm_cue_local_layout import CueTemporaryValue
+    from .scumm_named_calculation import CalculateWithNamedFormula
     from .scumm_value_calculation import CalculateGameValueStep
 
     def actor_move_action(step, indent):
@@ -1465,7 +1466,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return object_state_code(room_asset, step.hotspot_id, step.state, indent)
         if isinstance(step, SetGameVariableStep):
             code = variable_assignment(step)
-        elif isinstance(step, CalculateGameValueStep):
+        elif isinstance(step, (CalculateGameValueStep, CalculateWithNamedFormula)):
             code = step.scummc(game_value_expression, valid_list_index)
         else:
             raise ValueError("Unsupported interaction value-branch step")
@@ -2150,7 +2151,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            if ({condition}) {{ {assignment} }}\n")
             elif isinstance(step, SampleRoomPositionStep):
                 instructions.append(f"            {sample_room_position(step)}\n")
-            elif isinstance(step, CalculateGameValueStep):
+            elif isinstance(step, (CalculateGameValueStep, CalculateWithNamedFormula)):
                 instructions.append(f"            {step.scummc(game_value_expression, valid_list_index)}\n")
             elif isinstance(step, MeasureGameValueGapStep):
                 instructions.append(f"            {measure_gap_assignment(step)}\n")
@@ -2459,7 +2460,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-            if ((track_variables and isinstance(step, (BranchCue, CueCases, GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
+            if ((track_variables and isinstance(step, (BranchCue, CueCases, GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, CalculateWithNamedFormula, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
                                                      SampleGameStateStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep,
                                                      SetCaptionValueStep, CopyGlyphCodeStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
                     or (track_variables and (ordered_control_cue(step)

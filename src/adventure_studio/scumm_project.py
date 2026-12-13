@@ -48,7 +48,7 @@ from .scumm_condition_groups import condition_group_spans, fold_condition_rows
 from .scumm_cue_repeat import CueRepeatAction
 from .scumm_cue_condition import BranchCue, ContinueCueIf, CueComparison, cue_call_values, local_cue_value, walk_cue_actions
 from .scumm_cue_local_layout import CueLocalLayout, CueTemporaryValue
-from .scumm_named_calculation import NamedCalculation
+from .scumm_named_calculation import CalculateWithNamedFormula, NamedCalculation, calculation_symbol
 from .scumm_value_calculation import CalculateGameValueStep
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_action_room_image import RoomActionImageStep, verb_bitmap_position
@@ -382,7 +382,7 @@ def requires_ordered_value_commit(step) -> bool:
     if isinstance(step, ObjectStateStep) and step.is_remote:
         # A later read (or background write) must not be reordered by Escape.
         return True
-    return isinstance(step, CAPTION_STEP_TYPES) or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (BranchCue, CueCases, GameplayControlStep, RemapSharedRoomRouteStep, CalculateGameValueStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleGameStateStep, SampleRoomPositionStep, SampleRoomBoxStep, ActorLocalReadStep, ActorLocalWriteStep, SetActorApproachWidthStep, SampleActorApproachWidthStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep, SetMasterMusicLevelStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep)) or (
+    return isinstance(step, CAPTION_STEP_TYPES) or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (BranchCue, CueCases, GameplayControlStep, RemapSharedRoomRouteStep, CalculateGameValueStep, CalculateWithNamedFormula, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleGameStateStep, SampleRoomPositionStep, SampleRoomBoxStep, ActorLocalReadStep, ActorLocalWriteStep, SetActorApproachWidthStep, SampleActorApproachWidthStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep, SetMasterMusicLevelStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep)) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
                                                    or isinstance(step.value, str)
                                                    or dynamic_state_list_cell(step.name) is not None
@@ -1048,7 +1048,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[BranchCue | CueCases | AnimateActorStep | ObjectStateStep | SetGameVariableStep | CalculateGameValueStep | SelectGameValueStep | MeasureGameValueGapStep | SampleGameStateStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | ReadMasterMusicLevelStep | SetMasterMusicLevelStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | RenameActorStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | SwitchPlayerStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | ObjectImageCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | CopyGlyphCodeStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[BranchCue | CueCases | AnimateActorStep | ObjectStateStep | SetGameVariableStep | CalculateGameValueStep | CalculateWithNamedFormula | SelectGameValueStep | MeasureGameValueGapStep | SampleGameStateStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | ReadMasterMusicLevelStep | SetMasterMusicLevelStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | RenameActorStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | SwitchPlayerStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | ObjectImageCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | CopyGlyphCodeStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -1192,7 +1192,7 @@ def authored_value_references(document: GameDocument) -> set[str]:
                 names.add(step.value)
         elif isinstance(step, SetMasterMusicLevelStep) and isinstance(step.value, str):
             names.add(step.value)
-        elif isinstance(step, CalculateGameValueStep):
+        elif isinstance(step, (CalculateGameValueStep, CalculateWithNamedFormula)):
             names.update(name for name in step.references() if local_cue_value(name) is None)
         elif isinstance(step, MeasureGameValueGapStep):
             names.update((step.name, step.left, step.right))
@@ -1240,6 +1240,9 @@ def _step_dict(step) -> dict:
               **({"random_upper": step.random_upper} if step.random_upper is not None else {}),
               **({"capture_at_cue_start": True} if step.capture_at_cue_start else {})}
         if isinstance(step, SetGameVariableStep)
+        else {"type": "calculate_named_formula", "calculation_id": step.calculation_id,
+              "target": step.target, "arguments": list(step.arguments)}
+        if isinstance(step, CalculateWithNamedFormula)
         else {"type": "calculate_game_value", **vars(step)}
         if isinstance(step, CalculateGameValueStep)
         else {"type": "select_game_value", "name": step.name, "index": step.index, "values": list(step.values),
@@ -1954,6 +1957,8 @@ def _validate_document(document: GameDocument) -> None:
     if (len({item.id for item in document.named_calculations}) != len(document.named_calculations)
             or len({item.label.casefold() for item in document.named_calculations}) != len(document.named_calculations)):
         raise ValueError("Berechnungen brauchen eindeutige Namen und IDs.")
+
+    named_calculations = {item.id: item for item in document.named_calculations}
 
     if not isinstance(document.state_grids, tuple) or any(
             not isinstance(item, StateGrid) for item in document.state_grids):
@@ -2792,14 +2797,18 @@ def _validate_document(document: GameDocument) -> None:
                             raise ValueError("Für den Zweig ein Objekt dieses Raums mit gültigem Zustand wählen.")
                     elif isinstance(action, SetGameVariableStep):
                         check_value_step(action)
-                    elif isinstance(action, CalculateGameValueStep):
+                    elif isinstance(action, (CalculateGameValueStep, CalculateWithNamedFormula)):
+                        if isinstance(action, CalculateWithNamedFormula):
+                            action.validate_definition(named_calculations)
                         for name in action.references():
                             check_value_reference(name)
                     elif not isinstance(action, (DelayStep, WaitScriptUpdates)):
                         raise ValueError("Dieser Wenn-/Sonst-Schritt unterstützt Wertänderungen, Objektzustände und Wartepunkte.")
             elif isinstance(step, SetGameVariableStep):
                 check_value_step(step)
-            elif isinstance(step, CalculateGameValueStep):
+            elif isinstance(step, (CalculateGameValueStep, CalculateWithNamedFormula)):
+                if isinstance(step, CalculateWithNamedFormula):
+                    step.validate_definition(named_calculations)
                 for name in step.references():
                     check_value_reference(name)
             elif isinstance(step, SamplePlayfieldPixelStep):
@@ -3532,7 +3541,8 @@ def _validate_document(document: GameDocument) -> None:
     reserved = ({game_variable_symbol(name) for name in variable_names}
                 | {puzzle_flag_symbol(name) for name in puzzle_flag_names(document)}
                 | {state_list_symbol(name) for name in state_lists}
-                | {state_grid_symbol(name) for name in state_grids})
+                | {state_grid_symbol(name) for name in state_grids}
+                | {calculation_symbol(name) for name in named_calculations})
     symbols = ({room.name for room in document.rooms}
                | {hotspot.id for room in document.rooms for hotspot in room.hotspots}
                | {actor.id for actor in document.actors})
@@ -3680,6 +3690,12 @@ def _parse_steps(raw_steps) -> tuple:
                 raise ValueError("Der feste Abstandspunkt benötigt eine Liste aus X und Y.")
             steps.append(MeasureGameValueGapStep(step["name"], step["left"], step["right"],
                                                  tuple(point) if point is not None else None))
+        elif kind == "calculate_named_formula":
+            fields = {"type", "calculation_id", "target", "arguments"}
+            step = _only(raw_step, fields, fields)
+            if not isinstance(step["arguments"], list):
+                raise ValueError("Berechnungseingaben müssen als Liste gespeichert sein.")
+            steps.append(CalculateWithNamedFormula(step["calculation_id"], step["target"], tuple(step["arguments"])))
         elif kind == "calculate_game_value":
             fields = {"type", "name", "left", "operator", "right"}
             step = _only(raw_step, fields, fields)
