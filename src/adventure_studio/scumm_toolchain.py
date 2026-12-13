@@ -50,13 +50,21 @@ def _voice_charset(document, resources: Path, upstream: Path,
     texts += [cue.source_text for cue in dialogue_cues]
     from .scumm_project import RenameActorStep
     from .scumm_cue_condition import walk_cue_actions
-    interaction_text = (step.text + step.suffix if isinstance(step, RoomNoticeStep) else
-                        step.name if isinstance(step, RenameActorStep) else step.label or ""
-                        for sequence in document.interaction_sequences for step in sequence.steps
-                        if isinstance(step, (RoomNoticeStep, RenameActorStep, VerbPresentationStep)))
-    cue_text = (step.text + step.suffix for cue in document.room_cues for step in walk_cue_actions(cue.steps)
-                if isinstance(step, RoomNoticeStep))
-    screen_text = (*interaction_text, *cue_text)
+    from .scumm_live_caption import SetCaptionValueStep
+
+    screen_text = []
+    action_groups = [*(sequence.steps for sequence in document.interaction_sequences),
+                     *(cue.steps for cue in document.room_cues)]
+    for steps in action_groups:
+        for step in walk_cue_actions(steps):
+            if isinstance(step, RoomNoticeStep):
+                screen_text.extend(step.text_literals())
+            elif isinstance(step, SetCaptionValueStep):
+                screen_text.append(step.text)
+            elif isinstance(step, RenameActorStep):
+                screen_text.append(step.name)
+            elif isinstance(step, VerbPresentationStep) and step.label:
+                screen_text.append(step.label)
     notice_glyphs = sorted({char for value in screen_text for char in value if ord(char) > 126})
     texts.extend(notice_glyphs)
     if not has_variants and not any(ord(char) > 126 for text in texts for char in text):
