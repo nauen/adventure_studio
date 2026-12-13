@@ -6008,7 +6008,7 @@ def render_room_palette_action_preview(raw, room_name, kind, amount, x, y, value
 def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 target_id: str | None, amount: int | float | None,
                 x: int | float | None, y: int | float | None,
-                direction: str | None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None,
+                direction: str | None, subtitle: str | tuple | None = None, *, rectangle_corner=None, snapshot_verbs=None,
                 overlay_path=None, previous_overlay=None, capture_hotspot=None, raster_imprint=True, text_right=None,
                 shadow_source=SHADOW_SOURCE_UNCHANGED):
     if kind in VERB_SNAPSHOT_LABELS.values():
@@ -6573,7 +6573,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          kind: str, actor_id: str | None, animation: str | None,
                          target_id: str | None, amount: int | float | None,
                          x: int | float | None = None, y: int | float | None = None,
-                         direction: str | None = None, subtitle: str | None = None,
+                         direction: str | None = None, subtitle: str | tuple | None = None,
                          condition_target: str | None = None, condition_state: int | float | str | tuple[int, ...] | None = None,
                          use_item_id: str | None = None, *, condition_operator: str = "==", rectangle_corner=None,
                          snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True,
@@ -6630,7 +6630,7 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
                                   actor_id: str | None, animation: str | None,
                                   target_id: str | None, amount: int | float | None,
                                   x: int | float | None = None, y: int | float | None = None,
-                                  direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None,
+                                  direction: str | None = None, subtitle: str | tuple | None = None, *, rectangle_corner=None,
                                   snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True,
                                   text_right=None, shadow_source=SHADOW_SOURCE_UNCHANGED) -> str:
     """Append to an existing guarded or unguarded variant, preserving its trigger."""
@@ -6687,7 +6687,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
                           kind: str, actor_id: str | None, animation: str | None,
                           target_id: str | None, amount: int | float | None,
                           x: int | float | None = None, y: int | float | None = None,
-                          direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None,
+                          direction: str | None = None, subtitle: str | tuple | None = None, *, rectangle_corner=None,
                           snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True,
                           text_right=None, shadow_source=SHADOW_SOURCE_UNCHANGED) -> str:
     """Edit an existing action in place without changing its order or trigger."""
