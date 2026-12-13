@@ -99,8 +99,7 @@ class NamedMusicTrackTest(unittest.TestCase):
                 target = form[ids["native-action-target"]["id"]]
                 self.assertEqual(target["label"], "Musikstück")
                 self.assertTrue(target["visible"])
-                _, options = handler("refresh_action_target_options")
-                choices = options(self.two, KEY[0], kind, None)["choices"]
+                choices = target["choices"]
                 default = "Alle Töne (bisheriger Stopp)" if kind == "Musik stoppen" else "Raummusik (Standard)"
                 self.assertIn((default, None), choices)
                 self.assertIn((f"Musikstück: {LAYER}", LAYER), choices)

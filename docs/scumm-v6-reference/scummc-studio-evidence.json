@@ -815,8 +815,8 @@
     "tool:boxedit": {
       "status": "Teilbelegt",
       "bereich": "Räume und Laufwege",
-      "studio": "Bildgestützter Raumeditor: Walkbox-Ecken, Entfernen, Masken, Skalierung, fünf Originalflags. Vorschau, Übernahme und Download: benannte Boxdatei, originales BOXD mit BOXM/SCAL oder separates SCAL. Fester Maßstab oder vorhandener Perspektiv-Slot pro ausgewählter Box. Übernommene Laufzonen-Änderungen für den ausgewählten Raum rückgängig machen und wiederholen. Benannte Walkboxen sichtbar umbenennen oder den Namen löschen. Getrennte BOXD-/BOXM-/SCAL-Dateien in derselben Vorschau zusammenstellen und ausdrücklich übernehmen. Mehrere Laufbereiche im selben Raum auswählen, gemeinsam verschieben und als einen Schritt rückgängig machen.",
-      "export": "Im Leuchtturm bleiben beide vollständigen Dateivarianten nach Speichern und Wiederöffnen bytegleich, bei Original-BOXD inklusive reservierter Box 0 und Blockreihenfolge. Der native ScummVM-Export behält Laufgrenze, Perspektive und die bisherigen Endläufe. Fester Wert und Perspektiv-Slot in Chrome gespeichert und mit unveränderten Routen und SCAL in ScummVM verglichen. Chrome stellte eine gelöschte verbundene Seitenbox samt Flags wieder her; das erneute Entfernen wurde nativ geprüft. UTF-8-Boxname blieb nach Wiederöffnen und Download erhalten; die verlinkten ScummVM-Spieldateien änderten sich nicht. Die drei einzelnen Leuchtturm-Ressourcen kamen nach Wiederöffnen exakt zusammengeführt zurück und verlinkten bytegleich zum bereits gespielten Original-BOXD-Spiel. Der Leuchtturm-Export erhält die Routenmatrix; unverändertes ScummVM belegt den verschobenen verbundenen Korridor sowie den Abschluss mit und ohne Laden.",
+      "studio": "Bildgestützter Raumeditor: Walkbox-Ecken, Entfernen, Masken, Skalierung, fünf Originalflags. Vorschau, Übernahme und Download: benannte Boxdatei, originales BOXD mit BOXM/SCAL oder separates SCAL. Fester Maßstab oder vorhandener Perspektiv-Slot pro ausgewählter Box. Übernommene Laufzonen-Änderungen für den ausgewählten Raum rückgängig machen und wiederholen. Benannte Walkboxen sichtbar umbenennen oder den Namen löschen. Getrennte BOXD-/BOXM-/SCAL-Dateien in derselben Vorschau zusammenstellen und ausdrücklich übernehmen. Mehrere Laufbereiche im selben Raum auswählen, gemeinsam verschieben oder nach Vorschau gemeinsam entfernen; beide Aktionen als einen Schritt rückgängig machen.",
+      "export": "Im Leuchtturm bleiben beide vollständigen Dateivarianten nach Speichern und Wiederöffnen bytegleich, bei Original-BOXD inklusive reservierter Box 0 und Blockreihenfolge. Der native ScummVM-Export behält Laufgrenze, Perspektive und die bisherigen Endläufe. Fester Wert und Perspektiv-Slot in Chrome gespeichert und mit unveränderten Routen und SCAL in ScummVM verglichen. Chrome stellte eine gelöschte verbundene Seitenbox samt Flags wieder her; das erneute Entfernen wurde nativ geprüft. UTF-8-Boxname blieb nach Wiederöffnen und Download erhalten; die verlinkten ScummVM-Spieldateien änderten sich nicht. Die drei einzelnen Leuchtturm-Ressourcen kamen nach Wiederöffnen exakt zusammengeführt zurück und verlinkten bytegleich zum bereits gespielten Original-BOXD-Spiel. Der Leuchtturm-Export erhält die Routenmatrix; unverändertes ScummVM belegt den verschobenen verbundenen Korridor sowie den Abschluss mit und ohne Laden. Station 7: Rückgängig und Wiederholen behalten bei einer Punktabfrage dasselbe physische Polygon, auch wenn seine Nummer wechselt. Normal gespeicherter Desktop- und Handy-Export sind identisch; unverändertes ScummVM bestätigt die Abfrage und beide Spielenden. Zwei gemeinsam entfernte Polygone lassen sich als Gruppe wiederherstellen und erneut entfernen; derselbe verbleibende Abfragebereich wurde mit identischem Desktop-/Handy-Export in ScummVM belegt.",
       "offen": "Weitere Original-Mehrfachaktionen und restliche Flag-Laufzeittests bleiben eigene Abnahmen. Dateien ohne die nötigen Begleitblöcke werden nicht still ergänzt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/boxedit.xml",
       "belege": [
@@ -831,7 +831,9 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47201430540",
         "https://github.com/nauen/adventure_studio/actions/runs/47202434045/artifacts/15772218376",
         "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821",
-        "https://github.com/nauen/adventure_studio/actions/runs/48951356887/artifacts/16606937833"
+        "https://github.com/nauen/adventure_studio/actions/runs/48951356887/artifacts/16606937833",
+        "https://github.com/nauen/adventure_studio/actions/runs/49018238030/artifacts/16636141072",
+        "https://github.com/nauen/adventure_studio/actions/runs/49021317945/artifacts/16636424412"
       ]
     },
     "tool:cost": {
@@ -1102,15 +1104,16 @@
     "builtin:getObjectState": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Für Interaktionen und Use-Regeln eine Bedingung auf einen nativen Objektzustand setzen. Separat ist der Zustand eines benannten Raumobjekts im Testspiel direkt auswählbar. Im normalen Interaktionsablauf unter „Spielzustand als Spielwert speichern“ den Zustand oder Bestand eines Objekts im Raum abfragen. Die Auswahl berücksichtigt auch Objekte anderer Räume; der Raumname steht am Objekt.",
-      "export": "Station 7 benutzt den Zustand der Stromversorgung als Voraussetzung für den Kühlmitteleinsatz; im abgenommenen Spiel gibt es Ablehnung und Erfolg. Station 7 liest im echten Diagnoseprotokoll den Objektzustand des Ersatzrelais 1 → 0. Im gewöhnlichen Desktop-/Handy-Export von Station 7 speichert der Schritt nach der Übergabe den Objektzustand des Relais 0 anstelle des Kontrollwertes 9; beide Spielenden und der Kontrollspielstand bleiben erhalten. In Station 7 speichert der Technikgang außerdem den tatsächlichen Zustand des Werkzeugs im Kontrollraum: 9 → 1, gleicher Export am Desktop und Handy, beide Enden und Kontrollspielstand bestanden.",
+      "studio": "Für Interaktionen und Use-Regeln eine Bedingung auf einen nativen Objektzustand setzen. Separat ist der Zustand eines benannten Raumobjekts im Testspiel direkt auswählbar. Im normalen Interaktionsablauf unter „Spielzustand als Spielwert speichern“ den Zustand oder Bestand eines Objekts im Raum abfragen. Die Auswahl berücksichtigt auch Objekte anderer Räume; der Raumname steht am Objekt. Im normalen Wenn/Sonst-Ablauf direkt den Zustand eines benannten Objekts vergleichen.",
+      "export": "Station 7 benutzt den Zustand der Stromversorgung als Voraussetzung für den Kühlmitteleinsatz; im abgenommenen Spiel gibt es Ablehnung und Erfolg. Station 7 liest im echten Diagnoseprotokoll den Objektzustand des Ersatzrelais 1 → 0. Im gewöhnlichen Desktop-/Handy-Export von Station 7 speichert der Schritt nach der Übergabe den Objektzustand des Relais 0 anstelle des Kontrollwertes 9; beide Spielenden und der Kontrollspielstand bleiben erhalten. In Station 7 speichert der Technikgang außerdem den tatsächlichen Zustand des Werkzeugs im Kontrollraum: 9 → 1, gleicher Export am Desktop und Handy, beide Enden und Kontrollspielstand bestanden. Station 7 verzweigt nach dem tatsächlichen Werkzeugzustand im anderen Raum; Escape vor und nach der Entscheidung wurde gespielt.",
       "offen": "Weitere Skriptkontexte und zusätzliche Varianten der Ressourcenzuordnung prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L207-L213",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/46970766153/job/143784442729",
         "https://github.com/nauen/adventure_studio/actions/runs/48622496841/artifacts/16444160712",
         "https://github.com/nauen/adventure_studio/actions/runs/48626516898/artifacts/16446392799",
-        "https://github.com/nauen/adventure_studio/actions/runs/48632246002/artifacts/16450881945"
+        "https://github.com/nauen/adventure_studio/actions/runs/48632246002/artifacts/16450881945",
+        "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559"
       ]
     },
     "builtin:startSound": {
@@ -1547,8 +1550,8 @@
     "builtin:getInventoryCount": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Interaktionseditor → Anzahl im Inventar → Vergleich, Zahl und „Inventar von“ wählen. Im Export nutzt auch die vorhandene Inventar-Seitennavigation den tatsächlichen Bestand der Spielfigur. Gegenstände → Inventarraster im Spiel: sichtbare Spalten und Zeilen wählen. Im Testspiel lässt sich die echte Inventaranzahl einer benannten Figur unabhängig auswählen. Im normalen Interaktionsablauf unter „Spielzustand als Spielwert speichern“ den Zustand oder Bestand einer Figur abfragen.",
-      "export": "Der im normalen Studio gespeicherte und wieder geöffnete Leuchtturm reagiert auf 2 → 4 → 3 gehaltene Objekte mit violett → gold → violett. Exakter Export und beide Endläufe bestanden. Separat sind acht Gegenstände pro Seite und der neunte auf Seite 2 nativ belegt. Mit geändertem Raster bestätigt ScummVM neun aufgenommene Objekte auf drei Seiten (4, 4, 1), einschließlich Rückblättern. Bei einem regulär gespeicherten Station-7-Export reagiert der Vergleich bei mindestens 21 gehaltenen Gegenständen. ScummVM zeigt vor und nach dem Laden Seiten mit 8, 8 und 5 belegten Plätzen. Der normale Desktop-/Handy-Export reagiert, wenn der Wartungsroboter das Relais besitzt, und nach Rückgabe wieder nicht. Station 7 liest im echten Diagnoseprotokoll den Bestand des Wartungsroboters 0 → 1. Im gewöhnlichen Desktop-/Handy-Export von Station 7 speichert der Schritt nach der Übergabe die Inventaranzahl des Wartungsroboters 1 anstelle des Kontrollwertes 9; beide Spielenden und der Kontrollspielstand bleiben erhalten.",
+      "studio": "Interaktionseditor → Anzahl im Inventar → Vergleich, Zahl und „Inventar von“ wählen. Im Export nutzt auch die vorhandene Inventar-Seitennavigation den tatsächlichen Bestand der Spielfigur. Gegenstände → Inventarraster im Spiel: sichtbare Spalten und Zeilen wählen. Im Testspiel lässt sich die echte Inventaranzahl einer benannten Figur unabhängig auswählen. Im normalen Interaktionsablauf unter „Spielzustand als Spielwert speichern“ den Zustand oder Bestand einer Figur abfragen. Im laufenden Hintergrundablauf die Anzahl einer benannten Figur direkt prüfen.",
+      "export": "Der im normalen Studio gespeicherte und wieder geöffnete Leuchtturm reagiert auf 2 → 4 → 3 gehaltene Objekte mit violett → gold → violett. Exakter Export und beide Endläufe bestanden. Separat sind acht Gegenstände pro Seite und der neunte auf Seite 2 nativ belegt. Mit geändertem Raster bestätigt ScummVM neun aufgenommene Objekte auf drei Seiten (4, 4, 1), einschließlich Rückblättern. Bei einem regulär gespeicherten Station-7-Export reagiert der Vergleich bei mindestens 21 gehaltenen Gegenständen. ScummVM zeigt vor und nach dem Laden Seiten mit 8, 8 und 5 belegten Plätzen. Der normale Desktop-/Handy-Export reagiert, wenn der Wartungsroboter das Relais besitzt, und nach Rückgabe wieder nicht. Station 7 liest im echten Diagnoseprotokoll den Bestand des Wartungsroboters 0 → 1. Im gewöhnlichen Desktop-/Handy-Export von Station 7 speichert der Schritt nach der Übergabe die Inventaranzahl des Wartungsroboters 1 anstelle des Kontrollwertes 9; beide Spielenden und der Kontrollspielstand bleiben erhalten. Station 7 setzt bei leerem Roboterinventar fort und stoppt, wenn der Roboter das Relais trägt.",
       "offen": "Weitere Skriptkontexte gegenüber der normalen Interaktion belegen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L290-L294",
       "belege": [
@@ -1561,7 +1564,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48608838500/artifacts/16435660968",
         "https://github.com/nauen/adventure_studio/actions/runs/48615485657/artifacts/16438724467",
         "https://github.com/nauen/adventure_studio/actions/runs/48622496841/artifacts/16444160712",
-        "https://github.com/nauen/adventure_studio/actions/runs/48626516898/artifacts/16446392799"
+        "https://github.com/nauen/adventure_studio/actions/runs/48626516898/artifacts/16446392799",
+        "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559"
       ]
     },
     "builtin:findInventory": {
@@ -2479,37 +2483,40 @@
     "builtin:setCursorImage": {
       "status": "Teilbelegt",
       "bereich": "Spieloberfläche",
-      "studio": "Projektübersicht → Mauszeiger im Spiel → PNG für den spielweiten Startzeiger importieren.",
-      "export": "Station 7: Der bytegleiche Desktop-/Handy-Export zeigt die eigene asymmetrische Grafik im unveränderten ScummVM. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Zeigergrafik während des Spiels wechseln und weitere Grafikmodi getrennt prüfen.",
+      "studio": "Projektübersicht → Mauszeiger im Spiel → PNG für den spielweiten Startzeiger importieren. Im normalen Ablauf auch ein benanntes Objektbild aus einem beliebigen vorhandenen Raum übernehmen und den Projektzeiger wiederherstellen.",
+      "export": "Station 7: Der bytegleiche Desktop-/Handy-Export zeigt die eigene asymmetrische Grafik im unveränderten ScummVM. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten. Station 7 übernimmt das erste Werkzeugbild im Technikgang ohne Raumwechsel, normal und nach Escape.",
+      "offen": "Weitere native Grafikmodi und Bildgrößen separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L184",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48017716436/artifacts/16147414602",
-        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640"
+        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640",
+        "https://github.com/nauen/adventure_studio/actions/runs/48985537099/artifacts/16621926852"
       ]
     },
     "builtin:setCursorHotspot": {
       "status": "Teilbelegt",
       "bereich": "Spieloberfläche",
-      "studio": "Projektübersicht → Mauszeiger im Spiel → Klickpunkt in der Vorschau setzen oder X/Y direkt eingeben.",
-      "export": "Station 7: (9, 5) visuell gesetzt und mobil wieder geöffnet; unverändertes ScummVM misst die erwarteten Bildgrenzen. Der native Kontrolllauf variiert den Klickpunkt unabhängig vom Bild.",
-      "offen": "Laufzeitänderungen des Klickpunkts und andere Grafikmodi getrennt prüfen.",
+      "studio": "Projektübersicht → Mauszeiger im Spiel → Klickpunkt in der Vorschau setzen oder X/Y direkt eingeben. Im Ablauf Klickpunkt eines übernommenen Objektbilds einstellen.",
+      "export": "Station 7: (9, 5) visuell gesetzt und mobil wieder geöffnet; unverändertes ScummVM misst die erwarteten Bildgrenzen. Der native Kontrolllauf variiert den Klickpunkt unabhängig vom Bild. Der Rahmen des Werkzeugzeigers liegt normal und nach Escape genau am authorierten Klickpunkt (3, 5).",
+      "offen": "Andere Grafikmodi und das Ändern des Klickpunkts ohne Grafikwechsel separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L187",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48017716436/artifacts/16147414602",
-        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640"
+        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640",
+        "https://github.com/nauen/adventure_studio/actions/runs/48985537099/artifacts/16621926852"
       ]
     },
     "builtin:setCursorTransparency": {
       "status": "Teilbelegt",
       "bereich": "Spieloberfläche",
-      "studio": "Projektübersicht → Mauszeiger im Spiel → Transparente Bildteile des Projektzeigers aus dem PNG übernehmen.",
-      "export": "Station 7: Der unveränderte ScummVM-Export zeigt genau 212 deckende Bildschirmpixel mit durchsichtigem Hintergrund. Der native Kontrolllauf weist zusätzlich einen anderen transparenten Farbindex nach.",
-      "offen": "Beliebige transparente Farbwerte und Wechsel während des Spiels sind noch nicht im Editor nachgewiesen.",
+      "studio": "Projektübersicht → Mauszeiger im Spiel → Transparente Bildteile des Projektzeigers aus dem PNG übernehmen. Für ein Objektbild im Ablauf einen transparenten Palettenplatz wählen.",
+      "export": "Station 7: Der unveränderte ScummVM-Export zeigt genau 212 deckende Bildschirmpixel mit durchsichtigem Hintergrund. Der native Kontrolllauf weist zusätzlich einen anderen transparenten Farbindex nach. Beim Werkzeugzeiger bleibt der gelbe Rahmen sichtbar, während Palettenplatz 2 den Spielhintergrund durchscheinen lässt.",
+      "offen": "Weitere Farbwerte und Grafikmodi getrennt prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L196",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48017716436/artifacts/16147414602",
-        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640"
+        "https://github.com/nauen/adventure_studio/actions/runs/48000826774/artifacts/16141016640",
+        "https://github.com/nauen/adventure_studio/actions/runs/48985537099/artifacts/16621926852"
       ]
     },
     "builtin:setVerbObject": {
@@ -3066,13 +3073,14 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Interaktionen → „Raumpunkt in einem Laufbereich prüfen“: Punkt und vorhandenen Laufbereich wählen und 0 oder 1 als Spielwert speichern.",
-      "export": "Stock ScummVM bestätigt in Station 7 für Box 1 jeweils innen und an der Kante 1, außen 0. Desktop und Mobil exportieren bytegleich; beide bisherigen Enden und Kontrollspielstand bleiben erhalten.",
+      "export": "Stock ScummVM bestätigt in Station 7 für Box 1 jeweils innen und an der Kante 1, außen 0. Desktop und Mobil exportieren bytegleich; beide bisherigen Enden und Kontrollspielstand bleiben erhalten. Nach Entfernen, Rückgängig und Wiederholen prüft dieselbe Punktabfrage dasselbe Polygon (Studio-Indizes 3 → 2 → 3 → 2 → 3). Der bei 430 px erneut geöffnete Export bestätigt in unverändertem ScummVM den Punkt im ursprünglichen Ostbereich.",
       "offen": "Belegt sind feste Raumkoordinaten einer vorhandenen Box. Laufend wechselnde Eingabekoordinaten und weitere Geometrien separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L866",
       "belege": [
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/functions/isInBox.xml",
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3311-L3316",
-        "https://github.com/nauen/adventure_studio/actions/runs/48470102124/artifacts/16366191403"
+        "https://github.com/nauen/adventure_studio/actions/runs/48470102124/artifacts/16366191403",
+        "https://github.com/nauen/adventure_studio/actions/runs/49018238030/artifacts/16636141072"
       ]
     },
     "builtin:waitForAnimation": {
@@ -3089,9 +3097,9 @@
     "tool:scvm": {
       "status": "Teilbelegt",
       "bereich": "Werkzeugkette",
-      "studio": "Native Interaktionsabläufe → gewählten Ablauf und einen oder mehrere Spielwerte, Raumobjektzustände Inventaranzahlen oder laufende Hintergrundabläufe als separates Testspiel exportieren, danach sein Protokoll im normalen Studio auswerten. Das separate Testspiel kann beim Start einen vorhandenen Spielwert vorbelegen. Kein nativer Objekt- oder Variablencode nötig.",
-      "export": "Station 7 hält im unveränderten ScummVM am gewählten Testpunkt an. Im normalen Studio zeigt das echte Protokoll vorher 0 und nachher 32767; andere Aktionen halten nicht an. Fortsetzen per Enter. Der separate normale Spiel-Export enthält keine Testmarken, ist auf Desktop und Mobil identisch und besteht beide Enden samt Kontrollspielstand. Gemeinsam am selben Testpunkt vor und nach der Aktion beobachtet: Relais 1 → 0 und Inventar beim Wartungsroboter 0 → 1; beide Messungen erscheinen zusammen nach Protokollimport. Ein Raumablauf wechselt beim Stopp auf nein, ein spielweiter Ablauf bleibt auf ja. Dasselbe Testpaket misst mit Startargument −17 → −16 und ohne Argument 0 → 1.",
-      "offen": "Die Nachweise gelten für benannte Interaktionsabläufe und ausgewählte Zustandswerte im normalen Testexport, nicht für den kompletten ScummC-VM-Prototyp. Weitere Zustandsansichten und der Leuchtturm-Autorenfall bleiben offen.",
+      "studio": "Native Interaktionsabläufe → gewählten Ablauf und einen oder mehrere Spielwerte, Raumobjektzustände, Inventaranzahlen, Figurenpositionen und laufende Bewegungen oder Hintergrundabläufe als separates Testspiel exportieren, danach sein Protokoll im normalen Studio auswerten. Das separate Testspiel kann beim Start einen vorhandenen Spielwert vorbelegen. Im Testspiel vor oder nach der ausgewählten Aktion anhalten. Kein nativer Objekt- oder Variablencode nötig.",
+      "export": "Station 7 hält im unveränderten ScummVM am gewählten Testpunkt an. Im normalen Studio zeigt das echte Protokoll vorher 0 und nachher 32767; andere Aktionen halten nicht an. Fortsetzen per Enter. Der separate normale Spiel-Export enthält keine Testmarken, ist auf Desktop und Mobil identisch und besteht beide Enden samt Kontrollspielstand. Gemeinsam am selben Testpunkt vor und nach der Aktion beobachtet: Relais 1 → 0 und Inventar beim Wartungsroboter 0 → 1; beide Messungen erscheinen zusammen nach Protokollimport. Ein Raumablauf wechselt beim Stopp auf nein, ein spielweiter Ablauf bleibt auf ja. Dasselbe Testpaket misst mit Startargument −17 → −16 und ohne Argument 0 → 1. Der Testpunkt meldet X und Y der Technikerin, ihre laufende oder beendete Bewegung und die unveränderte X-Position des Roboters. Bei Halt vor der Rätselaktion bleibt der Nachher-Messwert bis Enter aus, dann erscheint der reale Wert 1 statt 0. Der reguläre Export bleibt unverändert.",
+      "offen": "Die Nachweise gelten für benannte Interaktionsabläufe und ausgewählte Zustandswerte im normalen Testexport, nicht für den kompletten ScummC-VM-Prototyp. Weitere Zustandsansichten (etwa Animationsstatus oder Figuren außerhalb des aktiven Raums) und der Leuchtturm-Autorenfall bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scvm.c#L1160-L1184",
       "belege": [
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/README.md#L28-L36",
@@ -3100,7 +3108,9 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48622496841/artifacts/16444160712",
         "https://github.com/nauen/adventure_studio/actions/runs/48734812535/artifacts/16496442726",
         "https://github.com/nauen/adventure_studio/actions/runs/48795667899/artifacts/16528506574",
-        "https://github.com/nauen/adventure_studio/actions/runs/48963262317/artifacts/16612581101"
+        "https://github.com/nauen/adventure_studio/actions/runs/48963262317/artifacts/16612581101",
+        "https://github.com/nauen/adventure_studio/actions/runs/48938019233/artifacts/16601676679",
+        "https://github.com/nauen/adventure_studio/actions/runs/49024343192/artifacts/16638496592"
       ]
     },
     "builtin:actorNeverZClip": {
@@ -4110,12 +4120,13 @@
       "bereich": "Figuren",
       "status": "Teilbelegt",
       "studio": "Interaktionseditor → Spielfigur wechseln; Interaktionsbedingung → Gesteuerte Figur ist/ist nicht → benannte Figur oder ursprüngliche Spielfigur.",
-      "export": "Station 7 wechselt in unverändertem ScummVM in einen anderen Raum, steuert die Pilotin am bisherigen Ort mit ihrem eigenen Inventar und kehrt zum ursprünglichen Inventar zurück. Derselbe Raum: Die Anwesenheit des Roboters reicht nicht; erst nach Figurenwechsel, direkter Laufsteuerung und erneuter Relaisinteraktion erscheint die Bildmarke. Beide Desktop-/Handy-Exporte sind bytegleich.",
-      "offen": "Speichern/Laden mit aktiver Ersatzfigur und negativer Zweig nicht separat nativ nachgewiesen.",
+      "export": "Station 7 wechselt in unverändertem ScummVM in einen anderen Raum, steuert die Pilotin am bisherigen Ort mit ihrem eigenen Inventar und kehrt zum ursprünglichen Inventar zurück. Derselbe Raum: Die Anwesenheit des Roboters reicht nicht; erst nach Figurenwechsel, direkter Laufsteuerung und erneuter Relaisinteraktion erscheint die Bildmarke. Beide Desktop-/Handy-Exporte sind bytegleich. Nach Laden übernimmt die Pilotin wieder ihre Position und ihr Inventar und lässt sich direkt steuern; das Relais bleibt bei der ursprünglichen Figur.",
+      "offen": "Der negative Zweig der Prüfung auf die gesteuerte Figur ist noch nicht separat nativ belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc#L88-L89",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48650680690/artifacts/16458817400",
-        "https://github.com/nauen/adventure_studio/actions/runs/48675263729/artifacts/16469199116"
+        "https://github.com/nauen/adventure_studio/actions/runs/48675263729/artifacts/16469199116",
+        "https://github.com/nauen/adventure_studio/actions/runs/49036327501/artifacts/16643388667"
       ]
     },
     "room-entry-local-cue": {
@@ -4138,19 +4149,20 @@
       ]
     },
     "ordered-boolean-conditions": {
-      "anzeige": "Verknüpfte Bedingungen (UND/ODER)",
+      "anzeige": "Verknüpfte und gruppierte Bedingungen (UND/ODER)",
       "regeln": [
         "statement"
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Interaktionseditor → weitere Bedingung → Objektzustand oder Spielvariable, Vergleich und UND/ODER; hinzufügen, ändern oder entfernen.",
-      "export": "Station 7 unterscheidet nach mobil erneut geöffnetem Studio-Export zwei Hinweise mit denselben ersten zwei Voraussetzungen und unterschiedlichem dritten Schleusenzustand. Modelltest belegt vier Zeilen mit eindeutiger Klammerung. Beide alten Endläufe und der native Kontrollspielstand bleiben erhalten.",
-      "offen": "Freie Verschachtelung, weitere native Prüfungen in jeder Zeile und andere Skriptkontexte sind getrennt zu prüfen.",
+      "studio": "Interaktionseditor → weitere Bedingung → Objektzustand oder Spielvariable, Vergleich und UND/ODER; hinzufügen, ändern oder entfernen; ausgewählte Zeilen gruppieren oder die Gruppe auflösen.",
+      "export": "Station 7 unterscheidet nach mobil erneut geöffnetem Studio-Export zwei Hinweise mit denselben ersten zwei Voraussetzungen und unterschiedlichem dritten Schleusenzustand. Modelltest belegt vier Zeilen mit eindeutiger Klammerung. Eine freie Freigabe oder zwei gemeinsame Notfallbedingungen sind in unverändertem ScummVM wirksam; fehlt eine Notfallbedingung, greift der Rückfall. Desktop-/Handy-Exporte und die Kontrollspielstände sind bytegleich; beide Endläufe blieben erhalten.",
+      "offen": "Tief verschachtelte Gruppen sind im Modell getestet; weitere native Prüfungen in jeder Zeile und andere Skriptkontexte sind getrennt zu prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1484-L1492",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47755661703/artifacts/16032371244",
-        "https://github.com/nauen/adventure_studio/actions/runs/47762798070/artifacts/16035004170"
+        "https://github.com/nauen/adventure_studio/actions/runs/47762798070/artifacts/16035004170",
+        "https://github.com/nauen/adventure_studio/actions/runs/49047800313/artifacts/16648422504"
       ]
     },
     "room-image": {
@@ -4344,13 +4356,14 @@
       ],
       "bereich": "Objekte und Inventar",
       "status": "Teilbelegt",
-      "studio": "Gegenstände → Startinventar → vorhandene Inventargegenstände verschiedener Herkunftsräume wählen und übernehmen.",
-      "export": "Station 7: Werkzeug und Ersatzrelais erscheinen in unverändertem ScummVM schon vor der ersten Eingabe im Inventar. Ihre Raumgrafiken fehlen; ein Raumwechsel ändert den Besitz nicht. Desktop und 430 px exportieren bytegleich. Ohne Auswahl ist das bisherige ZIP identisch.",
-      "offen": "Belegt für die Spielfigur in einem neuen Spiel. Zuteilung an andere Figuren und Wiederherstellung aus einem Spielstand sind getrennte Fälle.",
+      "studio": "Gegenstände → Startinventar → Figur und vorhandene Inventargegenstände verschiedener Herkunftsräume wählen und übernehmen.",
+      "export": "Station 7: Werkzeug und Ersatzrelais erscheinen in unverändertem ScummVM schon vor der ersten Eingabe im Inventar. Ihre Raumgrafiken fehlen; ein Raumwechsel ändert den Besitz nicht. Desktop und 430 px exportieren bytegleich. Ohne Auswahl ist das bisherige ZIP identisch. Technikerin und Pilotin sehen beim Wechsel im unveränderten ScummVM jeweils ihren eigenen Startgegenstand; beide fehlen im Herkunftsraum.",
+      "offen": "Belegt für zwei getrennte Figureninventare in einem neuen Spiel. Wiederherstellung dieser neuen Zuteilung aus einem Spielstand bleibt offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L787-L800",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48892711733/artifacts/16577828382",
-        "https://github.com/nauen/adventure_studio/actions/runs/48896125875/artifacts/16580445782"
+        "https://github.com/nauen/adventure_studio/actions/runs/48896125875/artifacts/16580445782",
+        "https://github.com/nauen/adventure_studio/actions/runs/48997187790/artifacts/16626802608"
       ]
     },
     "object-verbs": {
@@ -4532,8 +4545,8 @@
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
       "studio": "Hintergrundablauf → Geltungsbereich → Spielweit. In normalen Interaktionen den gemeinsamen Ablauf starten oder stoppen. Optional „Beim Spielstart“ einstellen. Oder „Beim Verlassen“ im Ausgangsraum einstellen.",
-      "export": "Station 7: Ein einziges globales Skript startet aus beiden Räumen, läuft über Türwechsel weiter, startet nicht doppelt und bleibt aus dem anderen Raum stoppbar. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten. Der separat geprüfte Spielstart startet einmal vor der ersten Eingabe, nicht erneut bei Rückkehr oder Laden. Beim Verlassen des Technikgangs läuft dieselbe Nachbereitung über zwei Türen weiter; der nach Abschluss gespeicherte Befund wird ohne neuen Start geladen.",
-      "offen": "Freie Skriptparameter, andere automatische Spielereignisse, weitere Aktionen sowie Speichern/Laden eines noch laufenden globalen Ablaufs sind nicht mit diesen Nachweisen abgedeckt.",
+      "export": "Station 7: Ein einziges globales Skript startet aus beiden Räumen, läuft über Türwechsel weiter, startet nicht doppelt und bleibt aus dem anderen Raum stoppbar. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten. Der separat geprüfte Spielstart startet einmal vor der ersten Eingabe, nicht erneut bei Rückkehr oder Laden. Beim Verlassen des Technikgangs läuft dieselbe Nachbereitung über zwei Türen weiter; der nach Abschluss gespeicherte Befund wird ohne neuen Start geladen. Eine wartende globale Instanz setzt nach Laden ihres Zwischenstands mit ihrem lokalen Wert fort: 0 → 42 → 0 → 42 bei genau einem Start.",
+      "offen": "Freie Skriptparameter, andere automatische Spielereignisse, weitere Aktionen und das Laden mehrerer laufender Instanzen separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L551",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47808498181/artifacts/16055162056",
@@ -4541,7 +4554,77 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47828648969/artifacts/16062724331",
         "https://github.com/nauen/adventure_studio/actions/runs/47829223976/artifacts/16064177044",
         "https://github.com/nauen/adventure_studio/actions/runs/47834810451/artifacts/16065388415",
-        "https://github.com/nauen/adventure_studio/actions/runs/47840627992/artifacts/16068283846"
+        "https://github.com/nauen/adventure_studio/actions/runs/47840627992/artifacts/16068283846",
+        "https://github.com/nauen/adventure_studio/actions/runs/49027241806/artifacts/16640066707"
+      ]
+    },
+    "inventory-update-global-cue": {
+      "anzeige": "Spielweit auf Inventaraktionen reagieren (SCRP)",
+      "regeln": [
+        "roomscrdecl",
+        "scripttype"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Hintergrundabläufe → Spielweit → Starten → Bei einer Inventaraktion.",
+      "export": "Station 7 reagiert im unveränderten ScummVM auf zwei Aufnahmen in verschiedenen Räumen. Der sichtbare Zähler wechselt 0 → 1 → 1 → 2; ein Raumwechsel ohne Aufnahme bleibt ohne Signal. Desktop und 430 px exportieren bytegleich; beide Spielenden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Besitzübergabe und Laden sind keine separaten Spielnachweise. Mehrere Meldungen desselben Skriptupdates können zusammenfallen; kein eigener Filter auf die native Objekt-ID.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc#L670-L689",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49000329124/artifacts/16628153182",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script.cpp#L886-L892"
+      ]
+    },
+    "save-load-event-global-cue": {
+      "anzeige": "Spielweit vor oder nach Speichern oder Laden reagieren (SCRP)",
+      "regeln": [
+        "roomscrdecl",
+        "scripttype"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Hintergrundabläufe → Spielweit → Starten → Vor Speichern oder Laden / Nach Speichern oder Laden.",
+      "export": "Desktop und 430 px exportieren bytegleich. Unverändertes ScummVM zeigt in Station 7 den Zähler 0 → 11 → 111 → 11 → 22 über spielgesteuertes Speichern und Laden sowie manuelles Speichern. Beide Spielenden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Keine getrennte Erfolgsmeldung. Manuelles Laden, Fehler und ScummVM-Launcher sind keine separaten Nachweise. Ein wartender früher Ablauf ist vor dem Speichern nicht garantiert abgeschlossen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/include/scummVars6.s#L87-L92",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49002864032/artifacts/16629965042",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/scumm.cpp#L3071-L3112"
+      ]
+    },
+    "gamewide-action-feedback": {
+      "anzeige": "Spielweite Rückmeldung für unbelegte Spielaktionen (SCRP)",
+      "regeln": [
+        "roomscrdecl",
+        "scripttype"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Hintergrundabläufe → Spielweit → Starten → Wenn eine Spielaktion keine eigene Reaktion hat.",
+      "export": "Desktop und 430 px exportieren bytegleich. Unverändertes ScummVM beobachtet in Station 7 den Zähler 0 → 0 → 1 → 1 → 1 → 2. Eigene Objektreaktion, Betrachten, Raumwechsel und Aufheben lösen den Hintergrundablauf nicht aus; unbelegte Aktionen in zwei Räumen tun es. Beide Enden und Kontrollspielstand bleiben erhalten.",
+      "offen": "Kein Filter nach Verb oder Zielobjekt. Die geschützte native Behandlung öffnungsfähiger Objekte wurde im Quelltest, aber nicht separat im Spiel geprüft.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc#L548-L575",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49008715131/artifacts/16631746341",
+        "https://github.com/nauen/adventure_studio/actions/runs/49011860768/artifacts/16633336725"
+      ]
+    },
+    "scene-boundary-global-cue": {
+      "anzeige": "Spielweit auf Beginn oder Ende einer Zwischenszene reagieren (SCRP)",
+      "regeln": [
+        "roomscrdecl",
+        "scripttype"
+      ],
+      "bereich": "Spielablauf",
+      "status": "Teilbelegt",
+      "studio": "Hintergrundabläufe → Spielweit → Starten → Beim Beginn einer Zwischenszene / Am Ende einer Zwischenszene.",
+      "export": "Desktop und 430 px exportieren bytegleich. In unverändertem ScummVM beobachtet Station 7 normal und nach Escape 0 vor der Szene, 1 am Interaktionsbeginn und 11 nach dem Ende. Ein normaler Folgeklick lässt 11 unverändert. Eingabe und Zeiger funktionieren danach, beide Enden und Kontrollspielstand bleiben erhalten.",
+      "offen": "Verschachtelte und gewaltsam beendete Blöcke sowie frei wählbare Szenenargumente sind nicht separat belegt. Ein wartender Hintergrundablauf muss beim nächsten Szenenschritt nicht fertig sein.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/include/scummVars6.s#L62-L65",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49015061737/artifacts/16634226440",
+        "https://github.com/nauen/adventure_studio/actions/runs/49017959533/artifacts/16635791476",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script.cpp#L1574-L1644"
       ]
     },
     "room-exit-local-action": {
@@ -4603,13 +4686,14 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundablauf → Ablauf nur fortsetzen, wenn → aktuelle Spielwerte vergleichen; den Schritt hinter einem Wartepunkt einfügen.",
-      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM läuft der Folgeschritt nur bei gültigem Ergebnis. Nach Änderung während der Pause endet nur der geprüfte Ablauf. Der andere Ablauf und beide Station-7-Enden bleiben.",
+      "studio": "Hintergrundablauf → Ablauf nur fortsetzen, wenn → aktuelle Spielwerte vergleichen; den Schritt hinter einem Wartepunkt einfügen. Als Vergleichsquelle ist auch die wirkliche Inventaranzahl einer benannten Figur auswählbar.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM läuft der Folgeschritt nur bei gültigem Ergebnis. Nach Änderung während der Pause endet nur der geprüfte Ablauf. Der andere Ablauf und beide Station-7-Enden bleiben. Station 7 setzt bei leerem Roboterinventar fort und unterdrückt nach Relaisübergabe denselben Folgeschritt.",
       "offen": "Allgemeines Wenn/Sonst in Hintergrundabläufen ist separat belegt; weitere Bedingungsformen und Skriptkontexte separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1140-L1161",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48542613725/artifacts/16405065837",
-        "https://github.com/nauen/adventure_studio/actions/runs/48544351724/artifacts/16403589882"
+        "https://github.com/nauen/adventure_studio/actions/runs/48544351724/artifacts/16403589882",
+        "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559"
       ]
     },
     "room-cue-live-branches": {
@@ -4619,20 +4703,22 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundablauf → Wenn/Sonst-Verzweigung; mit der normalen Aktionsliste Hauptablauf, Dann und Sonst bearbeiten. Wahlweise einen Spielwert oder einen temporären Wert des gewählten Ablaufs vergleichen. Objektinteraktion → Wertentscheidungen im Ablauf → aktuelle Spielwerte vergleichen und sofortige Wertschritte oder Raumobjektzustände in Dann und Sonst bearbeiten.",
-      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM beobachtet nach einem Wartepunkt beide Zweige, die gemeinsame Fortsetzung und deren Ausbleiben bei Stopp innerhalb eines Zweigs. Zwei überlappende Aufrufe verzweigen nach unabhängigen temporären Werten 8 und 42 trotz eines gleichnamigen Spielwerts. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten. In der Objektinteraktion ändert Station 7 den Wert vor oder nach der gewählten Verzweigung; beide normalen Wege und Escape vor bzw. nach der Entscheidung ergeben ohne doppelte Anwendung den korrekten Folgezustand. Der ausgewählte Zweig ändert dabei direkt eine sichtbare Statuslampe; alle vier Wege erhalten die gemeinsame Fortsetzung.",
-      "offen": "Weitere Bedingungsformen, zeitverbrauchende Zweigaktionen in Objektinteraktionen und nativer Nachweis tiefer Verschachtelung bleiben offen. Keine Switch-Abdeckung.",
+      "studio": "Hintergrundablauf → Wenn/Sonst-Verzweigung; mit der normalen Aktionsliste Hauptablauf, Dann und Sonst bearbeiten. Wahlweise einen Spielwert oder einen temporären Wert des gewählten Ablaufs vergleichen. Objektinteraktion → Wertentscheidungen im Ablauf → aktuelle Spielwerte vergleichen und sofortige Wertschritte oder Raumobjektzustände in Dann und Sonst bearbeiten. In der Objektinteraktion als aktuelle Quelle auch ein nach Raum benanntes Objekt verwenden. Im gewählten Interaktionszweig kann ein Wartepunkt zwischen zwei Wertaktionen liegen.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM beobachtet nach einem Wartepunkt beide Zweige, die gemeinsame Fortsetzung und deren Ausbleiben bei Stopp innerhalb eines Zweigs. Zwei überlappende Aufrufe verzweigen nach unabhängigen temporären Werten 8 und 42 trotz eines gleichnamigen Spielwerts. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten. In der Objektinteraktion ändert Station 7 den Wert vor oder nach der gewählten Verzweigung; beide normalen Wege und Escape vor bzw. nach der Entscheidung ergeben ohne doppelte Anwendung den korrekten Folgezustand. Der ausgewählte Zweig ändert dabei direkt eine sichtbare Statuslampe; alle vier Wege erhalten die gemeinsame Fortsetzung. Station 7 verzweigt in den beiden normalen Wegen nach dem wirklichen Objektzustand im anderen Raum und wahrt die Entscheidung auch bei Escape. Station 7 belegt zwei unterschiedlich lange Wege und dieselbe Fortsetzung im unveränderten ScummVM. Ein sich während des gewählten Zweigs ändernder Vergleichswert wechselt den Arm nicht; Escape davor, darin und danach bewahrt die Wirkungen genau einmal.",
+      "offen": "Weitere Bedingungsformen, weitere zeitverbrauchende Zweigaktionen und nativer Nachweis tiefer Verschachtelung bleiben offen. Keine Switch-Abdeckung.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1140-L1161",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48700613111/artifacts/16481397009",
         "https://github.com/nauen/adventure_studio/actions/runs/48704299533/artifacts/16482693226",
         "https://github.com/nauen/adventure_studio/actions/runs/48801244416/artifacts/16530289000",
         "https://github.com/nauen/adventure_studio/actions/runs/48958564632/artifacts/16610706786",
-        "https://github.com/nauen/adventure_studio/actions/runs/48970689534/artifacts/16615254223"
+        "https://github.com/nauen/adventure_studio/actions/runs/48970689534/artifacts/16615254223",
+        "https://github.com/nauen/adventure_studio/actions/runs/48988483200/artifacts/16623081559",
+        "https://github.com/nauen/adventure_studio/actions/runs/48993703648/artifacts/16624599460"
       ]
     },
     "room-cue-multi-case": {
-      "anzeige": "Mehrere Ausgänge für einen Spielwert im Hintergrundablauf",
+      "anzeige": "Mehrere Ausgänge für einen Spielwert in Abläufen und Interaktionen",
       "regeln": [
         "switchblock",
         "switchhead",
@@ -4641,12 +4727,13 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundabläufe → Nach Spielwert verzweigen → Spielwert und feste Fallwerte wählen. Pro Fall und Sonst normale Aktionslisten bearbeiten.",
-      "export": "1440- und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM bestätigt zwei gefüllte Fälle, einen leeren Fall und Sonst mit gemeinsamer Fortsetzung. Eine Änderung am Auswahlwert im gewählten Fall startet keinen anderen Fall. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
+      "studio": "Hintergrundabläufe oder Wertentscheidungen in Interaktionen → Nach Spielwert verzweigen → Spielwert und feste Fallwerte wählen. Pro Fall und Sonst normale Aktionslisten bearbeiten.",
+      "export": "1440- und 430-Pixel-Editor exportieren bytegleich. Unverändertes ScummVM bestätigt zwei gefüllte Fälle, einen leeren Fall und Sonst mit gemeinsamer Fortsetzung. Eine Änderung am Auswahlwert startet keinen anderen Fall. In der zeitgesteuerten Station-7-Interaktion bleiben der gewählte Rätselweg und die gemeinsame Fortsetzung auch nach Escape erhalten. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.",
       "offen": "Dynamische Fallausdrücke, Fallverkettung, markierte Sprünge und weitere Skriptkontexte bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1243-L1335",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/48726807121/artifacts/16494020497"
+        "https://github.com/nauen/adventure_studio/actions/runs/48726807121/artifacts/16494020497",
+        "https://github.com/nauen/adventure_studio/actions/runs/49041876444/artifacts/16645189523"
       ]
     },
     "cursor-action-input-script": {
@@ -4675,13 +4762,15 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundablauf: temporären Wert setzen, ändern, aus Startwert übernehmen oder ausdrücklich in einen Spielwert speichern.",
-      "export": "Der reguläre Desktop-/Handy-Export von Station 7 berechnet 8 und 42 in zwei überlappenden Aufrufen. Gestoppte Instanzen überschreiben das Ergebnis nicht; beide Enden und Kontrollspielstand bleiben.",
-      "offen": "Weitere lokale Typen, Ausdrücke und Speichern/Laden laufender Instanzen separat prüfen.",
+      "studio": "Hintergrundablauf: temporären Wert setzen, ändern, aus Startwert übernehmen oder ausdrücklich in einen Spielwert speichern. In „Spielwert berechnen“ temporäre Werte als Eingaben und Ziel derselben Instanz wählen.",
+      "export": "Der reguläre Desktop-/Handy-Export von Station 7 berechnet 8 und 42 in zwei überlappenden Aufrufen. Gestoppte Instanzen überschreiben das Ergebnis nicht; beide Enden und Kontrollspielstand bleiben. Ein spielweiter Ablauf behält seinen temporären Wert im echten Zwischenstand. Er liefert vor und nach Laden 42, ohne einen zweiten Start auszuführen. Zwei überlappende Berechnungen aus lokalen Eingaben ergeben 8 und 42; nach Stopp bleibt 42.",
+      "offen": "Weitere lokale Typen, weitere Ausdrucksformen und Speichern/Laden mehrerer gleichzeitig laufender Instanzen separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_target.c#L40-L52",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48601660145/artifacts/16432912563",
-        "https://github.com/nauen/adventure_studio/actions/runs/48598713774/artifacts/16430941108"
+        "https://github.com/nauen/adventure_studio/actions/runs/48598713774/artifacts/16430941108",
+        "https://github.com/nauen/adventure_studio/actions/runs/49027241806/artifacts/16640066707",
+        "https://github.com/nauen/adventure_studio/actions/runs/49030354411/artifacts/16641440792"
       ]
     },
     "room-cue-call-inputs": {

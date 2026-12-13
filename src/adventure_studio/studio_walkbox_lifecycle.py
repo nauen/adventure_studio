@@ -109,6 +109,22 @@ def remove_room_walkbox(raw: str, room_name: str, index: int) -> str:
     return raw
 
 
+def remove_room_walkboxes(raw: str, room_name: str, indices) -> str:
+    """Remove selected polygons atomically using the known single-removal rules."""
+    document = parse_document(raw)
+    room = next((item for item in document.rooms if item.name == room_name), None)
+    if room is None:
+        raise ValueError("Bitte einen vorhandenen Raum wählen.")
+    if not indices or any(type(index) is not int or not 1 <= index <= len(room.walkboxes)
+                          for index in indices):
+        raise ValueError("Bitte vorhandene Laufbereiche auswählen.")
+    # Existing lower box numbers remain stable until they are removed.
+    # No intermediate project escapes if a later validation rejects the edit.
+    for index in sorted(set(indices), reverse=True):
+        raw = remove_room_walkbox(raw, room_name, index)
+    return raw
+
+
 # ScummC boxedit exposes precisely these five independent controls. Preserve
 # the directional low bits of the same byte, even on an imported box.
 WALKBOX_FLAGS = {

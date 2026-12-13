@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 import re
 
+from .scumm_game_state_sample import game_state_expression, object_state_subject
+
 CONTINUE_CUE_KIND = "Ablauf nur fortsetzen, wenn"
 BRANCH_CUE_KIND = "Wenn …, sonst …"
 COMPARISONS = (("gleich", "=="), ("ungleich", "!="),
@@ -26,24 +28,28 @@ def local_cue_value(operand):
 
 
 def cue_operand_from_form(operand):
-    if local_cue_value(operand) is not None:
+    if local_cue_value(operand) is not None or game_state_expression(operand) is not None:
         return operand
     if isinstance(operand, str) and operand.startswith("var:") and _identifier(operand[4:]):
         return operand[4:]
-    raise ValueError("Bitte einen Spielwert oder temporären Wert dieses Ablaufs wählen.")
+    raise ValueError("Bitte einen Spielwert, temporären Wert oder tatsächlichen Spielzustand wählen.")
 
 
 def cue_operand_to_form(operand):
-    return operand if local_cue_value(operand) is not None else "var:" + operand
+    return operand if local_cue_value(operand) is not None or game_state_expression(operand) is not None else "var:" + operand
 
 
 def cue_operand_description(operand):
+    if subject := object_state_subject(operand):
+        return "Objektzustand " + subject
+    if game_state_expression(operand) is not None:
+        return "Inventaranzahl " + operand.split(":", 1)[1]
     name = local_cue_value(operand)
     return f"temporär: {name}" if name is not None else operand
 
 
 def _value_reference(operand):
-    return _identifier(operand) or local_cue_value(operand) is not None
+    return _identifier(operand) or local_cue_value(operand) is not None or game_state_expression(operand) is not None
 
 
 @dataclass(frozen=True)

@@ -46,7 +46,8 @@ from .scumm_actor_local_value import (ACTOR_VALUE_READ_KIND, ACTOR_VALUE_SET_KIN
                                       ActorLocalReadStep, ActorLocalWriteStep)
 from .scumm_actor_approach_width import (ACTOR_APPROACH_WIDTH_READ, ACTOR_APPROACH_WIDTH_SET,
                                         SampleActorApproachWidthStep, SetActorApproachWidthStep)
-from .scumm_cursor import CAPTURE_PLAYFIELD_CURSOR, RESTORE_PROJECT_CURSOR, PlayfieldCursorStep, RestoreProjectCursorStep
+from .scumm_cursor import (CAPTURE_PLAYFIELD_CURSOR, OBJECT_IMAGE_CURSOR, RESTORE_PROJECT_CURSOR,
+                           ObjectImageCursorStep, PlayfieldCursorStep, RestoreProjectCursorStep)
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      StartRoomObjectStep, StopRoomObjectStep)
 from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, ShuffleStateListStep
@@ -4565,6 +4566,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        device_sound_assets=native.device_sound_assets,
                        room_cues=native.room_cues,
                        inventory_layout=native.inventory_layout, starting_inventory=native.starting_inventory,
+                       starting_inventory_owners=native.starting_inventory_owners,
                        cursor_appearance=native.cursor_appearance,
                        verb_icons=native.verb_icons, custom_verbs=native.custom_verbs,
                        cursor_action_order=native.cursor_action_order,
@@ -4751,6 +4753,8 @@ def _room_cue_index(document, room, cue_id):
 def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
                   start_on_entry: bool | None = None, scope: str | None = None,
                   start_on_game: bool | None = None, start_on_exit: bool | None = None,
+                  start_on_inventory_update: bool | None = None, save_load_trigger: str | None = None,
+                  start_on_unhandled_action: bool | None = None, scene_boundary_trigger: str | None = None,
                   continue_during_scene: bool | None = None,
                   allow_parallel_starts: bool | None = None, handoff_to: str | None = None,
                   repetitions: int | None = None, repeat_until_stopped: bool | None = None) -> tuple[str, str]:
@@ -4765,6 +4769,14 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
         settings["start_on_game"] = start_on_game
     if start_on_exit is not None:
         settings["start_on_exit"] = start_on_exit
+    if start_on_inventory_update is not None:
+        settings["start_on_inventory_update"] = start_on_inventory_update
+    if save_load_trigger is not None:
+        settings["save_load_trigger"] = None if save_load_trigger == "" else save_load_trigger
+    if start_on_unhandled_action is not None:
+        settings["start_on_unhandled_action"] = start_on_unhandled_action
+    if scene_boundary_trigger is not None:
+        settings["scene_boundary_trigger"] = None if scene_boundary_trigger == "" else scene_boundary_trigger
     if continue_during_scene is not None:
         settings["continue_during_scene"] = continue_during_scene
     if allow_parallel_starts is not None:
@@ -4836,7 +4848,7 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
     cue = document.room_cues[index]
     def cue_form_step(previous=None):
         if kind == CALCULATE_GAME_VALUE_KIND:
-            return calculation_from_form(target_id, source, comparison, calculation_right)
+            return calculation_from_form(target_id, source, comparison, calculation_right, cue_frame=True)
         if kind in CUE_TEMPORARY_LABELS:
             mode = CUE_TEMPORARY_LABELS[kind]
             if mode == "publish":
@@ -4996,6 +5008,8 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
             return state_cell_label(value[4:], list_labels) or f"Variable {value[4:]}"
         return value
 
+    from .scumm_condition_groups import fold_condition_rows
+
     def comparison_text(operator, value):
         label = "ist einer von" if operator == "one_of" else operator
         return f"{label} {comparison_label(value)}"
@@ -5011,9 +5025,10 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         else:
             primary = None
         if item.additional_conditions:
-            expression = primary
-            for join, target, operator, value in item.condition_tail:
-                expression = f"({expression} {'UND' if join == 'and' else 'ODER'} {target_label(target)} {comparison_text(operator, value)})"
+            rows = [(join, f"{target_label(target)} {comparison_text(operator, value)}")
+                    for join, target, operator, value in item.condition_tail]
+            expression = fold_condition_rows(primary, rows, item.condition_groups,
+                lambda join, left, right: f"({left} {'UND' if join == 'and' else 'ODER'} {right})")
             guard = f" [wenn {expression[1:-1]}]"
         else:
             guard = f" [wenn {primary}]" if primary is not None else " [sonst/immer]"
@@ -5067,6 +5082,11 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
     return (target, state, operator, sequence.condition_second_target,
             0 if sequence.condition_second_value is None else sequence.condition_second_value,
             sequence.condition_second_operator, sequence.condition_join)
+
+
+def sequence_condition_groups(document: GameDocument, identity: str | None) -> tuple:
+    sequence = next((item for item in document.interaction_sequences if _identity(item) == identity), None)
+    return sequence.condition_groups if sequence else ()
 
 
 def sequence_additional_conditions(document: GameDocument, identity: str | None) -> tuple:
@@ -5335,7 +5355,7 @@ def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
                            state: int | float | str | tuple[int, ...] | None, operator: str = "==",
                            second_target: str | None = None, second_value: int | str | tuple[int, ...] = 0,
                            second_operator: str = "==", join: str = "and", *,
-                           additional_conditions=None) -> str:
+                           additional_conditions=None, condition_groups=None) -> str:
     """Set or clear a native guard; foreign objects use Room::Object references."""
     document = parse_document(raw)
     index = next((i for i, item in enumerate(document.interaction_sequences)
@@ -5346,7 +5366,9 @@ def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
     sequences[index] = replace(sequences[index], **_primary_condition(hotspot_id, state, operator),
                                **_second_condition(second_target, second_value, second_operator, join),
                                additional_conditions=(sequences[index].additional_conditions
-                                                      if additional_conditions is None else tuple(additional_conditions)))
+                                                      if additional_conditions is None else tuple(additional_conditions)),
+                               condition_groups=(sequences[index].condition_groups if condition_groups is None
+                                                 else tuple(condition_groups)))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
 
 
@@ -5354,7 +5376,7 @@ def duplicate_sequence_variant(raw: str, identity: str, hotspot_id: str | None,
                                state: int | float | str | tuple[int, ...] | None, operator: str = "==",
                                second_target: str | None = None, second_value: int | str | tuple[int, ...] = 0,
                                second_operator: str = "==", join: str = "and", *,
-                           additional_conditions=None) -> str:
+                               additional_conditions=None, condition_groups=None) -> str:
     """Copy the selected action sequence as an independently editable state branch."""
     document = parse_document(raw)
     original = next((item for item in document.interaction_sequences
@@ -5366,13 +5388,17 @@ def duplicate_sequence_variant(raw: str, identity: str, hotspot_id: str | None,
     variant = replace(original, **_primary_condition(hotspot_id, state, operator),
                       **_second_condition(second_target, second_value, second_operator, join),
                       additional_conditions=(original.additional_conditions
-                                             if additional_conditions is None else tuple(additional_conditions)))
+                                             if additional_conditions is None else tuple(additional_conditions)),
+                      condition_groups=(original.condition_groups if condition_groups is None
+                                        else tuple(condition_groups)))
     return _checked(replace(document, interaction_sequences=(*document.interaction_sequences, variant)))
 
 
 def _identity(sequence: InteractionSequence) -> str:
-    return _base_identity(sequence) + "".join(
+    rows = "".join(
         f"|{join}|{target}|{operator}|{value}" for join, target, operator, value in sequence.additional_conditions)
+    groups = "".join(f"|group:{start}:{stop}" for start, stop in sequence.condition_groups)
+    return _base_identity(sequence) + rows + groups
 
 
 def _base_identity(sequence: InteractionSequence) -> str:
@@ -5531,6 +5557,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return RESTART_GAME_KIND
     if isinstance(step, ScreenOverlayStep):
         return f"{SCREEN_OVERLAY_KIND}: {step.label}, {step.seconds} s bei ({step.x}, {step.y})"
+    if isinstance(step, ObjectImageCursorStep):
+        return f"Mauszeiger: {step.object_id} · Klickpunkt {step.x}, {step.y}"
     if isinstance(step, RestoreProjectCursorStep):
         return RESTORE_PROJECT_CURSOR
     if isinstance(step, PlayfieldCursorStep):
@@ -5698,7 +5726,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         measure = OBJECT_IMAGE_MEASURES[step.axis] if step.subject_kind == "object-image" else f"{step.axis.upper()}-Position"
         return f"{measure} von {step.subject} in {step.name} speichern"
     if isinstance(step, CalculateGameValueStep):
-        return f"{CALCULATE_GAME_VALUE_KIND}: {step.left} {step.operator} {step.right} → {step.name}"
+        left, right, result = (cue_operand_description(v) for v in (step.left, step.right, step.name))
+        return f"{CALCULATE_GAME_VALUE_KIND}: {left} {step.operator} {right} → {result}"
     if isinstance(step, MeasureGameValueGapStep):
         if step.point is not None:
             return f"Abstand: ({step.left}, {step.right}) zu ({step.point[0]}, {step.point[1]}) → {step.name}"
@@ -5869,6 +5898,11 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if isinstance(previous_overlay, ScreenOverlayStep):
             return replace(previous_overlay, x=x, y=y, seconds=seconds)
         raise ValueError("Bitte ein PNG-Bild zum Einblenden wählen.")
+    if kind == OBJECT_IMAGE_CURSOR:
+        values = (0 if x is None else x, 0 if y is None else y, 255 if amount is None else amount)
+        if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in values):
+            raise ValueError("Klickpunkt und Transparenzfarbe müssen ganze Zahlen sein.")
+        return ObjectImageCursorStep(target_id, *map(int, values))
     if kind == RESTORE_PROJECT_CURSOR:
         return RestoreProjectCursorStep()
     if kind == CAPTURE_PLAYFIELD_CURSOR:
@@ -6478,12 +6512,12 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
 
 INTERACTION_BRANCH_VALUE_KINDS = ("Spielvariable setzen", "Spielvariable ändern",
                                   "Spielvariable zufällig setzen", COPY_GAME_VALUE_KIND,
-                                  CALCULATE_GAME_VALUE_KIND, "Objektzustand setzen")
+                                  CALCULATE_GAME_VALUE_KIND, "Objektzustand setzen", "Warten", FRAME_WAIT_KIND)
 
 
 def edit_interaction_value_decision(raw, identity, path, operation, position=None, *,
                                     kind=None, target=None, source=None, amount=None,
-                                    comparison="==", right=None, random_upper=None):
+                                    comparison="==", right=None, random_upper=None, cases_text=None):
     document = parse_document(raw)
     sequence = next((item for item in document.interaction_sequences
                      if not item.story_generated and _identity(item) == identity), None)
@@ -6493,6 +6527,8 @@ def edit_interaction_value_decision(raw, identity, path, operation, position=Non
     def form(previous=None):
         if kind == BRANCH_CUE_KIND:
             return decision_from_form(kind, target, source, amount, comparison, previous)
+        if kind == CASES_CUE_KIND:
+            return cue_cases_from_form(cue_operand_from_form(target), cases_text, previous)
         if path and kind in INTERACTION_BRANCH_VALUE_KINDS:
             if kind == CALCULATE_GAME_VALUE_KIND:
                 return calculation_from_form(target, source, comparison, right)
@@ -6500,7 +6536,7 @@ def edit_interaction_value_decision(raw, identity, path, operation, position=Non
         raise ValueError("Bitte eine Wertentscheidung oder einen Wertschritt im Zweig wählen.")
 
     if operation != "append" and not path and (type(position) is not int
-            or not 0 <= position < len(sequence.steps) or not isinstance(sequence.steps[position], BranchCue)):
+            or not 0 <= position < len(sequence.steps) or not isinstance(sequence.steps[position], (BranchCue, CueCases))):
         raise ValueError("Bitte eine vorhandene Wertentscheidung wählen.")
     steps = edit_action_tree(sequence.steps, path, operation, position, kind, form)
     return _checked(replace(document, interaction_sequences=tuple(
@@ -6526,7 +6562,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     selected = int(step_number)
     if not 0 <= selected < len(steps):
         raise ValueError("Schritt existiert nicht")
-    if isinstance(steps[selected], BranchCue):
+    if isinstance(steps[selected], (BranchCue, CueCases)):
         raise ValueError("Bitte die Wertentscheidung in ihrem eigenen Abschnitt bearbeiten.")
     actor_id = _resolve_action_box(document, sequences[index].room, kind, actor_id)
     replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
@@ -6763,6 +6799,8 @@ def _step_fields(step):
     if isinstance(step, ScreenOverlayStep):
         return (SCREEN_OVERLAY_KIND, None, None, None, step.seconds, step.x, step.y,
                 "S", step.label, step.symbol)
+    if isinstance(step, ObjectImageCursorStep):
+        return (OBJECT_IMAGE_CURSOR, None, None, step.object_id, step.transparent, step.x, step.y, "S")
     if isinstance(step, RestoreProjectCursorStep):
         return (RESTORE_PROJECT_CURSOR, None, None, None, None, None, None, "S")
     if isinstance(step, PlayfieldCursorStep):
@@ -6907,7 +6945,7 @@ def _step_fields(step):
         return (ROOM_POSITION_VALUE_KIND, f"{step.subject_kind}:{step.axis}:{step.subject}",
                 None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, CalculateGameValueStep):
-        return (CALCULATE_GAME_VALUE_KIND, str(step.left), str(step.right), "var:" + step.name,
+        return (CALCULATE_GAME_VALUE_KIND, str(step.left), str(step.right), step.form_target(),
                 None, None, None, "S", step.operator)
     if isinstance(step, MeasureGameValueGapStep):
         kind = ROOM_POINT_DISTANCE_KIND if step.point is not None else GAME_VALUE_GAP_KIND

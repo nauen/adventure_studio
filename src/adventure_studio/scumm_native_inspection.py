@@ -40,6 +40,7 @@ class NativeInspectionPoint:
     variable: str
     marker: str
     caption: str | None = None
+    pause: str = "after"
 
     def __post_init__(self):
         if not isinstance(self.interaction, str) or not self.interaction:
@@ -53,6 +54,8 @@ class NativeInspectionPoint:
             raise ValueError("Für den Test einen vorhandenen Messwert wählen.")
         if not isinstance(self.marker, str) or not re.fullmatch(r"[a-z0-9]{12}", self.marker):
             raise ValueError("Der Testlauf braucht eine gültige Kennung.")
+        if self.pause not in ("before", "after"):
+            raise ValueError("Für den Test einen gültigen Zeitpunkt zum Anhalten wählen.")
 
     @property
     def uses_scratch(self) -> bool:
@@ -89,13 +92,16 @@ class NativeInspectionPoint:
         return (sample + f"{indent}dbgPrintBegin();\n"
                 f'{indent}dbgPrint("AS-DIAG {self.marker} {phase} %i{{{symbol}}}");\n')
 
+    def phase_commands(self, phase: str, label: str, palette, indent: str,
+                       byte_for=None, *, cue_symbols=None) -> str:
+        sample = self.marker_commands(phase, indent, cue_symbols=cue_symbols)
+        if self.pause != phase:
+            return sample
+        return sample + emit_room_notice(
+            RoomNoticeStep(label, presentation="modal"), indent, byte_for, palette=palette)
+
     def after_commands(self, label: str, palette, indent: str, byte_for=None, *, cue_symbols=None) -> str:
-        # The existing native banner handles normal continuation, palette,
-        # localized authored text and percent conversion. It is not a debug
-        # console and does not ask the player to enter a native identifier.
-        step = RoomNoticeStep(label, presentation="modal")
-        return (self.marker_commands("after", indent, cue_symbols=cue_symbols)
-                + emit_room_notice(step, indent, byte_for, palette=palette))
+        return self.phase_commands("after", label, palette, indent, byte_for, cue_symbols=cue_symbols)
 
 
 def inspection_value_choices(document, identity):
