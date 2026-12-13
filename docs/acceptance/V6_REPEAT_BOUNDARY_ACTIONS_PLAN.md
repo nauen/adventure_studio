@@ -1,6 +1,6 @@
 # Einen Rätseldurchlauf überspringen oder die Wiederholung gezielt abschließen
 
-**Vorbereitung für 2-V6, nicht implementiert oder abgenommen.** Ein
+**Teilfunktion für 2-V6; Browser- und Spielprüfung belegt.** Ein
 Wartungsablauf in Station 7 prüft mehrere Bedienfelder. Ein bereits
 geprüftes Feld überspringt nur die restlichen Aktionen dieses Durchlaufs.
 Wird das Ziel vorzeitig erreicht, endet die Prüfung regulär und der
@@ -10,8 +10,8 @@ oder Timingvarianten.
 
 ## Bestehenden Editor verwenden
 
-Im regulären Hintergrundablauf mit Wiederholung die zwei bekannten
-Aktionen für den Wiederholungsblock ergänzen: „Nächster Durchlauf“ und
+Im regulären Hintergrundablauf mit Wiederholung die zwei
+Aktionen für den Wiederholungsblock verwenden: „Nächster Durchlauf“ und
 „Wiederholung beenden“. Eine Bedingung verwenden Autoren wie bisher über
 „Wenn …, sonst …“ oder einen Fall. Kein zweiteiliger Ersatz aus neu
 gestarteten Hintergrundskripten und keine Rohskripte. Der vorhandene
@@ -52,3 +52,20 @@ bewirkt nur Aufräumen, keine Folgeübergabe. Desktop und 430 Pixel
 speichern, erneut öffnen und bytegleich exportieren; mit demselben
 Export in unverändertem ScummVM prüfen. Beide bisherigen Enden und
 Kontrollspielstand bleiben erhalten.
+
+## Nachweis im regulären Studio
+
+[Browser und unverändertes ScummVM mit Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/49068151172/artifacts/16656533605):
+Die drei Aktionen wurden in normalen Fällen und einem Wenn-Zweig
+eingefügt. Beide Ansichten (1440 und 430 Pixel) speichern dieselbe
+Projektdatei und exportieren bytegleich. SHA-256 des ZIP:
+`b010f800a2dbd665f6c8aa23e1f7a47e264dff179ba66f77c898b7c2dc8e12df`.
+
+Drei unabhängige Läufe im selben Spiel unterscheiden die Ergebnisse. Beim
+frühen Ende bleibt es bei drei begonnenen Durchläufen und einer vollständig
+ausgeführten Folge; die Übergabe läuft einmal ohne Abbruchaktion. Der
+Kontrolllauf erreicht Durchlauf vier und überspringt dessen Rest, bevor
+ebenfalls genau eine Übergabe erfolgt. Der ausdrückliche Stopp löst einmal
+die Abbruchaktion aus und keine Übergabe. Beide bisherigen Station-7-Enden
+und der Kontrollspielstand bleiben erhalten. Die Pflichtabnahme 2-V6
+bleibt offen.
