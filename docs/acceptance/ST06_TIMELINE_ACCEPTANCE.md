@@ -182,8 +182,8 @@ des Stations-Replays: Nur bei einer ausdrücklich angegebenen
 geänderten Zielposition werden andere Messwerte erwartet.
 
 Der Browser wählt die gespeicherte Evakuierung anhand ihrer echten
-Bedingungsvariante. Exportgleichheit und der Durchlauf im
-unveränderten ScummVM sind für diesen aufgesetzten Stand offen.
+Bedingungsvariante. Exportgleichheit und Durchlauf in unverändertem
+ScummVM wurden auf dem Vorbereitungszweig erneut nachgewiesen.
 
 Lokaler Chromium-Lauf bei 1440 und 430 Pixeln: vier vorhandene Schritte
 geändert, eine Verschiebung rückgängig gemacht und den zurückgesetzten
@@ -206,15 +206,15 @@ Kontrollspielstand blieben erhalten. Das ist ein durchgehender
 Nachweis für diesen Vorbereitungszweig, keine Integration in
 `main` und keine formale Phasenabnahme.
 
-### Erneuter Nachweis nach der Tabellenänderung (#947)
+### Erneuter Nachweis nach den Wiederholungsaktionen (#948)
 
-Der [Lauf für den angeglichenen Vorbereitungszweig](https://github.com/nauen/adventure_studio/actions/runs/49065768476/artifacts/16655734188)
+Der [Lauf für den angeglichenen Vorbereitungszweig](https://github.com/nauen/adventure_studio/actions/runs/49078322152/artifacts/16661826724)
 prüft denselben normalen Editorpfad samt vier Änderungen, Verschieben,
 Rückgängig und Wiederöffnen. Desktop und Handy erzeugen erneut das
 bytegleiche ZIP `dc84e4de3d5c70699a4bacf92afd418fc1b6cf2eff595706ed637bd019825a69`.
 
 Unverändertes ScummVM: bearbeitete Kamera X472, Pilotin X495,75, Halt
-4,001 s normal bzw. 1,558 s nach Escape. Der Kontrollschnitt bleibt bei
+4,034 s normal bzw. 1,541 s nach Escape. Der Kontrollschnitt bleibt bei
 6,070 s; die Kamera kehrt jeweils zu X160 zurück. Beide Enden und der
 Kontrollspielstand bestehen weiterhin. Der Nachweis steht auf dem
 Vorbereitungszweig; weder eine Integration in `main` noch die formale
