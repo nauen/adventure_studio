@@ -1963,13 +1963,15 @@
     "builtin:waitForMessage": {
       "status": "Teilbelegt",
       "bereich": "Dialog und Ton",
-      "studio": "Eine vorhandene klassische Sprachausgabe als normale gesprochene Zeile zuweisen. Der Export bindet das Abwarten ans Ende der Zeile.",
-      "export": "Ein erzeugter Sprecher- oder Ego-Aufruf wird unmittelbar vor weiteren Szenenschritten durch die Sprachwarteaktion abgeschlossen. Die tatsächliche exportierte Professor-Zeile mit Audio und Mundmarkern wurde in ScummVM gespielt.",
-      "offen": "Separat frei authorierbarer Wait-Schritt oder verschiedene gleichzeitig aktive Sprecher nicht nachgewiesen.",
+      "studio": "Klassische Sprachausgabe wartet am Ende ihrer eigenen Zeile. Im normalen Hintergrundablauf kann ein eigener Schritt auf laufenden Dialog oder eine Meldung warten, ohne feste Dauer.",
+      "export": "Professor belegt gebundenes Warten bei vertonter Sprache. In Station 7 belegt derselbe Desktop- und Handy-Export in ScummVM separates Warten auf eine laufende nichtmodale Raummeldung, Abbruch beim Stoppen und Weiterlaufen ohne Meldung.",
+      "offen": "Separater Warteablauf bei aufgezeichneter Sprache und spielweite Ausführung noch nicht in ScummVM geprüft.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L625",
       "belege": [
         "https://github.com/nauen/adventure_studio/blob/5700650f6f453dabfe37db272b8fa72816ffd5ef/src/adventure_studio/scumm_classic_voice_source.py#L22-L29",
-        "https://github.com/nauen/adventure_studio/actions/runs/47278414053/artifacts/15814967904"
+        "https://github.com/nauen/adventure_studio/actions/runs/47278414053/artifacts/15814967904",
+        "https://github.com/nauen/adventure_studio/actions/runs/49136109124/artifacts/16685163083",
+        "https://github.com/nauen/adventure_studio/actions/runs/49139481987/artifacts/16687610940"
       ]
     },
     "builtin:setActorTalkColor": {

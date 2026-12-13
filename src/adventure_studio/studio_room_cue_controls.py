@@ -7,7 +7,7 @@ from .scumm_verb_presentation import FALLBACK_GAME_VERBS
 from .scumm_game_state_sample import game_state_source_choices
 from .scumm_cue_condition import BRANCH_CUE_KIND, COMPARISONS, CONTINUE_CUE_KIND, LOCAL_CUE_VALUE_PREFIX, OPERATORS, BranchCue, cue_operand_description
 from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS
-from .scumm_frame_wait import FRAME_WAIT_KIND
+from .scumm_frame_wait import DIALOGUE_WAIT_KIND, FRAME_WAIT_KIND
 from .scumm_room_notice import ROOM_NOTICE_KIND
 from .scumm_cue_local_layout import CUE_TEMPORARY_LABELS
 from .scumm_project import PUZZLE_FLAG_ACTIONS, puzzle_flag_form_choices, puzzle_flag_label, puzzle_flag_names
@@ -115,7 +115,7 @@ def build_room_cue_controls(gr):
     variable_kinds = ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen",
                       COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND, CALCULATE_GAME_VALUE_KIND)
     queue_kinds = tuple(label for label, _ in QUEUED_GAME_ACTIONS.values())
-    kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten", FRAME_WAIT_KIND, ROOM_NOTICE_KIND,
+    kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten", FRAME_WAIT_KIND, DIALOGUE_WAIT_KIND, ROOM_NOTICE_KIND,
              *ROOM_PALETTE_ACTION_KINDS, *variable_kinds, *PUZZLE_FLAG_ACTIONS, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(),
              AUTHORED_PLAYER_COMMAND_KIND, *CUE_ACTOR_ACTIONS, *queue_kinds)
     with gr.Group(elem_id="room-cue-editor"):
@@ -289,12 +289,14 @@ def build_room_cue_controls(gr):
                         gr.update(choices=[("Hauptablauf", ROOT_BRANCH)], value=ROOT_BRANCH, visible=False)),
                     [native, room], outputs, show_progress="hidden")
 
-        def scope_actions(mode, current, part, repeats, until_stopped):
-            actions = ("Warten", *variable_kinds, *PUZZLE_FLAG_ACTIONS, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
+        def scope_actions(mode, current, part, repeats, until_stopped, inline_departure):
+            actions = ("Warten", DIALOGUE_WAIT_KIND, *variable_kinds, *PUZZLE_FLAG_ACTIONS, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
             if part == "steps" and type(repeats) in (int, float) and repeats > 1 and not until_stopped:
                 actions = (*actions, *CUE_REPEAT_ACTIONS)
             if part == "on_cancel":
                 actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, *DECISION_ACTIONS, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds, *CUE_TEMPORARY_LABELS, ROOM_NOTICE_KIND, "Auf Actor warten"))
+            if part == "on_cancel" or inline_departure:
+                actions = tuple(action for action in actions if action != DIALOGUE_WAIT_KIND)
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
 
         def show_feedback_verb(raw, mode, start):
@@ -460,7 +462,8 @@ def build_room_cue_controls(gr):
             active = next((entry for entry in document.room_cues
                            if (entry.room, entry.id) == (selected_room, selected_cue)), None) if document else None
             update = scope_actions(mode, current, part, active.repetitions if active else 1,
-                                   active.repeat_until_stopped if active else False)
+                                   active.repeat_until_stopped if active else False,
+                                   bool(active and mode == "room" and active.start_on_exit))
             next_kind = update.get("value")
             return (update, *(operands(raw, selected_room, next_kind, selected_cue=selected_cue, part=part) if next_kind else
                               (gr.skip(),) * len(operand_outputs)))

@@ -31,7 +31,7 @@ from .scumm_actor_palette_mapping import (ActorPaletteStep, CLASSIC_ACTOR_SHADOW
                                           resolve_actor_palette_operands)
 from .scumm_palette_transition import RoomPaletteTransition
 from .scumm_room_routes import room_route_aliases
-from .scumm_frame_wait import WaitScriptUpdates
+from .scumm_frame_wait import WaitForActiveMessage, WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
 from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
@@ -968,7 +968,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | CueRepeatAction | BranchCue | CueCases | DelayStep | WaitScriptUpdates | WalkActorStep | WaitActorStep | StopActorStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep | RoomNoticeStep
+RoomCueAction = CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | CueRepeatAction | BranchCue | CueCases | DelayStep | WaitScriptUpdates | WaitForActiveMessage | WalkActorStep | WaitActorStep | StopActorStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep | RoomNoticeStep
 
 
 @dataclass(frozen=True)
@@ -1423,6 +1423,7 @@ def _step_dict(step) -> dict:
         else {"type": "end_game"}
         if isinstance(step, EndGameStep)
         else {"type": "authored_player_command", **vars(step)} if isinstance(step, AuthoredPlayerCommand)
+        else {"type": "wait_for_active_message"} if isinstance(step, WaitForActiveMessage)
         else {"type": "queued_game_action", "operation": step.operation} if isinstance(step, QueuedGameActionStep)
         else {"type": "gameplay_control", "operation": step.operation} if isinstance(step, GameplayControlStep)
         else {"type": "pause_game"} if isinstance(step, PauseGameStep)
@@ -2489,7 +2490,8 @@ def _validate_document(document: GameDocument) -> None:
                        *((step, True) for step in walk_cue_actions(cue.on_cancel)))
         for step, cancelling in cue_actions:
             if local_departure and not cancelling and isinstance(step, (
-                    DelayStep, WaitScriptUpdates, WaitActorStep, RoomNoticeStep, AuthoredPlayerCommand, QueuedGameActionStep)):
+                    DelayStep, WaitScriptUpdates, WaitForActiveMessage, WaitActorStep, RoomNoticeStep,
+                    AuthoredPlayerCommand, QueuedGameActionStep)):
                 raise ValueError("Ein raumlokaler Ablauf muss beim Verlassen sofort enden. "
                                  "Warten und geplante Aktionen brauchen einen anderen Start.")
             if isinstance(step, CueTemporaryValue):
@@ -2519,6 +2521,10 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Eine Spieleraktion braucht einen laufenden Hintergrundablauf in ihrem Raum.")
                 if not any(h.id == step.target for h in room.hotspots):
                     raise ValueError(f"{room.name}/{cue.label}: Wähle ein vorhandenes Objekt in diesem Raum.")
+                continue
+            if isinstance(step, WaitForActiveMessage):
+                if cancelling:
+                    raise ValueError("Auf Dialog wartet nur ein Schritt im laufenden Hintergrundablauf.")
                 continue
             if isinstance(step, QueuedGameActionStep):
                 if cancelling:
@@ -3898,6 +3904,9 @@ def _parse_steps(raw_steps) -> tuple:
             keys = {"type", "verb", "target"}
             step = _only(raw_step, keys, keys)
             steps.append(AuthoredPlayerCommand(step["verb"], step["target"]))
+        elif kind == "wait_for_active_message":
+            _only(raw_step, {"type"}, {"type"})
+            steps.append(WaitForActiveMessage())
         elif kind == "queued_game_action":
             step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
             steps.append(QueuedGameActionStep(step["operation"]))
