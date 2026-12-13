@@ -19,13 +19,13 @@ class CueRepeatAction:
     def label(self):
         return next(label for label, action in CUE_REPEAT_ACTIONS.items() if action == self.operation)
 
-    def scummc(self, repetitions, indent):
-        if repetitions < 2:
-            raise ValueError("Die Aktion braucht eine feste Wiederholung mit mehreren Durchläufen.")
+    def scummc(self, repetitions, indent, *, until_stopped=False):
+        if not until_stopped and repetitions < 2:
+            raise ValueError("Die Aktion braucht eine Wiederholung.")
         if self.operation == "finish":
             return f"{indent}break {CUE_LOOP_LABEL};\n"
-        return (f"{indent}{_yield_before_next(repetitions)}\n"
-                f"{indent}continue {CUE_LOOP_LABEL};\n")
+        wait = "breakScript();" if until_stopped else _yield_before_next(repetitions)
+        return f"{indent}{wait}\n{indent}continue {CUE_LOOP_LABEL};\n"
 
 
 def _yield_before_next(repetitions):
@@ -53,10 +53,10 @@ def emit_cue_repeat(value: int, body: str, indent: str, *, until_stopped=False, 
     if not body or (value == 1 and not until_stopped):
         return body
     nested = "".join("    " + line if line.strip() else line for line in body.splitlines(keepends=True))
-    if until_stopped:
-        return f"{indent}while (1) {{\n{nested}{indent}    breakScript();\n{indent}}}\n"
-    amount = positive_operand(value)
     label = CUE_LOOP_LABEL + ": " if has_boundary_actions else ""
+    if until_stopped:
+        return f"{indent}{label}while (1) {{\n{nested}{indent}    breakScript();\n{indent}}}\n"
+    amount = positive_operand(value)
     return (f"{indent}int {CUE_INDEX};\n"
             f"{indent}{label}for ({CUE_INDEX} = 0; {CUE_INDEX} < {amount}; {CUE_INDEX} += 1) {{\n"
             f"{nested}"

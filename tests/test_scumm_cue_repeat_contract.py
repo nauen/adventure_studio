@@ -28,6 +28,21 @@ class CueRepeatTests(TestCase):
             with self.assertRaises(ValueError):
                 checked_repetitions(invalid)
 
+    def test_open_ended_boundaries_can_finish_or_yield_and_recheck(self):
+        from adventure_studio.scumm_cue_repeat import CueRepeatAction
+
+        indentation = "        "
+        finish = CueRepeatAction("finish").scummc(1, indentation, until_stopped=True)
+        skip = CueRepeatAction("next").scummc(1, indentation, until_stopped=True)
+        source = emit_cue_repeat(1, finish + skip, indentation,
+                                 until_stopped=True, has_boundary_actions=True)
+        self.assertIn("ASRepeatCue: while (1)", source)
+        self.assertIn("break ASRepeatCue;", source)
+        self.assertIn("breakScript();\n            continue ASRepeatCue;", source)
+        self.assertNotIn("ASCueIteration", source)
+        self.assertNotIn("ASRepeatCue", emit_cue_repeat(1, "        wait();\n",
+                                                       indentation, until_stopped=True))
+
     def test_exact_native_jump_distances_in_compiled_room(self):
         from adventure_studio.scumm_cue_repeat import _loop_edges, verify_compiled_cue_repeats
 
