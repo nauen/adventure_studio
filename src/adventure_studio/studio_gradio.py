@@ -8658,7 +8658,7 @@ def make_app():
                 raise gr.Error("Bitte eine ganze Zahl als rechten Textrand eingeben.") from error
 
         def movement_guarded_edit(action, draft, raw, *form, **options):
-            form, extra_notice_parts, music_mode = form[:-2], form[-2], form[-1]
+            form, music_mode, extra_notice_parts = form[:-2], form[-2], form[-1]
             form, named_fields = form[:-1 - FORMULA_INPUT_COUNT], form[-1 - FORMULA_INPUT_COUNT:]
             *args, cue, notice_text, notice_x, notice_y, verb_availability, verb_background, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path, notice_value, notice_suffix, cursor_x, cursor_y, palette_color, raster_imprint, speech_align, speech_left, speech_top, speech_edge, shadow_first, shadow_last = form
             if action is append_sequence_step:
@@ -8805,7 +8805,7 @@ def make_app():
                          native_notice_value, native_notice_suffix, native_cursor_hotspot_x, native_cursor_hotspot_y,
                          native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
                          native_shadow_first, native_shadow_last, named_call_formula, *named_call_values,
-                         notice_parts, checkpoint_music]
+                         checkpoint_music, notice_parts]
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,
