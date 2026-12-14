@@ -1,0 +1,40 @@
+name: Professor – bestehende Use-Quelle und Dialog im Studio prüfen
+on:
+  push:
+    branches: ['diagnostics/reference-browser-regression-20261214']
+permissions:
+  contents: read
+jobs:
+  professor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      CODESPACES: 'true'
+      GRADIO_ANALYTICS_ENABLED: 'False'
+      PYTHONPATH: src:tests:.
+      ADVENTURE_STUDIO_PROFESSOR_EVIDENCE: /tmp/professor-reference-evidence
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+      - run: python -m unittest -q test_source_bound_use test_professor_third_route test_scumm_dialogue_probe
+      - run: |
+          mkdir -p "$ADVENTURE_STUDIO_PROFESSOR_EVIDENCE"
+          nohup python -m adventure_studio.studio_gradio >"$ADVENTURE_STUDIO_PROFESSOR_EVIDENCE/gradio.log" 2>&1 </dev/null &
+          for attempt in $(seq 1 50); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat "$ADVENTURE_STUDIO_PROFESSOR_EVIDENCE/gradio.log"
+          exit 1
+      - run: python tests/gradio_browser_professor_third_route.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: professor-existing-source-regression
+          path: /tmp/professor-reference-evidence/
+          if-no-files-found: warn
