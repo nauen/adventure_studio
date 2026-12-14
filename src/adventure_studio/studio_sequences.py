@@ -105,7 +105,7 @@ from .scumm_queued_actor_turn import (HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FA
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND, RoomPaletteTransition, palette_transition_frames
-from .scumm_frame_wait import DIALOGUE_WAIT_KIND, FRAME_WAIT_KIND, WaitForActiveMessage, WaitScriptUpdates
+from .scumm_frame_wait import DIALOGUE_STOP_KIND, DIALOGUE_WAIT_KIND, FRAME_WAIT_KIND, StopActiveMessage, WaitForActiveMessage, WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer, apply_palette_action
 from .scumm_room_shadow import (
     ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND, SHADOW_SOURCE_UNCHANGED,
@@ -4976,6 +4976,8 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
             return RoomNoticeStep(subtitle if subtitle is not None else "")
         if kind == DIALOGUE_WAIT_KIND:
             return WaitForActiveMessage()
+        if kind == DIALOGUE_STOP_KIND:
+            return StopActiveMessage()
         if kind == CASES_CUE_KIND:
             return cue_cases_from_form(cue_operand_from_form(target_id), subtitle, previous)
         if kind in CUE_ACTOR_ACTIONS:
@@ -5689,6 +5691,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{AUTHORED_PLAYER_VERBS[step.verb]}: {step.target} (Spieleraktion)"
     if isinstance(step, WaitForActiveMessage):
         return DIALOGUE_WAIT_KIND
+    if isinstance(step, StopActiveMessage):
+        return DIALOGUE_STOP_KIND
     if isinstance(step, QueuedGameActionStep):
         return step.label
     if isinstance(step, GameplayControlStep):
@@ -6846,8 +6850,9 @@ def _step_fields(step):
                 source, None, target, amount, None, None, step.operator, "")
     if isinstance(step, AuthoredPlayerCommand):
         return (AUTHORED_PLAYER_COMMAND_KIND, step.verb, None, step.target, None, None, None, "S")
-    if isinstance(step, WaitForActiveMessage):
-        return (DIALOGUE_WAIT_KIND, None, None, None, None, 320, 100, "S")
+    if isinstance(step, (WaitForActiveMessage, StopActiveMessage)):
+        kind = DIALOGUE_WAIT_KIND if isinstance(step, WaitForActiveMessage) else DIALOGUE_STOP_KIND
+        return (kind, None, None, None, None, 320, 100, "S")
     if isinstance(step, QueuedGameActionStep):
         return (step.label, None, None, None, None, None, None, "S")
     if isinstance(step, ActorMovementAnimationStep):
