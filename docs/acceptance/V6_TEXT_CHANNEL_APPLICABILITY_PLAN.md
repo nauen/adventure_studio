@@ -43,3 +43,20 @@ oder eine Figur dieselben Einstellungen ignoriert.
 Der vorhandene normale Studio-Autorenweg bleibt
 „Testmarke protokollieren“ bzw. „Bestätigung anzeigen“. Es
 entsteht weder eine neue Bedieneinstellung noch eine Pflichtabnahme.
+
+## Sprecherlose Raummeldungen und Einprägung von Bildtext
+
+[Station-7-Gegenprobe in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49417497432/artifacts/16821426091):
+Mit `printMumble`, mit `printOverhead` und ohne beide Zusätze waren
+alle 1.796 veränderten Pixel der sprecherlosen Meldung an derselben
+Stelle identisch. Die beiden Register ändern hier nichts Sichtbares;
+das wird nicht auf Texte mit tatsächlichem Sprecher übertragen.
+
+Im Bildtext setzt `cursorPrintOverhead` nach `cursorPrintMumble`
+die Einprägung wieder auf den normalen Zustand zurück. Vor dem
+Neuzeichnen waren in beiden Bereichen 400 und 840 Textpixel
+sichtbar, danach 400 und 0, genau wie im unveränderten Kontrollfall.
+Der [normale Editorweg](V6_RASTER_TEXT_LIFETIME_PLAN.md#nachweis-im-regulären-studio)
+behält dafür die vorhandene Checkbox „Text im Raumbild behalten“.
+Die drei Rohbefehl-Varianten sind eine Vergleichsprobe und kein
+zweiter Bedienweg.
