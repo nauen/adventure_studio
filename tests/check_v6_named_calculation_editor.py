@@ -54,6 +54,7 @@ def browser(output, *, export=True):
                 report = page.locator("#named-calculation-report textarea")
                 preview = page.locator("#named-calculation-preview textarea")
                 fallback = page.locator("#named-calculation-fallback input")
+                use_fallback = page.locator("#named-calculation-use-fallback").get_by_role("checkbox")
                 if entry == baseline:
                     label.fill(LABEL)
                     names.fill("\n".join(INPUTS))
@@ -74,6 +75,7 @@ def browser(output, *, export=True):
                     page.locator("#named-calculation-save").click()
                     expect(page.get_by_text("Bitte ein Ergebnis für den Fall angeben, dass der Teiler null ist.",
                                             exact=False).first).to_be_visible()
+                    use_fallback.check()
                     fallback.fill(str(FALLBACK))
                     page.locator("#named-calculation-save").click()
                     expect(report).to_have_value("Berechnung gespeichert.")
@@ -101,6 +103,7 @@ def browser(output, *, export=True):
                     expect(label).to_have_value(LABEL)
                     expect(names).to_have_value("\n".join(INPUTS))
                     expect(preview).to_have_value(PREVIEW)
+                    expect(use_fallback).to_be_checked()
                     expect(fallback).to_have_value(str(FALLBACK))
                     choose("named-calculation-part", "Ergebnis › Links › Links: „Gesamtwert“")
                     expect(page.locator("#named-calculation-parameter [role=combobox]")).to_have_value(INPUTS[0])

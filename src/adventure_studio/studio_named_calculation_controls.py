@@ -36,8 +36,11 @@ def build_named_calculation_controls(gr):
             operator = gr.Dropdown(choices=CALCULATION_OPERATORS, value="+", label="Rechenart", visible=False,
                                    elem_id="named-calculation-operator")
         apply = gr.Button("Teil übernehmen", elem_id="named-calculation-apply")
-        fallback = gr.Number(label="Ersatzergebnis bei Division durch null (falls nötig)", precision=0,
-                             elem_id="named-calculation-fallback")
+        with gr.Row():
+            use_fallback = gr.Checkbox(label="Bei Division durch null ein Ersatzergebnis verwenden",
+                                       elem_id="named-calculation-use-fallback")
+            fallback = gr.Number(value=0, label="Ersatzergebnis", precision=0, visible=False,
+                                 elem_id="named-calculation-fallback")
         with gr.Row():
             save = gr.Button("Berechnung speichern", elem_id="named-calculation-save")
             delete = gr.Button("Berechnung entfernen", elem_id="named-calculation-delete")
@@ -75,11 +78,14 @@ def build_named_calculation_controls(gr):
     def display(item, message=""):
         expression = item.expression if item else 0
         text = "\n".join(item.inputs) if item else ""
+        alternative = item.zero_divisor_result if item else None
         return (item.label if item else "", text, formula_preview(expression), part_options(expression, ""),
-                *part_fields(expression, "", text), item.zero_divisor_result if item else None,
+                *part_fields(expression, "", text), alternative is not None,
+                gr.update(value=alternative if alternative is not None else 0, visible=alternative is not None),
                 item, expression, message)
 
-    fields = [label, names, preview, part, kind, number, parameter, operator, fallback, source, draft, report]
+    fields = [label, names, preview, part, kind, number, parameter, operator,
+              use_fallback, fallback, source, draft, report]
 
     def bind(native):
         native.change(options, [native], [pick], trigger_mode="always_last", show_progress="hidden")
@@ -94,6 +100,8 @@ def build_named_calculation_controls(gr):
                 raise gr.Error(str(error)) from error
 
         part.input(load_part, [draft, part, names], [kind, number, parameter, operator], show_progress="hidden")
+        use_fallback.input(lambda enabled: gr.update(visible=enabled), [use_fallback], [fallback],
+                           show_progress="hidden")
         kind.input(lambda value: tuple(gr.update(visible=value == mode)
                                        for mode in ("Zahl", "Eingabe", "Rechenart")),
                    [kind], [number, parameter, operator], show_progress="hidden")
@@ -133,10 +141,11 @@ def build_named_calculation_controls(gr):
             if selected is not None and (stored is None or stored != formula_definition(raw, selected)):
                 raise ValueError("Bitte die Berechnung erneut auswählen.")
 
-        def save_formula(raw, selected, stored, title, text, expression, adjustment):
+        def save_formula(raw, selected, stored, title, text, expression, use_alternative, adjustment):
             try:
                 check(raw, selected, stored)
-                raw, identifier = save_named_calculation(raw, selected, title, inputs(text), expression, adjustment)
+                raw, identifier = save_named_calculation(raw, selected, title, inputs(text), expression,
+                                                         adjustment if use_alternative else None)
                 return (raw, options(raw, value=identifier),
                         *display(formula_definition(raw, identifier), "Berechnung gespeichert."))
             except ValueError as error:
@@ -150,7 +159,7 @@ def build_named_calculation_controls(gr):
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
-        save.click(save_formula, [native, pick, source, label, names, draft, fallback],
+        save.click(save_formula, [native, pick, source, label, names, draft, use_fallback, fallback],
                    [native, pick, *fields], concurrency_id="named-calculation", concurrency_limit=1)
         delete.click(delete_formula, [native, pick, source], [native, pick, *fields],
                      concurrency_id="named-calculation", concurrency_limit=1)
