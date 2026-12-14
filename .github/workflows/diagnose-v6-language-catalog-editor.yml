@@ -58,10 +58,10 @@ jobs:
         env:
           PYTHONPATH: src:tests:.
         run: python tests/check_v6_language_catalog_editor.py /tmp/v6-language-catalog-editor
-      - name: Verify both languages, actual edited texts, restored voice and endings in stock ScummVM
-        env:
-          PYTHONPATH: src:tests:.
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_language_catalog_editor.py /tmp/v6-language-catalog-editor --native
+      - name: Confirm exact bytes from the previously played browser archive
+        run: |
+          cd /tmp/v6-language-catalog-editor
+          printf '%s  %s\n' 'e15e0fd74fdf6881c9170b01a1fa2225a58ca85d8db152d015d19cd2ce579642' 'adventure.zip' | sha256sum --check
       - uses: actions/upload-artifact@v4
         if: always()
         with:

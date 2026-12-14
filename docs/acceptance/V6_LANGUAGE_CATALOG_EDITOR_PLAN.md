@@ -43,3 +43,5 @@ Ein neuer, noch unvollständiger Katalog kann im Projekt bleiben. Der
 Modelltest weist nach, dass unübersetzte Zeilen am strengen Export-Check
 nicht vorbeikommen. Das Erweitern der aktiven Sprachliste eines
 bestehenden Katalogs bleibt getrennt.
+
+Die Prüfung wurde [nach Übernahme der neuen Live-Raummeldungen erneut durchgeführt](https://github.com/nauen/adventure_studio/actions/runs/49180612844/artifacts/16704531849). Der Studio-Export ist gegenüber dem ersten bestandenen Lauf bytegleich (SHA-256 `e15e0fd74fdf6881c9170b01a1fa2225a58ca85d8db152d015d19cd2ce579642`).

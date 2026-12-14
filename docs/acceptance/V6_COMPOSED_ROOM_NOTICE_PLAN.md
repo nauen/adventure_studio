@@ -1,7 +1,7 @@
 # Mehrere aktuelle Werte in einer Statusmeldung
 
 **2-V6, Teilnachweis.** Autoren können den Zustand eines Rätsels in einer
-einzigen Meldung zusammenfassen können, zum Beispiel „Druck: 37 bar,
+einzigen Meldung zusammenfassen, zum Beispiel „Druck: 37 bar,
 Ladung: 84 %, Anlage bereit“. Die Reihenfolge der Text- und Wertebausteine
 ist Teil der Meldung. Die Werte werden beim Anzeigen gelesen, nicht beim
 Speichern oder Export festgeschrieben. Bestehende Meldungen bleiben
@@ -35,3 +35,14 @@ im unveränderten ScummVM. Die Varianten 37 / 84 / „Ready“ und
 Vergleichsmeldungen am gleichen Ort. Prozentzeichen bleiben erhalten.
 Beide alten Station-7-Enden und der Kontrollspielstand blieben erhalten.
 
+
+## Deutsche Sonderzeichen
+
+Ein Folgefehler im Export ließ zusammengesetzte Textteile und benannte Texte
+bei der Zeichensatzplanung aus. Die Korrektur sammelt die tatsächlich
+sichtbaren Zeichen auch aus diesen Quellen. Der [erneute Browser- und
+Spielnachweis](https://github.com/nauen/adventure_studio/actions/runs/49180839707/artifacts/16704512294) prüft „Höhe“ in einem Textbaustein und „Prüfen“ als
+laufenden Textwert. Desktop und Handy erzeugen bytegleich denselben Export;
+beide Meldungen stimmen in unverändertem ScummVM pixelgleich mit den
+statischen Vergleichstexten überein. Beide Enden und der Kontrollspielstand
+blieben erhalten.
