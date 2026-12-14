@@ -1,4 +1,4 @@
-name: Wiederverwendbare Berechnung vom Studio bis zum Spiel
+name: Berechnung mit mehreren Eingaben vom Studio bis zum Spiel
 on:
   push:
     branches: ['diagnostics/v6-named-calculation-link']
@@ -53,7 +53,7 @@ jobs:
       - name: Verify formula, target and persistence contracts
         env:
           PYTHONPATH: src:tests:.
-        run: python -m unittest -q test_scumm_named_calculation test_scumm_value_calculation test_studio_project
+        run: python -m unittest -q test_scumm_named_calculation test_scumm_value_calculation test_studio_project test_studio_formula_draft test_v6_multi_input_calculation
       - name: Author two calls and reopen on desktop and phone
         env:
           PYTHONPATH: src:tests:.

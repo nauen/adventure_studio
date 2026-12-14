@@ -529,6 +529,7 @@ def make_app():
     speech_actions = ("Gesprochene Zeile", THOUGHT_KIND)
     # A None dropdown value means “no selection”; it cannot display this choice.
     current_speaker = "speech:current-player"
+    from .studio_notice_composer import build_notice_composer, complete_notice_parts
     from .scumm_cue_local_layout import LOCAL_COUNT as FORMULA_INPUT_COUNT
     from .studio_named_calculation_controls import build_named_calculation_controls, formula_definition
     from .studio_sequences import NAMED_CALCULATION_KIND
@@ -1095,7 +1096,8 @@ def make_app():
         path.write_text(project, encoding="utf-8")
         return str(path)
 
-    def native_game(raw, scummc_path, linked, story_raw, translation_file, write_room_names, write_dependency_report=False):
+    def native_game(raw, scummc_path, linked, story_raw, translation_file, write_room_names,
+                    write_dependency_report=False, write_linker_bundle=False):
         if raw is None or not scummc_path.strip():
             raise gr.Error("Native Projektdatei und ScummC-Pfad sind erforderlich")
         path = Path(tempfile.mkdtemp(prefix="adventure-studio-native-game-")) / "adventure.zip"
@@ -1105,7 +1107,8 @@ def make_app():
             return str(export_native_project(raw, Path(scummc_path.strip()), path,
                                              story_raw=story_raw if linked else None,
                                              language_catalog_raw=catalog_raw,
-                                             write_room_names=write_room_names, write_dependency_report=write_dependency_report))
+                                             write_room_names=write_room_names, write_dependency_report=write_dependency_report,
+                                             write_linker_bundle=write_linker_bundle))
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"Nativer SCUMM-Export fehlgeschlagen: {error}") from error
 
@@ -2078,6 +2081,7 @@ def make_app():
                                                       elem_id="native-notice-value")
                     native_notice_suffix = gr.Textbox(label="Text danach (optional)",
                                                       elem_id="native-notice-suffix")
+                notice_parts, notice_composer_outputs, render_notice_parts, bind_notice_composer = build_notice_composer(gr)
                 native_verb_availability = gr.Radio(
                     label="Verfügbarkeit im Spiel",
                     choices=[("Unverändert", "unchanged"),
@@ -2819,6 +2823,8 @@ def make_app():
                 label="Optional: vollständiger Story-Sprachkatalog (language-catalog.json)",
                 file_types=[".json"], type="filepath", elem_id="native-localization-catalog")
             gr.Markdown("Der Sprachkatalog bleibt beim Speichern im gemeinsamen Studio-Projekt. Der native Export übersetzt Story-Texte und VOC-Untertitel gemeinsam. Die Quellsprache muss der VOC-Standardsprache entsprechen; jede VOC-Sprache muss im Katalog stehen.")
+            from .studio_language_catalog_controls import build_language_catalog_controls
+            bind_language_editor = build_language_catalog_controls(gr)
             build_charset_preview_controls(gr, native_translation_file, native_state, scummc_path)
             native_write_room_names = gr.Checkbox(
                 label="Raumnamen im Paket mitgeben", value=False, elem_id="native-export-write-room-names")
@@ -2826,6 +2832,9 @@ def make_app():
                 label="Ressourcen-Abhängigkeiten im ZIP mitgeben", value=False,
                 info="Listet Skripte und Ressourcen auf, die ScummC für die einzelnen Räume eingelesen hat.",
                 elem_id="native-export-dependencies")
+            native_export_linker_bundle = gr.Checkbox(
+                label="Linker-Eingaben zum Nachbauen mitgeben", value=False, elem_id="native-export-linker-bundle",
+                info="Legt die tatsächlich verwendeten Spielobjekte und geprüften Linker-Einstellungen separat im ZIP ab.")
             native_game_button = gr.Button("Natives SCUMM-ZIP bauen", elem_id="native-game-export-button")
             native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
             gr.Markdown("**Testspiel prüfen:** Spielwerte am aktuell gewählten Interaktionsablauf messen. "
@@ -3113,6 +3122,7 @@ def make_app():
                              concurrency_id="native-step-editor", concurrency_limit=1)
 
         bind_custom_verbs(native_state, native_verb, native_sequence, native_translation_file)
+        bind_language_editor(state, native_state, native_linked, native_translation_file)
 
         from .scumm_cursor import import_cursor_png, preview_cursor
 
@@ -5015,6 +5025,8 @@ def make_app():
                 choices += [(f"Textwert: {name}", f"caption:{name}") for name in caption_value_names(document)]
             return choices
 
+        bind_notice_composer(native_state, native_kind, ROOM_NOTICE_KIND, notice_value_choices)
+
         def show_notice_value(kind, raw):
             return (gr.update(visible=kind == ROOM_NOTICE_KIND),
                     gr.update(choices=notice_value_choices(raw)) if kind == ROOM_NOTICE_KIND else gr.skip())
@@ -6723,7 +6735,8 @@ def make_app():
                     fields[7] if fixed_speech else "default",
                     *(fields[5:7] if fixed_speech else (None, None)),
                     str(fields[9]) if fixed_speech and len(fields) > 9 else "", *cue_start_view(context[3]),
-                    *(fields[9:11] if fields[0] == ROOM_SHADOW_KIND else ("", "")), *formula_form)
+                    *(fields[9:11] if fields[0] == ROOM_SHADOW_KIND else ("", "")), *formula_form,
+                    *render_notice_parts(fields[9] if live_notice and len(fields) > 9 else ()))
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -6735,7 +6748,8 @@ def make_app():
                      native_overlay_file, native_overlay_name, native_cursor_hotspot_x, native_cursor_hotspot_y,
                      native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
                      cue_start_panel, cue_start_input, cue_start_source, cue_start_number,
-                     native_shadow_first, native_shadow_last, named_call_formula, *named_call_values]
+                     native_shadow_first, native_shadow_last, named_call_formula, *named_call_values,
+                     *notice_composer_outputs]
         def native_choose_sequence(raw, identity, room=None, loaded=None):
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
@@ -8608,6 +8622,7 @@ def make_app():
                 raise gr.Error("Bitte eine ganze Zahl als rechten Textrand eingeben.") from error
 
         def movement_guarded_edit(action, draft, raw, *form, **options):
+            form, extra_notice_parts = form[:-1], form[-1]
             form, named_fields = form[:-1 - FORMULA_INPUT_COUNT], form[-1 - FORMULA_INPUT_COUNT:]
             *args, cue, notice_text, notice_x, notice_y, verb_availability, verb_background, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path, notice_value, notice_suffix, cursor_x, cursor_y, palette_color, raster_imprint, speech_align, speech_left, speech_top, speech_edge, shadow_first, shadow_last = form
             if action is append_sequence_step:
@@ -8671,7 +8686,19 @@ def make_app():
                     options["text_right"] = optional_text_right(raster_clip)
                     if notice_value is not None and notice_value not in {value for _, value in notice_value_choices(raw)}:
                         raise gr.Error("Wähle einen vorhandenen Spiel- oder Textwert.")
-                    args = (*args[:index - 2], notice_value, notice_suffix, *args[index:])
+                    try:
+                        allowed = {value for _, value in notice_value_choices(raw)}
+                        for part in extra_notice_parts:
+                            if part.kind != "text" and (("var:" if part.kind == "number" else "caption:") + part.value
+                                                        not in allowed):
+                                raise ValueError("Bitte die Spiel- oder Textwerte der Meldung erneut auswählen.")
+                        composed = complete_notice_parts(notice_text, notice_value, notice_suffix, extra_notice_parts)
+                    except ValueError as error:
+                        raise gr.Error(str(error)) from error
+                    if composed:
+                        args = (*args[:index - 2], None, None, *args[index:index + 5], composed, *args[index + 6:])
+                    else:
+                        args = (*args[:index - 2], notice_value, notice_suffix, *args[index:])
             elif kind in speech_actions:
                 if args[index - 2] == current_speaker:
                     args = (*args[:index - 2], None, *args[index - 1:])
@@ -8734,7 +8761,8 @@ def make_app():
                          native_rectangle_x, native_rectangle_y, native_snapshot_verbs, native_overlay_file,
                          native_notice_value, native_notice_suffix, native_cursor_hotspot_x, native_cursor_hotspot_y,
                          native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
-                         native_shadow_first, native_shadow_last, named_call_formula, *named_call_values]
+                         native_shadow_first, native_shadow_last, named_call_formula, *named_call_values,
+                         notice_parts]
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,
@@ -8771,8 +8799,8 @@ def make_app():
                 concurrency_id="native-step-editor", concurrency_limit=1)
         native_json_button.click(native_download, [native_state, native_linked, state], [native_json_download])
         native_game_button.click(native_game, [native_state, scummc_path, native_linked, state,
-                                               native_translation_file, native_write_room_names, native_export_dependencies],
-                                 [native_game_download])
+                                               native_translation_file, native_write_room_names, native_export_dependencies,
+                                               native_export_linker_bundle], [native_game_download])
         from .scumm_native_inspection import inspection_value_choices
 
         def native_inspection_values(raw, identity, primary):
