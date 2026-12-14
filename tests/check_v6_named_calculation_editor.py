@@ -66,7 +66,7 @@ def browser(output, *, export=True):
 
                     use("Rechenart", "named-calculation-operator", "Addieren", "(0 + 1)")
                     choose("named-calculation-part", "Ergebnis › Links: 0")
-                    use("Rechenart", "named-calculation-operator", "Dividieren", "((0 ÷ 1) + 1)")
+                    use("Rechenart", "named-calculation-operator", "Ganzzahlig teilen", "((0 ÷ 1) + 1)")
                     choose("named-calculation-part", "Ergebnis › Links › Links: 0")
                     use("Eingabe", "named-calculation-parameter", INPUTS[0], "((„Gesamtwert“ ÷ 1) + 1)")
                     choose("named-calculation-part", "Ergebnis › Links › Rechts: 1")

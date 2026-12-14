@@ -25,8 +25,9 @@ Skriptnacharbeit nötig sein.
 
 ## Abgrenzung und Nachweis
 
-`tests/test_v6_multi_input_calculation.py` sichert getrennt den bereits
-funktionierenden Modell-/Aufrufvertrag und den noch fehlenden Definitionszugang.
+`tests/test_v6_multi_input_calculation.py` schützt den Modell- und
+Aufrufvertrag. Der getrennte Browsertest
+`tests/check_v6_named_calculation_editor.py` prüft den Definitionszugang.
 Das Modell-Fixture ist keine UI-Abnahme.
 
 Für die Abnahme „Kalibrierung pro Einheit“ in der normalen Oberfläche
