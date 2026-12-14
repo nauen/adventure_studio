@@ -21,3 +21,14 @@ in den gemeinsam verwendeten Textkanal, nicht in den Bildtextkanal.
 Farbe, Zentrierung und rechte Grenze sind nicht getrennt am Spielbild
 nachgewiesen. Nicht abgenommen: Wiederherstellung aus einem Spielstand,
 Escape, Hintergrundabläufe und andere Textkanäle.
+
+## Ein Autorenwerkzeug, drei native Schreibweisen
+
+`printEnd`, `actorPrintEnd` und `egoPrintEnd` speichern die Vorgabe
+für denselben Kanal. Meldung und Figur wählen ihre Sprecher unterschiedlich,
+aber [ScummVM nutzt für beide Kanal 0](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2808-L2832).
+[`End` speichert nur die Einstellungen dieses Kanals](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3715-L3722);
+es sagt keinen Text. Studio verwendet deshalb den einen vorhandenen Schritt.
+Der Spielnachweis oben beobachtet Raummeldung und aktuelle Spielfigur
+nach dem vom Studio erzeugten `printEnd`, nicht die anderen Bytefolgen
+oder eine separat gewählte Sprecherfigur.
