@@ -6762,6 +6762,10 @@ def make_app():
                      native_shadow_first, native_shadow_last, named_call_formula, *named_call_values,
                      *notice_composer_outputs]
         def native_choose_sequence(raw, identity, room=None, loaded=None):
+            if raw and identity and identity not in {value for _, value in sequence_choices(raw)}:
+                # A guard edit can replace the selected identity while this
+                # read is in flight. Its writer already published the new form.
+                return (gr.skip(),) * (3 + len(condition_outputs) + len(step_form))
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
             # Selecting the already loaded step must not replace the author's draft.
@@ -6772,7 +6776,7 @@ def make_app():
         # Edits still validate their loaded identity against the project.
         native_sequence.input(native_choose_sequence, [native_state, native_sequence, native_room, native_step_loaded],
                               [native_step, native_steps, native_skippable, *condition_outputs, *step_form],
-                              queue=False, trigger_mode="always_last", show_progress="hidden")
+                              preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
         native_step.input(native_step_update,
                           [native_state, native_sequence, native_step, native_step_loaded], step_form,
                           trigger_mode="always_last", concurrency_id="native-step-editor",
@@ -8764,9 +8768,15 @@ def make_app():
                                                          condition_operator=atomic_operator))
             return publish_condition(action, args[0])
 
-        native_bind_use.click(lambda raw, identity, item: native_edit(bind_use_sequence, raw, identity, item),
-                              [native_state, native_sequence, native_use_source],
-                              [native_state, *native_outputs, native_report])
+        # The button binds the existing sequence to its own uniquely resolved
+        # source, not a possibly unrelated draft in the Use-rule editor.
+        def bind_existing_use(raw, identity):
+            result = publish_action(native_edit(bind_use_sequence, raw, identity), 0)
+            return publish_condition(result, identity.split("|", 1)[0])
+
+        native_bind_use.click(bind_existing_use, [native_state, native_sequence],
+                              list(dict.fromkeys([*action_outputs, *condition_outputs])),
+                              concurrency_id="native-step-editor", concurrency_limit=1)
         notice_inputs = [native_notice_text, native_notice_x, native_notice_y, native_verb_availability,
                          native_verb_background, native_choice_fallback, native_raster_alignment, native_raster_clip,
                          native_rectangle_x, native_rectangle_y, native_snapshot_verbs, native_overlay_file,
