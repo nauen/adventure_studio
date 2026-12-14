@@ -6,6 +6,32 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Bildtexte verwenden eine wiederverwendbare Vorgabe:** Einmal Position
+festlegen, bei einem einzelnen Bildtext abweichen und danach wieder die
+Vorgabe nutzen. [Station 7](acceptance/V6_RASTER_TEXT_DEFAULT_PLAN.md#nachweis-im-normalen-studio)
+belegt den Ablauf mit bytegleichen Handy- und Desktop-Exporten. Normale
+Raummeldungen und beide Spielenden bleiben unverändert.
+
+**Figur aus einem anderen Raum erscheinen lassen:** Im Interaktionseditor
+eine Figur und ein Zielobjekt im aktuellen Raum wählen. In
+[Station 7](acceptance/V6_PLACE_ACTOR_AT_OBJECT.md#figur-aus-einem-anderen-raum-erscheinen-lassen)
+erscheint der Kurier beim Rückweg und folgt bei erneutem Auslösen dessen
+versetztem Anlaufpunkt. Desktop/Handy exportieren bytegleich; beide
+Endläufe und der Kontrollspielstand bleiben in unverändertem ScummVM erhalten.
+
+**Figur am Raumpunkt prüfen:** Im Interaktionseditor den Treffer einer
+benannten Figur als 0 oder 1 speichern. [Station 7](acceptance/V6_ACTOR_AT_ROOM_POINT_PLAN.md#nachweis-im-normalen-studio)
+belegt den Treffer vor und nach einer Versetzung.
+[Native macOS-Ausgabe](acceptance/CLEAN_WHEEL_START_PLAN.md#native-ausgabedateien-unter-macos):
+Der Apple-Silicon-Export von Station 7 war bytegleich mit dem unter
+Linux gespielten Paket. Kein eigener Installer oder macOS-Spieltest.
+
+**Laufende Ansagen bei einem Ereignis beenden:** Ein Hintergrundablauf
+kann die gerade sichtbare Spielmeldung beenden und ohne feste Wartezeit
+fortfahren. [Station 7 im Studio und in ScummVM](acceptance/V6_DISMISS_ACTIVE_DIALOGUE_PLAN.md#nachweis-im-regulären-studio)
+vergleicht dieselbe Ansage mit und ohne Abbruch sowie einen Ablauf ohne
+aktive Ansage.
+
 **Spielpakete ohne Projekt prüfen:** Der Export-Inspektor bietet einen
 [teilbaren Strukturbericht](acceptance/V6_EXPORT_PACKAGE_REPORT_PLAN.md#nachweis-im-normalen-studio)
 mit Prüfsummen, Räumen und Ressourcen. Der Bericht ist bei gleichem

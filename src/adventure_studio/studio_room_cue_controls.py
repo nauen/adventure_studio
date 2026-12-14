@@ -8,7 +8,7 @@ from .scumm_verb_presentation import FALLBACK_GAME_VERBS
 from .scumm_game_state_sample import game_state_source_choices
 from .scumm_cue_condition import BRANCH_CUE_KIND, COMPARISONS, CONTINUE_CUE_KIND, LOCAL_CUE_VALUE_PREFIX, OPERATORS, BranchCue, cue_operand_description
 from .scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND, AUTHORED_PLAYER_VERBS, QUEUED_GAME_ACTIONS
-from .scumm_frame_wait import DIALOGUE_WAIT_KIND, FRAME_WAIT_KIND
+from .scumm_frame_wait import DIALOGUE_STOP_KIND, DIALOGUE_WAIT_KIND, FRAME_WAIT_KIND
 from .scumm_room_notice import ROOM_NOTICE_KIND
 from .scumm_cue_local_layout import CUE_TEMPORARY_LABELS
 from .scumm_project import PUZZLE_FLAG_ACTIONS, puzzle_flag_form_choices, puzzle_flag_label, puzzle_flag_names
@@ -128,7 +128,7 @@ def build_room_cue_controls(gr):
     variable_kinds = ("Spielvariable setzen", "Spielvariable ändern", "Spielvariable zufällig setzen",
                       COPY_GAME_VALUE_KIND, CAPTURE_CUE_VALUE_KIND, CALCULATE_GAME_VALUE_KIND)
     queue_kinds = tuple(label for label, _ in QUEUED_GAME_ACTIONS.values())
-    kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten", FRAME_WAIT_KIND, DIALOGUE_WAIT_KIND, ROOM_NOTICE_KIND,
+    kinds = (*SOUND_EFFECT_KINDS, "Objektzustand setzen", "Warten", FRAME_WAIT_KIND, DIALOGUE_WAIT_KIND, DIALOGUE_STOP_KIND, ROOM_NOTICE_KIND,
              *ROOM_PALETTE_ACTION_KINDS, *variable_kinds, *PUZZLE_FLAG_ACTIONS, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(),
              AUTHORED_PLAYER_COMMAND_KIND, *CUE_ACTOR_ACTIONS, *queue_kinds)
     with gr.Group(elem_id="room-cue-editor"):
@@ -320,7 +320,7 @@ def build_room_cue_controls(gr):
                     [native, room], outputs, show_progress="hidden")
 
         def scope_actions(mode, current, part, repeats, until_stopped, inline_departure):
-            actions = ("Warten", DIALOGUE_WAIT_KIND, *variable_kinds, *PUZZLE_FLAG_ACTIONS, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
+            actions = ("Warten", DIALOGUE_WAIT_KIND, DIALOGUE_STOP_KIND, *variable_kinds, *PUZZLE_FLAG_ACTIONS, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds) if mode == "game" else kinds
             if part == "steps" and (until_stopped or (type(repeats) in (int, float) and repeats > 1)):
                 actions = (*actions, *CUE_REPEAT_ACTIONS)
             if part == "on_cancel":

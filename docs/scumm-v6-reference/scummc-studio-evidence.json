@@ -488,11 +488,13 @@
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
       "studio": "Native Interaktionsabläufe → An einem Raumobjekt platzieren → Figur und Objekt wählen.",
-      "export": "Derselbe gespeicherte und in zwei Browsergrößen neu geöffnete Export setzt die Technikerin in Stock ScummVM ursprünglich und nach Verschieben am Ausgang ein. Aufgenommenes Relais bleibt ohne Sprung; Türziel und alte Endläufe bleiben auch nach Escape erhalten.",
-      "offen": "Raumübergreifender Figurenauftritt hat nur Modellnachweis. Ein Ziel in einem ungeladenen Raum bleibt ungeprüft.",
+      "export": "Derselbe gespeicherte und in zwei Browsergrößen neu geöffnete Export setzt die Technikerin in Stock ScummVM ursprünglich und nach Verschieben am Ausgang ein. Aufgenommenes Relais bleibt ohne Sprung; Türziel und alte Endläufe bleiben auch nach Escape erhalten. Ein separat im Studio gespeicherter Kurier aus dem Reaktor erscheint im geladenen Technikgang erst an x16, nach Verschieben und erneutem Auslösen an x168. Desktop und Handy exportieren bytegleich; beide Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Ein Objekt als Ziel in einem anderen, noch nicht geladenen Raum ist nicht nachgewiesen.",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47708521810/artifacts/16012816168",
-        "https://github.com/nauen/adventure_studio/actions/runs/47709250799/artifacts/16012838573"
+        "https://github.com/nauen/adventure_studio/actions/runs/47709250799/artifacts/16012838573",
+        "https://github.com/nauen/adventure_studio/actions/runs/49284335991/artifacts/16750917930",
+        "https://github.com/nauen/adventure_studio/actions/runs/49289402317/artifacts/16752057598"
       ],
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L970-L976"
     },
@@ -782,13 +784,14 @@
     "builtin:stopTalking": {
       "status": "Teilbelegt",
       "bereich": "Dialog und Sprache",
-      "studio": "Beim Autorieren einer gesprochenen Zeile mit nativer Stimme den Interaktionsablauf als mit Escape überspringbar speichern. Das Studio exportiert den nötigen Gesprächsstopp automatisch.",
-      "export": "Professor: Escape beendet die hörbare Stimme und stellt den geschlossenen Mund in rund 0,10 s wieder her. Beide bisherigen Endläufe bestanden.",
-      "offen": "Ein ausdrücklicher Gesprächsstopp mitten in einem regulären, nicht übersprungenen Ablauf fehlt als separat geprüfter Autorenpfad.",
+      "studio": "Hintergrundablauf → „Laufenden Dialog oder Meldung beenden“ für die aktuell laufende Sprechzeile oder Spielmeldung. Separat im überspringbaren Interaktionsablauf beendet Escape die gesprochene Zeile.",
+      "export": "Station 7: Projekt und Spiel-ZIP am Desktop und Handy bytegleich; dieselbe Meldung bleibt ohne Abbruch 4,79 s, mit Befehl 1,80 s sichtbar. Folgeaktion läuft auch ohne aktive Meldung. Professor belegt unabhängig den hörbaren Stopp einer Stimme bei Escape; beide Referenzenden blieben erhalten.",
+      "offen": "Gesprochene VOC-Zeile bei ausdrücklich ausgelöstem Abbruch sowie spielweiter Ablauf und Stopphandler separat in unverändertem ScummVM prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L915-L916",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47278414053/artifacts/15814967904",
-        "https://github.com/nauen/adventure_studio/actions/runs/47280428806/artifacts/15815536646"
+        "https://github.com/nauen/adventure_studio/actions/runs/47280428806/artifacts/15815536646",
+        "https://github.com/nauen/adventure_studio/actions/runs/49257611999/artifacts/16737336667"
       ]
     },
     "builtin:fadeOut": {
@@ -2686,13 +2689,14 @@
     "builtin:getActorAt": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Figur platzieren und im normalen Figureneditor mit „NPC-Dialog binden“ an einen Dialogauslöser koppeln.",
-      "export": "Der gespeicherte CustomKeeper verweist auf HarborKeeper. Beim Klick auf die sichtbare Figur erscheinen Antworten, am alten Platzhalter nicht. Der generierte Spielcode benutzt die nativen Mauskoordinaten und getActorAt.",
-      "offen": "Nur der Dialogklick ist belegt; das Ergebnis als Spielwert und konkurrierende Figurtreffer wurden nicht separat geprüft.",
+      "studio": "Figur platzieren und im normalen Figureneditor mit „NPC-Dialog binden“ an einen Dialogauslöser koppeln. Alternativ in einer Interaktion „Figur an Raumpunkt prüfen“: Punkt und Figur auswählen, Treffer als Spielwert speichern.",
+      "export": "Der gespeicherte CustomKeeper verweist auf HarborKeeper. Beim Klick auf die sichtbare Figur erscheinen Antworten, am alten Platzhalter nicht. Der generierte Spielcode benutzt die nativen Mauskoordinaten und getActorAt. Station 7 nutzt die normale Abfrage am unveränderten Raumpunkt: 1 vor und 0 nach der Versetzung des Roboters. Desktop und Handy exportieren bytegleich.",
+      "offen": "Konkurrierende Figurtreffer und die Auswahl „beliebige Figur“ außerhalb des Modelltests separat in ScummVM prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L585",
       "belege": [
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc#L287-L298",
-        "https://github.com/nauen/adventure_studio/actions/runs/46441918628/artifacts/15390287016"
+        "https://github.com/nauen/adventure_studio/actions/runs/46441918628/artifacts/15390287016",
+        "https://github.com/nauen/adventure_studio/actions/runs/49273339611/artifacts/16744531534"
       ]
     },
     "builtin:getActorFrame": {
@@ -3126,15 +3130,28 @@
         "https://github.com/nauen/adventure_studio/actions/runs/49024343192/artifacts/16638496592"
       ]
     },
-    "builtin:actorNeverZClip": {
+    "builtin:clearCharsetMask": {
       "status": "Prüfbedarf",
+      "bereich": "Text und Ton",
+      "studio": "Nicht mit „Laufenden Dialog oder Meldung beenden“ oder „Bildtext zeichnen“ gleichsetzen. Ein eigener beobachtbarer Autorenfall für das Zurücksetzen der nativen Textmaske ist noch nicht geprüft.",
+      "export": "ScummC kodiert Kernel-Unterbefehl 110. In ScummVM löscht der Befehl nur den Maskenpuffer, nicht die separat gespeicherten Textpixel oder die Stimme.",
+      "offen": "Neuzeichnen im selben Raum mit unverändertem Text und laufender Ansage beobachten. Erst danach entscheiden, wie diese eigenständige Wirkung ohne Rohbefehl im Studio bedienbar wird.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L1011-L1012",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3226-L3228",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/gfx.cpp#L1321-L1331"
+      ]
+    },
+    "builtin:actorNeverZClip": {
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
-      "export": "Setzt den erzwungenen Z-Clip auf 0, dieselbe Zustandsänderung wie setActorZClip(0). Nicht mit Ausschalten der Walkbox-Führung verwechseln.",
-      "offen": "Bestehende Null-Option und sichtbare automatische Vordergrundmaske im bezeugten Editorablauf auf diesen Alias abgleichen.",
+      "studio": "Im normalen Figuren-Raumprofil oder im Interaktionsschritt „Actor-Z-Clipping setzen“ die automatische Verdeckung (Wert 0) wählen. Kein zweiter Knopf für denselben v6-Zustand.",
+      "export": "Der exportierte Leuchtturm-Raumcode setzt setActorZClip(0). Unverändertes ScummVM zeigt im maskierten Vergleich 992 Pixel der vorübergehend sichtbaren Figur, nach Wiederherstellung des Profils 0. Die transparente Kontrolle bleibt sichtbar. Die beiden v6-Unterbefehle setzen denselben _forceClip-Wert.",
+      "offen": "Nachgewiesen ist der Zustand im gewählten Raumprofil; weitere Raum- und Bewegungsvarianten separat. Walkbox-Führung nicht mit dieser Einstellung verwechseln.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L467-L468",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2298-L2318"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2298-L2318",
+        "https://github.com/nauen/adventure_studio/actions/runs/45785194352/artifacts/15105944534"
       ]
     },
     "builtin:actorTurnToDirection": {
@@ -4091,15 +4108,55 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48817401579/artifacts/16538129740"
       ]
     },
+    "builtin:cursorPrintEnd": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Interaktionen → „Bildtextvorgabe setzen“. Position und Ausrichtung wählen. Bildtexte ohne eigene Angaben nutzen die Vorgabe. Raummeldungen und gesprochene Zeilen verwenden ihren anderen Kanal.",
+      "export": "Desktop und Handy exportieren Station 7 bytegleich. Unverändertes ScummVM zeigt zuerst und nach der Einzelposition wieder die Bildtexte an der Vorgabeposition. Die normale Meldung bleibt getrennt. Beide Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Die Position und das Zurückfallen auf die Vorgabe sind geprüft. Andere Farb- und Randvorgaben sowie Wiederherstellung aus dem Spielstand nicht gesondert im Spiel nachgewiesen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L50-L58",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49306351594/artifacts/16761339627",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2808-L2826"
+      ]
+    },
     "builtin:printEnd": {
       "status": "Teilbelegt",
       "bereich": "Text und Ton",
       "studio": "Interaktionen → „Gemeinsame Textvorgabe setzen“ → Position und Ausrichtung wählen. Der Schritt zeigt selbst keinen Text. Eine lokale Position in der folgenden Meldung gilt nur für diese.",
       "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM übernimmt die Spielfigur dieselbe neue Position wie eine gewöhnliche Raummeldung. Eine Einzelposition überschreibt sie nur vorübergehend. Eine weitere Vorgabe setzt die Ausgangsposition; beide Enden und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Belegt ist printEnd im gemeinsamen Kanal. Andere native End-Aufrufe, Bildtext, Spielstand-Wiederherstellung, Escape sowie die Varianten Farbe, rechte Grenze und Zentrierung sind nicht separat in diesem Paket abgenommen.",
+      "offen": "Exportiert wird printEnd. Die auf denselben Kanal führenden Schreibweisen actorPrintEnd und egoPrintEnd brauchen keine weiteren Bedienelemente; ein eigener Opcode-Test und die benannte Sprecherfigur sind nicht separat belegt. Bildtextkanal, Spielstand-Wiederherstellung, Escape sowie Farbe, rechte Grenze und Zentrierung getrennt prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L50-L58",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/48845199089/artifacts/16555633575"
+        "https://github.com/nauen/adventure_studio/actions/runs/48845199089/artifacts/16555633575",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2808-L2832",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3715-L3722"
+      ]
+    },
+    "builtin:actorPrintEnd": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Interaktionen → „Gemeinsame Textvorgabe setzen“ → Position und Ausrichtung wählen. Der Schritt zeigt selbst keinen Text. Eine lokale Position in der folgenden Meldung gilt nur für diese.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM übernimmt die Spielfigur dieselbe neue Position wie eine gewöhnliche Raummeldung. Eine Einzelposition überschreibt sie nur vorübergehend. Eine weitere Vorgabe setzt die Ausgangsposition; beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Exportiert wird printEnd. Die auf denselben Kanal führenden Schreibweisen actorPrintEnd und egoPrintEnd brauchen keine weiteren Bedienelemente; ein eigener Opcode-Test und die benannte Sprecherfigur sind nicht separat belegt. Bildtextkanal, Spielstand-Wiederherstellung, Escape sowie Farbe, rechte Grenze und Zentrierung getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L82-L90",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48845199089/artifacts/16555633575",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2808-L2832",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3715-L3722"
+      ]
+    },
+    "builtin:egoPrintEnd": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Interaktionen → „Gemeinsame Textvorgabe setzen“ → Position und Ausrichtung wählen. Der Schritt zeigt selbst keinen Text. Eine lokale Position in der folgenden Meldung gilt nur für diese.",
+      "export": "Desktop und 430-Pixel-Editor exportieren bytegleich. In unverändertem ScummVM übernimmt die Spielfigur dieselbe neue Position wie eine gewöhnliche Raummeldung. Eine Einzelposition überschreibt sie nur vorübergehend. Eine weitere Vorgabe setzt die Ausgangsposition; beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Exportiert wird printEnd. Die auf denselben Kanal führenden Schreibweisen actorPrintEnd und egoPrintEnd brauchen keine weiteren Bedienelemente; ein eigener Opcode-Test und die benannte Sprecherfigur sind nicht separat belegt. Bildtextkanal, Spielstand-Wiederherstellung, Escape sowie Farbe, rechte Grenze und Zentrierung getrennt prüfen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L114-L119",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/48845199089/artifacts/16555633575",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2808-L2832",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3715-L3722"
       ]
     },
     "builtin:setVerbBackColor": {

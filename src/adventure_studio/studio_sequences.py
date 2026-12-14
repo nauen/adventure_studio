@@ -30,7 +30,7 @@ from .scumm_project import STOP_OTHER_SCRIPTS_KIND, StopOtherScriptsStep, NamedO
 from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
-from .scumm_room_notice import ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RoomNoticeStep
+from .scumm_room_notice import ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, TEXT_DEFAULT_MODES, RoomNoticeStep
 from .scumm_cue_cases import CASES_CUE_KIND, CueCases, cue_cases_from_form
 from .scumm_cue_repeat import CUE_REPEAT_ACTIONS, CueRepeatAction
 from .scumm_cue_condition import (
@@ -42,6 +42,7 @@ from .scumm_glyph_code_copy import CAPTION_COPY_KIND, CopyGlyphCodeStep, GlyphCo
 from .scumm_live_caption import (CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND,
                                  SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep)
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT, StampRoomObjectStep
+from .scumm_actor_point_query import ACTOR_AT_POINT_KIND, ANY_ACTOR, SampleActorAtPoint
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE, SamplePlayfieldPixelStep
 from .scumm_palette_lookup import PALETTE_LOOKUP_KIND, SamplePaletteColorStep
 from .scumm_player_switch import ORIGINAL_PLAYER, SWITCH_PLAYER_KIND, SwitchPlayerStep
@@ -105,7 +106,7 @@ from .scumm_queued_actor_turn import (HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FA
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND, RoomPaletteTransition, palette_transition_frames
-from .scumm_frame_wait import DIALOGUE_WAIT_KIND, FRAME_WAIT_KIND, WaitForActiveMessage, WaitScriptUpdates
+from .scumm_frame_wait import DIALOGUE_STOP_KIND, DIALOGUE_WAIT_KIND, FRAME_WAIT_KIND, StopActiveMessage, WaitForActiveMessage, WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer, apply_palette_action
 from .scumm_room_shadow import (
     ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND, SHADOW_SOURCE_UNCHANGED,
@@ -4976,6 +4977,8 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
             return RoomNoticeStep(subtitle if subtitle is not None else "")
         if kind == DIALOGUE_WAIT_KIND:
             return WaitForActiveMessage()
+        if kind == DIALOGUE_STOP_KIND:
+            return StopActiveMessage()
         if kind == CASES_CUE_KIND:
             return cue_cases_from_form(cue_operand_from_form(target_id), subtitle, previous)
         if kind in CUE_ACTOR_ACTIONS:
@@ -5689,6 +5692,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{AUTHORED_PLAYER_VERBS[step.verb]}: {step.target} (Spieleraktion)"
     if isinstance(step, WaitForActiveMessage):
         return DIALOGUE_WAIT_KIND
+    if isinstance(step, StopActiveMessage):
+        return DIALOGUE_STOP_KIND
     if isinstance(step, QueuedGameActionStep):
         return step.label
     if isinstance(step, GameplayControlStep):
@@ -5815,8 +5820,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return step.label
     if isinstance(step, RoomNoticeStep):
         position = f" ({step.x}, {step.y})" if step.x is not None else ""
-        if step.presentation == "shared-layout":
-            return f"Gemeinsame Textvorgabe{position}: " + ("zentriert" if step.alignment == "center" else "linksbündig")
+        if step.presentation in TEXT_DEFAULT_MODES:
+            label = "Bildtextvorgabe" if step.presentation == "raster-layout" else "Gemeinsame Textvorgabe"
+            return f"{label}{position}: " + ("zentriert" if step.alignment == "center" else "linksbündig")
         kind = {"notice": "Raummeldung", "raster": "Bildtext", "modal": "Bestätigung",
                 "debug": "Testmarke"}[step.presentation]
         value = step.caption_name or step.value_name
@@ -5855,6 +5861,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         point = f" ({step.query.point[0]}, {step.query.point[1]})" if step.query.point else ""
         box = f" · Laufbereich {step.query.box}" if step.query.box is not None else ""
         return label + point + box + f" → {step.name}"
+    if isinstance(step, SampleActorAtPoint):
+        actor = "beliebige Figur" if step.actor == ANY_ACTOR else step.actor
+        return f"{ACTOR_AT_POINT_KIND}: {actor} ({step.x}, {step.y}) → {step.name}"
     if isinstance(step, SamplePlayfieldPixelStep):
         return f"Bildschirmfarbe bei ({step.x}, {step.y}) → {step.name}"
     if isinstance(step, SamplePaletteColorStep):
@@ -6199,6 +6208,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 raise ValueError("Bitte zwei ganze Raumkoordinaten eingeben.")
             point = (int(x), int(y))
         step = SampleRoomBoxStep(target_id[4:], RoomBoxQuery(mode, point, actor_id))
+    elif kind == ACTOR_AT_POINT_KIND:
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+        if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (x, y)):
+            raise ValueError("Bitte zwei ganze Raumkoordinaten eingeben.")
+        step = SampleActorAtPoint(target_id[4:], int(x), int(y), actor_id or ANY_ACTOR)
     elif kind == PLAYFIELD_PIXEL_VALUE:
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Ziel-Spielwert wählen.")
@@ -6416,12 +6431,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                or not isfinite(value) or int(value) != value) for value in (x, y)):
             raise ValueError("Die Position benötigt ganze Pixelkoordinaten.")
         mode = ROOM_NOTICE_KINDS[kind]
-        clip = amount if mode == "raster" else text_right if mode in ("notice", "shared-layout") else None
+        clip = amount if mode == "raster" else text_right if mode in ("notice", *TEXT_DEFAULT_MODES) else None
         if clip is not None and (type(clip) not in (int, float) or not isfinite(clip) or int(clip) != clip):
             raise ValueError("Die rechte Textgrenze benötigt eine ganze Pixelkoordinate.")
-        visible_layout = mode in ("notice", "raster", "shared-layout")
+        visible_layout = mode in ("notice", "raster", *TEXT_DEFAULT_MODES)
         align = direction if visible_layout and direction not in (None, "S", "default") else None
-        if mode == "shared-layout" and align is None:
+        if mode in TEXT_DEFAULT_MODES and align is None:
             align = "left"
         color = None
         if visible_layout and target_id not in (None, "text-default"):
@@ -6846,8 +6861,9 @@ def _step_fields(step):
                 source, None, target, amount, None, None, step.operator, "")
     if isinstance(step, AuthoredPlayerCommand):
         return (AUTHORED_PLAYER_COMMAND_KIND, step.verb, None, step.target, None, None, None, "S")
-    if isinstance(step, WaitForActiveMessage):
-        return (DIALOGUE_WAIT_KIND, None, None, None, None, 320, 100, "S")
+    if isinstance(step, (WaitForActiveMessage, StopActiveMessage)):
+        kind = DIALOGUE_WAIT_KIND if isinstance(step, WaitForActiveMessage) else DIALOGUE_STOP_KIND
+        return (kind, None, None, None, None, 320, 100, "S")
     if isinstance(step, QueuedGameActionStep):
         return (step.label, None, None, None, None, None, None, "S")
     if isinstance(step, ActorMovementAnimationStep):
@@ -7103,6 +7119,8 @@ def _step_fields(step):
         kind = next(name for name, mode in ROOM_BOX_ACTIONS.items() if mode is step.query.kind)
         x, y = step.query.point or (None, None)
         return (kind, None, None, "var:" + step.name, None, x, y, "S")
+    if isinstance(step, SampleActorAtPoint):
+        return (ACTOR_AT_POINT_KIND, step.actor, None, "var:" + step.name, None, step.x, step.y, "S")
     if isinstance(step, SamplePlayfieldPixelStep):
         return (PLAYFIELD_PIXEL_VALUE, None, None, "var:" + step.name, None, step.x, step.y, "S")
     if isinstance(step, SamplePaletteColorStep):

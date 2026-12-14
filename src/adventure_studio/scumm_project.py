@@ -31,7 +31,7 @@ from .scumm_actor_palette_mapping import (ActorPaletteStep, CLASSIC_ACTOR_SHADOW
                                           resolve_actor_palette_operands)
 from .scumm_palette_transition import RoomPaletteTransition
 from .scumm_room_routes import room_route_aliases
-from .scumm_frame_wait import WaitForActiveMessage, WaitScriptUpdates
+from .scumm_frame_wait import StopActiveMessage, WaitForActiveMessage, WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
 from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
@@ -53,6 +53,7 @@ from .scumm_named_calculation import CalculateWithNamedFormula, NamedCalculation
 from .scumm_value_calculation import CalculateGameValueStep
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_action_room_image import RoomActionImageStep, verb_bitmap_position
+from .scumm_actor_point_query import ANY_ACTOR, SampleActorAtPoint
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
 from .scumm_palette_lookup import SamplePaletteColorStep
 from .scumm_player_switch import ORIGINAL_PLAYER, SwitchPlayerStep
@@ -970,7 +971,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | CueRepeatAction | BranchCue | CueCases | DelayStep | WaitScriptUpdates | WaitForActiveMessage | WalkActorStep | WaitActorStep | StopActorStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep | RoomNoticeStep
+RoomCueAction = CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | CueRepeatAction | BranchCue | CueCases | DelayStep | WaitScriptUpdates | WaitForActiveMessage | StopActiveMessage | WalkActorStep | WaitActorStep | StopActorStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep | RoomNoticeStep
 
 
 @dataclass(frozen=True)
@@ -1050,7 +1051,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[BranchCue | CueCases | AnimateActorStep | ObjectStateStep | SetGameVariableStep | CalculateGameValueStep | CalculateWithNamedFormula | SelectGameValueStep | MeasureGameValueGapStep | SampleGameStateStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | ReadMasterMusicLevelStep | SetMasterMusicLevelStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | RenameActorStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | SwitchPlayerStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | ObjectImageCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | CopyGlyphCodeStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[BranchCue | CueCases | AnimateActorStep | ObjectStateStep | SetGameVariableStep | CalculateGameValueStep | CalculateWithNamedFormula | SelectGameValueStep | MeasureGameValueGapStep | SampleGameStateStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SampleActorAtPoint | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | ReadMasterMusicLevelStep | SetMasterMusicLevelStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | RenameActorStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | SwitchPlayerStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | ObjectImageCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | CopyGlyphCodeStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -1200,7 +1201,7 @@ def authored_value_references(document: GameDocument) -> set[str]:
         elif isinstance(step, MeasureGameValueGapStep):
             names.update((step.name, step.left, step.right))
         elif isinstance(step, (SampleGameStateStep, SampleRoomPositionStep, SampleRoomBoxStep, HeldKeySample, ActorLocalReadStep, SampleActorApproachWidthStep, SampleCalendarValueStep, SampleScreenActionStep, SampleActionPositionStep,
-                               SamplePlayfieldPixelStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep)):
+                               SamplePlayfieldPixelStep, SampleActorAtPoint, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep)):
             names.add(step.name)
         elif isinstance(step, RoomNoticeStep):
             names.update(step.number_references())
@@ -1261,6 +1262,7 @@ def _step_dict(step) -> dict:
         if isinstance(step, SampleScreenActionStep)
         else {"type": "sample_playfield_pixel", **vars(step)}
         if isinstance(step, SamplePlayfieldPixelStep)
+        else {"type": "sample_actor_at_point", **vars(step)} if isinstance(step, SampleActorAtPoint)
         else {"type": "sample_palette_color", **vars(step)}
         if isinstance(step, SamplePaletteColorStep)
         else {"type": "sample_calendar_value", **vars(step)}
@@ -1432,6 +1434,7 @@ def _step_dict(step) -> dict:
         if isinstance(step, EndGameStep)
         else {"type": "authored_player_command", **vars(step)} if isinstance(step, AuthoredPlayerCommand)
         else {"type": "wait_for_active_message"} if isinstance(step, WaitForActiveMessage)
+        else {"type": "stop_active_message"} if isinstance(step, StopActiveMessage)
         else {"type": "queued_game_action", "operation": step.operation} if isinstance(step, QueuedGameActionStep)
         else {"type": "gameplay_control", "operation": step.operation} if isinstance(step, GameplayControlStep)
         else {"type": "pause_game"} if isinstance(step, PauseGameStep)
@@ -2587,6 +2590,8 @@ def _validate_document(document: GameDocument) -> None:
                 if cancelling:
                     raise ValueError("Auf Dialog wartet nur ein Schritt im laufenden Hintergrundablauf.")
                 continue
+            if isinstance(step, StopActiveMessage):
+                continue
             if isinstance(step, QueuedGameActionStep):
                 if cancelling:
                     raise ValueError("Geplante Spielaktionen können nur im eigenständigen Ablauf gesteuert werden.")
@@ -2847,6 +2852,11 @@ def _validate_document(document: GameDocument) -> None:
                     step.validate_definition(named_calculations)
                 for name in step.references():
                     check_value_reference(name)
+            elif isinstance(step, SampleActorAtPoint):
+                check_value_reference(step.name)
+                step.scummc(room.geometry.room_width, room.geometry.room_height)
+                if step.actor != ANY_ACTOR and step.actor not in actors_by_id:
+                    raise ValueError("Bitte eine vorhandene Figur als Vergleich wählen.")
             elif isinstance(step, SamplePlayfieldPixelStep):
                 check_value_reference(step.name)
                 step.expression(sequence.playfield_bounds)
@@ -3687,6 +3697,10 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "name", "query"}
             step = _only(raw_step, fields, fields)
             steps.append(SampleRoomBoxStep(step["name"], RoomBoxQuery.from_fields(step["query"])))
+        elif kind == "sample_actor_at_point":
+            fields = {"type", "name", "x", "y", "actor"}
+            step = _only(raw_step, fields, fields)
+            steps.append(SampleActorAtPoint(step["name"], step["x"], step["y"], step["actor"]))
         elif kind == "sample_playfield_pixel":
             fields = {"type", "name", "x", "y"}
             step = _only(raw_step, fields, fields)
@@ -3976,9 +3990,9 @@ def _parse_steps(raw_steps) -> tuple:
             keys = {"type", "verb", "target"}
             step = _only(raw_step, keys, keys)
             steps.append(AuthoredPlayerCommand(step["verb"], step["target"]))
-        elif kind == "wait_for_active_message":
+        elif kind in ("wait_for_active_message", "stop_active_message"):
             _only(raw_step, {"type"}, {"type"})
-            steps.append(WaitForActiveMessage())
+            steps.append(WaitForActiveMessage() if kind == "wait_for_active_message" else StopActiveMessage())
         elif kind == "queued_game_action":
             step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
             steps.append(QueuedGameActionStep(step["operation"]))
