@@ -68,14 +68,20 @@ def run(evidence):
 
         def fill_variable(name, value, button, *, existing=False):
             select("native-action-kind", "Spielvariable setzen")
+            target = field("native-action-target")
             if existing:
                 select("native-action-target", f"Variable: {name}")
+                expect(target).to_have_value(f"Variable: {name}", timeout=30000)
             else:
-                target = field("native-action-target")
                 target.click()
                 target.fill(f"var:{name}")
                 target.press("Enter")
-            field("native-action-amount").fill(str(value))
+            amount = field("native-action-amount")
+            amount.fill(str(value))
+            amount.press("Tab")
+            expect(amount).to_have_value(str(value))
+            if existing:
+                expect(target).to_have_value(f"Variable: {name}", timeout=30000)
             click(button)
             expect(steps).to_have_value(re.compile(f"Spielvariable {name} = {value}"), timeout=30000)
             complete(f"{name}={value}")
@@ -114,6 +120,10 @@ def run(evidence):
             complete("bound-photo")
             fill_variable("LabLead", 1, "native-action-add-selected")
             choose_sequence(base_labels["Archive|DoorLocalCompareArchive|Use"])
+            # Wait for the selected interaction's step form, not just its
+            # dropdown label, or a late load can replace the draft target.
+            expect(steps).to_have_value("1. Spielvariable ArchiveHint = 1", timeout=30000)
+            expect(field("native-action-target")).to_have_value("Variable: ArchiveHint", timeout=30000)
             fill_variable("LabLead", 1, "native-action-add-selected", existing=True)
 
             # Confirm a different target is displayed before switching back.
