@@ -93,6 +93,20 @@ nachlaufenden Abschluss. Die späteren Besuche enden regulär nach
 3,21 bzw. 3,19 s. Beide bisherigen Endläufe und der
 unveränderte native Kontrollspielstand bestanden.
 
-Das belegt den wiederholbaren Eintritt und den Abbruch eines laufenden
-benannten Ablaufs. „Nur beim ersten Betreten“, Start durch Laden und frei
-authorierbare Exit-/globale Skripte sind keine abgenommenen Varianten.
+## Eine Meldung nur beim ersten Betreten zeigen
+
+Im normalen Raumeditor einen Hintergrundablauf **Beim Betreten** anlegen.
+Als Startbedingung einen Spielwert „Service besucht“ gleich 0 wählen.
+Im Ablauf zuerst den Spielwert um 1 erhöhen, dann die Begrüßung zeigen.
+Dafür ist kein eigener Auslöser nötig.
+
+[Browser-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/48921202105/artifacts/16593866128):
+am Desktop angelegt und gespeichert, bei 430 px wieder geöffnet; beide
+Exporte sind bytegleich. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48921817237/artifacts/16593387852)
+verwendet exakt diese Dateien: Die Meldung erscheint beim ersten Betreten
+und nach Laden eines **vorher** erstellten Spielstands mit anschließendem
+Betreten. Sie bleibt beim Wiederbetreten und nach Laden eines **danach**
+erstellten Spielstands mit anschließendem Wiederbetreten aus. Beide
+Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+
+Das Laden selbst ist damit nicht als eigener Auslöser belegt.

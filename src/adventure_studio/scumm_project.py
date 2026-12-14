@@ -11,6 +11,7 @@ import json
 from itertools import chain
 import re
 import sys
+import unicodedata
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
@@ -23,50 +24,68 @@ from .scumm_costume import (CostumeAnimation, CostumeAsset, CostumeDirection, Co
 from .scumm_boxedit_compiler import NativeBoxeditLayout
 from .scumm_actor_movement_animation import ActorMovementAnimationStep, movement_animation_index
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
+from .scumm_actor_reset import ActorResetStep
+from .scumm_queued_actor_turn import ActorTurnPolicyStep, QueuedActorTurnStep
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import (ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR,
                                           resolve_actor_palette_operands)
 from .scumm_palette_transition import RoomPaletteTransition
 from .scumm_room_routes import room_route_aliases
-from .scumm_frame_wait import WaitScriptUpdates
+from .scumm_frame_wait import WaitForActiveMessage, WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
 from .scumm_room_cycle_speed import RoomCycleSpeed, cycle_speed_scummc
 from .scumm_room_palette_sets import RoomPaletteSet, RoomPaletteSwitch, room_palette_set_index
 from .scumm_room_transitions import room_transition_argument
 from .scumm_classic_voice import check_voice_marks
+from .scumm_speech_placement import SpeechPlacement
 from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
-from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep
-from .scumm_room_notice import RoomNoticeStep
+from .scumm_glyph_code_copy import CopyGlyphCodeStep, GlyphCodeSource
+from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep, caption_value_names
+from .scumm_room_notice import NoticePart, RoomNoticeStep
+from .scumm_zone_trigger import WalkZoneTrigger
+from .scumm_cue_cases import CueCase, CueCases
+from .scumm_condition_groups import condition_group_spans, fold_condition_rows
+from .scumm_cue_repeat import CueRepeatAction
+from .scumm_cue_condition import BranchCue, ContinueCueIf, CueComparison, cue_call_values, local_cue_value, walk_cue_actions
+from .scumm_cue_local_layout import CueLocalLayout, CueTemporaryValue
+from .scumm_named_calculation import CalculateWithNamedFormula, NamedCalculation, calculation_symbol
+from .scumm_value_calculation import CalculateGameValueStep
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_action_room_image import RoomActionImageStep, verb_bitmap_position
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
+from .scumm_palette_lookup import SamplePaletteColorStep
+from .scumm_player_switch import ORIGINAL_PLAYER, SwitchPlayerStep
+from .scumm_game_state_sample import SampleGameStateStep, game_state_expression, game_state_source_choices, object_state_subject
 from .scumm_room_box_queries import RoomBoxQuery, SampleRoomBoxStep
 from .scumm_held_key import HeldKeySample
 from .scumm_actor_local_value import ActorLocalValue, ActorLocalReadStep, ActorLocalWriteStep
+from .scumm_actor_approach_width import SetActorApproachWidthStep, SampleActorApproachWidthStep
 from .studio_screen_overlay import ScreenOverlayStep
 from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                      validate_room_object_start, validate_room_object_stop)
 from .scumm_membership import ChoiceValue, intersect_domains, membership_ranges, membership_values
-from .scumm_state_grid import StateGrid, state_grid_cell, state_grid_symbol
+from .scumm_state_grid import StateGrid, dynamic_grid_cell, state_grid_cell, state_grid_symbol
 from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_list_cell,
                                 state_list_cell, state_list_symbol)
 from .scumm_custom_verbs import ActionBarSlotStep, CustomVerb, validate_custom_verbs
 from .scumm_action_position import SampleActionPositionStep
-from .scumm_verb_presentation import SCREEN_VERBS, VerbIconBinding, VerbPresentationStep, VerbSnapshotStep
+from .scumm_verb_presentation import (FALLBACK_GAME_VERBS, SCREEN_VERBS, VerbIconBinding, VerbPresentationStep,
+                                     VerbSnapshotStep, validate_cursor_action_order)
 from .scumm_costume_sound import CostumeSoundBinding, costume_sound_table
 from .scumm_music_stop_all import StopAllMusicStep
+from .scumm_music_master_level import ReadMasterMusicLevelStep, SetMasterMusicLevelStep
 from .scumm_direction import actor_facing_angle
 from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
-from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X, ACTOR_COSTUME, ACTOR_FACING, ACTOR_MOVING, ROOM_POSITION,
-                                     ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, OBJECT_CLASS,
-                                     ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorFacingPredicate, ObjectClassPredicate,
+from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_MOVING, ACTOR_IN_ROOM, ACTIVE_PLAYER, ROOM_POSITION,
+                                     ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, INVENTORY_POSSESSED, OBJECT_CLASS,
+                                     ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorCurrentAnimationPredicate, ActorFacingPredicate, ObjectClassPredicate,
                                      RoomPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
-                                     native_predicate_dict, native_predicate_source)
+                                     actor_animation_index, native_predicate_dict, native_predicate_source)
 from .scumm_walk_target import FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep, validate_actor_target
 
-from .scumm_cursor import CursorAppearance, PlayfieldCursorStep, RestoreProjectCursorStep, standard_project_cursor
-from .scumm_assets import (DEFAULT_INVENTORY_LAYOUT, inventory_layout, CameraCue, CombineRule, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
+from .scumm_cursor import CursorAppearance, ObjectImageCursorStep, PlayfieldCursorStep, RestoreProjectCursorStep, standard_project_cursor
+from .scumm_assets import (AUTHORED_OBJECT_CLASS_SLOTS, DEFAULT_INVENTORY_LAYOUT, inventory_layout, CameraCue, CombineRule, ObjectImageState, RoomAsset, RoomHotspot, ScaleCurve, TalkChoice,
                            TalkRule, UseRule, Walkbox, ZPlane, _room_matrix_bytes, _validate, validate_exit_destination, validate_inventory_references, validate_combination_references, tracked_passages, write_game_sources, talk_opening_line_id)
 from .targets import MAX_PROJECT_ROOMS, RoomGeometry, validate_project_room_count
 from .studio_native_device_sound import (NativeDeviceSoundAsset, decode_device_sound, encode_device_sound,
@@ -269,10 +288,86 @@ def game_variable_symbol(name: str) -> str:
     return "ASGameVar_" + name
 
 
+PUZZLE_FLAG_SET = "Spielmarke setzen"
+PUZZLE_FLAG_CLEAR = "Spielmarke zurücksetzen"
+PUZZLE_FLAG_ACTIONS = (PUZZLE_FLAG_SET, PUZZLE_FLAG_CLEAR)
+
+
+def puzzle_flag_reference(label: str) -> str:
+    from unicodedata import category, normalize
+    from urllib.parse import quote
+
+    if not isinstance(label, str):
+        raise ValueError("Bitte eine Spielmarke wählen oder benennen.")
+    name = normalize("NFC", label.strip())
+    if not name or any(category(char) in ("Cc", "Cs") for char in name):
+        raise ValueError("Bitte eine Spielmarke ohne Steuerzeichen benennen.")
+    return "flag:" + quote(name, safe="")
+
+
+def puzzle_flag_label(reference: str) -> str:
+    from urllib.parse import unquote
+
+    if not is_puzzle_flag(reference):
+        raise ValueError("Bitte eine Spielmarke wählen.")
+    name = unquote(reference[5:], errors="strict")
+    if puzzle_flag_reference(name) != reference:
+        raise ValueError("Die Spielmarke hat keinen gültigen Namen.")
+    return name
+
+
+def puzzle_flag_form_choices(document):
+    return [(f"{puzzle_flag_label(reference)}: {'gesetzt' if bit else 'nicht gesetzt'}",
+             f"mark:{bit}:{reference[5:]}")
+            for reference in puzzle_flag_names(document) for bit in (1, 0)]
+
+
+def puzzle_flag_form_target(target, value):
+    if isinstance(target, str) and target.startswith("var:flag:"):
+        return f"mark:{value}:{target[9:]}"
+    return target
+
+
+def puzzle_flag_form_value(target):
+    if not isinstance(target, str) or not target.startswith("mark:"):
+        return None
+    _, bit, name = target.split(":", 2)
+    reference = "flag:" + name
+    puzzle_flag_symbol(reference)
+    if bit not in ("0", "1"):
+        raise ValueError("Spielmarke: gesetzt oder nicht gesetzt wählen.")
+    return "var:" + reference, int(bit)
+
+
+def is_puzzle_flag(name) -> bool:
+    return isinstance(name, str) and name.startswith("flag:")
+
+
+def puzzle_flag_symbol(name: str) -> str:
+    from hashlib import sha256
+
+    label = puzzle_flag_label(name)
+    if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", label):
+        return "ASGameFlag_" + label
+    return "ASGameFlag_U_" + sha256(label.encode("utf-8")).hexdigest()[:32]
+
+
+def puzzle_flag_names(document: GameDocument) -> tuple[str, ...]:
+    return tuple(sorted(name for name in authored_value_references(document) if is_puzzle_flag(name)))
+
+
 def game_value_expression(name: str) -> str:
+    if is_puzzle_flag(name):
+        return puzzle_flag_symbol(name)
     grid = state_grid_cell(name)
     if grid is not None:
         key, row, column = grid
+        return f"{state_grid_symbol(key)}[{row},{column}]"
+    live_grid = dynamic_grid_cell(name)
+    if live_grid is not None:
+        key, *axes = live_grid
+        row, column = (f"{game_variable_symbol(index)} - 1" if isinstance(index, str)
+                       else str(index - 1) for index in axes)
         return f"{state_grid_symbol(key)}[{row},{column}]"
     dynamic = dynamic_state_list_cell(name)
     if dynamic is not None:
@@ -283,10 +378,24 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
-    return isinstance(step, CAPTION_STEP_TYPES) or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleRoomPositionStep, SampleRoomBoxStep, ActorLocalReadStep, ActorLocalWriteStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep)) or (
+    if isinstance(step, ObjectImageCursorStep):
+        return True
+    if isinstance(step, ObjectStateStep) and step.is_remote:
+        # A later read (or background write) must not be reordered by Escape.
+        return True
+    return isinstance(step, CAPTION_STEP_TYPES) or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES) or isinstance(step, (BranchCue, CueCases, GameplayControlStep, RemapSharedRoomRouteStep, CalculateGameValueStep, CalculateWithNamedFormula, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep, SampleGameStateStep, SampleRoomPositionStep, SampleRoomBoxStep, ActorLocalReadStep, ActorLocalWriteStep, SetActorApproachWidthStep, SampleActorApproachWidthStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep, SetMasterMusicLevelStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep)) or (
         isinstance(step, SetGameVariableStep) and (step.random_upper is not None
                                                    or isinstance(step.value, str)
-                                                   or dynamic_state_list_cell(step.name) is not None))
+                                                   or dynamic_state_list_cell(step.name) is not None
+                                                   or dynamic_grid_cell(step.name) is not None))
+
+
+def relative_value_snapshot_names(steps) -> set[str]:
+    """An absolute assignment anchors the Escape result without an entry snapshot."""
+    assigned = {step.name for step in steps
+                if isinstance(step, SetGameVariableStep) and not step.relative}
+    return {step.name for step in steps
+            if isinstance(step, SetGameVariableStep) and step.relative} - assigned
 
 
 def game_value_snapshot(name: str) -> str:
@@ -320,6 +429,21 @@ class RemovePlacedPropStep:
     target: str
 
 
+ACTOR_RENAME_KIND = "Figur umbenennen"
+
+
+@dataclass(frozen=True)
+class RenameActorStep:
+    actor_id: str
+    name: str
+
+    def __post_init__(self):
+        if not isinstance(self.name, str) or not self.name.strip():
+            raise ValueError("Der neue Figurenname darf nicht leer sein.")
+        if any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in self.name):
+            raise ValueError("Der Figurenname darf keine Steuerzeichen enthalten.")
+
+
 @dataclass(frozen=True)
 class RenameObjectStep:
     hotspot_id: str
@@ -330,6 +454,10 @@ class RenameObjectStep:
 class ObjectStateStep:
     hotspot_id: str
     state: int
+
+    @property
+    def is_remote(self) -> bool:
+        return isinstance(self.hotspot_id, str) and "::" in self.hotspot_id
 
 
 # A classic v6 script slot stores signed 32-bit delay ticks at 60 Hz.
@@ -622,11 +750,23 @@ class RestartGameStep:
     """Terminal action: restart the stock game without deleting saves."""
 
 
+STOP_OTHER_SCRIPTS_KIND = "Andere laufende Abläufe sofort beenden"
+
+
+@dataclass(frozen=True)
+class StopOtherScriptsStep:
+    """Stop every other native script while the current one keeps running."""
+
+
 GAMEPLAY_CONTROL_LABELS = {
     "input_off": "Spieleingabe sperren",
     "input_on": "Spieleingabe freigeben",
     "cursor_off": "Mauszeiger ausblenden",
     "cursor_on": "Mauszeiger einblenden",
+    "hard_input_off": "Spieleingabe verbindlich sperren",
+    "hard_input_on": "Spieleingabe verbindlich freigeben",
+    "hard_cursor_off": "Mauszeiger verbindlich ausblenden",
+    "hard_cursor_on": "Mauszeiger verbindlich einblenden",
 }
 
 
@@ -787,6 +927,7 @@ class VoiceLineStep:
     variants: tuple[VoiceVariant, ...] = ()
     native_mouth_ticks: tuple[int, ...] | None = None
     thought: bool = False
+    placement: SpeechPlacement | None = None
 
 
 @dataclass(frozen=True)
@@ -816,8 +957,11 @@ class RoomCueStep:
     cue_id: str
     operation: str
     timeout_seconds: int | None = None
+    argument_bindings: tuple[tuple[str, int | str], ...] = ()
 
     def __post_init__(self):
+        if self.operation != "start" and self.argument_bindings != ():
+            raise ValueError("Nur das Starten eines Hintergrundablaufs verwendet Startwerte.")
         if self.operation not in ("start", "stop", "wait", *SCRIPT_CACHE_OPCODES):
             raise ValueError("Unbekannte Aktion für den Hintergrundablauf.")
         if self.operation == "wait":
@@ -826,7 +970,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = AuthoredPlayerCommand | QueuedGameActionStep | DelayStep | WaitScriptUpdates | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep
+RoomCueAction = CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | CueRepeatAction | BranchCue | CueCases | DelayStep | WaitScriptUpdates | WaitForActiveMessage | WalkActorStep | WaitActorStep | StopActorStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep | RoomNoticeStep
 
 
 @dataclass(frozen=True)
@@ -844,10 +988,19 @@ class RoomCue:
     continue_during_scene: bool = False
     allow_parallel_starts: bool = False
     handoff_to: str | None = None
+    repetitions: int = 1
+    repeat_until_stopped: bool = False
+    start_on_inventory_update: bool = False
+    save_load_trigger: str | None = None
+    start_on_unhandled_action: bool = False
+    scene_boundary_trigger: str | None = None
+    unhandled_action_verb: str | None = None
+    inventory_update_item: str | None = None
+    zone_trigger: WalkZoneTrigger | None = None
 
     @property
     def controls_gameplay(self) -> bool:
-        return any(isinstance(step, GameplayControlStep) for step in (*self.steps, *self.on_cancel))
+        return any(isinstance(step, GameplayControlStep) for step in walk_cue_actions((*self.steps, *self.on_cancel)))
 
     @property
     def native_start_flags(self) -> int:
@@ -868,11 +1021,26 @@ SCUMMC_V6_CUE_INPUTS = 16
 
 def room_cue_inputs(cue: RoomCue) -> tuple[str, ...]:
     """One native local per distinct authored source, in step order."""
-    return tuple(dict.fromkeys(step.value for step in cue.steps
-                               if isinstance(step, SetGameVariableStep) and step.capture_at_cue_start))
+    return tuple(dict.fromkeys(step.value for step in walk_cue_actions(cue.steps)
+                               if isinstance(step, SetGameVariableStep) and step.capture_at_cue_start
+                               or isinstance(step, CueTemporaryValue) and step.operation == "start-value"))
 
 
-INTERACTION_SEQUENCE_VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo", "LookAt")
+def room_cue_temporaries(cue: RoomCue) -> tuple[str, ...]:
+    return tuple(dict.fromkeys(step.name for step in walk_cue_actions(cue.steps)
+                               if isinstance(step, CueTemporaryValue) and step.operation != "publish"))
+
+
+def room_cue_layout(cue: RoomCue) -> CueLocalLayout:
+    return CueLocalLayout(room_cue_inputs(cue), room_cue_temporaries(cue),
+                          bool(cue.steps and cue.repetitions != 1 and not cue.repeat_until_stopped))
+
+
+OBJECT_FALLBACK_VERB = "ASUnhandledObjectAction"
+OBJECT_FALLBACK_LABEL = "Andere Objektaktionen"
+INTERACTION_SEQUENCE_VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", "WalkTo", "LookAt",
+                              OBJECT_FALLBACK_VERB)
+INTERACTION_SEQUENCE_CHOICES = (*INTERACTION_SEQUENCE_VERBS[:-1], (OBJECT_FALLBACK_LABEL, OBJECT_FALLBACK_VERB))
 
 
 @dataclass(frozen=True)
@@ -882,7 +1050,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[AnimateActorStep | ObjectStateStep | SetGameVariableStep | SelectGameValueStep | MeasureGameValueGapStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SampleMusicStatusStep | SampleMusicQueueStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[BranchCue | CueCases | AnimateActorStep | ObjectStateStep | SetGameVariableStep | CalculateGameValueStep | CalculateWithNamedFormula | SelectGameValueStep | MeasureGameValueGapStep | SampleGameStateStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | ReadMasterMusicLevelStep | SetMasterMusicLevelStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | RenameActorStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | SwitchPlayerStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | ObjectImageCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | CopyGlyphCodeStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -901,6 +1069,7 @@ class InteractionSequence:
     hide_cursor: bool = False
     pause_background: bool = False
     playfield_bounds: tuple[int, int] | None = None
+    condition_groups: tuple[tuple[int, int], ...] = ()
 
     @property
     def condition_tail(self) -> tuple[tuple[str, str, str, ComparisonValue], ...]:
@@ -939,6 +1108,19 @@ class SharedRoomRoute:
 
 
 @dataclass(frozen=True)
+class NamedObjectClass:
+    slot: int
+    label: str
+
+    def __post_init__(self):
+        if type(self.slot) is not int or self.slot not in AUTHORED_OBJECT_CLASS_SLOTS:
+            raise ValueError("Die Objekteigenschaft braucht einen freien nativen Klassenplatz.")
+        if not isinstance(self.label, str) or not self.label.strip():
+            raise ValueError("Bitte einen Namen für die Objekteigenschaft eingeben.")
+        object.__setattr__(self, "label", unicodedata.normalize("NFC", self.label.strip()))
+
+
+@dataclass(frozen=True)
 class GameDocument:
     id: str
     rooms: tuple[RoomAsset, ...]
@@ -965,6 +1147,11 @@ class GameDocument:
     custom_verbs: tuple[CustomVerb, ...] = ()
     shared_room_routes: tuple[SharedRoomRoute, ...] = ()
     state_grids: tuple[StateGrid, ...] = ()
+    cursor_action_order: tuple[str, ...] = ()
+    starting_inventory: tuple[str, ...] = ()
+    starting_inventory_owners: tuple[tuple[str, str], ...] = ()
+    object_classes: tuple[NamedObjectClass, ...] = ()
+    named_calculations: tuple[NamedCalculation, ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -986,22 +1173,36 @@ def _encode_pixels(pixels: bytes | None) -> str | None:
     return base64.b64encode(pixels).decode("ascii") if pixels is not None else None
 
 
-def game_variable_names(document: GameDocument) -> tuple[str, ...]:
-    steps = (step for block in document.interaction_sequences for step in block.steps)
-    from_cues = (step for cue in document.room_cues for actions in (cue.steps, cue.on_cancel) for step in actions)
+def authored_value_references(document: GameDocument) -> set[str]:
+    steps = (step for block in document.interaction_sequences for step in walk_cue_actions(block.steps))
+    from_cues = (step for cue in document.room_cues for step in walk_cue_actions((*cue.steps, *cue.on_cancel)))
     names = set()
     for step in chain(steps, from_cues):
-        if isinstance(step, SetGameVariableStep):
+        if isinstance(step, RoomCueStep):
+            names.update(value[4:] for _, value in step.argument_bindings if isinstance(value, str))
+        elif isinstance(step, SetGameVariableStep):
             names.add(step.name)
             if isinstance(step.value, str):
                 names.add(step.value)
+        elif isinstance(step, CueTemporaryValue) and step.operation in ("start-value", "publish"):
+            names.add(step.value)
+        elif isinstance(step, (CueComparison, CueCases)):
+            if local_cue_value(step.name) is None and game_state_expression(step.name) is None:
+                names.add(step.name)
+            if (isinstance(step, CueComparison) and isinstance(step.value, str)
+                    and local_cue_value(step.value) is None and game_state_expression(step.value) is None):
+                names.add(step.value)
+        elif isinstance(step, SetMasterMusicLevelStep) and isinstance(step.value, str):
+            names.add(step.value)
+        elif isinstance(step, (CalculateGameValueStep, CalculateWithNamedFormula)):
+            names.update(name for name in step.references() if local_cue_value(name) is None)
         elif isinstance(step, MeasureGameValueGapStep):
             names.update((step.name, step.left, step.right))
-        elif isinstance(step, (SampleRoomPositionStep, SampleRoomBoxStep, HeldKeySample, ActorLocalReadStep, SampleCalendarValueStep, SampleScreenActionStep, SampleActionPositionStep,
-                               SamplePlayfieldPixelStep, SampleMusicStatusStep, SampleMusicQueueStep)):
+        elif isinstance(step, (SampleGameStateStep, SampleRoomPositionStep, SampleRoomBoxStep, HeldKeySample, ActorLocalReadStep, SampleActorApproachWidthStep, SampleCalendarValueStep, SampleScreenActionStep, SampleActionPositionStep,
+                               SamplePlayfieldPixelStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep)):
             names.add(step.name)
-        elif isinstance(step, RoomNoticeStep) and step.value_name is not None:
-            names.add(step.value_name)
+        elif isinstance(step, RoomNoticeStep):
+            names.update(step.number_references())
         elif isinstance(step, SavedActorPositionStep):
             names.update((step.x_value, step.y_value))
         elif isinstance(step, (PanCameraStep, SetCameraStep)) and isinstance(step.x, str):
@@ -1017,12 +1218,19 @@ def game_variable_names(document: GameDocument) -> tuple[str, ...]:
         for value in (sequence.condition_state, *(row[3] for row in sequence.condition_tail)):
             entries = value if isinstance(value, tuple) else (value,)
             names.update(entry[4:] for entry in entries if isinstance(entry, str))
-    def scalar(name):
-        dynamic = dynamic_state_list_cell(name)
-        return dynamic[1] if dynamic is not None else name
+    return names
 
-    return tuple(sorted({scalar(name) for name in names
-                         if state_list_cell(name) is None and state_grid_cell(name) is None}))
+
+def game_variable_names(document: GameDocument) -> tuple[str, ...]:
+    def scalars(name):
+        if cell := dynamic_grid_cell(name):
+            return tuple(index for index in cell[1:] if isinstance(index, str))
+        if dynamic := dynamic_state_list_cell(name):
+            return (dynamic[1],)
+        return () if state_list_cell(name) is not None or state_grid_cell(name) is not None else (name,)
+
+    return tuple(sorted({scalar for name in authored_value_references(document) if not is_puzzle_flag(name)
+                         for scalar in scalars(name)}))
 
 
 def _step_dict(step) -> dict:
@@ -1034,6 +1242,11 @@ def _step_dict(step) -> dict:
               **({"random_upper": step.random_upper} if step.random_upper is not None else {}),
               **({"capture_at_cue_start": True} if step.capture_at_cue_start else {})}
         if isinstance(step, SetGameVariableStep)
+        else {"type": "calculate_named_formula", "calculation_id": step.calculation_id,
+              "target": step.target, "arguments": list(step.arguments)}
+        if isinstance(step, CalculateWithNamedFormula)
+        else {"type": "calculate_game_value", **vars(step)}
+        if isinstance(step, CalculateGameValueStep)
         else {"type": "select_game_value", "name": step.name, "index": step.index, "values": list(step.values),
               **({"fallback": step.fallback} if step.fallback is not None else {})}
         if isinstance(step, SelectGameValueStep)
@@ -1047,14 +1260,35 @@ def _step_dict(step) -> dict:
         if isinstance(step, SampleScreenActionStep)
         else {"type": "sample_playfield_pixel", **vars(step)}
         if isinstance(step, SamplePlayfieldPixelStep)
+        else {"type": "sample_palette_color", **vars(step)}
+        if isinstance(step, SamplePaletteColorStep)
         else {"type": "sample_calendar_value", **vars(step)}
         if isinstance(step, SampleCalendarValueStep)
         else {"type": "sample_held_key", **vars(step)}
         if isinstance(step, HeldKeySample)
         else {"type": "sample_room_box", "name": step.name, "query": step.query.fields()}
         if isinstance(step, SampleRoomBoxStep)
+        else {"type": "sample_game_state", **vars(step)}
+        if isinstance(step, SampleGameStateStep)
         else {"type": "sample_room_position", **vars(step)}
         if isinstance(step, SampleRoomPositionStep)
+        else {"type": "branch_cue", "name": step.name, "operator": step.operator, "value": step.value,
+              "when_true": [_step_dict(child) for child in step.when_true],
+              "when_false": [_step_dict(child) for child in step.when_false]}
+        if isinstance(step, BranchCue)
+        else {"type": "cue_cases", "name": step.name,
+              "cases": [{"value": case.value, "steps": [_step_dict(child) for child in case.steps]}
+                        for case in step.cases],
+              "otherwise": [_step_dict(child) for child in step.otherwise]}
+        if isinstance(step, CueCases)
+        else {"type": "continue_cue_if", **vars(step)}
+        if isinstance(step, ContinueCueIf)
+        else {"type": "cue_repeat_action", "operation": step.operation}
+        if isinstance(step, CueRepeatAction)
+        else {"type": "set_master_music_level", **vars(step)}
+        if isinstance(step, SetMasterMusicLevelStep)
+        else {"type": "read_master_music_level", **vars(step)}
+        if isinstance(step, ReadMasterMusicLevelStep)
         else {"type": "sample_music_status", **vars(step)}
         if isinstance(step, SampleMusicStatusStep)
         else {"type": "sample_music_queue", **vars(step)}
@@ -1063,12 +1297,16 @@ def _step_dict(step) -> dict:
         if isinstance(step, QueueMusicStartStep)
         else {"type": "set_caption_value", "name": step.name, "text": step.text}
         if isinstance(step, SetCaptionValueStep)
+        else {"type": "copy_glyph_code", "name": step.name, "source": step.source.selection}
+        if isinstance(step, CopyGlyphCodeStep)
         else {"type": "clear_caption_value", "name": step.name}
         if isinstance(step, ClearCaptionValueStep)
         else {"type": "apply_caption_value", "name": step.name, "verb": step.verb}
         if isinstance(step, ApplyCaptionValueStep)
         else {"type": "stop_all_music"}
         if isinstance(step, StopAllMusicStep)
+        else {"type": "stop_other_scripts"}
+        if isinstance(step, StopOtherScriptsStep)
         else {"type": "clear_music_queue"}
         if isinstance(step, ClearMusicQueueStep)
         else {"type": "shuffle_state_list", **vars(step)}
@@ -1081,6 +1319,7 @@ def _step_dict(step) -> dict:
               **({"position": list(step.position)} if step.position is not None else {})}
         if isinstance(step, StampRoomObjectStep)
         else {"type": "remove_placed_prop", **vars(step)} if isinstance(step, RemovePlacedPropStep)
+        else {"type": "rename_actor", **vars(step)} if isinstance(step, RenameActorStep)
         else {"type": "rename_object", **vars(step)}
         if isinstance(step, RenameObjectStep)
         else {"type": "set_object_state", **vars(step)}
@@ -1102,6 +1341,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, FaceActorTargetStep)
         else {"type": "place_actor_at_object", **vars(step)}
         if isinstance(step, PlaceActorAtObjectStep)
+        else {"type": "switch_player", **vars(step)}
+        if isinstance(step, SwitchPlayerStep)
         else {"type": "follow_actor_camera", **vars(step)}
         if isinstance(step, FollowActorCameraStep)
         else {"type": "pan_camera_from_value" if isinstance(step.x, str) else "pan_camera", "x": step.x}
@@ -1114,6 +1355,13 @@ def _step_dict(step) -> dict:
         if isinstance(step, WaitCameraStep)
         else {"type": "stop_actor", **vars(step)}
         if isinstance(step, StopActorStep)
+        else {"type": "actor_reset", "actor_id": step.actor_id,
+              **({"mode": step.mode} if step.mode != "keep_heading" else {})}
+        if isinstance(step, ActorResetStep)
+        else {"type": "queued_actor_turn", **vars(step)}
+        if isinstance(step, QueuedActorTurnStep)
+        else {"type": "actor_turn_policy", **vars(step)}
+        if isinstance(step, ActorTurnPolicyStep)
         else {"type": "wait_actor", **vars(step)}
         if isinstance(step, WaitActorStep)
         else {"type": "wait_animation_marker", **vars(step)}
@@ -1130,6 +1378,10 @@ def _step_dict(step) -> dict:
         if isinstance(step, ActorDrawLayerStep)
         else {"type": "actor_local_read", **vars(step.ref), "name": step.name}
         if isinstance(step, ActorLocalReadStep)
+        else {"type": "actor_approach_width_set", **vars(step)}
+        if isinstance(step, SetActorApproachWidthStep)
+        else {"type": "actor_approach_width_read", **vars(step)}
+        if isinstance(step, SampleActorApproachWidthStep)
         else {"type": "actor_local_write", **vars(step.ref), "value": step.value}
         if isinstance(step, ActorLocalWriteStep)
         else {"type": "actor_shadow", **vars(step)} if isinstance(step, ActorShadowStep)
@@ -1178,6 +1430,7 @@ def _step_dict(step) -> dict:
         else {"type": "end_game"}
         if isinstance(step, EndGameStep)
         else {"type": "authored_player_command", **vars(step)} if isinstance(step, AuthoredPlayerCommand)
+        else {"type": "wait_for_active_message"} if isinstance(step, WaitForActiveMessage)
         else {"type": "queued_game_action", "operation": step.operation} if isinstance(step, QueuedGameActionStep)
         else {"type": "gameplay_control", "operation": step.operation} if isinstance(step, GameplayControlStep)
         else {"type": "pause_game"} if isinstance(step, PauseGameStep)
@@ -1188,6 +1441,7 @@ def _step_dict(step) -> dict:
         else {"type": "playfield_cursor", "first": list(step.first), "second": list(step.second),
               "hotspot": list(step.hotspot), "transparent": step.transparent}
         if isinstance(step, PlayfieldCursorStep)
+        else {"type": "object_image_cursor", **vars(step)} if isinstance(step, ObjectImageCursorStep)
         else {"type": "restore_project_cursor"} if isinstance(step, RestoreProjectCursorStep)
         else {"type": "screen_overlay", **vars(step), "rgba": _encode_pixels(step.rgba)}
         if isinstance(step, ScreenOverlayStep)
@@ -1225,6 +1479,7 @@ def _step_dict(step) -> dict:
         else {"type": "voice_line", "sound_id": step.sound_id,
               "text": step.text, "actor_id": step.actor_id,
               **({"thought": True} if step.thought else {}),
+              **({"placement": {name: value for name, value in asdict(step.placement).items() if value is not None}} if step.placement is not None else {}),
               **({"native_mouth_ticks": step.native_mouth_ticks}
                  if step.native_mouth_ticks is not None else {}),
               **({"variants": [_voice_variant_json(item)
@@ -1237,22 +1492,32 @@ def _step_dict(step) -> dict:
               **({"alignment": step.alignment} if step.alignment is not None else {}),
               **({"clip_right": step.clip_right} if step.clip_right is not None else {}),
               **({"value_name": step.value_name} if step.value_name is not None else {}),
-              **({"suffix": step.suffix} if step.suffix else {})}
+              **({"caption_name": step.caption_name} if step.caption_name is not None else {}),
+              **({"parts": [{"kind": item.kind, "value": item.value} for item in step.parts]} if step.parts else {}),
+              **({"suffix": step.suffix} if step.suffix else {}),
+              **({"imprint": False} if not step.imprint else {}),
+              **({"color_index": step.color_index} if step.color_index is not None else {}),
+              **({"response_name": step.response_name} if step.response_name is not None else {})}
         if isinstance(step, RoomNoticeStep)
         else {"type": "verb_snapshot", "operation": step.operation, "verbs": list(step.verbs), "bank": step.bank}
         if isinstance(step, VerbSnapshotStep)
         else {"type": "verb_presentation", "verb": step.verb,
               **({"label": step.label} if step.label is not None else {}),
               **({"key": step.key} if step.key is not None else {}),
-              **({"availability": step.availability} if step.availability is not None else {})}
+              **({"availability": step.availability} if step.availability is not None else {}),
+              **({"background_index": step.background_index} if step.background_index is not None else {})}
         if isinstance(step, VerbPresentationStep)
         else {"type": "action_bar_slot", **vars(step)} if isinstance(step, ActionBarSlotStep)
         else {"type": "room_action_image", **vars(step)} if isinstance(step, RoomActionImageStep)
         else {"type": "room_cue", "cue_id": step.cue_id, "operation": step.operation,
-              **({"timeout_seconds": step.timeout_seconds} if step.operation == "wait" else {})}
+              **({"timeout_seconds": step.timeout_seconds} if step.operation == "wait" else {}),
+              **({"argument_bindings": [list(binding) for binding in step.argument_bindings]}
+                 if step.argument_bindings else {})}
         if isinstance(step, RoomCueStep)
         else {"type": "wait_script_updates", **vars(step)}
         if isinstance(step, WaitScriptUpdates)
+        else {"type": "cue_temporary_value", **vars(step)}
+        if isinstance(step, CueTemporaryValue)
         else {"type": "delay_seconds", **vars(step)}
     )
 
@@ -1277,10 +1542,13 @@ def document_dict(document: GameDocument) -> dict:
             "palette": [list(rgb) for rgb in costume.palette],
             "palette_first": costume.palette_first,
             "palette_last": costume.palette_last,
+            **({"mirror_west": True} if costume.mirror_west else {}),
             **({"layer_order": list(costume.layer_order)} if costume.layer_order != ("body",) else {}),
             "frames": [{"id": frame.id, "width": frame.width, "height": frame.height,
                         "pixels": _encode_pixels(frame.pixels),
-                        "offset_x": frame.offset_x, "offset_y": frame.offset_y}
+                        "offset_x": frame.offset_x, "offset_y": frame.offset_y,
+                        **({"advance_x": frame.advance_x} if frame.advance_x else {}),
+                        **({"advance_y": frame.advance_y} if frame.advance_y else {})}
                        for frame in costume.frames],
             "animations": [{"name": animation.name,
                             **({"index": animation.index} if animation.index is not None else {}),
@@ -1342,6 +1610,8 @@ def document_dict(document: GameDocument) -> dict:
                                            if sequence.condition_second_target is not None else {}),
                                         **({"additional_conditions": [list(row) for row in sequence.additional_conditions]}
                                            if sequence.additional_conditions else {}),
+                                        **({"condition_groups": [list(group) for group in sequence.condition_groups]}
+                                           if sequence.condition_groups else {}),
                                         **({"requires_inventory": list(sequence.requires_inventory)}
                                            if sequence.requires_inventory else {}),
                                         **({"skippable": True} if sequence.skippable else {}),
@@ -1361,15 +1631,36 @@ def document_dict(document: GameDocument) -> dict:
              **({"start_on_entry": True} if cue.start_on_entry else {}),
              **({"start_on_game": True} if cue.start_on_game else {}),
              **({"start_on_exit": True} if cue.start_on_exit else {}),
+             **({"start_on_inventory_update": True} if cue.start_on_inventory_update else {}),
+             **({"inventory_update_item": cue.inventory_update_item} if cue.inventory_update_item is not None else {}),
+             **({"save_load_trigger": cue.save_load_trigger} if cue.save_load_trigger is not None else {}),
+             **({"start_on_unhandled_action": True} if cue.start_on_unhandled_action else {}),
+             **({"unhandled_action_verb": cue.unhandled_action_verb} if cue.unhandled_action_verb is not None else {}),
+             **({"scene_boundary_trigger": cue.scene_boundary_trigger} if cue.scene_boundary_trigger is not None else {}),
+             **({"zone_trigger": {"edge": cue.zone_trigger.edge, "box": cue.zone_trigger.box,
+                                  **({"actor": cue.zone_trigger.actor} if cue.zone_trigger.actor is not None else {})}}
+                if cue.zone_trigger is not None else {}),
              **({"continue_during_scene": True} if cue.continue_during_scene else {}),
              **({"allow_parallel_starts": True} if cue.allow_parallel_starts else {}),
              **({"handoff_to": cue.handoff_to} if cue.handoff_to is not None else {}),
+             **({"repetitions": cue.repetitions} if cue.repetitions != 1 else {}),
+             **({"repeat_until_stopped": True} if cue.repeat_until_stopped else {}),
              **({"scope": cue.scope} if cue.scope != "room" else {})}
             for cue in document.room_cues]} if document.room_cues else {}),
-        **({"state_lists": [{"id": item.id, "label": item.label, "values": list(item.values)}
+        **({"state_lists": [{"id": item.id, "label": item.label, "values": list(item.values),
+                            **({"byte_storage": True} if item.byte_storage else {})}
                             for item in document.state_lists]} if document.state_lists else {}),
-        **({"state_grids": [{"id": item.id, "label": item.label, "values": [list(row) for row in item.values]}
+        **({"named_calculations": [{"id": item.id, "label": item.label, "inputs": list(item.inputs),
+                                   "expression": item.expression,
+                                   **({"zero_divisor_result": item.zero_divisor_result}
+                                      if item.zero_divisor_result is not None else {})}
+                                  for item in document.named_calculations]} if document.named_calculations else {}),
+        **({"state_grids": [{"id": item.id, "label": item.label, "values": [list(row) for row in item.values],
+                            **({"byte_storage": True} if item.byte_storage else {})}
                             for item in document.state_grids]} if document.state_grids else {}),
+        **({"starting_inventory": list(document.starting_inventory)} if document.starting_inventory else {}),
+        **({"starting_inventory_owners": dict(document.starting_inventory_owners)}
+           if document.starting_inventory_owners else {}),
         **({"inventory_layout": list(document.inventory_layout)}
            if document.inventory_layout != DEFAULT_INVENTORY_LAYOUT else {}),
         **({"cursor_appearance": {
@@ -1381,9 +1672,13 @@ def document_dict(document: GameDocument) -> dict:
         **({"verb_icons": [{"verb": icon.verb, "item_id": icon.item_id}
                            for icon in sorted(document.verb_icons, key=lambda x: x.verb)]}
            if document.verb_icons else {}),
+        **({"cursor_action_order": list(document.cursor_action_order)} if document.cursor_action_order else {}),
         **({"custom_verbs": [{"id": verb.id, "label": verb.label, "x": verb.x, "y": verb.y,
-                              **({"key": verb.key} if verb.key is not None else {})}
+                              **({"key": verb.key} if verb.key is not None else {}),
+                              **({"centered": True} if verb.centered else {}),
+                              **({"catalog_key": verb.catalog_key} if verb.catalog_key is not None else {})}
                              for verb in document.custom_verbs]} if document.custom_verbs else {}),
+        **({"object_classes": [vars(item) for item in document.object_classes]} if document.object_classes else {}),
         **({"shared_room_routes": [vars(route) for route in document.shared_room_routes]}
            if document.shared_room_routes else {}),
         **({"music_assets": [{"id": asset.id, "midi": _encode_pixels(asset.midi)}
@@ -1462,6 +1757,11 @@ def document_dict(document: GameDocument) -> dict:
                              if h.parent_id is not None else {}),
                           **({"indexed_sprite_states": list(h.indexed_sprite_states)}
                              if h.indexed_sprite_states else {}),
+                          **({"extra_image_states": [{"pixels": _encode_pixels(image.pixels),
+                                                    **({"masks": [_encode_pixels(mask) for mask in image.masks]}
+                                                       if image.masks else {})}
+                                                   for image in h.extra_image_states]}
+                             if h.extra_image_states else {}),
                           **({"third_sprite_pixels": _encode_pixels(h.third_sprite_pixels)}
                              if h.third_sprite_pixels is not None else {}),
                           **({"third_object_zplane_pixels": _encode_pixels(h.third_object_zplane_pixels)}
@@ -1480,6 +1780,7 @@ def document_dict(document: GameDocument) -> dict:
                           **({"arrival_position": list(h.arrival_position)} if h.arrival_position is not None else {}),
                           **({"arrival_object": h.arrival_object} if h.arrival_object is not None else {}),
                           **({"approach_direction": h.approach_direction} if h.approach_direction is not None else {}),
+                          **({"initial_object_classes": list(h.initial_object_classes)} if h.initial_object_classes else {}),
                           **({"object_zplane_pixels": _encode_pixels(h.object_zplane_pixels)}
                              if h.object_zplane_pixels is not None else {}),
                           **({"open_object_zplane_pixels": _encode_pixels(h.open_object_zplane_pixels)}
@@ -1559,9 +1860,9 @@ def document_dict(document: GameDocument) -> dict:
 
 
 def _supported_object_state(room, hotspot_id, state):
-    # Preserve the historical 0–2 contract; IM03 is valid only if authored.
+    # Preserve the historical 0–2 contract; further states need a real image.
     return (type(state) is int and (0 <= state <= 2 or
-            (state == 3 and any(h.id == hotspot_id and h.third_sprite_pixels is not None
+            (state >= 3 and any(h.id == hotspot_id and h.image_state(state) is not None
                                 for h in room.hotspots))))
 
 
@@ -1574,11 +1875,82 @@ def resolve_sequence_use_rule(rules, sequence: InteractionSequence):
     return matches[0]
 
 
+def starting_inventory_choices(document: GameDocument):
+    return tuple((f"{spot.label or spot.id} ({room.name})", f"{room.name}::{spot.id}")
+                 for room in document.rooms for spot in room.hotspots if spot.pickup)
+
+
+def starting_inventory_for(document: GameDocument, actor: str = ""):
+    owners = dict(document.starting_inventory_owners)
+    return tuple(item for item in document.starting_inventory if owners.get(item, "") == actor)
+
+
+def assign_starting_inventory(document: GameDocument, actor: str, items):
+    """Replace one figure's allotment, leaving all other recipients alone."""
+    if not isinstance(actor, str) or actor and actor not in {entry.id for entry in document.actors}:
+        raise ValueError("Für das Startinventar eine vorhandene Figur wählen.")
+    owned = starting_inventory_for(document, actor)
+    selected = tuple(items or ())
+    if any(not isinstance(item, str) for item in selected):
+        raise ValueError("Für das Startinventar vorhandene Gegenstände wählen.")
+    if owned == selected:
+        return document
+    others = tuple(item for item in document.starting_inventory if item not in owned)
+    if any(item in others for item in selected):
+        raise ValueError("Dieser Startgegenstand gehört schon einer anderen Figur.")
+    owners = {item: owner for item, owner in document.starting_inventory_owners if item not in owned}
+    if actor:
+        owners.update((item, actor) for item in selected)
+    updated = replace(document, starting_inventory=others + selected,
+                      starting_inventory_owners=tuple(sorted(owners.items())))
+    _validate_document(updated)
+    return updated
+
+
 def _validate_document(document: GameDocument) -> None:
+    notice_name_bindings = None
+
+    def check_notice_names(room, step):
+        nonlocal notice_name_bindings
+        if not step.live_name_references():
+            return
+        if notice_name_bindings is None:
+            from .scumm_notice_name_bindings import NoticeNameBindings
+            notice_name_bindings = NoticeNameBindings(document)
+        notice_name_bindings.validate(room.name, step)
+
     inventory_layout(document.inventory_layout)
+    if not isinstance(document.object_classes, tuple) or any(
+            not isinstance(item, NamedObjectClass) for item in document.object_classes):
+        raise ValueError("Benannte Objekteigenschaften benötigen gültige Einträge.")
+    slots = {item.slot for item in document.object_classes}
+    if (len(slots) != len(document.object_classes)
+            or len({item.label.casefold() for item in document.object_classes}) != len(slots)):
+        raise ValueError("Jede benannte Objekteigenschaft braucht einen eindeutigen Namen und Klassenplatz.")
+    for room in document.rooms:
+        for hotspot in room.hotspots:
+            initial = hotspot.initial_object_classes
+            if (not isinstance(initial, tuple) or any(type(slot) is not int or slot not in slots for slot in initial)
+                    or len(set(initial)) != len(initial)):
+                raise ValueError("Für das Raumobjekt vorhandene Starteigenschaften einmalig auswählen.")
+    items = document.starting_inventory
+    if not isinstance(items, tuple):
+        raise ValueError("Für das Startinventar eine Liste vorhandener Gegenstände wählen.")
+    if items:
+        choices = {ref for _, ref in starting_inventory_choices(document)}
+        if (any(not isinstance(item, str) or item not in choices for item in items)
+                or len(set(items)) != len(items)):
+            raise ValueError("Für das Startinventar jeden vorhandenen Inventargegenstand höchstens einmal wählen.")
+    actors = {actor.id for actor in document.actors}
+    assigned = set()
+    for item, owner in document.starting_inventory_owners:
+        if (item not in items or item in assigned or not isinstance(owner, str) or owner not in actors):
+            raise ValueError("Für das Startinventar einen ausgewählten Gegenstand einer vorhandenen Figur zuordnen.")
+        assigned.add(item)
     if document.cursor_appearance is not None and not isinstance(document.cursor_appearance, CursorAppearance):
         raise ValueError("Ungültige Zeigergrafik.")
     validate_custom_verbs(document.custom_verbs)
+    validate_cursor_action_order(document.cursor_action_order, tuple(verb.id for verb in document.custom_verbs))
 
     if not isinstance(document.verb_icons, tuple) or any(
             not isinstance(binding, VerbIconBinding) for binding in document.verb_icons):
@@ -1596,6 +1968,15 @@ def _validate_document(document: GameDocument) -> None:
             or len({item.label.strip().casefold() for item in document.state_lists}) != len(state_lists)):
         raise ValueError("Wertelisten brauchen eindeutige Namen und IDs.")
 
+    if not isinstance(document.named_calculations, tuple) or any(
+            not isinstance(item, NamedCalculation) for item in document.named_calculations):
+        raise ValueError("Berechnungen müssen aus typisierten Einträgen bestehen.")
+    if (len({item.id for item in document.named_calculations}) != len(document.named_calculations)
+            or len({item.label.casefold() for item in document.named_calculations}) != len(document.named_calculations)):
+        raise ValueError("Berechnungen brauchen eindeutige Namen und IDs.")
+
+    named_calculations = {item.id: item for item in document.named_calculations}
+
     if not isinstance(document.state_grids, tuple) or any(
             not isinstance(item, StateGrid) for item in document.state_grids):
         raise ValueError("Wertetabellen müssen aus typisierten Einträgen bestehen.")
@@ -1604,13 +1985,22 @@ def _validate_document(document: GameDocument) -> None:
             or len({item.label.strip().casefold() for item in state_grids.values()}) != len(state_grids)):
         raise ValueError("Wertetabellen brauchen eindeutige Namen und IDs.")
 
-    def check_value_reference(name):
+    def check_value_reference(name, *, allow_dynamic_grid=False):
         grid = state_grid_cell(name)
         if grid is not None:
             key, row, column = grid
             current = state_grids.get(key)
             if current is None or row >= len(current.values) or column >= len(current.values[0]):
                 raise ValueError("Wähle eine vorhandene Tabellenzelle.")
+            return
+        if live := dynamic_grid_cell(name):
+            key, *axes = live
+            table = state_grids.get(key)
+            if table is None or any(type(index) is int and index > length for index, length in
+                                    zip(axes, (len(table.values), len(table.values[0])), strict=True)):
+                raise ValueError("Wähle vorhandene Zeilen und Spalten einer Wertetabelle.")
+            if not allow_dynamic_grid:
+                raise ValueError("Variable Tabellenachsen hier zuerst in einen Spielwert übernehmen.")
             return
         dynamic = dynamic_state_list_cell(name)
         if dynamic is not None:
@@ -1623,25 +2013,38 @@ def _validate_document(document: GameDocument) -> None:
         elif cell[0] not in state_lists or cell[1] >= len(state_lists[cell[0]].values):
             raise ValueError("Wähle einen vorhandenen Listenplatz in einer Werteliste.")
 
-    def check_member_references(items):
+    declared_captions = frozenset(caption_value_names(document))
+
+    def check_member_references(items, *, allow_dynamic_grid=False):
         for value in membership_values(items):
             if isinstance(value, str):
-                check_value_reference(value[4:])
+                check_value_reference(value[4:], allow_dynamic_grid=allow_dynamic_grid)
+
+    def check_flag_condition(name, operator, value):
+        puzzle_flag_symbol(name)
+        if operator != "==" or type(value) is not int or value not in (0, 1):
+            raise ValueError("Eine Spielmarke nur auf gesetzt oder nicht gesetzt prüfen.")
 
     def check_value_step(step, *, cue_frame=False):
         if type(step.capture_at_cue_start) is not bool:
             raise ValueError("Die Auswahl für den Ablaufstart muss eindeutig sein.")
+        if is_puzzle_flag(step.name):
+            puzzle_flag_symbol(step.name)
+            if (step.relative is not False or step.random_upper is not None or step.capture_at_cue_start
+                    or type(step.value) is not int or step.value not in (0, 1)):
+                raise ValueError("Eine Spielmarke nur setzen oder zurücksetzen.")
+            return
         if step.capture_at_cue_start:
             if not cue_frame:
                 raise ValueError("Ein Wert vom Ablaufstart ist nur im Hintergrundablauf verfügbar.")
             if not isinstance(step.value, str) or step.relative or step.random_upper is not None:
                 raise ValueError("Wähle einen Spielwert, der beim Ablaufstart übernommen wird.")
             game_variable_symbol(step.value)
-        check_value_reference(step.name)
+        check_value_reference(step.name, allow_dynamic_grid=True)
         if type(step.relative) is not bool:
             raise ValueError("Game variable change must be a boolean")
         if isinstance(step.value, str):
-            check_value_reference(step.value)
+            check_value_reference(step.value, allow_dynamic_grid=True)
             if step.relative:
                 raise ValueError("Beim Übernehmen eines Spielwerts keine Differenz angeben.")
         elif type(step.value) is not int or not -32768 <= step.value <= 32767:
@@ -2043,6 +2446,17 @@ def _validate_document(document: GameDocument) -> None:
         return (any(h.id == reference for h in room.hotspots)
                 and _supported_object_state(room, reference, state))
 
+    def validate_decision_source(room, operand):
+        if game_state_expression(operand) is None:
+            return False
+        subject = object_state_subject(operand)
+        if subject is not None:
+            if not valid_condition_object(room, subject, 0):
+                raise ValueError("Bitte ein vorhandenes Raumobjekt als Zustandsquelle wählen.")
+        elif operand.split(":", 1)[1] not in actors_by_id:
+            raise ValueError("Bitte eine vorhandene Figur als Inventarquelle wählen.")
+        return True
+
     def valid_pickup(room, reference):
         if not isinstance(reference, str):
             return False
@@ -2053,6 +2467,9 @@ def _validate_document(document: GameDocument) -> None:
             room = rooms_by_name[name]
         return any(h.id == reference and h.pickup for h in room.hotspots)
 
+    from .scumm_cue_repeat import checked_repetitions
+    custom_verb_ids = {verb.id for verb in document.custom_verbs}
+    feedback_verbs = FALLBACK_GAME_VERBS.keys() | custom_verb_ids
     room_cue_keys = set()
     for cue in document.room_cues:
         room = rooms_by_name.get(cue.room) if isinstance(cue, RoomCue) and isinstance(cue.room, str) else None
@@ -2064,37 +2481,119 @@ def _validate_document(document: GameDocument) -> None:
         room_cue_keys.add(key)
         if cue.scope not in ("room", "game"):
             raise ValueError("Ein Hintergrundablauf ist raumlokal oder spielweit.")
-        triggers = (cue.start_on_entry, cue.start_on_game, cue.start_on_exit)
+        if cue.save_load_trigger not in (None, "before", "after"):
+            raise ValueError("Für Speichern oder Laden bitte vorher oder danach wählen.")
+        if cue.scene_boundary_trigger not in (None, "start", "end"):
+            raise ValueError("Für die Zwischenszene bitte Beginn oder Ende wählen.")
+        triggers = (cue.start_on_entry, cue.start_on_game, cue.start_on_exit,
+                    cue.start_on_inventory_update, cue.save_load_trigger is not None,
+                    cue.start_on_unhandled_action, cue.scene_boundary_trigger is not None,
+                    cue.zone_trigger is not None)
         if any(type(trigger) is not bool for trigger in triggers):
             raise ValueError("Der Hintergrundablauf braucht eine gültige Startauslösung.")
         if type(cue.continue_during_scene) is not bool:
             raise ValueError("Für die Szenenpause muss Ein oder Aus gewählt werden.")
+        repeat = checked_repetitions(cue.repetitions)
+        if type(cue.repeat_until_stopped) is not bool:
+            raise ValueError("Bitte wählen, ob der Ablauf bis zum Stopp wiederholt wird.")
         if type(cue.allow_parallel_starts) is not bool:
             raise ValueError("Für parallele Auslösungen muss Ein oder Aus gewählt werden.")
         if sum(triggers) > 1:
             raise ValueError("Wähle nur eine automatische Startauslösung.")
-        if cue.scope != "game" and (cue.start_on_game or cue.start_on_exit):
-            raise ValueError("Ein Ablauf beim Spielstart oder beim Verlassen muss spielweit sein.")
+        if cue.zone_trigger is not None:
+            trigger = cue.zone_trigger
+            if (not isinstance(trigger, WalkZoneTrigger) or cue.scope != "room"
+                    or trigger.box > len(room.walkboxes)):
+                raise ValueError("Eine Zonenauslösung benötigt einen vorhandenen Laufbereich im lokalen Raum.")
+            if trigger.actor is not None and trigger.actor not in actor_ids:
+                raise ValueError("Für die Zonenauslösung eine vorhandene Figur wählen.")
+        if cue.scope != "game" and cue.start_on_game:
+            raise ValueError("Ein Ablauf beim Spielstart muss spielweit sein.")
+        if cue.scope != "game" and cue.start_on_inventory_update:
+            raise ValueError("Ein Ablauf bei Inventaraktionen muss spielweit sein.")
+        if cue.inventory_update_item is not None and (
+                not cue.start_on_inventory_update or not valid_pickup(room, cue.inventory_update_item)):
+            raise ValueError("Für den Inventarauslöser einen vorhandenen aufnehmbaren Gegenstand wählen.")
+        if cue.scope != "game" and cue.save_load_trigger is not None:
+            raise ValueError("Ein Ablauf beim Speichern oder Laden muss spielweit sein.")
+        if cue.scope != "game" and cue.start_on_unhandled_action:
+            raise ValueError("Ein Ablauf bei einer unbelegten Spielaktion muss spielweit sein.")
+        if cue.unhandled_action_verb is not None and (
+                not cue.start_on_unhandled_action or not isinstance(cue.unhandled_action_verb, str)
+                or cue.unhandled_action_verb not in feedback_verbs):
+            raise ValueError("Für die Rückmeldung ein vorhandenes Spielverb mit Ersatzreaktion wählen.")
+        if cue.scope != "game" and cue.scene_boundary_trigger is not None:
+            raise ValueError("Ein Ablauf zum Szenenbeginn oder -ende muss spielweit sein.")
+        local_departure = cue.scope == "room" and cue.start_on_exit
+        if local_departure and (repeat != 1 or cue.repeat_until_stopped):
+            raise ValueError("Ein raumlokaler Ablauf muss beim Verlassen sofort enden. "
+                             "Für Wiederholungen einen spielweiten Ablauf wählen.")
         if not isinstance(cue.steps, tuple) or not isinstance(cue.on_cancel, tuple):
             raise ValueError("Ein Hintergrundablauf braucht geordnete Aktionen.")
+        if cue.repeat_until_stopped and cue.handoff_to is not None and not any(
+                isinstance(step, CueRepeatAction) and step.operation == "finish"
+                for step in walk_cue_actions(cue.steps)):
+            raise ValueError("Für die Übergabe aus einer offenen Wiederholung zuerst „Wiederholung beenden“ einsetzen.")
         sound_ids = {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
                      if asset.room == room.name}
-        cue_actions = (*((step, False) for step in cue.steps),
-                       *((step, True) for step in cue.on_cancel))
+        local_names = set(room_cue_temporaries(cue))
+        cue_actions = (*((step, False) for step in walk_cue_actions(cue.steps)),
+                       *((step, True) for step in walk_cue_actions(cue.on_cancel)))
         for step, cancelling in cue_actions:
+            if local_departure and not cancelling and isinstance(step, (
+                    DelayStep, WaitScriptUpdates, WaitForActiveMessage, WaitActorStep, RoomNoticeStep,
+                    AuthoredPlayerCommand, QueuedGameActionStep)):
+                raise ValueError("Ein raumlokaler Ablauf muss beim Verlassen sofort enden. "
+                                 "Warten und geplante Aktionen brauchen einen anderen Start.")
+            if isinstance(step, CueTemporaryValue):
+                if cancelling:
+                    raise ValueError("Temporäre Werte gehören zur laufenden Instanz, nicht zur Aktion beim Stoppen.")
+                if step.operation == "publish" and step.name not in local_names:
+                    raise ValueError("Bitte einen temporären Wert dieses Ablaufs wählen.")
+                if step.operation in ("start-value", "publish"):
+                    game_variable_symbol(step.value)
+                continue
+            if isinstance(step, CueRepeatAction):
+                if cancelling or (repeat < 2 and not cue.repeat_until_stopped):
+                    raise ValueError("Die Aktion gehört in eine Wiederholung, nicht zu „Beim Stoppen“.")
+                continue
+            if isinstance(step, (CueComparison, CueCases)):
+                if cancelling:
+                    raise ValueError("Eine Ablaufbedingung gehört in den laufenden Ablauf, nicht zur Aktion beim Stoppen.")
+                operands = (step.name, step.value) if isinstance(step, CueComparison) else (step.name,)
+                if any(name is not None and name not in local_names
+                       for name in map(local_cue_value, operands)):
+                    raise ValueError("Bitte einen temporären Wert dieses Ablaufs wählen.")
+                for operand in operands:
+                    validate_decision_source(room, operand)
+                continue
             if isinstance(step, AuthoredPlayerCommand):
                 if cancelling or cue.scope != "room":
                     raise ValueError("Eine Spieleraktion braucht einen laufenden Hintergrundablauf in ihrem Raum.")
                 if not any(h.id == step.target for h in room.hotspots):
                     raise ValueError(f"{room.name}/{cue.label}: Wähle ein vorhandenes Objekt in diesem Raum.")
                 continue
+            if isinstance(step, WaitForActiveMessage):
+                if cancelling:
+                    raise ValueError("Auf Dialog wartet nur ein Schritt im laufenden Hintergrundablauf.")
+                continue
             if isinstance(step, QueuedGameActionStep):
                 if cancelling:
                     raise ValueError("Geplante Spielaktionen können nur im eigenständigen Ablauf gesteuert werden.")
                 continue
-            if cue.scope == "game" and not isinstance(step, (DelayStep, WaitScriptUpdates, RemapSharedRoomRouteStep, SetGameVariableStep, GameplayControlStep)):
+            if cue.scope == "game" and not isinstance(step, (DelayStep, WaitScriptUpdates, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, GameplayControlStep)):
                 raise ValueError("Spielweite Abläufe brauchen Aktionen ohne Raumziel.")
-            if isinstance(step, SoundEffectStep):
+            if isinstance(step, (WalkActorStep, WaitActorStep, StopActorStep)):
+                if not isinstance(step.actor_id, str) or step.actor_id not in actors_by_id:
+                    raise ValueError("Für die Aktion eine vorhandene Figur wählen.")
+                if isinstance(step, WaitActorStep) and cancelling:
+                    raise ValueError("Ein Wartepunkt gehört in den laufenden Hintergrundablauf.")
+                if isinstance(step, WalkActorStep) and (
+                        type(step.x) is not int or type(step.y) is not int
+                        or not 0 <= step.x < room.geometry.room_width
+                        or not 0 <= step.y < room.geometry.room_height):
+                    raise ValueError("Wähle einen Zielpunkt innerhalb des Raums.")
+            elif isinstance(step, SoundEffectStep):
                 if (not isinstance(step.sound_id, str) or step.sound_id not in sound_ids
                         or step.operation not in (("stop", "unlock", "nuke") if cancelling else SOUND_EFFECT_OPERATIONS)):
                     raise ValueError(f"{room.name}/{cue.label}: Wähle einen Ton aus diesem Raum. Beim Abbruch sind nur Stopp oder Speicherfreigabe möglich.")
@@ -2110,14 +2609,33 @@ def _validate_document(document: GameDocument) -> None:
                 if cancelling and step.capture_at_cue_start:
                     raise ValueError("Ein Wert vom Ablaufstart ist beim Stoppen nicht verfügbar.")
                 check_value_step(step, cue_frame=not cancelling)
+            elif isinstance(step, CalculateGameValueStep):
+                if cancelling and step.local_names():
+                    raise ValueError("Temporäre Werte gehören zur laufenden Instanz, nicht zur Aktion beim Stoppen.")
+                if not set(step.local_names()).issubset(local_names):
+                    raise ValueError("Bitte einen temporären Wert dieses Ablaufs wählen.")
+                for name in step.references():
+                    if local_cue_value(name) is None:
+                        check_value_reference(name)
+            elif isinstance(step, RoomNoticeStep):
+                if cancelling or step.presentation != "notice":
+                    raise ValueError("Eine Raummeldung gehört in den laufenden Ablauf, nicht zur Aktion beim Stoppen.")
+                check_notice_names(room, step)
+                if any(name not in declared_captions for name in step.caption_references()):
+                    raise ValueError("Wähle einen im Projekt vorhandenen Textwert.")
             elif isinstance(step, (DelayStep, WaitScriptUpdates)) and not cancelling:
                 pass  # DelayStep validates the native timer range.
             elif not isinstance(step, (RoomColor, RoomLight, RoomPaletteTransfer, GameplayControlStep)):
                 raise ValueError(f"{room.name}/{cue.label}: Diese Aktion ist im Hintergrundablauf hier noch nicht verfügbar.")
         # limit: resource: the pinned ScummC v6 target caps readable local addresses at 0x400F.
-        if len(room_cue_inputs(cue)) > SCUMMC_V6_CUE_INPUTS:
+        count = len(room_cue_inputs(cue))
+        if repeat > 1 and not cue.repeat_until_stopped and cue.steps and count == SCUMMC_V6_CUE_INPUTS:
+            raise ValueError(f"{room.name}/{cue.label}: Der native Wiederholungszähler benötigt einen "
+                             "freien lokalen Platz. Verwende weniger beim Start gemerkte Spielwerte.")
+        if count > SCUMMC_V6_CUE_INPUTS:
             raise ValueError(f"Das mitgelieferte ScummC v6 kann beim Ablaufstart höchstens "
                              f"{SCUMMC_V6_CUE_INPUTS} verschiedene Spielwerte übergeben.")
+        room_cue_layout(cue)
 
     global_ids = {cue.id for cue in document.room_cues if cue.scope == "game"}
     if any(sum(cue.id == identifier for cue in document.room_cues) != 1 for identifier in global_ids):
@@ -2130,7 +2648,6 @@ def _validate_document(document: GameDocument) -> None:
                 raise ValueError(f"{actor.id}: „{cue}“ ist kein vorhandener spielweiter Hintergrundablauf.")
 
     timed_targets = set()
-    custom_verb_ids = {verb.id for verb in document.custom_verbs}
     allowed_verbs = set(INTERACTION_SEQUENCE_VERBS) | custom_verb_ids
     snapshot_verbs = SCREEN_VERBS.keys() | custom_verb_ids
     for sequence in document.interaction_sequences:
@@ -2222,16 +2739,19 @@ def _validate_document(document: GameDocument) -> None:
                                     costume_ids=costumes_by_name,
                                     cue_symbols={cue.id: cue.id for cue in available_room_cues(document.room_cues, room.name)})
         if sequence.condition_variable is not None:
-            check_value_reference(sequence.condition_variable)
             value = sequence.condition_state
             if sequence.condition_hotspot_id is not None:
                 raise ValueError("Variable condition cannot also compare an object state")
-            if sequence.condition_operator == "one_of":
-                check_member_references(value)
-            elif isinstance(value, str) and value.startswith("var:"):
-                check_value_reference(value[4:])
-            elif type(value) is not int or not -32768 <= value <= 32767:
-                raise ValueError("Variable condition requires a game value or a signed 16-bit number")
+            if is_puzzle_flag(sequence.condition_variable):
+                check_flag_condition(sequence.condition_variable, sequence.condition_operator, value)
+            else:
+                check_value_reference(sequence.condition_variable, allow_dynamic_grid=True)
+                if sequence.condition_operator == "one_of":
+                    check_member_references(value, allow_dynamic_grid=True)
+                elif isinstance(value, str) and value.startswith("var:"):
+                    check_value_reference(value[4:], allow_dynamic_grid=True)
+                elif type(value) is not int or not -32768 <= value <= 32767:
+                    raise ValueError("Variable condition requires a game value or a signed 16-bit number")
         elif (sequence.condition_hotspot_id is None) != (sequence.condition_state is None):
             raise ValueError("Interaction condition requires both an object and a state")
         if sequence.condition_hotspot_id is not None and not valid_condition_object(
@@ -2242,6 +2762,9 @@ def _validate_document(document: GameDocument) -> None:
             if (sequence.condition_second_value is not None or sequence.condition_second_operator != "=="
                     or sequence.condition_join != "and"):
                 raise ValueError("Second condition requires a target")
+        if sequence.condition_groups != condition_group_spans(
+                sequence.condition_groups, int(sequence.has_condition) + len(sequence.condition_tail)):
+            raise ValueError("Bedingungsgruppen sind nicht in Leseordnung.")
         clauses = sequence.additional_conditions
         if not isinstance(clauses, tuple) or (clauses and second is None):
             raise ValueError("Additional conditions require an existing second comparison")
@@ -2252,18 +2775,20 @@ def _validate_document(document: GameDocument) -> None:
             if (not isinstance(target, str) or not sequence.has_condition
                     or join not in ("and", "or") or operator not in VALUE_COMPARISON_OPERATORS):
                 raise ValueError("Combined condition requires valid comparisons")
-            if target.startswith("var:"):
-                check_value_reference(target[4:])
+            if target.startswith("var:") and is_puzzle_flag(target[4:]):
+                check_flag_condition(target[4:], operator, value)
+            elif target.startswith("var:"):
+                check_value_reference(target[4:], allow_dynamic_grid=True)
                 if operator == "one_of":
-                    check_member_references(value)
+                    check_member_references(value, allow_dynamic_grid=True)
                 elif isinstance(value, str) and value.startswith("var:"):
-                    check_value_reference(value[4:])
+                    check_value_reference(value[4:], allow_dynamic_grid=True)
                 elif type(value) is not int or not -32768 <= value <= 32767:
                     raise ValueError("Additional variable value outside signed 16-bit range")
             elif type(value) is not int or operator != "==" or not valid_condition_object(room, target, value):
                 raise ValueError("Additional object condition requires a room object and native state")
         for step_index, step in enumerate(sequence.steps):
-            if sequence.verb == "WalkTo" and (isinstance(step, (ChangeRoomStep, RestartGameStep, ScriptedCheckpointStep))
+            if sequence.verb == "WalkTo" and (isinstance(step, (ChangeRoomStep, SwitchPlayerStep, RestartGameStep, ScriptedCheckpointStep))
                     or isinstance(step, EndGameStep) and not sequence.story_generated):
                 raise ValueError("WalkTo sequence cannot replace its native room transition")
             if sequence.verb == "Use" and (
@@ -2283,8 +2808,35 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Interaction animation requires named, indexed Costume animation")
                 if actor.direction not in {direction.direction for direction in animation.directions}:
                     raise ValueError("Interaction animation lacks Actor direction")
+            elif isinstance(step, (BranchCue, CueCases)):
+                for action in walk_cue_actions((step,)):
+                    if isinstance(action, (BranchCue, CueCases)):
+                        operands = (action.name, action.value) if isinstance(action, BranchCue) else (action.name,)
+                        for operand in operands:
+                            if isinstance(operand, str) and not validate_decision_source(room, operand):
+                                check_value_reference(operand)
+                    elif isinstance(action, ObjectStateStep):
+                        if (not isinstance(action.hotspot_id, str)
+                                or action.hotspot_id not in {obj.id for obj in room.hotspots}
+                                or not _supported_object_state(room, action.hotspot_id, action.state)
+                                or (sequence.verb == "Use" and (room.name, action.hotspot_id) in talk_targets)):
+                            raise ValueError("Für den Zweig ein Objekt dieses Raums mit gültigem Zustand wählen.")
+                    elif isinstance(action, SetGameVariableStep):
+                        check_value_step(action)
+                    elif isinstance(action, (CalculateGameValueStep, CalculateWithNamedFormula)):
+                        if isinstance(action, CalculateWithNamedFormula):
+                            action.validate_definition(named_calculations)
+                        for name in action.references():
+                            check_value_reference(name)
+                    elif not isinstance(action, (DelayStep, WaitScriptUpdates)):
+                        raise ValueError("Dieser Wenn-/Sonst-Schritt unterstützt Wertänderungen, Objektzustände und Wartepunkte.")
             elif isinstance(step, SetGameVariableStep):
                 check_value_step(step)
+            elif isinstance(step, (CalculateGameValueStep, CalculateWithNamedFormula)):
+                if isinstance(step, CalculateWithNamedFormula):
+                    step.validate_definition(named_calculations)
+                for name in step.references():
+                    check_value_reference(name)
             elif isinstance(step, SamplePlayfieldPixelStep):
                 check_value_reference(step.name)
                 step.expression(sequence.playfield_bounds)
@@ -2292,11 +2844,15 @@ def _validate_document(document: GameDocument) -> None:
                 check_value_reference(step.name)
                 if step.verb not in snapshot_verbs:
                     raise ValueError("Für die Position eine vorhandene Spielaktion wählen.")
-            elif isinstance(step, (SampleCalendarValueStep, SampleScreenActionStep, HeldKeySample)):
+            elif isinstance(step, (SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, HeldKeySample)):
                 check_value_reference(step.name)
             elif isinstance(step, SampleRoomBoxStep):
                 check_value_reference(step.name)
                 step.query.scummc(len(room.walkboxes))
+            elif isinstance(step, SampleGameStateStep):
+                check_value_reference(step.name)
+                if step.source not in {value for _, value in game_state_source_choices(document, room.name)}:
+                    raise ValueError("Bitte eine vorhandene Figur oder ein Objekt aus dem Projekt wählen.")
             elif isinstance(step, SampleRoomPositionStep):
                 check_value_reference(step.name)
                 if step.subject_kind == "actor":
@@ -2351,6 +2907,9 @@ def _validate_document(document: GameDocument) -> None:
                 if (not isinstance(step.target, str) or "::" not in step.target
                         or movable_room_object(document, room.name, step.target) is None):
                     raise ValueError("Bitte eine freistehende Requisite aus einem anderen Raum wählen.")
+            elif isinstance(step, RenameActorStep):
+                if not isinstance(step.actor_id, str) or step.actor_id not in actors_by_id:
+                    raise ValueError("Für den neuen Namen eine vorhandene Figur wählen.")
             elif isinstance(step, RenameObjectStep):
                 if (not isinstance(step.hotspot_id, str)
                         or step.hotspot_id not in {hotspot.id for hotspot in room.hotspots}):
@@ -2361,10 +2920,11 @@ def _validate_document(document: GameDocument) -> None:
                 from .scumm_assets import _scumm_string
                 _scumm_string(step.name)
             elif isinstance(step, ObjectStateStep):
-                if (not isinstance(step.hotspot_id, str)
-                        or step.hotspot_id not in {hotspot.id for hotspot in room.hotspots}
-                        or not _supported_object_state(room, step.hotspot_id, step.state)):
-                    raise ValueError("Interaction state step requires a valid room object and native state")
+                if not valid_condition_object(room, step.hotspot_id, step.state):
+                    raise ValueError("Für den Objektzustand ein vorhandenes Objekt und einen gültigen Bildzustand wählen.")
+                if (sequence.verb == "Use" and step.is_remote
+                        and tuple(step.hotspot_id.split("::", 1)) in talk_targets):
+                    raise ValueError("Use sequence cannot end through or mutate a bound Talk proxy")
             elif isinstance(step, PickupObjectStep):
                 if not valid_pickup(room, step.hotspot_id):
                     raise ValueError("Interaction pickup requires a pickable room object")
@@ -2381,6 +2941,11 @@ def _validate_document(document: GameDocument) -> None:
                 if (not isinstance(step.route_id, str) or step.route_id not in route_ids
                         or not isinstance(step.room, str) or step.room not in rooms_by_name):
                     raise ValueError("Bitte ein gemeinsames Raumziel und einen vorhandenen Zielraum wählen.")
+            elif isinstance(step, SwitchPlayerStep):
+                if step.actor_id != ORIGINAL_PLAYER and step.actor_id not in actors_by_id:
+                    raise ValueError("Bitte eine Spielfigur des Projekts wählen.")
+                if step_index != len(sequence.steps) - 1:
+                    raise ValueError("Der Figurenwechsel kann den Raum wechseln und muss letzter Schritt sein.")
             elif isinstance(step, ChangeRoomStep):
                 if not isinstance(step.room, str) or step.room not in rooms_by_name:
                     raise ValueError("Interaction room transition requires an existing destination room")
@@ -2438,6 +3003,11 @@ def _validate_document(document: GameDocument) -> None:
                 pass  # The shared marker plan validates all tracks and their combined ID usage.
             elif isinstance(step, SampleMusicQueueStep):
                 check_value_reference(step.name)
+            elif isinstance(step, ReadMasterMusicLevelStep):
+                check_value_reference(step.name)
+            elif isinstance(step, SetMasterMusicLevelStep):
+                if isinstance(step.value, str):
+                    check_value_reference(step.value)
             elif isinstance(step, SampleMusicStatusStep):
                 check_value_reference(step.name)
                 if not isinstance(step.music_id, str) or step.music_id not in music_by_id:
@@ -2481,6 +3051,13 @@ def _validate_document(document: GameDocument) -> None:
                 elif (not isinstance(step.cue_id, str)
                       or ((room.name, step.cue_id) not in room_cue_keys and step.cue_id not in global_ids)):
                     raise ValueError(f"{room.name}: Wähle einen vorhandenen Hintergrundablauf dieses Raums oder des Spiels.")
+                if step.operation == "start" and step.argument_bindings != ():
+                    target_cue = next(cue for cue in available_room_cues(document.room_cues, room.name)
+                                      if cue.id == step.cue_id)
+                    try:
+                        cue_call_values(room_cue_inputs(target_cue), step.argument_bindings)
+                    except ValueError as error:
+                        raise ValueError(f"{room.name}/{target_cue.label}: {error}") from error
                 if (sequence.skippable and step.operation in ("start", "stop")
                         and not any(cue.id == step.cue_id and cue.controls_gameplay
                                     for cue in available_room_cues(document.room_cues, room.name))):
@@ -2488,14 +3065,16 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, VoiceLineStep):
                 if type(step.thought) is not bool:
                     raise ValueError("Gedanken benötigen eine eindeutige Textart.")
+                if step.placement is not None and not isinstance(step.placement, SpeechPlacement):
+                    raise ValueError("Sprechtextposition braucht gültige Koordinaten und Ausrichtung.")
+                actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
+                if step.actor_id is not None and (actor is None or
+                        (actor.room != room.name and (actor.id, room.name) not in transfer_destinations)):
+                    raise ValueError("Wähle die Spielfigur oder eine vorhandene Figur dieses Raums.")
                 if step.thought:
                     if step.sound_id is not None or step.native_mouth_ticks is not None or step.variants:
                         raise ValueError("Gedanken verwenden keine VOC-Aufnahmen oder Mundmarken.")
                     RoomNoticeStep(step.text)
-                    actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
-                    if step.actor_id is not None and (actor is None or
-                            (actor.room != room.name and (actor.id, room.name) not in transfer_destinations)):
-                        raise ValueError("Wähle die Spielfigur oder eine vorhandene Figur dieses Raums.")
                     continue
                 if ((step.sound_id is not None and
                      (not isinstance(step.sound_id, str)
@@ -2503,12 +3082,8 @@ def _validate_document(document: GameDocument) -> None:
                                                if asset.room == room.name}))
                         or not isinstance(step.text, str) or not 1 <= len(step.text) <= 160
                         or any(ord(char) < 32 or 0x7F <= ord(char) <= 0x9F or char in '\\"'
-                               for char in step.text)
-                        or (step.actor_id is not None and
-                            (not isinstance(step.actor_id, str)
-                             or step.actor_id not in {actor.id for actor in document.actors
-                                                     if actor.room == room.name}))):
-                    raise ValueError("Voice line requires a safe subtitle, optional room VOC and optional room Actor")
+                               for char in step.text)):
+                    raise ValueError("Voice line requires a safe subtitle and optional room VOC")
                 if step.native_mouth_ticks is not None:
                     if step.sound_id is None:
                         raise ValueError("Native Sprachzeilen benötigen eine VOC-Ressource.")
@@ -2545,10 +3120,8 @@ def _validate_document(document: GameDocument) -> None:
                                for rule in room.talk_rules)
                         or any(r.target_id == target.id for r in room.use_rules)
                         or type(step.active_state) is not int or type(step.expired_state) is not int
-                        or step.active_state not in (0, 2, 3) or step.expired_state == step.active_state
-                        or any(state not in (0, 1, 2, 3)
-                               or state == 2 and target.open_sprite_pixels is None
-                               or state == 3 and target.third_sprite_pixels is None
+                        or step.active_state == 1 or step.expired_state == step.active_state
+                        or any(state != 0 and target.image_state(state) is None
                                for state in (step.active_state, step.expired_state))
                         or sequence.verb not in ("Push", "Pull", "Open", "Close")
                         or sequence.skippable or len(sequence.steps) != 1
@@ -2620,6 +3193,12 @@ def _validate_document(document: GameDocument) -> None:
                         or step.object_id == sequence.hotspot_id
                         or not any(h.id == step.object_id for h in room.hotspots)):
                     raise ValueError("Die Warteaktion benötigt ein anderes Objekt im selben Raum.")
+            elif isinstance(step, ActorResetStep):
+                if step.actor_id not in actors_by_id:
+                    raise ValueError("Für das Zurücksetzen eine vorhandene Figur wählen.")
+            elif isinstance(step, (QueuedActorTurnStep, ActorTurnPolicyStep)):
+                if step.actor_id not in actors_by_id:
+                    raise ValueError("Für die Wendung eine vorhandene Figur wählen.")
             elif isinstance(step, (StopActorStep, WaitActorStep, WaitAnimationMarkerStep)):
                 actor = actors_by_id.get(step.actor_id) if isinstance(step.actor_id, str) else None
                 if actor is None or (actor.room != room.name and
@@ -2649,6 +3228,11 @@ def _validate_document(document: GameDocument) -> None:
                 if actor is None or (actor.room != room.name and
                         (actor.id, room.name) not in transfer_destinations):
                     raise ValueError("Actor-Tempo erfordert eine Figur im gewählten Raum.")
+            elif isinstance(step, (SetActorApproachWidthStep, SampleActorApproachWidthStep)):
+                if step.actor_id not in actors_by_id:
+                    raise ValueError("Für die Annäherungsbreite eine vorhandene Figur wählen.")
+                if isinstance(step, SampleActorApproachWidthStep):
+                    check_value_reference(step.name)
             elif isinstance(step, (ActorLocalReadStep, ActorLocalWriteStep)):
                 if step.ref.actor not in actors_by_id:
                     raise ValueError("Ein Figurenwert benötigt eine vorhandene Figur.")
@@ -2723,11 +3307,15 @@ def _validate_document(document: GameDocument) -> None:
                 if step.verb not in custom_verb_ids:
                     raise ValueError("Die Aktion verweist auf keine eigene Spielaktion in diesem Projekt.")
             elif isinstance(step, CAPTION_STEP_TYPES):
+                if isinstance(step, CopyGlyphCodeStep):
+                    step.source.values(document)
                 if isinstance(step, ApplyCaptionValueStep) and step.verb not in snapshot_verbs:
                     raise ValueError("Für den Textwert eine vorhandene Spielaktion wählen.")
             elif isinstance(step, VerbPresentationStep):
                 if step.verb not in snapshot_verbs:
                     raise ValueError("Die Aktion verweist auf ein nicht vorhandenes Spielverb.")
+            elif isinstance(step, ObjectImageCursorStep):
+                step.image(document.rooms, room.name, sequence.playfield_bounds)
             elif isinstance(step, PlayfieldCursorStep):
                 step.scummc(sequence.playfield_bounds)
             elif isinstance(step, RestoreProjectCursorStep):
@@ -2737,7 +3325,11 @@ def _validate_document(document: GameDocument) -> None:
                     if top != 0 or height > bottom - top:
                         raise ValueError("Projektzeiger nach dem begrenzten Spielbild wiederherstellen: "
                                          "Dafür muss die native Zeigergrafik oben ins aktive Spielfeld passen.")
-            elif not isinstance(step, (DelayStep, WaitScriptUpdates, RoomNoticeStep, PauseGameStep, DrawScreenRectangleStep, GameplayControlStep, ScreenOverlayStep)):
+            elif isinstance(step, RoomNoticeStep):
+                check_notice_names(room, step)
+                if any(name not in declared_captions for name in step.caption_references()):
+                    raise ValueError("Wähle einen im Projekt vorhandenen Textwert.")
+            elif not isinstance(step, (DelayStep, WaitScriptUpdates, PauseGameStep, DrawScreenRectangleStep, GameplayControlStep, StopOtherScriptsStep, ScreenOverlayStep)):
                 raise ValueError("Unsupported interaction sequence step")
     def comparison_ranges(operator, value, low=-32768, high=32767):
         if operator == "one_of":
@@ -2747,6 +3339,25 @@ def _validate_document(document: GameDocument) -> None:
                 ">": ((value+1, high),), ">=": ((value, high),)}[operator]
 
     def condition_regions(item):
+        def index_regions(*names):
+            limits = {}
+            for name in names:
+                if grid := dynamic_grid_cell(name):
+                    key, *axes = grid
+                    table = state_grids[key]
+                    bounds = zip(axes, (len(table.values), len(table.values[0])), strict=True)
+                elif dynamic := dynamic_state_list_cell(name):
+                    key, axis = dynamic
+                    bounds = ((axis, len(state_lists[key].values)),)
+                else:
+                    continue
+                for index, length in bounds:
+                    if isinstance(index, str):
+                        column = ("variable", index)
+                        prior = limits.get(column, ((1, length),))[0][1]
+                        limits[column] = ((1, min(prior, length)),)
+            return limits
+
         def regions(target, operator, value):
             if operator == "one_of":
                 references = tuple(entry[4:] for entry in value if isinstance(entry, str))
@@ -2757,25 +3368,13 @@ def _validate_document(document: GameDocument) -> None:
                     # multiplication of unrelated live members across clauses.
                     if len(references) == 1 and not literals:
                         return regions(target, "==", "var:" + references[0])
-                    required = {}
-                    dynamic = dynamic_state_list_cell(target[1])
-                    if dynamic is not None:
-                        key, index = dynamic
-                        required[("variable", index)] = ((1, len(state_lists[key].values)),)
-                    return [required]
+                    return [index_regions(target[1])]
             extra = {}
             low, high = -32768, 32767
             if target[0] == "variable":
                 lhs = target[1]
                 rhs = value[4:] if isinstance(value, str) else None
-                for name in (lhs, rhs):
-                    dynamic = dynamic_state_list_cell(name)
-                    if dynamic is not None:
-                        key, index = dynamic
-                        column = ("variable", index)
-                        length = len(state_lists[key].values)
-                        prior = extra.get(column, ((1, length),))[0][1]
-                        extra[column] = ((1, min(prior, length)),)
+                extra = index_regions(lhs, rhs)
                 if rhs is not None:
                     a, b = sorted((lhs, rhs))
                     if a != lhs:
@@ -2793,14 +3392,42 @@ def _validate_document(document: GameDocument) -> None:
             predicate = item.condition_native
             first = (predicate.kind, predicate.subject)
             if isinstance(predicate, InventoryCountPredicate):
-                left = [{first: ((max(0, lo), hi),)}
-                        for lo, hi in comparison_ranges(predicate.operator, predicate.value)
-                        if max(0, lo) <= hi]
+                left = [{(predicate.kind, predicate.owner): ((lo, hi),)}
+                        for lo, hi in comparison_ranges(predicate.operator, predicate.value, 0, 65535)
+                        if lo <= hi]
+            elif predicate.kind == INVENTORY_POSSESSED:
+                # An item can have one owner. Use distinct symbolic ranks only
+                # to compare authored guards, not as actual native actor IDs.
+                rank = 1 if predicate.owner is None else tuple(actors_by_id).index(predicate.owner) + 2
+                left = regions(first, "==" if predicate.want else "!=", rank)
+            elif predicate.kind == ACTIVE_PLAYER:
+                # One native controlled actor, with symbolic ranks independent of ScummC's actor IDs.
+                rank = 0 if predicate.subject == ORIGINAL_PLAYER else tuple(actors_by_id).index(predicate.subject) + 1
+                left = regions((ACTIVE_PLAYER,), "==" if predicate.want else "!=", rank)
+            elif predicate.kind == ACTOR_IN_ROOM and predicate.target_room is not None:
+                # The linker's room numbers are not stable author IDs. Model the
+                # same finite location domain symbolically to detect overlaps.
+                rank = tuple(rooms_by_name).index(predicate.target_room) + 1
+                left = regions(("actor-named-room", predicate.subject), "==" if predicate.want else "!=", rank)
             elif isinstance(predicate, ActorCostumePredicate):
                 # Ordered positions only establish disjoint authored symbols;
                 # the linker, not the document, assigns actual resource IDs.
                 symbol_rank = tuple(costumes_by_name).index(predicate.costume) + 1
                 left = regions(first, "==" if predicate.want else "!=", symbol_rank)
+            elif isinstance(predicate, ActorCurrentAnimationPredicate):
+                present = ("actor-in-current-room", predicate.subject)
+                costume_key = (ACTOR_COSTUME, predicate.subject)
+                costume_rank = tuple(costumes_by_name).index(predicate.costume) + 1
+                index = actor_animation_index(costumes_by_name[predicate.costume], predicate.animation)
+                same_costume = {present: ((1, 1),), costume_key: ((costume_rank, costume_rank),)}
+                if predicate.want:
+                    left = [{**same_costume, first: ((index, index),)}]
+                else:
+                    # Not present, or a different costume, or a different slot of the same costume.
+                    left = [{present: ((0, 0),)}]
+                    left += [{**region, present: ((1, 1),)}
+                             for region in regions(costume_key, "!=", costume_rank)]
+                    left += [{**region, **same_costume} for region in regions(first, "!=", index)]
             elif isinstance(predicate, ActorFacingPredicate):
                 present = ("actor-in-current-room", predicate.subject)
                 left = [{**value, present: ((1, 1),)}
@@ -2868,20 +3495,21 @@ def _validate_document(document: GameDocument) -> None:
             first = (("variable", item.condition_variable) if item.condition_variable is not None
                      else ("object", item.condition_hotspot_id))
             left = regions(first, item.condition_operator, item.condition_state)
-        for join, operand, operator, value in item.condition_tail:
-            target = ("variable", operand[4:]) if operand.startswith("var:") else ("object", operand)
-            right = regions(target, operator, value)
+        def combine(join, a, b):
             if join == "or":
-                left += right
-                continue
-            left = [common for a in left for b in right
-                    if (common := intersect_domains(a, b)) is not None]
-        return left
+                return a + b
+            return [common for first in a for second in b
+                    if (common := intersect_domains(first, second)) is not None]
+
+        rows = [(join, regions(("variable", operand[4:]) if operand.startswith("var:")
+                               else ("object", operand), operator, value))
+                for join, operand, operator, value in item.condition_tail]
+        return fold_condition_rows(left, rows, item.condition_groups, combine)
 
     def validate_guard_alternatives(variants):
         guarded = [item for item in variants if item.has_condition]
         keys = {(item.condition_hotspot_id, item.condition_state, item.condition_variable,
-                 item.condition_operator, item.condition_native, item.condition_tail) for item in guarded}
+                 item.condition_operator, item.condition_native, item.condition_tail, item.condition_groups) for item in guarded}
         if len(keys) != len(guarded):
             raise ValueError("Interaction alternatives have duplicate conditions")
         if len(variants) - len(guarded) > 1:
@@ -2897,8 +3525,7 @@ def _validate_document(document: GameDocument) -> None:
     for sequence in document.interaction_sequences:
         if sequence.skippable and not any(requires_ordered_value_commit(step) for step in sequence.steps):
             names = snapshots.setdefault((sequence.room, sequence.hotspot_id), set())
-            names.update(step.name for step in sequence.steps
-                         if isinstance(step, SetGameVariableStep) and step.relative)
+            names.update(relative_value_snapshot_names(sequence.steps))
     if any(len(names) > 8 for names in snapshots.values()):
         raise ValueError("At most eight variable snapshots per native object verb block")
     for group in sequence_groups.values():
@@ -2923,7 +3550,8 @@ def _validate_document(document: GameDocument) -> None:
         guards = [item for item in group if item.has_condition]
         if any(item.condition_native is not None or item.condition_second_target is not None
                or isinstance(item.condition_state, (str, tuple))
-               or dynamic_state_list_cell(item.condition_variable) is not None for item in guards):
+               or dynamic_state_list_cell(item.condition_variable) is not None
+               or dynamic_grid_cell(item.condition_variable) is not None for item in guards):
             # As for Use and traversal, distinguish genuinely ambiguous
             # guards from multiple provably disjoint compound states.
             validate_guard_alternatives(group)
@@ -2938,8 +3566,10 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Interaction alternatives need distinct states of one object or variable and at most one fallback")
     variable_names = game_variable_names(document)
     reserved = ({game_variable_symbol(name) for name in variable_names}
+                | {puzzle_flag_symbol(name) for name in puzzle_flag_names(document)}
                 | {state_list_symbol(name) for name in state_lists}
-                | {state_grid_symbol(name) for name in state_grids})
+                | {state_grid_symbol(name) for name in state_grids}
+                | {calculation_symbol(name) for name in named_calculations})
     symbols = ({room.name for room in document.rooms}
                | {hotspot.id for room in document.rooms for hotspot in room.hotspots}
                | {actor.id for actor in document.actors})
@@ -2966,10 +3596,18 @@ def _parse_steps(raw_steps) -> tuple:
                                     "capture_at_cue_start"}, {"type", "name", "value"})
             steps.append(SetGameVariableStep(step["name"], step["value"], step.get("relative", False),
                                               step.get("random_upper"), step.get("capture_at_cue_start", False)))
+        elif kind == "cue_temporary_value":
+            fields = {"type", "name", "operation", "value"}
+            step = _only(raw_step, fields, fields)
+            steps.append(CueTemporaryValue(step["name"], step["operation"], step["value"]))
         elif kind == "set_caption_value":
             fields = {"type", "name", "text"}
             step = _only(raw_step, fields, fields)
             steps.append(SetCaptionValueStep(step["name"], step["text"]))
+        elif kind == "copy_glyph_code":
+            fields = {"type", "name", "source"}
+            step = _only(raw_step, fields, fields)
+            steps.append(CopyGlyphCodeStep(GlyphCodeSource.from_selection(step["source"]), step["name"]))
         elif kind == "clear_caption_value":
             fields = {"type", "name"}
             step = _only(raw_step, fields, fields)
@@ -2981,6 +3619,9 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind == "stop_all_music":
             _only(raw_step, {"type"}, {"type"})
             steps.append(StopAllMusicStep())
+        elif kind == "stop_other_scripts":
+            _only(raw_step, {"type"}, {"type"})
+            steps.append(StopOtherScriptsStep())
         elif kind == "clear_music_queue":
             _only(raw_step, {"type"}, {"type"})
             steps.append(ClearMusicQueueStep())
@@ -2992,6 +3633,38 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "name", "query"}
             step = _only(raw_step, fields, fields)
             steps.append(SampleMusicQueueStep(step["name"], step["query"]))
+        elif kind == "branch_cue":
+            fields = {"type", "name", "operator", "value", "when_true", "when_false"}
+            step = _only(raw_step, fields, fields)
+            steps.append(BranchCue(step["name"], step["operator"], step["value"],
+                                   _parse_steps(step["when_true"]), _parse_steps(step["when_false"])))
+        elif kind == "cue_cases":
+            fields = {"type", "name", "cases", "otherwise"}
+            step = _only(raw_step, fields, fields)
+            if not isinstance(step["cases"], list):
+                raise ValueError("Für die Fallauswahl eine geordnete Fallliste wählen.")
+            fields = {"value", "steps"}
+            cases = []
+            for raw_case in step["cases"]:
+                case = _only(raw_case, fields, fields)
+                cases.append(CueCase(case["value"], _parse_steps(case["steps"])))
+            steps.append(CueCases(step["name"], tuple(cases), _parse_steps(step["otherwise"])))
+        elif kind == "cue_repeat_action":
+            fields = {"type", "operation"}
+            step = _only(raw_step, fields, fields)
+            steps.append(CueRepeatAction(step["operation"]))
+        elif kind == "continue_cue_if":
+            fields = {"type", "name", "operator", "value"}
+            step = _only(raw_step, fields, fields)
+            steps.append(ContinueCueIf(step["name"], step["operator"], step["value"]))
+        elif kind == "set_master_music_level":
+            fields = {"type", "value"}
+            step = _only(raw_step, fields, fields)
+            steps.append(SetMasterMusicLevelStep(step["value"]))
+        elif kind == "read_master_music_level":
+            fields = {"type", "name"}
+            step = _only(raw_step, fields, fields)
+            steps.append(ReadMasterMusicLevelStep(step["name"]))
         elif kind == "sample_music_status":
             fields = {"type", "name", "music_id"}
             step = _only(raw_step, fields, fields)
@@ -3008,6 +3681,12 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "name", "x", "y"}
             step = _only(raw_step, fields, fields)
             steps.append(SamplePlayfieldPixelStep(step["name"], step["x"], step["y"]))
+        elif kind == "sample_palette_color":
+            fields = {"type", "name", "rgb"}
+            step = _only(raw_step, fields, fields)
+            if not isinstance(step["rgb"], list):
+                raise ValueError("Für die Suche eine RGB-Farbe wählen.")
+            steps.append(SamplePaletteColorStep(step["name"], tuple(step["rgb"])))
         elif kind == "sample_action_position":
             fields = {"type", "name", "verb", "axis"}
             step = _only(raw_step, fields, fields)
@@ -3020,6 +3699,10 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "name", "part"}
             step = _only(raw_step, fields, fields)
             steps.append(SampleCalendarValueStep(step["name"], step["part"]))
+        elif kind == "sample_game_state":
+            fields = {"type", "name", "source"}
+            step = _only(raw_step, fields, fields)
+            steps.append(SampleGameStateStep(step["name"], step["source"]))
         elif kind == "sample_room_position":
             fields = {"type", "name", "subject_kind", "axis", "subject"}
             step = _only(raw_step, fields, fields)
@@ -3034,6 +3717,16 @@ def _parse_steps(raw_steps) -> tuple:
                 raise ValueError("Der feste Abstandspunkt benötigt eine Liste aus X und Y.")
             steps.append(MeasureGameValueGapStep(step["name"], step["left"], step["right"],
                                                  tuple(point) if point is not None else None))
+        elif kind == "calculate_named_formula":
+            fields = {"type", "calculation_id", "target", "arguments"}
+            step = _only(raw_step, fields, fields)
+            if not isinstance(step["arguments"], list):
+                raise ValueError("Berechnungseingaben müssen als Liste gespeichert sein.")
+            steps.append(CalculateWithNamedFormula(step["calculation_id"], step["target"], tuple(step["arguments"])))
+        elif kind == "calculate_game_value":
+            fields = {"type", "name", "left", "operator", "right"}
+            step = _only(raw_step, fields, fields)
+            steps.append(CalculateGameValueStep(step["name"], step["left"], step["operator"], step["right"]))
         elif kind == "select_game_value":
             fields = {"type", "name", "index", "values"}
             step = _only(raw_step, fields | {"fallback"}, fields)
@@ -3061,6 +3754,9 @@ def _parse_steps(raw_steps) -> tuple:
         elif kind == "remove_placed_prop":
             step = _only(raw_step, {"type", "target"}, {"type", "target"})
             steps.append(RemovePlacedPropStep(step["target"]))
+        elif kind == "rename_actor":
+            step = _only(raw_step, {"type", "actor_id", "name"}, {"type", "actor_id", "name"})
+            steps.append(RenameActorStep(step["actor_id"], step["name"]))
         elif kind == "rename_object":
             step = _only(raw_step, {"type", "hotspot_id", "name"}, {"type", "hotspot_id", "name"})
             steps.append(RenameObjectStep(step["hotspot_id"], step["name"]))
@@ -3111,6 +3807,9 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "actor_id", "target_id"}
             step = _only(raw_step, fields, fields)
             steps.append(PlaceActorAtObjectStep(step["actor_id"], step["target_id"]))
+        elif kind == "switch_player":
+            step = _only(raw_step, {"type", "actor_id"}, {"type", "actor_id"})
+            steps.append(SwitchPlayerStep(step["actor_id"]))
         elif kind == "follow_actor_camera":
             step = _only(raw_step, {"type", "actor_id"}, {"type", "actor_id"})
             steps.append(FollowActorCameraStep(step["actor_id"]))
@@ -3130,6 +3829,17 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "actor_id"}
             step = _only(raw_step, fields, fields)
             steps.append(StopActorStep(step["actor_id"]))
+        elif kind == "actor_reset":
+            step = _only(raw_step, {"type", "actor_id", "mode"}, {"type", "actor_id"})
+            steps.append(ActorResetStep(step["actor_id"], step.get("mode", "keep_heading")))
+        elif kind == "queued_actor_turn":
+            fields = {"type", "actor_id", "direction"}
+            step = _only(raw_step, fields, fields)
+            steps.append(QueuedActorTurnStep(step["actor_id"], step["direction"]))
+        elif kind == "actor_turn_policy":
+            fields = {"type", "actor_id", "enabled"}
+            step = _only(raw_step, fields, fields)
+            steps.append(ActorTurnPolicyStep(step["actor_id"], step["enabled"]))
         elif kind == "wait_actor":
             step = _only(raw_step, {"type", "actor_id"}, {"type", "actor_id"})
             steps.append(WaitActorStep(step["actor_id"]))
@@ -3156,6 +3866,12 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "actor_id", "layer"}
             step = _only(raw_step, fields, fields)
             steps.append(ActorDrawLayerStep(step["actor_id"], step["layer"]))
+        elif kind in ("actor_approach_width_set", "actor_approach_width_read"):
+            field = "width" if kind == "actor_approach_width_set" else "name"
+            fields = {"type", "actor_id", field}
+            step = _only(raw_step, fields, fields)
+            cls = SetActorApproachWidthStep if field == "width" else SampleActorApproachWidthStep
+            steps.append(cls(step["actor_id"], step[field]))
         elif kind in ("actor_local_read", "actor_local_write"):
             field = "name" if kind == "actor_local_read" else "value"
             keys = {"type", "actor", "slot", field}
@@ -3250,6 +3966,9 @@ def _parse_steps(raw_steps) -> tuple:
             keys = {"type", "verb", "target"}
             step = _only(raw_step, keys, keys)
             steps.append(AuthoredPlayerCommand(step["verb"], step["target"]))
+        elif kind == "wait_for_active_message":
+            _only(raw_step, {"type"}, {"type"})
+            steps.append(WaitForActiveMessage())
         elif kind == "queued_game_action":
             step = _only(raw_step, {"type", "operation"}, {"type", "operation"})
             steps.append(QueuedGameActionStep(step["operation"]))
@@ -3275,6 +3994,10 @@ def _parse_steps(raw_steps) -> tuple:
             if any(not isinstance(point, list) for point in points):
                 raise ValueError("Für Bildausschnitt und Klickpunkt je zwei Koordinaten eingeben.")
             steps.append(PlayfieldCursorStep(*(tuple(point) for point in points), step["transparent"]))
+        elif kind == "object_image_cursor":
+            keys = {"type", "object_id", "x", "y", "transparent"}
+            step = _only(raw_step, keys, keys)
+            steps.append(ObjectImageCursorStep(step["object_id"], step["x"], step["y"], step["transparent"]))
         elif kind == "restore_project_cursor":
             _only(raw_step, {"type"}, {"type"})
             steps.append(RestoreProjectCursorStep())
@@ -3348,8 +4071,12 @@ def _parse_steps(raw_steps) -> tuple:
             steps.append(SoundEffectStep(step["sound_id"], step["operation"]))
         elif kind == "room_cue":
             fields = {"type", "cue_id", "operation"}
-            step = _only(raw_step, fields | {"timeout_seconds"}, fields)
-            steps.append(RoomCueStep(step["cue_id"], step["operation"], step.get("timeout_seconds")))
+            step = _only(raw_step, fields | {"timeout_seconds", "argument_bindings"}, fields)
+            bindings = step.get("argument_bindings", [])
+            if not isinstance(bindings, list) or any(not isinstance(row, list) for row in bindings):
+                raise ValueError("Startwerte müssen als Liste von Eingaben gespeichert sein.")
+            steps.append(RoomCueStep(step["cue_id"], step["operation"], step.get("timeout_seconds"),
+                                     tuple(tuple(row) for row in bindings)))
         elif kind == "verb_snapshot":
             keys = {"type", "operation", "verbs", "bank"}
             step = _only(raw_step, keys, keys)
@@ -3365,16 +4092,24 @@ def _parse_steps(raw_steps) -> tuple:
             step = _only(raw_step, keys, keys)
             steps.append(ActionBarSlotStep(step["operation"], step["verb"]))
         elif kind == "verb_presentation":
-            step = _only(raw_step, {"type", "verb", "label", "key", "availability"}, {"type", "verb"})
-            steps.append(VerbPresentationStep(step["verb"], step.get("label"), step.get("key"), step.get("availability")))
+            step = _only(raw_step, {"type", "verb", "label", "key", "availability", "background_index"},
+                         {"type", "verb"})
+            steps.append(VerbPresentationStep(step["verb"], step.get("label"), step.get("key"),
+                                              step.get("availability"), step.get("background_index")))
         elif kind == "room_notice":
-            step = _only(raw_step, {"type", "text", "x", "y", "presentation", "alignment", "clip_right", "value_name", "suffix"},
+            step = _only(raw_step, {"type", "text", "x", "y", "presentation", "alignment", "clip_right", "value_name", "suffix", "imprint", "color_index", "response_name", "caption_name", "parts"},
                          {"type", "text"})
+            raw_parts = step.get("parts", [])
+            if not isinstance(raw_parts, list):
+                raise ValueError("Die Raummeldung braucht eine Liste von Meldungsbausteinen.")
+            parts = tuple(NoticePart(**_only(item, {"kind", "value"}, {"kind", "value"})) for item in raw_parts)
             steps.append(RoomNoticeStep(step["text"], step.get("x"), step.get("y"),
                                         step.get("presentation", "notice"), step.get("alignment"),
-                                        step.get("clip_right"), step.get("value_name"), step.get("suffix", "")))
+                                        step.get("clip_right"), step.get("value_name"), step.get("suffix", ""),
+                                        step.get("imprint", True), step.get("color_index"), step.get("response_name"),
+                                        step.get("caption_name"), parts))
         elif kind == "voice_line":
-            step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks", "thought"},
+            step = _only(raw_step, {"type", "sound_id", "text", "actor_id", "variants", "native_mouth_ticks", "thought", "placement"},
                          {"type", "sound_id", "text"})
             raw_variants = step.get("variants", [])
             if not isinstance(raw_variants, list):
@@ -3386,8 +4121,12 @@ def _parse_steps(raw_steps) -> tuple:
                 variants.append(VoiceVariant(variant_item["language"], variant_item["sound_id"],
                                              variant_item["text"],
                                              _parse_voice_ticks(variant_item.get("native_mouth_ticks"))))
+            placement = None
+            if "placement" in step:
+                fields = {"x", "y", "alignment"}
+                placement = SpeechPlacement(**_only(step["placement"], fields | {"clip_right"}, fields))
             steps.append(VoiceLineStep(step["sound_id"], step["text"], step.get("actor_id"), tuple(variants),
-                                       _parse_voice_ticks(step.get("native_mouth_ticks")), step.get("thought", False)))
+                                       _parse_voice_ticks(step.get("native_mouth_ticks")), step.get("thought", False), placement))
         else:
             raise ValueError("Unsupported interaction sequence step type")
     return tuple(steps)
@@ -3399,7 +4138,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners", "object_classes", "named_calculations"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -3412,17 +4151,19 @@ def parse_document(source: str) -> GameDocument:
     costumes = []
     for raw_costume in raw_costumes:
         costume = _only(raw_costume, {"name", "palette", "palette_first", "palette_last",
-                                     "frames", "animations", "layer_order"},
+                                     "frames", "animations", "layer_order", "mirror_west"},
                         {"name", "palette", "frames", "animations"})
         if not isinstance(costume["frames"], list) or not isinstance(costume["animations"], list):
             raise ValueError("Costume frames and animations must be lists")
         frames = []
         for raw_frame in costume["frames"]:
-            frame = _only(raw_frame, {"id", "width", "height", "pixels", "offset_x", "offset_y"},
+            frame = _only(raw_frame, {"id", "width", "height", "pixels", "offset_x", "offset_y",
+                                     "advance_x", "advance_y"},
                           {"id", "width", "height", "pixels"})
             frames.append(CostumeFrame(frame["id"], frame["width"], frame["height"],
                                       _decode_pixels(frame["pixels"]),
-                                      frame.get("offset_x", 0), frame.get("offset_y", 0)))
+                                      frame.get("offset_x", 0), frame.get("offset_y", 0),
+                                      frame.get("advance_x", 0), frame.get("advance_y", 0)))
         animations = []
         for raw_animation in costume["animations"]:
             animation = _only(raw_animation, {"name", "index", "directions"},
@@ -3452,7 +4193,7 @@ def parse_document(source: str) -> GameDocument:
         costumes.append(CostumeAsset(costume["name"], tuple(tuple(rgb) for rgb in costume["palette"]),
                                      tuple(frames), tuple(animations),
                                      costume.get("palette_first", 16), costume.get("palette_last", 47),
-                                     tuple(layer_order)))
+                                     tuple(layer_order), mirror_west=costume.get("mirror_west", False)))
     raw_actors = data.get("actors", [])
     if not isinstance(raw_actors, list):
         raise ValueError("Actors must be a list")
@@ -3515,7 +4256,7 @@ def parse_document(source: str) -> GameDocument:
     for raw_sequence in raw_sequences:
         item = _only(raw_sequence, {"room", "hotspot_id", "verb", "steps",
                                     "condition_hotspot_id", "condition_state", "skippable", "condition_variable", "condition_operator", "condition_second_target",
-                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id", "condition_native", "additional_conditions",
+                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id", "condition_native", "additional_conditions", "condition_groups",
                                     "block_input", "hide_cursor", "pause_background", "playfield_bounds"},
                      {"room", "hotspot_id", "verb", "steps"})
         steps = _parse_steps(item["steps"])
@@ -3530,8 +4271,9 @@ def parse_document(source: str) -> GameDocument:
             native = item["condition_native"]
             if isinstance(native, dict) and native.get("kind") == INVENTORY_COUNT:
                 fields = {"kind", "operator", "value"}
-                comparison = _only(native, fields, fields)
-                condition_native = InventoryCountPredicate(comparison["operator"], comparison["value"])
+                comparison = _only(native, fields | {"owner"}, fields)
+                condition_native = InventoryCountPredicate(comparison["operator"], comparison["value"],
+                                                           comparison.get("owner"))
             elif (isinstance(native, dict) and isinstance(native.get("kind"), str)
                   and native["kind"] in ROOM_POSITION):
                 fields = {"kind", "subject", "operator", "value"}
@@ -3566,6 +4308,11 @@ def parse_document(source: str) -> GameDocument:
                 fields = {"kind", "subject", "direction"}
                 facing = _only(native, fields, fields)
                 condition_native = ActorFacingPredicate(facing["subject"], facing["direction"])
+            elif isinstance(native, dict) and native.get("kind") == ACTOR_CURRENT_ANIMATION:
+                fields = {"kind", "subject", "costume", "animation", "want"}
+                selection = _only(native, fields, fields)
+                condition_native = ActorCurrentAnimationPredicate(
+                    selection["subject"], selection["costume"], selection["animation"], selection["want"])
             elif isinstance(native, dict) and native.get("kind") == ACTOR_COSTUME:
                 selected = _only(native, {"kind", "subject", "costume", "want"},
                                  {"kind", "subject", "costume", "want"})
@@ -3573,10 +4320,13 @@ def parse_document(source: str) -> GameDocument:
                     selected["subject"], selected["costume"], selected["want"])
             else:
                 fields = {"kind", "subject", "want"}
-                condition_native = NativePredicate(**_only(native, fields | {"box_index"}, fields))
+                condition_native = NativePredicate(**_only(native, fields | {"box_index", "owner", "target_room"}, fields))
         clauses = item.get("additional_conditions", [])
         if not isinstance(clauses, list) or any(not isinstance(row, list) or len(row) != 4 for row in clauses):
             raise ValueError("Additional conditions require a list of comparisons")
+        groups = condition_group_spans(item.get("condition_groups", []),
+            int(any(item.get(key) is not None for key in ("condition_hotspot_id", "condition_variable", "condition_native")))
+            + int(item.get("condition_second_target") is not None) + len(clauses))
         def comparison_operand(operator, value):
             return membership_values(value) if operator == "one_of" else value
 
@@ -3598,7 +4348,8 @@ def parse_document(source: str) -> GameDocument:
                                                          block_input=item.get("block_input", False),
                                                          hide_cursor=item.get("hide_cursor", False),
                                                          pause_background=item.get("pause_background", False),
-                                                         playfield_bounds=tuple(bounds) if bounds is not None else None))
+                                                         playfield_bounds=tuple(bounds) if bounds is not None else None,
+                                                         condition_groups=groups))
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "palette_sets", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",
@@ -3773,13 +4524,28 @@ def parse_document(source: str) -> GameDocument:
                              "third_object_zplane_pixels", "third_object_zplane2_pixels",
                              "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite", "return_of",
                              "authored_hotspot_position", "object_background_key", "indexed_sprite_states",
-                             "parent_id", "parent_state", "arrival_object", "approach_direction", "shared_room_route"},
+                             "parent_id", "parent_state", "arrival_object", "approach_direction", "shared_room_route",
+                             "initial_object_classes", "extra_image_states"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
                        "sprite_pixels", "open_sprite_pixels", "exit_destination"})
             if "arrival_position" in h and not isinstance(h["arrival_position"], list):
                 raise ValueError("Arrival position must be a coordinate pair")
             if type(h["pickup"]) is not bool:
                 raise ValueError("Pickup must be a Boolean")
+            raw_images = h.get("extra_image_states", [])
+            if not isinstance(raw_images, list):
+                raise ValueError("Additional object images must be a list")
+            extra_images = []
+            for image in raw_images:
+                image = _only(image, {"pixels", "masks"}, {"pixels"})
+                masks = image.get("masks", [])
+                if not isinstance(masks, list):
+                    raise ValueError("Object image masks must be a list")
+                extra_images.append(ObjectImageState(_decode_pixels(image["pixels"]),
+                                                     tuple(_decode_pixels(mask) for mask in masks)))
+            initial_classes = h.get("initial_object_classes", [])
+            if not isinstance(initial_classes, list):
+                raise ValueError("Objekt-Starteigenschaften als Liste auswählen.")
             indexed_sprite_states = h.get("indexed_sprite_states", [])
             if not isinstance(indexed_sprite_states, list):
                 raise ValueError("Exact indexed object states must be a list")
@@ -3831,6 +4597,7 @@ def parse_document(source: str) -> GameDocument:
                 h.get("arrival_object"),
                 h.get("approach_direction"),
                 h.get("shared_room_route"),
+                tuple(initial_classes), tuple(extra_images),
             ))
         rules = []
         for item in room["use_rules"]:
@@ -3939,33 +4706,57 @@ def parse_document(source: str) -> GameDocument:
     room_cues = []
     for raw_cue in raw_cues:
         item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game", "start_on_exit",
-                               "continue_during_scene", "allow_parallel_starts", "handoff_to"},
+                               "continue_during_scene", "allow_parallel_starts", "handoff_to", "repetitions", "repeat_until_stopped",
+                               "start_on_inventory_update", "save_load_trigger", "start_on_unhandled_action",
+                               "scene_boundary_trigger", "unhandled_action_verb", "inventory_update_item", "zone_trigger"},
                      {"id", "room", "label", "steps"})
+        raw_zone = item.get("zone_trigger")
+        zone = None if raw_zone is None else WalkZoneTrigger(**_only(raw_zone, {"edge", "box", "actor"}, {"edge", "box"}))
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
                                  _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
                                  item.get("start_on_entry", False), item.get("scope", "room"),
                                  item.get("start_on_game", False), item.get("start_on_exit", False),
                                  item.get("continue_during_scene", False), item.get("allow_parallel_starts", False),
-                                 item.get("handoff_to")))
+                                 item.get("handoff_to"), item.get("repetitions", 1), item.get("repeat_until_stopped", False),
+                                 item.get("start_on_inventory_update", False), item.get("save_load_trigger"),
+                                 item.get("start_on_unhandled_action", False), item.get("scene_boundary_trigger"),
+                                 item.get("unhandled_action_verb"), item.get("inventory_update_item"), zone))
     raw_state_lists = data.get("state_lists", [])
     if not isinstance(raw_state_lists, list):
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")
     state_lists = []
     for raw_list in raw_state_lists:
-        item = _only(raw_list, {"id", "label", "values"}, {"id", "label", "values"})
+        item = _only(raw_list, {"id", "label", "values", "byte_storage"}, {"id", "label", "values"})
         if not isinstance(item["values"], list):
             raise ValueError("Werte einer Werteliste müssen als Liste gespeichert sein.")
-        state_lists.append(StateList(item["id"], item["label"], tuple(item["values"])))
+        state_lists.append(StateList(item["id"], item["label"], tuple(item["values"]), item.get("byte_storage", False)))
+    def expression_from_json(value):
+        if isinstance(value, list):
+            return tuple(expression_from_json(item) for item in value)
+        return value
+
+    raw_calculations = data.get("named_calculations", [])
+    if not isinstance(raw_calculations, list):
+        raise ValueError("Berechnungen müssen als Liste gespeichert sein.")
+    named_calculations = []
+    for row in raw_calculations:
+        keys = {"id", "label", "inputs", "expression"}
+        item = _only(row, keys | {"zero_divisor_result"}, keys)
+        if not isinstance(item["inputs"], list):
+            raise ValueError("Eingaben einer Berechnung brauchen eine Liste.")
+        named_calculations.append(NamedCalculation(item["id"], item["label"], tuple(item["inputs"]),
+                                                  expression_from_json(item["expression"]),
+                                                  item.get("zero_divisor_result")))
     raw_grids = data.get("state_grids", [])
     if not isinstance(raw_grids, list):
         raise ValueError("Wertetabellen müssen als Liste gespeichert sein.")
     state_grids = []
     for raw_grid in raw_grids:
         keys = {"id", "label", "values"}
-        item = _only(raw_grid, keys, keys)
+        item = _only(raw_grid, keys | {"byte_storage"}, keys)
         if not isinstance(item["values"], list) or any(not isinstance(row, list) for row in item["values"]):
             raise ValueError("Eine Wertetabelle braucht Zeilen und Spalten.")
-        state_grids.append(StateGrid(item["id"], item["label"], tuple(map(tuple, item["values"]))))
+        state_grids.append(StateGrid(item["id"], item["label"], tuple(map(tuple, item["values"])), item.get("byte_storage", False)))
     cursor = None
     if "cursor_appearance" in data:
         fields = {"width", "height", "pixels", "x", "y", "transparent"}
@@ -3980,13 +4771,28 @@ def parse_document(source: str) -> GameDocument:
     if not isinstance(raw_custom_verbs, list):
         raise ValueError("Eigene Spielaktionen müssen als Liste vorliegen.")
     verb_fields = {"id", "label", "x", "y"}
-    custom_verbs = tuple(CustomVerb(**_only(verb, verb_fields | {"key"}, verb_fields))
+    custom_verbs = tuple(CustomVerb(**_only(verb, verb_fields | {"key", "centered", "catalog_key"}, verb_fields))
                          for verb in raw_custom_verbs)
+    cursor_action_order = data.get("cursor_action_order", [])
+    if not isinstance(cursor_action_order, list):
+        raise ValueError("Zeiger-Spielaktionen brauchen eine geordnete Liste.")
     raw_routes = data.get("shared_room_routes", [])
     if not isinstance(raw_routes, list):
         raise ValueError("Gemeinsame Raumziele brauchen eine Liste.")
     route_keys = {"id", "label", "initial_room"}
     shared_room_routes = tuple(SharedRoomRoute(**_only(item, route_keys, route_keys)) for item in raw_routes)
+    starting_inventory = data.get("starting_inventory", [])
+    if not isinstance(starting_inventory, list):
+        raise ValueError("Für das Startinventar eine Liste vorhandener Gegenstände wählen.")
+    owners = data.get("starting_inventory_owners", {})
+    if not isinstance(owners, dict):
+        raise ValueError("Für das Startinventar Gegenstände ihren Figuren zuordnen.")
+    raw_object_classes = data.get("object_classes", [])
+    if not isinstance(raw_object_classes, list):
+        raise ValueError("Benannte Objekteigenschaften müssen eine Liste sein.")
+    class_fields = {"slot", "label"}
+    object_classes = tuple(NamedObjectClass(**_only(item, class_fields, class_fields))
+                           for item in raw_object_classes)
     document = GameDocument(data["id"], tuple(rooms), tuple(costumes), tuple(actors),
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),
@@ -3995,7 +4801,9 @@ def parse_document(source: str) -> GameDocument:
                             decode_charset_assignment(data["custom_charset"]) if "custom_charset" in data else None,
                             device_sounds, tuple(room_cues),
                             inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists), cursor,
-                            verb_icons, custom_verbs, shared_room_routes, tuple(state_grids))
+                            verb_icons, custom_verbs, shared_room_routes, tuple(state_grids),
+                            tuple(cursor_action_order), tuple(starting_inventory), tuple(sorted(owners.items())),
+                            object_classes, tuple(named_calculations))
     _validate_document(document)
     return document
 
@@ -4026,7 +4834,9 @@ def export_document(document: GameDocument, directory: Path) -> None:
                          "condition_join": sequence.condition_join}
                         if sequence.condition_second_target is not None else {}),
                      **({"additional_conditions": [list(row) for row in sequence.additional_conditions]}
-                        if sequence.additional_conditions else {})}
+                        if sequence.additional_conditions else {}),
+                     **({"condition_groups": [list(group) for group in sequence.condition_groups]}
+                        if sequence.condition_groups else {})}
                     for sequence in document.interaction_sequences
                     if isinstance(sequence.steps[-1], EndGameStep))
     write_game_sources(rooms, directory, endings=endings, shared_route_aliases=room_route_aliases(document.shared_room_routes),
@@ -4091,9 +4901,8 @@ def _align_costume_room_palettes(document: GameDocument) -> tuple[tuple[RoomAsse
         reserved.update(index for variant in room.palette_sets for index, _ in variant.changes
                         if 16 <= index <= 47)
         for hotspot in room.hotspots:
-            for pixels in (hotspot.sprite_pixels, hotspot.open_sprite_pixels, hotspot.third_sprite_pixels):
-                if pixels is not None:
-                    reserved.update(value for value in pixels if 16 <= value <= 47)
+            for _, image in hotspot.image_states():
+                reserved.update(value for value in image.pixels if 16 <= value <= 47)
     free = (slot for slot in range(17, 48) if slot not in reserved)
     global_colors: dict[tuple[int, int, int], int] = {}
     revised = []

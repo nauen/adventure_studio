@@ -52,6 +52,37 @@ class CostumePoseSessionTest(unittest.TestCase):
             self.assertEqual((image.size, anchor), ((8, 8), (-4, -4)))
             self.assertEqual(sum(p == (62, 208, 220, 255) for p in image.getdata()), expected)
 
+    def test_picture_advance_moves_only_subsequent_visible_limbs_in_this_pose(self):
+        from struct import pack_into
+        from adventure_studio.scumm_costume_tracks import render_costume_layers
+        from adventure_studio.scumm_costume_view import _picture_offsets, read_costume_picture
+
+        palette = [(0, 0, 0)] * 256
+        palette[17:19] = [(253, 115, 18), (62, 208, 220)]
+        _, _, offsets = _picture_offsets(COST)
+        moved = bytearray(COST)
+        pack_into("<hh", moved, 8 + offsets[1, 0] + 8, 6, -3)
+        variants = ((1, (0,)), (0, (0,)))
+        both = ((1, 0), (0, 0))
+        front = read_costume_picture(COST, 0, 0)
+        fore_color = (62, 208, 220, 255)
+
+        def foreground(raw, slot, selected):
+            image, (left, top) = render_costume_layers(raw, palette, slot, variants, selected)
+            return {(left+x, top+y) for y in range(image.height) for x in range(image.width)
+                    if image.getpixel((x, y)) == fore_color}
+
+        base = foreground(COST, STAND, both)
+        self.assertTrue(base)
+        shifted = foreground(bytes(moved), STAND, both)
+        self.assertEqual(shifted, {(x + 6, y + 3) for x, y in base})
+        # The rear layer's cursor is irrelevant if it isn't being drawn.
+        self.assertEqual(foreground(bytes(moved), STAND, ((0, 0),)), base)
+        moved[15] &= 0x7f
+        # The same selected picture order in the west-facing preview.
+        self.assertGreater(front.width, 0)
+        self.assertEqual(foreground(bytes(moved), STAND - 2, both), {(-x - 1, y) for x, y in shifted})
+
     def test_cannot_invent_a_pose_for_an_already_empty_layer(self):
         from adventure_studio.scumm_costume_pose_session import select_costume_pose, visible_costume_pictures
         self.assertEqual(visible_costume_pictures(select_costume_pose((), COST, SHOW)), ())

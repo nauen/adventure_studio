@@ -25,6 +25,8 @@ class CostumeFrame:
     pixels: bytes
     offset_x: int = 0
     offset_y: int = 0
+    advance_x: int = 0
+    advance_y: int = 0
 
 
 @dataclass(frozen=True)
@@ -46,7 +48,7 @@ class CostumeDirection:
 class CostumeAnimation:
     name: str
     directions: tuple[CostumeDirection, ...]
-    index: int | None = None  # native anim ID; if specified must be divisible by 4
+    index: int | None = None  # native animation group independent of direction
 
 
 @dataclass(frozen=True)
@@ -58,11 +60,14 @@ class CostumeAsset:
     palette_first: int = 16
     palette_last: int = 47
     layer_order: tuple[str, ...] = ("body",)  # front to back
+    mirror_west: bool = False
 
 
 def validate_costume(costume: CostumeAsset) -> None:
     if not _IDENTIFIER.fullmatch(costume.name):
         raise ValueError("Invalid native costume name")
+    if type(costume.mirror_west) is not bool:
+        raise ValueError("West-Spiegelung muss ein eindeutiger Schalter sein.")
     if (type(costume.palette_first) is not int or type(costume.palette_last) is not int
         or not 0 <= costume.palette_first <= costume.palette_last <= 255):
         raise ValueError("Invalid native costume palette range")
@@ -90,6 +95,8 @@ def validate_costume(costume: CostumeAsset) -> None:
             or not -32768 <= frame.offset_x <= 32767
             or not -32768 <= frame.offset_y <= 32767):
             raise ValueError("Invalid costume frame dimensions, pixels or origin")
+        if any(type(n) is not int or not -32768 <= n <= 32767 for n in (frame.advance_x, frame.advance_y)):
+            raise ValueError("Der Bildvorschub muss in zwei vorzeichenbehaftete 16-Bit-Werte passen.")
         # Frame pixels are LOCAL indices into the costume's selected palette.
         # ScummC maps these entries to the v6 room palette range on import.
         if any(pixel > costume.palette_last - costume.palette_first
@@ -102,9 +109,12 @@ def validate_costume(costume: CostumeAsset) -> None:
             raise ValueError("Duplicate or invalid native animation name")
         animation_names.add(anim.name)
         if anim.index is not None:
-            if (type(anim.index) is not int or not 0 <= anim.index <= 252
-                    or anim.index % 4 or anim.index in animation_indices):
-                raise ValueError("Explicit COST animation ID must be unique and aligned to four")
+            # Classic frame 62 is reserved by the target runtime. Preserve
+            # old explicit four-aligned values above the compiler's range so
+            # historical documents still open; they are not importable groups.
+            if (type(anim.index) is not int or not 0 <= anim.index <= 252 or anim.index == 62
+                    or (anim.index >= 63 and anim.index % 4) or anim.index in animation_indices):
+                raise ValueError("Explicit COST animation ID must be unique and within the supported range")
             animation_indices.add(anim.index)
         if not anim.directions:
             raise ValueError("Animation requires at least one direction")
@@ -137,12 +147,18 @@ def validate_costume(costume: CostumeAsset) -> None:
 
 def costume_source(costume: CostumeAsset) -> str:
     validate_costume(costume)
-    lines = [f"palette([{costume.palette_first}-{costume.palette_last}]);", ""]
+    lines = [f"palette([{costume.palette_first}-{costume.palette_last}]);"]
+    if costume.mirror_west:
+        lines.append("flags = FLIP;")
+    lines.append("")
     for frame in costume.frames:
+        move = f"    move = {{ {frame.advance_x}, {frame.advance_y} }}"
+        moves = bool(frame.advance_x or frame.advance_y)
+        position = f"    position = {{ {frame.offset_x}, {frame.offset_y} }}"
         lines.extend((f"picture {frame.id} = {{",
                       f'    path = "{costume.name}_{frame.id}.bmp",',
-                      f"    position = {{ {frame.offset_x}, {frame.offset_y} }}",
-                      "};", ""))
+                      position + "," if moves else position,
+                      *((move,) if moves else ()), "};", ""))
     lines.extend(f"limb {layer};" for layer in costume.layer_order)
     lines.append("")
     for anim in costume.animations:

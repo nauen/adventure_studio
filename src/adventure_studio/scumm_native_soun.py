@@ -148,3 +148,45 @@ def scummvm_sound_resource(data: bytes) -> bytes:
             payload = item.data
         children.append(sized_payload(by_kind[item.kind], payload))
     return _chunk(b"SOUN", sized_payload(b"SOU ", b"".join(children)))
+
+
+def unpack_linked_sound(data: bytes) -> tuple[NativeSoundVariant, ...]:
+    """Recover the original inputs from a standalone or Studio-linked SOUN."""
+    if not isinstance(data, bytes):
+        raise ValueError("SOUN benötigt binäre Daten.")
+    tag, body = _single(data, "SOUN")
+    if tag != b"SOUN" or len(body) < 8:
+        raise ValueError("Keine vollständige SOUN-Ressource.")
+    tag, size = unpack_from(">4sI", body)
+    if size != len(body) - 8:
+        return unpack_native_soun(data)
+
+    def convert_parts(payload):
+        offset = 0
+        while offset < len(payload):
+            if len(payload) - offset < 8:
+                raise ValueError("Unvollständige Länge des Geräte-Tonblocks.")
+            part, amount = unpack_from(">4sI", payload, offset)
+            end = offset + 8 + amount
+            if end > len(payload):
+                raise ValueError("Geräte-Tonblock endet außerhalb der Ressource.")
+            asset = payload[offset + 8:end]
+            if part == b"SBL ":
+                # The eleven-byte Creative Voice preamble stays unchanged.
+                if len(asset) < 19:
+                    raise ValueError("Unvollständiger VOC-Teilblock.")
+                subtag, wave = unpack_from(">4sI", asset, 11)
+                if subtag != b"AUdt" or wave != len(asset) - 19:
+                    raise ValueError("VOC-Teilblock enthält keine passende AUdt-Länge.")
+                asset = asset[:11] + _chunk(subtag, asset[19:])
+            yield _chunk(part, asset)
+            offset = end
+
+    contents = body[8:]
+    if tag == b"SOU ":
+        contents = b"".join(convert_parts(contents))
+    canonical = _chunk(b"SOUN", _chunk(tag, contents))
+    variants = unpack_native_soun(canonical)
+    if scummvm_sound_resource(canonical) != data:
+        raise ValueError("SOUN verwendet kein belegtes v6-Geräteformat.")
+    return variants

@@ -427,7 +427,9 @@ def _push_terminal(x: int, y: int) -> None:
     time.sleep(0.25)
     _click(x, y)
     time.sleep(0.25)
-    _run(["xdotool", "mousemove", "10", "10"])
+    # Keep the pointer inside the rendered game viewport. At an outer black
+    # border the engine may leave its last software cursor over the terminal.
+    _run(["xdotool", "mousemove", "--sync", "210", "200"])
 
 
 def _observe_workshop_room_transition(output, prefix, *, skip, process):
@@ -591,7 +593,8 @@ def run(game_directory: Path, output: Path, voice: bool = False,
         lantern_observer=None, workshop_inventory_observer=None,
         workshop_handoff_observer=None, lighthouse_before_note_observer=None,
         lighthouse_return_checkpoint_only=False, professor_office_choice_label: str | None = None,
-        professor_archive_choice_label: str | None = None) -> dict:
+        professor_archive_choice_label: str | None = None,
+        workshop_boundary_x: int | None = None) -> dict:
     if lighthouse_return_checkpoint_only and (reward_rgb is None or harbor_observer is None):
         raise ValueError("A focused Lighthouse return requires the room observer")
     if workshop_scale_profile not in ("perspective", "fixed"):
@@ -1725,8 +1728,11 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         raise RuntimeError(f"Lighthouse authored background not visible: {marker}")
                     report["native_workspace_background_marker"] = list(marker)
                     report["native_workspace_fuse_position"] = [fuse_hotspot.x, fuse_hotspot.y]
-                workshop_box, = workshop_room.walkboxes
-                expected_boundary = min(x for x, _ in workshop_box.corners)
+                if workshop_boundary_x is None:
+                    workshop_box, = workshop_room.walkboxes
+                    expected_boundary = min(x for x, _ in workshop_box.corners)
+                else:
+                    expected_boundary = workshop_boundary_x
                 # A blank-scene click outside the authored left walking edge
                 # must stop Ego at the boundary, not at the requested X=4.
                 _walk_click(200, 424)

@@ -9,7 +9,8 @@ from __future__ import annotations
 import json
 import re
 
-from .localization import LanguageCatalog, validate_catalog
+from .localization import LanguageCatalog, LocalizedLine, validate_catalog
+from .scumm_custom_verbs import CustomVerb, action_label_key
 from .scumm_assets import talk_opening_line_id
 from .scumm_project import GameDocument, _validate_document
 
@@ -27,6 +28,10 @@ def story_text_inventory(document: GameDocument) -> dict[str, str]:
         if len(key) > 96:
             raise ValueError(f"Translation ID too long: {key}")
         result[key] = value
+
+    for verb in document.custom_verbs:
+        if verb.catalog_key is not None:
+            add(verb.catalog_key, verb.label)
 
     for room in document.rooms:
         prefix = f"room.{room.name.lower()}"
@@ -164,6 +169,30 @@ def story_authoring_template(story, source_language: str = "en") -> dict:
 def story_authoring_template_json(story, source_language: str = "en") -> str:
     return json.dumps(story_authoring_template(story, source_language),
                       ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
+
+
+def put_action_label(catalog: LanguageCatalog, action: CustomVerb,
+                     translations: dict[str, str]) -> LanguageCatalog:
+    """Replace only the generated label entry in its original catalogue order."""
+    validate_catalog(catalog)
+    key = action_label_key(action.id)
+    line = None
+    if action.catalog_key is not None:
+        active = set(catalog.languages) - {catalog.source_language}
+        if translations.keys() != active:
+            raise ValueError("Für jede aktive Zielsprache eine Übersetzung eingeben.")
+        line = LocalizedLine(key, tuple(
+            (language, action.label if language == catalog.source_language else translations[language])
+            for language in catalog.languages))
+    elif translations:
+        raise ValueError("Die Spielaktion ist nicht für Übersetzung ausgewählt.")
+
+    index = next((i for i, item in enumerate(catalog.lines) if item.id == key), len(catalog.lines))
+    tail = catalog.lines[index + 1:]
+    updated = LanguageCatalog(catalog.source_language, catalog.languages,
+                              (*catalog.lines[:index], *((line,) if line is not None else ()), *tail))
+    validate_catalog(updated)
+    return updated
 
 
 def validate_story_catalog(document: GameDocument, catalog: LanguageCatalog) -> None:

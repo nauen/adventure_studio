@@ -37,7 +37,7 @@ class RoomExitCueTest(unittest.TestCase):
     def test_requires_a_portable_routine_and_one_chosen_automatic_trigger(self):
         _, native, cue_id = authored_diagnosis()
         with self.assertRaisesRegex(ValueError, "spielweit"):
-            save_room_cue(native, "Service", None, "Lokale Nachbereitung", start_on_exit=True)
+            save_room_cue(native, "Service", None, "Beim Spielstart im Raum bleiben", start_on_game=True)
         for setting in ("start_on_entry", "start_on_game"):
             with self.subTest(setting=setting), self.assertRaisesRegex(ValueError, "Startauslösung"):
                 save_room_cue(native, "Service", cue_id, "Wartungsdiagnose",

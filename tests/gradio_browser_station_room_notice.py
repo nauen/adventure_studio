@@ -11,7 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.scumm_room_notice import MODAL_TEXT_KIND, RASTER_TEXT_KIND, ROOM_NOTICE_KIND
-from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import append_sequence_step, compose_story_project
 from examples.build_station import EXAMPLE, author_project
 
@@ -19,7 +19,7 @@ ROOM, PANEL = "Service", "StatusPanel"
 TEXT = "RELAY READY"
 
 
-def run(output, *, raster=False, modal=False, raster_layout=False):
+def run(output, *, raster=False, modal=False, raster_layout=False, bounded=False):
     first_kind = MODAL_TEXT_KIND if modal else RASTER_TEXT_KIND if raster else ROOM_NOTICE_KIND
     first_text = "CONFIRM 100% READY" if modal else "RASTER LABEL" if raster else TEXT
     first_x, first_y = ("", "") if modal else ("120", "54" if raster else "76")
@@ -28,6 +28,9 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
     first_verb = "Close" if modal else "Pull"
     second_text = "TERMINAL CONFIRMED" if modal else "ORDINARY NOTICE" if raster else TEXT
     second_x, second_y = ("120", "28") if modal or raster else ("", "")
+    if bounded:
+        first_text = second_text = "CONTROL PANEL READY FOR SERVICE NOW"
+        second_x, second_y = first_x, first_y
     artifact_kind = "modal-message" if modal else "raster-text" if raster else "room-notice"
     report_name = f"browser-{artifact_kind}.json"
     output.mkdir(parents=True, exist_ok=True)
@@ -35,6 +38,14 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
     with TemporaryDirectory() as work:
         source.write_text(author_project(EXAMPLE.read_text(), Path(work)), encoding="utf-8")
     initial_story, initial_native = parse_studio_project(source.read_text())
+    if bounded:
+        # Begin with two ordinary, unbounded notices. Author the tested
+        # distinction in Chrome, then verify the exact exported package.
+        baseline = initial_native
+        for verb, text in ((first_verb, "PRELIMINARY"), ("Close", second_text)):
+            baseline = append_sequence_step(baseline, ROOM, PANEL, verb, ROOM_NOTICE_KIND,
+                                            None, None, None, None, int(first_x), int(first_y), subtitle=text)
+        source.write_text(canonical_studio_project(initial_story, baseline), encoding="utf-8")
     saved = output / f"station-{artifact_kind}.studio.json"
     archive = output / "adventure.zip"
 
@@ -126,7 +137,12 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
 
         try:
             load(source)
-            add(first_verb, "PRELIMINARY", first_x, first_y, first_kind)
+            if bounded:
+                select_notice(first_verb)
+                expect(control("native-notice-text")).to_have_value("PRELIMINARY")
+                expect(control("native-raster-clip")).to_have_value("")
+            else:
+                add(first_verb, "PRELIMINARY", first_x, first_y, first_kind)
             if modal:
                 expect(control("native-notice-x")).to_be_hidden()
             else:
@@ -138,9 +154,12 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
             if raster_layout:
                 page.locator("#native-raster-alignment").get_by_role("radio", name="Zentriert").check()
                 field("native-raster-clip", "172")
+            if bounded:
+                field("native-raster-clip", "194")
             page.locator("#native-action-replace").click()
             expect(control("native-action-steps")).to_have_value(re.compile(re.escape(first_text)))
-            add("Close", second_text, second_x, second_y)
+            if not bounded:
+                add("Close", second_text, second_x, second_y)
             download("studio-project-save", "studio-project-download", saved)
             story, raw = parse_studio_project(saved.read_text())
             expected = initial_native
@@ -151,9 +170,11 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
                 expected = append_sequence_step(expected, ROOM, PANEL, verb, kind, None, None, None,
                                                 172 if custom_layout else None, int(x) if x else None,
                                                 int(y) if y else None, "center" if custom_layout else None,
-                                                subtitle=text)
+                                                subtitle=text, text_right=194 if bounded and verb == first_verb else None)
             assert story == initial_story and parse_document(raw) == parse_document(expected)
-            load(saved, mobile=raster_layout)
+            if bounded:
+                download("native-game-export-button", "native-game-export-file", output / "adventure-desktop.zip")
+            load(saved, mobile=raster_layout or bounded)
             for verb, kind, text, x, y in rows:
                 select_notice(verb)
                 if modal:
@@ -172,7 +193,11 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
                 else:
                     expect(control("native-notice-x")).to_have_value(x)
                     expect(control("native-notice-y")).to_have_value(y)
+                    if bounded:
+                        expect(control("native-raster-clip")).to_have_value("194" if verb == first_verb else "")
             download("native-game-export-button", "native-game-export-file", archive)
+            if bounded:
+                assert archive.read_bytes() == (output / "adventure-desktop.zip").read_bytes()
             with ZipFile(archive) as linked:
                 assert parse_document(linked.read("project.json").decode()) == parse_document(
                     compose_story_project(story, expected))
@@ -181,6 +206,7 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
                 "passed": True, "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
                 "archive_sha256": sha256(archive.read_bytes()).hexdigest(), "linked_sha256": hashes,
                 **({"centered_and_clipped_after_mobile_reopen": True} if raster_layout else {}),
+                **({"mobile_export_identical": True, "right_edge": 194} if bounded else {}),
             }, indent=2) + "\n")
         except Exception:
             (output / "chrome-errors.json").write_text(json.dumps(errors, indent=2))
@@ -194,4 +220,4 @@ def run(output, *, raster=False, modal=False, raster_layout=False):
 if __name__ == "__main__":
     layout = "--raster-layout" in sys.argv[2:]
     run(Path(sys.argv[1]), raster=layout or "--raster" in sys.argv[2:],
-        modal="--modal" in sys.argv[2:], raster_layout=layout)
+        modal="--modal" in sys.argv[2:], raster_layout=layout, bounded="--bounded" in sys.argv[2:])

@@ -25,6 +25,12 @@ class BompOverlayRoomProbe(unittest.TestCase):
         self.assertEqual(data[8:18], pack("<5H", 0, 130, 1, 0, 0))
         self.assertEqual(data[18:], pack("<H", 132) + b"\xfe" + first + b"\x02\xff\x05")
 
+    def test_encoded_row_length_preserves_unsigned_native_limit(self):
+        # Literal packets add one header byte per 128 pixels.
+        self.assertEqual(bomp_chunk(65026, 1, bytes(65026))[18:20], b"\xff\xff")
+        with self.assertRaisesRegex(ValueError, "16-bit byte length"):
+            bomp_chunk(65027, 1, bytes(65027))
+
     def test_prelink_patch_only_inserts_one_image_sibling_and_keeps_other_chunks(self):
         def obj(rid):
             return _chunk("obim", _chunk("imhd", pack("<H", rid) + bytes(20))

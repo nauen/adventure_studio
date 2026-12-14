@@ -18,18 +18,21 @@ from queued_game_actions_scenario import LINKED
 from station_live_state_notice_scenario import PANEL, POSITION, PREFIX, ROOM, SUFFIX, VARIABLE, seed
 
 
-def run(output, author_only=False):
+def run(output, author_only=False, *, make_seed=seed, ref=None, option=None, before=PREFIX, after=SUFFIX):
     output.mkdir(parents=True, exist_ok=True)
-    story, raw = seed()
+    story, raw = make_seed()
+    ref = ref or "var:" + VARIABLE
+    option = option or VARIABLE
     key = f"{ROOM}|{PANEL}|Pull"
     action = f"{ROOM} / {PANEL} / Pull"
-    expected = replace_sequence_step(raw, key, 0, ROOM_NOTICE_KIND, "var:" + VARIABLE, SUFFIX,
-                                     None, None, *POSITION, subtitle=PREFIX)
+    expected = replace_sequence_step(raw, key, 0, ROOM_NOTICE_KIND, ref, after,
+                                     None, None, *POSITION, subtitle=before)
     source, saved, desktop, mobile = (
         output / name for name in ("seed.studio.json", "live-notice.studio.json", "desktop.zip", "adventure.zip")
     )
     source.write_text(canonical_studio_project(story, raw))
-    description = re.escape(f"{PREFIX}[{VARIABLE}]{SUFFIX}")
+    name = ref.split(":", 1)[1]
+    description = re.escape(f"{before}[{name}]{after}")
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True,
                                     executable_path=os.environ.get("TEST_CHROME_PATH"),
@@ -54,9 +57,9 @@ def run(output, author_only=False):
                     picker.get_by_role("combobox").click()
                     picker.get_by_role("option", name=re.compile(r"Warten: 1 s")).click()
                     select(page, "native-action-kind", ROOM_NOTICE_KIND)
-                    select(page, "native-notice-value", VARIABLE)
-                    prefix.fill(PREFIX)
-                    suffix.fill(SUFFIX)
+                    select(page, "native-notice-value", option)
+                    prefix.fill(before)
+                    suffix.fill(after)
                     for axis, value in zip(("x", "y"), POSITION, strict=True):
                         page.locator(f"#native-notice-{axis} input").fill(str(value))
                     page.locator("#native-action-replace").click()
@@ -69,9 +72,9 @@ def run(output, author_only=False):
                     picker.get_by_role("combobox").click()
                     picker.get_by_role("option", name=re.compile(description)).click()
                     expect(page.locator("#native-action-kind [role=combobox]")).to_have_value(ROOM_NOTICE_KIND)
-                    expect(target).to_have_value(VARIABLE)
-                    expect(prefix).to_have_value(PREFIX)
-                    expect(suffix).to_have_value(SUFFIX)
+                    expect(target).to_have_value(option)
+                    expect(prefix).to_have_value(before)
+                    expect(suffix).to_have_value(after)
                     bounds = target.bounding_box()
                     assert bounds and 0 <= bounds["x"] and bounds["x"] + bounds["width"] <= width + 1
                 if not author_only:

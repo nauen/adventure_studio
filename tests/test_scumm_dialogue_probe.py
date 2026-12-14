@@ -104,7 +104,9 @@ class DialogueProbeTests(unittest.TestCase):
                 patch("adventure_studio.scumm_dialogue_probe.time.sleep") as sleep:
             _push_terminal(768, 328)
         self.assertEqual(click.call_args_list, [call(392, 524), call(768, 328)])
-        self.assertEqual(command.call_args_list, [call(["xdotool", "mousemove", "10", "10"])])
+        # Move off the terminal inside the game viewport. At the outer
+        # black border stock ScummVM can leave the software cursor visible.
+        self.assertEqual(command.call_args_list, [call(["xdotool", "mousemove", "--sync", "210", "200"])])
         self.assertEqual(sleep.call_count, 2)
 
     def test_professor_consequence_requires_glyphs_outside_terminal_markers(self):

@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from hashlib import sha256
 
+from .scumm_assets import MAX_OBJECT_IMAGE_STATE, ObjectImageState
 from .scumm_project import parse_document
 from .studio_indexed_palette import IndexedArtwork, read_indexed_artwork
 
@@ -22,8 +23,8 @@ def _ticket(raw, source, room_id, object_id, state):
 def review_indexed_object(raw: str, source: bytes, room_id: str, object_id: str,
                           state: int) -> IndexedObjectReview:
     """Check pixel indices against the existing room, never remap by RGB."""
-    if type(state) is not int or state not in (1, 2, 3):
-        raise ValueError("Bitte einen Objektbild-Zustand IM01, IM02 oder IM03 wählen.")
+    if type(state) is not int or not 1 <= state <= MAX_OBJECT_IMAGE_STATE:
+        raise ValueError("Bitte einen gültigen Objektbild-Zustand wählen.")
     document = parse_document(raw)
     room = next((r for r in document.rooms if r.name == room_id), None)
     hotspot = next((h for h in room.hotspots if h.id == object_id), None) if room else None
@@ -31,6 +32,8 @@ def review_indexed_object(raw: str, source: bytes, room_id: str, object_id: str,
         raise ValueError("Bitte ein vorhandenes Objekt mit einem Grundbild wählen.")
     if state == 3 and hotspot.open_sprite_pixels is None:
         raise ValueError("IM03 benötigt ein Objekt mit Grundbild und offenem Bild.")
+    if state > 3 and hotspot.image_state(state - 1) is None:
+        raise ValueError(f"Zuerst Bildzustand {state - 1} hinzufügen.")
     if state == 2 and (hotspot.pickup or hotspot.exit_destination is not None
                        or hotspot.talk_lines or any(r.speaker_id == hotspot.id for r in room.talk_rules)
                        or any(r.target_id == hotspot.id for r in room.use_rules)):
@@ -64,13 +67,9 @@ def apply_indexed_object(raw: str, source: bytes, room_id: str, object_id: str,
     doc = parse_document(raw)
     room = next(r for r in doc.rooms if r.name == room_id)
     hotspot = next(h for h in room.hotspots if h.id == object_id)
-    field = ("sprite_pixels","open_sprite_pixels","third_sprite_pixels")[state-1]
-    metadata = {
-        field: reviewed.artwork.indices,
-        "indexed_sprite_states": tuple(sorted(set(hotspot.indexed_sprite_states) | {state})),
-    }
-    if state == 1:
-        metadata["authored_sprite"] = True
-    new_hotspot = replace(hotspot,**metadata)
+    current = hotspot.image_state(state)
+    new_hotspot = hotspot.with_image_state(state, ObjectImageState(reviewed.artwork.indices, current.masks if current else ()))
+    new_hotspot = replace(new_hotspot, authored_sprite=hotspot.authored_sprite or state == 1,
+                          indexed_sprite_states=tuple(sorted(set(hotspot.indexed_sprite_states) | {state})))
     new_room = replace(room,hotspots=tuple(new_hotspot if h is hotspot else h for h in room.hotspots))
     return canonical_json(replace(doc, rooms=tuple(new_room if r is room else r for r in doc.rooms)))

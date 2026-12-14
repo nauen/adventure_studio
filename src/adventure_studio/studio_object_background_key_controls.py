@@ -1,7 +1,7 @@
 """Visual controls for the native ScummC object background key."""
 
 from .scumm_object_background_key import (
-    IMAGE_STATES, _read_selection, author_object_background_key, object_background_key_preview,
+    _read_selection, author_object_background_key, object_background_key_preview,
 )
 
 
@@ -36,8 +36,7 @@ def build_object_background_key_controls(gr):
             return (None, gr.update(choices=[], value=None), "none", None, None,
                     "Bitte ein Objekt mit einem Bild wählen.", gr.update(interactive=False),
                     gr.update(interactive=False))
-        states = [(f"IM0{number}", number) for number, field in IMAGE_STATES.items()
-                  if getattr(hotspot, field) is not None]
+        states = [(f"IM{number:02}", number) for number, _ in hotspot.image_states()]
         state = requested if requested in {number for _, number in states} else states[0][1]
         stored = hotspot.object_background_key
         before, after, count = object_background_key_preview(raw, room_id, object_id, state, stored)

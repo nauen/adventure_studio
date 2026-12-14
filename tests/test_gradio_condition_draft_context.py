@@ -62,16 +62,17 @@ class ConditionDraftContextTest(unittest.TestCase):
         add = callbacks["edit_extra_row"].fn
         authored, *_ = add(raw, identity, loaded, draft, -1,
                             "var:AlarmAcknowledged", "and", "var:AirlockOpened", "==", 1)
-        self.assertEqual(authored, (identity, (("and", "var:AirlockOpened", "==", 1),)))
+        self.assertEqual(authored, (identity, (("and", "var:AirlockOpened", "==", 1),), ()))
         self.assertEqual(update.fn(raw, identity, "Service", loaded, box), (gr.skip(),) * len(report))
 
         # Entering value zero and creating a new action must not reuse the
         # previously selected step's value or break when no guard is selected.
-        create = callbacks["add_with_use_source"].fn
-        created = create(None, raw, "Service", "StatusPanel", "Close", "Objektzustand setzen",
-                         None, None, "StatusPanel", 0, 320, 100, "S", "",
-                         None, None, None, None, 0, None, "==", "", None, None, "", None, None, "unchanged", None,
-                         "default", None)
+        create = callbacks["add_with_use_source"]
+        fields = {"native-room": "Service", "native-hotspot": "StatusPanel",
+                  "native-action-verb": "Close", "native-action-kind": "Objektzustand setzen",
+                  "native-action-target": "StatusPanel", "native-action-amount": 0}
+        created = create.fn(None, raw, *(fields.get(getattr(widget, "elem_id", None), widget.value)
+                                         for widget in create.inputs[2:]))
         created_doc = parse_document(next(iter(created.values())))
         created_step = next(s.steps[0] for s in created_doc.interaction_sequences
                             if (s.room, s.hotspot_id, s.verb) == ("Service", "StatusPanel", "Close"))
@@ -82,6 +83,18 @@ class ConditionDraftContextTest(unittest.TestCase):
                 "var:AlarmAcknowledged", "and", "var:AirlockOpened", "==", 0)
 
         left, right = "var:AirlockOpened", "var:AlarmAcknowledged"
+        group = callbacks["edit_condition_group"].fn
+        grouped = group(raw, identity, loaded, authored, left, right, 1, 2, None)
+        self.assertEqual(grouped, (identity, authored[1], ((1, 2),)))
+        with self.assertRaisesRegex(gr.Error, "Gruppe dieser Zeile auflösen"):
+            add(raw, identity, loaded, grouped, 0, right, remove=True)
+        changed = save(raw, identity, left, None, None, None, loaded, "Service", grouped,
+                       1, "==", right, 1, "==", "or", None, None, "", "")
+        self.assertEqual(changed[context_state][-1], ((1, 2),))
+        self.assertEqual(changed[rows_state][2], ((1, 2),))
+        self.assertEqual(group(raw, identity, loaded, grouped, left, right, None, None, "1:2", remove=True),
+                         authored)
+
         comparison_draft, *_ = add(raw, identity, loaded, draft, -1,
                                    left, "and", left, "!=", 0, right)
         both = save(raw, identity, left, None, None, None, loaded, "Service", comparison_draft,

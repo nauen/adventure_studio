@@ -2,8 +2,8 @@
 
 
 def room_route_aliases(routes):
-    # v6 resource mapper accepts 128–255, but putActorAt uses 255 as
-    # "keep the actor's room", so ordinary aliased actor placement stops at 254.
+    # ScummVM 2.9.0 script_v6.cpp: o6_pseudoRoom uses aliases 128–255.
+    # limit: native: o6_putActorAtXY reserves 255 for the actor's current room.
     if len(routes) > 127:
         raise ValueError("SCUMM v6 bietet 127 gemeinsame Raumziele mit Figuren.")
     return {route.id: index for index, route in enumerate(routes, 128)}

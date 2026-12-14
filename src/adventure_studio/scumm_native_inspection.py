@@ -1,50 +1,180 @@
 """Small opt-in ScummVM test-session markers, separate from normal game exports."""
 
+from collections import Counter
 from dataclasses import dataclass
 import re
 
+from .scumm_game_state_sample import game_state_expression, game_state_source_choices
 from .scumm_room_notice import RoomNoticeStep, emit_room_notice
+
+INSPECTION_SCRATCH = "ASInspectionValue"
+CUE_RUNNING_PREFIX = "cue-running:"
+_ACTOR_READERS = {
+    "inspection-actor-x": ("Figur: Position X im eigenen Raum", "getObjectX"),
+    "inspection-actor-y": ("Figur: Position Y im eigenen Raum", "getObjectY"),
+    "inspection-actor-moving": ("Figur: in Bewegung", "isActorMoving"),
+}
+
+
+def _actor_observation(source):
+    if isinstance(source, str):
+        kind, _, actor = source.partition(":")
+        if kind in _ACTOR_READERS and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", actor):
+            return kind, actor
+    return None
+
+
+def _observed_cue(source):
+    if isinstance(source, str) and source.startswith(CUE_RUNNING_PREFIX):
+        cue_id = source[len(CUE_RUNNING_PREFIX):]
+        if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", cue_id):
+            return cue_id
+    return None
 
 
 @dataclass(frozen=True)
 class NativeInspectionPoint:
-    """A selected Studio interaction and one scalar game value for a test session."""
+    """One typed numeric observation of a selected Studio interaction."""
 
     interaction: str
     variable: str
     marker: str
+    caption: str | None = None
+    pause: str = "after"
 
     def __post_init__(self):
         if not isinstance(self.interaction, str) or not self.interaction:
             raise ValueError("Für den Test einen vorhandenen Interaktionsablauf wählen.")
-        if not isinstance(self.variable, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.variable):
-            raise ValueError("Für den Test einen vorhandenen Spielwert wählen.")
+        if not isinstance(self.variable, str) or not (
+            re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.variable)
+            or game_state_expression(self.variable) is not None
+            or _observed_cue(self.variable) is not None
+            or _actor_observation(self.variable) is not None
+        ):
+            raise ValueError("Für den Test einen vorhandenen Messwert wählen.")
         if not isinstance(self.marker, str) or not re.fullmatch(r"[a-z0-9]{12}", self.marker):
             raise ValueError("Der Testlauf braucht eine gültige Kennung.")
+        if self.pause not in ("before", "after"):
+            raise ValueError("Für den Test einen gültigen Zeitpunkt zum Anhalten wählen.")
 
-    def marker_commands(self, phase: str, indent: str) -> str:
+    @property
+    def uses_scratch(self) -> bool:
+        return (_observed_cue(self.variable) is not None
+                or _actor_observation(self.variable) is not None
+                or game_state_expression(self.variable) is not None)
+
+    def expression(self, cue_symbols=None) -> str | None:
+        if cue_id := _observed_cue(self.variable):
+            symbol = (cue_symbols or {}).get(cue_id)
+            if symbol is None:
+                raise ValueError("Für den Test einen erreichbaren Hintergrundablauf wählen.")
+            return f"isScriptRunning({symbol})"
+        if observed := _actor_observation(self.variable):
+            kind, actor = observed
+            expression = f"{_ACTOR_READERS[kind][1]}({actor})"
+            return f"({expression} != 0)" if kind == "inspection-actor-moving" else expression
+        return game_state_expression(self.variable)
+
+    def display_value(self, value: int) -> str:
+        boolean = _observed_cue(self.variable) or self.variable.startswith("inspection-actor-moving:")
+        if boolean and value in (0, 1):
+            return "ja" if value else "nein"
+        return str(value)
+
+    def marker_commands(self, phase: str, indent: str, *, cue_symbols=None) -> str:
         if phase not in ("before", "after"):
             raise ValueError("Unbekannter Diagnosezeitpunkt.")
         # Identifiers are recognized by the normal ScummC numeric variable
         # substitution. No author text is interpreted as a compiler command.
-        return (f"{indent}dbgPrintBegin();\n"
-                f'{indent}dbgPrint("AS-DIAG {self.marker} {phase} %i{{ASGameVar_{self.variable}}}");\n')
+        expression = self.expression(cue_symbols)
+        symbol = f"ASGameVar_{self.variable}" if expression is None else INSPECTION_SCRATCH
+        sample = "" if expression is None else f"{indent}{symbol} = {expression};\n"
+        return (sample + f"{indent}dbgPrintBegin();\n"
+                f'{indent}dbgPrint("AS-DIAG {self.marker} {phase} %i{{{symbol}}}");\n')
 
-    def after_commands(self, label: str, palette, indent: str, byte_for=None) -> str:
-        # The existing native banner handles normal continuation, palette,
-        # localized authored text and percent conversion. It is not a debug
-        # console and does not ask the player to enter a native identifier.
-        step = RoomNoticeStep(label, presentation="modal")
-        return self.marker_commands("after", indent) + emit_room_notice(step, indent, byte_for, palette=palette)
+    def phase_commands(self, phase: str, label: str, palette, indent: str,
+                       byte_for=None, *, cue_symbols=None) -> str:
+        sample = self.marker_commands(phase, indent, cue_symbols=cue_symbols)
+        if self.pause != phase:
+            return sample
+        return sample + emit_room_notice(
+            RoomNoticeStep(label, presentation="modal"), indent, byte_for, palette=palette)
+
+    def after_commands(self, label: str, palette, indent: str, byte_for=None, *, cue_symbols=None) -> str:
+        return self.phase_commands("after", label, palette, indent, byte_for, cue_symbols=cue_symbols)
+
+
+def inspection_value_choices(document, identity):
+    from .scumm_project import available_room_cues, game_variable_names
+
+    room_name = identity.split("|", 1)[0] if isinstance(identity, str) else None
+    cues = available_room_cues(document.room_cues, room_name) if room_name else ()
+    duplicates = Counter(cue.label for cue in cues)
+    cue_choices = tuple(
+        ("Ablauf läuft: " + cue.label + (
+            f" ({cue.room}, spielweit)" if cue.scope == "game" else f" ({cue.room})"
+        ) if duplicates[cue.label] > 1 else "Ablauf läuft: " + cue.label,
+         CUE_RUNNING_PREFIX + cue.id)
+        for cue in cues
+    )
+    return (
+        *((value, value) for value in game_variable_names(document)),
+        *game_state_source_choices(document, room_name),
+        *((f"{label}: {actor.display_name or actor.id}", f"{kind}:{actor.id}")
+          for actor in document.actors for kind, (label, _) in _ACTOR_READERS.items()),
+        *cue_choices,
+    )
+
+
+def diagnostic_boot_value(document, option, native_inspection):
+    """Validate an optional launch preset against the real project globals."""
+    if option is None:
+        return None
+    if native_inspection is None:
+        raise ValueError("Ein vorbereiteter Startwert gehört nur ins separate Testspiel.")
+    from .scumm_project import game_variable_names
+
+    if (not isinstance(option, tuple) or len(option) != 2 or not isinstance(option[0], str)
+            or option[0] not in game_variable_names(document)):
+        raise ValueError("Für den Teststart einen vorhandenen Spielwert wählen.")
+    name, value = option
+    if type(value) is not int or not -32768 <= value <= 32767:
+        raise ValueError("Der Teststartwert muss eine ganze Zahl zwischen −32768 und 32767 sein.")
+    return name, value
+
+
+def inject_diagnostic_boot_value(source, room, variable):
+    if variable is None:
+        return source
+    from .scumm_project import game_variable_symbol
+
+    marker = f"startRoom({room});"
+    main = "script main (int bootParam) {"
+    prefix, delimiter, suffix = source.partition(main)
+    if not delimiter or suffix.count(marker) != 1 or source.count(main) != 1:
+        raise ValueError("Der native Startpunkt für den Testwert ist nicht eindeutig.")
+    assignment = f"{game_variable_symbol(variable)} = bootParam;\n        "
+    return prefix + delimiter + suffix.replace(marker, assignment + marker, 1)
+
+
+def inspection_points(point):
+    from .scumm_inspection_watches import NativeInspectionWatches
+
+    if isinstance(point, NativeInspectionWatches):
+        return point.points
+    if isinstance(point, NativeInspectionPoint):
+        return (point,)
+    raise ValueError("Für die Diagnose einen gespeicherten Spielwert wählen.")
 
 
 def bind_inspection_point(document, sequences, point):
     """Resolve the same editing identity the Studio shows, not a bytecode ID."""
-    from .scumm_project import game_variable_names
     from .studio_sequences import _identity
 
-    if not isinstance(point, NativeInspectionPoint) or point.variable not in game_variable_names(document):
-        raise ValueError("Für die Diagnose einen gespeicherten Spielwert wählen.")
+    points = inspection_points(point)
+    allowed = {value for _, value in inspection_value_choices(document, point.interaction)}
+    if any(watch.variable not in allowed for watch in points):
+        raise ValueError("Für die Diagnose einen vorhandenen Spielwert oder Spielzustand wählen.")
     matched = [sequence for sequence in sequences
                if not sequence.story_generated and _identity(sequence) == point.interaction]
     if len(matched) != 1:

@@ -93,9 +93,10 @@ class CustomGameVerbsTest(unittest.TestCase):
         handler = next(fn for fn in app.fns.values()
                        if any(getattr(app.blocks.get(widget), "elem_id", None) == "studio-custom-verb-save"
                               and event == "click" for widget, event in fn.targets))
-        result = handler.fn(self.original, "", "", "Scannen", 10, 192, "z", "Open")
+        result = handler.fn(self.original, "", "", "Scannen", 10, 192, "z", "center", "Open")
         fields = {widget.elem_id: value for widget, value in zip(handler.outputs, result, strict=True)}
         self.assertIn(("Scannen", A), fields["native-action-verb"]["choices"])
         self.assertIn("Close", fields["native-action-verb"]["choices"])
         self.assertEqual(fields["studio-custom-verb-status"], "Spielaktion gespeichert: Scannen.")
         self.assertEqual(parse_document(result[0]).custom_verbs[0].id, A)
+        self.assertTrue(parse_document(result[0]).custom_verbs[0].centered)

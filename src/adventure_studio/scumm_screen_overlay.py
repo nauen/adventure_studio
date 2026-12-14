@@ -26,6 +26,7 @@ def bomp_chunk(width, height, pixels):
         packets = b"".join(bytes(((len(literal) - 1) << 1,)) + literal
                            for start in range(0, width, 128)
                            if (literal := scan[start:start + 128]))
+        # limit: native: ScummVM 2.9.0 bomp.cpp advances by the unsigned 16-bit row prefix.
         if len(packets) > 0xFFFF:
             raise ValueError("BOMP row exceeds its native 16-bit byte length")
         payload.extend(pack("<H", len(packets)))

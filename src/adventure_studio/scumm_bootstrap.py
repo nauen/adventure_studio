@@ -15,17 +15,25 @@ from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, Wal
 
 from .scumm_direction import actor_facing_angle
 from .scumm_music_stop_all import StopAllMusicStep
+from .scumm_music_master_level import (ReadMasterMusicLevelStep, SetMasterMusicLevelStep,
+                                     master_music_commands)
+from .scumm_glyph_code_copy import CopyGlyphCodeStep, glyph_code_copy_commands
 from .scumm_live_caption import SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep
 from .scumm_costume_sound import actor_costume_sound_symbol, costume_sound_table
 from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
+from .scumm_player_switch import SwitchPlayerStep
+from .scumm_game_state_sample import SampleGameStateStep, game_state_expression, object_state_subject
 from .scumm_room_box_queries import SampleRoomBoxStep
 from .scumm_held_key import HeldKeySample
 from .scumm_actor_local_value import ActorLocalReadStep, ActorLocalWriteStep
+from .scumm_actor_approach_width import SetActorApproachWidthStep, SampleActorApproachWidthStep
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
-from .scumm_cursor import PlayfieldCursorStep, RestoreProjectCursorStep
-from .scumm_frame_wait import WaitScriptUpdates
+from .scumm_palette_lookup import SamplePaletteColorStep
+from .scumm_cursor import ObjectImageCursorStep, PlayfieldCursorStep, RestoreProjectCursorStep
+from .scumm_frame_wait import WaitForActiveMessage, WaitScriptUpdates
+from .scumm_speech_placement import emit_positioned_speech
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
 
 # Bottom HUD row, below the three standard verbs and outside the room bitmap.
@@ -56,7 +64,7 @@ def inject_playfield_verb_redraw(source: str, header: str) -> tuple[str, str]:
         "room ResRoom {", "room ResRoom {\n    script ASRedrawActiveVerbs();", 1)
 
 
-def inject_gameplay_controls(source: str, header: str) -> tuple[str, str]:
+def inject_gameplay_controls(source: str, header: str, *, absolute=False) -> tuple[str, str]:
     """Road, scenes and authoring each own one independently balanced hold."""
     marker = "    // setup the cursor"
     room = "room ResRoom {"
@@ -81,12 +89,141 @@ def inject_gameplay_controls(source: str, header: str) -> tuple[str, str]:
         if source.count(command) != 1:
             raise ValueError(f"Unexpected upstream gameplay control hook: {hard}")
         source = source.replace(command, f"        {soft}();", 1)
+    if absolute:
+        # Keep the existing logical Road cursor flag; only its two actual
+        # channel leases are independent. Reset invalidates earlier leases,
+        # not future holds or any lease on the other channel.
+        helpers = ""
+        for channel, native, hard in (("Input", "UserPut", "userPut"), ("Pointer", "Cursor", "cursor")):
+            epoch = f"ASControlEpoch{channel}"
+            road = f"ASRoadHolding{channel}"
+            header = header.replace(room, f"{room}\n    script ASSet{channel}(int enabled);", 1)
+            header += f"\nint {epoch};\n"
+            source = source.replace(flags, f"{flags}\nbit {road};", 1)
+            for direction, hold in (("On", 0), ("Off", 1)):
+                line = f"        soft{native}{direction}();"
+                if source.count(line) != 1:
+                    raise ValueError(f"Unexpected Road control ownership: {native}{direction}")
+                source = source.replace(line, f"        ASRoadHold{channel}({hold});", 1)
+            helpers += (f"    script ASRoadHold{channel}(int hold) {{\n"
+                        f"        if ({road} != hold) {{\n"
+                        f"            if (hold) soft{native}Off();\n"
+                        f"            else soft{native}On();\n"
+                        f"            {road} = hold;\n"
+                        "        }\n"
+                        "    }\n"
+                        f"    script ASSet{channel}(int enabled) {{\n"
+                        f"        {epoch}++;\n"
+                        f"        ASHolding{channel} = 0;\n"
+                        f"        {road} = 0;\n"
+                        f"        if (enabled) {hard}On();\n"
+                        f"        else {hard}Off();\n"
+                        "    }\n\n")
+        source = source.replace(marker, helpers + marker, 1)
+        # Native counters begin disabled until Road's first showCursor.
+        # Its initial hold already exists in the engine; do not subtract
+        # another count just to register ownership for the first release.
+        start = "        VAR_CUTSCENE_START_SCRIPT = cutsceneStart;"
+        if source.count(start) != 1:
+            raise ValueError("Unexpected Road startup control ownership")
+        source = source.replace(start, f"        ASRoadHoldingInput = 1;\n"
+                                       f"        ASRoadHoldingPointer = 1;\n{start}", 1)
     return source, header
 
 
 def gameplay_control_action(step) -> str:
-    channel, state = step.operation.split("_")
-    return f"ResRoom::ASHold{'Input' if channel == 'input' else 'Pointer'}({int(state == 'off')});"
+    absolute = step.operation.startswith("hard_")
+    channel, state = step.operation.removeprefix("hard_").split("_")
+    target = "Input" if channel == "input" else "Pointer"
+    if absolute:
+        return f"ResRoom::ASSet{target}({int(state == 'on')});"
+    return f"ResRoom::ASHold{target}({int(state == 'off')});"
+
+
+def inject_object_fallback(source: str, header: str) -> tuple[str, str]:
+    from .scumm_project import OBJECT_FALLBACK_VERB
+
+    marker = """            do breakScript() until(cursorOn);
+        } else {
+            //otherwise use our default:
+"""
+    if source.count(marker) != 1:
+        raise ValueError("Unexpected ScummC sentence fallback hook")
+    # Resolve explicit verbs first. A native FF would also answer internal
+    # Preposition, Icon and SetBoxes lookups and alter ordinary controls.
+    branch = (f"            do breakScript() until(cursorOn);\n"
+              f"        }} else if(vrb != WalkTo && vrb != PickUp"
+              f" && getObjectVerbEntrypoint(objA,{OBJECT_FALLBACK_VERB})) {{\n"
+              f"            startObject(2,objA,{OBJECT_FALLBACK_VERB},[ vrb, objA, objB ]);\n"
+              "            do breakScript() until(cursorOn);\n"
+              "        } else {\n            //otherwise use our default:\n")
+    return source.replace(marker, branch, 1), header + f"\nverb {OBJECT_FALLBACK_VERB};\n"
+
+
+def inject_unhandled_action_cues(source: str, cues, *, filtered_cues=()) -> str:
+    """Replace default feedback, not explicit actions or classic state changes."""
+    if not cues and not filtered_cues:
+        return source
+    from .scumm_verb_presentation import CUSTOM_VERB_ID, FALLBACK_GAME_VERBS
+
+    marker = "    script defaultAction(int vrb, int objA, int objB) {\n"
+    if source.count(marker) != 1:
+        raise ValueError("Unexpected ScummC fallback handler layout")
+
+    def calls(entries, indent):
+        for name, args, flags in entries:
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", name):
+                raise ValueError("Invalid native fallback cue identifier")
+            if any(not re.fullmatch(r"ASGameVar_[A-Za-z][A-Za-z0-9_]*", arg) for arg in args):
+                raise ValueError("Invalid native fallback cue input")
+            yield indent + _cue_start(name, args, flags) + "\n"
+
+    by_verb = {}
+    for verb, name, args, flags in filtered_cues:
+        if (not isinstance(verb, str)
+                or verb not in FALLBACK_GAME_VERBS and not CUSTOM_VERB_ID.fullmatch(verb)):
+            raise ValueError("Für die Rückmeldung ein Spielverb mit Ersatzreaktion wählen.")
+        by_verb.setdefault(verb, []).append((name, args, flags))
+    specific = []
+    for verb, entries in by_verb.items():
+        specific.extend((f"            if(vrb == {verb}) {{\n", *calls(entries, "                "),
+                         "                return;\n", "            }\n"))
+    generic = (*calls(cues, "            "), "            return;\n") if cues else ()
+    reaction = ("        if(vrb != WalkTo && vrb != PickUp"
+                " && !((vrb == Open || vrb == Close) && objA > 0xF && objA is Openable)) {\n"
+                + "".join((*specific, *generic)) + "        }\n")
+    return source.replace(marker, marker + reaction, 1)
+
+
+def inject_scene_boundary_cues(source: str, beginning, ending) -> str:
+    """Wrap the existing input hooks instead of replacing their behavior."""
+    if not beginning and not ending:
+        return source
+    main = "    script main (int bootParam) {\n"
+    if source.count(main) != 1:
+        raise ValueError("Unexpected upstream cutscene hook layout")
+    wrappers = []
+    for phase, cues in (("START", beginning), ("END", ending)):
+        if not cues:
+            continue
+        hook = f"cutscene{phase.title()}"
+        slot = f"VAR_CUTSCENE_{phase}_SCRIPT"
+        wrapper = f"ASScene{phase.title()}"
+        binding = f"{slot} = {hook};"
+        if (source.count(binding) != 1 or source.count(f"script {hook}(int type)") != 1
+                or wrapper in source):
+            raise ValueError(f"Unexpected upstream cutscene hook: {hook}")
+        calls = []
+        for name, args, flags in cues:
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", name):
+                raise ValueError("Invalid native cutscene cue identifier")
+            if any(not re.fullmatch(r"ASGameVar_[A-Za-z][A-Za-z0-9_]*", arg) for arg in args):
+                raise ValueError("Invalid native cutscene cue input")
+            calls.append("        " + _cue_start(name, args, flags))
+        wrappers.append(f"    script {wrapper}(int type) {{\n        {hook}(type);\n"
+                        + "\n".join(calls) + "\n    }\n\n")
+        source = source.replace(binding, f"{slot} = {wrapper};", 1)
+    return source.replace(main, "".join(wrappers) + main, 1)
 
 
 def inject_authored_scene_control_hooks(source: str) -> str:
@@ -130,6 +267,30 @@ def _cue_start(name: str, arguments: tuple[str, ...], flags: int) -> str:
     return call if flags & 2 else f"if (!isScriptRunning({name})) {call}"
 
 
+def inject_starting_inventory(source: str, header: str, room_name: str, items, actor_owners=()):
+    if not items:
+        return source, header
+    start = f"startRoom({room_name});"
+    if source.count(start) != 1:
+        raise ValueError("Der Spielstart für das Startinventar ist nicht eindeutig.")
+    calls = []
+    owners = dict(actor_owners)
+    for item in items:
+        room, _ = item.split("::")
+        declaration = f"room {room};"
+        if declaration not in header.splitlines():
+            header += "\n" + declaration
+        header += f"\nobject {item};\n"
+        # Pickup supplies the native inventory resource; like a room pickup,
+        # clear the room image before that room can be entered.
+        calls.append(f"pickupObject({item},{room});\n        setObjectState({item},0);\n        ")
+        # The pickup copies the inventory resource; native owner assignment
+        # then moves that same resource before the hero can interact with it.
+        if owner := owners.get(item):
+            calls.append(f"setObjectOwner({item},{owner});\n        ")
+    return source.replace(start, "".join(calls) + start, 1), header
+
+
 def inject_game_start_cues(source: str, room_name: str, cues: tuple[tuple[str, tuple[str, ...], int], ...]) -> str:
     if not cues:
         return source
@@ -144,6 +305,88 @@ def inject_game_start_cues(source: str, room_name: str, cues: tuple[tuple[str, t
             raise ValueError("Invalid game-start cue input")
         calls.append("\n        " + _cue_start(cue, arguments, flags))
     return source.replace(start, start + "".join(calls), 1)
+
+
+def inject_inventory_cues(source: str, header: str, room_name: str,
+                          cues: tuple[tuple[str, tuple[str, ...], int], ...], *,
+                          item_filters: dict[str, str] | None = None) -> tuple[str, str]:
+    targets = item_filters or {}
+    if set(targets) - {name for name, _, _ in cues}:
+        raise ValueError("Unknown native Inventory cue filter")
+    if not cues:
+        return source, header
+    handler = "    script inventoryHandler(int obj) {\n        int i, count;\n"
+    start = f"startRoom({room_name});"
+    ready, dispatch = "ASInventoryCuesReady", "ASDispatchInventoryCues"
+    if (source.count(handler) != 1 or source.count(start) != 1
+            or any(name in source or name in header for name in (ready, dispatch))):
+        raise ValueError("Unexpected native Inventory handler layout")
+    calls = []
+    matched = {}
+    for name, args, flags in cues:
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", name):
+            raise ValueError("Invalid native Inventory cue identifier")
+        if any(not re.fullmatch(r"ASGameVar_[A-Za-z][A-Za-z0-9_]*", arg) for arg in args):
+            raise ValueError("Invalid native Inventory cue input")
+        action = "        " + _cue_start(name, args, flags)
+        if name in targets:
+            item = targets[name]
+            if not isinstance(item, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::[A-Za-z][A-Za-z0-9_]*", item):
+                raise ValueError("Invalid native Inventory cue object")
+            matched.setdefault(item, []).append(action)
+        else:
+            calls.append(action)
+
+    def deferred(script, actions):
+        return f"    script {script}() {{\n        breakScript();\n" + "\n".join(actions) + "\n    }\n\n"
+
+    def start_deferred(script, test):
+        return (f"        if ({ready} && {test} && !isScriptRunning({script}))\n"
+                f"            startScript(1,{script},[]);\n")
+
+    # The handler redraw overwrites obj. Bind each distinct target to its own
+    # deferred script before that redraw; different items in the same engine
+    # update cannot overwrite each other's activation.
+    callback = deferred(dispatch, calls) if calls else ""
+    notify = start_deferred(dispatch, "obj > 0") if calls else ""
+    for index, (item, actions) in enumerate(matched.items(), 1):
+        script = f"{dispatch}{index}"
+        for declaration in (f"room {item.split('::')[0]};", f"object {item};"):
+            if declaration not in header.splitlines():
+                header += "\n" + declaration
+        callback += deferred(script, actions)
+        notify += start_deferred(script, f"obj == {item}")
+    source = source.replace(handler, callback + handler + notify, 1)
+    source = source.replace(start, f"{ready} = 1;\n        {start}", 1)
+    return source, header + f"\nint {ready};\n"
+
+
+def inject_save_load_cues(source: str, before, after) -> str:
+    """Bind the existing classic v6 callbacks without replacing the save UI."""
+    if not before and not after:
+        return source
+    main = "    script main (int bootParam) {\n"
+    registrations = "        VAR_INVENTORY_SCRIPT = inventoryHandler;\n"
+    slots = (("VAR_GUI_ENTRY_SCRIPT", "ASBeforeSaveLoad", before),
+             ("VAR_GUI_EXIT_SCRIPT", "ASAfterSaveLoad", after))
+    if (source.count(main) != 1 or source.count(registrations) != 1
+            or any(slot in source or callback in source for slot, callback, cues in slots if cues)):
+        raise ValueError("Unexpected native save/load callback layout")
+    callbacks, bindings = [], []
+    for slot, callback, cues in slots:
+        if not cues:
+            continue
+        calls = []
+        for name, args, flags in cues:
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*::ASGlobalCue_[A-Za-z][A-Za-z0-9_]*", name):
+                raise ValueError("Invalid native save/load cue identifier")
+            if any(not re.fullmatch(r"ASGameVar_[A-Za-z][A-Za-z0-9_]*", arg) for arg in args):
+                raise ValueError("Invalid native save/load cue input")
+            calls.append("        " + _cue_start(name, args, flags))
+        callbacks.append(f"    script {callback}() {{\n" + "\n".join(calls) + "\n    }\n\n")
+        bindings.append(f"        {slot} = {callback};\n")
+    return (source.replace(main, "".join(callbacks) + main, 1)
+            .replace(registrations, registrations + "".join(bindings), 1))
 
 
 def inject_inventory_objects(source: str, icon_ids: tuple[str, ...],
@@ -884,21 +1127,24 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                  default_voice_language="en", classic_voices=(), *, inventory_rooms=(), music_assets=(),
                                  runtime_object_names=None, room_cues=(), state_lists=(), graphic_verbs=(),
                                  music_markers=None, shared_route_aliases=None,
-                                 project_verbs=(), action_bar_verbs=(), native_inspection=None) -> str:
+                                 project_verbs=(), action_bar_verbs=(), native_inspection=None, state_grids=(), absolute_controls=False,
+                                 text_slots=None, action_labels=None, notice_names=None) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
-    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, SampleMusicStatusStep, SampleCalendarValueStep, SampleScreenActionStep, CALENDAR_PARTS, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RemovePlacedPropStep, RenameObjectStep, DelayStep, TimedObjectStateStep,
+    from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, SampleMusicStatusStep, SampleCalendarValueStep, SampleScreenActionStep, CALENDAR_PARTS, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RemovePlacedPropStep, RenameObjectStep, RenameActorStep, DelayStep, TimedObjectStateStep,
                                 MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep,
-                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RemapSharedRoomRouteStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, GameplayControlStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
+                                PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RemapSharedRoomRouteStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, StopOtherScriptsStep, GameplayControlStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, SCRIPT_CACHE_OPCODES, resolve_sequence_use_rule,
-                                available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs,
-                                requires_ordered_value_commit)
+                                available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs, room_cue_layout,
+                                relative_value_snapshot_names, requires_ordered_value_commit)
     from .scumm_music_queue import MUSIC_QUEUE_QUERIES, ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep, plan_queued_music
     from .scumm_actor_movement_animation import (ActorMovementAnimationStep, movement_animation_command)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice, room_notice_literal
+
+    live_name = None if notice_names is None else lambda part: notice_names.resolve(room_name, part)
     from .scumm_screen_overlay import overlay_room_source, show_screen_overlay
     from .studio_screen_overlay import ScreenOverlayStep
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
@@ -907,10 +1153,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_action_position import SampleActionPositionStep
     from .scumm_action_room_image import RoomActionImageStep
     from .scumm_verb_presentation import VerbPresentationStep, VerbSnapshotStep, emit_verb_presentation, verb_visibility_commands
+    from .scumm_verb_text_layout import TextLayoutSlots
+    if text_slots is None:
+        text_slots = TextLayoutSlots.for_project(project_verbs, sequences)
     from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, room_object_membership_expression
     from .scumm_native_predicates import (ROOM_OBJECT_SCRIPT_RUNNING, ActorAnimationCountPredicate,
+                                          INVENTORY_POSSESSED, inventory_condition_item,
                                           NativePredicate, native_predicate_source)
     from .scumm_proximity import DistancePredicate
+    from .scumm_actor_reset import ActorResetStep
+    from .scumm_queued_actor_turn import ActorTurnPolicyStep, QueuedActorTurnStep
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
     from .scumm_actor_palette_mapping import ActorPaletteStep
     from .scumm_palette_transition import RoomPaletteTransition
@@ -954,8 +1206,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         number += 1
 
     from .scumm_state_lists import ShuffleStateListStep, dynamic_state_list_cell
+    from .scumm_state_grid import dynamic_grid_cell
 
     list_lengths = {entry.id: len(entry.values) for entry in state_lists}
+    grid_sizes = {entry.id: (len(entry.values), len(entry.values[0])) for entry in state_grids}
 
     control_cues = {cue.id for cue in cues.values() if cue.controls_gameplay}
 
@@ -973,6 +1227,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             requires_ordered_value_commit(step) or ordered_control_cue(step) for step in sequence.steps)
 
     def valid_list_index(name):
+        if grid := dynamic_grid_cell(name):
+            key, *axes = grid
+            terms = []
+            for axis, length in zip(axes, grid_sizes[key], strict=True):
+                if isinstance(axis, str):
+                    symbol = game_variable_symbol(axis)
+                    upper = f"({symbol} - 1) <= 32767" if length == 32768 else f"{symbol} <= {length}"
+                    terms.extend((f"{symbol} >= 1", upper))
+            return " && ".join(dict.fromkeys(terms))
         dynamic = dynamic_state_list_cell(name)
         if dynamic is None:
             return None
@@ -984,17 +1247,19 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return f"{index} >= 1 && {index} <= {upper}"
 
     def choice_expression(value):
+        if native := game_state_expression(value):
+            return native
         return game_value_expression(value[4:]) if isinstance(value, str) else str(value)
 
     def choice_bounds(value):
-        return valid_list_index(value[4:]) if isinstance(value, str) else None
+        return valid_list_index(value[4:]) if isinstance(value, str) and value.startswith("var:") else None
 
     def guarded_expression(bounds, expression):
         # ScummC evaluates both sides of &&. Only the valid ternary arm reads arrays.
         return f"(({bounds}) ? ({expression}) : 0)" if bounds else expression
 
     def compare_game_value(name, operator, value):
-        left = game_value_expression(name)
+        left = game_state_expression(name) or game_value_expression(name)
         if operator == "one_of":
             direct = []
             lazy = []
@@ -1137,9 +1402,102 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionStep
 
-    def cue_action(step, indent, captured=None):
+    from .scumm_cue_cases import CueCases
+    from .scumm_cue_condition import BranchCue, ContinueCueIf, CueComparison, cue_call_values, local_cue_value, walk_cue_actions
+    from .scumm_cue_repeat import CueRepeatAction, emit_cue_repeat
+
+    from .scumm_cue_local_layout import CueTemporaryValue
+    from .scumm_named_calculation import CalculateWithNamedFormula
+    from .scumm_value_calculation import CalculateGameValueStep
+
+    def actor_move_action(step, indent):
+        actor = step.actor_id
+        if isinstance(step, WalkActorStep):
+            commands = (f"walkActorTo({actor}, {step.x}, {step.y});",)
+        elif isinstance(step, WaitActorStep):
+            commands = (f"waitForActor({actor});",)
+        else:
+            commands = (f"setCurrentActor({actor});", "setActorStanding();", "setCurrentActor(VAR_EGO);")
+        return (f"{indent}if (getActorRoom({actor}) == VAR_ROOM) {{\n"
+                + "".join(f"{indent}    {command}\n" for command in commands)
+                + f"{indent}}}\n")
+
+    def branch_source(step, indent, test, render):
+        inner = indent + "    "
+        yes = "".join(render(child, inner) for child in step.when_true)
+        no = "".join(render(child, inner) for child in step.when_false)
+        if not yes:
+            return f"{indent}unless ({test}) {{\n{no}{indent}}}\n" if no else ""
+        code = f"{indent}if ({test}) {{\n{yes}{indent}}}"
+        if no:
+            code += f" else {{\n{no}{indent}}}"
+        return code + "\n"
+
+    from .scumm_timed_interaction_branch import BRANCH_PROGRESS, timed_branch_source
+
+    def interaction_branch_condition(step):
+        value = (f"var:{step.value}" if isinstance(step.value, str)
+                 and game_state_expression(step.value) is None else step.value)
+        return compare_game_value(step.name, step.operator, value)
+
+    def interaction_branch_wait(step):
+        if isinstance(step, DelayStep):
+            return _native_delay_source(step.seconds)
+        if isinstance(step, WaitScriptUpdates):
+            return step.scummc()
+        return None
+
+    def interaction_case_symbol(name):
+        return game_state_expression(name) or game_value_expression(name)
+
+    def timed_interaction_branch(step):
+        return isinstance(step, (BranchCue, CueCases)) and any(
+            isinstance(child, (DelayStep, WaitScriptUpdates)) for child in walk_cue_actions((step,)))
+
+    def tracks_timed_branches(sequence):
+        return sequence.skippable and any(map(timed_interaction_branch, sequence.steps))
+
+    def interaction_value_branch(step, indent):
+        if isinstance(step, BranchCue):
+            return branch_source(step, indent, interaction_branch_condition(step), interaction_value_branch)
+        if isinstance(step, CueCases):
+            def emit(children, pad):
+                return "".join(interaction_value_branch(child, pad) for child in children)
+            return step.scummc(interaction_case_symbol, emit, indent)
+        if isinstance(step, ObjectStateStep):
+            return object_state_code(room_asset, step.hotspot_id, step.state, indent)
+        if isinstance(step, SetGameVariableStep):
+            code = variable_assignment(step)
+        elif isinstance(step, (CalculateGameValueStep, CalculateWithNamedFormula)):
+            code = step.scummc(game_value_expression, valid_list_index)
+        else:
+            raise ValueError("Unsupported interaction value-branch step")
+        return f"{indent}{code}\n"
+
+    def cue_action(step, indent, captured=None, temporaries=None, repetitions=1, until_stopped=False):
+        def operand_symbol(operand):
+            if native := game_state_expression(operand):
+                return native
+            name = local_cue_value(operand)
+            return game_value_expression(operand) if name is None else temporaries[name]
+
+        if isinstance(step, CueTemporaryValue):
+            return f"{indent}{step.scummc(temporaries[step.name], captured, game_variable_symbol)}\n"
+        if isinstance(step, BranchCue):
+            return branch_source(step, indent, step.expression(operand_symbol),
+                                 lambda child, level: cue_action(child, level, captured, temporaries, repetitions, until_stopped))
+        if isinstance(step, CueCases):
+            def render_actions(steps, level):
+                return "".join(cue_action(child, level, captured, temporaries, repetitions, until_stopped) for child in steps)
+            return step.scummc(operand_symbol, render_actions, indent)
+        if isinstance(step, CueRepeatAction):
+            return step.scummc(repetitions, indent, until_stopped=until_stopped)
+        if isinstance(step, ContinueCueIf):
+            return f"{indent}{step.scummc(operand_symbol)}\n"
         if isinstance(step, AuthoredPlayerCommand):
             return step.scummc(room_name, indent, resource_room=bool(shared_route_aliases))
+        if isinstance(step, WaitForActiveMessage):
+            return f"{indent}{step.scummc()}\n"
         if isinstance(step, QueuedGameActionStep):
             return step.scummc(indent)
         if isinstance(step, GameplayControlStep):
@@ -1148,21 +1506,36 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return f"{indent}{remap_room_route(step.route_id, step.room, shared_route_aliases)}\n"
         if isinstance(step, SoundEffectStep):
             return f"{indent}{step.operation}Sound({step.sound_id});\n"
+        if isinstance(step, (WalkActorStep, WaitActorStep, StopActorStep)):
+            return actor_move_action(step, indent)
+        if isinstance(step, RoomNoticeStep):
+            return emit_room_notice(step, indent, voice_charset.byte_for if voice_charset else None,
+                                    live_name=live_name,
+                                    value_symbol=(game_variable_symbol(step.value_name)
+                                                  if step.value_name is not None else None))
         if isinstance(step, ObjectStateStep):
             return object_state_code(room_asset, step.hotspot_id, step.state, indent)
         if isinstance(step, DelayStep):
             return f"{indent}{_native_delay_source(step.seconds)}\n"
         if isinstance(step, WaitScriptUpdates):
             return f"{indent}{step.scummc()}\n"
+        if isinstance(step, CalculateGameValueStep):
+            def expression(ref):
+                name = local_cue_value(ref)
+                return game_value_expression(ref) if name is None else temporaries[name]
+
+            return f"{indent}{step.scummc(expression, valid_list_index)}\n"
         if isinstance(step, SetGameVariableStep):
             local = captured[step.value] if captured is not None and step.capture_at_cue_start else None
             return f"{indent}{variable_assignment(step, local)}\n"
         return f"{indent}{palette_action_scummc(step)}\n"
 
-    def start_cue(cue_id, indent):
+    def start_cue(cue_id, indent, bindings=()):
         name = cue_symbols[cue_id]
         cue = cues[cue_id]
-        arguments = tuple(game_variable_symbol(value) for value in room_cue_inputs(cue))
+        values = cue_call_values(room_cue_inputs(cue), bindings)
+        arguments = tuple(game_variable_symbol(value[4:]) if isinstance(value, str) else str(value)
+                          for value in values)
         return indent + _cue_start(name, arguments, cue.native_start_flags) + "\n"
 
     def cancel_cue(cue_id, indent):
@@ -1268,7 +1641,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     destinations = {step.room for sequence in active for step in sequence.steps
                     if isinstance(step, (TransferActorZClipStep, ChangeRoomStep, RemapSharedRoomRouteStep,
                                           RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep))}
-    destinations.update(step.room for cue in cues.values() for step in (*cue.steps, *cue.on_cancel)
+    destinations.update(sequence.condition_native.target_room for sequence in active
+                        if isinstance(sequence.condition_native, NativePredicate)
+                        and sequence.condition_native.target_room is not None
+                        and sequence.condition_native.target_room != room_name)
+    destinations.update(step.room for cue in cues.values() for step in walk_cue_actions((*cue.steps, *cue.on_cancel))
                         if isinstance(step, RemapSharedRoomRouteStep))
     source = "".join(f"room {target};\n" for target in sorted(destinations)
                      if f"room {target};\n" not in source) + source
@@ -1285,6 +1662,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     targets = {step.hotspot_id for sequence in active for step in sequence.steps
                if isinstance(step, (ObjectStateStep, ObjectClassStep, MoveObjectStep, RenameObjectStep,
                                     PickupObjectStep, InventoryHandoffStep, TimedObjectStateStep))}
+    targets.update(step.object_id for sequence in active for step in sequence.steps
+                   if isinstance(step, ObjectImageCursorStep))
+    targets.update(child.hotspot_id for sequence in active for branch in sequence.steps
+                   if isinstance(branch, (BranchCue, CueCases)) for child in walk_cue_actions((branch,))
+                   if isinstance(child, ObjectStateStep))
     for step in (step for sequence in active for step in sequence.steps
                  if isinstance(step, CombineInventoryStep)):
         targets.add(step.result_id)
@@ -1292,13 +1674,23 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if recipe is not None:
             targets.update((recipe.first_id, recipe.second_id))
     targets.update(step.target for sequence in active for step in sequence.steps if isinstance(step, RemovePlacedPropStep))
-    targets.update(step.hotspot_id for cue in definitions.values() for step in (*cue.steps, *cue.on_cancel)
+    targets.update(step.hotspot_id for cue in definitions.values() for step in walk_cue_actions((*cue.steps, *cue.on_cancel))
                    if isinstance(step, ObjectStateStep))
-    targets.update(step.target for cue in definitions.values() for step in cue.steps
+    targets.update(step.target for cue in definitions.values() for step in walk_cue_actions(cue.steps)
                    if isinstance(step, AuthoredPlayerCommand))
     targets.update(step.target_id for item in active for step in item.steps
                    if isinstance(step, PlaceActorAtObjectStep)
                    or (isinstance(step, (WalkActorTargetStep, FaceActorTargetStep)) and step.target_kind == "object"))
+    def decision_sources(steps):
+        for step in walk_cue_actions(steps):
+            if isinstance(step, (CueComparison, CueCases)):
+                yield step.name
+                if isinstance(step, CueComparison):
+                    yield step.value
+
+    targets.update(subject for entry in (*definitions.values(), *active)
+                   for operand in decision_sources(entry.steps)
+                   if (subject := object_state_subject(operand)))
     # ScummC parses verb bodies in room-object definition order. Declare
     # later action targets without changing already resolvable room resources.
     for sequence in active:
@@ -1307,12 +1699,27 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         predicate = sequence.condition_native
         later_action_targets.update(step.subject for step in sequence.steps
                                     if isinstance(step, SampleRoomPositionStep) and step.subject_kind != "actor")
+        if (isinstance(predicate, NativePredicate) and predicate.kind == INVENTORY_POSSESSED
+                and predicate.owner is not None):
+            target = inventory_condition_item(predicate.subject, inventory_rooms, room_name)
+            if "::" in target:
+                targets.add(target)
+            else:
+                later_action_targets.add(target)
         if isinstance(predicate, NativePredicate) and predicate.kind in (
                 ROOM_OBJECT_SCRIPT_RUNNING, ROOM_OBJECT_MEMBERSHIP_KIND):
             if "::" in predicate.subject:
                 targets.add(predicate.subject)
             else:
                 later_action_targets.add(predicate.subject)
+        state_sources = [step.source for step in sequence.steps if isinstance(step, SampleGameStateStep)]
+        state_sources.extend(decision_sources(sequence.steps))
+        if native_inspection is not None and sequence is native_inspection[0]:
+            from .scumm_native_inspection import inspection_points
+            state_sources.extend(point.variable for point in inspection_points(native_inspection[1]))
+        for reference in state_sources:
+            if subject := object_state_subject(reference):
+                (targets if "::" in subject else later_action_targets).add(subject)
         owner = source.find(f"    object {sequence.hotspot_id} {{\n")
         targets.update(target for target in later_action_targets
                        if source.find(f"    object {target} {{\n") > owner)
@@ -1391,7 +1798,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def cue_signature(cue):
         name = cue_symbols[cue.id].rsplit("::", 1)[-1]
         local = "local " if cue.scope == "room" else ""
-        captured = {value: f"ASCueInput{i}" for i, value in enumerate(room_cue_inputs(cue))}
+        captured = room_cue_layout(cue).argument_symbols()
         parameters = ",".join(f"int {name}" for name in captured.values())
         return f"    {local}script {name}({parameters})", captured
 
@@ -1404,12 +1811,30 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                             for cue in definitions.values() if cue.scope == "room")
     for cue in definitions.values():
         signature, captured = cue_signature(cue)
-        body = "".join(cue_action(step, "        ", captured) for step in cue.steps)
+        layout = room_cue_layout(cue)
+        temporaries = layout.temporary_symbols()
+        actions = "".join(cue_action(step, "        ", captured, temporaries, cue.repetitions,
+                                     cue.repeat_until_stopped) for step in cue.steps)
+        body = layout.declarations("        ") + emit_cue_repeat(
+            cue.repetitions, actions, "        ", until_stopped=cue.repeat_until_stopped,
+            has_boundary_actions=any(isinstance(step, CueRepeatAction) for step in walk_cue_actions(cue.steps)))
         if cue.handoff_to is not None:
             target = cues[cue.handoff_to]
             arguments = tuple(game_variable_symbol(value) for value in room_cue_inputs(target))
             body += emit_cue_handoff(target, cue_symbols[target.id], arguments, "        ")
         declarations.append(f"{signature} {{\n{body}    }}\n")
+    from .scumm_zone_trigger import emit_zone_watcher
+    zone_symbols = {}
+    zone_taken = set(re.findall(r"\bASZoneWatch[0-9]+\b", source)) | {actor.id for actor in actors}
+    number = 0
+    for cue in definitions.values():
+        if cue.zone_trigger is None or not cue.steps:
+            continue
+        while f"ASZoneWatch{number}" in zone_taken:
+            number += 1
+        zone_symbols[cue.id] = symbol = f"ASZoneWatch{number}"
+        number += 1
+        declarations.append(emit_zone_watcher(symbol, cue.zone_trigger, start_cue(cue.id, "                    ")))
     source = source[:first] + "".join(declarations) + source[first:]
     grouped = {}
     for sequence in active:
@@ -1509,11 +1934,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 """
 
     def tracks_ordered_music(sequence):
-        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep))
+        return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep,
+                                                               ReadMasterMusicLevelStep, SetMasterMusicLevelStep))
                                           for step in sequence.steps)
 
     def is_ordered_music_action(step):
-        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep))
+        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep, SetMasterMusicLevelStep))
                 or isinstance(step, MusicPositionStep) and step.operation != "wait")
 
     def pending_music_positions(sequence):
@@ -1539,6 +1965,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # The verb can commit these final per-track seeks in order using one
         # ordinal, even when it operates on more than one score.
         return {index: ordinal for ordinal, index in enumerate(sorted(positions.values()), 1)}
+
+    def rename_actor_code(actor, name, indent):
+        from .scumm_room_notice import room_notice_literal
+        literal = room_notice_literal(name, voice_charset.byte_for if voice_charset else None)
+        return (f"{indent}setCurrentActor({actor});\n"
+                f"{indent}setActorName({literal});\n"
+                f"{indent}setCurrentActor(VAR_EGO);\n")
 
     def rename_object_code(hotspot, name):
         from .scumm_assets import _scumm_string, runtime_object_name_symbol
@@ -1566,14 +1999,38 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # Escape must preserve action order instead of teleporting to that destination.
         return sequence.skippable and (tracks_ordered_camera(sequence) or
             any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep,
-                                  StopActorStep, SampleRoomPositionStep, SavedActorPositionStep, RemovePlacedPropStep))
+                                  StopActorStep, ActorResetStep, QueuedActorTurnStep, ActorTurnPolicyStep,
+                                  SampleRoomPositionStep, SavedActorPositionStep, RemovePlacedPropStep))
                 for step in sequence.steps))
 
     ordered_motion = (MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
-                      StopActorStep, WaitActorStep, MoveObjectStep, StampRoomObjectStep, RemovePlacedPropStep, ObjectStateStep, PickupObjectStep,
+                      StopActorStep, ActorResetStep, QueuedActorTurnStep, ActorTurnPolicyStep, WaitActorStep, MoveObjectStep, StampRoomObjectStep, RemovePlacedPropStep, ObjectStateStep, PickupObjectStep,
                       InventoryHandoffStep, CombineInventoryStep, ActorWalkPaceStep, ActorScaleStep,
                       ActorCostumeStep, ActorMovementAnimationStep, FaceActorStep,
                       FaceActorTargetStep, PlaceActorAtObjectStep)
+
+    ordered_branch_object_steps = (ObjectClassStep, MoveObjectStep, StampRoomObjectStep, ObjectStateStep,
+                                   PickupObjectStep, InventoryHandoffStep, CombineInventoryStep)
+
+    def tracks_branch_objects(sequence):
+        return sequence.skippable and (
+            any(game_state_expression(operand) is not None for operand in decision_sources(sequence.steps))
+            or any(isinstance(child, ObjectStateStep)
+                   for branch in sequence.steps if isinstance(branch, (BranchCue, CueCases))
+                   for child in walk_cue_actions((branch,))))
+
+    # Full resets and the settings they clear are ordered together on Escape.
+    # Otherwise a final-setting replay could undo the reset, e.g. restoring
+    # a height or force-clip that appeared before it.
+    reset_settings = (ActorDrawLayerStep, ActorElevationStep, ActorZClipStep, ActorShadowStep,
+                      ActorTalkColorStep, ActorTalkPositionStep, ActorAnimationCadenceStep)
+
+    def has_full_reset(sequence, actor):
+        return any(isinstance(item, ActorResetStep) and item.actor_id == actor
+                   and item.mode != "animation_roles" for item in sequence.steps)
+
+    def ordered_reset_setting(sequence, step):
+        return isinstance(step, reset_settings) and has_full_reset(sequence, step.actor_id)
 
     ordered_camera = (FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep)
 
@@ -1585,14 +2042,30 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def action_image_source(step, sequence, indent):
         verb = next(item for item in project_verbs if item.id == step.verb)
         if step.object_id is None:
-            label = room_notice_literal(verb.label, voice_charset.byte_for if voice_charset else None)
+            if action_labels is not None and verb.id in action_labels.names:
+                names = action_labels.base(verb.id, None)
+            else:
+                label = room_notice_literal(verb.label, voice_charset.byte_for if voice_charset else None)
+                names = (f"setVerbName({label});",)
             commands = (f"setCurrentVerb({verb.id});", "setVerbOff();", "redrawVerb();",
-                        f"setVerbName({label});", f"setVerbXY({verb.x},{verb.y});")
+                        *names, f"setVerbXY({verb.x},{verb.y});",
+                        *(("verbCenter();",) if verb.centered else ()))
         else:
             obj = next(item for item in room_asset.hotspots if item.id == step.object_id)
             bottom = sequence.playfield_bounds[1] if sequence.playfield_bounds is not None else 144
-            commands = step.image_commands(verb.x, verb.y, obj.width, obj.height, bottom)
+            commands = step.image_commands(verb.x, verb.y, obj.width, obj.height, bottom,
+                                           rebuild=text_slots.before_image(verb.id))
+            if action_labels is not None:
+                commands = (*commands, *action_labels.override(verb.id))
         commands = (*commands, *verb_visibility_commands(verb.id, "verbsOn"), "redrawVerb();")
+        localized = action_labels is not None and verb.id in action_labels.names
+        if verb.id in text_slots.verbs or localized:
+            condition = (text_slots.active(verb.id) if verb.id in text_slots.verbs
+                         else action_labels.state(verb.id))
+            if verb.id in action_bar_verbs:
+                condition += f" && !ASRemovedActionSlot[{verb.id}]"
+            return (f"{indent}if({condition}) {{\n"
+                    + "".join(indent + "    " + command + "\n" for command in commands) + indent + "}\n")
         if verb.id not in action_bar_verbs:
             return "".join(indent + command + "\n" for command in commands)
         return (f"{indent}unless(ASRemovedActionSlot[{verb.id}]) {{\n"
@@ -1603,11 +2076,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         track_verbs = tracks_verb_snapshots(sequence)
         track_camera = tracks_ordered_camera(sequence)
         track_music = tracks_ordered_music(sequence)
+        track_branch_objects = tracks_branch_objects(sequence)
+        track_cursor = track_variables and any(isinstance(step, ObjectImageCursorStep) for step in sequence.steps)
         instructions = []
         pending = []
         for index, step in enumerate(sequence.steps):
             start = len(instructions)
-            if isinstance(step, (ChangeRoomStep, EndGameStep, RestartGameStep, ScriptedCheckpointStep)):
+            branch_override = None
+            if isinstance(step, (ChangeRoomStep, SwitchPlayerStep, EndGameStep, RestartGameStep, ScriptedCheckpointStep)):
                 continue  # Terminal actions run only after the native cutscene/override has ended.
             if isinstance(step, GameplayControlStep):
                 instructions.append(f"            {gameplay_control_action(step)}\n")
@@ -1619,6 +2095,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     timer="ASAnimationWaitLeft"))
             elif isinstance(step, DrawScreenRectangleStep):
                 instructions.append(f"            {step.scummc()}\n")
+            elif isinstance(step, ObjectImageCursorStep):
+                instructions.extend(f"            {line}\n" for line in step.scummc(
+                    inventory_rooms or (room_asset,), room_name, sequence.playfield_bounds))
             elif isinstance(step, PlayfieldCursorStep):
                 instructions.extend(f"            {line}\n" for line in step.scummc(sequence.playfield_bounds))
             elif isinstance(step, RestoreProjectCursorStep):
@@ -1638,15 +2117,23 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            if (getActorRoom({actor.id}) == VAR_ROOM) {{\n"
                                     f"                animateActor({actor.id},{animation.index});\n"
                                     "            }\n")
+            elif isinstance(step, (BranchCue, CueCases)):
+                if timed_interaction_branch(step):
+                    ordinary, branch_override = timed_branch_source(
+                        step, "            ", interaction_branch_condition, interaction_value_branch,
+                        interaction_branch_wait, skippable=sequence.skippable, case_symbol=interaction_case_symbol)
+                    instructions.append(ordinary)
+                else:
+                    instructions.append(interaction_value_branch(step, "            "))
             elif isinstance(step, SetGameVariableStep):
                 instructions.append(f"            {variable_assignment(step)}\n")
             elif isinstance(step, SampleCalendarValueStep):
                 instructions.append(f"            {sample_calendar_value(step)}\n")
-            elif isinstance(step, (SampleScreenActionStep, SamplePlayfieldPixelStep, SampleActionPositionStep)):
+            elif isinstance(step, (SampleScreenActionStep, SamplePlayfieldPixelStep, SampleActionPositionStep, SamplePaletteColorStep, SampleActorApproachWidthStep, SampleGameStateStep)):
                 # Live display state is sampled only when the step really runs.
                 if isinstance(step, SamplePlayfieldPixelStep):
                     query = step.expression(sequence.playfield_bounds)
-                elif isinstance(step, SampleActionPositionStep):
+                elif isinstance(step, (SampleActionPositionStep, SamplePaletteColorStep, SampleActorApproachWidthStep, SampleGameStateStep)):
                     query = step.scummc()
                 else:
                     query = "getVerbAt(VAR_MOUSE_X,VAR_MOUSE_Y)"
@@ -1659,6 +2146,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 bounds = valid_list_index(step.name)
                 instructions.append(f"            if ({bounds}) {{ {assignment} }}\n" if bounds
                                     else f"            {assignment}\n")
+            elif isinstance(step, SetActorApproachWidthStep):
+                instructions.extend(f"            {line}\n" for line in step.scummc())
             elif isinstance(step, ActorLocalWriteStep):
                 commands = " ".join(step.ref.write(step.value))
                 instructions.append(f"            {commands}\n")
@@ -1677,6 +2166,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            if ({condition}) {{ {assignment} }}\n")
             elif isinstance(step, SampleRoomPositionStep):
                 instructions.append(f"            {sample_room_position(step)}\n")
+            elif isinstance(step, (CalculateGameValueStep, CalculateWithNamedFormula)):
+                instructions.append(f"            {step.scummc(game_value_expression, valid_list_index)}\n")
             elif isinstance(step, MeasureGameValueGapStep):
                 instructions.append(f"            {measure_gap_assignment(step)}\n")
             elif isinstance(step, SelectGameValueStep):
@@ -1692,6 +2183,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(stamp_object_code(step, "            "))
             elif isinstance(step, MoveObjectStep):
                 instructions.append(move_object_code(step.hotspot_id, step.x, step.y, "            "))
+            elif isinstance(step, RenameActorStep):
+                instructions.append(rename_actor_code(step.actor_id, step.name, "            "))
             elif isinstance(step, RenameObjectStep):
                 instructions.append(f"            {rename_object_code(step.hotspot_id, step.name)}\n")
             elif isinstance(step, ObjectStateStep):
@@ -1726,10 +2219,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                      f"            setCurrentActor({step.actor_id});\n",
                                      f"            setActorZClip({transfer_plane(step)});\n",
                                      "            setCurrentActor(VAR_EGO);\n"))
-            elif isinstance(step, WalkActorStep):
-                instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
-                                    f"                walkActorTo({step.actor_id}, {step.x}, {step.y});\n"
-                                    "            }\n")
+            elif isinstance(step, (WalkActorStep, WaitActorStep, StopActorStep)):
+                instructions.append(actor_move_action(step, "            "))
             elif isinstance(step, WalkActorTargetStep):
                 instructions.append(walk_actor_target_source(step, "            "))
             elif isinstance(step, FaceActorTargetStep):
@@ -1737,16 +2228,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, PlaceActorAtObjectStep):
                 instructions.append(place_actor_at_object_source(step, room_name, "            ",
                                                                  resource_room=bool(shared_route_aliases)))
-            elif isinstance(step, StopActorStep):
-                instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
-                                    f"                setCurrentActor({step.actor_id});\n"
-                                    "                setActorStanding();\n"
-                                    "                setCurrentActor(VAR_EGO);\n"
-                                    "            }\n")
-            elif isinstance(step, WaitActorStep):
-                instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n"
-                                    f"                waitForActor({step.actor_id});\n"
-                                    "            }\n")
+            elif isinstance(step, QueuedActorTurnStep):
+                instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n")
+                instructions.extend(f"                {line}\n" for line in (*step.scummc(), "setCurrentActor(VAR_EGO);"))
+                instructions.append("            }\n")
+            elif isinstance(step, (ActorResetStep, ActorTurnPolicyStep)):
+                instructions.extend(f"            {line}\n" for line in (*step.scummc(), "setCurrentActor(VAR_EGO);"))
             elif isinstance(step, WaitRoomObjectStep):
                 instructions.append(native_bounded_wait(step.timeout_seconds, f"isRoomScriptRunning({step.object_id})"))
             elif isinstance(step, WaitAnimationMarkerStep):
@@ -1850,6 +2337,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 else:
                     instructions.append(f"            startMusic({room_asset.music_id});\n"
                                         if step.operation == "start" else "            stopMusic();\n")
+            elif isinstance(step, StopOtherScriptsStep):
+                instructions.append("            killAllScriptsExceptCurrent();\n")
             elif isinstance(step, StopAllMusicStep):
                 instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, ClearMusicQueueStep):
@@ -1862,6 +2351,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     f"            imQueueCommand(8, {target}, 0, 0, 0, 0, 0);\n"
                                     "            imQueueCommand(-1, 0, 0, 0, 0, 0, 0);\n"
                                     "            soundKludge([-1]);\n")
+            elif isinstance(step, (ReadMasterMusicLevelStep, SetMasterMusicLevelStep)):
+                ref = step.name if isinstance(step, ReadMasterMusicLevelStep) else step.value
+                commands = master_music_commands(step, game_value_expression)
+                if isinstance(ref, str) and (bounds := valid_list_index(ref)) is not None:
+                    commands = (f"if ({bounds}) {{", *("    " + command for command in commands), "}")
+                instructions.extend(f"            {command}\n" for command in commands)
             elif isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep)):
                 command = (f"imQueryQueue({MUSIC_QUEUE_QUERIES[step.query][1]})" if isinstance(step, SampleMusicQueueStep)
                            else f"imGetSoundStatus({music_symbol(step.music_id)})")
@@ -1886,7 +2381,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     opcode = SCRIPT_CACHE_OPCODES[step.operation]
                     instructions.append(f"            {opcode}({cue_symbols[step.cue_id]});\n")
                 elif step.operation == "start":
-                    instructions.append(start_cue(step.cue_id, "            "))
+                    instructions.append(start_cue(step.cue_id, "            ", step.argument_bindings))
                 elif step.operation == "wait":
                     instructions.append(native_bounded_wait(step.timeout_seconds, f"isScriptRunning({cue_symbols[step.cue_id]})"))
                 else:
@@ -1902,30 +2397,41 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, ActionBarSlotStep):
                 instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, VerbSnapshotStep):
-                instructions.append(step.scummc("            "))
+                instructions.append(step.scummc("            ", text_slots, action_labels))
             elif isinstance(step, SetCaptionValueStep):
                 commands = step.scummc(voice_charset.byte_for if voice_charset else None)
                 instructions.append(f"            {commands}\n")
+            elif isinstance(step, CopyGlyphCodeStep):
+                width = len(step.source.source_values(state_lists, state_grids))
+                instructions.extend(f"            {line}\n" for line in
+                                    glyph_code_copy_commands(step.source, width, step.name))
             elif isinstance(step, ClearCaptionValueStep):
                 instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, ApplyCaptionValueStep):
-                commands = " ".join(step.scummc(step.verb in graphic_verbs))
+                label_state = () if action_labels is None else action_labels.override(step.verb)
+                commands = " ".join((*step.scummc(step.verb in graphic_verbs), *label_state))
                 if step.verb in action_bar_verbs:
                     commands = f"unless (ASRemovedActionSlot[{step.verb}]) {{ {commands} }}"
                 instructions.append(f"            {commands}\n")
             elif isinstance(step, VerbPresentationStep):
                 instructions.append(emit_verb_presentation(step, "            ",
                                     voice_charset.byte_for if voice_charset else None,
-                                    graphic_verbs=graphic_verbs))
+                                    graphic_verbs=graphic_verbs, text_slots=text_slots,
+                                    action_labels=action_labels))
             elif isinstance(step, RoomNoticeStep):
                 instructions.append(emit_room_notice(step, "            ",
                                                      voice_charset.byte_for if voice_charset else None,
                                                      palette=room_asset.palette if room_asset else None,
+                                                     live_name=live_name,
                                                      value_symbol=(game_variable_symbol(step.value_name)
                                                                    if step.value_name is not None else None)))
             elif isinstance(step, VoiceLineStep):
                 if step.thought:
                     literal = room_notice_literal(step.text, voice_charset.byte_for if voice_charset else None)
+                    if step.placement is not None:
+                        instructions.append(emit_positioned_speech(
+                            step.placement, step.actor_id, literal, "            ", thought=True))
+                        continue
                     begin = f"actorPrintBegin({step.actor_id})" if step.actor_id else "egoPrintBegin()"
                     instructions.append(f"            {begin};\n"
                                         "            actorPrintOverhead();\n"
@@ -1947,12 +2453,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                         resource = room_voices.get((sound_id,native_mouth_ticks))
                         if resource is None:
                             raise ValueError(f"{room_name}: Native Sprachressource ist nicht geplant.")
-                        return emit_classic_voice_line(resource,step.actor_id,literal,indent)
+                        return emit_classic_voice_line(resource, step.actor_id, literal, indent, step.placement)
                     say = (f"actorSay({step.actor_id},{literal})" if step.actor_id
                            else f"egoSay({literal})")
+                    speech = (emit_positioned_speech(step.placement, step.actor_id, literal, indent)
+                              if step.placement is not None else f"{indent}{say};\n{indent}waitForMessage();\n")
                     return ((f"{indent}startSound({sound_id});\n" if sound_id is not None else "")
-                            + f"{indent}{say};\n"
-                            + f"{indent}waitForMessage();\n"
+                            + speech
                             + (f"{indent}stopSound({sound_id});\n" if sound_id is not None else ""))
 
                 if step.variants:
@@ -1969,14 +2476,17 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-            if ((track_variables and isinstance(step, (GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
-                                                     SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SampleMusicStatusStep, SampleMusicQueueStep,
-                                                     SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep)))
+            if ((track_variables and isinstance(step, (BranchCue, CueCases, GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, CalculateWithNamedFormula, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
+                                                     SampleGameStateStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep,
+                                                     SetCaptionValueStep, CopyGlyphCodeStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
                     or (track_variables and (ordered_control_cue(step)
+                        or (isinstance(step, ObjectStateStep) and step.is_remote)
                         or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)))
                     or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep, ActionBarSlotStep, RoomActionImageStep)))
                     or (track_music and is_ordered_music_action(step))
-                    or (track_motion and isinstance(step, ordered_motion))
+                    or (track_motion and (isinstance(step, ordered_motion) or ordered_reset_setting(sequence, step)))
+                    or (track_branch_objects and isinstance(step, ordered_branch_object_steps))
+                    or (track_cursor and isinstance(step, (ObjectImageCursorStep, RestoreProjectCursorStep)))
                     or (track_palette and isinstance(step, palette_steps))
                     or (track_camera and isinstance(step, ordered_camera))):
                 actions = instructions[start:]
@@ -1993,17 +2503,26 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                         settled = "".join(f"            {line}\n" for line in step.settle_commands(room_asset.palette_sets))
                         pending.append((settled, step))
                     else:
-                        pending.append((action, step))
+                        pending.append((branch_override if branch_override is not None else action, step))
                     instructions.extend((action, f"            ASCommittedSteps = {len(pending)};\n"))
         return "".join(instructions), pending
+
+    def scene_channels(sequence):
+        return tuple((channel, name) for channel, name, enabled in (
+            ("Input", "softUserPut", sequence.block_input or sequence.pause_background
+             or sequence.playfield_bounds is not None),
+            ("Pointer", "softCursor", sequence.hide_cursor),
+        ) if enabled)
 
     def playable_sequence(sequence):
         before_inspection, after_inspection = "", ""
         if native_inspection is not None and sequence is native_inspection[0]:
             _, point, label = native_inspection
-            before_inspection = point.marker_commands("before", "            ")
-            after_inspection = point.after_commands(label, room_asset.palette, "            ",
-                                                     voice_charset.byte_for if voice_charset else None)
+            charset = voice_charset.byte_for if voice_charset else None
+            before_inspection, after_inspection = (
+                point.phase_commands(phase, label, room_asset.palette, "            ",
+                                     charset, cue_symbols=cue_symbols)
+                for phase in ("before", "after"))
         track_verbs = tracks_verb_snapshots(sequence)
         final_positions = pending_music_positions(sequence)
         track_motion = tracks_named_motion(sequence)
@@ -2011,6 +2530,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         track_variables = track_motion or (sequence.skippable and ordered_value_steps(sequence))
         terminal = sequence.steps[-1]
         transition = (f"            startRoom({terminal.room});\n" if isinstance(terminal, ChangeRoomStep) else
+                      terminal.scummc("            ") if isinstance(terminal, SwitchPlayerStep) else
                       "            shutdown();\n" if isinstance(terminal, EndGameStep) else
                       "            restartGame();\n" if isinstance(terminal, RestartGameStep) else
                       f"            saveLoadThing({1 if terminal.operation == 'save' else 2},{terminal.slot});\n"
@@ -2018,11 +2538,15 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # Balance each native counter rather than forcing it to 0 or 1:
         # another scope may already have disabled either control.
         # A player-triggered room change must not kill our script before it can thaw.
-        controls = [name for name, enabled in (("softUserPut", sequence.block_input or sequence.pause_background
-                                                              or sequence.playfield_bounds is not None),
-                                                ("softCursor", sequence.hide_cursor)) if enabled]
-        suspend = "".join(f"            {name}Off();\n" for name in controls)
-        restore = "".join(f"            {name}On();\n" for name in reversed(controls))
+        controls = scene_channels(sequence)
+        if absolute_controls:
+            suspend = "".join(f"            ASSceneLease{channel} = ASControlEpoch{channel};\n"
+                              f"            {name}Off();\n" for channel, name in controls)
+            restore = "".join(f"            if (ASSceneLease{channel} == ASControlEpoch{channel}) {name}On();\n"
+                              for channel, name in reversed(controls))
+        else:
+            suspend = "".join(f"            {name}Off();\n" for _, name in controls)
+            restore = "".join(f"            {name}On();\n" for _, name in reversed(controls))
         if sequence.pause_background:
             suspend += "            freezeUnfreeze(1);\n"
             restore = "            freezeUnfreeze(0);\n" + restore
@@ -2040,6 +2564,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # committed there even when the ordinary action list did not finish.
         end_states = {}
         end_object_names = {}
+        end_actor_names = {}
         end_object_positions = {}
         end_object_classes = {}
         end_game_variables = {}
@@ -2083,9 +2608,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         restore_room_notice = False
         restore_actor_text = False
         track_music = tracks_ordered_music(sequence)
+        track_branch_objects = tracks_branch_objects(sequence)
         for step in sequence.steps:
             if track_music and is_ordered_music_action(step):
                 continue  # Escaped sequences that sample music replay only pending actions, in authored order.
+            if track_motion and ordered_reset_setting(sequence, step):
+                continue  # Already replayed in order with the full reset.
+            if track_branch_objects and isinstance(step, ordered_branch_object_steps):
+                continue  # A branch outcome and ordinary object mutations share the ordered commits.
             if isinstance(step, SetGameVariableStep):
                 if not track_variables:
                     end_game_variables.setdefault(step.name, []).append(step)
@@ -2104,7 +2634,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 # authored state change may override it on either path.
                 end_states[step.hotspot_id] = 1
             elif isinstance(step, ObjectStateStep):
-                end_states[step.hotspot_id] = step.state
+                if not step.is_remote:  # Pending remote writes already run in authored order.
+                    end_states[step.hotspot_id] = step.state
+            elif isinstance(step, RenameActorStep):
+                end_actor_names[step.actor_id] = step.name
             elif isinstance(step, RenameObjectStep):
                 end_object_names[step.hotspot_id] = step.name
             elif isinstance(step, AnimateActorStep):
@@ -2126,7 +2659,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, TransferActorZClipStep):
                 final_stands.pop(step.actor_id, None)
                 end_positions[step.actor_id] = (step.x, step.y, step.room, False)
-                end_clipping[step.actor_id] = (transfer_plane(step), False)
+                if not has_full_reset(sequence, step.actor_id):
+                    end_clipping[step.actor_id] = (transfer_plane(step), False)
             elif isinstance(step, ActorZClipStep):
                 end_clipping[step.actor_id] = (interaction_plane(step), True)
             elif isinstance(step, (ActorWalkPaceStep, ActorAnimationCadenceStep)):
@@ -2236,12 +2770,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 end_verb_presentations[step.verb] = VerbPresentationStep(
                     step.verb, step.label if step.label is not None or not old else old.label,
                     step.key if step.key is not None or not old else old.key,
-                    step.availability if step.availability is not None or not old else old.availability)
+                    step.availability if step.availability is not None or not old else old.availability,
+                    step.background_index if step.background_index is not None or not old else old.background_index)
             elif isinstance(step, RoomNoticeStep) and step.presentation == "notice":
                 stop_native_talk = True
                 restore_room_notice = True
             elif isinstance(step, VoiceLineStep):
-                if step.thought:
+                if step.thought or step.placement is not None:
                     stop_native_talk = True
                     restore_actor_text = True
                 for voice in (step,*step.variants):
@@ -2254,7 +2789,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += "                printBegin();\n"
         if restore_actor_text:
             commit += "                egoPrintBegin();\n"
-        if any(isinstance(step, RestoreProjectCursorStep) for step in sequence.steps):
+        if (not any(isinstance(step, ObjectImageCursorStep) for step in sequence.steps)
+                and any(isinstance(step, RestoreProjectCursorStep) for step in sequence.steps)):
             # A skipped live capture must never sample a different frame.
             # An explicitly authored return to the project pointer is stable.
             commit += "                ResRoom::ASRestoreProjectCursor();\n"
@@ -2263,7 +2799,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         for settings in end_verb_presentations.values():
             commit += emit_verb_presentation(settings, "                ",
                                              voice_charset.byte_for if voice_charset else None,
-                                             graphic_verbs=graphic_verbs)
+                                             graphic_verbs=graphic_verbs, text_slots=text_slots,
+                                             action_labels=action_labels)
         for step in inventory_steps:
             commit += inventory_action(step, "                ")
         for hotspot, (x, y) in end_object_positions.items():
@@ -2273,6 +2810,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             # Escape finishes pending mutations in authored order. Re-issuing
             # a completed walk would resample its target; rerolling is similar.
             snapshot += "            ASCommittedSteps = 0;\n"
+            if tracks_timed_branches(sequence):
+                snapshot += f"            {BRANCH_PROGRESS} = 0;\n"
             next_palette = {}
             successor = None
             if track_palette:
@@ -2308,6 +2847,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commit += f"                setObjectClass({hotspot},[{value}]);\n"
         for hotspot, state in end_states.items():
             commit += object_state_code(room_asset, hotspot, state, "                ")
+        for actor, name in end_actor_names.items():
+            commit += rename_actor_code(actor, name, "                ")
         for hotspot, name in end_object_names.items():
             commit += f"                {rename_object_code(hotspot, name)}\n"
         for actor, (x, y, destination, require_presence) in (() if track_motion else end_positions.items()):
@@ -2480,6 +3021,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return f"getObjectState({sequence.condition_hotspot_id})"
         return None
 
+    from .scumm_condition_groups import fold_condition_rows
+
     def full_condition(sequence):
         if sequence.condition_native is not None:
             expression = native_predicate_source(sequence.condition_native, (item.id for item in room_sounds),
@@ -2495,12 +3038,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                              sequence.condition_state)
                           if sequence.condition_variable is not None
                           else f"{first} {sequence.condition_operator} {sequence.condition_state}")
-        for join, target, operator, value in sequence.condition_tail:
-            comparison = (compare_game_value(target[4:], operator, value) if target.startswith("var:")
-                          else f"getObjectState({target}) {operator} {value}")
+        def combine(join, left, right):
             token = "&&" if join == "and" else "||"
-            expression = f"({expression}) {token} ({comparison})"
-        return expression
+            return f"({left}) {token} ({right})"
+
+        rows = [(join, compare_game_value(target[4:], operator, value) if target.startswith("var:")
+                 else f"getObjectState({target}) {operator} {value}")
+                for join, target, operator, value in sequence.condition_tail]
+        return fold_condition_rows(expression, rows, sequence.condition_groups, combine)
 
     for group in grouped.values():
         sequence = group[0]
@@ -2530,7 +3075,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             if (not extend_walk or target is None or target.exit_destination is None
                     or target.open_sprite_pixels is not None
                     or any(full_condition(item) is None for item in group)
-                    or any(isinstance(step, (ChangeRoomStep, EndGameStep, RestartGameStep, ScriptedCheckpointStep))
+                    or any(isinstance(step, (ChangeRoomStep, SwitchPlayerStep, EndGameStep, RestartGameStep, ScriptedCheckpointStep))
                            for item in group for step in item.steps)):
                 raise ValueError("WalkTo sequence requires an explicitly guarded free exit")
 
@@ -2577,7 +3122,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             inverse = {"==": "!=", "!=": "==", "<": ">=", "<=": ">", ">": "<=", ">=": "<"}
             if (sequence.condition_native is not None or sequence.condition_second_target is not None
                     or isinstance(sequence.condition_state, (str, tuple))
-                    or dynamic_state_list_cell(sequence.condition_variable) is not None):
+                    or valid_list_index(sequence.condition_variable) is not None):
                 guard = f"            if(!({full_condition(sequence)})) return;\n"
             else:
                 guard = (f"            if({expression} {inverse[sequence.condition_operator]} {sequence.condition_state}) return;\n"
@@ -2596,9 +3141,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             native += "            return;\n"
         # ScummC declares verb-local variables before the case labels.
         # Insert the snapshots once per object, even with several verbs.
-        local_names = sorted({step.name for item in active if item.hotspot_id == sequence.hotspot_id
-                              and item.skippable and not ordered_value_steps(item) and not tracks_named_motion(item) for step in item.steps
-                              if isinstance(step, SetGameVariableStep) and step.relative})
+        local_names = sorted({name for item in active if item.hotspot_id == sequence.hotspot_id
+                              and item.skippable and not ordered_value_steps(item) and not tracks_named_motion(item)
+                              for name in relative_value_snapshot_names(item.steps)})
         declarations = "".join(f"            int {game_value_snapshot(name)};\n" for name in local_names
                                if f"int {game_value_snapshot(name)};" not in segment)
         if (any(item.hotspot_id == sequence.hotspot_id and pending_music_positions(item)
@@ -2620,6 +3165,17 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 and (ordered_value_steps(item) or tracks_named_motion(item) or tracks_live_palette(item)) for item in active)
                 and "int ASCommittedSteps;" not in segment):
             declarations += "            int ASCommittedSteps;\n"
+        branch_declaration = f"            int {BRANCH_PROGRESS};"
+        if (any(item.hotspot_id == sequence.hotspot_id and tracks_timed_branches(item) for item in active)
+                and branch_declaration not in segment):
+            declarations += branch_declaration + "\n"
+        if absolute_controls:
+            channels = {channel for item in active if item.hotspot_id == sequence.hotspot_id
+                        for channel, _ in scene_channels(item)}
+            for channel in sorted(channels):
+                declaration = f"            int ASSceneLease{channel};\n"
+                if declaration not in segment:
+                    declarations += declaration
         if declarations:
             segment = segment.replace(verb_marker, verb_marker + declarations, 1)
         # Keep declarations ahead of every case, including later groups.
@@ -2628,7 +3184,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                   "            int ASUseVariant;",
                                   "            int ASMusicPositionDone;", "            int ASMusicWaitBeat;",
                                   "            int ASMusicPrevious", "            int ASAnimationWaitLeft;",
-                                  "            int ASCommittedSteps;"), insertion):
+                                  "            int ASCommittedSteps;", branch_declaration, "            int ASSceneLease"), insertion):
             insertion = segment.index("\n", insertion) + 1
         if extend_talk or extend_walk or extend_look:
             insertion = segment.index(case_marker) + len(case_marker)
@@ -2698,6 +3254,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         entry_marker = "    local script entry() {\n"
         arrivals = "".join(start_cue(cue_id, "        ") for cue_id, cue in definitions.items()
                            if cue.start_on_entry)
+        arrivals += "".join(f"        {symbol}();\n" for symbol in zone_symbols.values())
         if arrivals:
             if source.count(entry_marker) != 1:
                 raise ValueError(f"Missing native entry for background cues in {room_name}")
@@ -2710,7 +3267,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                           if cue.scope == "room")
         departures = "".join(start_cue(cue_id, "        ") for cue_id, cue in definitions.items()
                              if cue.start_on_exit)
-        exit_actions = cleanup + departures
+        unwatch = "".join(f"        if (isScriptRunning({symbol})) stopScript({symbol});\n"
+                          for symbol in zone_symbols.values())
+        exit_actions = unwatch + cleanup + departures
         if not exit_actions:
             return source
         if exit_marker in source:

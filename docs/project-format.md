@@ -101,6 +101,22 @@ Die vorhandene Actor-Projekt-Fixture enthält eine solche Folge; der native
 Kompilierungs-/Spielstart-Gate verifiziert noch **nicht** das Anklicken und
 den zeitlichen Verlauf der Folge in ScummVM.
 
+### Gemeinsame Reaktion auf Objektaktionen
+
+`interaction_sequences` verwendet hierfür die reservierte Verbkennung
+`ASUnhandledObjectAction`. Die normale Oberfläche zeigt „Andere
+Objektaktionen“. Native explizite Verbeinträge behalten den Vorrang;
+Laufen, Aufheben und interne Anfragen lösen den gemeinsamen Ablauf nicht
+aus. Projekte ohne diese Kennung verwenden den bisherigen Dispatcher.
+
+### Startinventar
+
+Das optionale native Feld `starting_inventory` enthält bestehende
+aufnehmbare Gegenstände als geordnete Liste von `Raum::Objekt`-Referenzen.
+Jede Referenz ist eindeutig. Ohne Auswahl fehlt das Feld in der
+Speicherdatei. Die normale Gegenstandsmaske setzt das Feld; wirksam ist es
+beim neuen Spiel, nicht beim Öffnen eines früheren Spielstands.
+
 ### Bewachte freie Ausgänge und raumübergreifende Inventaraufnahme
 
 Eine bestehende freie Raumverbindung kann genau eine `WalkTo`-Interaktionsfolge

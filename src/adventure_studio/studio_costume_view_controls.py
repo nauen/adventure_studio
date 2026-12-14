@@ -1,4 +1,4 @@
-"""Inspect a native costume without changing the open Studio project."""
+"""Inspect a native costume and expose its inputs for an editable copy."""
 
 from pathlib import Path
 
@@ -66,6 +66,13 @@ def build_costume_view_controls(gr):
     image = gr.Image(label="Kostümbild mit originalen Farben", interactive=False, format="png",
                      elem_id="native-costume-view-image", height=190)
     status = gr.Textbox(label="Bildgröße und Anker", interactive=False, elem_id="native-costume-view-status")
+
+    with gr.Row():
+        recovery_name = gr.Textbox(label="Name der bearbeitbaren Kopie", elem_id="native-costume-recovery-name")
+        recovery_button = gr.Button("Als bearbeitbares Kostüm übernehmen", elem_id="native-costume-recovery-save",
+                                    interactive=False)
+    gr.on([costume.change, palette.change], lambda c, p: gr.update(interactive=bool(c and p)),
+          [costume, palette], [recovery_button], trigger_mode="always_last", show_progress="hidden")
 
     def index(path, palette_file):
         empty = gr.update(choices=[], value=None, interactive=False)
@@ -181,3 +188,4 @@ def build_costume_view_controls(gr):
     outputs = [*playback_outputs, step, image, status, pose_context]
     play.click(toggle_play, inputs, outputs, **callbacks)
     timer.tick(advance, inputs, outputs, trigger_mode="once", **callbacks)
+    return recovery_button, recovery_name, costume, palette

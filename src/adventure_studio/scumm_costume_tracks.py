@@ -102,32 +102,53 @@ def render_costume_layers(costume, palette, slot, possible, selected):
     data, _, offsets = _picture_offsets(costume)
     # Pinned ScummC costview mirrors the west slot unless the COST flags opt out.
     mirror = not (data[7] & 0x80) and slot % 4 == 0
-    bounds = {}
+    pictures = {}
+    per_limb = {}
     for limb, frames in possible:
         for pic in set(frames) - {0x7B}:
-            key = (limb, pic)
+            key = limb, pic
             offset = offsets.get(key)
             if offset is None:
                 raise ValueError("Eine Animationsspur verwendet ein fehlendes Kostümbild.")
-            w, h, x, y = unpack_from("<HHhh", data, offset)
-            bounds[key] = (-w-x if mirror else x, y, w, h)
-    if not bounds:
+            pictures[key] = unpack_from("<HHhhhh", data, offset)
+            per_limb.setdefault(limb, []).append(pictures[key])
+    if not pictures:
         return None, (0, 0)
 
-    left = min(x for x, _, _, _ in bounds.values())
-    top = min(y for _, y, _, _ in bounds.values())
-    right = max(x + w for x, _, w, _ in bounds.values())
-    bottom = max(y + h for _, y, _, h in bounds.values())
+    # ScummVM walks native limbs rear to front. The asset reader numbers
+    # Studio layers in the opposite order. One visible picture contributes
+    # its signed advance to later limbs during this draw, not to the next tick.
+    lo_x = hi_x = lo_y = hi_y = 0
+    bounds = []
+    for limb in sorted(per_limb, reverse=True):
+        frames = per_limb[limb]
+        for w, h, x, y, _, _ in frames:
+            left, right = (-w-x-hi_x, -x-lo_x) if mirror else (x+lo_x, x+hi_x+w)
+            bounds.append((left, y+lo_y, right, y+hi_y+h))
+        # Include the case that an earlier limb stops, is hidden or shows NOP.
+        dx = [0, *(frame[4] for frame in frames)]
+        dy = [0, *(-frame[5] for frame in frames)]
+        lo_x, hi_x = lo_x + min(dx), hi_x + max(dx)
+        lo_y, hi_y = lo_y + min(dy), hi_y + max(dy)
+    left = min(rect[0] for rect in bounds)
+    top = min(rect[1] for rect in bounds)
+    right = max(rect[2] for rect in bounds)
+    bottom = max(rect[3] for rect in bounds)
     # Same preview resource budget as one decoded COST image; not a format limit.
     if not 0 < (right-left) * (bottom-top) <= 16 * 1024 * 1024:
         raise ValueError("Kostümanimation passt nicht in den verfügbaren Vorschaubereich.")
     canvas = Image.new("RGBA", (right-left, bottom-top))
-    for key in selected:
+    dx = dy = 0
+    for key in sorted(selected, reverse=True):
         if key[1] == 0x7B:
             continue
+        w, _, x, y, dx_next, dy_next = pictures[key]
+        x, y = x+dx, y+dy
         picture = read_costume_picture(costume, *key).preview(palette)
         if mirror:
             picture = ImageOps.mirror(picture)
-        x, y, _, _ = bounds[key]
+            x = -w-x
         canvas.alpha_composite(picture, (x-left, y-top))
+        dx += dx_next
+        dy -= dy_next
     return canvas, (left, top)

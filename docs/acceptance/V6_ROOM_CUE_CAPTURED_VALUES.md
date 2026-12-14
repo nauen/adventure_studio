@@ -39,8 +39,7 @@ kann für einen solchen Ablauf aber nur die lokalen Adressen 0x4000 bis
 0x400F belegen. Die Gegenprobe scheiterte ab Adresse 0x4010: höchstens
 16 verschiedene Werte je Ablauf, nicht 16 Aktionen. Das ist die Grenze
 dieses Compilers, keine aus dem größeren Interpreterpuffer abgeleitete
-Studio-Grenze. Frei je Aufruf gebundene Parameter, andere native
-Startvarianten und weitere Ausdrucksformen bleiben offen.
+Studio-Grenze. [Je manuellem Startschritt eine feste Zahl oder einen verfügbaren Spielwert wählen](V6_ROOM_CUE_CALL_ARGUMENTS_PLAN.md#nachweis-im-regulären-studio) ist separat belegt. Weitere native Startvarianten und Ausdrucksformen bleiben offen.
 
 ## Beleg im regulären Studio
 

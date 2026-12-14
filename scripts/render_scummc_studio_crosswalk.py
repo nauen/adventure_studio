@@ -140,8 +140,8 @@ def markdown_text(all_rows):
         "der Eintrag bleibt mit Beleg sichtbar und zählt nicht als Studio-Lücke. **Nicht geprüft:** "
         "noch keine Aussage, ob sie fehlt.",
         "", "## Funktionen nach Autorenaufgabe",
-        "", "Jede Zeile zeigt die ursprüngliche ScummC-Funktion, den Weg im Studio und die konkrete Restlücke. "
-        "Noch nicht geprüfte Einträge stehen in der vollständigen CSV oben.",
+        "", "Eine Zeile kann mehrere ScummC-Namen bündeln, wenn Studio-Weg, Nachweis und Rest identisch sind. "
+        "Die vollständige CSV enthält weiterhin jeden Eintrag einzeln, auch die noch nicht geprüften.",
     ])
     tasks = {area: title for title, areas in AUTHOR_TASKS for area in areas}
     groups = {title: [] for title, _ in AUTHOR_TASKS}
@@ -156,12 +156,15 @@ def markdown_text(all_rows):
             "", "| ScummC | Stand | Studio-Zugang | Speichern/Export und Nachweis | Noch offen |",
             "| --- | --- | --- | --- | --- |",
         ])
+        summaries = {}
         for row in group:
-            name = f'[{row["ScummC-Name"]}]({row["Quelle"]})'
-            links = " ".join(f"[{i}]({link})" for i, link in enumerate(row["Nachweise"].split(), 1))
-            outcome = " ".join(x for x in (row["Speichern/Export"], links) if x)
-            lines.append("| " + " | ".join([name, row["Stand"], row["Studio-Zugang"] or "—",
-                                            outcome or "—", row["Noch offen"] or "—"]) + " |")
+            key = tuple(row[field] for field in ("Stand", "Studio-Zugang", "Speichern/Export", "Noch offen", "Nachweise"))
+            summaries.setdefault(key, []).append(f'[{row["ScummC-Name"]}]({row["Quelle"]})')
+        for (status, studio, export, gap, evidence), names in summaries.items():
+            links = " ".join(f"[{i}]({link})" for i, link in enumerate(evidence.split(), 1))
+            outcome = " ".join(x for x in (export, links) if x)
+            lines.append("| " + " | ".join([", ".join(names), status, studio or "—",
+                                            outcome or "—", gap or "—"]) + " |")
     lines.extend([
         "", "## Wie wir damit fertig werden",
         "", "Die [Roadmap](../roadmap.md) liefert zuerst durchgehende Autorenabläufe. "

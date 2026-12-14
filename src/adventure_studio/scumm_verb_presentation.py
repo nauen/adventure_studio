@@ -16,6 +16,7 @@ SCREEN_VERBS = {
     "LookAt": "Ansehen", "Push": "Drücken", "Close": "Schließen", "TalkTo": "Sprechen",
     "Pull": "Ziehen",
 }
+FALLBACK_GAME_VERBS = {verb: label for verb, label in SCREEN_VERBS.items() if verb != "PickUp"}
 VERB_AVAILABILITY_LABELS = {"available": "Anklickbar", "disabled": "Sichtbar, aber gesperrt",
                             "hidden": "Ausgeblendet"}
 # Zero matches the initialized native array and the legacy default.
@@ -43,6 +44,7 @@ class VerbPresentationStep:
     label: str | None = None
     key: int | None = None
     availability: str | None = None
+    background_index: int | None = None
 
     def __post_init__(self):
         if (not isinstance(self.verb, str)
@@ -51,8 +53,11 @@ class VerbPresentationStep:
         if self.availability is not None and (not isinstance(self.availability, str)
                                               or self.availability not in VERB_AVAILABILITY_MODES):
             raise ValueError("Bitte eine gültige Verfügbarkeit für das Spielverb wählen.")
-        if self.label is None and self.key is None and self.availability is None:
-            raise ValueError("Bitte die Beschriftung, Taste oder Verfügbarkeit des Spielverbs ändern.")
+        if self.background_index is not None and (type(self.background_index) is not int
+                                                  or not 0 <= self.background_index <= 255):
+            raise ValueError("Der Texthintergrund braucht einen Palettenplatz von 0 bis 255.")
+        if all(value is None for value in (self.label, self.key, self.availability, self.background_index)):
+            raise ValueError("Bitte Beschriftung, Taste, Verfügbarkeit oder Texthintergrund ändern.")
         if self.label is not None:
             RoomNoticeStep(self.label, presentation="raster")
         if self.key is not None and (type(self.key) is not int or not 0 <= self.key <= 255):
@@ -77,9 +82,19 @@ class VerbSnapshotStep:
         if type(self.bank) is not int or not 1 <= self.bank <= 255:
             raise ValueError("Ein Menüsatz braucht eine ganze Nummer von 1 bis 255.")
 
-    def scummc(self, indent):
+    def scummc(self, indent, text_slots=None, action_labels=None):
         command = VERB_SNAPSHOT_COMMANDS[self.operation]
-        return "".join(f"{indent}{command}({verb},{verb},{self.bank});\n" for verb in self.verbs)
+        lines = []
+        for verb in self.verbs:
+            if text_slots is not None:
+                lines.extend(text_slots.snapshot(self.operation, verb, self.bank))
+            label_state = () if action_labels is None else action_labels.snapshot(self.operation, verb, self.bank)
+            if self.operation == "save":
+                lines.extend(label_state)
+            lines.append(f"{command}({verb},{verb},{self.bank});")
+            if self.operation != "save":
+                lines.extend(label_state)
+        return "".join(indent + line + "\n" for line in lines)
 
 
 def key_from_form(value):
@@ -130,6 +145,70 @@ def inject_classic_verb_availability(source, header):
     for statement, guard in ((dispatch_verb, "cmd"), (dispatch_sentence, "sntcVerb")):
         source = source.replace(statement, f"            if(ASVerbAvailability[{guard}]) return;\n" + statement, 1)
     return source, header.replace(header_marker, "bit verbsOn;\nint* ASVerbAvailability;\n\n" + header_marker, 1)
+
+
+def validate_cursor_action_order(order, custom_verbs=()):
+    verbs = (*SCREEN_VERBS, *custom_verbs)
+    if (not isinstance(order, tuple)
+            or any(not isinstance(verb, str) or CUSTOM_VERB_ID.fullmatch(verb) is None for verb in custom_verbs)
+            or any(not isinstance(verb, str) or verb not in verbs for verb in order)
+            or len(set(order)) != len(order)):
+        raise ValueError("Für den Zeigerwechsel unterschiedliche vorhandene Spielaktionen wählen.")
+
+
+def inject_cursor_action_cycle(source, order, custom_verbs=()):
+    """Opt-in native scene mouse routing with the normal sentence dispatcher."""
+    validate_cursor_action_order(order, custom_verbs)
+    if not order:
+        return source
+    if source.count("dimInt(ASVerbAvailability,256);") != 1:
+        raise ValueError("Der Zeigerwechsel benötigt die native Spielaktions-Verfügbarkeit.")
+    state = "int* invObj;\n"
+    init = "        VAR_MAINMENU_KEY = 319;\n"
+    input_point = "        // A verb was clicked\n"
+    locals_marker = "    script inputHandler(int area,int cmd, int btn) {\n        int vrb,obj,objB,x;\n"
+    if any(source.count(marker) != 1 for marker in (state, init, input_point, locals_marker)):
+        raise ValueError("Native Eingabestelle für den Zeigerwechsel fehlt.")
+    count = len(order)
+    source = source.replace(state, state + "int* ASCursorActions;\nint ASCursorSlot;\n", 1)
+    entries = "".join(f"        ASCursorActions[{i}] = {verb};\n" for i, verb in enumerate(order))
+    source = source.replace(init, init + f"        dimInt(ASCursorActions,{count});\n"
+                            "        ASCursorSlot = -1;\n" + entries, 1)
+    # Road resets its sentence selection after dispatch; only the cursor
+    # cycle index persists. Inventory prepositions still own their second operand.
+    toolbar = f"isAnyOf(cmd,[{','.join(SCREEN_VERBS)}])"
+    toolbar += "".join(f" || cmd == {verb}" for verb in custom_verbs)
+    hooks = (
+        f"        if (area == 1 && ({toolbar})) {{\n"
+        "            ASCursorSlot = -1;\n"
+        f"            for(x = 0; x < {count}; x++) if(ASCursorActions[x] == cmd) ASCursorSlot = x;\n"
+        "        }\n"
+        "        if (area == 2 && btn == 2) {\n"
+        f"            for(x = 0; x < {count}; x++) {{\n"
+        "                ASCursorSlot++;\n"
+        f"                if (ASCursorSlot >= {count}) ASCursorSlot = 0;\n"
+        "                vrb = ASCursorActions[ASCursorSlot];\n"
+        "                if (!ASVerbAvailability[vrb]) {\n"
+        "                    resetSntc(vrb);\n"
+        "                    mouseWatch();\n"
+        "                    return;\n"
+        "                }\n"
+        "            }\n"
+        "            ASCursorSlot = -1;\n"
+        "            resetSntc(0);\n"
+        "            mouseWatch();\n"
+        "            return;\n"
+        "        }\n"
+        "        if (area == 2 && btn == 1 && ASCursorSlot >= 0 && !sntcPrepo) {\n"
+        "            vrb = ASCursorActions[ASCursorSlot];\n"
+        "            if (!ASVerbAvailability[vrb]) resetSntc(vrb);\n"
+        "            else {\n"
+        "                ASCursorSlot = -1;\n"
+        "                resetSntc(0);\n"
+        "            }\n"
+        "        }\n\n"
+    )
+    return source.replace(input_point, hooks + input_point, 1)
 
 
 # Bitmap verbs draw to 8-pixel strips. The classic action rows are 14
@@ -233,15 +312,21 @@ def install_verb_graphics(source, header, objects):
     return source, header + "\n" + "\n".join(declarations) + "\n"
 
 
-def emit_verb_presentation(step, indent, byte_for=None, *, graphic_verbs=()):
+def emit_verb_presentation(step, indent, byte_for=None, *, graphic_verbs=(), text_slots=None, action_labels=None):
     verb = f"setCurrentVerb({step.verb});"
     label = None if step.label is None else f"setVerbName({room_notice_literal(step.label, byte_for)});"
     if label is not None and step.verb in graphic_verbs:
         commands = [f"setCurrentVerb(ASCaption{step.verb});", label, verb]
     else:
         commands = [verb] if label is None else [verb, label]
+    if label is not None and action_labels is not None:
+        commands.extend(action_labels.override(step.verb))
     if step.key is not None:
+        if text_slots is not None:
+            commands.extend(text_slots.update_key(step.verb, step.key))
         commands.append(f"setVerbKey({step.key});")
+    if step.background_index is not None:
+        commands.append(f"setVerbBackColor({step.background_index});")
     if step.availability is not None:
         commands.append(f"ASVerbAvailability[{step.verb}] = {VERB_AVAILABILITY_MODES[step.availability]};")
         if step.verb in graphic_verbs and step.availability != "hidden":

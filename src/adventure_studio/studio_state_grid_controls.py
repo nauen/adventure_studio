@@ -1,6 +1,7 @@
 """Normal authoring panel for classic two-dimensional puzzle values."""
 
 from .scumm_project import parse_document
+from .studio_state_list_controls import VALUE_FORMAT_INFO, VALUE_FORMATS, byte_format
 from .studio_sequences import remove_state_grid, save_state_grid
 
 
@@ -24,6 +25,8 @@ def build_state_grid_controls(gr):
             pick = gr.Dropdown(label="Wertetabelle", elem_id="state-grid-select")
             name = gr.Textbox(label="Name der Wertetabelle", elem_id="state-grid-name")
             clear = gr.Button("Neue Wertetabelle", elem_id="state-grid-new")
+        storage = gr.Radio(choices=VALUE_FORMATS, value="word", label="Werteformat",
+                           info=VALUE_FORMAT_INFO, elem_id="state-grid-storage")
         cells = gr.Dataframe(value=[[0]], headers=["Spalte 1"], datatype="number", type="array",
                              column_count=1, show_row_numbers=True, interactive=True, label="Startwerte", elem_id="state-grid-values")
         with gr.Row():
@@ -55,15 +58,15 @@ def build_state_grid_controls(gr):
 
     def show(raw, selected):
         current = lookup(raw, selected)
-        return ("", display([[0]]), None, "") if current is None else (
-            current.label, display(current.values), current, ""
+        return ("", display([[0]]), None, "word", "") if current is None else (
+            current.label, display(current.values), current, "byte" if current.byte_storage else "word", ""
         )
 
     def bind(native):
         native.change(options, [native], [pick], trigger_mode="always_last", show_progress="hidden")
-        pick.input(show, [native, pick], [name, cells, selected_grid, report], show_progress="hidden")
+        pick.input(show, [native, pick], [name, cells, selected_grid, storage, report], show_progress="hidden")
         clear.click(lambda: (gr.update(value=None), *show(None, None)), [],
-                    [pick, name, cells, selected_grid, report], show_progress="hidden")
+                    [pick, name, cells, selected_grid, storage, report], show_progress="hidden")
         for button, vertical, offset in ((row_add, True, 1), (row_remove, True, -1),
                                          (col_add, False, 1), (col_remove, False, -1)):
             def resize(rows, vertical=vertical, offset=offset):
@@ -77,10 +80,10 @@ def build_state_grid_controls(gr):
             if selected is not None and (snapshot is None or snapshot != lookup(raw, selected)):
                 raise ValueError("Bitte die Wertetabelle erneut auswählen.")
 
-        def save_grid(raw, selected, title, rows, snapshot):
+        def save_grid(raw, selected, title, rows, snapshot, format_value="word"):
             try:
                 check_current(raw, selected, snapshot)
-                document, identifier = save_state_grid(raw, selected, title, rows)
+                document, identifier = save_state_grid(raw, selected, title, rows, byte_storage=byte_format(format_value))
                 return document, options(document, identifier, select=True), lookup(document, identifier), "Wertetabelle gespeichert."
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
@@ -89,13 +92,13 @@ def build_state_grid_controls(gr):
             try:
                 check_current(raw, selected, snapshot)
                 document = remove_state_grid(raw, selected)
-                return document, options(document, select=True), "", display([[0]]), None, "Wertetabelle entfernt."
+                return document, options(document, select=True), "", display([[0]]), None, "word", "Wertetabelle entfernt."
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
 
-        save.click(save_grid, [native, pick, name, cells, selected_grid],
+        save.click(save_grid, [native, pick, name, cells, selected_grid, storage],
                    [native, pick, selected_grid, report], concurrency_id="state-grid", concurrency_limit=1)
         delete.click(delete_grid, [native, pick, selected_grid],
-                     [native, pick, name, cells, selected_grid, report], concurrency_id="state-grid", concurrency_limit=1)
+                     [native, pick, name, cells, selected_grid, storage, report], concurrency_id="state-grid", concurrency_limit=1)
 
     return bind

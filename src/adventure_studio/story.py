@@ -370,7 +370,15 @@ def compile_story(story: Story) -> Project:
 
 def verify_story(story: Story) -> tuple[str, ...]:
     """Reject unreachable goals and all reachable softlocks."""
-    result = analyze(compile_story(story))
+    from .core import monotone_goal_path, project_goal_state
+
+    proof = project_goal_state(compile_story(story))
+    monotone, path = monotone_goal_path(proof)
+    if monotone:
+        if path is None:
+            raise ValueError("Unplayable story: ending is unreachable")
+        return path
+    result = analyze(proof)
     if not result.solvable or result.dead_ends:
         raise ValueError(f"Unplayable story: solvable={result.solvable}, dead_ends={result.dead_ends}")
     return result.winning_path or ()

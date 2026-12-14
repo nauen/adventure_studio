@@ -33,6 +33,14 @@ def _publish_game_zip(game: Path, document_name: str, content: str,
     voice_file = game / "tentacle.sou"
     if voice_file.is_file():
         files[voice_file.name] = voice_file.read_bytes()
+    from .scumm_build_dependencies import DEPENDENCY_REPORT_NAME
+    dependency_report = game / DEPENDENCY_REPORT_NAME
+    if dependency_report.is_file():
+        files[DEPENDENCY_REPORT_NAME] = dependency_report.read_bytes()
+    from .scumm_link_bundle import LINK_BUNDLE_NAME
+    linker_bundle = game / LINK_BUNDLE_NAME
+    if linker_bundle.is_file():
+        files[LINK_BUNDLE_NAME] = linker_bundle.read_bytes()
     if story_json is not None:
         files["story.json"] = story_json.encode("utf-8")
     if include_goal_manifest:
@@ -52,6 +60,30 @@ def _publish_game_zip(game: Path, document_name: str, content: str,
             os.link(temporary_zip, destination)
         except FileExistsError as error:
             raise ValueError("Output ZIP already exists; choose a new name") from error
+
+
+def _compile_export(build, cloned, game, runner, **options):
+    def run_tool(args, **kwargs):
+        # Keep stdout available for build logs. The default editor runner
+        # captures stderr so a failed tool's own diagnostic isn't discarded.
+        if runner is subprocess.run and not {"stderr", "capture_output"} & kwargs.keys():
+            kwargs["stderr"] = subprocess.PIPE
+        return runner(args, **kwargs)
+
+    try:
+        compile_story_game(build, cloned, game, runner=run_tool, **options)
+    except subprocess.CalledProcessError as error:
+        detail = error.stderr or error.output
+        if not detail:
+            raise
+        if isinstance(detail, bytes):
+            detail = detail.decode("utf-8", errors="replace")
+        compact = detail.replace(str(build.parent) + os.sep, "").strip()
+        if not compact:
+            raise
+        cmd = error.cmd[0] if isinstance(error.cmd, (list, tuple)) else error.cmd
+        tool = Path(cmd).name if cmd else "ScummC"
+        raise RuntimeError(f"{tool}: " + "\n".join(compact.splitlines()[-4:])[:800]) from error
 
 
 def export_playable(raw: str, scummc_directory: Path, zip_path: Path,
@@ -74,7 +106,7 @@ def export_playable(raw: str, scummc_directory: Path, zip_path: Path,
         # protects the user's checkout from generated inventory BMPs.
         shutil.copytree(upstream, cloned)
         build_story_document(canonical, build)
-        compile_story_game(build, cloned, game, runner=runner)
+        _compile_export(build, cloned, game, runner)
         _publish_game_zip(game, "story.json", canonical,
                           "Adventure Studio SCUMM v6 research preview", zip_path)
     return zip_path
@@ -82,7 +114,9 @@ def export_playable(raw: str, scummc_directory: Path, zip_path: Path,
 
 def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
                           runner=subprocess.run, story_raw: str | None = None,
-                          language_catalog_raw: str | None = None, *, native_inspection=None) -> Path:
+                          language_catalog_raw: str | None = None, *, native_inspection=None, native_boot_value=None,
+                          write_room_names: bool = False, write_dependency_report: bool = False,
+                          write_linker_bundle: bool = False) -> Path:
     """Build a validated GameDocument, including authored interaction sequences."""
     if story_raw is not None:
         from .studio_sequences import compose_story_project
@@ -90,6 +124,9 @@ def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
         story_raw = canonical_story_json(parse_story_document(story_raw))
         raw = compose_story_project(story_raw, raw)
     document = parse_document(raw)
+    if native_boot_value is not None:
+        from .scumm_native_inspection import diagnostic_boot_value
+        native_boot_value = diagnostic_boot_value(document, native_boot_value, native_inspection)
     canonical = canonical_json(document)
     upstream = Path(scummc_directory).resolve()
     if not (upstream / "examples" / "road" / "common.scc").is_file():
@@ -120,16 +157,29 @@ def export_native_project(raw: str, scummc_directory: Path, zip_path: Path,
             # Text-only projects need the same visible choice as voiced ones.
             screen_language_gui = len(parse_catalog(language_catalog_raw).languages) > 1
         options = {"native_inspection": native_inspection} if native_inspection is not None else {}
-        compile_story_game(build, cloned, game, runner=runner,
-                           localize_story=language_catalog_raw is not None,
-                           screen_language_gui=screen_language_gui, **options)
+        if native_boot_value is not None:
+            options["native_boot_value"] = native_boot_value
+        if write_room_names:
+            options["write_room_names"] = True
+        if write_dependency_report:
+            options["write_dependency_report"] = True
+        if write_linker_bundle:
+            options["write_linker_bundle"] = True
+        _compile_export(build, cloned, game, runner,
+                        localize_story=language_catalog_raw is not None,
+                        screen_language_gui=screen_language_gui, **options)
         if native_inspection is None:
             _publish_game_zip(game, "project.json", canonical,
                               "Adventure Studio native SCUMM v6 project", zip_path,
                               story_json=story_raw, include_goal_manifest=True)
         else:
-            _publish_game_zip(game, "project.json", canonical,
-                              "Adventure Studio Diagnosetest, kein Spiel zur Weitergabe", zip_path,
+            launch = "scummvm --path=. --savepath=. --config=./diagnostic.ini -d1"
+            heading = "Adventure Studio Diagnosetest, kein Spiel zur Weitergabe"
+            if native_boot_value is not None:
+                name, value = native_boot_value
+                launch += f" --boot-param={value}"
+                heading += f"\nTeststartwert: {name} = {value}"
+            _publish_game_zip(game, "project.json", canonical, heading, zip_path,
                               story_json=story_raw, include_goal_manifest=True,
-                              launch_command="scummvm --path=. --savepath=. --config=./diagnostic.ini -d1 tentacle")
+                              launch_command=launch + " tentacle")
     return zip_path

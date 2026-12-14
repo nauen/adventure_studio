@@ -39,3 +39,27 @@ class NativeInspectionCompilerSeamTest(TestCase):
         unknown = NativeInspectionPoint("Old|selection|Open", "UnknownVariable", "stationtest1")
         with self.assertRaisesRegex(ValueError, "Spielwert"):
             bind_inspection_point(doc, doc.interaction_sequences, unknown)
+
+    def test_multiple_reads_are_scoped_to_one_point_and_one_prompt(self):
+        from adventure_studio.scumm_inspection_watches import NativeInspectionWatches
+
+        _, raw = seed()
+        doc = parse_document(raw)
+        sequence = next(s for s in doc.interaction_sequences if
+                        (s.room, s.hotspot_id, s.verb) == (ROOM, PANEL, "Close"))
+        room = next(r for r in doc.rooms if r.name == ROOM)
+        watches = NativeInspectionWatches.from_selection(
+            _identity(sequence), (READBACK[0][2], "object-state:Relay"), "stationtest1")
+        bound = bind_inspection_point(doc, doc.interaction_sequences, watches)
+        self.assertIs(bound[0], sequence)
+        args = (scummc_room_source(room), ROOM, doc.interaction_sequences, doc.actors, doc.costumes, room)
+        ordinary = inject_interaction_sequences(*args, inventory_rooms=doc.rooms)
+        observed = inject_interaction_sequences(*args, inventory_rooms=doc.rooms, native_inspection=bound)
+        self.assertNotIn("AS-DIAG", ordinary)
+        self.assertNotIn("ASInspectionValue", ordinary)
+        markers = [point.marker for point in watches.points]
+        offsets = [observed.index(f"AS-DIAG {marker} {phase}")
+                   for phase in ("before", "after") for marker in markers]
+        self.assertEqual(offsets, sorted(offsets))
+        self.assertEqual(observed.count("ASInspectionValue = getObjectState(Relay);"), 2)
+        self.assertEqual(observed.count("sysPrint("), ordinary.count("sysPrint(") + 1)

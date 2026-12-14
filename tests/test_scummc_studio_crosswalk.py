@@ -64,8 +64,18 @@ class ScummCStudioCrosswalkTests(unittest.TestCase):
         self.assertIn("| [startSound]", markdown[sound:tools])
         self.assertIn("| [sld]", markdown[tools:])
         for row in rows(self.inventory, self.evidence):
-            count = markdown.count("| [" + row["ScummC-Name"] + "](")
+            count = markdown.count(f'[{row["ScummC-Name"]}]({row["Quelle"]})')
             self.assertEqual(count, int(row["Stand"] in REVIEWED))
+
+    def test_identical_studio_paths_and_proofs_share_a_row_only_in_the_readable_view(self):
+        data = rows(self.inventory, self.evidence)
+        grouped = [line for line in markdown_text(data).splitlines()
+                   if line.startswith("| ") and "[dbgPrintAt]" in line]
+        self.assertEqual(len(grouped), 1)
+        self.assertIn("[dbgPrintMumble]", grouped[0])
+        self.assertNotIn("[sysPrintAt]", grouped[0])
+        self.assertEqual(sum(r["ID"] in ("builtin:dbgPrintAt", "builtin:dbgPrintMumble")
+                             for r in data), 2)
 
     def test_room_resource_rows_link_to_pinned_rules_without_counting_them_as_builtins(self):
         data = rows(self.inventory, self.evidence)

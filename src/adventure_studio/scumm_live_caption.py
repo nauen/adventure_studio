@@ -3,12 +3,13 @@
 from dataclasses import dataclass
 import re
 
+from .scumm_glyph_code_copy import CAPTION_COPY_KIND, CopyGlyphCodeStep
 from .scumm_room_notice import RASTER_BYTES, room_notice_literal
 
 CAPTION_SET_KIND = "Textwert setzen"
 CAPTION_CLEAR_KIND = "Textwert leeren"
 CAPTION_APPLY_KIND = "Spielaktion mit einem Textwert beschriften"
-CAPTION_ACTIONS = (CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND)
+CAPTION_ACTIONS = (CAPTION_SET_KIND, CAPTION_COPY_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND)
 
 
 def caption_variable_symbol(name: str) -> str:
@@ -71,7 +72,7 @@ class ApplyCaptionValueStep:
                 "redrawVerb();")
 
 
-CAPTION_STEP_TYPES = (SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep)
+CAPTION_STEP_TYPES = (SetCaptionValueStep, CopyGlyphCodeStep, ClearCaptionValueStep, ApplyCaptionValueStep)
 
 
 def caption_value_names(document):

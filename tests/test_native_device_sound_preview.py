@@ -39,3 +39,26 @@ class DeviceSoundPreviewTests(unittest.TestCase):
     def test_room_name_collision_requires_revalidation(self):
         with self.assertRaisesRegex(ValueError, "belegt"):
             preview_device_sound_upload(self.raw, self.room, "OriginalAlarm", self.uploads, **self.scope)
+
+    def test_whole_soun_keeps_every_device_and_requires_the_same_file(self):
+        from adventure_studio.scumm_native_soun import (
+            NativeSoundVariant, pack_native_soun, scummvm_sound_resource,
+        )
+
+        packed = pack_native_soun((NativeSoundVariant("gmd", SMF),
+                                   NativeSoundVariant("voc", VOC_HEAD + VOC_DATA)))
+        linked = scummvm_sound_resource(packed)
+        ticket = preview_device_sound_upload(self.raw, self.room, self.sound, {}, **self.scope,
+                                             sound_block=linked)
+        self.assertEqual(ticket.asset, self.preview().asset)
+        self.assertEqual(accept_device_sound_upload(self.raw, self.room, self.sound, {}, ticket,
+                                                    **self.scope, sound_block=linked), ticket.asset)
+        with self.assertRaisesRegex(ValueError, "nochmals prüfen"):
+            accept_device_sound_upload(self.raw, self.room, self.sound, {}, ticket,
+                                       **self.scope, sound_block=packed)
+        with self.assertRaisesRegex(ValueError, "entweder"):
+            preview_device_sound_upload(self.raw, self.room, self.sound, self.uploads, **self.scope,
+                                        sound_block=linked)
+        with self.assertRaises(ValueError):
+            preview_device_sound_upload(self.raw, self.room, self.sound, {}, **self.scope,
+                                        sound_block=linked[:-1])

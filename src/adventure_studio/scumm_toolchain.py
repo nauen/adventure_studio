@@ -26,11 +26,13 @@ from .scumm_bootstrap import (inject_inventory_declarations, inject_inventory_ob
                               inject_language_keys, inject_language_room_probe, inject_multilingual_charset,
                               inject_screen_language_verbs, retarget_upstream_bootstrap)
 from .scumm_font_probe import verify_char_resource
+from .scumm_array_capacity import array_link_options
+from .scumm_inventory_capacity import inventory_link_options
 from .scumm_room_notice import RoomNoticeStep
-from .scumm_verb_presentation import VerbPresentationStep, inject_classic_verb_availability
+from .scumm_verb_presentation import VerbPresentationStep, inject_classic_verb_availability, inject_cursor_action_cycle
 from .scumm_action_room_image import RoomActionImageStep
 from .scumm_project import (VoiceLineStep, actor_palette_export_sequences, parse_document,
-                            game_variable_names, game_variable_symbol)
+                            game_variable_names, game_variable_symbol, puzzle_flag_label, puzzle_flag_names, puzzle_flag_symbol)
 
 
 def _voice_charset(document, resources: Path, upstream: Path,
@@ -46,9 +48,23 @@ def _voice_charset(document, resources: Path, upstream: Path,
     texts = [value for step in lines
              for value in (step.text, *(item.text for item in step.variants))]
     texts += [cue.source_text for cue in dialogue_cues]
-    screen_text = (step.text if isinstance(step, RoomNoticeStep) else step.label or ""
-                   for sequence in document.interaction_sequences for step in sequence.steps
-                   if isinstance(step, (RoomNoticeStep, VerbPresentationStep)))
+    from .scumm_project import RenameActorStep
+    from .scumm_cue_condition import walk_cue_actions
+    from .scumm_live_caption import SetCaptionValueStep
+
+    screen_text = []
+    action_groups = [*(sequence.steps for sequence in document.interaction_sequences),
+                     *(cue.steps for cue in document.room_cues)]
+    for steps in action_groups:
+        for step in walk_cue_actions(steps):
+            if isinstance(step, RoomNoticeStep):
+                screen_text.extend(step.text_literals())
+            elif isinstance(step, SetCaptionValueStep):
+                screen_text.append(step.text)
+            elif isinstance(step, RenameActorStep):
+                screen_text.append(step.name)
+            elif isinstance(step, VerbPresentationStep) and step.label:
+                screen_text.append(step.label)
     notice_glyphs = sorted({char for value in screen_text for char in value if ord(char) > 126})
     texts.extend(notice_glyphs)
     if not has_variants and not any(ord(char) > 126 for text in texts for char in text):
@@ -153,14 +169,14 @@ def _runtime_costumes(document):
     """Costume resources whose IDs are referenced outside the bootstrap room."""
     from .scumm_actor_movement_animation import ActorMovementAnimationStep
     from .scumm_project import ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
-    from .scumm_native_predicates import ActorCostumePredicate
+    from .scumm_native_predicates import ActorCostumePredicate, ActorCurrentAnimationPredicate
     runtime_costumes = {step.costume for sequence in document.interaction_sequences
                         for step in sequence.steps
                         if isinstance(step, (ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep,
                                              CostumeEvictionHintStep))}
     runtime_costumes.update(sequence.condition_native.costume
                             for sequence in document.interaction_sequences
-                            if isinstance(sequence.condition_native, ActorCostumePredicate))
+                            if isinstance(sequence.condition_native, (ActorCostumePredicate, ActorCurrentAnimationPredicate)))
     actors = {actor.id: actor.costume for actor in document.actors}
     runtime_costumes.update(actors[step.actor_id] for sequence in document.interaction_sequences
                             for step in sequence.steps if isinstance(step, ActorMovementAnimationStep))
@@ -199,7 +215,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                        localize_story: bool = False,
                        graphical_language_buttons: bool = False,
                        screen_language_gui: bool = False,
-                       stock_fonts_probe: bool = False, *, native_inspection=None) -> Path:
+                       stock_fonts_probe: bool = False, *, native_inspection=None, native_boot_value=None,
+                       write_room_names: bool = False, write_dependency_report: bool = False,
+                       write_linker_bundle: bool = False) -> Path:
     """Compile and link all validated rooms; return a loadable research fixture."""
     document = parse_document((build_directory / "project.json").read_text(encoding="utf-8"))
     from .scumm_native_predicates import GEOMETRIC_WALKBOX
@@ -248,8 +266,10 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     original = (road / "common.scc").read_text(encoding="utf-8")
     header = (road / "common.sch").read_text(encoding="utf-8")
     start = document.rooms[0].name
-    from .scumm_bootstrap import inject_game_start_cues, inject_gameplay_controls, inject_playfield_verb_redraw
-    from .scumm_project import GameplayControlStep, RemovePlacedPropStep, RenameObjectStep, global_cue_symbol, room_cue_inputs
+    from .scumm_bootstrap import (inject_game_start_cues, inject_gameplay_controls, inject_inventory_cues,
+                                  inject_playfield_verb_redraw, inject_save_load_cues, inject_scene_boundary_cues,
+                                  inject_starting_inventory)
+    from .scumm_project import GameplayControlStep, RemovePlacedPropStep, RenameObjectStep, global_cue_symbol, room_cue_inputs, room_cue_temporaries
     bootstrap = retarget_upstream_bootstrap(original, start)
     from .scumm_room_routes import install_room_routes, retain_room_route_actors, room_route_aliases
     shared_aliases = room_route_aliases(document.shared_room_routes)
@@ -295,16 +315,60 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if symbol in header or symbol in bootstrap:
             raise ValueError(f"Nativer Textwert kollidiert mit einem bestehenden Symbol: {name}")
         header += f"\nchar* {symbol};\n"
+    from .scumm_notice_name_bindings import NoticeNameBindings, notice_name_slots
+    name_slots = notice_name_slots(document)
+    for symbol in name_slots:
+        if symbol in header or symbol in bootstrap:
+            raise ValueError(f"Nativer Meldungsoperand kollidiert: {symbol}")
+        header += f"\nint {symbol};\n"
     for name in game_variable_names(document):
         symbol = game_variable_symbol(name)
         if symbol in header or symbol in bootstrap:
             raise ValueError(f"Native game variable symbol conflicts with bootstrap: {symbol}")
         header += f"\nint {symbol};\n"
+    for name in puzzle_flag_names(document):
+        symbol = puzzle_flag_symbol(name)
+        if symbol in header or symbol in bootstrap:
+            raise ValueError(f"Native Spielmarke kollidiert mit einem bestehenden Symbol: {puzzle_flag_label(name)}")
+        header += f"\nbit {symbol};\n"
+    from .scumm_glyph_code_copy import CopyGlyphCodeStep, GLYPH_CODE_SCRATCH
+    if any(isinstance(step, CopyGlyphCodeStep)
+           for sequence in document.interaction_sequences for step in sequence.steps):
+        for symbol in GLYPH_CODE_SCRATCH:
+            if symbol in header or symbol in bootstrap:
+                raise ValueError(f"Native Zeichencode-Variable kollidiert: {symbol}")
+            header += f"\nint {symbol};\n"
+    bootstrap, header = inject_starting_inventory(
+        bootstrap, header, start, document.starting_inventory, document.starting_inventory_owners)
+    if native_boot_value is not None:
+        from .scumm_native_inspection import diagnostic_boot_value, inject_diagnostic_boot_value
+        variable, _ = diagnostic_boot_value(document, native_boot_value, native_inspection)
+        bootstrap = inject_diagnostic_boot_value(bootstrap, start, variable)
     bootstrap = inject_game_start_cues(bootstrap, start, tuple(
         (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
          cue.native_start_flags)
         for cue in document.room_cues if cue.start_on_game))
+    bootstrap, header = inject_inventory_cues(bootstrap, header, start, tuple(
+        (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
+         cue.native_start_flags)
+        for cue in document.room_cues if cue.start_on_inventory_update), item_filters={
+            global_cue_symbol(cue): (cue.inventory_update_item if "::" in cue.inventory_update_item
+                                    else f"{cue.room}::{cue.inventory_update_item}")
+            for cue in document.room_cues if cue.inventory_update_item is not None
+        })
     from .scumm_assets import runtime_object_name_symbol
+    bootstrap = inject_save_load_cues(bootstrap, *(
+        tuple((global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
+               cue.native_start_flags)
+              for cue in document.room_cues if cue.save_load_trigger == phase)
+        for phase in ("before", "after")
+    ))
+    bootstrap = inject_scene_boundary_cues(bootstrap, *(
+        tuple((global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
+               cue.native_start_flags)
+              for cue in document.room_cues if cue.scene_boundary_trigger == phase)
+        for phase in ("start", "end")
+    ))
     renamed_objects: dict[str, dict[str, list[str]]] = {}
     for sequence in document.interaction_sequences:
         for step in sequence.steps:
@@ -398,16 +462,26 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if not custom_font.exists():
             bootstrap = inject_multilingual_charset(bootstrap)
         _stage_assigned_charset(document.custom_charset, resources, road, language_catalog)
+    from .scumm_localized_action_names import (
+        LocalizedActionSlots, localized_action_names, refresh_action_labels_after_language_change,
+    )
+    action_labels = LocalizedActionSlots(
+        localized_action_names(document.custom_verbs, language_catalog if localize_story else None),
+        document.interaction_sequences,
+    )
+    notice_names = (NoticeNameBindings(document, language_catalog if localize_story else None)
+                    if name_slots else None)
     if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues or renamed_objects:
-        from .scumm_assets import inventory_use_sources, object_arrival_rooms, room_combination_bindings, scummc_room_source
+        from .scumm_assets import (initial_object_class_symbols, inventory_use_sources, object_arrival_rooms,
+                                   room_combination_bindings, scummc_room_source)
         sources = inventory_use_sources(document.rooms)
         native_arrivals = object_arrival_rooms(document.rooms)
+        class_symbols = initial_object_class_symbols(document.rooms)
         for room in document.rooms:
             if not (localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues
                     or room.name in renamed_objects):
                 continue
-            (resources / f"{room.name}.scc").write_text(
-                scummc_room_source(room, language_catalog if localize_story else None,
+            room_source = scummc_room_source(room, language_catalog if localize_story else None,
                                    graphical_language_buttons=graphical_language_buttons,
                                    dialogue_voice_cues=tuple(cue for cue in document.dialogue_voice_cues
                                                              if cue.line_id.startswith(f"room.{room.name.lower()}.")),
@@ -417,8 +491,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                    use_source_ids={item for owner, item in sources if owner == room.name},
                                    combination_bindings=room_combination_bindings(room.name, document.rooms),
                                    traversed_passages=traversed_passages,
-                                   runtime_object_names=renamed_objects.get(room.name)),
-                encoding="utf-8")
+                                   runtime_object_names=renamed_objects.get(room.name),
+                                   initial_class_symbols=class_symbols)
+            if graphical_language_buttons and action_labels.names:
+                room_source = refresh_action_labels_after_language_change(room_source, qualified=True)
+            (resources / f"{room.name}.scc").write_text(room_source, encoding="utf-8")
     if localize_story:
         if language_catalog is None:
             raise ValueError("Localized story export requires a verified language package")
@@ -443,7 +520,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if screen_language_gui or (voice_variants and not graphical_language_buttons):
             bootstrap, header = inject_screen_language_verbs(bootstrap, header,
                                                              language_catalog)
-    track_verb_availability = any(isinstance(step, RoomActionImageStep)
+    if action_labels.names:
+        bootstrap, header = action_labels.install(bootstrap, header)
+    track_verb_availability = bool(document.cursor_action_order) or any(isinstance(step, RoomActionImageStep)
                                   or isinstance(step, VerbPresentationStep) and step.availability is not None
                                   for sequence in document.interaction_sequences for step in sequence.steps)
     if track_verb_availability:
@@ -454,12 +533,32 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         bootstrap, header, {verb: verb_icon_object(item_id) for verb, item_id in verb_icons.items()})
     bootstrap, header = install_verb_icon_objects(bootstrap, header, verb_icons)
     from .scumm_custom_verbs import ActionBarSlotStep, install_custom_verbs
+    from .scumm_verb_text_layout import TextLayoutSlots
+    text_slots = TextLayoutSlots.for_project(document.custom_verbs, document.interaction_sequences)
     action_bar_verbs = {step.verb for sequence in document.interaction_sequences
                         for step in sequence.steps if isinstance(step, ActionBarSlotStep)}
+    bootstrap = inject_cursor_action_cycle(bootstrap, document.cursor_action_order,
+                                          tuple(verb.id for verb in document.custom_verbs))
     bootstrap, header = install_custom_verbs(bootstrap, header, document.custom_verbs,
                                              byte_for=voice_charset.byte_for if voice_charset else None,
                                              track_availability=track_verb_availability,
-                                             action_bar_verbs=action_bar_verbs)
+                                             action_bar_verbs=action_bar_verbs, text_slots=text_slots,
+                                             action_labels=action_labels)
+    from .scumm_project import OBJECT_FALLBACK_VERB
+    if any(item.verb == OBJECT_FALLBACK_VERB for item in document.interaction_sequences):
+        from .scumm_bootstrap import inject_object_fallback
+        bootstrap, header = inject_object_fallback(bootstrap, header)
+    from .scumm_bootstrap import inject_unhandled_action_cues
+    feedback, feedback_by_verb = [], []
+    for cue in document.room_cues:
+        if cue.start_on_unhandled_action:
+            action = (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
+                      cue.native_start_flags)
+            if cue.unhandled_action_verb is None:
+                feedback.append(action)
+            else:
+                feedback_by_verb.append((cue.unhandled_action_verb, *action))
+    bootstrap = inject_unhandled_action_cues(bootstrap, feedback, filtered_cues=feedback_by_verb)
     from .scumm_cursor import RestoreProjectCursorStep, cursor_for_export, install_cursor_appearance, install_cursor_restore
     cursor = cursor_for_export(document)
     if cursor is not None:
@@ -472,9 +571,19 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if any(isinstance(step, RestoreProjectCursorStep)
                for sequence in document.interaction_sequences for step in sequence.steps):
             bootstrap, header = install_cursor_restore(bootstrap, header, cursor)
-    if (any(isinstance(step, GameplayControlStep) for scene in document.interaction_sequences for step in scene.steps)
-            or any(cue.controls_gameplay for cue in document.room_cues)):
-        bootstrap, header = inject_gameplay_controls(bootstrap, header)
+    from .scumm_cue_condition import walk_cue_actions
+    from .scumm_named_calculation import CalculateWithNamedFormula, install_named_calculations
+    used_formulas = {step.calculation_id for scene in document.interaction_sequences
+                     for step in walk_cue_actions(scene.steps) if isinstance(step, CalculateWithNamedFormula)}
+    bootstrap, header = install_named_calculations(
+        bootstrap, header, tuple(item for item in document.named_calculations if item.id in used_formulas))
+    controls = tuple(step for steps in
+                     (*(scene.steps for scene in document.interaction_sequences),
+                      *(walk_cue_actions((*cue.steps, *cue.on_cancel)) for cue in document.room_cues))
+                     for step in steps if isinstance(step, GameplayControlStep))
+    absolute_controls = any(step.operation.startswith("hard_") for step in controls)
+    if controls:
+        bootstrap, header = inject_gameplay_controls(bootstrap, header, absolute=absolute_controls)
     named_tracks = named_music_bootstrap_assets(document.interaction_sequences, document.rooms)
     from .scumm_costume_sound import actor_costume_sound_symbol
     figure_sounds = {actor_costume_sound_symbol(binding.sound_id): binding.sound_id
@@ -487,14 +596,29 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             raise ValueError(f"Native Musikressource kollidiert mit der ScummC-Vorlage: {symbol}")
         shutil.copyfile(resources / f"{music_id}.soun", target)
     bootstrap = install_named_music_resources(bootstrap, named_sounds)
-    (resources / "bootstrap.scc").write_text(
-        inject_inventory_objects(bootstrap, icon_ids, layout=document.inventory_layout), encoding="utf-8")
+    from .scumm_player_switch import SwitchPlayerStep, switchable_inventory, preserve_switch_arrival
+    switchable = any(isinstance(step, SwitchPlayerStep) for sequence in document.interaction_sequences
+                     for step in sequence.steps)
+    bootstrap = inject_inventory_objects(bootstrap, icon_ids, layout=document.inventory_layout)
+    if switchable:
+        bootstrap, header = switchable_inventory(bootstrap, header)
+    (resources / "bootstrap.scc").write_text(bootstrap, encoding="utf-8")
     global_cues = [cue for cue in document.room_cues if cue.scope == "game"]
     for room_name in sorted({cue.room for cue in global_cues}):
         if f"room {room_name};" not in header:
             header += f"\nroom {room_name};\n"
     for cue in global_cues:
         header += f"script {global_cue_symbol(cue)};\n"
+    sequences = actor_palette_export_sequences(document)
+    inspection = None
+    if native_inspection is not None:
+        from .scumm_native_inspection import INSPECTION_SCRATCH, bind_inspection_point, inspection_points
+        inspection = bind_inspection_point(document, sequences, native_inspection)
+        if any(point.uses_scratch for point in inspection_points(native_inspection)):
+            # Only the separate test export carries this measurement slot.
+            if INSPECTION_SCRATCH in header or INSPECTION_SCRATCH in bootstrap:
+                raise ValueError("Nativer Messwert kollidiert mit der Spielvorlage.")
+            header += f"\nint {INSPECTION_SCRATCH};\n"
     (resources / "common.sch").write_text(inject_inventory_declarations(header, icon_ids), encoding="utf-8")
     for name in icon_ids:
         icon = resources / f"Inv_{name}.bmp"
@@ -509,15 +633,24 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
 
     linker = _tool(upstream, "sld")
     include_args = ["-I", str(upstream / "include"), "-I", str(resources), "-I", str(road)]
+    dependency_rows = []
+
+    def collect_dependencies(scope, source, search):
+        if write_dependency_report:
+            from .scumm_build_dependencies import compiler_dependencies
+            dependency_rows.append((scope, compiler_dependencies(compiler, source, search, resources,
+                                                                 upstream, road, runner)))
+    from .scumm_cursor import ObjectImageCursorStep, verify_compiled_object_cursors
+    object_cursors = {}
+    for sequence in sequences:
+        for step in sequence.steps:
+            if isinstance(step, ObjectImageCursorStep):
+                owner, image = step.image(document.rooms, sequence.room, sequence.playfield_bounds)
+                object_cursors.setdefault(owner, set()).add(image.id)
     objects = []
     overlays = {}
     from .scumm_screen_overlay import prepare_screen_overlays
     from .studio_screen_overlay import ScreenOverlayStep, overlay_indices
-    sequences = actor_palette_export_sequences(document)
-    inspection = None
-    if native_inspection is not None:
-        from .scumm_native_inspection import bind_inspection_point
-        inspection = bind_inspection_point(document, sequences, native_inspection)
     from .scumm_music_queue import plan_queued_music
     music_markers, _ = plan_queued_music(sequences, document.music_assets)
     for room in document.rooms:
@@ -532,8 +665,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                 _indexed_bmp(8, 8, bytes(64), room.palette)
             )
         room_source = resources / f"{room.name}.scc"
+        raw_room = room_source.read_text(encoding="utf-8")
+        if switchable:
+            raw_room = preserve_switch_arrival(raw_room)
         rendered = inject_actor_room_animations(
-            room_source.read_text(encoding="utf-8"), room.name,
+            raw_room, room.name,
             document.actors, document.costumes)
         rendered = inject_actor_room_zclip(rendered, room.name, document.actors)
         rendered = inject_actor_talk_bindings(rendered, room.name, document.actors, room)
@@ -554,9 +690,13 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 music_assets=document.music_assets,
                                                 runtime_object_names=renamed_objects.get(room.name),
                                                 room_cues=document.room_cues, state_lists=document.state_lists,
+                                                state_grids=document.state_grids,
+                                                absolute_controls=absolute_controls,
                                                 graphic_verbs=verb_icons, music_markers=music_markers,
                                                 shared_route_aliases=shared_aliases,
                                                 project_verbs=document.custom_verbs, action_bar_verbs=action_bar_verbs,
+                                                text_slots=text_slots, action_labels=action_labels,
+                                                notice_names=notice_names,
                                                  **({"native_inspection": inspection}
                                                     if inspection is not None and inspection[0].room == room.name else {}))
         if shared_aliases:
@@ -576,11 +716,22 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                 "-o", str(target), str(compiler_source)], check=True)
         if not target.is_file() or target.stat().st_size == 0:
             raise RuntimeError(f"ScummC did not produce {target.name}")
+        collect_dependencies(f"Raum {room.name}", compiler_source, resources)
+        repeats = tuple((cue.scope, len(room_cue_inputs(cue)) + len(room_cue_temporaries(cue)),
+                         None if cue.repeat_until_stopped else cue.repetitions,
+                         cue.repeat_until_stopped and cue.handoff_to is not None)
+                        for cue in document.room_cues if cue.room == room.name and cue.steps
+                        and (cue.repeat_until_stopped or cue.repetitions > 1))
+        if repeats:
+            from .scumm_cue_repeat import verify_compiled_cue_repeats
+            verify_compiled_cue_repeats(target.read_bytes(), repeats)
         if room.palette_cycles:
             target.write_bytes(install_room_cycles(target.read_bytes(), room.palette_cycles))
         if room.palette_sets:
             from .scumm_room_palette_sets import install_room_palette_sets
             target.write_bytes(install_room_palette_sets(target.read_bytes(), room.palette_sets))
+        if room.name in object_cursors:
+            verify_compiled_object_cursors(target.read_bytes(), room.name, object_cursors[room.name])
         objects.append(target)
 
     bootstrap_object = resources / "bootstrap.roobj"
@@ -589,6 +740,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             "-o", str(bootstrap_object), str(resources / "bootstrap.scc")], check=True)
     if not bootstrap_object.is_file() or bootstrap_object.stat().st_size == 0:
         raise RuntimeError("ScummC did not compile the bootstrap")
+    collect_dependencies("Spielstart", resources / "bootstrap.scc", road)
 
     if overlays:
         compiled = (*objects, bootstrap_object)
@@ -606,8 +758,13 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     with tempfile.TemporaryDirectory(prefix=".scumm-link-", dir=output.parent) as tmp:
         staged = Path(tmp).resolve()
         target = staged / "tentacle"
-        runner([str(linker), "-o", str(target), "-key", "0x69",
-                *floating_prop_link_options(document), str(bootstrap_object), *(str(obj) for obj in objects)], check=True, cwd=road)
+        name_options = ["-write-room-names"] if write_room_names else []
+        link_options = ["-key", "0x69", *name_options, *floating_prop_link_options(document),
+                        *inventory_link_options(document.rooms),
+                        *array_link_options(bootstrap, document.interaction_sequences)]
+        linked_objects = (bootstrap_object, *objects)
+        runner([str(linker), "-o", str(target), *link_options, *map(str, linked_objects)],
+               check=True, cwd=road)
         for suffix in (".000", ".001"):
             binary = target.with_suffix(suffix)
             if not binary.is_file() or binary.stat().st_size == 0:
@@ -617,10 +774,31 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             validate_linked_cursor(target.with_suffix(".001").read_bytes())
         sou = target.with_suffix(".sou")
         validate_classic_sou(sou.read_bytes() if sou.is_file() else None, classic_voices)
+        from .scumm_link_bundle import LINK_BUNDLE_NAME, write_link_bundle
+        if write_linker_bundle:
+            outputs = [target.with_suffix(".000"), target.with_suffix(".001")]
+            if classic_voices:
+                outputs.append(sou)
+            write_link_bundle(staged / LINK_BUNDLE_NAME, linker, link_options, linked_objects, outputs)
         shutil.copyfile(resources / "game-goal.json", staged / "game-goal.json")
+        from .scumm_build_dependencies import DEPENDENCY_REPORT_NAME
+        if dependency_rows:
+            report = ["ScummC v6 – Eingabedateien des Spielpakets",
+                      "ScummC meldet Skripte und Ressourcen, die für jeden Raum eingelesen wurden."]
+            for scope, items in dependency_rows:
+                report.extend(("", scope, *(f"  {item}" for item in items)))
+            (staged / DEPENDENCY_REPORT_NAME).write_text("\n".join(report) + "\n", encoding="utf-8")
         output.mkdir(parents=True, exist_ok=True)
         for name in ("tentacle.000", "tentacle.001", "game-goal.json"):
             (staged / name).replace(output / name)
+        if dependency_rows:
+            (staged / DEPENDENCY_REPORT_NAME).replace(output / DEPENDENCY_REPORT_NAME)
+        else:
+            (output / DEPENDENCY_REPORT_NAME).unlink(missing_ok=True)
+        if write_linker_bundle:
+            (staged / LINK_BUNDLE_NAME).replace(output / LINK_BUNDLE_NAME)
+        else:
+            (output / LINK_BUNDLE_NAME).unlink(missing_ok=True)
         if classic_voices:
             sou.replace(output / sou.name)
         else:
