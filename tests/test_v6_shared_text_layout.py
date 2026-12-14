@@ -44,3 +44,25 @@ class SharedTextLayoutTest(TestCase):
         existing = RoomNoticeStep("Original")
         self.assertEqual(emit_room_notice(existing, ""),
                          'printBegin();\nprint("Original");\nwaitForMessage();\nprintBegin();\n')
+
+    def test_raster_default_roundtrips_and_only_persists_in_drawing_channel(self):
+        from adventure_studio.scumm_room_notice import RASTER_TEXT_LAYOUT_KIND
+
+        with TemporaryDirectory() as work:
+            _, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        key = "Service|StatusPanel|Close"
+        raw = append_sequence_step(raw, "Service", "StatusPanel", "Close", RASTER_TEXT_LAYOUT_KIND,
+                                   None, None, "color:3", None, 168, 50, "left", "", text_right=275)
+        raw = append_sequence_step(raw, "Service", "StatusPanel", "Close", "Bildtext zeichnen",
+                                   None, None, "text-default", None, subtitle="SCOPE")
+        steps = next(s.steps for s in parse_document(raw).interaction_sequences
+                     if (s.room, s.hotspot_id, s.verb) == ("Service", "StatusPanel", "Close"))
+        first, second = steps
+        self.assertEqual(sequence_step_fields(raw, key, 0),
+                         (RASTER_TEXT_LAYOUT_KIND, None, None, "color:3", 275, 168, 50, "left", ""))
+        self.assertEqual(emit_room_notice(first, ""),
+                         "cursorPrintBegin();\ncursorPrintAt(168,50);\ncursorPrintLeft();\n"
+                         "cursorPrintClipped(275);\ncursorPrintColor(3);\ncursorPrintEnd();\n")
+        self.assertEqual(emit_room_notice(second, ""), 'cursorPrintBegin();\ncursorPrint("SCOPE");\n')
+        with self.assertRaises(ValueError):
+            RoomNoticeStep("Do not display this", 168, 50, "raster-layout", "left")
