@@ -78,6 +78,8 @@ def browser(output):
                             page.get_by_role("radio", name="Linksbündig", exact=True).check()
                         else:
                             select(page, "native-action-target", "Standard")
+                            page.locator("#native-raster-alignment").get_by_role(
+                                "radio", name="Standard", exact=True).check()
                             page.locator("#native-notice-text textarea").fill(message)
                         for axis, n in zip(("x", "y"), point or (None, None)):
                             field = page.locator(f"#native-notice-{axis} input")
