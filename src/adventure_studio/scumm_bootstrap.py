@@ -1128,7 +1128,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                  runtime_object_names=None, room_cues=(), state_lists=(), graphic_verbs=(),
                                  music_markers=None, shared_route_aliases=None,
                                  project_verbs=(), action_bar_verbs=(), native_inspection=None, state_grids=(), absolute_controls=False,
-                                 text_slots=None, action_labels=None) -> str:
+                                 text_slots=None, action_labels=None, notice_names=None) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
@@ -1143,6 +1143,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_actor_movement_animation import (ActorMovementAnimationStep, movement_animation_command)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice, room_notice_literal
+
+    live_name = None if notice_names is None else lambda part: notice_names.resolve(room_name, part)
     from .scumm_screen_overlay import overlay_room_source, show_screen_overlay
     from .studio_screen_overlay import ScreenOverlayStep
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
@@ -1508,6 +1510,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return actor_move_action(step, indent)
         if isinstance(step, RoomNoticeStep):
             return emit_room_notice(step, indent, voice_charset.byte_for if voice_charset else None,
+                                    live_name=live_name,
                                     value_symbol=(game_variable_symbol(step.value_name)
                                                   if step.value_name is not None else None))
         if isinstance(step, ObjectStateStep):
@@ -2419,6 +2422,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(emit_room_notice(step, "            ",
                                                      voice_charset.byte_for if voice_charset else None,
                                                      palette=room_asset.palette if room_asset else None,
+                                                     live_name=live_name,
                                                      value_symbol=(game_variable_symbol(step.value_name)
                                                                    if step.value_name is not None else None)))
             elif isinstance(step, VoiceLineStep):

@@ -529,7 +529,8 @@ def make_app():
     speech_actions = ("Gesprochene Zeile", THOUGHT_KIND)
     # A None dropdown value means “no selection”; it cannot display this choice.
     current_speaker = "speech:current-player"
-    from .studio_notice_composer import build_notice_composer, complete_notice_parts
+    from .studio_notice_composer import (build_notice_composer, complete_notice_parts, notice_name_choices,
+                                         notice_part_reference)
     from .scumm_cue_local_layout import LOCAL_COUNT as FORMULA_INPUT_COUNT
     from .studio_named_calculation_controls import build_named_calculation_controls, formula_definition
     from .studio_sequences import NAMED_CALCULATION_KIND
@@ -5031,7 +5032,10 @@ def make_app():
                 choices += [(f"Textwert: {name}", f"caption:{name}") for name in caption_value_names(document)]
             return choices
 
-        bind_notice_composer(native_state, native_kind, ROOM_NOTICE_KIND, notice_value_choices)
+        def notice_composer_choices(raw, room):
+            return [*notice_value_choices(raw), *notice_name_choices(raw, room)]
+
+        bind_notice_composer(native_state, native_room, native_kind, ROOM_NOTICE_KIND, notice_composer_choices)
 
         def show_notice_value(kind, raw):
             return (gr.update(visible=kind == ROOM_NOTICE_KIND),
@@ -6747,7 +6751,8 @@ def make_app():
                     *(fields[5:7] if fixed_speech else (None, None)),
                     str(fields[9]) if fixed_speech and len(fields) > 9 else "", *cue_start_view(context[3]),
                     *(fields[9:11] if fields[0] == ROOM_SHADOW_KIND else ("", "")), *formula_form,
-                    *render_notice_parts(fields[9] if live_notice and len(fields) > 9 else ()))
+                    *render_notice_parts(fields[9] if live_notice and len(fields) > 9 else (),
+                                         choices=notice_composer_choices(raw, sequence_room) if live_notice else None))
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -8702,11 +8707,10 @@ def make_app():
                     if notice_value is not None and notice_value not in {value for _, value in notice_value_choices(raw)}:
                         raise gr.Error("Wähle einen vorhandenen Spiel- oder Textwert.")
                     try:
-                        allowed = {value for _, value in notice_value_choices(raw)}
-                        for part in extra_notice_parts:
-                            if part.kind != "text" and (("var:" if part.kind == "number" else "caption:") + part.value
-                                                        not in allowed):
-                                raise ValueError("Bitte die Spiel- oder Textwerte der Meldung erneut auswählen.")
+                        allowed = {value for _, value in notice_composer_choices(raw, room)}
+                        if any(notice_part_reference(part) not in allowed
+                               for part in (extra_notice_parts or ()) if part.kind != "text"):
+                            raise ValueError("Bitte die Werte oder Namen der Meldung erneut auswählen.")
                         composed = complete_notice_parts(notice_text, notice_value, notice_suffix, extra_notice_parts)
                     except ValueError as error:
                         raise gr.Error(str(error)) from error

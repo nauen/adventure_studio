@@ -128,3 +128,24 @@ class RoomNoticeFormTest(unittest.TestCase):
         edited = self.changed("native_replace_step", [None, raw, key, 1, snapshot],
                               **(fields | {"native-notice-suffix": " kPa"}))
         self.assertEqual(sequence_step_fields(edited, key, 1)[2], " kPa")
+
+    def test_selected_step_saves_and_reopens_live_name_parts(self):
+        from adventure_studio.scumm_room_notice import NoticePart
+        from station_live_state_notice_scenario import PANEL, ROOM, seed
+
+        _, raw = seed()
+        key = f"{ROOM}|{PANEL}|Pull"
+        replace = self.callbacks["native_replace_step"]
+        load = self.callbacks["native_step_update"]
+        snapshot = load.fn(raw, key, 0)[load.outputs.index(replace.inputs[4])]
+        parts = (NoticePart("verb-name", "Open"), NoticePart("text", ": "),
+                 NoticePart("object-name", PANEL), NoticePart("actor-name", "Ego"))
+        fields = {"native-action-kind": ROOM_NOTICE_KIND, "native-notice-text": ""}
+        args = [fields.get(widget.elem_id) for widget in replace.inputs]
+        args[:5] = [None, raw, key, 0, snapshot]
+        args[-1] = parts
+        edited = replace.fn(*args)[replace.outputs[0]]
+        restored = self.form(edited, key, 0)
+        self.assertEqual(sequence_step_fields(edited, key, 0)[9], parts)
+        self.assertEqual(restored["room-notice-part-preview"],
+                         "[Aktionsname: Öffnen]: [Objektname: Alarm quittieren][Figurenname: Spielfigur]")
