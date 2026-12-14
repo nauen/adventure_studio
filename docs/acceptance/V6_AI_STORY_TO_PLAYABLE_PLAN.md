@@ -78,3 +78,15 @@ einsetzen und die übliche Studio-App starten:
 PYTHONPATH=src:tests:. python -c 'from adventure_studio import ai_provider; from adventure_studio.studio_gradio import main; from gradio_browser_review_ai_story import fixture_provider; ai_provider.generate_openai_operations = fixture_provider; main()'
 PYTHONPATH=src:tests:. python tests/gradio_browser_review_ai_story.py /tmp/studio-ki-nachweis
 ```
+
+## Erneut auf Basis von `9d2fc49` geprüft
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49332427721/artifacts/16780905748):
+Desktop und Handy exportieren das bytegleiche Spielpaket
+`56ef30c43ab0a91035899f1c5636b719e51f43d4ed1975e9a1c06493a429b5fa`.
+Der alte Schlüssel öffnet die Werkstatt nicht, das im Szeneneditor
+verschobene Siegel schon. Das Spiel erreicht das Ende direkt und erneut
+nach Laden. Eine nicht unterstützte Änderung lässt den gespeicherten
+Stand unberührt; beim Öffnen einer anderen Version wird ein alter
+Vorschlag ungültig. Nachweis mit festen Testantworten auf dem
+Vorbereitungszweig, ohne Live-Anbieter und ohne formale Phase-4-Abnahme.
