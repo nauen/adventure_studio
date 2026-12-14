@@ -1,4 +1,4 @@
-"""Native scheduler wait steps in classic SCUMM v6."""
+"""Native scheduler and message control steps in classic SCUMM v6."""
 from dataclasses import dataclass
 
 
@@ -26,3 +26,12 @@ DIALOGUE_WAIT_KIND = "Auf laufenden Dialog oder Meldung warten"
 class WaitForActiveMessage:
     def scummc(self):
         return "waitForMessage();"
+
+
+DIALOGUE_STOP_KIND = "Laufenden Dialog oder Meldung beenden"
+
+
+@dataclass(frozen=True)
+class StopActiveMessage:
+    def scummc(self):
+        return "stopTalking();"

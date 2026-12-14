@@ -35,6 +35,7 @@ from .scumm_stamp_room_object import STAMP_ROOM_OBJECT
 from .scumm_room_shadow import (
     ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND, shadow_source_from_fields,
 )
+from .scumm_actor_point_query import ACTOR_AT_POINT_KIND, ANY_ACTOR
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE
 from .scumm_palette_lookup import PALETTE_LOOKUP_KIND
 from .scumm_player_switch import ORIGINAL_PLAYER, SWITCH_PLAYER_KIND
@@ -514,7 +515,7 @@ def make_app():
     from .scumm_project import GAMEPLAY_CONTROL_LABELS, MUSIC_MIX_KINDS, CALENDAR_VALUE_KIND, CALENDAR_PARTS, SCREEN_ACTION_VALUE_KIND, MUSIC_STATUS_VALUE_KIND, OBJECT_IMAGE_MEASURES, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_CACHE_KINDS, INVENTORY_HANDOFF_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, available_room_cues
     from .scumm_room_notice import (DEBUG_CHECKPOINT_KIND, MODAL_TEXT_KIND, POSITIONLESS_NOTICE_KINDS,
                                      ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RASTER_TEXT_KIND,
-                                     ROOM_TEXT_LAYOUT_KINDS, SHARED_TEXT_LAYOUT_KIND)
+                                     ROOM_TEXT_LAYOUT_KINDS, RASTER_TEXT_LAYOUT_KIND, TEXT_DEFAULT_KINDS)
     from .scumm_action_position import ACTION_POSITION_AXES, ACTION_POSITION_KIND
     from .scumm_glyph_code_copy import CAPTION_COPY_KIND, glyph_code_choices
     from .scumm_live_caption import CAPTION_ACTIONS, CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND, caption_value_names
@@ -535,7 +536,7 @@ def make_app():
     from .studio_named_calculation_controls import build_named_calculation_controls, formula_definition
     from .studio_sequences import NAMED_CALCULATION_KIND
     value_source_actions = (NAMED_CALCULATION_KIND, *CAPTION_ACTIONS, COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, CALCULATE_GAME_VALUE_KIND,
-                            GAME_STATE_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, PALETTE_LOOKUP_KIND, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, ACTOR_APPROACH_WIDTH_READ, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND, MASTER_MUSIC_LEVEL_READ)
+                            GAME_STATE_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, ACTOR_AT_POINT_KIND, PALETTE_LOOKUP_KIND, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, ACTOR_APPROACH_WIDTH_READ, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND, MASTER_MUSIC_LEVEL_READ)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
     from .scumm_state_grid import grid_value_choices
     from .scumm_project import authored_value_references
@@ -4386,6 +4387,8 @@ def make_app():
                 actions = [*SCREEN_VERBS.items(), *((a.id, a.label) for a in parse_document(raw).custom_verbs)]
                 return [(f"{label} · {axis_label}", f"{verb}:{axis}")
                         for verb, label in actions for axis, (axis_label, _) in ACTION_POSITION_AXES.items()]
+            if kind == ACTOR_AT_POINT_KIND:
+                return [("Beliebige Figur", ANY_ACTOR), *((a.display_name or a.id, a.id) for a in parse_document(raw).actors)]
             if kind in (SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE, PALETTE_LOOKUP_KIND):
                 return []
             if kind == CALENDAR_VALUE_KIND:
@@ -4647,6 +4650,15 @@ def make_app():
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Zielwert", visible=True, allow_custom_value=True),
                         gr.update(visible=False), gr.update(visible=False))
+            if kind == ACTOR_AT_POINT_KIND:
+                return (gr.update(visible=False),
+                        gr.update(label="Raumpunkt: X", visible=True, precision=0),
+                        gr.update(label="Raumpunkt: Y", visible=True, precision=0),
+                        gr.update(visible=False), gr.update(visible=False),
+                        gr.update(label="Ergebnis speichern (0 oder 1)", visible=True,
+                                  allow_custom_value=True),
+                        gr.update(label="Figur (leer: beliebige Figur)", visible=True),
+                        gr.update(visible=False))
             if kind == PLAYFIELD_PIXEL_VALUE:
                 return (gr.update(visible=False),
                         gr.update(label="Punkt im Spielbild: X", visible=True, precision=0),
@@ -4997,7 +5009,7 @@ def make_app():
             text_placeholder = "Zum Beispiel x; Keine Taste entfernt die Belegung" if kind == VERB_PRESENTATION_KIND else ""
             return (*updates, gr.update(visible=kind not in ("Objekt umbenennen", ACTOR_RENAME_KIND, MASTER_MUSIC_LEVEL_SET, ACTOR_APPROACH_WIDTH_SET, OBJECT_MOVEMENT_KIND, STAMP_ROOM_OBJECT, *CAMERA_SAVED_KINDS, *SAVED_ACTOR_POSITION_KINDS, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, *MOVEMENT_ANIMATION_KINDS, VERB_PRESENTATION_KIND, *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, WAIT_ROOM_OBJECT_KIND, START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, REMOVE_PLACED_PROP_KIND, STOP_ACTOR_KIND, ACTOR_RESET_KIND, *ROOM_NOTICE_KINDS, *ROOM_CUE_KINDS, *NAMED_TARGET_KINDS)),
                     native_cue_options(raw, room, kind),
-                    gr.update(label=text_label, placeholder=text_placeholder, visible=kind != SHARED_TEXT_LAYOUT_KIND),
+                    gr.update(label=text_label, placeholder=text_placeholder, visible=kind not in TEXT_DEFAULT_KINDS),
                     gr.update(visible=kind not in (*POSITIONLESS_NOTICE_KINDS, VERB_PRESENTATION_KIND)),
                     gr.update(visible=kind in ROOM_NOTICE_KINDS or kind == VERB_PRESENTATION_KIND),
                     gr.update(visible=kind == VERB_PRESENTATION_KIND),
@@ -5016,7 +5028,10 @@ def make_app():
         native_kind.input(lambda: ("", ""), [], [native_shadow_first, native_shadow_last],
                           queue=False, show_progress="hidden")
 
-        native_kind.change(lambda kind: gr.update(visible=kind == SHARED_TEXT_LAYOUT_KIND),
+        native_kind.change(lambda kind: gr.update(visible=kind in TEXT_DEFAULT_KINDS, value=(
+            "Gilt ab hier für Bildtexte ohne eigene Angaben. Raummeldungen und gesprochene Zeilen bleiben unverändert."
+            if kind == RASTER_TEXT_LAYOUT_KIND else
+            "Gilt ab hier für Raummeldungen und gesprochene Zeilen ohne eigene Position.")),
                            [native_kind], [native_shared_layout_help], preprocess=False, queue=False,
                            trigger_mode="always_last", show_progress="hidden")
 
@@ -8723,11 +8738,11 @@ def make_app():
                     args = (*args[:index + 1], clip_right, notice_x, notice_y, alignment,
                             notice_text, *args[index + 6:])
                 else:
-                    align = (raster_align if kind in (ROOM_NOTICE_KIND, SHARED_TEXT_LAYOUT_KIND)
+                    align = (raster_align if kind in (ROOM_NOTICE_KIND, *TEXT_DEFAULT_KINDS)
                              and raster_align != "default" else args[index + 4])
                     args = (*args[:index + 2], notice_x, notice_y, align,
-                            "" if kind == SHARED_TEXT_LAYOUT_KIND else notice_text, *args[index + 6:])
-                if kind == SHARED_TEXT_LAYOUT_KIND:
+                            "" if kind in TEXT_DEFAULT_KINDS else notice_text, *args[index + 6:])
+                if kind in TEXT_DEFAULT_KINDS:
                     options["text_right"] = optional_text_right(raster_clip)
                 if kind == ROOM_NOTICE_KIND:
                     options["text_right"] = optional_text_right(raster_clip)

@@ -29,10 +29,11 @@ from .scumm_room_box_queries import SampleRoomBoxStep
 from .scumm_held_key import HeldKeySample
 from .scumm_actor_local_value import ActorLocalReadStep, ActorLocalWriteStep
 from .scumm_actor_approach_width import SetActorApproachWidthStep, SampleActorApproachWidthStep
+from .scumm_actor_point_query import SampleActorAtPoint
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
 from .scumm_palette_lookup import SamplePaletteColorStep
 from .scumm_cursor import ObjectImageCursorStep, PlayfieldCursorStep, RestoreProjectCursorStep
-from .scumm_frame_wait import WaitForActiveMessage, WaitScriptUpdates
+from .scumm_frame_wait import StopActiveMessage, WaitForActiveMessage, WaitScriptUpdates
 from .scumm_speech_placement import emit_positioned_speech
 from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
 
@@ -1497,7 +1498,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return f"{indent}{step.scummc(operand_symbol)}\n"
         if isinstance(step, AuthoredPlayerCommand):
             return step.scummc(room_name, indent, resource_room=bool(shared_route_aliases))
-        if isinstance(step, WaitForActiveMessage):
+        if isinstance(step, (WaitForActiveMessage, StopActiveMessage)):
             return f"{indent}{step.scummc()}\n"
         if isinstance(step, QueuedGameActionStep):
             return step.scummc(indent)
@@ -2157,8 +2158,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 if bounds := valid_list_index(step.name):
                     assignment = f"if ({bounds}) {{ {assignment} }}"
                 instructions.append(f"            {assignment}\n")
-            elif isinstance(step, SampleRoomBoxStep):
-                query = step.query.scummc(len(room_asset.walkboxes))
+            elif isinstance(step, (SampleRoomBoxStep, SampleActorAtPoint)):
+                query = (step.query.scummc(len(room_asset.walkboxes)) if isinstance(step, SampleRoomBoxStep)
+                         else step.scummc(room_asset.geometry.room_width, room_asset.geometry.room_height))
                 assignment = f"{game_value_expression(step.name)} = {query};"
                 guards = [f"{asset_room} == {room_name}"]
                 if bounds := valid_list_index(step.name):
