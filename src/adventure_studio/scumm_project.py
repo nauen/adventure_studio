@@ -572,6 +572,11 @@ class StopActorStep:
 @dataclass(frozen=True)
 class WaitActorStep:
     actor_id: str
+    event: str = "movement"
+
+    def __post_init__(self):
+        if self.event not in ("movement", "redraw"):
+            raise ValueError("Für die Figur auf Bewegung oder Bildaktualisierung warten.")
 
 
 def validate_timed_wait_seconds(seconds):
@@ -1365,7 +1370,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, QueuedActorTurnStep)
         else {"type": "actor_turn_policy", **vars(step)}
         if isinstance(step, ActorTurnPolicyStep)
-        else {"type": "wait_actor", **vars(step)}
+        else {"type": "wait_actor", "actor_id": step.actor_id,
+              **({"event": step.event} if step.event != "movement" else {})}
         if isinstance(step, WaitActorStep)
         else {"type": "wait_animation_marker", **vars(step)}
         if isinstance(step, WaitAnimationMarkerStep)
@@ -3865,8 +3871,8 @@ def _parse_steps(raw_steps) -> tuple:
             step = _only(raw_step, fields, fields)
             steps.append(ActorTurnPolicyStep(step["actor_id"], step["enabled"]))
         elif kind == "wait_actor":
-            step = _only(raw_step, {"type", "actor_id"}, {"type", "actor_id"})
-            steps.append(WaitActorStep(step["actor_id"]))
+            step = _only(raw_step, {"type", "actor_id", "event"}, {"type", "actor_id"})
+            steps.append(WaitActorStep(step["actor_id"], step.get("event", "movement")))
         elif kind == "wait_animation_marker":
             fields = {"type", "actor_id", "marker", "timeout_seconds"}
             step = _only(raw_step, fields, fields)

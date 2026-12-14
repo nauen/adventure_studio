@@ -4938,7 +4938,8 @@ def remove_room_cue(raw: str, room: str, cue_id: str) -> str:
     return _checked(replace(document, room_cues=(*document.room_cues[:index], *document.room_cues[index+1:])))
 
 
-CUE_ACTOR_ACTIONS = ("Actor laufen lassen", "Auf Actor warten", "Figur anhalten")
+WAIT_ACTOR_REDRAW_KIND = "Auf sichtbare Änderung der Figur warten"
+CUE_ACTOR_ACTIONS = ("Actor laufen lassen", "Auf Actor warten", WAIT_ACTOR_REDRAW_KIND, "Figur anhalten")
 
 
 def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *,
@@ -5615,6 +5616,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, StopActorStep):
         return f"Figur {step.actor_id} anhalten"
     if isinstance(step, WaitActorStep):
+        if step.event == "redraw":
+            return f"{step.actor_id} · {WAIT_ACTOR_REDRAW_KIND}"
         return f"Auf Actor {step.actor_id} warten"
     if isinstance(step, WaitRoomObjectStep):
         return f"Auf Objektablauf von {step.object_id} warten, höchstens {step.timeout_seconds} s"
@@ -6503,8 +6506,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = QueuedActorTurnStep(actor_id, direction)
     elif kind in (HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND):
         step = ActorTurnPolicyStep(actor_id, kind == RELEASE_FIGURE_FACING_KIND)
-    elif kind == "Auf Actor warten":
-        step = WaitActorStep(actor_id)
+    elif kind in ("Auf Actor warten", WAIT_ACTOR_REDRAW_KIND):
+        step = WaitActorStep(actor_id, "redraw" if kind == WAIT_ACTOR_REDRAW_KIND else "movement")
     elif kind == WAIT_ROOM_OBJECT_KIND:
         if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
             raise ValueError("Die maximale Wartezeit braucht ganze Sekunden.")
@@ -6895,7 +6898,8 @@ def _step_fields(step):
     if isinstance(step, StopActorStep):
         return (STOP_ACTOR_KIND, step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, WaitActorStep):
-        return ("Auf Actor warten", step.actor_id, None, None, 1, 320, 100, "S")
+        kind = WAIT_ACTOR_REDRAW_KIND if step.event == "redraw" else "Auf Actor warten"
+        return (kind, step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, WaitRoomObjectStep):
         return (WAIT_ROOM_OBJECT_KIND, None, None, step.object_id, step.timeout_seconds, 0, 0, "S")
     if isinstance(step, WaitAnimationMarkerStep):

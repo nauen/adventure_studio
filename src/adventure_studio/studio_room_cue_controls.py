@@ -18,7 +18,7 @@ from .scumm_state_grid import grid_value_choices
 from .scumm_value_calculation import CALCULATE_GAME_VALUE_KIND, CALCULATION_OPERATORS
 from .studio_sequences import (
     CAPTURE_CUE_VALUE_KIND, COPY_GAME_VALUE_KIND, ROOM_BRIGHTNESS_KIND, ROOM_COLOR_KIND, ROOM_TINT_KIND, ROOM_PALETTE_ACTION_KINDS, ROOM_PALETTE_TRANSFER_LABELS,
-    CUE_ACTOR_ACTIONS, SOUND_EFFECT_KINDS, _describe, _step_fields,
+    CUE_ACTOR_ACTIONS, WAIT_ACTOR_REDRAW_KIND, SOUND_EFFECT_KINDS, _describe, _step_fields,
     edit_room_cue_action, remove_room_cue, room_action_sound_ids, save_room_cue,
 )
 
@@ -324,7 +324,7 @@ def build_room_cue_controls(gr):
             if part == "steps" and (until_stopped or (type(repeats) in (int, float) and repeats > 1)):
                 actions = (*actions, *CUE_REPEAT_ACTIONS)
             if part == "on_cancel":
-                actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, *DECISION_ACTIONS, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds, *CUE_TEMPORARY_LABELS, ROOM_NOTICE_KIND, "Auf Actor warten"))
+                actions = tuple(action for action in actions if action not in (CAPTURE_CUE_VALUE_KIND, *DECISION_ACTIONS, AUTHORED_PLAYER_COMMAND_KIND, *queue_kinds, *CUE_TEMPORARY_LABELS, ROOM_NOTICE_KIND, "Auf Actor warten", WAIT_ACTOR_REDRAW_KIND))
             if part == "on_cancel" or inline_departure:
                 actions = tuple(action for action in actions if action != DIALOGUE_WAIT_KIND)
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
