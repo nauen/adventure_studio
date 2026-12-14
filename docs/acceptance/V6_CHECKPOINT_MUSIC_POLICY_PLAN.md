@@ -36,3 +36,20 @@ bytegleichen Export in unverändertem ScummVM mit beiden Referenzendpfaden und
 dem normalen, hiervon getrennten Menü-Slot prüfen. Eine Farbe oder ein zweites
 Musikstück allein gilt nicht als Nachweis: Beide Optionen müssen den korrekten
 Spielzustand wiederherstellen und genau die gewählte Spur hörbar machen.
+
+## Nachweis im regulären Studio
+
+[Browserexport und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49238223716/artifacts/16728522216) bestätigen
+beide Optionen am gleichen Weltzustand: Die erste Nummer stellt die
+gespeicherte Musik wieder her; bei der zweiten bleibt die inzwischen
+gestartete Musik aktiv. In beiden Fällen kehrt die gespeicherte Raumfarbe
+zurück. Die tatsächlich abgespielten Töne wurden getrennt gemessen.
+Die vorhandenen Station-7-Enden und der separate Kontrollspielstand
+bleiben erhalten.
+
+Das gespeicherte Projekt war nach Wiederöffnung bei 430 Pixeln
+unverändert. Desktop und Handy erzeugten das bytegleiche Spiel-ZIP
+(`354e1b426054ff46fec56d4244ae50084569c37c45542dfb8b34aa8bcf9f8eb2`).
+Bestehende Nummern ohne Einstellung behalten den bisherigen Export.
+Für bereits veröffentlichte Zwischenstände beim Ändern der Einstellung
+eine neue Nummer verwenden, damit alte Speicherdateien ihr Layout behalten.
