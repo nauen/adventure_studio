@@ -612,7 +612,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     sequences = actor_palette_export_sequences(document)
     inspection = None
     if native_inspection is not None:
-        from .scumm_native_inspection import INSPECTION_SCRATCH, bind_inspection_point, inspection_points
+        from .scumm_native_inspection import (INSPECTION_SCRATCH, bind_inspection_point,
+                                              declare_inspection_rooms, inspection_points)
         inspection = bind_inspection_point(document, sequences, native_inspection)
         if any(point.uses_scratch for point in inspection_points(native_inspection)):
             # Only the separate test export carries this measurement slot.
@@ -666,6 +667,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             )
         room_source = resources / f"{room.name}.scc"
         raw_room = room_source.read_text(encoding="utf-8")
+        if inspection is not None and inspection[0].room == room.name:
+            raw_room = declare_inspection_rooms(raw_room, header, inspection)
         if switchable:
             raw_room = preserve_switch_arrival(raw_room)
         rendered = inject_actor_room_animations(

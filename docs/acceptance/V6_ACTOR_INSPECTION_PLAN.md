@@ -28,3 +28,9 @@ Der normale Export ist an Desktop und Handy bytegleich und enthält
 keine Messmarken; beide Station-7-Enden und der Kontrollspielstand
 bleiben erhalten. Das belegt keine Animationserkennung und keine
 Bewegung außerhalb des geladenen Raums.
+
+## Tatsächlichen Raum einer Figur beobachten
+
+Unter „Testspiel prüfen“ lässt sich **Figur: aktueller Raum** auswählen. Das Protokoll zeigt die Projektraumnamen vor und nach der Aktion, auch wenn die Figur in einen anderen Raum als die Spielfigur wechselt. Nicht platzierte Figuren und unbekannte Räume werden getrennt angezeigt. Die Messung selbst verändert den Spielzustand nicht.
+
+[Nachweis in Station 7](https://github.com/nauen/adventure_studio/actions/runs/49382297287/artifacts/16806465729): Das unveränderte ScummVM bestätigte den Wechsel des Wartungsroboters von Service nach Reactor. Im Studio wurde das echte Protokoll als „vorher Service, nachher Reactor“ angezeigt. Der normale Spiel-Export war am Desktop und Handy bytegleich und enthielt keine Messmarken; beide Enden und der Kontrollspielstand blieben erhalten. Weitere Varianten, etwa eine nicht platzierte Figur im Spiel, sind nicht in diesem Lauf geprüft.
