@@ -30,7 +30,7 @@ from .scumm_project import STOP_OTHER_SCRIPTS_KIND, StopOtherScriptsStep, NamedO
 from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
-from .scumm_room_notice import ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, RoomNoticeStep
+from .scumm_room_notice import ROOM_NOTICE_KIND, ROOM_NOTICE_KINDS, TEXT_DEFAULT_MODES, RoomNoticeStep
 from .scumm_cue_cases import CASES_CUE_KIND, CueCases, cue_cases_from_form
 from .scumm_cue_repeat import CUE_REPEAT_ACTIONS, CueRepeatAction
 from .scumm_cue_condition import (
@@ -5820,8 +5820,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return step.label
     if isinstance(step, RoomNoticeStep):
         position = f" ({step.x}, {step.y})" if step.x is not None else ""
-        if step.presentation == "shared-layout":
-            return f"Gemeinsame Textvorgabe{position}: " + ("zentriert" if step.alignment == "center" else "linksbündig")
+        if step.presentation in TEXT_DEFAULT_MODES:
+            label = "Bildtextvorgabe" if step.presentation == "raster-layout" else "Gemeinsame Textvorgabe"
+            return f"{label}{position}: " + ("zentriert" if step.alignment == "center" else "linksbündig")
         kind = {"notice": "Raummeldung", "raster": "Bildtext", "modal": "Bestätigung",
                 "debug": "Testmarke"}[step.presentation]
         value = step.caption_name or step.value_name
@@ -6430,12 +6431,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                or not isfinite(value) or int(value) != value) for value in (x, y)):
             raise ValueError("Die Position benötigt ganze Pixelkoordinaten.")
         mode = ROOM_NOTICE_KINDS[kind]
-        clip = amount if mode == "raster" else text_right if mode in ("notice", "shared-layout") else None
+        clip = amount if mode == "raster" else text_right if mode in ("notice", *TEXT_DEFAULT_MODES) else None
         if clip is not None and (type(clip) not in (int, float) or not isfinite(clip) or int(clip) != clip):
             raise ValueError("Die rechte Textgrenze benötigt eine ganze Pixelkoordinate.")
-        visible_layout = mode in ("notice", "raster", "shared-layout")
+        visible_layout = mode in ("notice", "raster", *TEXT_DEFAULT_MODES)
         align = direction if visible_layout and direction not in (None, "S", "default") else None
-        if mode == "shared-layout" and align is None:
+        if mode in TEXT_DEFAULT_MODES and align is None:
             align = "left"
         color = None
         if visible_layout and target_id not in (None, "text-default"):
