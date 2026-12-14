@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 from playwright.sync_api import expect, sync_playwright
+from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import sequence_choices
 from test_professor_third_route import EXAMPLE, author_project, extend_professor
@@ -16,11 +17,16 @@ def run(evidence):
     base_file = evidence / "professor-original.studio.json"
     base_file.write_text(base, encoding="utf-8")
     expected = parse_studio_project(extend_professor(base))
-    base_labels = {identity: label for label, identity in sequence_choices(parse_studio_project(base)[1])}
+    _, base_native = parse_studio_project(base)
+    base_labels = {identity: label for label, identity in sequence_choices(base_native)}
+    witness, = (actor for actor in parse_document(base_native).actors if actor.id == "SpeakerWitness")
+    witness_label = witness.display_name or witness.id
     expected_labels = {identity: label for label, identity in sequence_choices(expected[1])}
     report = {"passed": False, "steps": []}
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        browser = pw.chromium.launch(
+            **({"executable_path": os.environ["STUDIO_TEST_CHROMIUM"]} if "STUDIO_TEST_CHROMIUM" in os.environ
+               else {"channel": "chrome"}), headless=True, args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
         status = page.locator("#native-project-report textarea, #native-project-report input")
         steps = page.locator("#native-action-steps textarea, #native-action-steps input")
@@ -143,7 +149,7 @@ def run(evidence):
             expect(field("native-condition-sequence")).to_have_value(notebook_reply, timeout=30000)
             complete("duplicated-dialogue")
             replace_inherited_line("Das Labor ist sein Versteck. Mit dem Passierschein kommst du hinein.",
-                                   "Das Notizbuch weist mir den Weg ins Labor.", "SpeakerWitness")
+                                   "Das Notizbuch weist mir den Weg ins Labor.", witness_label)
             fill_variable("LabLead", 2, "native-action-add-selected", existing=True)
 
             old_exit = "Cafe|Door3|WalkTo|var:ArchiveHint|1|==|or|var:WitnessHint|==|1"
