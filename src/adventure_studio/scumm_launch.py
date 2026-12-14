@@ -411,6 +411,7 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                  native_two_actor_capture_frames: int = 210,
                  native_two_actor_capture_interval: float = 0.07,
                  native_two_actor_defer_preview: bool = False,
+                 native_two_actor_defer_seconds: float = 6,
                  scene_ready_rgb: tuple[int, int, int] | None = None,
                  consume_chain_second_item: bool = False) -> None:
     if consume_chain_second_item and not verify_chain:
@@ -666,7 +667,8 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                     play_two_actor_walk(output_directory, capture_frame, process,
                                         frame_count=native_two_actor_capture_frames,
                                         capture_interval=native_two_actor_capture_interval,
-                                        defer_preview=native_two_actor_defer_preview)
+                                        defer_preview=native_two_actor_defer_preview,
+                                        defer_seconds=native_two_actor_defer_seconds)
                 for label, screen_x, screen_y in scene_walk_clicks:
                     click = subprocess.run(
                         ["xdotool", "mousemove", str(screen_x), str(screen_y), "click", "1"],
