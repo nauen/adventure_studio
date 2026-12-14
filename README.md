@@ -180,6 +180,26 @@ python -m pip install '/pfad/adventure_studio-0.1.0-py3-none-any.whl[studio]'
 ADVENTURE_STUDIO_SCUMMC=/pfad/zu/scummc python -m adventure_studio.studio_gradio
 ```
 
+**ScummC auf einem Mac mit Apple Silicon:** Mit Python 3.11+, den
+Xcode Command Line Tools und Homebrew im Repository ausführen:
+
+```bash
+brew install bison flex pkgconf glib libxslt
+bash scripts/install-scummc-macos.sh
+ADVENTURE_STUDIO_SCUMMC="$HOME/.cache/adventure-studio/scummc-v6-macos-arm64" \
+  python -m adventure_studio.studio_gradio
+```
+
+Der zweite Aufruf verwendet das bereits installierte Profil. Dieses klassische
+v6-Profil kommt ohne die optionalen Studio-Korrekturen des verwalteten
+Linux-Profils. Falls ein Export eine solche Korrektur benötigt, bleibt die
+jeweilige Compilerprüfung des Studios maßgeblich.
+[Apple-Silicon-Testlauf](https://github.com/nauen/adventure_studio/actions/runs/49278741463):
+Station 7 am Desktop und bei Handybreite gespeichert, wieder geöffnet und
+bytegleich exportiert. Dieselben Spieldateien wurden in unverändertem ScummVM
+auf Linux geprüft; ein Spieltest auf macOS und ein Installer sind damit nicht
+nachgewiesen.
+
 [Nachweis unter Ubuntu mit Python 3.12](docs/acceptance/CLEAN_WHEEL_START_PLAN.md):
 Projekt normal öffnen, am Desktop und Handy identisch exportieren,
 Spiel in unverändertem ScummVM starten. Dies ist kein veröffentlichtes
