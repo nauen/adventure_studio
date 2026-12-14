@@ -4217,6 +4217,43 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/49411804458/artifacts/16819920514"
       ]
+    },
+    "builtin:printMumble": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "„Raummeldung anzeigen“ ist der vorhandene sprecherlose Textweg. Keine eigene Option für Mundbewegung oder Position über einer Figur.",
+      "export": "Drei ScummC-Exporte in unverändertem ScummVM: dieselben 1.796 Textpixel mit und ohne das gesetzte Register. Bei einer sprecherlosen Meldung gibt es keine Figur, auf die es wirken kann.",
+      "offen": "Belegt ist die unveränderte Anzeige bei einer normalen sprecherlosen Meldung. Die Gegenprobe ändert nur Testquelltext; Registerübernahme in andere Kanäle wird nicht mit abgenommen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L40-L49",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3681-L3725",
+        "https://github.com/nauen/adventure_studio/actions/runs/49417497432/artifacts/16821426091"
+      ]
+    },
+    "builtin:printOverhead": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "„Raummeldung anzeigen“ ist der vorhandene sprecherlose Textweg. Keine eigene Option für Mundbewegung oder Position über einer Figur.",
+      "export": "Drei ScummC-Exporte in unverändertem ScummVM: dieselben 1.796 Textpixel mit und ohne das gesetzte Register. Bei einer sprecherlosen Meldung gibt es keine Figur, auf die es wirken kann.",
+      "offen": "Belegt ist die unveränderte Anzeige bei einer normalen sprecherlosen Meldung. Die Gegenprobe ändert nur Testquelltext; Registerübernahme in andere Kanäle wird nicht mit abgenommen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L40-L49",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3681-L3725",
+        "https://github.com/nauen/adventure_studio/actions/runs/49417497432/artifacts/16821426091"
+      ]
+    },
+    "builtin:cursorPrintOverhead": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "„Bildtext zeichnen“ → „Text im Raumbild behalten“. Der Bildtext ist nicht an eine Figur gebunden.",
+      "export": "Der normale Autorenweg exportiert an beiden Breiten bytegleich. Native Gegenprobe mit Mumble gefolgt von Overhead: Nach Neuzeichnen bleibt die erste Beschriftung mit 400 Pixeln erhalten; von der zweiten bleiben wie im normalen Export null Pixel.",
+      "offen": "Die explizite Rücksetzung des Flags ist nativ nachgewiesen; der reguläre Editor nutzt dafür die Voreinstellung statt eines zweiten Schalters. Andere Rasterprofile und dauerhafte Kanalvorgaben nicht geprüft.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L40-L49",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3681-L3725",
+        "https://github.com/nauen/adventure_studio/actions/runs/48507167753/artifacts/16384298508",
+        "https://github.com/nauen/adventure_studio/actions/runs/49417497432/artifacts/16821426091"
+      ]
     }
   },
   "ressourcen": {
