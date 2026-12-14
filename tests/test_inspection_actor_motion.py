@@ -44,3 +44,22 @@ class ActorMotionInspectionTest(TestCase):
     def test_motion_value_is_human_readable(self):
         point = NativeInspectionPoint("Room|Panel|Close", "inspection-actor-moving:Technician", "stationtest1")
         self.assertEqual((point.display_value(0), point.display_value(1)), ("nein", "ja"))
+
+    def test_room_reading_uses_linked_symbols_and_displays_only_project_names(self):
+        _, raw = seed()
+        document = parse_document(raw)
+        actor = next(actor for actor in document.actors if actor.room == ROOM)
+        sequence = next(s for s in document.interaction_sequences if
+                        (s.room, s.hotspot_id, s.verb) == (ROOM, PANEL, "Close"))
+        identity = _identity(sequence)
+        key = f"inspection-actor-room:{actor.id}"
+        self.assertIn((f"Figur: aktueller Raum: {actor.display_name or actor.id}", key),
+                      inspection_value_choices(document, identity))
+        point = NativeInspectionPoint(identity, key, "stationtest1")
+        _, bound, _ = bind_inspection_point(document, document.interaction_sequences, point)
+        self.assertIn(f"getActorRoom({actor.id})", bound.marker_commands("after", ""))
+        for index, room in enumerate(document.rooms, 1):
+            self.assertIn(f"== {room.name}) ASInspectionValue = {index};", bound.marker_commands("after", ""))
+            self.assertEqual(bound.display_value(index), room.name)
+        self.assertEqual(bound.display_value(0), "in keinem Raum")
+        self.assertEqual(bound.display_value(-1), "unbekannter Raum")

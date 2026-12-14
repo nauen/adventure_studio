@@ -1122,16 +1122,18 @@ def make_app():
         if raw is None or not scummc_path.strip():
             raise gr.Error("Bitte ein natives Projekt und die vorhandene Export-Toolchain wählen.")
         from uuid import uuid4
-        from .scumm_native_inspection import NativeInspectionPoint, inspection_value_choices
+        from .scumm_native_inspection import NativeInspectionPoint, inspection_value_choices, name_inspection_rooms
         from .scumm_inspection_watches import NativeInspectionWatches
         path = Path(tempfile.mkdtemp(prefix="adventure-studio-diagnostic-")) / "adventure-testspiel.zip"
         try:
-            captions = {value: name for name, value in inspection_value_choices(parse_document(raw), interaction)}
+            document = parse_document(raw)
+            captions = {value: name for name, value in inspection_value_choices(document, interaction)}
             nonce = uuid4().hex[:12]
             point = (NativeInspectionWatches.from_selection(interaction, (variable, *extra_values), nonce,
                                                            captions, pause=pause)
                      if extra_values else NativeInspectionPoint(
                          interaction, variable, nonce, captions.get(variable), pause=pause))
+            point = name_inspection_rooms(document, point)
             catalog_raw = (Path(translation_file).read_text(encoding="utf-8")
                            if translation_file else None)
             game = export_native_project(raw, Path(scummc_path.strip()), path,

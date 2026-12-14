@@ -1,7 +1,7 @@
 """Small opt-in ScummVM test-session markers, separate from normal game exports."""
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
 
 from .scumm_game_state_sample import game_state_expression, game_state_source_choices
@@ -13,6 +13,7 @@ _ACTOR_READERS = {
     "inspection-actor-x": ("Figur: Position X im eigenen Raum", "getObjectX"),
     "inspection-actor-y": ("Figur: Position Y im eigenen Raum", "getObjectY"),
     "inspection-actor-moving": ("Figur: in Bewegung", "isActorMoving"),
+    "inspection-actor-room": ("Figur: aktueller Raum", "getActorRoom"),
 }
 
 
@@ -41,6 +42,7 @@ class NativeInspectionPoint:
     marker: str
     caption: str | None = None
     pause: str = "after"
+    room_names: tuple[str, ...] = ()
 
     def __post_init__(self):
         if not isinstance(self.interaction, str) or not self.interaction:
@@ -56,6 +58,10 @@ class NativeInspectionPoint:
             raise ValueError("Der Testlauf braucht eine gültige Kennung.")
         if self.pause not in ("before", "after"):
             raise ValueError("Für den Test einen gültigen Zeitpunkt zum Anhalten wählen.")
+
+    @property
+    def reads_actor_room(self):
+        return self.variable.startswith("inspection-actor-room:")
 
     @property
     def uses_scratch(self) -> bool:
@@ -77,6 +83,10 @@ class NativeInspectionPoint:
 
     def display_value(self, value: int) -> str:
         boolean = _observed_cue(self.variable) or self.variable.startswith("inspection-actor-moving:")
+        if self.reads_actor_room:
+            if value == 0:
+                return "in keinem Raum"
+            return self.room_names[value - 1] if 1 <= value <= len(self.room_names) else "unbekannter Raum"
         if boolean and value in (0, 1):
             return "ja" if value else "nein"
         return str(value)
@@ -89,6 +99,16 @@ class NativeInspectionPoint:
         expression = self.expression(cue_symbols)
         symbol = f"ASGameVar_{self.variable}" if expression is None else INSPECTION_SCRATCH
         sample = "" if expression is None else f"{indent}{symbol} = {expression};\n"
+        if self.reads_actor_room:
+            if not self.room_names or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", name)
+                                          for name in self.room_names):
+                raise ValueError("Für die Raumbeobachtung fehlen gültige Projekträume.")
+            # Translate the native number into a stable project-local ordinal.
+            # The compiler/linker still resolves each project's real room ID.
+            sample += (f"{indent}if ({symbol} != 0) {{\n"
+                       + "".join(f"{indent}    {'if' if index == 1 else 'else if'} ({symbol} == {room}) {symbol} = {index};\n"
+                                 for index, room in enumerate(self.room_names, 1))
+                       + f"{indent}    else {symbol} = -1;\n{indent}}}\n")
         return (sample + f"{indent}dbgPrintBegin();\n"
                 f'{indent}dbgPrint("AS-DIAG {self.marker} {phase} %i{{{symbol}}}");\n')
 
@@ -167,6 +187,18 @@ def inspection_points(point):
     raise ValueError("Für die Diagnose einen gespeicherten Spielwert wählen.")
 
 
+def name_inspection_rooms(document, inspection):
+    """Use one project room order for the generated test and its imported log."""
+    from .scumm_inspection_watches import NativeInspectionWatches
+
+    def name(watch):
+        return replace(watch, room_names=tuple(room.name for room in document.rooms)) if watch.reads_actor_room else watch
+
+    if isinstance(inspection, NativeInspectionWatches):
+        return NativeInspectionWatches(tuple(name(watch) for watch in inspection.points))
+    return name(inspection)
+
+
 def bind_inspection_point(document, sequences, point):
     """Resolve the same editing identity the Studio shows, not a bytecode ID."""
     from .studio_sequences import _identity
@@ -182,7 +214,7 @@ def bind_inspection_point(document, sequences, point):
     sequence = matched[0]
     room = next(item for item in document.rooms if item.name == sequence.room)
     hotspot = next(item for item in room.hotspots if item.id == sequence.hotspot_id)
-    return sequence, point, f"Testpunkt: {room.name} / {hotspot.label or hotspot.id}"
+    return sequence, name_inspection_rooms(document, point), f"Testpunkt: {room.name} / {hotspot.label or hotspot.id}"
 
 
 def inspection_value_pairs(lines, point: NativeInspectionPoint) -> tuple[tuple[int, int], ...]:
