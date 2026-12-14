@@ -65,6 +65,27 @@ class StudioProjectPersistenceTests(unittest.TestCase):
         self.assertEqual(ROOM_OVERRIDE_FIELDS, {f.name for f in fields(RoomAsset)}
                          - {"name", "goal_text", "combine_rules", "talk_rules"})
 
+    def test_named_object_properties_survive_combined_project_and_story_sync(self):
+        from adventure_studio.studio_sequences import (
+            author_object_starting_classes, create_object_class, set_sequence_condition,
+        )
+
+        story = (EXAMPLES / "lighthouse_story.json").read_text(encoding="utf-8")
+        raw, slot = create_object_class(compose_story_project(story), "Prüfpflichtig")
+        raw = author_object_starting_classes(raw, "LanternRoom", "LightSwitch", [slot])
+        raw = append_sequence_step(raw, "LanternRoom", "Back4", "Push", "Objektklasse entfernen",
+                                   None, None, f"property:LightSwitch:{slot}", None)
+        raw = set_sequence_condition(raw, "LanternRoom|Back4|Push",
+                                     f"native:object-class:LightSwitch:has@{slot}", None)
+        saved = canonical_studio_project(story, raw)
+        restored_story, restored = parse_studio_project(saved)
+        self.assertEqual(parse_document(restored), parse_document(raw))
+        self.assertEqual(canonical_studio_project(restored_story, restored), saved)
+
+        edited = json.loads(restored_story)
+        edited["story"]["chapters"][0]["title"] += " II"
+        self.assertEqual(parse_document(compose_story_project(json.dumps(edited), restored)), parse_document(raw))
+
     def test_audio_voice_and_templates_survive_combined_project_and_story_sync(self):
         story = canonical_story_json(parse_story_document(
             (EXAMPLES / "lighthouse_story.json").read_text(encoding="utf-8")))

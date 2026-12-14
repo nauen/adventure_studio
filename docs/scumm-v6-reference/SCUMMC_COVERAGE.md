@@ -43,6 +43,21 @@ sind erfasst; das ist weder ein vollständiger Ressourcenbestand noch
 Teil der Anzahl der Compiler-Builtins. Ungeprüft bedeutet nicht
 automatisch fehlend.
 
+## Was die nächste Runde klären muss
+
+| Arbeitsbereich | Was noch offen ist | Entscheidung für die nächste Prüfung |
+| --- | --- | --- |
+| **Räume, Figuren, Rätsel und Ressourcen** | Die 40 konkreten Ressourcen-Zuordnungen sind kein abgeschlossenes Inventar. 74 Grammatikregeln sind ein Wegweiser, keine 74 Produktfunktionen. | Zuerst autorenrelevante Deklarationen und Formate mit den belegten normalen Gruppen von Studio-Arbeitsabläufen vergleichen. Pro Gruppe den ersten tatsächlich fehlenden Autorenweg benennen und durchgehend umsetzen, bevor Varianten eines bestehenden Werkzeugs poliert werden. |
+| **Werkzeuge und Export** | 15 Programme sind inventarisiert. Ob eine Option sichtbar andere Ergebnisse erzeugt oder bereits automatisch abgedeckt ist, ist pro Ergebnis noch nicht vollständig entschieden. | Pro Aufgabe Eingabe, sichtbares Ergebnis und Wiederverwendung bewerten. Bestehende Studio-Wege mit passenden ScummC-Originalausgaben vergleichen. Eine fehlende Option nur dann als neue Bedienung behandeln, wenn sie einen anderen nutzbaren Ausgang erzeugt. |
+| **Text, Sprache und Speichern** | Die 16 noch nicht geprüften Compiler-Namen stehen in einem Bereich, sind aber keine 16 fehlenden Bedienelemente. Darunter sind gemeinsame Textkanäle, Schriftressourcen, eine interne Textmaske und die Soundpolitik beim Speichern. | Vor neuer UI vorhandene Autorenwege testen und native Alias-/Zielgrenzen belegen. `clearCharsetMask` leert nur den [Maskenpuffer](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/gfx.cpp#L1321-L1324); daraus weder „laufende Meldung beenden“ noch „Bildtext löschen“ ableiten. `saveSound` separat als [Spielstandsverhalten](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3273-L3282) prüfen, nicht als Tonexport. |
+| **Laufzeitgrenzen und Musiksteuerung** | Von 15 Einträgen mit Prüfbedarf betreffen 12 iMUSE. Die drei übrigen sind Figuren-Clipping, Neuzeichnen und die historische Pixelsignatur. | Erst gemeinsam nach Autorenaufgabe und Zielprofil entscheiden; nur funktionsgleiche vorhandene Wege zusammenfassen. Grundfunktionen nicht hinter Schlag-, Spur- oder Klangvarianten einzelner Abläufe zurückstellen. |
+
+Eine Arbeitsgruppe ist erst geschlossen, wenn jeder belegte Quellenfall
+entweder einem nachgewiesenen normalen Autorenweg oder einer belegten
+Grenze zugeordnet ist. Ein echter fehlender Weg bleibt ausdrücklich
+offen. Eine bloße Zuordnung ändert weder die Produktabnahmen noch den
+Umfang von 2-V6.
+
 ### Textausgabe: sechs Wege statt 60 Bedienelemente
 
 Die [ScummC-Quellliste](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L775-L791)

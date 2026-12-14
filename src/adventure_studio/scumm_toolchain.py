@@ -50,13 +50,21 @@ def _voice_charset(document, resources: Path, upstream: Path,
     texts += [cue.source_text for cue in dialogue_cues]
     from .scumm_project import RenameActorStep
     from .scumm_cue_condition import walk_cue_actions
-    interaction_text = (step.text + step.suffix if isinstance(step, RoomNoticeStep) else
-                        step.name if isinstance(step, RenameActorStep) else step.label or ""
-                        for sequence in document.interaction_sequences for step in sequence.steps
-                        if isinstance(step, (RoomNoticeStep, RenameActorStep, VerbPresentationStep)))
-    cue_text = (step.text + step.suffix for cue in document.room_cues for step in walk_cue_actions(cue.steps)
-                if isinstance(step, RoomNoticeStep))
-    screen_text = (*interaction_text, *cue_text)
+    from .scumm_live_caption import SetCaptionValueStep
+
+    screen_text = []
+    action_groups = [*(sequence.steps for sequence in document.interaction_sequences),
+                     *(cue.steps for cue in document.room_cues)]
+    for steps in action_groups:
+        for step in walk_cue_actions(steps):
+            if isinstance(step, RoomNoticeStep):
+                screen_text.extend(step.text_literals())
+            elif isinstance(step, SetCaptionValueStep):
+                screen_text.append(step.text)
+            elif isinstance(step, RenameActorStep):
+                screen_text.append(step.name)
+            elif isinstance(step, VerbPresentationStep) and step.label:
+                screen_text.append(step.label)
     notice_glyphs = sorted({char for value in screen_text for char in value if ord(char) > 126})
     texts.extend(notice_glyphs)
     if not has_variants and not any(ord(char) > 126 for text in texts for char in text):
@@ -208,7 +216,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                        graphical_language_buttons: bool = False,
                        screen_language_gui: bool = False,
                        stock_fonts_probe: bool = False, *, native_inspection=None, native_boot_value=None,
-                       write_room_names: bool = False, write_dependency_report: bool = False) -> Path:
+                       write_room_names: bool = False, write_dependency_report: bool = False,
+                       write_linker_bundle: bool = False) -> Path:
     """Compile and link all validated rooms; return a loadable research fixture."""
     document = parse_document((build_directory / "project.json").read_text(encoding="utf-8"))
     from .scumm_native_predicates import GEOMETRIC_WALKBOX
@@ -336,7 +345,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     bootstrap, header = inject_inventory_cues(bootstrap, header, start, tuple(
         (global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
          cue.native_start_flags)
-        for cue in document.room_cues if cue.start_on_inventory_update))
+        for cue in document.room_cues if cue.start_on_inventory_update), item_filters={
+            global_cue_symbol(cue): (cue.inventory_update_item if "::" in cue.inventory_update_item
+                                    else f"{cue.room}::{cue.inventory_update_item}")
+            for cue in document.room_cues if cue.inventory_update_item is not None
+        })
     from .scumm_assets import runtime_object_name_symbol
     bootstrap = inject_save_load_cues(bootstrap, *(
         tuple((global_cue_symbol(cue), tuple(game_variable_symbol(value) for value in room_cue_inputs(cue)),
@@ -451,9 +464,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         document.interaction_sequences,
     )
     if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues or renamed_objects:
-        from .scumm_assets import inventory_use_sources, object_arrival_rooms, room_combination_bindings, scummc_room_source
+        from .scumm_assets import (initial_object_class_symbols, inventory_use_sources, object_arrival_rooms,
+                                   room_combination_bindings, scummc_room_source)
         sources = inventory_use_sources(document.rooms)
         native_arrivals = object_arrival_rooms(document.rooms)
+        class_symbols = initial_object_class_symbols(document.rooms)
         for room in document.rooms:
             if not (localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues
                     or room.name in renamed_objects):
@@ -468,7 +483,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                    use_source_ids={item for owner, item in sources if owner == room.name},
                                    combination_bindings=room_combination_bindings(room.name, document.rooms),
                                    traversed_passages=traversed_passages,
-                                   runtime_object_names=renamed_objects.get(room.name))
+                                   runtime_object_names=renamed_objects.get(room.name),
+                                   initial_class_symbols=class_symbols)
             if graphical_language_buttons and action_labels.names:
                 room_source = refresh_action_labels_after_language_change(room_source, qualified=True)
             (resources / f"{room.name}.scc").write_text(room_source, encoding="utf-8")
@@ -548,6 +564,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                for sequence in document.interaction_sequences for step in sequence.steps):
             bootstrap, header = install_cursor_restore(bootstrap, header, cursor)
     from .scumm_cue_condition import walk_cue_actions
+    from .scumm_named_calculation import CalculateWithNamedFormula, install_named_calculations
+    used_formulas = {step.calculation_id for scene in document.interaction_sequences
+                     for step in walk_cue_actions(scene.steps) if isinstance(step, CalculateWithNamedFormula)}
+    bootstrap, header = install_named_calculations(
+        bootstrap, header, tuple(item for item in document.named_calculations if item.id in used_formulas))
     controls = tuple(step for steps in
                      (*(scene.steps for scene in document.interaction_sequences),
                       *(walk_cue_actions((*cue.steps, *cue.on_cancel)) for cue in document.room_cues))
@@ -688,7 +709,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             raise RuntimeError(f"ScummC did not produce {target.name}")
         collect_dependencies(f"Raum {room.name}", compiler_source, resources)
         repeats = tuple((cue.scope, len(room_cue_inputs(cue)) + len(room_cue_temporaries(cue)),
-                         None if cue.repeat_until_stopped else cue.repetitions)
+                         None if cue.repeat_until_stopped else cue.repetitions,
+                         cue.repeat_until_stopped and cue.handoff_to is not None)
                         for cue in document.room_cues if cue.room == room.name and cue.steps
                         and (cue.repeat_until_stopped or cue.repetitions > 1))
         if repeats:
@@ -728,10 +750,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         staged = Path(tmp).resolve()
         target = staged / "tentacle"
         name_options = ["-write-room-names"] if write_room_names else []
-        runner([str(linker), "-o", str(target), "-key", "0x69", *name_options,
-                *floating_prop_link_options(document), *inventory_link_options(document.rooms),
-                *array_link_options(bootstrap, document.interaction_sequences),
-                str(bootstrap_object), *(str(obj) for obj in objects)], check=True, cwd=road)
+        link_options = ["-key", "0x69", *name_options, *floating_prop_link_options(document),
+                        *inventory_link_options(document.rooms),
+                        *array_link_options(bootstrap, document.interaction_sequences)]
+        linked_objects = (bootstrap_object, *objects)
+        runner([str(linker), "-o", str(target), *link_options, *map(str, linked_objects)],
+               check=True, cwd=road)
         for suffix in (".000", ".001"):
             binary = target.with_suffix(suffix)
             if not binary.is_file() or binary.stat().st_size == 0:
@@ -741,6 +765,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             validate_linked_cursor(target.with_suffix(".001").read_bytes())
         sou = target.with_suffix(".sou")
         validate_classic_sou(sou.read_bytes() if sou.is_file() else None, classic_voices)
+        from .scumm_link_bundle import LINK_BUNDLE_NAME, write_link_bundle
+        if write_linker_bundle:
+            outputs = [target.with_suffix(".000"), target.with_suffix(".001")]
+            if classic_voices:
+                outputs.append(sou)
+            write_link_bundle(staged / LINK_BUNDLE_NAME, linker, link_options, linked_objects, outputs)
         shutil.copyfile(resources / "game-goal.json", staged / "game-goal.json")
         from .scumm_build_dependencies import DEPENDENCY_REPORT_NAME
         if dependency_rows:
@@ -756,6 +786,10 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             (staged / DEPENDENCY_REPORT_NAME).replace(output / DEPENDENCY_REPORT_NAME)
         else:
             (output / DEPENDENCY_REPORT_NAME).unlink(missing_ok=True)
+        if write_linker_bundle:
+            (staged / LINK_BUNDLE_NAME).replace(output / LINK_BUNDLE_NAME)
+        else:
+            (output / LINK_BUNDLE_NAME).unlink(missing_ok=True)
         if classic_voices:
             sou.replace(output / sou.name)
         else:

@@ -31,9 +31,8 @@ def palette_cycles(raw, room_name):
 
 
 def _protected(room):
-    return {0} | {index for hotspot in room.hotspots for pixels in
-                  (hotspot.sprite_pixels, hotspot.open_sprite_pixels, hotspot.third_sprite_pixels)
-                  if pixels is not None for index in pixels}
+    return {0} | {index for hotspot in room.hotspots for _, image in hotspot.image_states()
+                  for index in image.pixels}
 
 
 def palette_index_overview(raw, room_name):

@@ -11,6 +11,7 @@ import re
 import tempfile
 import unicodedata
 
+from .scumm_named_calculation import CalculateWithNamedFormula, NamedCalculation
 from .scumm_value_calculation import CALCULATE_GAME_VALUE_KIND, CalculateGameValueStep, calculation_from_form
 
 from .scumm_music_loop import (
@@ -25,7 +26,7 @@ from .scumm_project import (
     PUZZLE_FLAG_ACTIONS, PUZZLE_FLAG_SET, PUZZLE_FLAG_CLEAR, is_puzzle_flag, puzzle_flag_label, puzzle_flag_reference,
     puzzle_flag_form_target, puzzle_flag_form_value,
 )
-from .scumm_project import STOP_OTHER_SCRIPTS_KIND, StopOtherScriptsStep
+from .scumm_project import STOP_OTHER_SCRIPTS_KIND, StopOtherScriptsStep, NamedObjectClass
 from .scumm_music_queue import (CLEAR_MUSIC_QUEUE_KIND, MUSIC_QUEUE_QUERIES, MUSIC_QUEUE_VALUE_KIND, QUEUE_MUSIC_KIND,
                                ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep)
 from .studio_screen_overlay import SCREEN_OVERLAY_KIND, ScreenOverlayStep, import_screen_overlay
@@ -34,7 +35,7 @@ from .scumm_cue_cases import CASES_CUE_KIND, CueCases, cue_cases_from_form
 from .scumm_cue_repeat import CUE_REPEAT_ACTIONS, CueRepeatAction
 from .scumm_cue_condition import (
     BRANCH_CUE_KIND, CONTINUE_CUE_KIND, BranchCue, ContinueCueIf,
-    cue_operand_description, cue_operand_from_form, cue_operand_to_form,
+    cue_operand_description, cue_operand_from_form, cue_operand_to_form, walk_cue_actions,
 )
 from .scumm_cue_local_layout import CUE_TEMPORARY_LABELS, CueTemporaryValue
 from .scumm_glyph_code_copy import CAPTION_COPY_KIND, CopyGlyphCodeStep, GlyphCodeSource
@@ -104,7 +105,7 @@ from .scumm_queued_actor_turn import (HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FA
 from .scumm_actor_scale import ActorScaleStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND, RoomPaletteTransition, palette_transition_frames
-from .scumm_frame_wait import FRAME_WAIT_KIND, WaitScriptUpdates
+from .scumm_frame_wait import DIALOGUE_WAIT_KIND, FRAME_WAIT_KIND, WaitForActiveMessage, WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer, apply_palette_action
 from .scumm_room_shadow import (
     ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND, SHADOW_SOURCE_UNCHANGED,
@@ -112,7 +113,7 @@ from .scumm_room_shadow import (
 )
 from .scumm_room_cycle_speed import RoomCycleSpeed, native_cycle_ticks
 from .scumm_room_palette_sets import RoomPaletteSwitch
-from .scumm_assets import CAMERA_HOLD_MAX_TICKS, CameraCue, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale, talk_opening_line_id
+from .scumm_assets import AUTHORED_OBJECT_CLASS_SLOTS, CAMERA_HOLD_MAX_TICKS, MAX_OBJECT_IMAGE_STATE, CameraCue, ObjectImageState, RoomAsset, RoomHotspot, ScaleCurve, UseRule, Walkbox, ZPlane, expected_vertical_scale, talk_opening_line_id
 
 
 THOUGHT_KIND = "Gedanken einer Figur anzeigen"
@@ -517,6 +518,73 @@ def author_object_approach_direction(raw: str, room_name: str, hotspot_id: str,
     if room is None or all(h.id != hotspot_id for h in room.hotspots):
         raise ValueError("Bitte ein vorhandenes Raumobjekt wählen.")
     updated = replace(room, hotspots=tuple(replace(h, approach_direction=direction)
+                                          if h.id == hotspot_id else h for h in room.hotspots))
+    return _checked(replace(document, rooms=tuple(updated if r.name == room_name else r
+                                                   for r in document.rooms)))
+
+
+OBJECT_CLASS_ACTIONS = ("Objektklasse setzen", "Objektklasse entfernen")
+
+
+def named_object_class_action_target(obj, slot):
+    return f"property:{obj}:{slot}"
+
+
+def resolve_named_object_class_action(document, kind, target, amount):
+    if kind not in OBJECT_CLASS_ACTIONS or not isinstance(target, str) or not target.startswith("property:"):
+        return target, amount
+    token, _, index = target.rpartition(":")
+    if not index.isascii() or not index.isdecimal() or len(index) > 2:
+        raise ValueError("Bitte eine vorhandene Objekteigenschaft wählen.")
+    slot = int(index)
+    if not any(item.slot == slot for item in document.object_classes):
+        raise ValueError("Bitte eine vorhandene Objekteigenschaft wählen.")
+    return token.removeprefix("property:"), slot
+
+
+def named_object_class_condition_target(target, slot):
+    return f"{target}@{slot}"
+
+
+def create_object_class(raw: str, label: str) -> tuple[str, int]:
+    document = parse_document(raw)
+    if not isinstance(label, str) or not label.strip():
+        raise ValueError("Bitte einen Namen für die Objekteigenschaft eingeben.")
+    label = unicodedata.normalize("NFC", label.strip())
+    for item in document.object_classes:
+        if item.label.casefold() == label.casefold():
+            return raw, item.slot
+
+    def class_steps(steps):
+        return {step.class_id for step in walk_cue_actions(steps) if isinstance(step, ObjectClassStep)}
+
+    occupied = {item.slot for item in document.object_classes}
+    for sequence in document.interaction_sequences:
+        occupied.update(class_steps(sequence.steps))
+        if isinstance(sequence.condition_native, ObjectClassPredicate):
+            occupied.add(sequence.condition_native.class_id)
+        occupied.update(value for _, target, _, value in sequence.condition_tail
+                        if target.startswith(f"native:{OBJECT_CLASS}:") and type(value) is int)
+    for cue in document.room_cues:
+        occupied.update(class_steps((*cue.steps, *cue.on_cancel)))
+    free = AUTHORED_OBJECT_CLASS_SLOTS - occupied
+    if not free:
+        raise ValueError("Alle nativen Klassenplätze für eigene Objekteigenschaften sind belegt.")
+    slot = min(free)
+    item = NamedObjectClass(slot, label)
+    return _checked(replace(document, object_classes=(*document.object_classes, item))), slot
+
+
+def author_object_starting_classes(raw: str, room_name: str, hotspot_id: str, slots) -> str:
+    document = parse_document(raw)
+    room = next((r for r in document.rooms if r.name == room_name), None)
+    if room is None or all(h.id != hotspot_id for h in room.hotspots):
+        raise ValueError("Bitte ein vorhandenes Raumobjekt wählen.")
+    available = {item.slot for item in document.object_classes}
+    if (not isinstance(slots, (tuple, list)) or any(type(slot) is not int or slot not in available for slot in slots)
+            or len(set(slots)) != len(slots)):
+        raise ValueError("Für das Raumobjekt vorhandene Starteigenschaften einmalig auswählen.")
+    updated = replace(room, hotspots=tuple(replace(h, initial_object_classes=tuple(sorted(slots)))
                                           if h.id == hotspot_id else h for h in room.hotspots))
     return _checked(replace(document, rooms=tuple(updated if r.name == room_name else r
                                                    for r in document.rooms)))
@@ -1326,8 +1394,7 @@ def scale_object_state_choices(raw: str, room_name: str, object_id: str | None):
 def _scale_object_states(obj: RoomHotspot | None) -> tuple[int, ...]:
     if obj is None or obj.sprite_pixels is None:
         return ()
-    return ((0, 1) + ((2,) if obj.open_sprite_pixels is not None else ())
-            + ((3,) if obj.third_sprite_pixels is not None else ()))
+    return (0, *(number for number, _ in obj.image_states()))
 
 
 def _validate_scale_object_layers(raw: str, room_name: str, layers):
@@ -1413,7 +1480,7 @@ def render_scale_object_layers(raw: str, room_name: str, layers, plane_index: in
         if state == 0:
             continue
         obj = objects[object_id]
-        prefix = ("", "open_", "third_")[state - 1]
+        image = obj.image_state(state)
         position = (obj.x // 8 * 8, obj.y)
         from .scumm_object_background_key import compose_object_indices
 
@@ -1421,12 +1488,10 @@ def render_scale_object_layers(raw: str, room_name: str, layers, plane_index: in
                                  compose_object_indices(room, obj, state, obj.object_background_key))
         sprite.putpalette(palette)
         art.paste(sprite.convert("RGB"), position)
-        if 1 <= plane_index <= 4:
-            field = prefix + "object_zplane" + (str(plane_index) if plane_index > 1 else "") + "_pixels"
-            pixels = getattr(obj, field)
-            if pixels is not None:
-                mask.paste(Image.frombytes("L", (obj.width, obj.height), pixels).point(
-                    [0, 255] + [0] * 254), position)
+        if 1 <= plane_index <= len(image.masks):
+            pixels = image.masks[plane_index - 1]
+            mask.paste(Image.frombytes("L", (obj.width, obj.height), pixels).point(
+                [0, 255] + [0] * 254), position)
     return art, mask
 
 
@@ -1838,8 +1903,8 @@ def remove_room_zplane(raw: str, draft: ZPlaneDraft) -> str:
         for item in document.rooms)))
 
 
-def _import_object_state_image(raw: str, room_name: str, hotspot_id: str, png_path: str, state: int) -> str:
-    """Author an existing IM01, decoration IM02 or existing object's IM03."""
+def import_object_state_image(raw: str, room_name: str, hotspot_id: str, png_path: str, state: int) -> str:
+    """Import PNG into a visible state without changing the other images."""
     from PIL import Image
 
     document = parse_document(raw)
@@ -1847,8 +1912,10 @@ def _import_object_state_image(raw: str, room_name: str, hotspot_id: str, png_pa
     hotspot = next((h for h in room.hotspots if h.id == hotspot_id), None) if room else None
     if hotspot is None or hotspot.sprite_pixels is None:
         raise ValueError("Objektbild benötigt ein vorhandenes Grundbild")
-    if state == 3 and hotspot.open_sprite_pixels is None:
-        raise ValueError("IM03 benötigt ein Objekt mit Grundbild und offenem Bild")
+    if type(state) is not int or not 1 <= state <= MAX_OBJECT_IMAGE_STATE:
+        raise ValueError(f"Bildzustand muss zwischen 1 und {MAX_OBJECT_IMAGE_STATE} liegen.")
+    if state > 2 and hotspot.image_state(state - 1) is None:
+        raise ValueError(f"Zuerst Bildzustand {state - 1} hinzufügen.")
     if state == 2 and (hotspot.pickup or hotspot.exit_destination is not None
                        or hotspot.talk_lines or any(r.speaker_id == hotspot.id for r in room.talk_rules)
                        or any(r.target_id == hotspot.id for r in room.use_rules)):
@@ -1870,9 +1937,10 @@ def _import_object_state_image(raw: str, room_name: str, hotspot_id: str, png_pa
                 pixels.append(palette[rgb])
     except (OSError, Image.DecompressionBombError) as error:
         raise ValueError(f"PNG-Objektbild nicht lesbar: {error}") from error
-    updated = (replace(hotspot, sprite_pixels=bytes(pixels), authored_sprite=True)
-               if state == 1 else replace(hotspot, **{
-                   ('open_sprite_pixels' if state == 2 else 'third_sprite_pixels'): bytes(pixels)}))
+    current = hotspot.image_state(state)
+    updated = hotspot.with_image_state(state, ObjectImageState(bytes(pixels), current.masks if current else ()))
+    if state == 1:
+        updated = replace(updated, authored_sprite=True)
     if state in hotspot.indexed_sprite_states:
         updated = replace(updated, indexed_sprite_states=tuple(
             selected for selected in hotspot.indexed_sprite_states if selected != state
@@ -1884,20 +1952,20 @@ def _import_object_state_image(raw: str, room_name: str, hotspot_id: str, png_pa
 
 
 def import_object_base_image(raw: str, room_name: str, hotspot_id: str, png_path: str) -> str:
-    return _import_object_state_image(raw, room_name, hotspot_id, png_path, 1)
+    return import_object_state_image(raw, room_name, hotspot_id, png_path, 1)
 
 
 def import_object_open_image(raw: str, room_name: str, hotspot_id: str, png_path: str) -> str:
-    return _import_object_state_image(raw, room_name, hotspot_id, png_path, 2)
+    return import_object_state_image(raw, room_name, hotspot_id, png_path, 2)
 
 
 def import_object_third_image(raw: str, room_name: str, hotspot_id: str, png_path: str) -> str:
-    return _import_object_state_image(raw, room_name, hotspot_id, png_path, 3)
+    return import_object_state_image(raw, room_name, hotspot_id, png_path, 3)
 
 
 def import_object_zplane(raw: str, room_name: str, hotspot_id: str, png_path: str,
                          image_state: int = 1, zplane_index: int = 1) -> str:
-    """Assign independent PNG masks: IM01/IM02/IM03 ZP01–04."""
+    """Assign a PNG mask to one visible image state."""
     from PIL import Image
 
     document = parse_document(raw)
@@ -1907,41 +1975,12 @@ def import_object_zplane(raw: str, room_name: str, hotspot_id: str, png_path: st
     hotspot = next((item for item in room.hotspots if item.id == hotspot_id), None)
     if hotspot is None or hotspot.sprite_pixels is None:
         raise ValueError("Objekt-Z-Maske benötigt ein vorhandenes Objektbild")
-    if type(image_state) is not int or image_state not in (1, 2, 3):
-        raise ValueError("Objekt-Z-Maske unterstützt Bildzustand 1, 2 oder 3")
-    if image_state == 3 and hotspot.third_sprite_pixels is None:
-        raise ValueError("Bildzustand 3 benötigt ein vorhandenes drittes Objektbild")
-    if image_state == 2 and hotspot.open_sprite_pixels is None:
-        raise ValueError("Bildzustand 2 benötigt ein vorhandenes offenes Objektbild")
-    if type(zplane_index) is not int or zplane_index not in (1, 2, 3, 4):
-        raise ValueError("Objekt-Z-Ebene muss für IM01, IM02 oder IM03 1 bis 4 sein")
-    if image_state == 3 and zplane_index == 4 and (
-            hotspot.third_object_zplane_pixels is None or hotspot.third_object_zplane2_pixels is None
-            or hotspot.third_object_zplane3_pixels is None):
-        raise ValueError("IM03 ZP04 benötigt zunächst IM03 ZP01, ZP02 und ZP03")
-    if image_state == 3 and zplane_index == 3 and (
-            hotspot.third_object_zplane_pixels is None or hotspot.third_object_zplane2_pixels is None):
-        raise ValueError("IM03 ZP03 benötigt zunächst IM03 ZP01 und ZP02")
-    if image_state == 3 and zplane_index == 2 and hotspot.third_object_zplane_pixels is None:
-        raise ValueError("IM03 ZP02 benötigt zunächst IM03 ZP01")
-    if zplane_index == 2 and image_state == 1 and hotspot.object_zplane_pixels is None:
-        raise ValueError("Objekt-Z-Ebene 2 benötigt zunächst ZP01 im Grundbild")
-    if zplane_index == 3 and image_state == 1 and (
-            hotspot.object_zplane_pixels is None or hotspot.object_zplane2_pixels is None):
-        raise ValueError("IM01 ZP03 benötigt zunächst ZP01 und ZP02 im Grundbild")
-    if zplane_index == 4 and image_state == 1 and (
-            hotspot.object_zplane_pixels is None or hotspot.object_zplane2_pixels is None
-            or hotspot.object_zplane3_pixels is None):
-        raise ValueError("IM01 ZP04 benötigt zunächst ZP01, ZP02 und ZP03 im Grundbild")
-    if zplane_index == 4 and image_state == 2 and (
-            hotspot.open_object_zplane_pixels is None or hotspot.open_object_zplane2_pixels is None
-            or hotspot.open_object_zplane3_pixels is None):
-        raise ValueError("IM02 ZP04 benötigt zunächst ZP01, ZP02 und ZP03 im offenen Bild")
-    if zplane_index == 3 and image_state == 2 and (
-            hotspot.open_object_zplane_pixels is None or hotspot.open_object_zplane2_pixels is None):
-        raise ValueError("IM02 ZP03 benötigt zunächst ZP01 und ZP02 im offenen Bild")
-    if zplane_index == 2 and image_state == 2 and hotspot.open_object_zplane_pixels is None:
-        raise ValueError("IM02 ZP02 benötigt zunächst ZP01 im offenen Bild")
+    if type(image_state) is not int or (current := hotspot.image_state(image_state)) is None:
+        raise ValueError("Bitte einen vorhandenen Objektbildzustand wählen.")
+    if type(zplane_index) is not int or not 1 <= zplane_index <= 4:
+        raise ValueError("Objekt-Z-Ebene muss zwischen 1 und 4 liegen.")
+    if zplane_index > len(current.masks) + 1:
+        raise ValueError(f"ZP{zplane_index:02} benötigt zuerst die vorherige Ebene dieses Bildzustands.")
     path = Path(png_path)
     if path.suffix.lower() != ".png":
         raise ValueError("Bitte eine PNG-Objekt-Z-Maske wählen")
@@ -1958,28 +1997,9 @@ def import_object_zplane(raw: str, room_name: str, hotspot_id: str, png_path: st
             )
     except (OSError, Image.DecompressionBombError) as error:
         raise ValueError(f"PNG-Objekt-Z-Maske nicht lesbar: {error}") from error
-    updated = (replace(hotspot, third_object_zplane4_pixels=pixels)
-               if (image_state, zplane_index) == (3, 4)
-               else replace(hotspot, third_object_zplane3_pixels=pixels)
-               if (image_state, zplane_index) == (3, 3)
-               else replace(hotspot, third_object_zplane2_pixels=pixels)
-               if (image_state, zplane_index) == (3, 2)
-               else replace(hotspot, third_object_zplane_pixels=pixels)
-               if image_state == 3
-               else replace(hotspot, open_object_zplane4_pixels=pixels)
-               if (image_state, zplane_index) == (2, 4)
-               else replace(hotspot, object_zplane4_pixels=pixels)
-               if (image_state, zplane_index) == (1, 4)
-               else replace(hotspot, open_object_zplane3_pixels=pixels)
-               if (image_state, zplane_index) == (2, 3)
-               else replace(hotspot, object_zplane3_pixels=pixels)
-               if (image_state, zplane_index) == (1, 3)
-               else replace(hotspot, object_zplane2_pixels=pixels)
-               if (image_state, zplane_index) == (1, 2)
-               else replace(hotspot, open_object_zplane2_pixels=pixels)
-               if (image_state, zplane_index) == (2, 2)
-               else replace(hotspot, object_zplane_pixels=pixels) if image_state == 1
-               else replace(hotspot, open_object_zplane_pixels=pixels))
+    masks = list(current.masks)
+    masks[zplane_index - 1:zplane_index] = [pixels]
+    updated = hotspot.with_image_state(image_state, replace(current, masks=tuple(masks)))
     rooms = tuple(
         replace(item, hotspots=tuple(updated if obj.id == hotspot_id else obj for obj in item.hotspots))
         if item.name == room_name else item for item in document.rooms
@@ -1993,21 +2013,15 @@ ObjectZPlaneDraft = tuple[str, str, int, int, tuple[int, int], bytes, bytes | No
 
 def _object_zplane_target(document: GameDocument, room_name: str, hotspot_id: str,
                           state: int, layer: int):
-    if type(state) is not int or state not in (1, 2, 3) or type(layer) is not int or not 1 <= layer <= 4:
+    if type(state) is not int or type(layer) is not int or not 1 <= layer <= 4:
         return None
     room = next((r for r in document.rooms if r.name == room_name), None)
     hotspot = next((h for h in room.hotspots if h.id == hotspot_id), None) if room else None
-    if hotspot is None:
+    image = hotspot.image_state(state) if hotspot is not None else None
+    if image is None or layer > len(image.masks) + 1:
         return None
-    prefix = ("", "open_", "third_")[state - 1]
-    field = prefix + "object_zplane" + (str(layer) if layer > 1 else "") + "_pixels"
-    sprite = getattr(hotspot, prefix + "sprite_pixels")
-    mask = getattr(hotspot, field)
-    if sprite is None or any(getattr(hotspot, prefix + "object_zplane" +
-                                    (str(i) if i > 1 else "") + "_pixels") is None
-                             for i in range(1, layer)):
-        return None
-    return room, hotspot, field, sprite, mask
+    mask = image.masks[layer - 1] if layer <= len(image.masks) else None
+    return room, hotspot, image, image.pixels, mask
 
 
 def load_object_zplane_draft(raw: str, room_name: str, hotspot_id: str,
@@ -2055,8 +2069,11 @@ def render_object_zplane_draft(raw: str, draft: ObjectZPlaneDraft):
 
 def commit_object_zplane_draft(raw: str, draft: ObjectZPlaneDraft) -> str:
     document = parse_document(raw)
-    room, hotspot, field, _, _ = _check_object_zplane_draft(document, draft)
-    updated = replace(hotspot, **{field: draft[7]})
+    room, hotspot, image, _, _ = _check_object_zplane_draft(document, draft)
+    state, layer = draft[2:4]
+    masks = list(image.masks)
+    masks[layer - 1:layer] = [draft[7]]
+    updated = hotspot.with_image_state(state, replace(image, masks=tuple(masks)))
     return _checked(replace(document, rooms=tuple(
         replace(item, hotspots=tuple(updated if h.id == hotspot.id else h for h in item.hotspots))
         if item.name == room.name else item for item in document.rooms)))
@@ -2065,7 +2082,7 @@ def commit_object_zplane_draft(raw: str, draft: ObjectZPlaneDraft) -> str:
 def remove_object_zplane(raw: str, draft: ObjectZPlaneDraft) -> str:
     """Remove only the highest saved mask of the selected object image state."""
     document = parse_document(raw)
-    room, hotspot, field, _, _ = _check_object_zplane_draft(document, draft)
+    room, hotspot, image, _, _ = _check_object_zplane_draft(document, draft)
     if draft[6] is None or draft[6] != draft[7]:
         raise ValueError("Bitte zuerst den gespeicherten Objekt-Z-Masken-Entwurf laden")
     state, layer = draft[2:4]
@@ -2073,7 +2090,7 @@ def remove_object_zplane(raw: str, draft: ObjectZPlaneDraft) -> str:
         higher = _object_zplane_target(document, room.name, hotspot.id, state, layer + 1)
         if higher is not None and higher[4] is not None:
             raise ValueError("Nur die höchste vorhandene Objekt-Z-Ebene dieses Bildzustands kann gelöscht werden")
-    updated = replace(hotspot, **{field: None})
+    updated = hotspot.with_image_state(state, replace(image, masks=image.masks[:-1]))
     return _checked(replace(document, rooms=tuple(
         replace(item, hotspots=tuple(updated if h.id == hotspot.id else h for h in item.hotspots))
         if item.name == room.name else item for item in document.rooms)))
@@ -4313,6 +4330,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
         if removed.authored_hotspot_position or removed.approach_direction is not None:
             raise ValueError(f"Story removed positioned or oriented native hotspot: {room.name}/{removed.id}")
+        if removed.initial_object_classes:
+            raise ValueError(f"Story removed object with initial properties: {room.name}/{removed.id}")
         if removed.authored_sprite:
             raise ValueError(f"Story removed native IM01 target: {room.name}/{removed.id}")
         if removed.object_background_key is not None:
@@ -4427,6 +4446,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             if (old_hotspot.authored_hotspot_position
                     and (room.name, hotspot.id) not in story_items):
                 hotspot = replace(hotspot, x=old_hotspot.x, y=old_hotspot.y, authored_hotspot_position=True)
+            if old_hotspot.initial_object_classes:
+                hotspot = replace(hotspot, initial_object_classes=old_hotspot.initial_object_classes)
             if old_hotspot.approach_direction is not None:
                 hotspot = replace(hotspot, approach_direction=old_hotspot.approach_direction)
             if old_hotspot.parent_id is not None:
@@ -4484,6 +4505,13 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 except KeyError as error:
                     raise ValueError(f"Story removed native IM03 palette color: {room.name}/{hotspot.id}") from error
                 hotspot = replace(hotspot, third_sprite_pixels=third)
+            if old_hotspot.extra_image_states:
+                try:
+                    extras = tuple(replace(image, pixels=saved_sprite_indices(image.pixels, number))
+                                   for number, image in enumerate(old_hotspot.extra_image_states, 4))
+                except KeyError as error:
+                    raise ValueError(f"Story removed native object image palette color: {room.name}/{hotspot.id}") from error
+                hotspot = replace(hotspot, extra_image_states=extras)
             authored_hotspots.append(hotspot)
         for removed in native_hotspots.values():
             reject_removed_hotspot(previous, removed)
@@ -4577,11 +4605,50 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        cursor_action_order=native.cursor_action_order,
                        shared_room_routes=native.shared_room_routes,
                        state_lists=native.state_lists, state_grids=native.state_grids,
+                       object_classes=native.object_classes, named_calculations=native.named_calculations,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
                        speaking_sequence_templates=native.speaking_sequence_templates)
     return canonical_json(composed)
+
+
+NAMED_CALCULATION_KIND = "Benannte Berechnung anwenden"
+
+
+def save_named_calculation(raw, identifier, label, inputs, expression, zero_divisor_result=None):
+    document = parse_document(raw)
+    items = list(document.named_calculations)
+    if identifier is None:
+        occupied = {item.id for item in items}
+        number = 1
+        while f"Formula{number}" in occupied:
+            number += 1
+        identifier = f"Formula{number}"
+        items.append(NamedCalculation(identifier, label, inputs, expression, zero_divisor_result))
+    else:
+        index = next((index for index, item in enumerate(items) if item.id == identifier), None)
+        if index is None:
+            raise ValueError("Bitte eine vorhandene Berechnung wählen.")
+        if items[index].inputs != inputs and _formula_in_use(document, identifier):
+            raise ValueError("Diese Berechnung wird verwendet. Zum Ändern der Eingaben zuerst eine neue Berechnung anlegen.")
+        items[index] = NamedCalculation(identifier, label, inputs, expression, zero_divisor_result)
+    return _checked(replace(document, named_calculations=tuple(items))), identifier
+
+
+def _formula_in_use(document, identifier):
+    return any(isinstance(step, CalculateWithNamedFormula) and step.calculation_id == identifier
+               for scene in document.interaction_sequences for step in walk_cue_actions(scene.steps))
+
+
+def remove_named_calculation(raw, identifier):
+    document = parse_document(raw)
+    items = tuple(item for item in document.named_calculations if item.id != identifier)
+    if len(items) == len(document.named_calculations):
+        raise ValueError("Bitte eine vorhandene Berechnung wählen.")
+    if _formula_in_use(document, identifier):
+        raise ValueError("Diese Berechnung wird noch in einer Interaktion verwendet.")
+    return _checked(replace(document, named_calculations=items))
 
 
 def save_shared_room_route(raw, route_id, label, initial_room):
@@ -4761,8 +4828,9 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
                   start_on_entry: bool | None = None, scope: str | None = None,
                   start_on_game: bool | None = None, start_on_exit: bool | None = None,
                   start_on_inventory_update: bool | None = None, save_load_trigger: str | None = None,
+                  inventory_update_item: str | None = None,
                   start_on_unhandled_action: bool | None = None, scene_boundary_trigger: str | None = None,
-                  unhandled_action_verb: str | None = None,
+                  unhandled_action_verb: str | None = None, zone_trigger=None,
                   continue_during_scene: bool | None = None,
                   allow_parallel_starts: bool | None = None, handoff_to: str | None = None,
                   repetitions: int | None = None, repeat_until_stopped: bool | None = None) -> tuple[str, str]:
@@ -4779,6 +4847,10 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
         settings["start_on_exit"] = start_on_exit
     if start_on_inventory_update is not None:
         settings["start_on_inventory_update"] = start_on_inventory_update
+    if inventory_update_item is not None:
+        settings["inventory_update_item"] = None if inventory_update_item == "" else inventory_update_item
+    elif start_on_inventory_update is False:
+        settings["inventory_update_item"] = None
     if save_load_trigger is not None:
         settings["save_load_trigger"] = None if save_load_trigger == "" else save_load_trigger
     if start_on_unhandled_action is not None:
@@ -4789,6 +4861,8 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
         settings["unhandled_action_verb"] = None
     if scene_boundary_trigger is not None:
         settings["scene_boundary_trigger"] = None if scene_boundary_trigger == "" else scene_boundary_trigger
+    if zone_trigger is not None:
+        settings["zone_trigger"] = None if zone_trigger == "" else zone_trigger
     if continue_during_scene is not None:
         settings["continue_during_scene"] = continue_during_scene
     if allow_parallel_starts is not None:
@@ -4881,6 +4955,8 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
             return CueTemporaryValue(name, mode, int(amount))
         if kind == ROOM_NOTICE_KIND:
             return RoomNoticeStep(subtitle if subtitle is not None else "")
+        if kind == DIALOGUE_WAIT_KIND:
+            return WaitForActiveMessage()
         if kind == CASES_CUE_KIND:
             return cue_cases_from_form(cue_operand_from_form(target_id), subtitle, previous)
         if kind in CUE_ACTOR_ACTIONS:
@@ -4954,7 +5030,7 @@ def edit_action_tree(current, path, operation, position, kind, make_step):
     return tuple(actions)
 
 
-def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | None = None) -> str:
+def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | None = None, class_labels=None) -> str:
     if isinstance(predicate, DistancePredicate):
         end = predicate.right
         target = end.resource if end.resource is not None else f"Raumpunkt {end.point}"
@@ -4967,7 +5043,8 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
     if isinstance(predicate, ObjectClassPredicate):
         if predicate.class_id == UNTOUCHABLE_CLASS:
             return f"{predicate.subject} ist {'unanklickbar' if predicate.want else 'anklickbar'}"
-        return f"{predicate.subject} {'hat' if predicate.want else 'hat nicht'} Objektklasse {predicate.class_id}"
+        name = (class_labels or {}).get(predicate.class_id, f"Objektklasse {predicate.class_id}")
+        return f"{predicate.subject} {'hat' if predicate.want else 'hat nicht'} {name}"
     if isinstance(predicate, ActorAnimationCountPredicate):
         return f"{predicate.subject}: Animationsmarker {predicate.operator} {predicate.value}"
     if isinstance(predicate, ActorLayerPredicate):
@@ -5050,7 +5127,9 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
         elif item.condition_hotspot_id is not None:
             primary = f"{item.condition_hotspot_id}={item.condition_state}"
         elif item.condition_native is not None:
-            primary = _native_condition_label(item.condition_native, cue_labels.get((item.room, item.condition_native.subject)))
+            primary = _native_condition_label(item.condition_native,
+                                              cue_labels.get((item.room, item.condition_native.subject)),
+                                              {entry.slot: entry.label for entry in document.object_classes})
         else:
             primary = None
         if item.additional_conditions:
@@ -5084,7 +5163,10 @@ def sequence_steps(raw: str, identity: str) -> tuple[str, ...]:
     list_labels.update({f"grid:{item.id}": item.label for item in document.state_grids})
     verb_labels = {verb.id: verb.label for verb in document.custom_verbs}
     route_labels = {route.id: route.label for route in document.shared_room_routes}
-    return tuple(f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
+    class_labels = {entry.slot: entry.label for entry in document.object_classes}
+    return tuple(f"Objekt {step.hotspot_id}: {class_labels[step.class_id]} {'setzen' if step.enabled else 'entfernen'}"
+                 if isinstance(step, ObjectClassStep) and step.class_id in class_labels else
+                 f"{ROOM_CUE_NAMES[step.operation]}: {labels[step.cue_id]}"
                  + (f", höchstens {step.timeout_seconds} s" if step.operation == "wait" else "")
                  if isinstance(step, RoomCueStep) else _describe(step, list_labels, verb_labels, route_labels) for step in sequence.steps)
 
@@ -5100,6 +5182,8 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
                                    sequence.condition_native.value, sequence.condition_native.operator)
     elif isinstance(sequence.condition_native, ObjectClassPredicate):
         target, state = native_predicate_target(sequence.condition_native), sequence.condition_native.class_id
+        if any(entry.slot == state for entry in document.object_classes):
+            target = named_object_class_condition_target(target, state)
     elif isinstance(sequence.condition_native, ActorFacingPredicate):
         target, state = native_predicate_target(sequence.condition_native), 1
     elif sequence.condition_native is not None:
@@ -5253,7 +5337,7 @@ def _second_condition(target, value, operator, join):
                 condition_second_operator=operator, condition_join=join)
 
 
-def _primary_condition(target: str | None, state, operator: str = "=="):
+def _primary_condition(target: str | None, state, operator: str = "==", *, object_classes=()):
     if target is None:
         return dict(condition_hotspot_id=None, condition_variable=None, condition_state=None,
                     condition_operator="==", condition_native=None)
@@ -5296,6 +5380,13 @@ def _primary_condition(target: str | None, state, operator: str = "=="):
     if isinstance(target, str) and target.startswith(f"native:{OBJECT_CLASS}:"):
         _, _, selected = target.split(":", 2)
         subject, _, mode = selected.partition(":")
+        mode, sep, index = mode.partition("@")
+        if sep:
+            if mode not in ("has", "lacks") or not index.isascii() or not index.isdecimal() or len(index) > 2:
+                raise ValueError("Bitte eine vorhandene Objekteigenschaft wählen.")
+            state = int(index)
+            if not any(item.slot == state for item in object_classes):
+                raise ValueError("Bitte eine vorhandene Objekteigenschaft wählen.")
         if mode not in ("untouchable", "clickable", "has", "lacks"):
             raise ValueError("Bitte ein Objekt und eine Objektklasse wählen.")
         if mode in ("untouchable", "clickable"):
@@ -5393,7 +5484,7 @@ def set_sequence_condition(raw: str, identity: str, hotspot_id: str | None,
     if index is None:
         raise ValueError("Bitte eine vorhandene Interaktion wählen")
     sequences = list(document.interaction_sequences)
-    sequences[index] = replace(sequences[index], **_primary_condition(hotspot_id, state, operator),
+    sequences[index] = replace(sequences[index], **_primary_condition(hotspot_id, state, operator, object_classes=document.object_classes),
                                **_second_condition(second_target, second_value, second_operator, join),
                                additional_conditions=(sequences[index].additional_conditions
                                                       if additional_conditions is None else tuple(additional_conditions)),
@@ -5415,7 +5506,7 @@ def duplicate_sequence_variant(raw: str, identity: str, hotspot_id: str | None,
         raise ValueError("Bitte eine vorhandene Interaktion wählen")
     if hotspot_id is None:
         raise ValueError("Alternative benötigt eine ausdrückliche Bedingung")
-    variant = replace(original, **_primary_condition(hotspot_id, state, operator),
+    variant = replace(original, **_primary_condition(hotspot_id, state, operator, object_classes=document.object_classes),
                       **_second_condition(second_target, second_value, second_operator, join),
                       additional_conditions=(original.additional_conditions
                                              if additional_conditions is None else tuple(additional_conditions)),
@@ -5577,6 +5668,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{ROOM_EVICTION_HINT_KIND}: {step.room}"
     if isinstance(step, AuthoredPlayerCommand):
         return f"{AUTHORED_PLAYER_VERBS[step.verb]}: {step.target} (Spieleraktion)"
+    if isinstance(step, WaitForActiveMessage):
+        return DIALOGUE_WAIT_KIND
     if isinstance(step, QueuedGameActionStep):
         return step.label
     if isinstance(step, GameplayControlStep):
@@ -5709,6 +5802,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
                 "debug": "Testmarke"}[step.presentation]
         value = step.caption_name or step.value_name
         content = step.text if value is None else f"{step.text}[{value}]{step.suffix}"
+        if step.parts:
+            content = "".join(part.value if part.kind == "text" else f"[{part.value}]" for part in step.parts)
         response = f" → {step.response_name}" if step.response_name is not None else ""
         return f"{kind}{position}: {content}{response}" + (" · vorübergehend" if not step.imprint else "")
     if isinstance(step, VoiceLineStep):
@@ -5757,6 +5852,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
             return f"Objektausrichtung von {step.subject} in {step.name} speichern"
         measure = OBJECT_IMAGE_MEASURES[step.axis] if step.subject_kind == "object-image" else f"{step.axis.upper()}-Position"
         return f"{measure} von {step.subject} in {step.name} speichern"
+    if isinstance(step, CalculateWithNamedFormula):
+        return f"{NAMED_CALCULATION_KIND} → {step.target}"
     if isinstance(step, CalculateGameValueStep):
         left, right, result = (cue_operand_description(v) for v in (step.left, step.right, step.name))
         return f"{CALCULATE_GAME_VALUE_KIND}: {left} {step.operator} {right} → {result}"
@@ -5915,7 +6012,7 @@ def render_room_palette_action_preview(raw, room_name, kind, amount, x, y, value
 def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 target_id: str | None, amount: int | float | None,
                 x: int | float | None, y: int | float | None,
-                direction: str | None, subtitle: str | None = None, *, rectangle_corner=None, snapshot_verbs=None,
+                direction: str | None, subtitle: str | tuple | None = None, *, rectangle_corner=None, snapshot_verbs=None,
                 overlay_path=None, previous_overlay=None, capture_hotspot=None, raster_imprint=True, text_right=None,
                 shadow_source=SHADOW_SOURCE_UNCHANGED):
     if kind in VERB_SNAPSHOT_LABELS.values():
@@ -6121,6 +6218,10 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 and isinstance(target_id, str) and target_id.startswith("var:")):
             raise ValueError("Quellposition und Zielwert auswählen.")
         step = SampleRoomPositionStep(target_id[4:], *actor_id.split(":"))
+    elif kind == NAMED_CALCULATION_KIND:
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+        step = CalculateWithNamedFormula(actor_id, target_id[4:], tuple(subtitle or ()))
     elif kind == CALCULATE_GAME_VALUE_KIND:
         step = calculation_from_form(target_id, actor_id, subtitle, animation)
     elif kind in (GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND):
@@ -6210,6 +6311,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = RoomEvictionHintStep(target_id)
     elif kind == AUTHORED_PLAYER_COMMAND_KIND:
         step = AuthoredPlayerCommand(actor_id, target_id)
+    elif kind == DIALOGUE_WAIT_KIND:
+        raise ValueError("Auf Dialog wartet nur ein Schritt im laufenden Hintergrundablauf.")
     elif kind in (label for label, _ in QUEUED_GAME_ACTIONS.values()):
         step = QueuedGameActionStep(next(op for op, (label, _) in QUEUED_GAME_ACTIONS.items() if label == kind))
     elif kind in GAMEPLAY_CONTROL_LABELS.values():
@@ -6316,11 +6419,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 raise ValueError("Wähle einen Spiel- oder Textwert für die Raummeldung.")
         response = (target_id.removeprefix("var:").strip() or None
                     if mode == "modal" and isinstance(target_id, str) else None)
-        step = RoomNoticeStep(subtitle if subtitle is not None else "",
+        parts = subtitle if isinstance(subtitle, tuple) and mode == "notice" else ()
+        step = RoomNoticeStep("" if parts or subtitle is None else subtitle,
                               None if x is None else int(x), None if y is None else int(y),
                               mode, align, None if clip is None else int(clip),
                               value_name, (animation or "") if (value_name is not None or caption_name is not None) else "",
-                              raster_imprint, color, response, caption_name)
+                              raster_imprint, color, response, caption_name, parts)
     elif kind in ("Gesprochene Zeile", THOUGHT_KIND):
         thought = kind == THOUGHT_KIND
         step = VoiceLineStep(None if thought else target_id or None, subtitle, actor_id,
@@ -6474,7 +6578,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          kind: str, actor_id: str | None, animation: str | None,
                          target_id: str | None, amount: int | float | None,
                          x: int | float | None = None, y: int | float | None = None,
-                         direction: str | None = None, subtitle: str | None = None,
+                         direction: str | None = None, subtitle: str | tuple | None = None,
                          condition_target: str | None = None, condition_state: int | float | str | tuple[int, ...] | None = None,
                          use_item_id: str | None = None, *, condition_operator: str = "==", rectangle_corner=None,
                          snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True,
@@ -6488,6 +6592,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
     if verb != "Use" and use_item_id is not None:
         raise ValueError("Inventarquelle nur bei Use wählen")
     actor_id = _resolve_action_box(document, room, kind, actor_id)
+    target_id, amount = resolve_named_object_class_action(document, kind, target_id, amount)
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                        rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path,
                        capture_hotspot=capture_hotspot, raster_imprint=raster_imprint, text_right=text_right,
@@ -6502,7 +6607,8 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
         if not condition_target or condition_state is None:
             raise ValueError(f"{verb} benötigt eine ausdrückliche Zustandsbedingung")
         sequences.append(InteractionSequence(room, hotspot_id, verb, (step,),
-                                             **_primary_condition(condition_target, condition_state, condition_operator)))
+                                             **_primary_condition(condition_target, condition_state, condition_operator,
+                                                                  object_classes=document.object_classes)))
     elif index is None:
         sequences.append(InteractionSequence(room, hotspot_id, verb, (step,), use_item_id=use_item_id))
     else:
@@ -6510,7 +6616,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
 
 
-def bind_use_sequence(raw: str, identity: str, item_id: str) -> str:
+def bind_use_sequence(raw: str, identity: str, item_id: str | None = None) -> str:
     """Make an existing unique legacy Use binding explicit without changing its source."""
     document = parse_document(raw)
     sequence = next((item for item in document.interaction_sequences if _identity(item) == identity), None)
@@ -6518,7 +6624,7 @@ def bind_use_sequence(raw: str, identity: str, item_id: str) -> str:
         raise ValueError("Bitte eine authorierte Use-Sequenz wählen")
     room = next(r for r in document.rooms if r.name == sequence.room)
     rule = resolve_sequence_use_rule(room.use_rules, sequence)
-    if item_id != rule.item_id:
+    if item_id is not None and item_id != rule.item_id:
         raise ValueError("Die bestehende Use-Quelle darf nicht umgebunden werden")
     sequences = tuple(replace(item, use_item_id=rule.item_id) if item == sequence else item
                       for item in document.interaction_sequences)
@@ -6529,7 +6635,7 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
                                   actor_id: str | None, animation: str | None,
                                   target_id: str | None, amount: int | float | None,
                                   x: int | float | None = None, y: int | float | None = None,
-                                  direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None,
+                                  direction: str | None = None, subtitle: str | tuple | None = None, *, rectangle_corner=None,
                                   snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True,
                                   text_right=None, shadow_source=SHADOW_SOURCE_UNCHANGED) -> str:
     """Append to an existing guarded or unguarded variant, preserving its trigger."""
@@ -6539,6 +6645,7 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
     if index is None:
         raise ValueError("Bitte eine vorhandene Interaktion wählen")
     actor_id = _resolve_action_box(document, document.interaction_sequences[index].room, kind, actor_id)
+    target_id, amount = resolve_named_object_class_action(document, kind, target_id, amount)
     step = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                        rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs, overlay_path=overlay_path,
                        capture_hotspot=capture_hotspot, raster_imprint=raster_imprint, text_right=text_right,
@@ -6585,7 +6692,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
                           kind: str, actor_id: str | None, animation: str | None,
                           target_id: str | None, amount: int | float | None,
                           x: int | float | None = None, y: int | float | None = None,
-                          direction: str | None = None, subtitle: str | None = None, *, rectangle_corner=None,
+                          direction: str | None = None, subtitle: str | tuple | None = None, *, rectangle_corner=None,
                           snapshot_verbs=None, overlay_path=None, capture_hotspot=None, raster_imprint=True,
                           text_right=None, shadow_source=SHADOW_SOURCE_UNCHANGED) -> str:
     """Edit an existing action in place without changing its order or trigger."""
@@ -6603,6 +6710,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     if isinstance(steps[selected], (BranchCue, CueCases)):
         raise ValueError("Bitte die Wertentscheidung in ihrem eigenen Abschnitt bearbeiten.")
     actor_id = _resolve_action_box(document, sequences[index].room, kind, actor_id)
+    target_id, amount = resolve_named_object_class_action(document, kind, target_id, amount)
     replacement = _build_step(kind, actor_id, animation, target_id, amount, x, y, direction, subtitle,
                               rectangle_corner=rectangle_corner, snapshot_verbs=snapshot_verbs,
                               overlay_path=overlay_path, previous_overlay=steps[selected], capture_hotspot=capture_hotspot,
@@ -6686,6 +6794,9 @@ def sequence_step_fields(raw: str, identity: str | None, step_number: int | floa
         return empty
     step = sequence.steps[int(step_number)]
     fields = _step_fields(step)
+    if (isinstance(step, ObjectClassStep) and fields[0] in OBJECT_CLASS_ACTIONS
+            and any(entry.slot == step.class_id for entry in document.object_classes)):
+        return (*fields[:3], named_object_class_action_target(step.hotspot_id, step.class_id), *fields[4:])
     if isinstance(step, SampleRoomBoxStep) and step.query.box is not None:
         from .studio_walkbox_predicate_choices import walkbox_condition_choices
         choice = next((v for _, v in walkbox_condition_choices(document, sequence.room)
@@ -6716,6 +6827,8 @@ def _step_fields(step):
                 source, None, target, amount, None, None, step.operator, "")
     if isinstance(step, AuthoredPlayerCommand):
         return (AUTHORED_PLAYER_COMMAND_KIND, step.verb, None, step.target, None, None, None, "S")
+    if isinstance(step, WaitForActiveMessage):
+        return (DIALOGUE_WAIT_KIND, None, None, None, None, 320, 100, "S")
     if isinstance(step, QueuedGameActionStep):
         return (step.label, None, None, None, None, None, None, "S")
     if isinstance(step, ActorMovementAnimationStep):
@@ -6924,7 +7037,7 @@ def _step_fields(step):
         return (step.action_kind, source,
                 step.suffix or None, target,
                 step.clip_right, step.x, step.y, step.alignment or "S", step.text,
-                *((False,) if not step.imprint else ()))
+                *((step.parts,) if step.parts else (False,) if not step.imprint else ()))
     if isinstance(step, VoiceLineStep):
         placement = step.placement
         point = (placement.x, placement.y, placement.alignment) if placement else (320, 100, "S")
@@ -6986,6 +7099,9 @@ def _step_fields(step):
             return (OBJECT_DIRECTION_VALUE_KIND, step.subject, None, "var:" + step.name, None, None, None, "S")
         return (ROOM_POSITION_VALUE_KIND, f"{step.subject_kind}:{step.axis}:{step.subject}",
                 None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, CalculateWithNamedFormula):
+        return (NAMED_CALCULATION_KIND, step.calculation_id, None, "var:" + step.target,
+                None, None, None, "S", step.arguments)
     if isinstance(step, CalculateGameValueStep):
         return (CALCULATE_GAME_VALUE_KIND, str(step.left), str(step.right), step.form_target(),
                 None, None, None, "S", step.operator)
