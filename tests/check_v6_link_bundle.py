@@ -34,11 +34,20 @@ def browser(output, *, voice=False):
 
     output.mkdir(parents=True, exist_ok=True)
     if voice:
+        from adventure_studio.scumm_classic_voice_link import project_classic_voice_plan
+        from adventure_studio.scumm_project import parse_document
+        from adventure_studio.studio_classic_voice_marks import edit_voice_native_marks
         from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
         from gradio_browser_saved_language_catalog import prepare
 
         story_file, catalog, _, _ = prepare(output)
         story, native = parse_studio_project(story_file.read_text())
+        identity = "Harbor|HarborNote|Close"
+        # Ordinary voice playback alone is a room SOUN resource. Enable the
+        # native mouth-mark path explicitly so this fixture really emits SOU.
+        native = edit_voice_native_marks(native, identity, 0, True, "42, 94, 143")
+        native = edit_voice_native_marks(native, identity, 0, True, "56, 103, 158", language="de")
+        assert len(project_classic_voice_plan(parse_document(native))) == 2
         source = output / "lighthouse-with-language.studio.json"
         source.write_text(canonical_studio_project(story, native, catalog.read_text()))
         catalog.unlink()

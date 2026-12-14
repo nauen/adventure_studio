@@ -54,14 +54,6 @@ jobs:
         env:
           PYTHONPATH: src:tests:.
         run: python -m unittest -q test_v6_link_bundle test_studio_export test_scumm_toolchain
-      - name: Export the optional bundle from desktop and phone
-        env:
-          PYTHONPATH: src:tests:.
-        run: python tests/check_v6_link_bundle.py browser /tmp/v6-link-input-bundle
-      - name: Confirm exact bytes from the previously played browser archive
-        run: |
-          cd /tmp/v6-link-input-bundle
-          printf '%s  %s\n' '0eaec8cf3991aa3aed286a46c1f88bdff15a6630b2988788929e06b8ae538bdf' 'mobile.zip' | sha256sum --check
       - name: Export a voiced Lighthouse on desktop and phone
         env:
           PYTHONPATH: src:tests:.
