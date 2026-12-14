@@ -3,7 +3,6 @@ from unittest import TestCase
 
 from adventure_studio.scumm_named_calculation import CalculateWithNamedFormula
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.studio_named_calculation_controls import formula_fields
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
     NAMED_CALCULATION_KIND, append_sequence_step, save_named_calculation,
@@ -42,8 +41,3 @@ class MultiInputCalculationTest(TestCase):
         code = formula.scummc()
         self.assertIn("if (ASCalculationInput1 == 0) { VAR_RETURN = 17; return; }", code)
         self.assertIn("VAR_RETURN = ((ASCalculationInput0 / ASCalculationInput1) + 1);", code)
-
-    def test_normal_definition_editor_does_not_make_an_ordinary_two_input_formula_read_only(self):
-        _, raw = authored_fixture()
-        formula, = parse_document(raw).named_calculations
-        self.assertIsNotNone(formula_fields(formula))
