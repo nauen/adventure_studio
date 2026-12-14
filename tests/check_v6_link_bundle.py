@@ -125,8 +125,6 @@ def reproduce(output, upstream):
 
 
 def reproduce_voice(output, upstream):
-    from replay_saved_language_catalog import run as play_language
-
     relinked, manifest = relink(output, upstream)
     expected = manifest["output_sha256"]
     assert set(expected) == {"tentacle.000", "tentacle.001", "tentacle.sou"}
@@ -139,7 +137,22 @@ def reproduce_voice(output, upstream):
         "passed": True, "saved_sha256": sha256(restored.read_bytes()).hexdigest(),
         "linked_sha256": {name: expected[name] for name in ("tentacle.000", "tentacle.001")},
     }, indent=2) + "\n")
-    play_language(output, require_visible_selector=True)
+    verify_relinked_voice(output)
+
+
+def verify_relinked_voice(output):
+    """Reuse only an already verified browser bundle and its exact re-link."""
+    from replay_saved_language_catalog import run as play_language
+
+    with ZipFile(output / "mobile.zip") as original, ZipFile(output / "adventure.zip") as played:
+        with ZipFile(BytesIO(original.read(LINK_BUNDLE_NAME))) as bundle:
+            manifest = json.loads(bundle.read(MANIFEST))
+        expected = manifest["output_sha256"]
+        assert set(expected) == {"tentacle.000", "tentacle.001", "tentacle.sou"}
+        for name, digest in expected.items():
+            assert played.read(name) == original.read(name)
+            assert sha256(played.read(name)).hexdigest() == digest
+    play_language(output, require_visible_selector=True, force_subtitles=True)
     (output / "voiced-link-bundle-proof.json").write_text(json.dumps({
         "relinked_bytes": expected, "input_count": len(manifest["inputs"]),
         "browser_archive_sha256": sha256((output / "mobile.zip").read_bytes()).hexdigest(),
@@ -153,5 +166,7 @@ if __name__ == "__main__":
         browser(Path(directory), voice=mode == "browser-voice")
     elif mode == "native-voice":
         reproduce_voice(Path(directory), Path(args[0]))
+    elif mode == "verify-voice":
+        verify_relinked_voice(Path(directory))
     else:
         reproduce(Path(directory), Path(args[0]))
