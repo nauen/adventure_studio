@@ -1,27 +1,20 @@
 # Spielpaket ohne Projekt prüfen und einen Befund teilen
 
-**Vorbereitung für E03/P0.1, keine Abnahme.** Der reguläre
-Export-Inspektor liest schon fertige SCUMM-v6-ZIPs und lädt originale
-Einzelressourcen und ganze Raumblöcke herunter. Was noch fehlt, ist ein
-kleiner Bericht, mit dem sich ein konkreter Export vergleichen und ein
-Paketproblem weitergeben lässt, ohne Projekt oder Spieldateien zu teilen.
+Im vorhandenen Export-Inspektor ein Spielpaket aus dem Studio oder als
+fertiges SCUMM-v6-ZIP wählen, „Spielpaket prüfen“ klicken und den
+„Prüfbericht herunterladen (JSON)“. Das Studio-Projekt ist dafür
+nicht erforderlich. Die Prüfung verändert das Spielpaket nicht.
 
-- Im vorhandenen Export-Inspektor „Prüfbericht herunterladen“. Der
-  Bericht nennt das exakte Paket, die Prüfsummen von .000 und .001,
-  die gefundenen Raum-IDs und die geprüften Ressourcen mit Kennung,
-  Position und Größe. Namen nur übernehmen, wenn sie im Paket stehen.
-  Keine lokalen Pfade und keine Projekt- oder Spieldaten in den Bericht.
-- Dieselbe Parserausgabe verwenden, die der Inspektor bereits für
-  Ressourcen und Raumblöcke nutzt. Keinen zweiten Parser, keine neue
-  Ansicht und keinen Zugriff auf die Projektgeschichte. Ein Fehler im
-  Paketindex muss den normalen, konkreten Fehler anzeigen und einen
-  alten Bericht unbrauchbar machen.
-- Eine unveränderte Standardausgabe aus Studio und dasselbe später
-  hochgeladene ZIP müssen denselben Bericht ergeben. Die Wahl eines
-  Raums ändert nicht den Befund zum gesamten Paket. Bei einer fehlenden
-  Spieldatei oder einem ungültigen Ressourcenindex keinen Bericht als
-  „geprüft“ anbieten. Keine Aussage über die Spielbarkeit allein auf
-  Basis des Strukturberichts.
+Der Bericht enthält die SHA-256-Prüfsummen des ZIPs und der enthaltenen
+.000/.001-Dateien, die Raum-IDs sowie die gefundenen Ressourcen mit
+Typ, absoluter Byteposition in .001 und Größe. Nummern aus dem
+Ressourcenindex und reine strukturelle Positionen sind getrennt.
+Das Raumfilter ändert den Bericht nicht. Bei einem Paketwechsel
+oder einer fehlgeschlagenen Prüfung wird der alte Download entfernt.
+
+Der Bericht enthält weder lokale Pfade noch Projekt- oder Spieldaten.
+Er belegt die erkannten Paketstrukturen, nicht die Spielbarkeit oder
+dass alle Ressourcenvarianten unterstützt werden.
 
 ## Unabhängige Kontrolle am vorhandenen Export
 
@@ -33,9 +26,12 @@ Darunter sind Grafik, Dialogschriften, Kostüme, Sound und native
 Skripte. Das belegt den vorhandenen Parser, nicht den neuen Bericht.
 Der separate Spieltest dieses Exports hat beide Enden bestätigt.
 
-Die kleinste Abnahme nutzt ein normales exportiertes Spielpaket bei
-1440 px und 430 px, lädt denselben Export erneut als ZIP, vergleicht
-die Berichte bytegleich und gleicht ihre Positionen mit den Originaldateien
-ab. Ein strukturell unvollständiges Paket muss die Fehlermeldung
-anstelle eines verbliebenen Downloads zeigen. Der ursprüngliche
-SCUMM-Export darf durch die Prüfung nicht verändert werden.
+## Nachweis im normalen Studio
+
+[Station 7 am Desktop und Handy](https://github.com/nauen/adventure_studio/actions/runs/49247133047/artifacts/16731857285):
+Chrome speichert und öffnet das Projekt bei 1440 und 430 Pixeln,
+exportiert bytegleich und erzeugt nach dem erneuten ZIP-Upload
+denselben Bericht. Fünf Raumblöcke und 141 Ressourcen wurden anhand
+der originalen .001-Datei auf Typ, Position und Länge geprüft.
+Das absichtlich fehlende .000 führt zur konkreten Fehlermeldung
+und entfernt den bisherigen Download.

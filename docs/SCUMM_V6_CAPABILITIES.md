@@ -152,7 +152,7 @@ konkrete Tests/Commits ergänzen, nicht nur Statusbuchstaben setzen.
 | --- | --- | --- | --- |
 | E01 | Versioniertes JSON-/Story-Modell | I/T (Teil) | Vollständige SCUMM-Mechaniken |
 | E02 | Deterministischer SCUMM-Compiler/Linker | I/T (Teil) | Native Gesamt-Abdeckung |
-| E03 | Unabhängiger Ressourcen-Binärparser | Offen | P0.1 |
+| E03 | Unabhängiger Ressourcen-Binärparser | I/T (Teil): [Spielpaket öffnen, Raumblöcke entnehmen und Strukturbericht herunterladen](acceptance/V6_EXPORT_PACKAGE_REPORT_PLAN.md) | P0.1: weitere Ressourcenvarianten prüfen |
 | E04 | Visueller Raum-/Hotspot-Editor | I/T (Demo) | Masken/Walkbox-UI |
 | E05 | Actor-/Costume-Editor | Offen | A01–A08 |
 | E06 | Cinematic Shot-/Cutscene-Editor | Offen | S03–S09 |
