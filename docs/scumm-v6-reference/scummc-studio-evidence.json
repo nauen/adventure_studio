@@ -334,12 +334,13 @@
     "builtin:saveLoadThing": {
       "status": "Teilbelegt",
       "bereich": "Spieloberfläche und Spielmenü",
-      "studio": "Interaktionen → „Zwischenstand sichern“ oder „Zwischenstand laden“ → gemeinsame Nummer wählen.",
+      "studio": "Interaktionen → „Zwischenstand sichern“ oder „Zwischenstand laden“ → gemeinsame Nummer wählen. Die Musikoption gilt gemeinsam für Sichern und Laden derselben Nummer.",
       "export": "Im bei 430 px wieder geöffneten Leuchtturm-Export lädt unverändertes ScummVM den älteren Rätselzustand aus c01. Der später manuell gespeicherte andere Zustand in s01 bleibt bytegleich und separat ladbar. Beide bisherigen Endläufe bestanden.",
       "offen": "Belegt als letzter Interaktionsschritt nach Rückgabe der Bedienung; dynamische Nummern, andere Aufrufkontexte und Tonspezialfall Slot 0 nicht separat geprüft.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L387-L392",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/48274285359/artifacts/16269159754"
+        "https://github.com/nauen/adventure_studio/actions/runs/48274285359/artifacts/16269159754",
+        "https://github.com/nauen/adventure_studio/actions/runs/49238223716/artifacts/16728522216"
       ]
     },
     "builtin:pauseGame": {
@@ -4121,6 +4122,17 @@
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48862964884/artifacts/16564702185"
+      ]
+    },
+    "builtin:saveSound": {
+      "status": "Teilbelegt",
+      "bereich": "Spieloberfläche und Spielmenü",
+      "studio": "Interaktionen → „Zwischenstand sichern“ oder „Zwischenstand laden“ → „Musik beim Laden“. Gespeicherte Musik wiederherstellen oder laufende Musik beibehalten; eine Einstellung pro Nummer.",
+      "export": "Station 7: Im bytegleichen Desktop-/Handyexport wird in beiden Varianten der gespeicherte Spielzustand wiederhergestellt. Unverändertes ScummVM spielt dabei je nach Einstellung wieder die erste beziehungsweise weiterhin die zweite Musik. Beide Enden und der getrennte Kontrollspielstand bleiben erhalten.",
+      "offen": "Belegt mit expliziter Einstellung pro spielgesteuertem Zwischenstand im klassischen Ziel. Keine Aussage über Sprachaufnahmen, Soundeffektzustände oder andere Laufzeitprofile. Keine Umdeutung bereits ausgelieferter Speicherstände.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L1028-L1034",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49238223716/artifacts/16728522216"
       ]
     }
   },
