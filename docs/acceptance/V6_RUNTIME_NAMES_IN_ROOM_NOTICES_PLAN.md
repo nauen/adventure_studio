@@ -31,3 +31,21 @@ Textaktionen. Unverändertes ScummVM muss am selben Ort „Open: Relay“ und
 „Close: Console“ pixelgleich zu zwei getrennten Referenzmeldungen zeichnen.
 Erst danach den normalen Browser-Autorenweg, Speichern, frisches Öffnen
 mit Desktop/430 px und den bytegleichen echten Spiel-Export prüfen.
+
+### Stock-ScummVM-Quellnachweis
+
+[GitHub Actions](https://github.com/nauen/adventure_studio/actions/runs/49200927509/artifacts/16712099595)
+bestätigte im unveränderten ScummVM beide Vergleiche. „Open: Relay“ und
+„Close: Console“ sind jeweils pixelgleich mit ihrer eigenen statischen
+Referenz und voneinander unterscheidbar. Das ist noch kein UI-Nachweis:
+Der Versuch hat die beiden nativen Platzhalter nach der normalen
+Quellerzeugung ergänzt.
+
+Für die Implementierung die für eine Meldung benötigten Operanden vor
+der Ausgabe setzen; die Ausgabe liest sie sofort, erst danach wartet
+der Ablauf. Einen compilerinternen Namensraum verwenden, keine sichtbaren
+Spielwerte mit den Autoren teilen. Wiederholte Bausteine desselben Ziels
+dürfen dasselbe Operandensymbol verwenden. Die zulässigen Expansionen aus
+den tatsächlichen Projekt-/Sprachdaten ermitteln und gemeinsam im
+511-Byte-Meldungspuffer prüfen, statt pro Baustein eine künstliche
+Zeichengrenze festzulegen.

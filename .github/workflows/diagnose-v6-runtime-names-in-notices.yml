@@ -1,4 +1,4 @@
-name: Aktuelle native Namen in gewöhnlichen Hinweisen prüfen
+name: Exportierte Namensbausteine in unverändertem ScummVM prüfen
 on:
   push:
     branches: ['diagnostics/v6-runtime-names-in-notices']
@@ -33,7 +33,7 @@ jobs:
           make -C examples/road
           test -s examples/road/vera-gui.char
       - name: Compare live name expansion with two literal references in stock ScummVM
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_notice_runtime_names.py /tmp/scummc-upstream /tmp/v6-runtime-names
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_linked_notice_names.py /tmp/scummc-upstream /tmp/v6-runtime-names
       - uses: actions/upload-artifact@v4
         if: always()
         with:

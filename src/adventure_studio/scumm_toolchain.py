@@ -315,6 +315,12 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if symbol in header or symbol in bootstrap:
             raise ValueError(f"Nativer Textwert kollidiert mit einem bestehenden Symbol: {name}")
         header += f"\nchar* {symbol};\n"
+    from .scumm_notice_name_bindings import NoticeNameBindings, notice_name_slots
+    name_slots = notice_name_slots(document)
+    for symbol in name_slots:
+        if symbol in header or symbol in bootstrap:
+            raise ValueError(f"Nativer Meldungsoperand kollidiert: {symbol}")
+        header += f"\nint {symbol};\n"
     for name in game_variable_names(document):
         symbol = game_variable_symbol(name)
         if symbol in header or symbol in bootstrap:
@@ -463,6 +469,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         localized_action_names(document.custom_verbs, language_catalog if localize_story else None),
         document.interaction_sequences,
     )
+    notice_names = (NoticeNameBindings(document, language_catalog if localize_story else None)
+                    if name_slots else None)
     if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues or renamed_objects:
         from .scumm_assets import (initial_object_class_symbols, inventory_use_sources, object_arrival_rooms,
                                    room_combination_bindings, scummc_room_source)
@@ -688,6 +696,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 shared_route_aliases=shared_aliases,
                                                 project_verbs=document.custom_verbs, action_bar_verbs=action_bar_verbs,
                                                 text_slots=text_slots, action_labels=action_labels,
+                                                notice_names=notice_names,
                                                  **({"native_inspection": inspection}
                                                     if inspection is not None and inspection[0].room == room.name else {}))
         if shared_aliases:

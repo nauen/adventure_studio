@@ -1908,6 +1908,17 @@ def assign_starting_inventory(document: GameDocument, actor: str, items):
 
 
 def _validate_document(document: GameDocument) -> None:
+    notice_name_bindings = None
+
+    def check_notice_names(room, step):
+        nonlocal notice_name_bindings
+        if not step.live_name_references():
+            return
+        if notice_name_bindings is None:
+            from .scumm_notice_name_bindings import NoticeNameBindings
+            notice_name_bindings = NoticeNameBindings(document)
+        notice_name_bindings.validate(room.name, step)
+
     inventory_layout(document.inventory_layout)
     if not isinstance(document.object_classes, tuple) or any(
             not isinstance(item, NamedObjectClass) for item in document.object_classes):
@@ -2609,6 +2620,7 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, RoomNoticeStep):
                 if cancelling or step.presentation != "notice":
                     raise ValueError("Eine Raummeldung gehört in den laufenden Ablauf, nicht zur Aktion beim Stoppen.")
+                check_notice_names(room, step)
                 if any(name not in declared_captions for name in step.caption_references()):
                     raise ValueError("Wähle einen im Projekt vorhandenen Textwert.")
             elif isinstance(step, (DelayStep, WaitScriptUpdates)) and not cancelling:
@@ -3314,6 +3326,7 @@ def _validate_document(document: GameDocument) -> None:
                         raise ValueError("Projektzeiger nach dem begrenzten Spielbild wiederherstellen: "
                                          "Dafür muss die native Zeigergrafik oben ins aktive Spielfeld passen.")
             elif isinstance(step, RoomNoticeStep):
+                check_notice_names(room, step)
                 if any(name not in declared_captions for name in step.caption_references()):
                     raise ValueError("Wähle einen im Projekt vorhandenen Textwert.")
             elif not isinstance(step, (DelayStep, WaitScriptUpdates, PauseGameStep, DrawScreenRectangleStep, GameplayControlStep, StopOtherScriptsStep, ScreenOverlayStep)):

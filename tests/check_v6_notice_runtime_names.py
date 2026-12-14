@@ -72,8 +72,11 @@ def run(upstream, output):
                             service_observer=partial(observe_live_state_notice,
                                                      cases=tuple((verb, name) for verb, name, *_ in CASES)))
     assert observed["service_check_passed"]
+    signals = observed["service_observation"]
     (output / "runtime-name-witness.json").write_text(json.dumps({
-        "source_probe_only": True, **observed["service_observation"],
+        "source_probe_only": True,
+        **{label + "_matches_literal": signals[label + "_matches_literal"]
+           for _, label, *_ in CASES},
     }, indent=2) + "\n")
 
 
