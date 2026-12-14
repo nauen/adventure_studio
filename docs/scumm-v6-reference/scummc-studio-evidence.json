@@ -488,11 +488,13 @@
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
       "studio": "Native Interaktionsabläufe → An einem Raumobjekt platzieren → Figur und Objekt wählen.",
-      "export": "Derselbe gespeicherte und in zwei Browsergrößen neu geöffnete Export setzt die Technikerin in Stock ScummVM ursprünglich und nach Verschieben am Ausgang ein. Aufgenommenes Relais bleibt ohne Sprung; Türziel und alte Endläufe bleiben auch nach Escape erhalten.",
-      "offen": "Raumübergreifender Figurenauftritt hat nur Modellnachweis. Ein Ziel in einem ungeladenen Raum bleibt ungeprüft.",
+      "export": "Derselbe gespeicherte und in zwei Browsergrößen neu geöffnete Export setzt die Technikerin in Stock ScummVM ursprünglich und nach Verschieben am Ausgang ein. Aufgenommenes Relais bleibt ohne Sprung; Türziel und alte Endläufe bleiben auch nach Escape erhalten. Ein separat im Studio gespeicherter Kurier aus dem Reaktor erscheint im geladenen Technikgang erst an x16, nach Verschieben und erneutem Auslösen an x168. Desktop und Handy exportieren bytegleich; beide Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Ein Objekt als Ziel in einem anderen, noch nicht geladenen Raum ist nicht nachgewiesen.",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47708521810/artifacts/16012816168",
-        "https://github.com/nauen/adventure_studio/actions/runs/47709250799/artifacts/16012838573"
+        "https://github.com/nauen/adventure_studio/actions/runs/47709250799/artifacts/16012838573",
+        "https://github.com/nauen/adventure_studio/actions/runs/49284335991/artifacts/16750917930",
+        "https://github.com/nauen/adventure_studio/actions/runs/49289402317/artifacts/16752057598"
       ],
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L970-L976"
     },
