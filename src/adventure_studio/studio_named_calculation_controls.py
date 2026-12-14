@@ -149,7 +149,7 @@ def build_named_calculation_controls(gr):
                 return (raw, options(raw, value=identifier),
                         *display(formula_definition(raw, identifier), "Berechnung gespeichert."))
             except ValueError as error:
-                raise gr.Error(str(error)) from error
+                return (*(gr.skip() for _ in range(len(fields) + 1)), str(error))
 
         def delete_formula(raw, selected, stored):
             try:

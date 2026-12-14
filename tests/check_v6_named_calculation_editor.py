@@ -73,8 +73,7 @@ def browser(output, *, export=True):
                     choose("named-calculation-part", "Ergebnis › Links › Rechts: 1")
                     use("Eingabe", "named-calculation-parameter", INPUTS[1], PREVIEW)
                     page.locator("#named-calculation-save").click()
-                    expect(page.get_by_text("Bitte ein Ergebnis für den Fall angeben, dass der Teiler null ist.",
-                                            exact=False).first).to_be_visible()
+                    expect(report).to_have_value("Bitte ein Ergebnis für den Fall angeben, dass der Teiler null ist.")
                     use_fallback.check()
                     fallback.fill(str(FALLBACK))
                     page.locator("#named-calculation-save").click()
