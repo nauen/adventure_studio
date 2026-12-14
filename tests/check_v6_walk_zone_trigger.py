@@ -66,6 +66,8 @@ def browser(output, *, export=True):
                     radio = page.locator("#room-cue-trigger").get_by_role("radio", name=trigger, exact=True)
                     if entry == source:
                         page.locator("#room-cue-editor").get_by_role("button", name="Neuer Ablauf", exact=True).click()
+                        expect(page.locator("#room-cue-select [role=combobox]")).to_have_value("")
+                        expect(page.locator("#room-cue-step [role=combobox]")).to_have_value("")
                         page.locator("#room-cue-name textarea").fill(title)
                         radio.check()
                         select(page, "room-cue-zone", "ServiceLeft")

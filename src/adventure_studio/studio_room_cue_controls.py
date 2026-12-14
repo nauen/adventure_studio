@@ -615,7 +615,10 @@ def build_room_cue_controls(gr):
                                            allow_parallel_starts=allow_parallel_starts,
                                            handoff_to="" if selected_handoff == no_handoff else selected_handoff,
                                            repetitions=repetitions, repeat_until_stopped=repeat_mode)
-                return (new, *view(new, selected_room, cue_id, selected_section, number, None, activate=True),
+                # The new-cue form may still receive the previous cue's
+                # index before its now-empty dropdown has settled.
+                selected_number = number if selected_cue is not None else None
+                return (new, *view(new, selected_room, cue_id, selected_section, selected_number, None, activate=True),
                         "Hintergrundablauf gespeichert.")
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
@@ -631,7 +634,7 @@ def build_room_cue_controls(gr):
 
         results = [native, *outputs, status]
         save.click(name_action, [native, room, cue, label, section, step, trigger, snapshot, scope, continues, overlaps, handoff, repetitions, repeat_until_stopped, feedback_verb, inventory_item, zone_box, zone_actor], results,
-                   concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
+                   preprocess=False, concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
         delete.click(delete_action, [native, room, cue, section], results,
                      concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
 
