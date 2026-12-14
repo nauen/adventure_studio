@@ -7,7 +7,7 @@ import sys
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import THOUGHT_KIND, append_sequence_step, sequence_step_fields
+from adventure_studio.studio_sequences import THOUGHT_KIND, append_sequence_step, replace_sequence_step, sequence_step_fields
 from check_v6_player_switch import STEPS as SWITCHES, seed as station_seed
 
 THOUGHT = "Alles bereit."
@@ -40,11 +40,16 @@ def browser(output):
     from gradio_browser_v6_script_cache import choose_action
 
     story, raw = seed()
+    raw = append_line(raw, (*LINES[-1][:-1], None))
     source, saved = (output / name for name in ("seed.studio.json", "authored.studio.json"))
     source.write_text(canonical_studio_project(story, raw))
     expected = raw
-    for line in LINES:
+    for line in LINES[:-1]:
         expected = append_line(expected, line)
+    room, hotspot, verb, kind, message, point = LINES[-1]
+    expected = replace_sequence_step(expected, f"{room}|{hotspot}|{verb}", 0,
+                                     kind, None, None, None, None, *point, "left",
+                                     message, text_right=RIGHT)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         expect.set_options(timeout=60000)
@@ -58,19 +63,39 @@ def browser(output):
                 for room, hotspot, verb, kind, message, point in LINES:
                     select(page, "native-room", room)
                     select(page, "native-hotspot", hotspot)
-                    if width == 1440:
-                        select(page, "native-action-verb", verb)
-                        choose_action(page, kind)
-                        select(page, "native-action-actor", "Technikerin" if room == "Service" else "Pilotin")
-                        select(page, "native-action-actor", "Spielfigur")
-                        page.locator("#native-action-subtitle textarea").fill(message)
-                        if point:
-                            page.get_by_role("radio", name="Fest, linksbündig").check()
-                            page.locator("#native-speech-x input").fill(str(point[0]))
-                            page.locator("#native-speech-y input").fill(str(point[1]))
-                            page.locator("#native-speech-right textarea, #native-speech-right input").fill(str(RIGHT))
-                        page.locator("#native-action-add").click()
-                    select(page, "native-condition-sequence", f"{room} / {hotspot} / {verb} [sonst/immer]")
+                    identity = f"{room} / {hotspot} / {verb} [sonst/immer]"
+                    if point:
+                        select(page, "native-condition-sequence", identity)
+                        expect(page.locator("#native-action-subtitle textarea")).to_have_value(message)
+                        mode = page.get_by_role("radio", name="Fest, linksbündig")
+                        fixed_x = page.locator("#native-speech-x input")
+                        fixed_y = page.locator("#native-speech-y input")
+                        edge = page.locator("#native-speech-right textarea")
+                        if width == 1440:
+                            expect(page.get_by_role("radio", name="Bei der Figur")).to_be_checked()
+                            expect(fixed_x).to_be_hidden()
+                            mode.check()
+                            expect(mode).to_be_checked()
+                            expect(edge).to_be_visible()
+                            fixed_x.fill(str(point[0]))
+                            fixed_y.fill(str(point[1]))
+                            edge.fill(str(RIGHT))
+                            edge.press("Tab")
+                            page.locator("#native-action-replace").click()
+                        else:
+                            expect(mode).to_be_checked()
+                            expect(fixed_x).to_have_value(str(point[0]))
+                            expect(fixed_y).to_have_value(str(point[1]))
+                            expect(edge).to_have_value(str(RIGHT))
+                    else:
+                        if width == 1440:
+                            select(page, "native-action-verb", verb)
+                            choose_action(page, kind)
+                            select(page, "native-action-actor", "Technikerin" if room == "Service" else "Pilotin")
+                            select(page, "native-action-actor", "Spielfigur")
+                            page.locator("#native-action-subtitle textarea").fill(message)
+                            page.locator("#native-action-add").click()
+                        select(page, "native-condition-sequence", identity)
                     expect(page.locator("#native-action-steps textarea")).to_have_value(re.compile(re.escape(message)))
                     expect(page.locator("#native-action-actor [role=combobox]")).to_have_value("Spielfigur")
                 if width == 1440:
