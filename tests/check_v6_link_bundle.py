@@ -13,14 +13,39 @@ from adventure_studio.scumm_toolchain import _tool
 from examples.build_station import EXAMPLE, author_project
 
 
-def browser(output):
+def _open_lighthouse(page, source, phone):
+    from playwright.sync_api import expect
+
+    page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
+    page.locator("#studio-project-file input[type=file]").set_input_files(str(source))
+    expect(page.locator("#story-change-report textarea")).to_have_value("Gemeinsames Studio-Projekt geladen")
+    tab = page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)
+    if phone:
+        page.get_by_role("button", name="More tabs", exact=True).click()
+        page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
+    else:
+        tab.click()
+    expect(tab).to_have_attribute("aria-selected", "true")
+
+
+def browser(output, *, voice=False):
     from playwright.sync_api import expect, sync_playwright
     from gradio_browser_v6_costume_preload import download, open_project
 
     output.mkdir(parents=True, exist_ok=True)
-    source = output / "station.studio.json"
-    with TemporaryDirectory() as work:
-        source.write_text(author_project(EXAMPLE.read_text(), Path(work)))
+    if voice:
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        from gradio_browser_saved_language_catalog import prepare
+
+        story_file, catalog, _, _ = prepare(output)
+        story, native = parse_studio_project(story_file.read_text())
+        source = output / "lighthouse-with-language.studio.json"
+        source.write_text(canonical_studio_project(story, native, catalog.read_text()))
+        catalog.unlink()
+    else:
+        source = output / "station.studio.json"
+        with TemporaryDirectory() as work:
+            source.write_text(author_project(EXAMPLE.read_text(), Path(work)))
     with sync_playwright() as pw:
         app = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         expect.set_options(timeout=60000)
@@ -30,7 +55,7 @@ def browser(output):
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 page.route(f"https://{host}/**", lambda route: route.abort())
             try:
-                open_project(page, source, width == 430)
+                (_open_lighthouse if voice else open_project)(page, source, width == 430)
                 flag = page.locator("#native-export-linker-bundle input[type=checkbox]")
                 expect(flag).not_to_be_checked()
                 if width == 1440:
@@ -46,9 +71,7 @@ def browser(output):
         app.close()
 
 
-def reproduce(output, upstream):
-    from adventure_studio.scumm_station_probe import run as play_station
-
+def relink(output, upstream):
     packaged = output / "mobile.zip"
     assert packaged.read_bytes() == (output / "desktop.zip").read_bytes()
     relinked = output / "relinked"
@@ -76,18 +99,50 @@ def reproduce(output, upstream):
         for name, digest in manifest["output_sha256"].items():
             data = (relinked / name).read_bytes()
             assert data == enhanced.read(name) and sha256(data).hexdigest() == digest
+    return relinked, manifest
+
+
+def reproduce(output, upstream):
+    from adventure_studio.scumm_station_probe import run as play_station
+
+    relinked, manifest = relink(output, upstream)
     result = play_station(relinked, output / "relinked-play", relinked / "project.json")
     assert result["passed"] and result["native_both_endings_same_visible_consequence"] and result["native_checkpoint_unchanged"]
     (output / "link-bundle-proof.json").write_text(json.dumps({
         "relinked_bytes": manifest["output_sha256"],
         "input_count": len(manifest["inputs"]),
-        "browser_archive_sha256": sha256(packaged.read_bytes()).hexdigest(),
+        "browser_archive_sha256": sha256((output / "mobile.zip").read_bytes()).hexdigest(),
         "both_endings_passed": True, "checkpoint_unchanged": True}, indent=2) + "\n")
+
+
+def reproduce_voice(output, upstream):
+    from replay_saved_language_catalog import run as play_language
+
+    relinked, manifest = relink(output, upstream)
+    expected = manifest["output_sha256"]
+    assert set(expected) == {"tentacle.000", "tentacle.001", "tentacle.sou"}
+    # The replay helper must play the new files, not the original browser export.
+    with ZipFile(output / "adventure.zip", "w") as replay:
+        for name in expected:
+            replay.write(relinked / name, name)
+    restored = output / "lighthouse-with-language.studio.json"
+    (output / "browser-localization.json").write_text(json.dumps({
+        "passed": True, "saved_sha256": sha256(restored.read_bytes()).hexdigest(),
+        "linked_sha256": {name: expected[name] for name in ("tentacle.000", "tentacle.001")},
+    }, indent=2) + "\n")
+    play_language(output, require_visible_selector=True)
+    (output / "voiced-link-bundle-proof.json").write_text(json.dumps({
+        "relinked_bytes": expected, "input_count": len(manifest["inputs"]),
+        "browser_archive_sha256": sha256((output / "mobile.zip").read_bytes()).hexdigest(),
+        "both_selected_languages_played": True, "saved_language_restored": True,
+    }, indent=2) + "\n")
 
 
 if __name__ == "__main__":
     mode, directory, *args = sys.argv[1:]
-    if mode == "browser":
-        browser(Path(directory))
+    if mode in ("browser", "browser-voice"):
+        browser(Path(directory), voice=mode == "browser-voice")
+    elif mode == "native-voice":
+        reproduce_voice(Path(directory), Path(args[0]))
     else:
         reproduce(Path(directory), Path(args[0]))

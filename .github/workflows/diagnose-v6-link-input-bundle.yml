@@ -62,6 +62,14 @@ jobs:
         run: |
           cd /tmp/v6-link-input-bundle
           printf '%s  %s\n' '0eaec8cf3991aa3aed286a46c1f88bdff15a6630b2988788929e06b8ae538bdf' 'mobile.zip' | sha256sum --check
+      - name: Export a voiced Lighthouse on desktop and phone
+        env:
+          PYTHONPATH: src:tests:.
+        run: python tests/check_v6_link_bundle.py browser-voice /tmp/v6-link-input-bundle/voiced
+      - name: Relink the voice archive and play both languages in stock ScummVM
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_link_bundle.py native-voice /tmp/v6-link-input-bundle/voiced /tmp/scummc-upstream
       - uses: actions/upload-artifact@v4
         if: always()
         with:
