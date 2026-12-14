@@ -217,6 +217,22 @@ def bind_inspection_point(document, sequences, point):
     return sequence, name_inspection_rooms(document, point), f"Testpunkt: {room.name} / {hotspot.label or hotspot.id}"
 
 
+def declare_inspection_rooms(source: str, header: str, native_inspection) -> str:
+    """Declare watch targets not already needed by the authored room's scripts."""
+    sequence, watch, _ = native_inspection
+    names = next((point.room_names for point in inspection_points(watch) if point.reads_actor_room), ())
+    if not names:
+        return source
+    declarations = set(re.findall(r"^\s*room\s+([A-Za-z][A-Za-z0-9_]*)\s*;", header + "\n" + source, re.M))
+    extra = "".join(f"room {name};\n" for name in names if name != sequence.room and name not in declarations)
+    if not extra:
+        return source
+    marker = f"room {sequence.room} {{"
+    if source.count(marker) != 1:
+        raise ValueError("Der Quellraum für die Beobachtung ist nicht eindeutig.")
+    return source.replace(marker, extra + marker, 1)
+
+
 def inspection_value_pairs(lines, point: NativeInspectionPoint) -> tuple[tuple[int, int], ...]:
     """Read any number of complete measurements of this selected test point."""
     prefix = f"DEBUG: AS-DIAG {point.marker} "

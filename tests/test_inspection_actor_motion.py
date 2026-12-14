@@ -63,3 +63,24 @@ class ActorMotionInspectionTest(TestCase):
             self.assertEqual(bound.display_value(index), room.name)
         self.assertEqual(bound.display_value(0), "in keinem Raum")
         self.assertEqual(bound.display_value(-1), "unbekannter Raum")
+
+
+    def test_room_watch_forward_declares_only_missing_linker_symbols(self):
+        from adventure_studio.scumm_native_inspection import declare_inspection_rooms
+
+        _, raw = seed()
+        document = parse_document(raw)
+        actor = next(a for a in document.actors if a.room == ROOM)
+        identity = f"{ROOM}|{PANEL}|Close"
+        point = NativeInspectionPoint(identity, f"inspection-actor-room:{actor.id}", "stationtest1")
+        inspected = bind_inspection_point(document, document.interaction_sequences, point)
+        source = f"room Reactor;\nroom {ROOM} {{\n}}"
+        header = "room Airlock;"
+        updated = declare_inspection_rooms(source, header, inspected)
+        self.assertEqual(updated.count("room Reactor;"), 1)
+        self.assertNotIn("room Airlock;", updated)
+        self.assertNotIn(f"room {ROOM};", updated)
+        for room in document.rooms:
+            if room.name not in (ROOM, "Airlock", "Reactor"):
+                self.assertIn(f"room {room.name};", updated)
+                self.assertLess(updated.index(f"room {room.name};"), updated.index(f"room {ROOM} {{"))
