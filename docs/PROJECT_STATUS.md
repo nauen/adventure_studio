@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Laufende Ansagen bei einem Ereignis beenden:** Ein Hintergrundablauf
+kann die gerade sichtbare Spielmeldung beenden und ohne feste Wartezeit
+fortfahren. [Station 7 im Studio und in ScummVM](acceptance/V6_DISMISS_ACTIVE_DIALOGUE_PLAN.md#nachweis-im-regulären-studio)
+vergleicht dieselbe Ansage mit und ohne Abbruch sowie einen Ablauf ohne
+aktive Ansage.
+
 **Spielpakete ohne Projekt prüfen:** Der Export-Inspektor bietet einen
 [teilbaren Strukturbericht](acceptance/V6_EXPORT_PACKAGE_REPORT_PLAN.md#nachweis-im-normalen-studio)
 mit Prüfsummen, Räumen und Ressourcen. Der Bericht ist bei gleichem
