@@ -67,6 +67,7 @@ class NativeNoticeNameBindingsTest(TestCase):
                                                 room_cues=game.room_cues, notice_names=names)
         self.assertEqual(len(notice_name_slots(game)), 3)
         self.assertIn(f"ASNoticeNameOperand_1 = {PANEL};", emitted)
+        self.assertIn("ASNoticeNameOperand_2 = VAR_EGO;", emitted)
         self.assertIn('print("%v{ASNoticeNameOperand_0}%n{ASNoticeNameOperand_1}%n{ASNoticeNameOperand_2}");', emitted)
         with self.assertRaisesRegex(ValueError, "Objekt dieses Raums"):
             canonical_json(with_parts(NoticePart("object-name", "Missing")))
@@ -74,3 +75,22 @@ class NativeNoticeNameBindingsTest(TestCase):
         with self.assertRaisesRegex(ValueError, "511 SCUMM-Textbytes"):
             canonical_json(with_parts(NoticePart("text", "x" * (512 - bound)),
                                       NoticePart("object-name", PANEL)))
+
+
+    def test_player_name_uses_the_active_actor_and_bounds_names_after_a_switch(self):
+        from adventure_studio.scumm_notice_name_bindings import NoticeNameBindings
+        from adventure_studio.scumm_player_switch import SwitchPlayerStep
+        from adventure_studio.scumm_project import RenameActorStep
+
+        sequence = SimpleNamespace(room="Service", steps=(
+            SwitchPlayerStep("Guard"), RenameActorStep("Guard", "Night supervisor"),
+        ))
+        game = SimpleNamespace(rooms=(), actors=(
+            SimpleNamespace(id="Guard", display_name="Guard"),
+            SimpleNamespace(id="Other", display_name="Never the controlled actor"),
+        ), verb_icons=(), custom_verbs=(), interaction_sequences=(sequence,))
+        bindings = NoticeNameBindings(game)
+        self.assertEqual(bindings.resolve("Service", NoticePart("actor-name", "Ego")),
+                         ("VAR_EGO", len("Night supervisor")))
+        self.assertEqual(bindings.resolve("Service", NoticePart("actor-name", "Guard")),
+                         ("Guard", len("Night supervisor")))
