@@ -6616,7 +6616,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
 
 
-def bind_use_sequence(raw: str, identity: str, item_id: str) -> str:
+def bind_use_sequence(raw: str, identity: str, item_id: str | None = None) -> str:
     """Make an existing unique legacy Use binding explicit without changing its source."""
     document = parse_document(raw)
     sequence = next((item for item in document.interaction_sequences if _identity(item) == identity), None)
@@ -6624,7 +6624,7 @@ def bind_use_sequence(raw: str, identity: str, item_id: str) -> str:
         raise ValueError("Bitte eine authorierte Use-Sequenz wählen")
     room = next(r for r in document.rooms if r.name == sequence.room)
     rule = resolve_sequence_use_rule(room.use_rules, sequence)
-    if item_id != rule.item_id:
+    if item_id is not None and item_id != rule.item_id:
         raise ValueError("Die bestehende Use-Quelle darf nicht umgebunden werden")
     sequences = tuple(replace(item, use_item_id=rule.item_id) if item == sequence else item
                       for item in document.interaction_sequences)
