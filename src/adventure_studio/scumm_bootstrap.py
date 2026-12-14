@@ -1405,6 +1405,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_cue_repeat import CueRepeatAction, emit_cue_repeat
 
     from .scumm_cue_local_layout import CueTemporaryValue
+    from .scumm_named_calculation import CalculateWithNamedFormula
     from .scumm_value_calculation import CalculateGameValueStep
 
     def actor_move_action(step, indent):
@@ -1465,13 +1466,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return object_state_code(room_asset, step.hotspot_id, step.state, indent)
         if isinstance(step, SetGameVariableStep):
             code = variable_assignment(step)
-        elif isinstance(step, CalculateGameValueStep):
+        elif isinstance(step, (CalculateGameValueStep, CalculateWithNamedFormula)):
             code = step.scummc(game_value_expression, valid_list_index)
         else:
             raise ValueError("Unsupported interaction value-branch step")
         return f"{indent}{code}\n"
 
-    def cue_action(step, indent, captured=None, temporaries=None, repetitions=1):
+    def cue_action(step, indent, captured=None, temporaries=None, repetitions=1, until_stopped=False):
         def operand_symbol(operand):
             if native := game_state_expression(operand):
                 return native
@@ -1482,13 +1483,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return f"{indent}{step.scummc(temporaries[step.name], captured, game_variable_symbol)}\n"
         if isinstance(step, BranchCue):
             return branch_source(step, indent, step.expression(operand_symbol),
-                                 lambda child, level: cue_action(child, level, captured, temporaries, repetitions))
+                                 lambda child, level: cue_action(child, level, captured, temporaries, repetitions, until_stopped))
         if isinstance(step, CueCases):
             def render_actions(steps, level):
-                return "".join(cue_action(child, level, captured, temporaries, repetitions) for child in steps)
+                return "".join(cue_action(child, level, captured, temporaries, repetitions, until_stopped) for child in steps)
             return step.scummc(operand_symbol, render_actions, indent)
         if isinstance(step, CueRepeatAction):
-            return step.scummc(repetitions, indent)
+            return step.scummc(repetitions, indent, until_stopped=until_stopped)
         if isinstance(step, ContinueCueIf):
             return f"{indent}{step.scummc(operand_symbol)}\n"
         if isinstance(step, AuthoredPlayerCommand):
@@ -1809,7 +1810,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         signature, captured = cue_signature(cue)
         layout = room_cue_layout(cue)
         temporaries = layout.temporary_symbols()
-        actions = "".join(cue_action(step, "        ", captured, temporaries, cue.repetitions) for step in cue.steps)
+        actions = "".join(cue_action(step, "        ", captured, temporaries, cue.repetitions,
+                                     cue.repeat_until_stopped) for step in cue.steps)
         body = layout.declarations("        ") + emit_cue_repeat(
             cue.repetitions, actions, "        ", until_stopped=cue.repeat_until_stopped,
             has_boundary_actions=any(isinstance(step, CueRepeatAction) for step in walk_cue_actions(cue.steps)))
@@ -1818,6 +1820,18 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             arguments = tuple(game_variable_symbol(value) for value in room_cue_inputs(target))
             body += emit_cue_handoff(target, cue_symbols[target.id], arguments, "        ")
         declarations.append(f"{signature} {{\n{body}    }}\n")
+    from .scumm_zone_trigger import emit_zone_watcher
+    zone_symbols = {}
+    zone_taken = set(re.findall(r"\bASZoneWatch[0-9]+\b", source)) | {actor.id for actor in actors}
+    number = 0
+    for cue in definitions.values():
+        if cue.zone_trigger is None or not cue.steps:
+            continue
+        while f"ASZoneWatch{number}" in zone_taken:
+            number += 1
+        zone_symbols[cue.id] = symbol = f"ASZoneWatch{number}"
+        number += 1
+        declarations.append(emit_zone_watcher(symbol, cue.zone_trigger, start_cue(cue.id, "                    ")))
     source = source[:first] + "".join(declarations) + source[first:]
     grouped = {}
     for sequence in active:
@@ -2149,7 +2163,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            if ({condition}) {{ {assignment} }}\n")
             elif isinstance(step, SampleRoomPositionStep):
                 instructions.append(f"            {sample_room_position(step)}\n")
-            elif isinstance(step, CalculateGameValueStep):
+            elif isinstance(step, (CalculateGameValueStep, CalculateWithNamedFormula)):
                 instructions.append(f"            {step.scummc(game_value_expression, valid_list_index)}\n")
             elif isinstance(step, MeasureGameValueGapStep):
                 instructions.append(f"            {measure_gap_assignment(step)}\n")
@@ -2458,7 +2472,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-            if ((track_variables and isinstance(step, (BranchCue, CueCases, GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
+            if ((track_variables and isinstance(step, (BranchCue, CueCases, GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, CalculateWithNamedFormula, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
                                                      SampleGameStateStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep,
                                                      SetCaptionValueStep, CopyGlyphCodeStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
                     or (track_variables and (ordered_control_cue(step)
@@ -3236,6 +3250,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         entry_marker = "    local script entry() {\n"
         arrivals = "".join(start_cue(cue_id, "        ") for cue_id, cue in definitions.items()
                            if cue.start_on_entry)
+        arrivals += "".join(f"        {symbol}();\n" for symbol in zone_symbols.values())
         if arrivals:
             if source.count(entry_marker) != 1:
                 raise ValueError(f"Missing native entry for background cues in {room_name}")
@@ -3248,7 +3263,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                           if cue.scope == "room")
         departures = "".join(start_cue(cue_id, "        ") for cue_id, cue in definitions.items()
                              if cue.start_on_exit)
-        exit_actions = cleanup + departures
+        unwatch = "".join(f"        if (isScriptRunning({symbol})) stopScript({symbol});\n"
+                          for symbol in zone_symbols.values())
+        exit_actions = unwatch + cleanup + departures
         if not exit_actions:
             return source
         if exit_marker in source:

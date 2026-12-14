@@ -179,7 +179,9 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
 
     report = {"passed": False, "browser_run_context": run_context()}
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        browser = playwright.chromium.launch(
+            **({"executable_path": os.environ["STUDIO_TEST_CHROMIUM"]} if "STUDIO_TEST_CHROMIUM" in os.environ
+               else {"channel": "chrome"}), headless=True, args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
         page.add_init_script(r"""(() => {
             window.__studioSyncResults = Object.create(null);
@@ -376,8 +378,22 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(cues).to_have_value("set:160;follow_ego", timeout=30000)
             cue_preview.screenshot(path=str(evidence / "harbor-camera-cue-visual.png"))
             report["visual_camera_cue_plan"] = cues.input_value()
+            expect(ego_x).to_have_value("68", timeout=3000)
+            expect(ego_y).to_have_value("100", timeout=3000)
             page.locator("#native-camera-add").click()
             expect(status).to_have_value(re.compile("Ego-Weltstart und native Kamerafolge übernommen"), timeout=30000)
+
+            def assert_camera_saved(path):
+                story, native = parse_studio_project(path.read_text(encoding="utf-8"))
+                harbor = next(r for r in parse_document(native).rooms if r.name == "Harbor")
+                assert story == expected_story
+                assert (harbor.ego_start_x, harbor.ego_start_y) == (68, 100), (
+                    f"{path.name}: wrong saved Harbor world start", harbor.ego_start_x, harbor.ego_start_y)
+                assert [cue.operation for cue in harbor.camera_cues] == ["set", "follow_ego"]
+
+            camera_saved = evidence / "harbor-camera-committed.studio.json"
+            save(camera_saved)
+            assert_camera_saved(camera_saved)
 
             # An optional Push on the note is independent of the existing
             # pickup/repair route. Author a native walk and wait sequence.
@@ -689,6 +705,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(status).to_have_value(re.compile("BOXM-Wege für Workshop gespeichert"), timeout=30000)
             before_removal = evidence / "workshop-before-walkbox-removal.studio.json"
             save(before_removal)
+            assert_camera_saved(before_removal)
             _, before_native = parse_studio_project(before_removal.read_text(encoding="utf-8"))
             before_workshop = next(room for room in parse_document(before_native).rooms if room.name == "Workshop")
             assert before_workshop.walkboxes[1].corners == ((0, 80), (40, 80), (40, 145), (0, 145))

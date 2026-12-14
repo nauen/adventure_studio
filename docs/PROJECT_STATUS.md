@@ -1,10 +1,43 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 13.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 14.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
+
+**Wiederverwendbare Berechnungen aus mehreren Eingaben:** Im normalen
+Spielwerte-Editor lassen sich zwei oder mehr Eingaben, Zahlen und
+Teilrechnungen verbinden. Der
+[Station-7-Nachweis](acceptance/V6_VISUAL_FORMULA_COMPOSITION_PLAN.md#nachweis-im-normalen-studio)
+bestätigt gleiche Desktop-/Handy-Exporte und die Ergebnisse 41 und 17
+für normalen Teiler und ausdrücklich gewähltes Ersatzergebnis in ScummVM.
+
+**Laufzonen:** Hintergrundabläufe beim Betreten oder Verlassen eines
+benannten Laufbereichs starten. Der
+[Station-7-Nachweis](acceptance/V6_WALK_ZONE_TRIGGER_PLAN.md#nachweis-im-normalen-studio)
+zeigt die beiden gespeicherten Auslöser am Desktop und Handy und
+genau einen Start je tatsächlichem Wechsel in unverändertem ScummVM.
+
+**Spielpakete lassen sich aus den tatsächlichen Linker-Eingaben nachbauen:**
+Der normale Export kann genau die verlinkten Objekte und Einstellungen
+als separates Zusatzpaket mitgeben. [Station 7 und Leuchtturm](acceptance/V6_LINK_BUNDLE_PLAN.md#nachweis-im-normalen-studio)
+belegen die bytegleiche Reproduktion mit und ohne klassische Sprachdatei.
+Die Spieldateien des gewöhnlichen ZIPs ändern sich durch die Option nicht.
+
+**Spielübersetzungen sind direkt im Studio bearbeitbar:** Vorhandene
+Kataloge öffnen oder neue beginnen; fehlende oder geänderte Texte werden
+angezeigt. Der [Leuchtturm-Nachweis](acceptance/V6_LANGUAGE_CATALOG_EDITOR_PLAN.md#nachweis)
+belegt den bytegleichen Desktop-/Handy-Export sowie Sprachwechsel,
+Weiterlauf nach Laden und beide Enden. Bei einem unvollständigen Katalog
+bleibt der Entwurf speicherbar, der Spieleexport aber gesperrt.
+
+**Live-Statusmeldungen können Zahlen und Texte kombinieren:** Im normalen
+Editor mehrere Text- und Wertebausteine zusammenstellen. Deutschsprachige
+Texte mit Sonderzeichen sind [am Desktop, Handy und im unveränderten
+ScummVM belegt](acceptance/V6_COMPOSED_ROOM_NOTICE_PLAN.md#deutsche-sonderzeichen).
+Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+Die Pflichtabnahme 2-V6 ist weiterhin offen (6 von 13 Pflichtabnahmen).
 
 **Objekte können eigene benannte Eigenschaften haben:** Im normalen
 Objekteditor „Prüfpflichtig“ oder eine andere Starteigenschaft zuweisen.
