@@ -30,7 +30,7 @@ jobs:
           PYTHONPATH: src:tests:.
         run: |
           cd /tmp/v6-link-input-bundle/voiced
-          printf '%s  %s\n' '1176ac04cc66d3fbd106f9c71aa90ee7418d697c6f05068ac48fe11c007e4f' 'mobile.zip' | sha256sum --check
+          printf '%s  %s\n' '1176ac04cc66d3fbd106f9c71aa90ee7418d697c6f05068acac48fe11c007e4f' 'mobile.zip' | sha256sum --check
           rm -rf frames game saves
           rm -f native.ini
           cd "$GITHUB_WORKSPACE"
