@@ -1,4 +1,4 @@
-name: Station 7: Auslösung beim Wechsel zwischen Laufzonen
+name: "Station 7: Auslösung beim Wechsel zwischen Laufzonen"
 on:
   push:
     branches: ['diagnostics/v6-walk-zone-trigger']
