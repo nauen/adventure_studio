@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Spielpakete ohne Projekt prüfen:** Der Export-Inspektor bietet einen
+[teilbaren Strukturbericht](acceptance/V6_EXPORT_PACKAGE_REPORT_PLAN.md#nachweis-im-normalen-studio)
+mit Prüfsummen, Räumen und Ressourcen. Der Bericht ist bei gleichem
+ZIP am Desktop und Handy identisch; ein ungültiges Paket entfernt den
+alten Bericht. Das ist keine automatische Spielbarkeitsprüfung.
+
 **Wiederverwendbare Berechnungen aus mehreren Eingaben:** Im normalen
 Spielwerte-Editor lassen sich zwei oder mehr Eingaben, Zahlen und
 Teilrechnungen verbinden. Der
