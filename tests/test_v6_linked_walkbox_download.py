@@ -26,12 +26,26 @@ class LinkedWalkboxDownloadTest(unittest.TestCase):
         self.assertEqual(target.name, "raum-003-laufbereiche.box")
         self.assertEqual(target.read_bytes(), BOX + MATRIX + SCALE)
 
+    def test_short_scummc_default_is_editable_for_fixed_scale_only(self):
+        from adventure_studio.studio_export_inspection_controls import linked_room_walkboxes
+
+        short = chunk("SCAL", bytes(20))
+        data = rows(2, short)
+        self.assertEqual(linked_room_walkboxes(data, "2"), BOX + MATRIX + SCALE)
+        self.assertEqual(data[2].data, short)
+
+        # A referenced curve cannot be reconstructed from a default marker.
+        geometry, matrix, marker = data
+        slotted = ExportResource(2, "BOXD", 0, True, BOX[:-2] + b"\x00\x80")
+        with self.assertRaisesRegex(ValueError, "Perspektivkurve"):
+            linked_room_walkboxes((slotted, matrix, marker), "2")
+
     def test_mismatch_and_duplicate_never_produce_a_bundle(self):
         from adventure_studio.studio_export_inspection_controls import linked_room_walkboxes
 
         a, b, c = rows()
         for data, message in (([a, b, *rows(4)], "SCAL"), ([a, b, c, c], "doppelt"),
-                              (rows(3, chunk("SCAL", bytes(20))), "32 Nutzdatenbytes")):
+                              (rows(3, chunk("SCAL", bytes(19) + bytes([1]))), "32 Nutzdatenbytes")):
             with self.subTest(message=message):
                 with self.assertRaisesRegex(ValueError, message):
                     linked_room_walkboxes(data, 3)

@@ -39,3 +39,16 @@ def assemble_walkbox_resources(geometry: bytes, *, route_file: bytes | None = No
     combined = geometry[:geometry_end] + b"".join(_encode_block(tag, blocks[tag]) for tag in order)
     read_boxedit(combined)  # checks the supplied BOXM against this geometry's actual box count
     return combined
+
+
+def assemble_linked_walkbox_resources(geometry: bytes, route_file: bytes | None,
+                                      scale_file: bytes | None) -> bytes:
+    """Convert the exact empty ScummC room default to a four-slot editor table."""
+    # ScummC's room writer emits this short block only without a supplied
+    # scale resource. No curve can be reconstructed if a box references one.
+    if scale_file == _encode_block(b"SCAL", bytes(20)):
+        resource = read_boxedit(geometry)
+        if any(box.scale_word & 0x8000 for box in resource.boxes):
+            raise ValueError("Eine Perspektivkurve ist in den Laufbereichen verknüpft, fehlt aber im Spielpaket.")
+        scale_file = _encode_block(b"SCAL", bytes(32))
+    return assemble_walkbox_resources(geometry, route_file=route_file, scale_file=scale_file)
