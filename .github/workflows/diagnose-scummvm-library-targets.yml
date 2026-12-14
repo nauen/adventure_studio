@@ -1,0 +1,40 @@
+name: Test two separate game targets in one clean ScummVM profile
+on:
+  push:
+    branches: ['diagnostics/scummvm-library-targets']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: v6-export-package-report-native-probe
+          run-id: 49251932266
+          github-token: ${{ github.token }}
+          path: /tmp/station
+      - uses: actions/download-artifact@v4
+        with:
+          name: professor-final-desktop-mobile-authoring
+          run-id: 47968103127
+          github-token: ${{ github.token }}
+          path: /tmp/professor
+      - run: |
+          python -m pip install 'Pillow>=10'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm xvfb xauth xdotool fonts-dejavu-core
+      - name: Save from both original studio exports to the same slot number
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_scummvm_library_targets.py /tmp/results /tmp/station/desktop.zip /tmp/professor/desktop/adventure.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scummvm-library-targets-report
+          path: /tmp/results/
+          if-no-files-found: warn
