@@ -1,11 +1,9 @@
 # Wiederverwendbare Berechnung aus mehreren Eingaben zusammenstellen
 
-**2-V6, Vorbereitung, keine Produktabnahme.** Das Studio kann bereits eine
-benannte Berechnung anwenden und die Eingaben beim Aufruf belegen. Sein normaler
-Definitionseditor lässt derzeit aber nur eine Eingabe zu. Eine vom nativen
-Modell unterstützte Formel wie „Gesamtwert geteilt durch Anzahl plus eins“ kann
-man dort weder anlegen noch bearbeiten. Dafür soll keine JSON- oder
-Skriptnacharbeit nötig sein.
+**2-V6, Teilnachweis.** Der normale Definitionseditor kann mehrere Eingaben,
+Konstanten und gruppierte Rechenarten zu einer gespeicherten Formel verbinden.
+Die Eingaben werden wie bisher beim Aufruf belegt. Keine JSON- oder
+Skriptnacharbeit.
 
 - Im vorhandenen Bereich für Spielwerte bleiben vorhandene kurze Formeln
   schnell bearbeitbar. Die Eingaben nach Namen anlegen und als Operanden
@@ -43,3 +41,20 @@ ein dynamischer Teiler ohne Ersatzergebnis darf nicht still gespeichert werden.
 Keine Produktdatei des parallel geprüften Laufzonenpakets ändern. Dieses
 Paket betrifft den eigenständigen Formel-Editor und seine Tests, nicht
 Ablauf-Startbedingungen, Laufboxen oder Zonenkontrollen.
+
+## Nachweis im normalen Studio
+
+„Kalibrierung pro Einheit“ wurde im Chrome-Studio aus den Eingaben
+„Gesamtwert“ und „Anzahl“ aufgebaut. Ohne ausdrücklich ausgewählten
+Ersatzwert blieb die Division ungespeichert und der Entwurf erhalten.
+Mit Ersatzwert 17 blieb die Formel beim frischen Öffnen am Desktop
+und bei 430 px vollständig erhalten. Zwei normale Aufrufe verwenden
+(80, 2) und (8, 0). [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49194858602/artifacts/16710830240)
+bestätigte 41 und 17, beide Station-7-Enden und den Kontrollspielstand.
+
+[Erneuter Desktop-/Handy-Export auf aktuellem Stand](https://github.com/nauen/adventure_studio/actions/runs/49196990483/artifacts/16710652273) ist
+bytegleich mit dem eben genannten Spielnachweis (SHA-256
+`fc258af9bcca2325acd7a31211425228b7bbbcc44170108e565b82da1ff66a87`).
+Mehr als zwei Eingaben in einem konkreten Browser-/Spieltest und Aufrufe
+aus weiteren Ablaufarten sind separat nachzuweisen. Wartende Abläufe
+bleiben von sofortigen Rechenergebnissen getrennt.

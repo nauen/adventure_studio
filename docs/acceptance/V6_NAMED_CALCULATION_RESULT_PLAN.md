@@ -1,8 +1,8 @@
 # Eine wiederverwendbare Berechnung aufrufen und ihr Ergebnis nutzen
 
-**2-V6, Teilnachweis:** Eine benannte Berechnung mit einer Eingabe lässt
-sich im regulären Studio anlegen und mehrfach verwenden. Die volle
-visuelle Abdeckung komplexer Definitionen bleibt offen.
+**2-V6, Teilnachweis:** Dieser erste Nachweis verwendet eine Eingabe.
+Der [Nachweis für mehrere Eingaben und gruppierte Rechenarten](V6_VISUAL_FORMULA_COMPOSITION_PLAN.md#nachweis-im-normalen-studio)
+ergänzt ihn.
 
 In einem Rätsel wird dieselbe Berechnung mit unterschiedlichen Eingaben
 gebraucht, zum Beispiel für das Kalibrieren mehrerer Stationsfelder.
@@ -66,5 +66,5 @@ Die normale Aktion kann alle deklarierten Eingaben als feste Zahlen
 oder vorhandene Spielwerte belegen. Im Definitionseditor ist die hier
 geprüfte Ein-Eingaben-Formel vollständig bearbeitbar; bereits gespeicherte
 komplexere Definitionen werden nicht vereinfacht oder überschrieben.
-Für komplexe Definitionen und weitere Aufrufkontexte fehlen noch der
-vollständige Autorenweg und der zugehörige Spielnachweis.
+Für mehrere Eingaben im Definitionseditor siehe den neueren Nachweis.
+Weitere Aufrufkontexte bleiben separat zu prüfen.
