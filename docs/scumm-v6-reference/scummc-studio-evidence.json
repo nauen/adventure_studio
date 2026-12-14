@@ -4872,12 +4872,14 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Wiederverwendbare Berechnungen → Eingabe und Rechenart wählen; in Objektaktionen dieselbe Berechnung auswählen, Eingabe belegen und Ergebnis in einem Spielwert speichern.",
-      "export": "Station 7: Zwei Aufrufe derselben im Editor angelegten Formel ergeben in unverändertem ScummVM 41 und 17. Desktop und 430 px speichern und exportieren bytegleich; beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Komplexere Formeln und Definitionen mit mehreren Eingaben sind noch kein durchgehend belegter visueller Autorenweg. Aufrufe mit Wartepause geben kein unmittelbares Ergebnis zurück.",
+      "studio": "Wiederverwendbare Berechnungen → Eingaben benennen, Zahlen und Teilrechnungen sichtbar verbinden, bei Bedarf Ersatzergebnis angeben. In Objektaktionen dieselbe Formel wählen, Eingaben belegen und Ergebnis in einem Spielwert speichern.",
+      "export": "Station 7: Zwei Aufrufe der regulär angelegten Formel mit zwei Eingaben ergeben in unverändertem ScummVM 41 und beim Nullteiler ausdrücklich 17. Desktop und 430 px speichern und exportieren bytegleich; beide bisherigen Enden und der Kontrollspielstand bleiben erhalten. Ohne gewählten Ersatz wird der Entwurf nicht als fertige Formel gespeichert.",
+      "offen": "Mehr als zwei Eingaben sowie weitere Ablauf-Aufrufkontexte separat im Studio und im Spiel nachweisen. Aufrufe mit Wartepause geben kein unmittelbares Ergebnis zurück.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1693-L1734",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/49171821471/artifacts/16700832789"
+        "https://github.com/nauen/adventure_studio/actions/runs/49171821471/artifacts/16700832789",
+        "https://github.com/nauen/adventure_studio/actions/runs/49194858602/artifacts/16710830240",
+        "https://github.com/nauen/adventure_studio/actions/runs/49196990483/artifacts/16710652273"
       ]
     },
     "composed-live-room-notice": {

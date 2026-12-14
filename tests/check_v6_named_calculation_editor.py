@@ -11,18 +11,20 @@ from adventure_studio.studio_project import canonical_studio_project, parse_stud
 from adventure_studio.studio_sequences import NAMED_CALCULATION_KIND
 from check_v6_linked_named_calculation import PANEL, ROOM, seed
 
-LABEL = "Wartungswert"
-CASES = (("Open", "20", "CalibrationA"), ("Close", "8", "CalibrationB"))
+from test_v6_multi_input_calculation import CALLS, FALLBACK, FORMULA, INPUTS, LABEL
+
+PREVIEW = "((„Gesamtwert“ ÷ „Anzahl“) + 1)"
 
 
 def verify(raw):
     document = parse_document(raw)
     formula, = document.named_calculations
-    assert (formula.label, formula.inputs, formula.expression) == (LABEL, ("Messwert",), ("+", ("*", "Messwert", 2), 1))
-    for verb, number, target in CASES:
+    assert (formula.label, formula.inputs, formula.expression, formula.zero_divisor_result) == (
+        LABEL, INPUTS, FORMULA, FALLBACK)
+    for verb, operands_target, operands in CALLS:
         sequence, = (item for item in document.interaction_sequences
                      if (item.room, item.hotspot_id, item.verb) == (ROOM, PANEL, verb))
-        assert sequence.steps == (CalculateWithNamedFormula(formula.id, target, (int(number),)),)
+        assert sequence.steps == (CalculateWithNamedFormula(formula.id, operands_target, operands),)
 
 
 def browser(output, *, export=True):
@@ -48,20 +50,36 @@ def browser(output, *, export=True):
             try:
                 open_project(page, entry, width == 430)
                 label = page.locator("#named-calculation-label textarea")
-                name = page.locator("#named-calculation-input textarea")
+                names = page.locator("#named-calculation-inputs textarea")
                 report = page.locator("#named-calculation-report textarea")
-                number_input = page.locator("#named-calculation-number input")
-                adjustment = page.locator("#named-calculation-offset input")
+                preview = page.locator("#named-calculation-preview textarea")
+                fallback = page.locator("#named-calculation-fallback input")
+                use_fallback = page.locator("#named-calculation-use-fallback").get_by_role("checkbox")
                 if entry == baseline:
                     label.fill(LABEL)
-                    name.fill("Messwert")
-                    choose("named-calculation-operator", "Multiplizieren")
-                    number_input.fill("2")
-                    adjustment.fill("1")
+                    names.fill("\n".join(INPUTS))
+
+                    def use(kind, widget, option, expected):
+                        page.locator("#named-calculation-kind").get_by_text(kind, exact=True).click()
+                        choose(widget, option)
+                        page.locator("#named-calculation-apply").click()
+                        expect(preview).to_have_value(expected)
+
+                    use("Rechenart", "named-calculation-operator", "Addieren", "(0 + 1)")
+                    choose("named-calculation-part", "Ergebnis › Links: 0")
+                    use("Rechenart", "named-calculation-operator", "Ganzzahlig teilen", "((0 ÷ 1) + 1)")
+                    choose("named-calculation-part", "Ergebnis › Links › Links: 0")
+                    use("Eingabe", "named-calculation-parameter", INPUTS[0], "((„Gesamtwert“ ÷ 1) + 1)")
+                    choose("named-calculation-part", "Ergebnis › Links › Rechts: 1")
+                    use("Eingabe", "named-calculation-parameter", INPUTS[1], PREVIEW)
+                    page.locator("#named-calculation-save").click()
+                    expect(report).to_have_value("Bitte ein Ergebnis für den Fall angeben, dass der Teiler null ist.")
+                    use_fallback.check()
+                    fallback.fill(str(FALLBACK))
                     page.locator("#named-calculation-save").click()
                     expect(report).to_have_value("Berechnung gespeichert.")
                     choose("native-hotspot", PANEL)
-                    for verb, value, target in CASES:
+                    for verb, target, operands in CALLS:
                         choose("native-action-verb", verb)
                         kind = page.locator("#native-action-kind [role=combobox]")
                         if kind.input_value() != NAMED_CALCULATION_KIND:
@@ -71,24 +89,29 @@ def browser(output, *, export=True):
                                 "option", name=NAMED_CALCULATION_KIND, exact=True).click()
                         choose("native-action-formula", LABEL)
                         choose("native-action-target", f"Variable: {target}")
-                        argument = page.locator("#native-action-formula-input-1 [role=combobox]")
-                        expect(argument).to_have_accessible_name("Messwert: Spielwert oder Zahl")
-                        argument.fill(value)
-                        argument.press("Enter")
+                        for index, (name, value) in enumerate(zip(INPUTS, operands), 1):
+                            argument = page.locator(f"#native-action-formula-input-{index} [role=combobox]")
+                            expect(argument).to_have_accessible_name(f"{name}: Spielwert oder Zahl")
+                            argument.fill(str(value))
+                            argument.press("Enter")
                         page.locator("#native-action-add").click()
                         expect(page.locator("#native-action-steps textarea")).to_have_value(
                             f"1. {NAMED_CALCULATION_KIND} → {target}")
                 else:
                     choose("named-calculation-select", LABEL)
                     expect(label).to_have_value(LABEL)
-                    expect(name).to_have_value("Messwert")
-                    expect(number_input).to_have_value("2")
-                    expect(adjustment).to_have_value("1")
-                for verb, value, target in CASES:
+                    expect(names).to_have_value("\n".join(INPUTS))
+                    expect(preview).to_have_value(PREVIEW)
+                    expect(use_fallback).to_be_checked()
+                    expect(fallback).to_have_value(str(FALLBACK))
+                    choose("named-calculation-part", "Ergebnis › Links › Links: „Gesamtwert“")
+                    expect(page.locator("#named-calculation-parameter [role=combobox]")).to_have_value(INPUTS[0])
+                for verb, target, operands in CALLS:
                     choose("native-condition-sequence", f"{ROOM} / {PANEL} / {verb} [sonst/immer]")
                     expect(page.locator("#native-action-kind [role=combobox]")).to_have_value(NAMED_CALCULATION_KIND)
                     expect(page.locator("#native-action-formula [role=combobox]")).to_have_value(LABEL)
-                    expect(page.locator("#native-action-formula-input-1 [role=combobox]")).to_have_value(value)
+                    for index, value in enumerate(operands, 1):
+                        expect(page.locator(f"#native-action-formula-input-{index} [role=combobox]")).to_have_value(str(value))
                     expect(page.locator("#native-action-target [role=combobox]")).to_have_value(f"Variable: {target}")
 
                 download(page, "studio-project-save", "studio-project-download", result)
