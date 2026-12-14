@@ -1,6 +1,6 @@
 # Rätsel reagieren auf das Betreten oder Verlassen einer Laufzone
 
-**2-V6, Vorbereitung.** In einem Raum einen vorhandenen benannten
+**2-V6, Teilnachweis.** In einem Raum einen vorhandenen benannten
 Laufbereich und eine Figur wählen. Beim tatsächlichen Wechsel in die Zone
 oder aus ihr startet der gewählte lokale Hintergrundablauf, ohne dass
 Spielende ein Objekt anklicken müssen. Beispiel: Ein Roboter öffnet den
@@ -43,3 +43,19 @@ frisch öffnen, bytegleich exportieren und im unveränderten ScummVM
 einschließlich Raumwechsel, beiden bisherigen Enden und unverändertem
 Kontrollspielstand prüfen. Ein kompiliertes Quell-Experiment ist noch
 kein Nachweis für Bedienung, Projektformat oder Gesamtabnahme 2-V6.
+
+## Nachweis im normalen Studio
+
+Zwei Startbedingungen mit derselben benannten Laufzone wurden im
+gewöhnlichen Station-7-Editor angelegt, mit dem Wartungsroboter als
+Figur. Beide blieben beim erneuten Öffnen am Desktop und bei 430 px
+erhalten. Die Exporte stimmen bytegenau überein (SHA-256 `980db5773464f42eb4a21641f373a9c88da062454446a19dadf9b2295278d2b2`).
+
+Unverändertes ScummVM bestätigte am Statuspult den Spielwert
+`0 → 1 → 1 → 11 → 12`: Beim Raumstart und im Stillstand kein
+zusätzlicher Auslöser, dann Betreten, Verlassen und erneutes Betreten.
+Beide bisherigen Spielenden und der Kontrollspielstand blieben erhalten.
+[Browser- und Spielnachweis](https://github.com/nauen/adventure_studio/actions/runs/49193636344/artifacts/16709981796).
+Der separate Laufweg der gerade ausgewählten Spielfigur statt der benannten
+Figur sowie die Rückkehr bei bereits laufender Sequenz wurden nicht
+eigens bezeugt.
