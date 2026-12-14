@@ -37,7 +37,7 @@ def visible_language_labels(path):
         ]
 
 
-def run(output, require_visible_selector=False, paged=False):
+def run(output, require_visible_selector=False, paged=False, force_subtitles=False):
     proof = json.loads((output / "browser-localization.json").read_text())
     assert proof["passed"]
     pitch = {**PITCH, "fi": 550, "nl": 770} if paged else PITCH
@@ -59,6 +59,8 @@ def run(output, require_visible_selector=False, paged=False):
     raw = output / "voice-first.raw"
     args = ["scummvm", f"--path={game.resolve()}", f"--savepath={saves.resolve()}",
             f"--config={(output / 'native.ini').resolve()}", f"--output-rate={RATE}", "--sfx-volume=255"]
+    if force_subtitles:
+        args += ["--subtitles", "--speech-volume=255"]
     if paged:
         args.append("--music-driver=fluidsynth")
     proc = None

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import time
 
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.scumm_room_notice import DEBUG_CHECKPOINT_KIND
