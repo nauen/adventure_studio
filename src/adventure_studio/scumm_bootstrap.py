@@ -10,6 +10,7 @@ import re
 import sys
 from pathlib import Path
 
+from .scumm_actor_leave import ActorLeaveStep
 from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep,
                                 face_actor_target_source, place_actor_at_object_source, walk_actor_target_source)
 
@@ -2009,12 +2010,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # Escape must preserve action order instead of teleporting to that destination.
         return sequence.skippable and (tracks_ordered_camera(sequence) or
             any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep,
-                                  StopActorStep, ActorResetStep, QueuedActorTurnStep, ActorTurnPolicyStep,
+                                  StopActorStep, ActorLeaveStep, ActorResetStep, QueuedActorTurnStep, ActorTurnPolicyStep,
                                   SampleRoomPositionStep, SavedActorPositionStep, RemovePlacedPropStep))
                 for step in sequence.steps))
 
     ordered_motion = (MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
-                      StopActorStep, ActorResetStep, QueuedActorTurnStep, ActorTurnPolicyStep, WaitActorStep, MoveObjectStep, StampRoomObjectStep, RemovePlacedPropStep, ObjectStateStep, PickupObjectStep,
+                      StopActorStep, ActorLeaveStep, ActorResetStep, QueuedActorTurnStep, ActorTurnPolicyStep, WaitActorStep, MoveObjectStep, StampRoomObjectStep, RemovePlacedPropStep, ObjectStateStep, PickupObjectStep,
                       InventoryHandoffStep, CombineInventoryStep, ActorWalkPaceStep, ActorScaleStep,
                       ActorCostumeStep, ActorMovementAnimationStep, FaceActorStep,
                       FaceActorTargetStep, PlaceActorAtObjectStep)
@@ -2230,6 +2231,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                      f"            setCurrentActor({step.actor_id});\n",
                                      f"            setActorZClip({transfer_plane(step)});\n",
                                      "            setCurrentActor(VAR_EGO);\n"))
+            elif isinstance(step, ActorLeaveStep):
+                instructions.append(step.scummc("            "))
             elif isinstance(step, (WalkActorStep, WaitActorStep, StopActorStep)):
                 instructions.append(actor_move_action(step, "            "))
             elif isinstance(step, WalkActorTargetStep):

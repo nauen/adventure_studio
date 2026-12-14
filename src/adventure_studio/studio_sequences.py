@@ -100,6 +100,7 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_
 from .scumm_actor_movement_animation import (ActorMovementAnimationStep, MOVEMENT_ANIMATION_KINDS,
                                                movement_animation_choices)
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
+from .scumm_actor_leave import ACTOR_LEAVE_KIND, ActorLeaveStep
 from .scumm_actor_reset import ACTOR_RESET_KIND, ACTOR_RESET_MODES, ActorResetStep
 from .scumm_queued_actor_turn import (HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND, TURN_FIGURE_KIND,
                                       ActorTurnPolicyStep, QueuedActorTurnStep)
@@ -5613,6 +5614,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, ActorTurnPolicyStep):
         kind = RELEASE_FIGURE_FACING_KIND if step.enabled else HOLD_FIGURE_FACING_KIND
         return f"{step.actor_id} · {kind}"
+    if isinstance(step, ActorLeaveStep):
+        return f"Figur {step.actor_id} aus der Szene nehmen"
     if isinstance(step, StopActorStep):
         return f"Figur {step.actor_id} anhalten"
     if isinstance(step, WaitActorStep):
@@ -6498,6 +6501,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = FaceActorTargetStep(actor_id, "actor" if kind == FACE_ACTOR_KIND else "object", target_id)
     elif kind == PLACE_OBJECT_KIND:
         step = PlaceActorAtObjectStep(actor_id, target_id)
+    elif kind == ACTOR_LEAVE_KIND:
+        step = ActorLeaveStep(actor_id)
     elif kind == STOP_ACTOR_KIND:
         step = StopActorStep(actor_id)
     elif kind == ACTOR_RESET_KIND:
@@ -6895,6 +6900,8 @@ def _step_fields(step):
     if isinstance(step, ActorTurnPolicyStep):
         kind = RELEASE_FIGURE_FACING_KIND if step.enabled else HOLD_FIGURE_FACING_KIND
         return (kind, step.actor_id, None, None, None, None, None, "S")
+    if isinstance(step, ActorLeaveStep):
+        return (ACTOR_LEAVE_KIND, step.actor_id, None, None, None, None, None, "S")
     if isinstance(step, StopActorStep):
         return (STOP_ACTOR_KIND, step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, WaitActorStep):
