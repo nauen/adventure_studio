@@ -12,8 +12,15 @@ Der [ScummC-Befehl](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920
 die native Stopproutine auf. Keine Bildtexte, Bestätigungsdialoge,
 Musik oder unabhängigen Geräuschspuren damit gleichsetzen.
 
-Im Station-7-Test soll dieselbe Ansage einmal natürlich enden und
-einmal durch einen im regulären Studio hinzugefügten Schritt früher
-verschwinden. Ohne aktive Ansage soll die Folgeaktion trotzdem laufen.
-Desktop und Handy müssen dasselbe Projekt und dieselben Spieldateien
-liefern. Beide Spielenden und der Kontrollspielstand bleiben erhalten.
+Mit „Dialog“ ist hier die gerade laufende Sprechzeile gemeint, nicht
+das gesamte Gespräch oder eine ausstehende Antwortauswahl.
+
+## Nachweis im regulären Studio
+
+[Station 7 am Desktop, Handy und in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49257611999/artifacts/16737336667).
+Dieselbe Warnung blieb ohne Abbruch noch 4,79 Sekunden sichtbar,
+mit dem Studio-Schritt noch 1,80 Sekunden. Die Folgeaktion lief
+auch ohne aktive Ansage. Projekt und Spiel-ZIP waren am Desktop
+und Handy bytegleich. Beide Spielenden und der Kontrollspielstand
+blieben erhalten. Ein ausdrücklich abgebrochener VOC-Ton in diesem
+neuen Autorenpfad ist noch nicht separat geprüft.
