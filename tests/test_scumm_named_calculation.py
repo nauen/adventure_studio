@@ -4,16 +4,6 @@ from adventure_studio.scumm_named_calculation import NamedCalculation, install_n
 
 
 class NamedCalculationTest(TestCase):
-    def test_visual_editor_preserves_its_formula_and_rejects_unrepresentable_shapes(self):
-        from adventure_studio.studio_named_calculation_controls import formula_fields
-
-        visual = NamedCalculation("Signal", "Signal", ("A",), ("+", ("*", "A", 2), 1))
-        self.assertEqual(formula_fields(visual), ("Signal", "A", "*", 2, 1))
-        reverse = NamedCalculation("Signal", "Signal", ("A",), ("-", 2, "A"))
-        self.assertIsNone(formula_fields(reverse))
-        multiple = NamedCalculation("Signal", "Signal", ("A", "B"), ("+", "A", "B"))
-        self.assertIsNone(formula_fields(multiple))
-
     def test_handles_all_native_parameter_slots_without_using_a_hidden_local(self):
         names = tuple(f"Eingabe {n}" for n in range(16))
         formula = NamedCalculation("Signal", "Signalstärke", names, ("+", names[0], names[-1]))

@@ -105,8 +105,9 @@ def run(evidence):
         try:
             load(base_file)
             room_target("Cafe", "Witness")
-            select("native-use-source", "Office: Foto")
             choose_sequence(base_labels["Cafe|Witness|Use"])
+            # Binding uses the sequence's own source without requiring the
+            # separate Use-rule form to finish loading its source dropdown.
             click("native-bind-use")
             expect(field("native-condition-sequence")).to_have_value(
                 expected_labels["Cafe|Witness|Use|item:Office::Photo"], timeout=30000)

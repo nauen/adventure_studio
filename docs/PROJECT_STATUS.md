@@ -6,6 +6,13 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Wiederverwendbare Berechnungen aus mehreren Eingaben:** Im normalen
+Spielwerte-Editor lassen sich zwei oder mehr Eingaben, Zahlen und
+Teilrechnungen verbinden. Der
+[Station-7-Nachweis](acceptance/V6_VISUAL_FORMULA_COMPOSITION_PLAN.md#nachweis-im-normalen-studio)
+bestätigt gleiche Desktop-/Handy-Exporte und die Ergebnisse 41 und 17
+für normalen Teiler und ausdrücklich gewähltes Ersatzergebnis in ScummVM.
+
 **Laufzonen:** Hintergrundabläufe beim Betreten oder Verlassen eines
 benannten Laufbereichs starten. Der
 [Station-7-Nachweis](acceptance/V6_WALK_ZONE_TRIGGER_PLAN.md#nachweis-im-normalen-studio)

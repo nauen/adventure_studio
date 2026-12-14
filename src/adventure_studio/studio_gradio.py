@@ -8753,8 +8753,10 @@ def make_app():
                                                          condition_operator=atomic_operator))
             return publish_condition(action, args[0])
 
-        native_bind_use.click(lambda raw, identity, item: native_edit(bind_use_sequence, raw, identity, item),
-                              [native_state, native_sequence, native_use_source],
+        # The button binds the existing sequence to its own uniquely resolved
+        # source, not a possibly unrelated draft in the Use-rule editor.
+        native_bind_use.click(lambda raw, identity: native_edit(bind_use_sequence, raw, identity),
+                              [native_state, native_sequence],
                               [native_state, *native_outputs, native_report])
         notice_inputs = [native_notice_text, native_notice_x, native_notice_y, native_verb_availability,
                          native_verb_background, native_choice_fallback, native_raster_alignment, native_raster_clip,
