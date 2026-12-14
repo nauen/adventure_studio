@@ -1,70 +1,43 @@
-name: Spielpaket aus den Browser-Linker-Eingaben reproduzieren
+name: Recheck the exact classic voiced link archive
 on:
   push:
     branches: ['diagnostics/v6-link-input-bundle']
 permissions:
   contents: read
+  actions: read
 jobs:
-  calculate:
-    name: Browser-Export erneut verlinken und in unverändertem ScummVM prüfen
+  verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install Studio, ScummC build tools and stock ScummVM
-        timeout-minutes: 18
+      - name: Install stock ScummVM and the replay tools
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
-          command -v google-chrome || command -v google-chrome-stable
+          python -m pip install 'Pillow>=11,<13'
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Build pinned ScummC and unchanged required upstream assets
-        run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git checkout --quiet FETCH_HEAD
-          test -f man/tools/scc.xml
-          test -f man/tools/header.xslt
-          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-          test -s examples/road/vera-gui.char
-      - name: Start the normal Studio
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+      - uses: actions/download-artifact@v4
+        with:
+          name: v6-link-input-bundle
+          run-id: 49190333169
+          github-token: ${{ github.token }}
+          path: /tmp/v6-link-input-bundle
+      - name: Replay the previously re-linked byte-identical voice archive with subtitles enabled
         env:
-          CODESPACES: 'true'
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-          GRADIO_ANALYTICS_ENABLED: 'False'
           PYTHONPATH: src:tests:.
         run: |
-          mkdir -p /tmp/v6-link-input-bundle
-          nohup python -m adventure_studio.studio_gradio >/tmp/v6-link-input-bundle/gradio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/v6-link-input-bundle/gradio.log
-          exit 1
-      - name: Verify deterministic and optional bundle packaging
-        env:
-          PYTHONPATH: src:tests:.
-        run: python -m unittest -q test_v6_link_bundle test_studio_export test_scumm_toolchain
-      - name: Export a voiced Lighthouse on desktop and phone
-        env:
-          PYTHONPATH: src:tests:.
-        run: python tests/check_v6_link_bundle.py browser-voice /tmp/v6-link-input-bundle/voiced
-      - name: Relink the voice archive and play both languages in stock ScummVM
-        env:
-          PYTHONPATH: src:tests:.
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_link_bundle.py native-voice /tmp/v6-link-input-bundle/voiced /tmp/scummc-upstream
+          cd /tmp/v6-link-input-bundle/voiced
+          printf '%s  %s\n' '1176ac04cc66d3fbd106f9c71aa90ee7418d697c6f05068ac48fe11c007e4f' 'mobile.zip' | sha256sum --check
+          rm -rf frames game saves
+          rm -f native.ini
+          cd "$GITHUB_WORKSPACE"
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_link_bundle.py verify-voice /tmp/v6-link-input-bundle/voiced
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v6-link-input-bundle
-          path: /tmp/v6-link-input-bundle/
+          name: v6-link-input-bundle-voiced-replay
+          path: /tmp/v6-link-input-bundle/voiced/
           if-no-files-found: warn
