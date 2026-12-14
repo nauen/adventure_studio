@@ -86,6 +86,18 @@ def _checked_document(document: GameDocument, updated: RoomAsset) -> str:
                     or (ambiguous and (_native_properties(old) != _native_properties(new)
                                        or (old.name_bytes and new.name_bytes and old.name_bytes != new.name_bytes)))):
                 raise ValueError(f"Import würde die Walkbox der Bedingung {item.hotspot_id} / {item.verb} ändern")
+    for cue in document.room_cues:
+        if cue.room != updated.name or cue.zone_trigger is None:
+            continue
+        index = cue.zone_trigger.box
+        old = original.walkboxes[index - 1]
+        new = updated.walkboxes[index - 1] if index <= len(updated.walkboxes) else None
+        ambiguous = any(sum(box.corners == old.corners for box in boxes) > 1
+                        for boxes in (original.walkboxes, updated.walkboxes))
+        if (new is None or old.corners != new.corners
+                or (ambiguous and (_native_properties(old) != _native_properties(new)
+                                   or (old.name_bytes and new.name_bytes and old.name_bytes != new.name_bytes)))):
+            raise ValueError(f"Import würde den Laufbereich für den Hintergrundablauf „{cue.label}“ ändern.")
     raw = canonical_json(replace(document, rooms=tuple(
         updated if room.name == updated.name else room for room in document.rooms)))
     parse_document(raw)

@@ -1,6 +1,7 @@
 """Normal room interaction controls for a named background action list."""
 
 from .scumm_cue_handoff import cue_handoff_targets
+from .scumm_zone_trigger import WalkZoneTrigger
 from .scumm_cue_cases import CASES_CUE_KIND, CueCases
 from .scumm_cue_repeat import CUE_REPEAT_ACTIONS
 from .scumm_verb_presentation import FALLBACK_GAME_VERBS
@@ -78,7 +79,19 @@ def _branch_at(raw, room, cue_id, section):
 
 def build_room_cue_controls(gr):
     common_triggers = (("Durch eine Interaktion", "manual"), ("Beim Betreten", "entry"))
-    local_triggers = (*common_triggers, ("Beim Verlassen (sofort im Raum)", "exit"))
+    zone_modes = ("zone-enter", "zone-leave")
+    local_triggers = (*common_triggers, ("Beim Verlassen (sofort im Raum)", "exit"),
+                      ("Wenn eine Figur eine Laufzone betritt", zone_modes[0]),
+                      ("Wenn eine Figur eine Laufzone verlässt", zone_modes[1]))
+
+    def zone_choices(document, room_name):
+        area = next((r for r in document.rooms if r.name == room_name), None) if document else None
+        boxes = [(item.name_bytes.split(b"\0", 1)[0].decode("utf-8", errors="replace") or f"Laufzone {index}", index)
+                 for index, item in enumerate(area.walkboxes, 1)] if area is not None else []
+        actors = [("Aktuelle Spielfigur", "player"),
+                  *((actor.display_name or actor.id, actor.id) for actor in (document.actors if document else ()))]
+        return boxes, actors
+
     game_triggers = (*common_triggers, ("Beim Verlassen", "exit"), ("Beim Spielstart", "game-start"),
                      ("Bei einer Inventaraktion", "inventory-update"),
                      ("Vor Speichern oder Laden", "save-load-before"),
@@ -133,6 +146,9 @@ def build_room_cue_controls(gr):
                          value="room", label="Geltungsbereich", interactive=True, elem_id="room-cue-scope")
         trigger = gr.Radio(trigger_choices("room"),
                            value="manual", label="Starten", interactive=True, elem_id="room-cue-trigger")
+        zone_box = gr.Dropdown(label="Laufzone", visible=False, elem_id="room-cue-zone")
+        zone_actor = gr.Dropdown(label="Figur für den Zonenwechsel", choices=zone_choices(None, None)[1],
+                                value="player", visible=False, elem_id="room-cue-zone-actor")
         feedback_verb = gr.Dropdown(choices=feedback_choices(None), value=any_feedback_verb,
                                     label="Rückmeldung für Spielverb", visible=False,
                                     elem_id="room-cue-feedback-verb",
@@ -221,14 +237,22 @@ def build_room_cue_controls(gr):
             selected_repeat_mode = gr.skip()
             selected_feedback = gr.skip()
             selected_inventory = gr.skip()
+            selected_zone = gr.skip()
+            selected_zone_actor = gr.skip()
             if item is not None and (activate or different_cue):
-                mode = (f"scene-{item.scene_boundary_trigger}" if item.scene_boundary_trigger is not None
+                mode = (f"zone-{item.zone_trigger.edge}" if item.zone_trigger is not None
+                        else f"scene-{item.scene_boundary_trigger}" if item.scene_boundary_trigger is not None
                         else f"save-load-{item.save_load_trigger}" if item.save_load_trigger is not None
                         else "unhandled-action" if item.start_on_unhandled_action
                         else "inventory-update" if item.start_on_inventory_update
                         else "game-start" if item.start_on_game else "exit" if item.start_on_exit
                         else "entry" if item.start_on_entry else "manual")
                 selected_trigger = gr.update(choices=trigger_choices(item.scope), value=mode)
+                zones, actors = zone_choices(document, selected_room)
+                edge = item.zone_trigger
+                selected_zone = gr.update(choices=zones, value=edge.box if edge else None, visible=edge is not None)
+                selected_zone_actor = gr.update(choices=actors, value=(edge.actor or "player") if edge else "player",
+                                                visible=edge is not None)
                 selected_scope = item.scope
                 selected_continues = item.continue_during_scene
                 selected_overlaps = item.allow_parallel_starts
@@ -249,6 +273,9 @@ def build_room_cue_controls(gr):
                 selected_overlaps = False
                 selected_repetitions = gr.update(value=1, interactive=True)
                 selected_repeat_mode = False
+                selected_zone = gr.update(choices=[], value=None, visible=False)
+                selected_zone_actor = gr.update(choices=zone_choices(document, selected_room)[1],
+                                                value="player", visible=False)
                 selected_feedback = gr.update(choices=feedback_choices(document), value=any_feedback_verb, visible=False)
                 selected_inventory = gr.update(value=any_inventory_item, visible=False)
                 selected_handoff = gr.update(choices=handoff_choices(document, selected_room, "room"),
@@ -263,12 +290,13 @@ def build_room_cue_controls(gr):
             return (pick, name, gr.update(choices=options,
                     value=selected_step if retain_step else None), identity, selected_scope,
                     selected_trigger, selected_continues, selected_overlaps, selected_handoff, selected_repetitions,
-                    selected_repeat_mode, selected_feedback, selected_inventory, gr.update(choices=[(fields[0], key) for key, fields in lists.items()],
+                    selected_repeat_mode, selected_feedback, selected_inventory, selected_zone, selected_zone_actor,
+                    gr.update(choices=[(fields[0], key) for key, fields in lists.items()],
                                                     value=selected_branch, visible=len(lists) > 1))
 
         inputs = [native, room, cue, section, step, snapshot, branch]
         outputs = [cue, label, step, snapshot, scope, trigger, continues, overlaps, handoff, repetitions,
-                   repeat_until_stopped, feedback_verb, inventory_item, branch]
+                   repeat_until_stopped, feedback_verb, inventory_item, zone_box, zone_actor, branch]
         repeat_until_stopped.input(lambda enabled: gr.update(interactive=not enabled),
                                    [repeat_until_stopped], [repetitions], queue=False, show_progress="hidden")
         gr.on([native.change, room.change, section.input, branch.input], view, inputs, outputs,
@@ -286,6 +314,8 @@ def build_room_cue_controls(gr):
                                                          selected_room, "room"), value=no_handoff), 1, False,
                         gr.update(value=any_feedback_verb, visible=False),
                         gr.update(value=any_inventory_item, visible=False),
+                        gr.update(choices=[], value=None, visible=False),
+                        gr.update(value="player", visible=False),
                         gr.update(choices=[("Hauptablauf", ROOT_BRANCH)], value=ROOT_BRANCH, visible=False)),
                     [native, room], outputs, show_progress="hidden")
 
@@ -298,6 +328,20 @@ def build_room_cue_controls(gr):
             if part == "on_cancel" or inline_departure:
                 actions = tuple(action for action in actions if action != DIALOGUE_WAIT_KIND)
             return gr.update(choices=actions, **({} if current in actions else {"value": actions[0]}))
+
+        def zone_visibility(start):
+            return gr.update(visible=start in zone_modes), gr.update(visible=start in zone_modes)
+
+        trigger.change(zone_visibility, [trigger], [zone_box, zone_actor], queue=False, show_progress="hidden")
+
+        def load_zone_choices(raw, selected_room, start):
+            if start not in zone_modes:
+                return gr.skip(), gr.skip()
+            boxes, actors = zone_choices(parse_document(raw) if raw else None, selected_room)
+            return gr.update(choices=boxes), gr.update(choices=actors)
+
+        trigger.input(load_zone_choices, [native, room, trigger], [zone_box, zone_actor],
+                      queue=False, show_progress="hidden")
 
         def show_feedback_verb(raw, mode, start):
             if (mode, start) != ("game", "unhandled-action"):
@@ -536,13 +580,22 @@ def build_room_cue_controls(gr):
         def name_action(raw, selected_room, selected_cue, name, selected_section, number, mode, loaded,
                         selected_scope=None, continue_during_scene=None, allow_parallel_starts=None,
                         selected_handoff=None, repetitions=None, repeat_mode=None, selected_feedback=None,
-                        selected_inventory=None):
+                        selected_inventory=None, selected_zone=None, selected_zone_actor=None):
             try:
                 if mode not in {key for _, key in trigger_choices(selected_scope)}:
                     raise ValueError("Bitte wählen, wann der Ablauf startet.")
                 if selected_cue is not None and (loaded is None or
                         (loaded[0], loaded[2]) != (selected_room, selected_cue)):
                     raise ValueError("Bitte den Hintergrundablauf erneut auswählen.")
+                edge = ""
+                if mode in zone_modes:
+                    boxes, actors = zone_choices(parse_document(raw), selected_room)
+                    if selected_zone not in {value for _, value in boxes}:
+                        raise ValueError("Bitte eine Laufzone dieses Raums wählen.")
+                    if selected_zone_actor not in {value for _, value in actors}:
+                        raise ValueError("Bitte eine Figur für den Zonenwechsel wählen.")
+                    edge = WalkZoneTrigger(mode.removeprefix("zone-"), selected_zone,
+                                           None if selected_zone_actor == "player" else selected_zone_actor)
                 new, cue_id = save_room_cue(raw, selected_room, selected_cue, name,
                                            start_on_entry=mode == "entry", scope=selected_scope,
                                            start_on_game=mode == "game-start", start_on_exit=mode == "exit",
@@ -558,7 +611,7 @@ def build_room_cue_controls(gr):
                                                                    if mode in ("scene-start", "scene-end") else ""),
                                            save_load_trigger=(mode.removeprefix("save-load-")
                                                               if mode.startswith("save-load-") else ""),
-                                           continue_during_scene=continue_during_scene,
+                                           zone_trigger=edge, continue_during_scene=continue_during_scene,
                                            allow_parallel_starts=allow_parallel_starts,
                                            handoff_to="" if selected_handoff == no_handoff else selected_handoff,
                                            repetitions=repetitions, repeat_until_stopped=repeat_mode)
@@ -577,7 +630,7 @@ def build_room_cue_controls(gr):
                 raise gr.Error(str(exc)) from exc
 
         results = [native, *outputs, status]
-        save.click(name_action, [native, room, cue, label, section, step, trigger, snapshot, scope, continues, overlaps, handoff, repetitions, repeat_until_stopped, feedback_verb, inventory_item], results,
+        save.click(name_action, [native, room, cue, label, section, step, trigger, snapshot, scope, continues, overlaps, handoff, repetitions, repeat_until_stopped, feedback_verb, inventory_item, zone_box, zone_actor], results,
                    concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
         delete.click(delete_action, [native, room, cue, section], results,
                      concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
