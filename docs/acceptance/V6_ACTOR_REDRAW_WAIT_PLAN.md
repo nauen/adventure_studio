@@ -27,3 +27,15 @@ Wartepunkt nachgeholt.
   erforderlich zuerst einen verlässlichen Beendigungsweg vorsehen;
   ein kurzer fester Delay belegt den nativen Befehl nicht.
 - Beide bisherigen Spielenden und den Kontrollspielstand bewahren.
+
+## Einmaligen Positionswechsel im Studio und im Spiel geprüft
+
+[Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49332227638/artifacts/16781530934):
+Der über das normale Formular bearbeitete Station-7-Ablauf erzeugt am
+Desktop und bei 430 px das bytegleiche Spiel-ZIP
+`ad9c9bd53f5abcfe9da50cd5a29e7543a85353032147b8fba0207a51e6cfe3e7`.
+Am selben Punkt (288, 117) liest die direkte Folgeaktion noch den
+Hintergrund, mit Wartepunkt hingegen das aktualisierte Figurenbild.
+Beide bestehenden Spielenden und der Kontrollspielstand bleiben erhalten.
+Der native Wartepunkt bei dauerhaftem Neuzeichnen ist noch nicht geprüft;
+dieser Nachweis gilt nur für die einzelne Positionsänderung.
