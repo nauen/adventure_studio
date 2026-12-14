@@ -16,8 +16,14 @@ Anklickbarkeit; dies ist keine pixelgenaue Kostümmaske und keine
 Abfrage, wo eine Figur mit den Füßen steht. Mehrere Treffer löst die
 Engine nach ihrer nativen Reihenfolge auf.
 
-Noch zu prüfen: normaler Editor, erneutes Öffnen am Handy,
-bytegleicher Export und beobachtetes 0/1 am selben Punkt mit
-wegbewegter und zurückgekehrter Figur. Gegenprobe: eine andere Figur
-bleibt für den benannten Treffer 0, zählt aber bei „beliebige Figur“
-als 1. Referenzenden und Kontrollspielstand bleiben erhalten.
+## Nachweis im normalen Studio
+
+[Station 7 am Desktop, Handy und in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49273339611/artifacts/16744531534).
+Der Wartungsroboter ergibt am selben Raumpunkt (288, 117) zuerst 1
+und nach seiner Versetzung 0. Die Anzeige des gespeicherten
+Ergebnisses stimmt in beiden Fällen pixelgenau mit der unabhängigen
+Vergleichsanzeige überein. Das Projekt wurde normal gespeichert und
+bei 430 px wieder geöffnet. Beide Exporte waren bytegleich, beide
+Spielenden und der Kontrollspielstand blieben erhalten.
+Die Auswahl „beliebige Figur“ ist im Modell und Quelltest belegt;
+konkurrierende Figuren wurden noch nicht separat gespielt.

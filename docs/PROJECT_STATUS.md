@@ -6,6 +6,13 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Figur am Raumpunkt prüfen:** Im Interaktionseditor den Treffer einer
+benannten Figur als 0 oder 1 speichern. [Station 7](acceptance/V6_ACTOR_AT_ROOM_POINT_PLAN.md#nachweis-im-normalen-studio)
+belegt den Treffer vor und nach einer Versetzung.
+[Native macOS-Ausgabe](acceptance/CLEAN_WHEEL_START_PLAN.md#native-ausgabedateien-unter-macos):
+Der Apple-Silicon-Export von Station 7 war bytegleich mit dem unter
+Linux gespielten Paket. Kein eigener Installer oder macOS-Spieltest.
+
 **Laufende Ansagen bei einem Ereignis beenden:** Ein Hintergrundablauf
 kann die gerade sichtbare Spielmeldung beenden und ohne feste Wartezeit
 fortfahren. [Station 7 im Studio und in ScummVM](acceptance/V6_DISMISS_ACTIVE_DIALOGUE_PLAN.md#nachweis-im-regulären-studio)
