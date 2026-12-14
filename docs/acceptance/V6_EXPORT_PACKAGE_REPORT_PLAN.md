@@ -35,3 +35,9 @@ denselben Bericht. Fünf Raumblöcke und 141 Ressourcen wurden anhand
 der originalen .001-Datei auf Typ, Position und Länge geprüft.
 Das absichtlich fehlende .000 führt zur konkreten Fehlermeldung
 und entfernt den bisherigen Download.
+
+Der Export ist bytegleich mit dem
+[separat erfolgreich in unverändertem ScummVM gespielten Paket](https://github.com/nauen/adventure_studio/actions/runs/48940468876/artifacts/16603100859).
+Beide Spielenden und der Kontrollspielstand sind für genau diese
+Spieldateien nachgewiesen. Das ist der Spielnachweis, nicht das
+Ergebnis des Strukturberichts.
