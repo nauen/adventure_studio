@@ -53,6 +53,10 @@ def remove_room_walkbox(raw: str, room_name: str, index: int) -> str:
     if condition is not None:
         raise ValueError(f"Walkbox {index} wird von {condition.hotspot_id} / {condition.verb} abgefragt. "
                          "Bitte zuerst die Bedingung ändern oder entfernen.")
+    for cue in document.room_cues:
+        if cue.room == room_name and cue.zone_trigger is not None and cue.zone_trigger.box == index:
+            raise ValueError(f"Walkbox {index} startet den Hintergrundablauf „{cue.label}“. "
+                             "Bitte zuerst die Zonenauslösung ändern oder entfernen.")
     for item in document.interaction_sequences:
         if item.room == room_name and any(isinstance(step, SampleRoomBoxStep)
                                           and step.query.box == index for step in item.steps):
@@ -100,9 +104,12 @@ def remove_room_walkbox(raw: str, room_name: str, index: int) -> str:
             for step in item.steps))
 
     sequences = tuple(map(reindex, document.interaction_sequences))
+    cues = tuple(replace(cue, zone_trigger=replace(cue.zone_trigger, box=number(cue.zone_trigger.box)))
+                 if cue.room == room_name and cue.zone_trigger is not None and cue.zone_trigger.box > index else cue
+                 for cue in document.room_cues)
     raw = canonical_json(replace(document, rooms=tuple(
         edited if item.name == room_name else item for item in document.rooms),
-        interaction_sequences=sequences))
+        interaction_sequences=sequences, room_cues=cues))
     if room.box_routes and len(boxes) > 1:
         kept = ((number(first), number(second)) for first, second in links if index not in (first, second))
         raw = author_room_box_connections(raw, room_name, connection_text(kept))
