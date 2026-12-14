@@ -84,7 +84,8 @@ def browser(output, *, export=True):
                         action.click()
                         # Search the actual dropdown: its unfiltered list is
                         # capped before the message action on current Gradio.
-                        action.fill(ROOM_NOTICE_KIND)
+                        action.press("Control+a")
+                        action.press_sequentially(ROOM_NOTICE_KIND, delay=18)
                         page.locator("#native-action-kind").get_by_role(
                             "option", name=ROOM_NOTICE_KIND, exact=True).click()
                         expect(action).to_have_value(ROOM_NOTICE_KIND)

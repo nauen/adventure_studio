@@ -151,7 +151,8 @@ def assert_native_two_actor_authoring(document, expected_masks=(0, 1, 2, 3, 4),
 
 
 def play_two_actor_walk(output: Path, capture_frame, process, *, frame_count: int = 210,
-                        capture_interval: float = 0.07, defer_preview: bool = False) -> dict:
+                        capture_interval: float = 0.07, defer_preview: bool = False,
+                        defer_seconds: float = 6) -> dict:
     """Click real native Close/Key action; retain every frame without faking motion."""
     from .scumm_launch import colored_item_center, convert_frame
 
@@ -198,8 +199,8 @@ def play_two_actor_walk(output: Path, capture_frame, process, *, frame_count: in
         label = f"r06-two-actor-walk-{index:03d}"
         acquisition = []
         # Capture the brief focus swaps without synchronous PNG conversion.
-        # Resume ordinary recording after six seconds to retain the full pan.
-        dense = defer_preview and time.monotonic() - initiated < 6
+        # Resume ordinary recording once the route’s dense window ends.
+        dense = defer_preview and time.monotonic() - initiated < defer_seconds
         if dense:
             deferred.append(capture_frame(label, defer_preview=True,
                 on_framebuffer_capture=lambda start, end: acquisition.extend((start, end))))
