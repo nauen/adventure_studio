@@ -1,0 +1,29 @@
+# Sichtbare Figurenänderung vor dem nächsten Schritt
+
+**Arbeitszweig, noch nicht abgenommen.** Nach einer unmittelbar
+gesetzten Figurposition kann der nächste Schritt sonst noch das alte
+Bild lesen, etwa beim Entnehmen eines Mauszeigers aus dem Spielbild.
+Im normalen Interaktions- oder Raumablauf steht zwischen Änderung und
+Bildabfrage „Auf sichtbare Änderung der Figur warten“.
+
+Der native ScummC-Befehl `waitForAnimation` prüft in klassischem
+ScummVM den Zeichenstatus, nicht das Ende der Kostümanimation. Der
+vorhandene Bewegungswartepunkt und der Animationsmarker bleiben
+getrennt. Eine Figur in einem anderen Raum oder ohne Kostüm hat hier
+kein zu zeichnendes Bild. Beim Abbrechen oder Überspringen wird kein
+Wartepunkt nachgeholt.
+
+## Abnahme vor Integration
+
+- Station 7: Im Studio eine Figur an einen festen neuen Platz setzen.
+  Dieselbe Bildschirmfarbe einmal ohne und einmal mit dem Wartepunkt
+  unmittelbar danach als Wert erfassen. Der authentische Pixel am
+  Zielpunkt muss zur neuen Figur statt zum alten Hintergrund gehören.
+  Projekt speichern, in Chrome Desktop und 430 px wieder öffnen,
+  bytegleiche normale Exporte im unveränderten ScummVM spielen.
+- Zusätzlich kostümlose und raumfremde Figuren sowie einen bereits
+  laufenden Animationszyklus prüfen. Ein dauerhaft angefordertes
+  Neuzeichnen darf keinen unauflösbaren Wartepunkt erzeugen. Falls
+  erforderlich zuerst einen verlässlichen Beendigungsweg vorsehen;
+  ein kurzer fester Delay belegt den nativen Befehl nicht.
+- Beide bisherigen Spielenden und den Kontrollspielstand bewahren.

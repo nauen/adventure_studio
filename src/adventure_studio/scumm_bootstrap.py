@@ -1414,13 +1414,19 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def actor_move_action(step, indent):
         actor = step.actor_id
+        ready = f"getActorRoom({actor}) == VAR_ROOM"
         if isinstance(step, WalkActorStep):
             commands = (f"walkActorTo({actor}, {step.x}, {step.y});",)
         elif isinstance(step, WaitActorStep):
-            commands = (f"waitForActor({actor});",)
+            if step.event == "redraw":
+                # Classic actors without a costume never clear the redraw flag.
+                ready += f" && getActorCostume({actor}) != 0"
+                commands = (f"waitForAnimation({actor});",)
+            else:
+                commands = (f"waitForActor({actor});",)
         else:
             commands = (f"setCurrentActor({actor});", "setActorStanding();", "setCurrentActor(VAR_EGO);")
-        return (f"{indent}if (getActorRoom({actor}) == VAR_ROOM) {{\n"
+        return (f"{indent}if ({ready}) {{\n"
                 + "".join(f"{indent}    {command}\n" for command in commands)
                 + f"{indent}}}\n")
 
