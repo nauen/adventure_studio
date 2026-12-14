@@ -4,6 +4,7 @@ from collections import defaultdict
 from .scumm_cue_condition import walk_cue_actions
 from .scumm_glyph_code_copy import CopyGlyphCodeStep
 from .scumm_live_caption import ApplyCaptionValueStep, SetCaptionValueStep
+from .scumm_player_switch import ORIGINAL_PLAYER, SwitchPlayerStep
 from .scumm_room_notice import RoomNoticeStep, RASTER_BYTES, notice_name_slot
 from .scumm_verb_presentation import VerbPresentationStep
 
@@ -47,12 +48,15 @@ class NoticeNameBindings:
 
         captions = defaultdict(int)
         assignments = []
+        possible_players = {ORIGINAL_PLAYER}
         for sequence in document.interaction_sequences:
             for step in sequence.steps:
                 if isinstance(step, RenameObjectStep):
                     add("object-name", (sequence.room, step.hotspot_id), step.name)
                 elif isinstance(step, RenameActorStep):
                     add("actor-name", step.actor_id, step.name)
+                elif isinstance(step, SwitchPlayerStep):
+                    possible_players.add(step.actor_id)
                 elif isinstance(step, VerbPresentationStep) and step.label is not None and step.verb not in icons:
                     add("verb-name", step.verb, step.label)
                 elif isinstance(step, SetCaptionValueStep):
@@ -61,6 +65,12 @@ class NoticeNameBindings:
                     captions[step.name] = RASTER_BYTES
                 elif isinstance(step, ApplyCaptionValueStep) and step.verb not in icons:
                     assignments.append(step)
+        # The editor's “Spielfigur” denotes the active actor, not a
+        # resource called Ego. Include authored names of switch targets.
+        self.bounds["actor-name", "Ego"] = max(
+            self.bounds["actor-name", "Ego"],
+            *(self.bounds.get(("actor-name", actor), 0) for actor in possible_players),
+        )
         for step in assignments:
             verb_key = ("verb-name", step.verb)
             if verb_key in self.bounds:
@@ -71,7 +81,8 @@ class NoticeNameBindings:
         if key not in self.bounds:
             raise ValueError("Für den aktuellen Namen ein Objekt dieses Raums, eine vorhandene Figur "
                              "oder eine Textaktion ohne festes Bildsymbol wählen.")
-        return part.value, self.bounds[key]
+        operand = "VAR_EGO" if key == ("actor-name", "Ego") else part.value
+        return operand, self.bounds[key]
 
     def validate(self, room, step):
         step.check_parts_budget(lambda part: self.resolve(room, part)[1])
