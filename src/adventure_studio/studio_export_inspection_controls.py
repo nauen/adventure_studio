@@ -4,7 +4,7 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from .scumm_export_inspection import read_export_archive
-from .scumm_boxedit_companions import assemble_linked_walkbox_resources
+from .scumm_boxedit_companions import assemble_walkbox_resources, is_scummc_default_walkbox_bundle
 from .scumm_native_soun import unpack_linked_sound
 from .scumm_room_bitmap import object_frame_image, object_frame_states, object_screen_frame_states, room_background_image
 
@@ -90,7 +90,10 @@ def linked_room_walkboxes(resources, room_number):
         blocks[row.tag] = row.data
     if "BOXD" not in blocks:
         raise ValueError("Keine BOXD-Laufbereiche im gewählten Raum.")
-    return assemble_linked_walkbox_resources(blocks["BOXD"], blocks.get("BOXM"), blocks.get("SCAL"))
+    geometry, routes, scales = blocks["BOXD"], blocks.get("BOXM"), blocks.get("SCAL")
+    if is_scummc_default_walkbox_bundle(geometry, routes, scales):
+        raise ValueError("Der Raum enthält keine angelegten Laufbereiche. ScummC hat nur einen Platzhalter gespeichert.")
+    return assemble_walkbox_resources(geometry, route_file=routes, scale_file=scales)
 
 
 def download_room_walkboxes(resources, room_number):

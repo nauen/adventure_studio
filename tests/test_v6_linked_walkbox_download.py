@@ -26,19 +26,23 @@ class LinkedWalkboxDownloadTest(unittest.TestCase):
         self.assertEqual(target.name, "raum-003-laufbereiche.box")
         self.assertEqual(target.read_bytes(), BOX + MATRIX + SCALE)
 
-    def test_short_scummc_default_is_editable_for_fixed_scale_only(self):
+    def test_exact_compiler_dummy_is_not_editable_and_raw_bytes_stay_available(self):
         from adventure_studio.studio_export_inspection_controls import linked_room_walkboxes
 
-        short = chunk("SCAL", bytes(20))
-        data = rows(2, short)
-        self.assertEqual(linked_room_walkboxes(data, "2"), BOX + MATRIX + SCALE)
-        self.assertEqual(data[2].data, short)
-
-        # A referenced curve cannot be reconstructed from a default marker.
-        geometry, matrix, marker = data
-        slotted = ExportResource(2, "BOXD", 0, True, BOX[:-2] + b"\x00\x80")
-        with self.assertRaisesRegex(ValueError, "Perspektivkurve"):
-            linked_room_walkboxes((slotted, matrix, marker), "2")
+        dummy = bytes.fromhex(
+            "424f5844000000320200008300830083008300830083008300830000ff00"
+            "020002000400020004000400020004000000ff00"
+        )
+        geometry, matrix, marker = rows(2, chunk("SCAL", bytes(20)))
+        placeholder = ExportResource(2, "BOXD", 0, True, dummy)
+        with self.assertRaisesRegex(ValueError, "keine angelegten Laufbereiche"):
+            linked_room_walkboxes((placeholder, matrix, marker), "2")
+        self.assertEqual(placeholder.data, dummy)
+        # A writer can legitimately supply a box with the same geometry.
+        table = ExportResource(2, "SCAL", 2, True, SCALE)
+        self.assertEqual(linked_room_walkboxes((placeholder, matrix, table), "2"), dummy + MATRIX + SCALE)
+        with self.assertRaisesRegex(ValueError, "32 Nutzdatenbytes"):
+            linked_room_walkboxes((geometry, matrix, marker), "2")
 
     def test_mismatch_and_duplicate_never_produce_a_bundle(self):
         from adventure_studio.studio_export_inspection_controls import linked_room_walkboxes

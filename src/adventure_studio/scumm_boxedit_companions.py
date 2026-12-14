@@ -40,15 +40,19 @@ def assemble_walkbox_resources(geometry: bytes, *, route_file: bytes | None = No
     read_boxedit(combined)  # checks the supplied BOXM against this geometry's actual box count
     return combined
 
+# ScummC v6 writes this exact triplet when no walkbox inputs are supplied.
+# Its 2x2 dummy is not an authored walking area: importing it would switch
+# the Studio from unconstrained movement to walking inside that tiny box.
+_SCUMMC_DEFAULT_BOXD = bytes.fromhex(
+    "424f5844000000320200008300830083008300830083008300830000ff00"
+    "020002000400020004000400020004000000ff00"
+)
+_SCUMMC_DEFAULT_BOXM = _encode_block(b"BOXM", bytes.fromhex("000000ff010101ff"))
+_SCUMMC_DEFAULT_SCAL = _encode_block(b"SCAL", bytes(20))
 
-def assemble_linked_walkbox_resources(geometry: bytes, route_file: bytes | None,
-                                      scale_file: bytes | None) -> bytes:
-    """Convert the exact empty ScummC room default to a four-slot editor table."""
-    # ScummC's room writer emits this short block only without a supplied
-    # scale resource. No curve can be reconstructed if a box references one.
-    if scale_file == _encode_block(b"SCAL", bytes(20)):
-        resource = read_boxedit(geometry)
-        if any(box.scale_word & 0x8000 for box in resource.boxes):
-            raise ValueError("Eine Perspektivkurve ist in den Laufbereichen verknüpft, fehlt aber im Spielpaket.")
-        scale_file = _encode_block(b"SCAL", bytes(32))
-    return assemble_walkbox_resources(geometry, route_file=route_file, scale_file=scale_file)
+
+def is_scummc_default_walkbox_bundle(geometry: bytes, route_file: bytes | None,
+                                      scale_file: bytes | None) -> bool:
+    return (geometry, route_file, scale_file) == (
+        _SCUMMC_DEFAULT_BOXD, _SCUMMC_DEFAULT_BOXM, _SCUMMC_DEFAULT_SCAL
+    )

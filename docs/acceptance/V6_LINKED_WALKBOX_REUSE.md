@@ -4,8 +4,7 @@ Unter **Export → Ressourcen im Spielpaket** ein Paket prüfen, einen Raum
 wählen und **Laufbereiche als Boxdatei herunterladen** verwenden. Die Datei
 im bestehenden Laufbereichseditor prüfen und ausdrücklich übernehmen.
 Sie enthält Geometrie, Routen, Perspektive und reservierte Box 0
-desselben Raums. Der nachfolgend beschriebene leere Standardblock
-ist die einzige Umwandlung.
+desselben Raums unverändert.
 
 [Studio-Nachweis am Desktop und bei 430 px](https://github.com/nauen/adventure_studio/actions/runs/48908020417/artifacts/16587760912): Für „Service“ in
 Station 7 blieben Download, Import und erneuter Download dieselben
@@ -19,23 +18,13 @@ Doppelte, fehlende oder nicht gemeinsam importierbare Begleitblöcke werden
 nicht mit anderen Räumen gemischt. Der ursprüngliche Nachweis für
 „Service“ betrifft die vollständige Tabelle, nicht den kurzen Standardblock.
 
-## Laufbereiche ohne Perspektivkurve aus einem Spielpaket zurückholen
+## Räume ohne angelegte Laufbereiche
 
-ScummC schreibt ohne ausdrücklich mitgeliefertes SCAL eine
-[kurze leere Vorgabe](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L1566-L1574)
-mit 20 Nullbytes. Das bisherige Studio hat deshalb selbst echte
-Exporte mit festen Figurengrößen nicht als bearbeitbare Boxdatei
-angeboten. BOXD und BOXM bleiben unverändert. Nur dieser genaue
-Platzhalter wird bei der Entnahme als leere Tabelle mit vier
-Perspektivplätzen gespeichert, und nur wenn kein Laufbereich einen
-solchen Platz verwendet. Ein nicht leerer Kurzblock oder eine
-referenzierte fehlende Kurve bleibt ein Fehler. Der ursprüngliche
-SCAL-Block bleibt im Inspektor separat entnehmbar.
-
-**Abnahme im Arbeitszweig:** Station 7 ohne Kurve aus einem echten
-Studio-Export öffnen. Am Desktop und bei 430 px dieselbe Boxdatei
-herunterladen. Im Raumeditor übernehmen, speichern, erneut öffnen
-und exportieren. Die originalen BOXD-/BOXM-Bytes, die festen
-Größen und die begehbaren Wege müssen erhalten bleiben. Der
-neu ausgegebene leere SCAL-Block darf kompilerbedingt länger sein;
-beide bisherigen Enden und der Kontrollspielstand bleiben Pflicht.
+[ScummC v6 schreibt ohne Laufbereichsdaten einen Platzhalter](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L1529-L1574).
+Er ist keine begehbare Fläche. Würde Studio ihn importieren, beschränkte
+es die Bewegungsfreiheit auf einen winzigen Bereich. Der Inspektor
+erkennt die drei exakten Platzhalterblöcke zusammen und bietet keine
+bearbeitbare Boxdatei an. BOXD, BOXM und SCAL bleiben einzeln entnehmbar.
+Eine tatsächlich mitgelieferte Geometrie in der gleichen Größe mit
+vollständigem SCAL bleibt importierbar. Ein unvollständiges SCAL für
+andere Geometrien wird nicht geraten oder stillschweigend verlängert.

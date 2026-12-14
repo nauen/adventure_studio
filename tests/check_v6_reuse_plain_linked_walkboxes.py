@@ -1,4 +1,4 @@
-"""Reopen the default ScummC walkboxes of a real Studio game in the visual editor."""
+"""Reject a compiler placeholder and reopen authored walking areas of a real game."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -12,7 +12,7 @@ from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_walkbox_exchange import apply_room_walkbox_exchange, preview_room_walkbox_exchange
 
 SOURCE = "dd5e9494daeec048e6e28fe17f6360286461da1b8a646894425546afdb92eda4"
-ROOM, NUMBER = "Airlock", 5
+ROOM, NUMBER = "Service", 4
 FILE, BUTTON = "native-export-room-box-file", "native-export-room-box-save"
 
 
@@ -20,9 +20,9 @@ def sha(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def segments(archive):
+def segments(archive, number=NUMBER):
     return {r.tag: r.data for r in inspect_export(archive)
-            if r.room == NUMBER and r.in_room and r.tag in ("BOXD", "BOXM", "SCAL")}
+            if r.room == number and r.in_room and r.tag in ("BOXD", "BOXM", "SCAL")}
 
 
 def browser(output):
@@ -33,7 +33,9 @@ def browser(output):
     source, project = output / "base.zip", output / "base.studio.json"
     assert sha(source) == SOURCE
     original = segments(source)
-    assert original["SCAL"][8:] == bytes(20)
+    placeholder = segments(source, 5)
+    assert placeholder["SCAL"][8:] == bytes(20)
+    assert original["SCAL"][8:] == bytes(32)
     story, raw = parse_studio_project(project.read_text())
     saved = output / "reimported.studio.json"
     with sync_playwright() as pw:
@@ -49,7 +51,11 @@ def browser(output):
                 page.locator("#native-export-inspect-source input[type=file]").set_input_files(str(source))
                 page.locator("#native-export-inspect").click()
                 expect(page.locator("#native-export-inspect-status textarea")).to_have_value(re.compile("base.zip: 5 Räume"))
+                select(page, "native-export-inspect-room", "Raum 5")
+                expect(page.locator("#native-export-room-box-note")).to_contain_text("keine angelegten Laufbereiche")
+                expect(page.locator(f"#{BUTTON}")).to_be_disabled()
                 select(page, "native-export-inspect-room", f"Raum {NUMBER}")
+                expect(page.locator(f"#{BUTTON}")).to_be_enabled()
                 box = output / f"{width}.box"
                 download(page, BUTTON, FILE, box)
                 data = box.read_bytes()
@@ -86,28 +92,17 @@ def browser(output):
     assert sha(output / "game-430.zip") == sha(output / "game-1440.zip")
     rebuilt = segments(output / "game-430.zip")
     assert rebuilt["BOXD"] == original["BOXD"] and rebuilt["BOXM"] == original["BOXM"]
-    assert rebuilt["SCAL"][8:] == bytes(32)
+    assert rebuilt["SCAL"] == original["SCAL"]
+    assert segments(output / "game-430.zip", 5) == placeholder
+    with ZipFile(source) as before, ZipFile(output / "game-430.zip") as after:
+        for name in ("tentacle.000", "tentacle.001", "game-goal.json", "story.json"):
+            assert before.read(name) == after.read(name), name
     (output / "browser-default-boxes.json").write_text(json.dumps({
         "source_sha256": SOURCE, "export_sha256": sha(output / "game-430.zip"),
         "walkboxes_sha256": sha(output / "430.box"), "boxd_unchanged": True, "boxm_unchanged": True,
-        "empty_scale_bytes": [20, 32], "saved_sha256": sha(saved),
-    }, indent=2) + "\n")
-
-
-def native(output):
-    from adventure_studio.scumm_station_probe import run as station
-    from check_v6_named_native_inspection import extract
-
-    evidence = json.loads((output / "browser-default-boxes.json").read_text())
-    archive = output / "game-430.zip"
-    assert sha(archive) == sha(output / "game-1440.zip") == evidence["export_sha256"]
-    game = extract(archive, output / "game")
-    trace = station(game, output / "native", game / "project.json")
-    assert trace["passed"] and trace["native_both_endings_same_visible_consequence"] and trace["native_checkpoint_unchanged"]
-    (output / "native-default-boxes.json").write_text(json.dumps({
-        **evidence, "both_endings_passed": True, "checkpoint_unchanged": True,
+        "compiler_fallback_not_importable": True, "native_game_files_unchanged": True, "saved_sha256": sha(saved),
     }, indent=2) + "\n")
 
 
 if __name__ == "__main__":
-    {"browser": browser, "native": native}[sys.argv[1]](Path(sys.argv[2]))
+    browser(Path(sys.argv[1]))
