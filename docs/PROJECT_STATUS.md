@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Spielpakete lassen sich aus den tatsächlichen Linker-Eingaben nachbauen:**
+Der normale Export kann genau die verlinkten Objekte und Einstellungen
+als separates Zusatzpaket mitgeben. [Station 7 und Leuchtturm](acceptance/V6_LINK_BUNDLE_PLAN.md#nachweis-im-normalen-studio)
+belegen die bytegleiche Reproduktion mit und ohne klassische Sprachdatei.
+Die Spieldateien des gewöhnlichen ZIPs ändern sich durch die Option nicht.
+
 **Spielübersetzungen sind direkt im Studio bearbeitbar:** Vorhandene
 Kataloge öffnen oder neue beginnen; fehlende oder geänderte Texte werden
 angezeigt. Der [Leuchtturm-Nachweis](acceptance/V6_LANGUAGE_CATALOG_EDITOR_PLAN.md#nachweis)

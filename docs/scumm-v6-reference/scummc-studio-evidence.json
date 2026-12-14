@@ -874,8 +874,8 @@
     "tool:sld": {
       "status": "Teilbelegt",
       "bereich": "Kompilieren und Export",
-      "studio": "Linken nativer Spieldateien im Studio-Export. Linkerursache wird im selben Exporthinweis benannt. Die normale Option „Raumnamen im Paket mitgeben“ schaltet native RNAM-Labels für den Export ein. Der Export-Inspektor lädt einen ausgewählten Raum als originalen LFLF-Block herunter. Der Linker reserviert im normalen Export automatisch Platz für alle aufnehmbaren Gegenstände; kein zusätzlicher Regler. Auch für große Wertelisten- und Tabellenprojekte wird die native Array-Tabelle automatisch bemessen.",
-      "export": "Das im Browser erzeugte Leuchtturm-ZIP wurde unverändert in ScummVM gespielt. Das bytegleiche Desktop-/Handy-Paket mit Namensoption ändert nur RNAM, nicht die Spielressourcen; Stock ScummVM betritt Service aus diesem exakten Paket. Alle fünf Station-7-Blöcke entsprechen sld -rooms; Desktop und Handy liefern Service und ResRoom bytegleich. Station 7 belegt 21 aufgenommene Gegenstände im selben Desktop-/Handy-ZIP und nach nativem Laden; der reale Linker-Standard 20 reichte dafür nicht. Der Standard mit 100 Array-Plätzen scheitert nativ; berechnete 129 Plätze, unveränderte kleine Projekte und der gemeinsame Export mit größerem Inventar sind belegt.",
+      "studio": "Linken nativer Spieldateien im Studio-Export. Linkerursache wird im selben Exporthinweis benannt. Die normale Option „Raumnamen im Paket mitgeben“ schaltet native RNAM-Labels für den Export ein. Der Export-Inspektor lädt einen ausgewählten Raum als originalen LFLF-Block herunter. Der Linker reserviert im normalen Export automatisch Platz für alle aufnehmbaren Gegenstände; kein zusätzlicher Regler. Auch für große Wertelisten- und Tabellenprojekte wird die native Array-Tabelle automatisch bemessen. Optional gibt „Linker-Eingaben zum Nachbauen mitgeben“ die verlinkten Objekte und die verwendeten Einstellungen mit.",
+      "export": "Das im Browser erzeugte Leuchtturm-ZIP wurde unverändert in ScummVM gespielt. Das bytegleiche Desktop-/Handy-Paket mit Namensoption ändert nur RNAM, nicht die Spielressourcen; Stock ScummVM betritt Service aus diesem exakten Paket. Alle fünf Station-7-Blöcke entsprechen sld -rooms; Desktop und Handy liefern Service und ResRoom bytegleich. Station 7 belegt 21 aufgenommene Gegenstände im selben Desktop-/Handy-ZIP und nach nativem Laden; der reale Linker-Standard 20 reichte dafür nicht. Der Standard mit 100 Array-Plätzen scheitert nativ; berechnete 129 Plätze, unveränderte kleine Projekte und der gemeinsame Export mit größerem Inventar sind belegt. Station 7 wurde aus diesem Zusatzpaket bytegleich neu verlinkt; unverändertes ScummVM bestätigte beide Enden und den Kontrollspielstand.",
       "offen": "Weitere Linkeroptionen und Browser-Fehlerprofile bleiben getrennt zu prüfen. Einzelne LFLF-Blöcke sind keine spielbaren Pakete.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/sld.xml",
       "belege": [
@@ -888,7 +888,9 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48603284190/artifacts/16433545262",
         "https://github.com/nauen/adventure_studio/actions/runs/48609370531/artifacts/16433884850",
         "https://github.com/nauen/adventure_studio/actions/runs/48609735928/artifacts/16436007721",
-        "https://github.com/nauen/adventure_studio/actions/runs/48610546267/artifacts/16436640789"
+        "https://github.com/nauen/adventure_studio/actions/runs/48610546267/artifacts/16436640789",
+        "https://github.com/nauen/adventure_studio/actions/runs/49180878031/artifacts/16704057834",
+        "https://github.com/nauen/adventure_studio/actions/runs/49183775664/artifacts/16704593597"
       ]
     },
     "builtin:setShakeOff": {

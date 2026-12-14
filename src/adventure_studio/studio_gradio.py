@@ -1096,7 +1096,8 @@ def make_app():
         path.write_text(project, encoding="utf-8")
         return str(path)
 
-    def native_game(raw, scummc_path, linked, story_raw, translation_file, write_room_names, write_dependency_report=False):
+    def native_game(raw, scummc_path, linked, story_raw, translation_file, write_room_names,
+                    write_dependency_report=False, write_linker_bundle=False):
         if raw is None or not scummc_path.strip():
             raise gr.Error("Native Projektdatei und ScummC-Pfad sind erforderlich")
         path = Path(tempfile.mkdtemp(prefix="adventure-studio-native-game-")) / "adventure.zip"
@@ -1106,7 +1107,8 @@ def make_app():
             return str(export_native_project(raw, Path(scummc_path.strip()), path,
                                              story_raw=story_raw if linked else None,
                                              language_catalog_raw=catalog_raw,
-                                             write_room_names=write_room_names, write_dependency_report=write_dependency_report))
+                                             write_room_names=write_room_names, write_dependency_report=write_dependency_report,
+                                             write_linker_bundle=write_linker_bundle))
         except (ValueError, OSError, RuntimeError, subprocess.CalledProcessError) as error:
             raise gr.Error(f"Nativer SCUMM-Export fehlgeschlagen: {error}") from error
 
@@ -2830,6 +2832,9 @@ def make_app():
                 label="Ressourcen-Abhängigkeiten im ZIP mitgeben", value=False,
                 info="Listet Skripte und Ressourcen auf, die ScummC für die einzelnen Räume eingelesen hat.",
                 elem_id="native-export-dependencies")
+            native_export_linker_bundle = gr.Checkbox(
+                label="Linker-Eingaben zum Nachbauen mitgeben", value=False, elem_id="native-export-linker-bundle",
+                info="Legt die tatsächlich verwendeten Spielobjekte und geprüften Linker-Einstellungen separat im ZIP ab.")
             native_game_button = gr.Button("Natives SCUMM-ZIP bauen", elem_id="native-game-export-button")
             native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
             gr.Markdown("**Testspiel prüfen:** Spielwerte am aktuell gewählten Interaktionsablauf messen. "
@@ -8794,8 +8799,8 @@ def make_app():
                 concurrency_id="native-step-editor", concurrency_limit=1)
         native_json_button.click(native_download, [native_state, native_linked, state], [native_json_download])
         native_game_button.click(native_game, [native_state, scummc_path, native_linked, state,
-                                               native_translation_file, native_write_room_names, native_export_dependencies],
-                                 [native_game_download])
+                                               native_translation_file, native_write_room_names, native_export_dependencies,
+                                               native_export_linker_bundle], [native_game_download])
         from .scumm_native_inspection import inspection_value_choices
 
         def native_inspection_values(raw, identity, primary):
