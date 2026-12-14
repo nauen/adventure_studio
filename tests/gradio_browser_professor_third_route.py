@@ -148,12 +148,17 @@ def run(evidence):
             fill_variable("NotebookHint", 1, "native-action-add")
 
             choose_sequence(base_labels["Cafe|Witness|TalkTo|var:WitnessHint|1"])
+            loaded_condition = page.locator("#native-condition-selection textarea, #native-condition-selection input")
+            expect(loaded_condition).to_have_value("Cafe / Witness / TalkTo", timeout=30000)
+            expect(field("native-condition-object")).to_have_value("Variable: WitnessHint", timeout=30000)
             select("native-condition-object", "Variable: NotebookHint")
             field("native-condition-state").fill("1")
+            field("native-condition-state").press("Tab")
             select("native-second-target", "Variable: WitnessHint")
             field("native-second-value").fill("1")
             select("native-second-operator", "!=")
             select("native-condition-join", "UND")
+            expect(field("native-condition-object")).to_have_value("Variable: NotebookHint", timeout=30000)
             click("native-variant-add")
             notebook_reply, = (label for identity, label in expected_labels.items()
                                if identity.startswith("Cafe|Witness|TalkTo|var:NotebookHint|"))
@@ -165,8 +170,11 @@ def run(evidence):
 
             old_exit = "Cafe|Door3|WalkTo|var:ArchiveHint|1|==|or|var:WitnessHint|==|1"
             choose_sequence(base_labels[old_exit])
+            expect(loaded_condition).to_have_value("Cafe / Door3 / WalkTo", timeout=30000)
+            expect(field("native-condition-object")).to_have_value("Variable: ArchiveHint", timeout=30000)
             select("native-condition-object", "Variable: LabLead")
             field("native-condition-state").fill("1")
+            field("native-condition-state").press("Tab")
             select("native-second-target", "Keine")
             click("native-condition-save")
             expect(field("native-condition-sequence")).to_have_value(
@@ -185,7 +193,7 @@ def run(evidence):
                 expected_labels["Cafe|Door3|WalkTo|var:LabLead|2"], timeout=30000)
             complete("added-notebook-gate")
             replace_inherited_line("Ich kenne den Ort.", "Jetzt kenne ich den Zugang aus dem Notizbuch.",
-                                   re.compile(r"^(?:Ego \(für gesprochene Zeile\))?$"))
+                                   "Spielfigur")
 
             saved = evidence / "professor-pf06-browser.studio.json"
             assert save(saved) == expected, "Browser-authored project differs from validated PF06 contract"
