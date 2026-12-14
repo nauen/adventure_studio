@@ -1820,6 +1820,18 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             arguments = tuple(game_variable_symbol(value) for value in room_cue_inputs(target))
             body += emit_cue_handoff(target, cue_symbols[target.id], arguments, "        ")
         declarations.append(f"{signature} {{\n{body}    }}\n")
+    from .scumm_zone_trigger import emit_zone_watcher
+    zone_symbols = {}
+    zone_taken = set(re.findall(r"\bASZoneWatch[0-9]+\b", source)) | {actor.id for actor in actors}
+    number = 0
+    for cue in definitions.values():
+        if cue.zone_trigger is None or not cue.steps:
+            continue
+        while f"ASZoneWatch{number}" in zone_taken:
+            number += 1
+        zone_symbols[cue.id] = symbol = f"ASZoneWatch{number}"
+        number += 1
+        declarations.append(emit_zone_watcher(symbol, cue.zone_trigger, start_cue(cue.id, "                    ")))
     source = source[:first] + "".join(declarations) + source[first:]
     grouped = {}
     for sequence in active:
@@ -3238,6 +3250,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         entry_marker = "    local script entry() {\n"
         arrivals = "".join(start_cue(cue_id, "        ") for cue_id, cue in definitions.items()
                            if cue.start_on_entry)
+        arrivals += "".join(f"        {symbol}();\n" for symbol in zone_symbols.values())
         if arrivals:
             if source.count(entry_marker) != 1:
                 raise ValueError(f"Missing native entry for background cues in {room_name}")
@@ -3250,7 +3263,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                           if cue.scope == "room")
         departures = "".join(start_cue(cue_id, "        ") for cue_id, cue in definitions.items()
                              if cue.start_on_exit)
-        exit_actions = cleanup + departures
+        unwatch = "".join(f"        if (isScriptRunning({symbol})) stopScript({symbol});\n"
+                          for symbol in zone_symbols.values())
+        exit_actions = unwatch + cleanup + departures
         if not exit_actions:
             return source
         if exit_marker in source:

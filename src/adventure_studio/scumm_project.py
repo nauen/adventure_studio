@@ -43,6 +43,7 @@ from .scumm_queued_game_actions import AuthoredPlayerCommand, QueuedGameActionSt
 from .scumm_glyph_code_copy import CopyGlyphCodeStep, GlyphCodeSource
 from .scumm_live_caption import CAPTION_STEP_TYPES, SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep, caption_value_names
 from .scumm_room_notice import NoticePart, RoomNoticeStep
+from .scumm_zone_trigger import WalkZoneTrigger
 from .scumm_cue_cases import CueCase, CueCases
 from .scumm_condition_groups import condition_group_spans, fold_condition_rows
 from .scumm_cue_repeat import CueRepeatAction
@@ -995,6 +996,7 @@ class RoomCue:
     scene_boundary_trigger: str | None = None
     unhandled_action_verb: str | None = None
     inventory_update_item: str | None = None
+    zone_trigger: WalkZoneTrigger | None = None
 
     @property
     def controls_gameplay(self) -> bool:
@@ -1635,6 +1637,9 @@ def document_dict(document: GameDocument) -> dict:
              **({"start_on_unhandled_action": True} if cue.start_on_unhandled_action else {}),
              **({"unhandled_action_verb": cue.unhandled_action_verb} if cue.unhandled_action_verb is not None else {}),
              **({"scene_boundary_trigger": cue.scene_boundary_trigger} if cue.scene_boundary_trigger is not None else {}),
+             **({"zone_trigger": {"edge": cue.zone_trigger.edge, "box": cue.zone_trigger.box,
+                                  **({"actor": cue.zone_trigger.actor} if cue.zone_trigger.actor is not None else {})}}
+                if cue.zone_trigger is not None else {}),
              **({"continue_during_scene": True} if cue.continue_during_scene else {}),
              **({"allow_parallel_starts": True} if cue.allow_parallel_starts else {}),
              **({"handoff_to": cue.handoff_to} if cue.handoff_to is not None else {}),
@@ -2471,7 +2476,8 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Für die Zwischenszene bitte Beginn oder Ende wählen.")
         triggers = (cue.start_on_entry, cue.start_on_game, cue.start_on_exit,
                     cue.start_on_inventory_update, cue.save_load_trigger is not None,
-                    cue.start_on_unhandled_action, cue.scene_boundary_trigger is not None)
+                    cue.start_on_unhandled_action, cue.scene_boundary_trigger is not None,
+                    cue.zone_trigger is not None)
         if any(type(trigger) is not bool for trigger in triggers):
             raise ValueError("Der Hintergrundablauf braucht eine gültige Startauslösung.")
         if type(cue.continue_during_scene) is not bool:
@@ -2483,6 +2489,13 @@ def _validate_document(document: GameDocument) -> None:
             raise ValueError("Für parallele Auslösungen muss Ein oder Aus gewählt werden.")
         if sum(triggers) > 1:
             raise ValueError("Wähle nur eine automatische Startauslösung.")
+        if cue.zone_trigger is not None:
+            trigger = cue.zone_trigger
+            if (not isinstance(trigger, WalkZoneTrigger) or cue.scope != "room"
+                    or trigger.box > len(room.walkboxes)):
+                raise ValueError("Eine Zonenauslösung benötigt einen vorhandenen Laufbereich im lokalen Raum.")
+            if trigger.actor is not None and trigger.actor not in actor_ids:
+                raise ValueError("Für die Zonenauslösung eine vorhandene Figur wählen.")
         if cue.scope != "game" and cue.start_on_game:
             raise ValueError("Ein Ablauf beim Spielstart muss spielweit sein.")
         if cue.scope != "game" and cue.start_on_inventory_update:
@@ -4682,8 +4695,10 @@ def parse_document(source: str) -> GameDocument:
         item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game", "start_on_exit",
                                "continue_during_scene", "allow_parallel_starts", "handoff_to", "repetitions", "repeat_until_stopped",
                                "start_on_inventory_update", "save_load_trigger", "start_on_unhandled_action",
-                               "scene_boundary_trigger", "unhandled_action_verb", "inventory_update_item"},
+                               "scene_boundary_trigger", "unhandled_action_verb", "inventory_update_item", "zone_trigger"},
                      {"id", "room", "label", "steps"})
+        raw_zone = item.get("zone_trigger")
+        zone = None if raw_zone is None else WalkZoneTrigger(**_only(raw_zone, {"edge", "box", "actor"}, {"edge", "box"}))
         room_cues.append(RoomCue(item["room"], item["id"], item["label"],
                                  _parse_steps(item["steps"]), _parse_steps(item.get("on_cancel", [])),
                                  item.get("start_on_entry", False), item.get("scope", "room"),
@@ -4692,7 +4707,7 @@ def parse_document(source: str) -> GameDocument:
                                  item.get("handoff_to"), item.get("repetitions", 1), item.get("repeat_until_stopped", False),
                                  item.get("start_on_inventory_update", False), item.get("save_load_trigger"),
                                  item.get("start_on_unhandled_action", False), item.get("scene_boundary_trigger"),
-                                 item.get("unhandled_action_verb"), item.get("inventory_update_item")))
+                                 item.get("unhandled_action_verb"), item.get("inventory_update_item"), zone))
     raw_state_lists = data.get("state_lists", [])
     if not isinstance(raw_state_lists, list):
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")
