@@ -26,3 +26,18 @@ Editor pro Befehlsname. Belegt sind der über der Figur platzierte
 Gedanke und die fest zentrierte unvertonte Zeile. Rand, Schriftfarbe,
 dauerhafte Vorgaben und eingesprochene VOC-Aufnahmen nach Wechsel sind
 keine Ergebnisse dieses Nachweises.
+
+## Linksbündiger Text mit rechter Kante nach dem Figurenwechsel
+
+Der [separate Station-7-Lauf](https://github.com/nauen/adventure_studio/actions/runs/49411804458/artifacts/16819920514)
+bearbeitet die bestehende unvertonte Zeile im normalen Formular:
+„Spielfigur“, „Fest, linksbündig“, (112, 52), rechte Grenze 198.
+Die Werte blieben beim Wiederöffnen bei 430 px erhalten; beide
+Exporte sind bytegleich
+(`96e7c1cef1f12fae664158be993516c5d5f0a9f69f7c763712c62a23cbf1faae`).
+Unverändertes ScummVM zeigt nach dem Figurenwechsel links
+ausgerichteten Umbruch an der gesetzten Kante. Der gemeinsame
+Textkanal nutzt B8 47 und B8 43 nach der Sprecherauswahl mit B9 FE.
+Beide Enden, der Kontrollspielstand und der anschließende Gedanke
+nach Rückkehr zur vorherigen Spielfigur bleiben gleich. Es wurde
+kein neuer Editor und keine getrennte Alias-Schreibweise benötigt.

@@ -2105,7 +2105,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                     "            ", width=step.width, height=step.height,
                                     timer="ASAnimationWaitLeft"))
             elif isinstance(step, DrawScreenRectangleStep):
-                instructions.append(f"            {step.scummc()}\n")
+                instructions.append(f"            {step.scummc(sequence.playfield_bounds)}\n")
             elif isinstance(step, ObjectImageCursorStep):
                 instructions.extend(f"            {line}\n" for line in step.scummc(
                     inventory_rooms or (room_asset,), room_name, sequence.playfield_bounds))

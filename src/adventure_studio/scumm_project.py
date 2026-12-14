@@ -801,18 +801,26 @@ class ScriptedCheckpointStep:
 class DrawScreenRectangleStep:
     first: tuple[int, int]
     second: tuple[int, int]
-    palette_index: int
+    palette_index: int | None
 
     def __post_init__(self):
         if any(not isinstance(point, tuple) or len(point) != 2 or any(
                 type(value) is not int or not -32768 <= value <= 32767 for value in point
         ) for point in (self.first, self.second)):
             raise ValueError("Für beide Bildecken je zwei ganze v6-Koordinaten eingeben.")
-        if type(self.palette_index) is not int or not 0 <= self.palette_index <= 255:
+        if self.palette_index is not None and (type(self.palette_index) is not int
+                                               or not 0 <= self.palette_index <= 255):
             raise ValueError("Für die Bildfläche einen Farbindex von 0 bis 255 wählen.")
 
-    def scummc(self):
-        points = ",".join(map(str, (*self.first, *self.second, self.palette_index)))
+    def scummc(self, playfield_bounds=None):
+        color = self.palette_index
+        if color is None:
+            # ScummVM's background-copy path rejects a non-main virtual screen.
+            top, bottom = playfield_bounds or (0, 144)
+            if not all(top <= y < bottom for y in (self.first[1], self.second[1])):
+                raise ValueError("Beide Bildecken müssen im aktiven Spielbild liegen, nicht im Menü oder Textrand.")
+            color = -1
+        points = ",".join(map(str, (*self.first, *self.second, color)))
         return f"drawBox({points});"
 
 
@@ -3348,7 +3356,7 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Die Aktion verweist auf ein nicht vorhandenes Spielverb.")
             elif isinstance(step, ObjectImageCursorStep):
                 step.image(document.rooms, room.name, sequence.playfield_bounds)
-            elif isinstance(step, PlayfieldCursorStep):
+            elif isinstance(step, (PlayfieldCursorStep, DrawScreenRectangleStep)):
                 step.scummc(sequence.playfield_bounds)
             elif isinstance(step, RestoreProjectCursorStep):
                 if sequence.playfield_bounds is not None:
@@ -3361,7 +3369,7 @@ def _validate_document(document: GameDocument) -> None:
                 check_notice_names(room, step)
                 if any(name not in declared_captions for name in step.caption_references()):
                     raise ValueError("Wähle einen im Projekt vorhandenen Textwert.")
-            elif not isinstance(step, (DelayStep, WaitScriptUpdates, PauseGameStep, DrawScreenRectangleStep, GameplayControlStep, StopOtherScriptsStep, ScreenOverlayStep)):
+            elif not isinstance(step, (DelayStep, WaitScriptUpdates, PauseGameStep, GameplayControlStep, StopOtherScriptsStep, ScreenOverlayStep)):
                 raise ValueError("Unsupported interaction sequence step")
     def comparison_ranges(operator, value, low=-32768, high=32767):
         if operator == "one_of":
