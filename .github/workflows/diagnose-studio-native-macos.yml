@@ -40,12 +40,20 @@ jobs:
           test -f man/tools/scc.xml
           test -f man/tools/header.xslt
           sed -i '' 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          # The pinned 2006 configure recognizes little-endian x86 but predates Darwin arm64.
+          test "$(uname -m)" = arm64
+          "$area/venv/bin/python" -c 'import sys; assert sys.byteorder == "little"'
+          grep -Fq 'i[3-9]86|x86_64|alpha)' configure
+          sed -i '' 's/|x86_64|alpha)/|x86_64|alpha|arm64)/' configure
+          grep -Fq '|x86_64|alpha|arm64)' configure
           ./configure
           make -j2
           make -C examples/road
           test -s examples/road/vera-gui.char
-          test -n "$(find . -type f -name scc -print)"
-          test -n "$(find . -type f -name sld -print)"
+          compiler="$(find . -type f -name scc -print -quit)"
+          linker="$(find . -type f -name sld -print -quit)"
+          file "$compiler" "$linker" | tee "$area/evidence/scummc-architectures.txt"
+          test "$(grep -c 'Mach-O.*arm64' "$area/evidence/scummc-architectures.txt")" -eq 2
       - name: Create a normal saved fixture before leaving the checkout
         run: |
           set -eux
