@@ -15,6 +15,7 @@ ROOM_NOTICE_KINDS = {ROOM_NOTICE_KIND: "notice", SHARED_TEXT_LAYOUT_KIND: "share
 # Stock v6 actorTalk passes its 512-byte charset buffer to the conversion
 # routine, which needs a terminator. This is bytes after SCUMM encoding.
 NOTICE_BYTES = 511
+LIVE_NAME_PLACEHOLDERS = {"verb-name": "v", "object-name": "n", "actor-name": "n"}
 INT32_DECIMAL_BYTES = 11  # -2147483648, the largest possible v6 variable expansion
 # Stock v6 drawString uses a distinct 270-byte conversion buffer.
 RASTER_BYTES = 269
@@ -43,15 +44,26 @@ class NoticePart:
         elif self.kind == "caption":
             from .scumm_live_caption import caption_variable_symbol
             caption_variable_symbol(self.value)
+        elif self.kind in LIVE_NAME_PLACEHOLDERS:
+            if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", self.value) is None:
+                raise ValueError("Bitte eine vorhandene Figur, ein Objekt oder eine Textaktion wählen.")
         else:
             raise ValueError("Unbekannter Baustein für Raummeldungen.")
 
-    def worst_case_bytes(self):
+    def worst_case_bytes(self, live_name_bound=None):
+        if self.kind in LIVE_NAME_PLACEHOLDERS:
+            # The project computes this from all labels that can be active,
+            # including renames and localization, not a per-part quota.
+            return 0 if live_name_bound is None else live_name_bound(self)
         if self.kind == "text":
             return len(self.value) + self.value.count("\n")
         return INT32_DECIMAL_BYTES if self.kind == "number" else RASTER_BYTES
 
-    def scummc_content(self, byte_for=None):
+    def scummc_content(self, byte_for=None, live_name_slot=None):
+        if self.kind in LIVE_NAME_PLACEHOLDERS:
+            if live_name_slot is None:
+                raise ValueError("Der aktuelle Name braucht einen geprüften nativen Verweis.")
+            return f"%{LIVE_NAME_PLACEHOLDERS[self.kind]}{{{live_name_slot}}}"
         if self.kind == "number":
             from .scumm_project import game_variable_symbol
             return f"%i{{{game_variable_symbol(self.value)}}}"
@@ -94,6 +106,13 @@ class RoomNoticeStep:
         return (() if self.caption_name is None else (self.caption_name,)) + tuple(
             part.value for part in self.parts if part.kind == "caption")
 
+    def live_name_references(self):
+        return tuple(dict.fromkeys(part for part in self.parts if part.kind in LIVE_NAME_PLACEHOLDERS))
+
+    def check_parts_budget(self, live_name_bound=None):
+        if sum(part.worst_case_bytes(live_name_bound) for part in self.parts) > NOTICE_BYTES:
+            raise ValueError(f"Die Meldung kann mehr als {NOTICE_BYTES} SCUMM-Textbytes belegen.")
+
     def __post_init__(self):
         if not isinstance(self.parts, tuple) or any(not isinstance(part, NoticePart) for part in self.parts):
             raise ValueError("Die Raummeldung braucht geordnete Meldungsbausteine.")
@@ -102,8 +121,7 @@ class RoomNoticeStep:
                 raise ValueError("Zusammengesetzte Raummeldungen verwenden nur ihre Meldungsbausteine.")
             if not any(part.kind != "text" or part.value.strip() for part in self.parts):
                 raise ValueError("Die Aktion braucht Text oder einen Spielwert.")
-            if sum(part.worst_case_bytes() for part in self.parts) > NOTICE_BYTES:
-                raise ValueError(f"Die Meldung kann mehr als {NOTICE_BYTES} SCUMM-Textbytes belegen.")
+            self.check_parts_budget()
         if not isinstance(self.presentation, str) or self.presentation not in ROOM_NOTICE_KINDS.values():
             raise ValueError("Unbekannte Textausgabe.")
         if type(self.imprint) is not bool or (not self.imprint and self.presentation != "raster"):
@@ -213,7 +231,12 @@ def _modal_banner(step, byte_for, palette):
     return commands
 
 
-def emit_room_notice(step, indent, byte_for=None, *, palette=None, value_symbol=None):
+def notice_name_slot(index):
+    """Compiler-private slots are reused per immediate, non-yielding print."""
+    return f"ASNoticeNameOperand_{index}"
+
+
+def emit_room_notice(step, indent, byte_for=None, *, palette=None, value_symbol=None, live_name=None):
     """Emit the selected speakerless channel."""
     if step.presentation == "modal":
         return "".join(indent + command + "\n" for command in _modal_banner(step, byte_for, palette))
@@ -237,7 +260,14 @@ def emit_room_notice(step, indent, byte_for=None, *, palette=None, value_symbol=
         return "".join(indent + command + "\n" for command in commands)
     literal = room_notice_literal(step.text, byte_for, limit=TEXT_LIMITS[step.presentation])
     if step.parts:
-        literal = '"' + "".join(part.scummc_content(byte_for) for part in step.parts) + '"'
+        slots = {part: notice_name_slot(index) for index, part in enumerate(step.live_name_references())}
+        if slots:
+            if live_name is None:
+                raise ValueError("Der aktuelle Name braucht einen geprüften nativen Verweis.")
+            resolved = {part: live_name(part) for part in slots}
+            step.check_parts_budget(lambda part: resolved[part][1])
+            commands.extend(f"{slot} = {resolved[part][0]};" for part, slot in slots.items())
+        literal = '"' + "".join(part.scummc_content(byte_for, slots.get(part)) for part in step.parts) + '"'
     elif step.value_name is not None:
         if value_symbol != "ASGameVar_" + step.value_name:
             raise ValueError("Die Raummeldung benötigt ein gültiges Spielvariablensymbol.")

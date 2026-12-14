@@ -288,6 +288,24 @@ PLAY_MENU_KINDS = (PAUSE_GAME_KIND, RESTART_GAME_KIND)
 REMAP_SHARED_ROOM_ROUTE_KIND = "Gemeinsames Raumziel umschalten"
 DRAW_SCREEN_RECTANGLE_KIND = "Farbfläche im Spiel zeichnen"
 CHECKPOINT_LABELS = {"save": "Zwischenstand sichern", "load": "Zwischenstand laden"}
+CHECKPOINT_MUSIC_CHOICES = (
+    ("Bisheriger Standard", "default"),
+    ("Gespeicherte Musik wiederherstellen", "restore"),
+    ("Laufende Musik beibehalten", "keep"),
+)
+
+
+def set_checkpoint_music_mode(raw: str, slot: int, mode: str) -> str:
+    """Save one setting for every save/load action using the same game slot."""
+    ScriptedCheckpointStep("save", slot)
+    document = parse_document(raw)
+    modes = dict(document.checkpoint_music_modes)
+    if mode == "default":
+        modes.pop(slot, None)
+    else:
+        modes[slot] = mode
+    return _checked(replace(document, checkpoint_music_modes=tuple(sorted(modes.items()))))
+
 CAMERA_SAVED_POSITION_KIND = "Kamera auf gemerkte Position setzen"
 CAMERA_SAVED_PAN_KIND = "Kamera zu gemerkter Position schwenken"
 CAMERA_SAVED_KINDS = (CAMERA_SAVED_POSITION_KIND, CAMERA_SAVED_PAN_KIND)
@@ -4606,6 +4624,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        shared_room_routes=native.shared_room_routes,
                        state_lists=native.state_lists, state_grids=native.state_grids,
                        object_classes=native.object_classes, named_calculations=native.named_calculations,
+                       checkpoint_music_modes=native.checkpoint_music_modes,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,

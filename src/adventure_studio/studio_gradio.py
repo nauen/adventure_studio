@@ -85,7 +85,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                project_choices, sequence_choices, sequence_steps, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_objects, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
                                import_room_sound, import_room_background, import_room_zplane, new_room_zplane_draft, refresh_room_zplane_selection, room_zplane_selection_key, paint_room_zplane_draft, render_room_zplane_draft, commit_room_zplane_draft, remove_room_zplane, new_object_zplane_draft, load_object_zplane_draft, paint_object_zplane_draft, render_object_zplane_draft, commit_object_zplane_draft, remove_object_zplane, import_object_zplane, import_object_base_image, import_object_open_image, import_object_state_image, author_room_walkbox, author_room_walkbox_zplane, author_room_box_connections, author_room_walkbox_gate, author_use_rule, author_use_consumption, author_room_scale_curve, author_room_camera_plan, room_camera_form_values, camera_cue_text, room_camera_cue_steps, edit_room_camera_cues, ego_start_click_position, render_ego_start_preview,
-                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, object_movement_choices, CAMERA_POSITION_KINDS, CAMERA_SAVED_KINDS, CAMERA_FOLLOW_EGO_KIND, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, PLAY_MENU_KINDS, CHECKPOINT_LABELS, DRAW_SCREEN_RECTANGLE_KIND, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_POSITION_KINDS, MUSIC_WAIT_KIND, STOP_ACTOR_KIND, WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, refresh_walkbox_geometry_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
+                               ACTOR_MOVEMENT_KINDS, ACTOR_TRANSFER_KIND, OBJECT_MOVEMENT_KIND, object_movement_choices, CAMERA_POSITION_KINDS, CAMERA_SAVED_KINDS, CAMERA_FOLLOW_EGO_KIND, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, PLAY_MENU_KINDS, CHECKPOINT_LABELS, CHECKPOINT_MUSIC_CHOICES, set_checkpoint_music_mode, DRAW_SCREEN_RECTANGLE_KIND, MUSIC_LEVEL_KIND, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, MUSIC_POSITION_KINDS, MUSIC_WAIT_KIND, STOP_ACTOR_KIND, WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, camera_pan_click_x, camera_pan_viewport, render_camera_pan_preview, object_movement_click_position, render_object_movement_preview, action_movement_room, transfer_plane_choices, transfer_preview_plane, action_movement_click_position, render_action_movement_preview, validate_action_movement_draft, room_scale_form_values, scale_curve_click, render_room_scale_preview, scale_preview_mask_index, scale_object_state_choices, edit_scale_object_layers, edit_scale_actor_poses, room_walkbox_form_values, refresh_walkbox_mask_selection, refresh_walkbox_geometry_selection, room_box_connections_context, refresh_room_box_connections, walkbox_link_click_index, edit_room_box_links, render_room_box_links_preview, room_walkbox_gate_form_values, render_room_walkbox_preview, edit_room_walkbox_draft,
                                room_sound_ids, room_action_sound_ids, assign_room_device_sound, room_device_sound_scope,
                                edit_voice_variant, set_default_voice_language,
                                dialogue_voice_lines, edit_dialogue_voice,
@@ -529,7 +529,8 @@ def make_app():
     speech_actions = ("Gesprochene Zeile", THOUGHT_KIND)
     # A None dropdown value means “no selection”; it cannot display this choice.
     current_speaker = "speech:current-player"
-    from .studio_notice_composer import build_notice_composer, complete_notice_parts
+    from .studio_notice_composer import (build_notice_composer, complete_notice_parts, notice_name_choices,
+                                         notice_part_reference)
     from .scumm_cue_local_layout import LOCAL_COUNT as FORMULA_INPUT_COUNT
     from .studio_named_calculation_controls import build_named_calculation_controls, formula_definition
     from .studio_sequences import NAMED_CALCULATION_KIND
@@ -717,11 +718,14 @@ def make_app():
         except ValueError as error:
             raise gr.Error(f"Story und native Aktionen sind nicht kompatibel: {error}") from error
 
-    def native_edit(action, raw, *args, **kwargs):
+    def native_edit(action, raw, *args, checkpoint_music_change=None, **kwargs):
         if raw is None:
             raise gr.Error("Bitte zuerst eine native Projektdatei laden")
         try:
             updated = action(raw, *args, **kwargs)
+            if checkpoint_music_change is not None:
+                slot, mode = checkpoint_music_change
+                updated = set_checkpoint_music_mode(updated, int(slot), mode)
             if action is append_sequence_step:
                 room, hotspot, verb = args[:3]
                 identity = f"{room}|{hotspot}|{verb}"
@@ -2060,6 +2064,10 @@ def make_app():
                                                    elem_id="native-choice-member")
                 native_choice_fallback = gr.Dropdown(label="Spielwert als Ersatzwert", visible=False,
                                                      elem_id="native-choice-fallback")
+            checkpoint_music = gr.Radio(
+                CHECKPOINT_MUSIC_CHOICES, value="default", visible=False, label="Musik beim Laden",
+                info="Gilt für Sichern und Laden mit derselben Nummer. Für bereits veröffentlichte Zwischenstände eine neue Nummer verwenden, wenn sich die Einstellung ändert.",
+                elem_id="native-checkpoint-sound-mode")
             with gr.Group(visible=False) as speech_placement:
                 speech_alignment = gr.Radio(
                     [("Bei der Figur", "default"), ("Fest, linksbündig", "left"), ("Fest, zentriert", "center")],
@@ -5038,7 +5046,10 @@ def make_app():
                 choices += [(f"Textwert: {name}", f"caption:{name}") for name in caption_value_names(document)]
             return choices
 
-        bind_notice_composer(native_state, native_kind, ROOM_NOTICE_KIND, notice_value_choices)
+        def notice_composer_choices(raw, room):
+            return [*notice_value_choices(raw), *notice_name_choices(raw, room)]
+
+        bind_notice_composer(native_state, native_room, native_kind, ROOM_NOTICE_KIND, notice_composer_choices)
 
         def show_notice_value(kind, raw):
             return (gr.update(visible=kind == ROOM_NOTICE_KIND),
@@ -6644,6 +6655,15 @@ def make_app():
         native_amount.input(lambda kind: None if kind == CHOICE_GAME_VALUE_KIND else gr.skip(),
                             [native_kind], [native_choice_fallback], queue=False, show_progress="hidden")
 
+        def checkpoint_music_field(raw, kind, slot):
+            visible = kind in CHECKPOINT_LABELS.values()
+            modes = dict(parse_document(raw).checkpoint_music_modes) if visible and raw else {}
+            return gr.update(visible=visible, value=modes.get(slot, "default"))
+
+        gr.on([native_state.change, native_kind.change, native_amount.change],
+              checkpoint_music_field, [native_state, native_kind, native_amount], [checkpoint_music],
+              queue=False, trigger_mode="always_last", show_progress="hidden")
+
         native_kind.change(lambda kind: gr.update(visible=kind == CAPTURE_PLAYFIELD_CURSOR),
                            [native_kind], [native_cursor_hotspot], preprocess=False,
                            queue=False, trigger_mode="always_last", show_progress="hidden")
@@ -6754,7 +6774,8 @@ def make_app():
                     *(fields[5:7] if fixed_speech else (None, None)),
                     str(fields[9]) if fixed_speech and len(fields) > 9 else "", *cue_start_view(context[3]),
                     *(fields[9:11] if fields[0] == ROOM_SHADOW_KIND else ("", "")), *formula_form,
-                    *render_notice_parts(fields[9] if live_notice and len(fields) > 9 else ()))
+                    *render_notice_parts(fields[9] if live_notice and len(fields) > 9 else (),
+                                         choices=notice_composer_choices(raw, sequence_room) if live_notice else None))
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -8644,7 +8665,7 @@ def make_app():
                 raise gr.Error("Bitte eine ganze Zahl als rechten Textrand eingeben.") from error
 
         def movement_guarded_edit(action, draft, raw, *form, **options):
-            form, extra_notice_parts = form[:-1], form[-1]
+            form, music_mode, extra_notice_parts = form[:-2], form[-2], form[-1]
             form, named_fields = form[:-1 - FORMULA_INPUT_COUNT], form[-1 - FORMULA_INPUT_COUNT:]
             *args, cue, notice_text, notice_x, notice_y, verb_availability, verb_background, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path, notice_value, notice_suffix, cursor_x, cursor_y, palette_color, raster_imprint, speech_align, speech_left, speech_top, speech_edge, shadow_first, shadow_last = form
             if action is append_sequence_step:
@@ -8709,11 +8730,10 @@ def make_app():
                     if notice_value is not None and notice_value not in {value for _, value in notice_value_choices(raw)}:
                         raise gr.Error("Wähle einen vorhandenen Spiel- oder Textwert.")
                     try:
-                        allowed = {value for _, value in notice_value_choices(raw)}
-                        for part in extra_notice_parts:
-                            if part.kind != "text" and (("var:" if part.kind == "number" else "caption:") + part.value
-                                                        not in allowed):
-                                raise ValueError("Bitte die Spiel- oder Textwerte der Meldung erneut auswählen.")
+                        allowed = {value for _, value in notice_composer_choices(raw, room)}
+                        if any(notice_part_reference(part) not in allowed
+                               for part in (extra_notice_parts or ()) if part.kind != "text"):
+                            raise ValueError("Bitte die Werte oder Namen der Meldung erneut auswählen.")
                         composed = complete_notice_parts(notice_text, notice_value, notice_suffix, extra_notice_parts)
                     except ValueError as error:
                         raise gr.Error(str(error)) from error
@@ -8745,6 +8765,8 @@ def make_app():
             if kind in VERB_SNAPSHOT_LABELS.values():
                 options["snapshot_verbs"] = snapshot_verbs
             target, x, y = args[index], args[index + 2], args[index + 3]
+            if kind in CHECKPOINT_LABELS.values():
+                options["checkpoint_music_change"] = (args[index + 1], music_mode or "default")
             try:
                 validate_action_movement_draft(action_movement_room(room, kind, target), kind, x, y, draft, target=target)
             except ValueError as error:
@@ -8790,7 +8812,7 @@ def make_app():
                          native_notice_value, native_notice_suffix, native_cursor_hotspot_x, native_cursor_hotspot_y,
                          native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
                          native_shadow_first, native_shadow_last, named_call_formula, *named_call_values,
-                         notice_parts]
+                         checkpoint_music, notice_parts]
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,
