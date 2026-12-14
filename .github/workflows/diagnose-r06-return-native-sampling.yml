@@ -1,0 +1,48 @@
+name: R06 – gleichzeitige Rückwege in unverändertem ScummVM prüfen
+on:
+  push:
+    branches: ['diagnostics/r06-return-native-sampling']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: src:tests:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install 'Pillow>=10,<13'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
+      - run: |
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+          test -s examples/road/vera-gui.char
+      - run: python -m unittest -q test_scumm_return_walk_probe test_scumm_camera_resume_probe
+      - run: xvfb-run -a -s '-screen 0 1024x768x24' python -u -m adventure_studio.scumm_return_walk_probe /tmp/scummc-upstream /tmp/r06-return
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r06-stock-return-sampling
+          if-no-files-found: warn
+          path: |
+            /tmp/r06-return/*report.json
+            /tmp/r06-return/*/build/project.json
+            /tmp/r06-return/*/game/tentacle.00*
+            /tmp/r06-return/*/screenshots/*.png
+            /tmp/r06-return/*/screenshots/*.json
+            /tmp/r06-return/*/screenshots/*.log
