@@ -28,3 +28,5 @@ bearbeitbare Boxdatei an. BOXD, BOXM und SCAL bleiben einzeln entnehmbar.
 Eine tatsächlich mitgelieferte Geometrie in der gleichen Größe mit
 vollständigem SCAL bleibt importierbar. Ein unvollständiges SCAL für
 andere Geometrien wird nicht geraten oder stillschweigend verlängert.
+
+[Nachweis im regulären Studio](https://github.com/nauen/adventure_studio/actions/runs/49364005183/artifacts/16797840449): In Station 7 meldeten Desktop und 430-px-Ansicht für „Airlock“ den Platzhalter. Für „Service“ waren Download, Import, Speichern und Wiederöffnen möglich. Beide neuen Spielpakete sind bytegleich; die nativen `.000` und `.001` entsprechen exakt dem [bereits in unverändertem ScummVM gespielten Paket](https://github.com/nauen/adventure_studio/actions/runs/49345194723/artifacts/16786053960), einschließlich beider Enden und des Kontrollspielstands. 29 gezielte Tests bestanden.
