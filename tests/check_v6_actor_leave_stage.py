@@ -81,7 +81,10 @@ def run(output):
                                  target_verb=verb, warmup_verb=None if verb == "Open" else "Open",
                                  target_point=(329, 270), warmup_point=(329, 270),
                                  pause_color=(255, 222, 74))
-                    page.locator("#native-inspection-log input[type=file]").set_input_files(str(log))
+                    upload = page.locator("#native-inspection-log")
+                    if verb == "Close":
+                        upload.get_by_role("button", name="Clear", exact=True).click()
+                    upload.locator("input[type=file]").set_input_files(str(log))
                     expect(page.locator("#native-inspection-result textarea")).to_have_value(
                         f"{label}: vorher {before}, nachher {after}")
             except Exception:
