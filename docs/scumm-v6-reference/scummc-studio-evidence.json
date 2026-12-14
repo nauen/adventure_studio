@@ -3127,15 +3127,28 @@
         "https://github.com/nauen/adventure_studio/actions/runs/49024343192/artifacts/16638496592"
       ]
     },
-    "builtin:actorNeverZClip": {
+    "builtin:clearCharsetMask": {
       "status": "Prüfbedarf",
+      "bereich": "Text und Ton",
+      "studio": "Nicht mit „Laufenden Dialog oder Meldung beenden“ oder „Bildtext zeichnen“ gleichsetzen. Ein eigener beobachtbarer Autorenfall für das Zurücksetzen der nativen Textmaske ist noch nicht geprüft.",
+      "export": "ScummC kodiert Kernel-Unterbefehl 110. In ScummVM löscht der Befehl nur den Maskenpuffer, nicht die separat gespeicherten Textpixel oder die Stimme.",
+      "offen": "Neuzeichnen im selben Raum mit unverändertem Text und laufender Ansage beobachten. Erst danach entscheiden, wie diese eigenständige Wirkung ohne Rohbefehl im Studio bedienbar wird.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L1011-L1012",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3226-L3228",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/gfx.cpp#L1321-L1331"
+      ]
+    },
+    "builtin:actorNeverZClip": {
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Kein verknüpfter Studio-/Spielnachweis für diese separate Funktion.",
-      "export": "Setzt den erzwungenen Z-Clip auf 0, dieselbe Zustandsänderung wie setActorZClip(0). Nicht mit Ausschalten der Walkbox-Führung verwechseln.",
-      "offen": "Bestehende Null-Option und sichtbare automatische Vordergrundmaske im bezeugten Editorablauf auf diesen Alias abgleichen.",
+      "studio": "Im normalen Figuren-Raumprofil oder im Interaktionsschritt „Actor-Z-Clipping setzen“ die automatische Verdeckung (Wert 0) wählen. Kein zweiter Knopf für denselben v6-Zustand.",
+      "export": "Der exportierte Leuchtturm-Raumcode setzt setActorZClip(0). Unverändertes ScummVM zeigt im maskierten Vergleich 992 Pixel der vorübergehend sichtbaren Figur, nach Wiederherstellung des Profils 0. Die transparente Kontrolle bleibt sichtbar. Die beiden v6-Unterbefehle setzen denselben _forceClip-Wert.",
+      "offen": "Nachgewiesen ist der Zustand im gewählten Raumprofil; weitere Raum- und Bewegungsvarianten separat. Walkbox-Führung nicht mit dieser Einstellung verwechseln.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L467-L468",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2298-L2318"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2298-L2318",
+        "https://github.com/nauen/adventure_studio/actions/runs/45785194352/artifacts/15105944534"
       ]
     },
     "builtin:actorTurnToDirection": {
