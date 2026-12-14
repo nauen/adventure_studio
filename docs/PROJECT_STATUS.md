@@ -6,6 +6,13 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Spielübersetzungen sind direkt im Studio bearbeitbar:** Vorhandene
+Kataloge öffnen oder neue beginnen; fehlende oder geänderte Texte werden
+angezeigt. Der [Leuchtturm-Nachweis](acceptance/V6_LANGUAGE_CATALOG_EDITOR_PLAN.md#nachweis)
+belegt den bytegleichen Desktop-/Handy-Export sowie Sprachwechsel,
+Weiterlauf nach Laden und beide Enden. Bei einem unvollständigen Katalog
+bleibt der Entwurf speicherbar, der Spieleexport aber gesperrt.
+
 **Live-Statusmeldungen können Zahlen und Texte kombinieren:** Im normalen
 Editor mehrere Text- und Wertebausteine zusammenstellen. Deutschsprachige
 Texte mit Sonderzeichen sind [am Desktop, Handy und im unveränderten
