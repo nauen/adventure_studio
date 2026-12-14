@@ -79,3 +79,43 @@ class NativeExportInspectionTest(unittest.TestCase):
         self.assertEqual(len(rows), 141)
         self.assertEqual([(r.room, r.number, len(r.data), r.data[:4]) for r in rows if r.tag == "SOUN"],
                          [(4, 1, 55175, b"SOUN"), (5, 2, 204, b"SOUN"), (5, 3, 55175, b"SOUN")])
+
+class PackageReportTest(unittest.TestCase):
+    def test_report_identifies_exact_archive_and_member_offsets_without_exporting_payloads(self):
+        from hashlib import sha256
+        import json
+        from shutil import copyfile
+        from adventure_studio.scumm_export_inspection import read_export_archive
+
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "built.zip"
+            uploaded = Path(work) / "uploaded.zip"
+            make_archive(path)
+            copyfile(path, uploaded)
+            parsed = read_export_archive(path, include_report=True)
+            data = parsed.report
+            self.assertEqual(data, read_export_archive(uploaded, include_room_blocks=False,
+                                                       include_report=True).report)
+            info = json.loads(data)
+            self.assertEqual(info["scope"], "package_structure")
+            self.assertEqual(info["archive_sha256"], sha256(path.read_bytes()).hexdigest())
+            self.assertNotIn(str(path), data.decode())
+            with ZipFile(path) as z:
+                binary = encoded(z.read("tentacle.001"))
+                for name, metadata in info["members"].items():
+                    member = z.read(name)
+                    self.assertEqual(metadata, {"size": len(member), "sha256": sha256(member).hexdigest()})
+            self.assertEqual(info["rooms"][0]["id"], 5)
+            self.assertEqual(binary[info["rooms"][0]["offset"]:][:4], b"LFLF")
+            for row in info["resources"]:
+                self.assertEqual(binary[row["offset"]:][:4].decode(), row["tag"])
+                self.assertTrue(("id" in row) ^ ("position" in row))
+            self.assertTrue(all(not {"data", "payload"}.intersection(row) for row in info["resources"]))
+
+    def test_incomplete_index_cannot_produce_a_report(self):
+        from adventure_studio.scumm_export_inspection import read_export_archive
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "incomplete.zip"
+            make_archive(path, "no-index")
+            with self.assertRaisesRegex(ValueError, r"tentacle\.000"):
+                read_export_archive(path, include_report=True)

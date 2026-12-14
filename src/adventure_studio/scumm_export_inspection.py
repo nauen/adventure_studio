@@ -1,5 +1,7 @@
 """Read-only inventory of the native resources in an existing SCUMM v6 ZIP."""
 from dataclasses import dataclass
+from hashlib import file_digest, sha256
+import json
 from os import PathLike
 from zipfile import BadZipFile, ZipFile
 
@@ -17,6 +19,7 @@ class ExportResource:
     in_room: bool
     data: bytes
     room_name: str | None = None
+    offset: int | None = None
 
     @property
     def key(self) -> str:
@@ -32,6 +35,7 @@ class ExportRoomBlock:
     room: int
     room_name: str | None
     data: bytes
+    offset: int | None = None
 
     @property
     def filename(self):
@@ -42,6 +46,7 @@ class ExportRoomBlock:
 class ExportArchiveInventory:
     resources: tuple[ExportResource, ...]
     rooms: tuple[ExportRoomBlock, ...]
+    report: bytes | None = None
 
 
 def _decode(data):
@@ -118,10 +123,12 @@ def inspect_export(path: str | PathLike) -> tuple[ExportResource, ...]:
     return read_export_archive(path, include_room_blocks=False).resources
 
 
-def read_export_archive(path: str | PathLike, *, include_room_blocks: bool = True) -> ExportArchiveInventory:
+def read_export_archive(path: str | PathLike, *, include_room_blocks: bool = True,
+                        include_report: bool = False) -> ExportArchiveInventory:
     """Return original resources and complete native LFLF blocks by LOFF ID."""
     try:
-        with ZipFile(path) as archive:
+        with open(path, "rb") as source, ZipFile(source) as archive:
+            members = {}
             wanted = ("tentacle.000", "tentacle.001")
             names = archive.namelist()
             contents = []
@@ -129,7 +136,14 @@ def read_export_archive(path: str | PathLike, *, include_room_blocks: bool = Tru
                 match = [entry for entry in names if entry.lower() == name]
                 if len(match) != 1:
                     raise ValueError(f"{name}: muss einmal im Export-ZIP enthalten sein.")
-                contents.append(_decode(archive.read(match[0])))
+                encoded = archive.read(match[0])
+                contents.append(_decode(encoded))
+                if include_report:
+                    members[name] = {"size": len(encoded), "sha256": sha256(encoded).hexdigest()}
+            archive_sha256 = None
+            if include_report:
+                source.seek(0)
+                archive_sha256 = file_digest(source, "sha256").hexdigest()
     except BadZipFile as error:
         raise ValueError("Kein gültiges SCUMM-Export-ZIP.") from error
     index, binary = contents
@@ -157,11 +171,11 @@ def read_export_archive(path: str | PathLike, *, include_room_blocks: bool = Tru
         found.add(room_block.offset)
         # The standard export uses XOR 0x69 for .001. Reapply the same
         # key to the exact original block span, not regenerated children.
-        if include_room_blocks:
+        if include_room_blocks or include_report:
             room_blocks.append(ExportRoomBlock(
-                room, labels.get(room), _decode(binary[container.offset:container.end])))
+                room, labels.get(room), _decode(binary[container.offset:container.end]), container.offset))
         for position, block in enumerate(room_block.children):
-            rows.append(ExportResource(room, block.tag, position, True, binary[block.offset:block.end], labels.get(room)))
+            rows.append(ExportResource(room, block.tag, position, True, binary[block.offset:block.end], labels.get(room), block.offset))
         for position, block in enumerate(others):
             if block.tag in _DIRECTORY.values():
                 location = (block.tag, room, block.offset - room_block.offset)
@@ -171,7 +185,7 @@ def read_export_archive(path: str | PathLike, *, include_room_blocks: bool = Tru
                     continue
             else:
                 number = position
-            rows.append(ExportResource(room, block.tag, number, False, binary[block.offset:block.end], labels.get(room)))
+            rows.append(ExportResource(room, block.tag, number, False, binary[block.offset:block.end], labels.get(room), block.offset))
     if directory:
         (tag, room, _), number = next(iter(directory.items()))
         raise ValueError(f"{tag} {number}: Adresse aus tentacle.000 zeigt nicht auf die Ressource in Raum {room}.")
@@ -179,6 +193,32 @@ def read_export_archive(path: str | PathLike, *, include_room_blocks: bool = Tru
         raise ValueError("Kein passender Eintrag in tentacle.000: " + unindexed[0] + ".")
     if found != room_ids.keys():
         raise ValueError("LOFF: mindestens eine eingetragene Raumadresse hat keinen Raumblock.")
-    return ExportArchiveInventory(
-        tuple(sorted(rows, key=lambda row: (row.room, row.in_room, row.tag, row.number))),
-        tuple(sorted(room_blocks, key=lambda row: row.room)))
+    resources = tuple(sorted(rows, key=lambda row: (row.room, row.in_room, row.tag, row.number)))
+    rooms = tuple(sorted(room_blocks, key=lambda row: row.room))
+    report = None
+    if include_report:
+        report = _report_bytes(archive_sha256, members, rooms, resources)
+    return ExportArchiveInventory(resources, rooms if include_room_blocks else (), report)
+
+
+def _report_bytes(archive_sha256, members, rooms, resources):
+    # All positions address the stored .001 file from byte zero. XOR changes
+    # bytes, not offsets. Indices of unindexed chunks are not native IDs.
+    contents = {
+        "format_version": 1,
+        "profile": "SCUMM v6 (Studio)",
+        "scope": "package_structure",
+        "archive_sha256": archive_sha256,
+        "members": members,
+        "offset_basis": "absolute byte offset in tentacle.001",
+        "rooms": [{"id": row.room, "offset": row.offset, "size": len(row.data),
+                   **({"name": row.room_name} if row.room_name else {})} for row in rooms],
+        "resources": [
+            {"key": row.key, "room": row.room, "tag": row.tag, "offset": row.offset,
+             "size": len(row.data),
+             **({"id": row.number} if not row.in_room and row.tag in _DIRECTORY.values()
+                else {"position": row.number})}
+            for row in resources
+        ],
+    }
+    return (json.dumps(contents, ensure_ascii=True, indent=2, sort_keys=True) + "\n").encode("utf-8")
