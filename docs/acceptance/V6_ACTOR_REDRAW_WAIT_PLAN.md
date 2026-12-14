@@ -55,3 +55,13 @@ auch wenn die Animation weiterläuft. Das ist keine Implementierung der
 rohen ScummC-Variante „auf ein ruhendes Bild warten“. Der ursprüngliche
 einmalige Positionswechsel und die Animationsschleife sind mit dieser
 Änderung erneut zu prüfen.
+
+[Erneut abgenommen für den Studio-Wartepunkt](https://github.com/nauen/adventure_studio/actions/runs/49345194723/artifacts/16786053960):
+Desktop und Handy exportieren bytegleich
+`dd5e9494daeec048e6e28fe17f6360286461da1b8a646894425546afdb92eda4`.
+Im unveränderten ScummVM liest die Folgeaktion nach der Positionsänderung
+die Figurenfarbe anstelle der Hintergrundfarbe. Bei der laufenden
+Animationsschleife zeigt sie die Meldung, während die Figur sichtbar
+weiter animiert. Beide bestehenden Spielenden und der Kontrollspielstand
+bleiben erhalten. Das belegt die Bildaktualisierung im Studio, nicht
+die direkte Nutzung der rohen ScummC-Variante.

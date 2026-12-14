@@ -3103,12 +3103,14 @@
     "builtin:waitForAnimation": {
       "status": "Prüfbedarf",
       "bereich": "Figuren und Animation",
-      "studio": "Im normalen Editor gibt es das Warten auf einen gewählten Animationsmarker, nicht auf den Zeichenstatus der Figur.",
-      "export": "Stock ScummVM v2.9.0 setzt diesen v6-Wartebefehl aus, solange die Figur im aktuellen Raum neu gezeichnet werden muss. Das ist keine Garantie für das Ende einer beliebigen Kostümanimation.",
-      "offen": "Konkreten Bedarf für einen Zeichen-Wartepunkt, Bedienweg und unveränderten Spielnachweis prüfen. Animationsmarker bleiben eine eigenständige Fähigkeit.",
+      "studio": "Interaktionen oder Raumablauf → „Auf sichtbare Änderung der Figur warten“ → Figur auswählen. Dieser Studio-Wartepunkt wartet auf die nächste Zeichnung, nicht auf das Ende der Animation.",
+      "export": "Desktop und Handy exportieren Station 7 bytegleich. Unverändertes ScummVM liest nach dem Wartepunkt das neue Figurenbild und führt die Folgeaktion auch während einer Animationsschleife aus. Der rohe ScummC-Befehl blockierte im Gegenversuch die Folgeaktion, obwohl die Figur sichtbar weiter animierte.",
+      "offen": "Der Studio-Wartepunkt gibt eine Zeichnungsrunde an die Engine ab und exportiert nicht waitForAnimation. Die direkte Variante, die einen inaktiven Zeichenstatus voraussetzt, bleibt getrennt und nicht abgenommen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L634",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2676-L2681"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2676-L2681",
+        "https://github.com/nauen/adventure_studio/actions/runs/49338885228/artifacts/16782837396",
+        "https://github.com/nauen/adventure_studio/actions/runs/49345194723/artifacts/16786053960"
       ]
     },
     "tool:scvm": {
