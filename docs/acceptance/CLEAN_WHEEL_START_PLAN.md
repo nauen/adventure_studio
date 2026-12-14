@@ -23,6 +23,17 @@ außerhalb des Checkouts ohne PYTHONPATH gestartet. Station 7 ließ sich
 im normalen Studio öffnen, speichern und bei 430 px wieder öffnen;
 der vollständige gespeicherte Projektinhalt blieb identisch.
 
-Unter macOS sind der separate Compiler, der native Spieleexport und
-der ScummVM-Spieltest hier noch nicht belegt. Keine Veröffentlichung,
-keine Offline-Installation und kein Nachweis für Windows oder Intel-Macs.
+## Native Ausgabedateien unter macOS
+
+[Der separate macOS-Exportlauf](https://github.com/nauen/adventure_studio/actions/runs/49273358804/artifacts/16743823308)
+baute den gepinnten ScummC-Compiler und Linker als native ARM64-Programme.
+Die historische Konfiguration erhielt im Test die fehlende Erkennung für
+Little-Endian-ARM64; die Compiler- und Linkerlogik blieb unverändert.
+Das installierte Studio exportierte Station 7 bei 1440 und 430 Pixeln
+bytegleich. Das vollständige ZIP und beide Spieldateien stimmen bytegenau
+mit dem [in unverändertem ScummVM geprüften Linux-Export](https://github.com/nauen/adventure_studio/actions/runs/49251932266/artifacts/16734442696)
+überein. ScummVM selbst lief in dieser Gegenprobe unter Linux, nicht auf macOS.
+
+Der Nachweis gilt für diesen separat gebauten Compiler und dieses
+Spiel. Kein veröffentlichter Installer, keine Offline-Installation,
+kein Nachweis für Windows oder Intel-Macs.

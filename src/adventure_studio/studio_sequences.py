@@ -42,6 +42,7 @@ from .scumm_glyph_code_copy import CAPTION_COPY_KIND, CopyGlyphCodeStep, GlyphCo
 from .scumm_live_caption import (CAPTION_SET_KIND, CAPTION_CLEAR_KIND, CAPTION_APPLY_KIND,
                                  SetCaptionValueStep, ClearCaptionValueStep, ApplyCaptionValueStep)
 from .scumm_stamp_room_object import STAMP_ROOM_OBJECT, StampRoomObjectStep
+from .scumm_actor_point_query import ACTOR_AT_POINT_KIND, ANY_ACTOR, SampleActorAtPoint
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE, SamplePlayfieldPixelStep
 from .scumm_palette_lookup import PALETTE_LOOKUP_KIND, SamplePaletteColorStep
 from .scumm_player_switch import ORIGINAL_PLAYER, SWITCH_PLAYER_KIND, SwitchPlayerStep
@@ -5859,6 +5860,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         point = f" ({step.query.point[0]}, {step.query.point[1]})" if step.query.point else ""
         box = f" · Laufbereich {step.query.box}" if step.query.box is not None else ""
         return label + point + box + f" → {step.name}"
+    if isinstance(step, SampleActorAtPoint):
+        actor = "beliebige Figur" if step.actor == ANY_ACTOR else step.actor
+        return f"{ACTOR_AT_POINT_KIND}: {actor} ({step.x}, {step.y}) → {step.name}"
     if isinstance(step, SamplePlayfieldPixelStep):
         return f"Bildschirmfarbe bei ({step.x}, {step.y}) → {step.name}"
     if isinstance(step, SamplePaletteColorStep):
@@ -6203,6 +6207,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
                 raise ValueError("Bitte zwei ganze Raumkoordinaten eingeben.")
             point = (int(x), int(y))
         step = SampleRoomBoxStep(target_id[4:], RoomBoxQuery(mode, point, actor_id))
+    elif kind == ACTOR_AT_POINT_KIND:
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte einen Ziel-Spielwert wählen.")
+        if any(type(n) not in (int, float) or not isfinite(n) or int(n) != n for n in (x, y)):
+            raise ValueError("Bitte zwei ganze Raumkoordinaten eingeben.")
+        step = SampleActorAtPoint(target_id[4:], int(x), int(y), actor_id or ANY_ACTOR)
     elif kind == PLAYFIELD_PIXEL_VALUE:
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Ziel-Spielwert wählen.")
@@ -7108,6 +7118,8 @@ def _step_fields(step):
         kind = next(name for name, mode in ROOM_BOX_ACTIONS.items() if mode is step.query.kind)
         x, y = step.query.point or (None, None)
         return (kind, None, None, "var:" + step.name, None, x, y, "S")
+    if isinstance(step, SampleActorAtPoint):
+        return (ACTOR_AT_POINT_KIND, step.actor, None, "var:" + step.name, None, step.x, step.y, "S")
     if isinstance(step, SamplePlayfieldPixelStep):
         return (PLAYFIELD_PIXEL_VALUE, None, None, "var:" + step.name, None, step.x, step.y, "S")
     if isinstance(step, SamplePaletteColorStep):
