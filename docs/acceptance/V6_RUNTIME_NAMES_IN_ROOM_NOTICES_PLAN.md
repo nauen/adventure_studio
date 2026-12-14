@@ -1,6 +1,6 @@
-# Aktuelle Objekt- und Aktionsnamen in einer Meldung
+# Aktuelle Objekt-, Figuren- und Aktionsnamen in einer Meldung
 
-**2-V6, Vorbereitung.** Namen aus dem laufenden Spiel in einer normalen
+**2-V6, Raummeldungen im regulären Studio nachgewiesen.** Namen aus dem laufenden Spiel in einer normalen
 Meldung verwenden. Beispiel: Ein Rätsel wandelt „Konsole“ in „Relais“
 um; der nächste Hinweis soll die tatsächlich angezeigte Bezeichnung
 einsetzen. Der Autor soll die Namen nicht manuell in jeder Sprachversion
@@ -49,3 +49,19 @@ dürfen dasselbe Operandensymbol verwenden. Die zulässigen Expansionen aus
 den tatsächlichen Projekt-/Sprachdaten ermitteln und gemeinsam im
 511-Byte-Meldungspuffer prüfen, statt pro Baustein eine künstliche
 Zeichengrenze festzulegen.
+
+## Nachweis im regulären Studio
+
+[Browserexport und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49229382174/artifacts/16724827115):
+Beide Varianten im normalen Editor erstellt, gespeichert und frisch bei
+1440 und 430 Pixeln geöffnet. Die Downloads sind bytegleich
+(`ff8f73ec535ab91d67ebe1da9e55c978f6baeade80595fe9912f451cc8218f76`).
+Im jeweiligen Spielzustand ist „Open: Relay / Beasty“ beziehungsweise
+„Close: Console / Beasty“ pixelgleich mit der getrennten statischen
+Meldung. Beide bisherigen Station-7-Enden und der Kontrollspielstand
+bleiben erhalten.
+
+„Spielfigur“ liest den aktuell gesteuerten Actor. Der Spieltest
+verwendet die vorhandene Spielfigur; ein Wechsel der Spielfigur ist
+nicht Teil dieses Laufzeitnachweises. Weitere Ausgabekanäle und die
+vollständige Pflichtabnahme 2-V6 bleiben offen.
