@@ -35,6 +35,7 @@ from .scumm_stamp_room_object import STAMP_ROOM_OBJECT
 from .scumm_room_shadow import (
     ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ROOM_SHADOW_KIND, shadow_source_from_fields,
 )
+from .scumm_actor_point_query import ACTOR_AT_POINT_KIND, ANY_ACTOR
 from .scumm_playfield_pixel import PLAYFIELD_PIXEL_VALUE
 from .scumm_palette_lookup import PALETTE_LOOKUP_KIND
 from .scumm_player_switch import ORIGINAL_PLAYER, SWITCH_PLAYER_KIND
@@ -535,7 +536,7 @@ def make_app():
     from .studio_named_calculation_controls import build_named_calculation_controls, formula_definition
     from .studio_sequences import NAMED_CALCULATION_KIND
     value_source_actions = (NAMED_CALCULATION_KIND, *CAPTION_ACTIONS, COPY_GAME_VALUE_KIND, CHOICE_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, CALCULATE_GAME_VALUE_KIND,
-                            GAME_STATE_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, PALETTE_LOOKUP_KIND, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, ACTOR_APPROACH_WIDTH_READ, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND, MASTER_MUSIC_LEVEL_READ)
+                            GAME_STATE_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, ROOM_POINT_DISTANCE_KIND, CALENDAR_VALUE_KIND, SCREEN_ACTION_VALUE_KIND, ACTION_POSITION_KIND, PLAYFIELD_PIXEL_VALUE, ACTOR_AT_POINT_KIND, PALETTE_LOOKUP_KIND, *ROOM_BOX_ACTIONS, HELD_KEY_ACTION, ACTOR_VALUE_READ_KIND, ACTOR_APPROACH_WIDTH_READ, MUSIC_STATUS_VALUE_KIND, MUSIC_QUEUE_VALUE_KIND, MASTER_MUSIC_LEVEL_READ)
     from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, state_value_choices
     from .scumm_state_grid import grid_value_choices
     from .scumm_project import authored_value_references
@@ -4383,6 +4384,8 @@ def make_app():
                 actions = [*SCREEN_VERBS.items(), *((a.id, a.label) for a in parse_document(raw).custom_verbs)]
                 return [(f"{label} · {axis_label}", f"{verb}:{axis}")
                         for verb, label in actions for axis, (axis_label, _) in ACTION_POSITION_AXES.items()]
+            if kind == ACTOR_AT_POINT_KIND:
+                return [("Beliebige Figur", ANY_ACTOR), *((a.display_name or a.id, a.id) for a in parse_document(raw).actors)]
             if kind in (SCREEN_ACTION_VALUE_KIND, PLAYFIELD_PIXEL_VALUE, PALETTE_LOOKUP_KIND):
                 return []
             if kind == CALENDAR_VALUE_KIND:
@@ -4644,6 +4647,15 @@ def make_app():
                 return (*[gr.update(visible=False) for _ in range(5)],
                         gr.update(label="Zielwert", visible=True, allow_custom_value=True),
                         gr.update(visible=False), gr.update(visible=False))
+            if kind == ACTOR_AT_POINT_KIND:
+                return (gr.update(visible=False),
+                        gr.update(label="Raumpunkt: X", visible=True, precision=0),
+                        gr.update(label="Raumpunkt: Y", visible=True, precision=0),
+                        gr.update(visible=False), gr.update(visible=False),
+                        gr.update(label="Ergebnis speichern (0 oder 1)", visible=True,
+                                  allow_custom_value=True),
+                        gr.update(label="Figur (leer: beliebige Figur)", visible=True),
+                        gr.update(visible=False))
             if kind == PLAYFIELD_PIXEL_VALUE:
                 return (gr.update(visible=False),
                         gr.update(label="Punkt im Spielbild: X", visible=True, precision=0),

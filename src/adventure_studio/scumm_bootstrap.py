@@ -29,6 +29,7 @@ from .scumm_room_box_queries import SampleRoomBoxStep
 from .scumm_held_key import HeldKeySample
 from .scumm_actor_local_value import ActorLocalReadStep, ActorLocalWriteStep
 from .scumm_actor_approach_width import SetActorApproachWidthStep, SampleActorApproachWidthStep
+from .scumm_actor_point_query import SampleActorAtPoint
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
 from .scumm_palette_lookup import SamplePaletteColorStep
 from .scumm_cursor import ObjectImageCursorStep, PlayfieldCursorStep, RestoreProjectCursorStep
@@ -2157,8 +2158,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 if bounds := valid_list_index(step.name):
                     assignment = f"if ({bounds}) {{ {assignment} }}"
                 instructions.append(f"            {assignment}\n")
-            elif isinstance(step, SampleRoomBoxStep):
-                query = step.query.scummc(len(room_asset.walkboxes))
+            elif isinstance(step, (SampleRoomBoxStep, SampleActorAtPoint)):
+                query = (step.query.scummc(len(room_asset.walkboxes)) if isinstance(step, SampleRoomBoxStep)
+                         else step.scummc(room_asset.geometry.room_width, room_asset.geometry.room_height))
                 assignment = f"{game_value_expression(step.name)} = {query};"
                 guards = [f"{asset_room} == {room_name}"]
                 if bounds := valid_list_index(step.name):
