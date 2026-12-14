@@ -25,6 +25,11 @@ def notice_name_choices(raw, room):
     ]
 
 
+def notice_part_reference(part):
+    prefix = _REFERENCE_PREFIX.get(part.kind)
+    return prefix + part.value if prefix is not None else None
+
+
 def notice_part_from_choice(reference):
     if isinstance(reference, str):
         for kind, prefix in _REFERENCE_PREFIX.items():
@@ -49,7 +54,7 @@ def part_label(part, labels=None):
     if part.kind == "text":
         return part.value
     if part.kind in LIVE_NAME_PLACEHOLDERS:
-        selected = (labels or {}).get(_REFERENCE_PREFIX[part.kind] + part.value)
+        selected = (labels or {}).get(notice_part_reference(part))
         if selected is not None:
             return f"[{selected}]"
         kind = {"actor-name": "Figurenname", "object-name": "Objektname", "verb-name": "Aktionsname"}[part.kind]
@@ -81,8 +86,7 @@ def build_notice_composer(gr):
         labels = {value: label for label, value in (choices or ())}
         options = [(f"{i+1}. {part_label(part, labels)}", i) for i, part in enumerate(parts)]
         chosen = parts[index] if index is not None else None
-        value = (_REFERENCE_PREFIX[chosen.kind] + chosen.value
-                 if chosen and chosen.kind != "text" else None)
+        value = notice_part_reference(chosen) if chosen is not None else None
         source_update = value if choices is None else gr.update(choices=choices, value=value)
         return (tuple(parts), gr.update(choices=options, value=index),
                 "".join(part_label(part, labels) for part in parts),
