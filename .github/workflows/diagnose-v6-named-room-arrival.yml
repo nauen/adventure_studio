@@ -19,6 +19,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: |
+          google-chrome --version
           python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
           bash .github/scripts/prepare-native-apt.sh
           sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick fonts-dejavu-core
