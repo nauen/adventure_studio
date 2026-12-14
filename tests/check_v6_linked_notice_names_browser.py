@@ -9,7 +9,7 @@ import re
 import sys
 
 from adventure_studio.scumm_project import DelayStep, canonical_json, parse_document
-from adventure_studio.scumm_room_notice import ROOM_NOTICE_KIND
+from adventure_studio.scumm_room_notice import NoticePart, ROOM_NOTICE_KIND
 from adventure_studio.studio_notice_composer import notice_name_choices, part_label
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import sequence_choices
@@ -20,13 +20,32 @@ def target(sequence):
     return (sequence.room, sequence.hotspot_id, sequence.verb) == (ROOM, PANEL, "Pull")
 
 
-def browser(output):
+def game_oracle():
+    # The pinned stock bootstrap names Ego "Beasty". The game comparison
+    # requires the selected actor's real name, in addition to the live
+    # action and the object whose name changes after each interaction.
+    doc = parse_document(fixture())
+    sequences = []
+    for item in doc.interaction_sequences:
+        if target(item):
+            notice, = item.steps
+            notice = replace(notice, parts=(*notice.parts, NoticePart("text", " / "),
+                                            NoticePart("actor-name", "Ego")))
+            item = replace(item, steps=(notice,))
+        elif (item.room, item.hotspot_id, item.verb) == (ROOM, PANEL, "LookAt"):
+            notice, = item.steps
+            item = replace(item, steps=(replace(notice, text=notice.text + " / Beasty"),))
+        sequences.append(item)
+    return replace(doc, interaction_sequences=tuple(sequences))
+
+
+def browser(output, *, export=True):
     from playwright.sync_api import expect, sync_playwright
     from gradio_browser_v6_costume_preload import download, open_project, select
 
     output.mkdir(parents=True, exist_ok=True)
     story, _ = base_seed()
-    oracle = parse_document(fixture())
+    oracle = game_oracle()
     base = replace(oracle, interaction_sequences=tuple(
         replace(item, steps=(DelayStep(1),)) if target(item) else item
         for item in oracle.interaction_sequences))
@@ -60,7 +79,15 @@ def browser(output):
                     display = "".join(part_label(part, labels) for part in notice.parts)
                     if entry == initial:
                         picker.get_by_role("option", name=re.compile(r"Warten: 1 s")).click()
-                        select(page, "native-action-kind", ROOM_NOTICE_KIND)
+                        action = page.locator("#native-action-kind").get_by_role("combobox")
+                        expect(action).to_have_value("Warten")
+                        action.click()
+                        # Search the actual dropdown: its unfiltered list is
+                        # capped before the message action on current Gradio.
+                        action.fill(ROOM_NOTICE_KIND)
+                        page.locator("#native-action-kind").get_by_role(
+                            "option", name=ROOM_NOTICE_KIND, exact=True).click()
+                        expect(action).to_have_value(ROOM_NOTICE_KIND)
                         for axis, value in zip(("x", "y"), POSITION, strict=True):
                             page.locator(f"#native-notice-{axis} input").fill(str(value))
                         current = ""
@@ -84,7 +111,7 @@ def browser(output):
                 download(page, "studio-project-save", "studio-project-download", result)
                 _, written = parse_studio_project(result.read_text())
                 verify(written)
-                if entry != initial:
+                if export and entry != initial:
                     download(page, "native-game-export-button", "native-game-export-file", output / f"{width}.zip")
             except Exception:
                 page.screenshot(path=str(output / f"failure-{width}.png"), timeout=10000)
@@ -94,14 +121,15 @@ def browser(output):
                 page.context.close()
         app.close()
     assert saved.read_bytes() == desktop.read_bytes() == mobile.read_bytes()
-    a, b = output / "1440.zip", output / "430.zip"
-    assert a.read_bytes() == b.read_bytes()
-    print("Desktop/430 export matches:", sha256(a.read_bytes()).hexdigest())
+    if export:
+        a, b = output / "1440.zip", output / "430.zip"
+        assert a.read_bytes() == b.read_bytes()
+        print("Desktop/430 export matches:", sha256(a.read_bytes()).hexdigest())
 
 
 def verify(raw):
     actual = [item for item in parse_document(raw).interaction_sequences if target(item)]
-    expected = [item for item in parse_document(fixture()).interaction_sequences if target(item)]
+    expected = [item for item in game_oracle().interaction_sequences if target(item)]
     assert len(actual) == 2 and actual == expected, actual
 
 
