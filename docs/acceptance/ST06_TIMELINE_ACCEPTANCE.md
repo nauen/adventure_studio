@@ -219,3 +219,9 @@ Unverändertes ScummVM: bearbeitete Kamera X472, Pilotin X495,75, Halt
 Kontrollspielstand bestehen weiterhin. Der Nachweis steht auf dem
 Vorbereitungszweig; weder eine Integration in `main` noch die formale
 ST06-Abnahme sind damit erfolgt.
+
+### Erneuter Nachweis mit aktuellem Hauptstand (`9d2fc49`)
+
+[GitHub Actions 49313062335](https://github.com/nauen/adventure_studio/actions/runs/49313062335/artifacts/16767965815) bestätigt die vier Studio-Änderungen samt Rückgängig und Wiederöffnen. Desktop und Handy erzeugen erneut das bytegleiche ZIP `dc84e4de3d5c70699a4bacf92afd418fc1b6cf2eff595706ed637bd019825a69`.
+
+Im unveränderten ScummVM: Kamera X472 und Pilotin X495,75; Gestenhalt 3,988 s normal, 1,544 s nach Escape, gegenüber 6,070 s im Kontrollschnitt. Kamera kehrt in beiden Läufen auf X160 zurück. Beide bestehenden Enden und der Kontrollspielstand bleiben erhalten. Nur Vorbereitungszweig, keine Integration in `main` und keine formale ST06-Abnahme.
