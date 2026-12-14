@@ -1,5 +1,7 @@
 """Native SCUMM-v6 horizontal camera source operations and project roundtrip."""
 
+import importlib.util
+import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -51,6 +53,41 @@ class CameraCueTests(unittest.TestCase):
             stationary_actor=True)
         self.assertEqual(room_camera_form_values(changed, "Harbor")[2],
                          "set:160;hold:60;pan:480;wait;pan:160;wait")
+
+    @unittest.skipUnless(importlib.util.find_spec("gradio"), "Studio dependencies unavailable")
+    def test_camera_refresh_never_overwrites_a_draft_from_the_same_loaded_room(self):
+        import gradio as gr
+        from adventure_studio.studio_gradio import make_app
+        app = make_app()
+        bindings = {getattr(binding.fn, "__name__", ""): binding for binding in app.fns.values()}
+        refresh = bindings["native_camera_fields"]
+        self.assertFalse(refresh.preprocess)
+        self.assertTrue(bindings["native_camera_author"].preprocess)
+        raw = canonical_json(GameDocument(
+            "CameraDraft", (scrolling_fixture(), destination_fixture())))
+        fields = refresh.fn(raw, "Harbor", None)
+        context = fields[5]
+        skip = (gr.skip(),) * len(fields)
+        self.assertEqual(refresh.fn(raw, "Harbor", context), skip)
+        project = parse_document(raw)
+        unrelated = canonical_json(replace(project, rooms=(project.rooms[0],
+            replace(project.rooms[1], goal_text="Different description"))))
+        self.assertEqual(refresh.fn(unrelated, "Harbor", context), skip)
+        switched = refresh.fn(raw, "Cellar", context)
+        self.assertEqual(switched[5][0], "Cellar")
+        stored = author_room_camera_plan(raw, "Harbor", 68, 100, "set:160;follow_ego", True)
+        self.assertEqual(refresh.fn(stored, "Harbor", context)[:4],
+                         (68, 100, "set:160;follow_ego", True))
+        with tempfile.TemporaryDirectory() as work:
+            reloaded = Path(work) / "camera.json"
+            reloaded.write_text(raw, encoding="utf-8")
+            native_load = next(binding for binding in app.fns.values()
+                               if binding.inputs and binding.inputs[0].elem_id == "native-project-file"
+                               and any(component.elem_id == "native-camera-ego-x" for component in binding.outputs))
+            result = native_load.fn(str(reloaded), raw, None, None, "", None, 1)
+            index = next(i for i, component in enumerate(native_load.outputs)
+                         if component.elem_id == "native-camera-ego-x")
+            self.assertEqual(result[index], fields[0], "explicit file open must reload the persisted form")
 
     def test_authored_hold_is_native_and_roundtrips_with_bounded_ticks(self):
         raw = canonical_json(GameDocument(
