@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from .scumm_export_inspection import inspect_export, read_export_archive
+from .scumm_export_inspection import read_export_archive
 from .scumm_boxedit_companions import assemble_walkbox_resources
 from .scumm_native_soun import unpack_linked_sound
 from .scumm_room_bitmap import object_frame_image, object_frame_states, object_screen_frame_states, room_background_image
@@ -147,6 +147,8 @@ def build_export_inspection_controls(gr, generated):
                      elem_id="native-export-inspect-source")
     inspect = gr.Button("Spielpaket prüfen", elem_id="native-export-inspect")
     report = gr.Textbox(label="Prüfergebnis", interactive=False, elem_id="native-export-inspect-status")
+    report_file = gr.File(label="Prüfbericht herunterladen (JSON)", interactive=False,
+                          elem_id="native-export-inspect-report-file")
     records = gr.State()
     checked_archive = gr.State()
     with gr.Row():
@@ -248,14 +250,17 @@ def build_export_inspection_controls(gr, generated):
         try:
             if not path:
                 raise ValueError("Erst ein Spielpaket bauen oder eine ZIP-Datei wählen.")
-            rows = inspect_export(path)
+            inventory = read_export_archive(path, include_room_blocks=False, include_report=True)
+            rows = inventory.resources
+            target = Path(tempfile.mkdtemp(prefix="studio-v6-inspection-")) / "scumm-pruefbericht.json"
+            target.write_bytes(inventory.report)
         except (ValueError, OSError) as exc:
-            return (None, None, f"Kein Spielpaket geprüft: {exc}",
+            return (None, None, f"Kein Spielpaket geprüft: {exc}", None,
                     gr.update(choices=reset_room, value=""), gr.update(choices=reset_kind, value=""),
                     *show(None, None, None))
         rooms = {row.room: room_title(row) for row in rows}
         kinds = sorted({row.tag for row in rows})
-        return (rows, str(path), f"{Path(path).name}: {len(rooms)} Räume, {len(rows)} Ressourcen.",
+        return (rows, str(path), f"{Path(path).name}: {len(rooms)} Räume, {len(rows)} Ressourcen.", str(target),
                 gr.update(choices=reset_room + [(rooms[r], str(r)) for r in sorted(rooms)], value=""),
                 gr.update(choices=reset_kind + [(k.strip(), k) for k in kinds], value=""),
                 *show(rows, None, None))
@@ -265,8 +270,10 @@ def build_export_inspection_controls(gr, generated):
     object_fields = [object_panel, object_state, object_save, object_note, object_file]
     shown = [table, entry, download, *sound_fields, *object_fields, room_save, room_file, image_save, image_file,
              walks_save, walks_file, walks_note]
-    inspect.click(load, [source, generated], [records, checked_archive, report, room, tag, *shown],
+    inspect.click(load, [source, generated], [records, checked_archive, report, report_file, room, tag, *shown],
                   concurrency_id="export-inspector", concurrency_limit=1)
+    gr.on([source.change, generated.change], lambda: None, [], [report_file],
+          concurrency_id="export-inspector", concurrency_limit=1)
     for control in (room, tag):
         control.input(show, fields, shown, concurrency_id="export-inspector", concurrency_limit=1)
 
