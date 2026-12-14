@@ -1,6 +1,6 @@
 # Das Spielpaket aus seinen tatsächlichen Linker-Eingaben reproduzieren
 
-**2-V6, in Arbeit.** Der normale Export kann zusätzlich ein kleines
+**2-V6, Teilnachweis für den klassischen Linkschritt.** Der normale Export kann zusätzlich ein kleines
 Linkerpaket mitgeben. Es enthält genau die verlinkten Raum-/Startobjekte,
 ihre Reihenfolge, die tatsächlichen Linkeroptionen und Prüfsummen für
 Eingaben, Linkerdatei und veröffentlichte Spieldateien. Der Linker und
@@ -15,13 +15,15 @@ Das Paket reproduziert nur den finalen Linkschritt, nicht den Compilerlauf
 aus ursprünglichen Studio-Projektdaten. Der vorhandene Abhängigkeitsbericht
 bleibt ein separater, lesbarer Überblick.
 
-## Abnahme
+## Nachweis im normalen Studio
 
-Station 7 ohne und mit der Option exportieren. Desktop und 430 px erzeugen
-bytegleiche ZIPs; alle Einträge des bisherigen spielbaren ZIPs bleiben
-bytegleich. In einem leeren Verzeichnis allein aus dem Zusatzpaket mit
-demselben ScummC-Linker erneut verlinken, .000/.001 vergleichen und das
-neu verlinkte Paket im unveränderten ScummVM durch beide bisherigen Enden
-spielen. Der Kontrollspielstand bleibt erhalten. Ausgabe einer Sprachdatei
-ist im Datenformat vorgesehen; der konkrete Spielnachweis gilt für die
-mitgegebene Variante.
+[GitHub Actions](https://github.com/nauen/adventure_studio/actions/runs/49180878031/artifacts/16704057834)
+exportierte Station 7 am Desktop und bei 430 px bytegleich
+(SHA-256 `0eaec8cf3991aa3aed286a46c1f88bdff15a6630b2988788929e06b8ae538bdf`).
+Abgesehen vom Linker-Zusatzpaket bleiben alle Einträge des bisherigen
+spielbaren ZIPs bytegleich. In einem leeren Verzeichnis wurde das Spiel
+allein aus den fünf archivierten Objekten mit denselben Linkeroptionen
+erneut verlinkt. Index und Raumdaten sind bytegleich zum Studio-Export;
+unverändertes ScummVM spielte das erneut verlinkte Paket bis zu beiden
+bisherigen Enden, der Kontrollspielstand blieb erhalten. Ein klassischer
+Export mit zusätzlicher SOU-Sprachdatei ist in diesem Lauf nicht belegt.

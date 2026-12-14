@@ -13,8 +13,8 @@ from station_live_state_notice_scenario import PANEL, POSITION, ROOM, VARIABLE, 
 
 CAPTION = "Maintenance"
 SECOND = "Battery"
-CASES = (("Open", "ready", 37, 84, "Ready"), ("Close", "check", -2, 9, "Check"))
-PARTS = (NoticePart("text", "P (100%): "), NoticePart("number", VARIABLE),
+CASES = (("Open", "ready", 37, 84, "Fertig"), ("Close", "check", -2, 9, "Prüfen"))
+PARTS = (NoticePart("text", "Höhe (100%): "), NoticePart("number", VARIABLE),
          NoticePart("text", "/"), NoticePart("number", SECOND), NoticePart("text", "% "),
          NoticePart("caption", CAPTION))
 
@@ -32,7 +32,7 @@ def seed(composed=True):
                                    None, None, CAPTION, None, subtitle=state)
         raw = append_sequence_step(raw, ROOM, PANEL, "LookAt", ROOM_NOTICE_KIND,
                                    None, None, None, None, *POSITION,
-                                   subtitle=f"P (100%): {pressure}/{battery}% {state}")
+                                   subtitle=f"Höhe (100%): {pressure}/{battery}% {state}")
         raw = set_sequence_condition(raw, f"{ROOM}|{PANEL}|LookAt", "var:" + VARIABLE, pressure)
     raw = append_sequence_step(raw, ROOM, PANEL, "Pull", "Warten", None, None, None, 1)
     if not composed:
