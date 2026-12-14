@@ -39,3 +39,19 @@ Hintergrund, mit Wartepunkt hingegen das aktualisierte Figurenbild.
 Beide bestehenden Spielenden und der Kontrollspielstand bleiben erhalten.
 Der native Wartepunkt bei dauerhaftem Neuzeichnen ist noch nicht geprüft;
 dieser Nachweis gilt nur für die einzelne Positionsänderung.
+
+## Animationsschleife: ursprünglichen Wartebefehl nicht freigeben
+
+[Der Gegenversuch](https://github.com/nauen/adventure_studio/actions/runs/49338885228/artifacts/16782837396)
+zeigt drei wechselnde Farben im Bild, aber die Folgeaktion wird nicht
+ausgeführt. `waitForAnimation` verlangt ein nicht neu zu zeichnendes
+Figurenbild; bei einer fortlaufenden Animation kann dieser Zustand
+ausbleiben.
+
+Der Studio-Wartepunkt gibt deshalb genau eine Runde an den klassischen
+Spielinterpreter ab. Dieser zeichnet die Szene zwischen zwei
+Skriptrunden. Die Folgeaktion sieht die nächste sichtbare Änderung,
+auch wenn die Animation weiterläuft. Das ist keine Implementierung der
+rohen ScummC-Variante „auf ein ruhendes Bild warten“. Der ursprüngliche
+einmalige Positionswechsel und die Animationsschleife sind mit dieser
+Änderung erneut zu prüfen.

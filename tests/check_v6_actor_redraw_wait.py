@@ -1,4 +1,5 @@
 """One real editor/export/replay witness: read the screen after moving a figure."""
+from dataclasses import replace
 from hashlib import sha256
 import json
 import os
@@ -23,6 +24,11 @@ ROOM, PANEL, ACTOR = "Service", "StatusPanel", "SpeakerRobot"
 POINT, VAR = (288, 117), "RedrawIndex"
 ORIGINAL, AWAY = (288, 135), (144, 135)
 IDENTITY = f"{ROOM}|{PANEL}|Close"
+EDGE_ID = f"{ROOM}|AlarmPanel|Close"
+EDGE_ACTOR = "ServiceBeacon"
+EDGE_WAIT = 2
+EDGE_MESSAGE = "SYNC READY"
+
 FILES = ("tentacle.000", "tentacle.001", "project.json", "story.json", "game-goal.json")
 
 
@@ -39,6 +45,36 @@ def project():
         raw = append_sequence_step(raw, ROOM, PANEL, verb, "Raummeldung anzeigen",
                                    "var:" + VAR, "", None, None, 100, 54, subtitle="Index: ")
     expected = replace_sequence_step(raw, IDENTITY, 1, WAIT_ACTOR_REDRAW_KIND, ACTOR, None, None, None)
+    if os.environ.get("CHECK_REDRAW_LOOP") != "1":
+        return story, raw, expected
+    from adventure_studio.scumm_costume_probe import gesture_fixture
+    from adventure_studio.scumm_project import canonical_json
+    from adventure_studio.studio_actors import add_actor
+    from adventure_studio.studio_sequences import ACTOR_ANIM_CADENCE_KIND
+    base = gesture_fixture()
+    palette = list(base.palette)
+    colors = ((244, 224, 52), (226, 98, 107), (162, 55, 246))
+    palette[20:23] = colors
+    poses = tuple(replace(f, pixels=bytes([4 + i]) * len(f.pixels)) for i, f in enumerate(base.frames))
+    gesture = base.animations[-1]
+    loop = replace(gesture.directions[0], commands=("Pose0", "Pose1", "Pose2"), loop=True)
+    costume = replace(base, name="ServiceBeaconCostume", palette=tuple(palette), frames=poses,
+                      animations=(*base.animations[:-1], replace(gesture, directions=(loop,))))
+    doc = parse_document(raw)
+    raw = canonical_json(replace(doc, costumes=(*doc.costumes, costume)))
+    raw = add_actor(raw, EDGE_ACTOR, costume.name, ROOM, 232, 118, "S", "Signalgeber")
+    for action, animation, amount, message in (
+        (ACTOR_ANIM_CADENCE_KIND, None, 1, None),
+        ("Actor animieren", "gesture", None, None),
+        ("Auf Actor warten", None, None, None),
+        ("Raummeldung anzeigen", None, None, EDGE_MESSAGE),
+    ):
+        raw = append_sequence_step(raw, ROOM, "AlarmPanel", "Close", action,
+                                   EDGE_ACTOR if message is None else None, animation, None, amount,
+                                   100 if message else None, 54 if message else None, subtitle=message)
+    expected = replace_sequence_step(raw, IDENTITY, 1, WAIT_ACTOR_REDRAW_KIND, ACTOR, None, None, None)
+    expected = replace_sequence_step(expected, EDGE_ID, EDGE_WAIT, WAIT_ACTOR_REDRAW_KIND, EDGE_ACTOR,
+                                     None, None, None)
     return story, raw, expected
 
 
@@ -65,24 +101,28 @@ def browser(output):
                 page.route(f"https://{host}/**", lambda route: route.abort())
             try:
                 open_project(page, source, width == 430)
-                select(page, "native-hotspot", PANEL)
-                select(page, "native-condition-sequence", f"{ROOM} / {PANEL} / Close [sonst/immer]")
-                picker = "native-action-step-pick"
-                if width == 1440:
-                    select(page, picker, f"2. {sequence_steps(raw, IDENTITY)[1]}")
-                    menu = page.locator("#native-action-kind")
-                    action = menu.get_by_role("combobox")
-                    action.click()
-                    action.fill(WAIT_ACTOR_REDRAW_KIND)
-                    menu.get_by_role("option", name=WAIT_ACTOR_REDRAW_KIND, exact=True).click()
-                    actor = page.locator("#native-action-actor [role=combobox]")
-                    expect(actor).to_be_visible()
-                    select(page, "native-action-actor", ACTOR)
-                    page.locator("#native-action-replace").click()
-                expect(page.locator("#native-action-steps textarea")).to_have_value(
-                    re.compile(r"2\. " + re.escape(sequence_steps(expected, IDENTITY)[1])))
-                select(page, picker, f"2. {sequence_steps(expected, IDENTITY)[1]}")
-                expect(page.locator("#native-action-kind [role=combobox]")).to_have_value(WAIT_ACTOR_REDRAW_KIND)
+                scenarios = [(PANEL, IDENTITY, 1, ACTOR)]
+                if os.environ.get("CHECK_REDRAW_LOOP") == "1":
+                    scenarios.append(("AlarmPanel", EDGE_ID, EDGE_WAIT, EDGE_ACTOR))
+                for panel, identity, slot, actor_id in scenarios:
+                    select(page, "native-hotspot", panel)
+                    select(page, "native-condition-sequence", f"{ROOM} / {panel} / Close [sonst/immer]")
+                    picker = "native-action-step-pick"
+                    if width == 1440:
+                        select(page, picker, f"{slot+1}. {sequence_steps(raw, identity)[slot]}")
+                        menu = page.locator("#native-action-kind")
+                        action = menu.get_by_role("combobox")
+                        action.click()
+                        action.fill(WAIT_ACTOR_REDRAW_KIND)
+                        menu.get_by_role("option", name=WAIT_ACTOR_REDRAW_KIND, exact=True).click()
+                        actor = page.locator("#native-action-actor [role=combobox]")
+                        expect(actor).to_be_visible()
+                        select(page, "native-action-actor", actor_id)
+                        page.locator("#native-action-replace").click()
+                    expect(page.locator("#native-action-steps textarea")).to_have_value(
+                        re.compile(rf"{slot+1}\. " + re.escape(sequence_steps(expected, identity)[slot])))
+                    select(page, picker, f"{slot+1}. {sequence_steps(expected, identity)[slot]}")
+                    expect(page.locator("#native-action-kind [role=combobox]")).to_have_value(WAIT_ACTOR_REDRAW_KIND)
                 if width == 1440:
                     download(page, "studio-project-save", "studio-project-download", saved)
                     actual_story, actual = parse_studio_project(saved.read_text())
@@ -160,8 +200,33 @@ def observe(output, process):
     assert not equal(visible, empty), "Choose a pixel with two distinct palette indices"
     assert equal(unguarded, empty), "The control already sees the new image or sampled a different pixel"
     assert equal(guarded, visible), "The wait did not make the new sprite available to the following action"
-    return {"sprite_rgb": actor_rgb, "background_rgb": background, "control_reads_old_image": True,
-            "redraw_reads_new_image": True}
+    report = {"sprite_rgb": actor_rgb, "background_rgb": background, "control_reads_old_image": True,
+              "redraw_reads_new_image": True}
+    if os.environ.get("CHECK_REDRAW_LOOP") == "1":
+        # A visible cycle must continue while the next action is released.
+        before = frame()
+        click(VERBS["Close"])
+        click(PANELS["alarm"][2])
+        run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+        colors, next_action = set(), False
+        for i in range(120):
+            shot = frame()
+            pixel = shot.getpixel((192 + 2 * 232, 184 + 2 * 107))
+            colors.add(pixel)
+            change = ImageChops.difference(shot.crop(notice), before.crop(notice)).convert("L").histogram()
+            if not next_action and sum(change[35:]) >= 100:
+                next_action = True
+                shot.save(output / "loop-following-notice.png")
+            if next_action and len(colors) >= 2:
+                break
+            if i % 20 == 0:
+                shot.save(output / f"loop-control-{i:03}.png")
+            time.sleep(.035)
+        assert len(colors) >= 2, f"Loop fixture never visibly animated at the measured point: {colors}"
+        assert next_action, "The active animation loop blocked the following action"
+        report.update(loop_sample_colors=sorted(colors), loop_following_action_ran=next_action)
+    return report
+
 
 
 def native(output):

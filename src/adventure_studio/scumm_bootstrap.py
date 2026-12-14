@@ -1419,9 +1419,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             commands = (f"walkActorTo({actor}, {step.x}, {step.y});",)
         elif isinstance(step, WaitActorStep):
             if step.event == "redraw":
-                # Classic actors without a costume never clear the redraw flag.
+                # A classic v6 update paints the room between script passes.
+                # waitForAnimation polls for a *clear* redraw flag, which a
+                # costume changing every update can reassert indefinitely.
                 ready += f" && getActorCostume({actor}) != 0"
-                commands = (f"waitForAnimation({actor});",)
+                commands = ("breakScript();",)
             else:
                 commands = (f"waitForActor({actor});",)
         else:

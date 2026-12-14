@@ -1,6 +1,7 @@
 """Use the native draw barrier without replacing waits for movement."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import re
 import unittest
 
 from examples.build_station import EXAMPLE, author_project
@@ -41,8 +42,9 @@ class ActorRedrawWaitTest(unittest.TestCase):
                                              doc.interaction_sequences, doc.actors, doc.costumes, room,
                                              doc.sound_assets, inventory_rooms=doc.rooms, room_cues=doc.room_cues)
         self.assertEqual(source.count(f"waitForActor({ROBOT});"), 1)
-        self.assertEqual(source.count(f"waitForAnimation({ROBOT});"), 2)
-        self.assertEqual(source.count(f"getActorRoom({ROBOT}) == VAR_ROOM && getActorCostume({ROBOT}) != 0"), 2)
+        barrier = rf"getActorRoom\({ROBOT}\) == VAR_ROOM && getActorCostume\({ROBOT}\) != 0\) \{{\s+breakScript\(\);"
+        self.assertEqual(len(re.findall(barrier, source)), 2)
+        self.assertNotIn(f"waitForAnimation({ROBOT});", source)
 
     def test_invalid_values_rejected(self):
         with self.assertRaisesRegex(ValueError, "Actor in the sequence room"):
