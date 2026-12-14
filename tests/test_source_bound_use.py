@@ -86,7 +86,9 @@ class SourceBoundUseTests(unittest.TestCase):
         identity = "Workshop|Console|Use"
         with self.assertRaises(ValueError):
             studio_sequences.bind_use_sequence(raw, identity, "TokenB")
+        inferred = studio_sequences.bind_use_sequence(raw, identity)
         raw = studio_sequences.bind_use_sequence(raw, identity, "TokenA")
+        self.assertEqual(inferred, raw)
         raw = author_use_rule(raw, "Workshop", "Console", "TokenB", "Other token.",
                               source_item_id="TokenB")
         self.assertEqual(compose_story_project(story, raw), raw)

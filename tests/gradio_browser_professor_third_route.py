@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 from playwright.sync_api import expect, sync_playwright
+from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import sequence_choices
 from test_professor_third_route import EXAMPLE, author_project, extend_professor
@@ -16,11 +17,16 @@ def run(evidence):
     base_file = evidence / "professor-original.studio.json"
     base_file.write_text(base, encoding="utf-8")
     expected = parse_studio_project(extend_professor(base))
-    base_labels = {identity: label for label, identity in sequence_choices(parse_studio_project(base)[1])}
+    _, base_native = parse_studio_project(base)
+    base_labels = {identity: label for label, identity in sequence_choices(base_native)}
+    witness, = (actor for actor in parse_document(base_native).actors if actor.id == "SpeakerWitness")
+    witness_label = witness.display_name or witness.id
     expected_labels = {identity: label for label, identity in sequence_choices(expected[1])}
     report = {"passed": False, "steps": []}
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        browser = pw.chromium.launch(
+            **({"executable_path": os.environ["STUDIO_TEST_CHROMIUM"]} if "STUDIO_TEST_CHROMIUM" in os.environ
+               else {"channel": "chrome"}), headless=True, args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
         status = page.locator("#native-project-report textarea, #native-project-report input")
         steps = page.locator("#native-action-steps textarea, #native-action-steps input")
@@ -62,14 +68,20 @@ def run(evidence):
 
         def fill_variable(name, value, button, *, existing=False):
             select("native-action-kind", "Spielvariable setzen")
+            target = field("native-action-target")
             if existing:
                 select("native-action-target", f"Variable: {name}")
+                expect(target).to_have_value(f"Variable: {name}", timeout=30000)
             else:
-                target = field("native-action-target")
                 target.click()
                 target.fill(f"var:{name}")
                 target.press("Enter")
-            field("native-action-amount").fill(str(value))
+            amount = field("native-action-amount")
+            amount.fill(str(value))
+            amount.press("Tab")
+            expect(amount).to_have_value(str(value))
+            if existing:
+                expect(target).to_have_value(f"Variable: {name}", timeout=30000)
             click(button)
             expect(steps).to_have_value(re.compile(f"Spielvariable {name} = {value}"), timeout=30000)
             complete(f"{name}={value}")
@@ -99,14 +111,19 @@ def run(evidence):
         try:
             load(base_file)
             room_target("Cafe", "Witness")
-            select("native-use-source", "Office: Foto")
             choose_sequence(base_labels["Cafe|Witness|Use"])
+            # Binding uses the sequence's own source without requiring the
+            # separate Use-rule form to finish loading its source dropdown.
             click("native-bind-use")
             expect(field("native-condition-sequence")).to_have_value(
                 expected_labels["Cafe|Witness|Use|item:Office::Photo"], timeout=30000)
             complete("bound-photo")
             fill_variable("LabLead", 1, "native-action-add-selected")
             choose_sequence(base_labels["Archive|DoorLocalCompareArchive|Use"])
+            # Wait for the selected interaction's step form, not just its
+            # dropdown label, or a late load can replace the draft target.
+            expect(steps).to_have_value("1. Spielvariable ArchiveHint = 1", timeout=30000)
+            expect(field("native-action-target")).to_have_value("Variable: ArchiveHint", timeout=30000)
             fill_variable("LabLead", 1, "native-action-add-selected", existing=True)
 
             # Confirm a different target is displayed before switching back.
@@ -143,7 +160,7 @@ def run(evidence):
             expect(field("native-condition-sequence")).to_have_value(notebook_reply, timeout=30000)
             complete("duplicated-dialogue")
             replace_inherited_line("Das Labor ist sein Versteck. Mit dem Passierschein kommst du hinein.",
-                                   "Das Notizbuch weist mir den Weg ins Labor.", "SpeakerWitness")
+                                   "Das Notizbuch weist mir den Weg ins Labor.", witness_label)
             fill_variable("LabLead", 2, "native-action-add-selected", existing=True)
 
             old_exit = "Cafe|Door3|WalkTo|var:ArchiveHint|1|==|or|var:WitnessHint|==|1"
