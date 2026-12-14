@@ -1128,8 +1128,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                  runtime_object_names=None, room_cues=(), state_lists=(), graphic_verbs=(),
                                  music_markers=None, shared_route_aliases=None,
                                  project_verbs=(), action_bar_verbs=(), native_inspection=None, state_grids=(), absolute_controls=False,
-                                 text_slots=None, action_labels=None, notice_names=None) -> str:
+                                 text_slots=None, action_labels=None, notice_names=None, checkpoint_music_modes=()) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
+    checkpoint_music_by_slot = dict(checkpoint_music_modes)
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, SampleMusicStatusStep, SampleCalendarValueStep, SampleScreenActionStep, CALENDAR_PARTS, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RemovePlacedPropStep, RenameObjectStep, RenameActorStep, DelayStep, TimedObjectStateStep,
@@ -2535,6 +2536,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                       "            restartGame();\n" if isinstance(terminal, RestartGameStep) else
                       f"            saveLoadThing({1 if terminal.operation == 'save' else 2},{terminal.slot});\n"
                       if isinstance(terminal, ScriptedCheckpointStep) else "")
+        if isinstance(terminal, ScriptedCheckpointStep):
+            checkpoint_music = checkpoint_music_by_slot.get(terminal.slot)
+            if checkpoint_music is not None:
+                # The request resets the flag. Both sides of a slot use the
+                # same save layout, with no scheduler yield between them.
+                transition += f"            saveSound({int(checkpoint_music == 'restore')});\n"
         # Balance each native counter rather than forcing it to 0 or 1:
         # another scope may already have disabled either control.
         # A player-triggered room change must not kill our script before it can thaw.

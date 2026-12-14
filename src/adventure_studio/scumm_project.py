@@ -1152,6 +1152,7 @@ class GameDocument:
     starting_inventory_owners: tuple[tuple[str, str], ...] = ()
     object_classes: tuple[NamedObjectClass, ...] = ()
     named_calculations: tuple[NamedCalculation, ...] = ()
+    checkpoint_music_modes: tuple[tuple[int, str], ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -1527,6 +1528,9 @@ def document_dict(document: GameDocument) -> dict:
     return {
         "format_version": 1,
         "id": document.id,
+        **({"checkpoint_music_modes": [{"slot": slot, "mode": mode}
+                                         for slot, mode in sorted(document.checkpoint_music_modes)]}
+           if document.checkpoint_music_modes else {}),
         **({"device_sound_assets": [encode_device_sound(asset) for asset in document.device_sound_assets]}
            if document.device_sound_assets else {}),
         **({"custom_charset": encode_charset_assignment(document.custom_charset)}
@@ -1920,6 +1924,12 @@ def _validate_document(document: GameDocument) -> None:
         notice_name_bindings.validate(room.name, step)
 
     inventory_layout(document.inventory_layout)
+    checkpoint_slots = set()
+    for slot, mode in document.checkpoint_music_modes:
+        ScriptedCheckpointStep("save", slot)
+        if slot in checkpoint_slots or mode not in ("restore", "keep"):
+            raise ValueError("Jeder Zwischenstand benötigt eine eindeutige Musikeinstellung.")
+        checkpoint_slots.add(slot)
     if not isinstance(document.object_classes, tuple) or any(
             not isinstance(item, NamedObjectClass) for item in document.object_classes):
         raise ValueError("Benannte Objekteigenschaften benötigen gültige Einträge.")
@@ -4138,7 +4148,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners", "object_classes", "named_calculations"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners", "object_classes", "named_calculations", "checkpoint_music_modes"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -4735,6 +4745,12 @@ def parse_document(source: str) -> GameDocument:
             return tuple(expression_from_json(item) for item in value)
         return value
 
+    raw_checkpoint_modes = data.get("checkpoint_music_modes", [])
+    if not isinstance(raw_checkpoint_modes, list):
+        raise ValueError("Musikeinstellungen für Zwischenstände benötigen eine Liste.")
+    checkpoint_modes = tuple((item["slot"], item["mode"])
+                             for item in (_only(row, {"slot", "mode"}, {"slot", "mode"})
+                                          for row in raw_checkpoint_modes))
     raw_calculations = data.get("named_calculations", [])
     if not isinstance(raw_calculations, list):
         raise ValueError("Berechnungen müssen als Liste gespeichert sein.")
@@ -4803,7 +4819,7 @@ def parse_document(source: str) -> GameDocument:
                             inventory_layout(data.get("inventory_layout", DEFAULT_INVENTORY_LAYOUT)), tuple(state_lists), cursor,
                             verb_icons, custom_verbs, shared_room_routes, tuple(state_grids),
                             tuple(cursor_action_order), tuple(starting_inventory), tuple(sorted(owners.items())),
-                            object_classes, tuple(named_calculations))
+                            object_classes, tuple(named_calculations), checkpoint_modes)
     _validate_document(document)
     return document
 

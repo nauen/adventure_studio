@@ -45,7 +45,14 @@ def run(output: Path):
                     operation = "Zwischenstand sichern" if i % 2 == 0 else "Zwischenstand laden"
                     if width == 1440:
                         select(page, "native-action-verb", label)
-                        select(page, "native-action-kind", operation)
+                        action = page.locator("#native-action-kind").get_by_role("combobox")
+                        if action.input_value() != operation:
+                            action.click()
+                            action.press("Control+a")
+                            action.press_sequentially(operation, delay=18)
+                            page.locator("#native-action-kind").get_by_role(
+                                "option", name=operation, exact=True).click()
+                        expect(action).to_have_value(operation)
                         amount.fill(str(slot))
                         amount.press("Tab")
                         if i % 2 == 0:
@@ -59,6 +66,9 @@ def run(output: Path):
                         chooser.get_by_role("combobox").click()
                         pattern = re.compile(rf"{ROOM} / {PANEL} / (?:{re.escape(identifier)}|{re.escape(label)}) \[sonst/immer\]")
                         chooser.get_by_role("option").filter(has_text=pattern).click()
+                        step = page.locator("#native-action-step-pick")
+                        step.get_by_role("combobox").click()
+                        step.get_by_role("option", name=re.compile(re.escape(operation))).click()
                         expect(amount).to_have_value(str(slot))
                         expect(control.get_by_role("radio", name=mode, exact=True)).to_be_checked()
                     expect(report).to_have_value(re.compile(re.escape(operation)))
@@ -66,9 +76,15 @@ def run(output: Path):
                     download(page, "studio-project-save", "studio-project-download", saved)
                     saved_story, saved_native = parse_studio_project(saved.read_text())
                     assert saved_story == story and parse_document(saved_native).rooms == parse_document(raw).rooms
+                    assert parse_document(saved_native).checkpoint_music_modes == ((17, "restore"), (18, "keep"))
+                else:
+                    reopened = output / "mobile.studio.json"
+                    download(page, "studio-project-save", "studio-project-download", reopened)
+                    assert saved.read_bytes() == reopened.read_bytes()
                 download_game(page, archive)
             except Exception:
                 page.screenshot(path=str(output / f"chrome-{width}-failure.png"), timeout=10000)
+                (output / f"chrome-{width}-failure.txt").write_text(page.locator("body").aria_snapshot())
                 raise
             finally:
                 page.context.close()

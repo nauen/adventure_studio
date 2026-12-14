@@ -39,3 +39,18 @@ class NativeCheckpointMusicPolicy(TestCase):
             self.assertRegex(emitted, rf"saveLoadThing\({opcode},17\);\s+saveSound\(1\);")
             self.assertRegex(emitted, rf"saveLoadThing\({opcode},18\);\s+saveSound\(0\);")
         self.assertEqual(emitted.count("saveSound("), 4)
+
+    def test_combined_studio_document_keeps_checkpoint_policy_without_affecting_other_slots(self):
+        from station_checkpoint_music_policy_scenario import input_project
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+        story, raw, _ = input_project()
+        raw = set_checkpoint_music_mode(raw, 18, "keep")
+        raw = set_checkpoint_music_mode(raw, 17, "restore")
+        loaded_story, loaded = parse_studio_project(canonical_studio_project(story, raw))
+        self.assertEqual(story, loaded_story)
+        self.assertEqual(loaded, raw)
+        self.assertEqual(parse_document(loaded).checkpoint_music_modes, ((17, "restore"), (18, "keep")))
+        self.assertEqual(parse_document(set_checkpoint_music_mode(loaded, 17, "default")).checkpoint_music_modes,
+                         ((18, "keep"),))
+        with self.assertRaises(ValueError):
+            set_checkpoint_music_mode(loaded, 18, "arbitrary")
