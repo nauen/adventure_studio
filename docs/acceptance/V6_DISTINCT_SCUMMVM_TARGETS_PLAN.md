@@ -1,6 +1,6 @@
 # Zwei Studio-Spiele in derselben ScummVM-Bibliothek
 
-**Abnahmevorbereitung, noch kein Spielnachweis (E09).**
+**Getrennte native Spielstände geprüft, vollständiger Installationsweg offen (E09).**
 
 Ein eigener Name in der Spieleliste und getrennte Spielstände sind nicht
 dasselbe wie eine neue Engine-Spielkennung. Der Stock-Interpreter darf
@@ -39,3 +39,15 @@ Falls der normale Dialog einen zweiten Eintrag nicht zulässt, den genauen
 Wortlaut und die GUI-Schrittfolge sichern. Erst dann über eine unterstützte
 Installationshilfe entscheiden. Die Produktphasen und Release-Regeln
 bleiben unverändert.
+
+## Getrennte native Spielstände nachgewiesen
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49300664672/artifacts/16759226506)
+öffnet die beiden Originalexporte mit verschiedenen Einträgen in derselben
+frischen Konfiguration. Beide Spiele erzeugen im gemeinsamen Ordner einen
+eigenen Spielstand im Slot 1. Der zweite Spielstand ändert den ersten nicht.
+Beide Einträge verwenden dasselbe vorhandene Engine-Profil.
+
+Der Test hat die Einträge in der Testkonfiguration vorgegeben. Er belegt
+noch nicht, dass die Registrierung über „Spiel hinzufügen“ oder das erneute
+Laden verschiedener sichtbarer Spielzustände im normalen Ablauf funktioniert.
