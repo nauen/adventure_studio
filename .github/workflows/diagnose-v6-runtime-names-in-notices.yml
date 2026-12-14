@@ -1,4 +1,4 @@
-name: Exportierte Namensbausteine in unverändertem ScummVM prüfen
+name: Namensbausteine im Studio und im echten Spiel prüfen
 on:
   push:
     branches: ['diagnostics/v6-runtime-names-in-notices']
@@ -7,16 +7,19 @@ permissions:
 jobs:
   native:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 30
     env:
       PYTHONPATH: src:tests:.
+      CODESPACES: 'true'
+      GRADIO_ANALYTICS_ENABLED: 'False'
+      ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: |
-          python -m pip install 'Pillow>=10,<13'
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
           bash .github/scripts/prepare-native-apt.sh
           sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
       - run: |
@@ -32,8 +35,19 @@ jobs:
           make -j2
           make -C examples/road
           test -s examples/road/vera-gui.char
-      - name: Compare live name expansion with two literal references in stock ScummVM
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_linked_notice_names.py /tmp/scummc-upstream /tmp/v6-runtime-names
+      - run: python -m unittest -q test_notice_name_composer test_room_notice_live_names test_v6_composed_room_notice test_gradio_room_notice_form
+      - name: Author and reopen live names in Chrome at 1440 and 430 pixels
+        run: |
+          mkdir -p /tmp/v6-runtime-names
+          nohup python -m adventure_studio.studio_gradio >/tmp/v6-runtime-names/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 50); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:7860/config >/dev/null
+          python tests/check_v6_linked_notice_names_browser.py browser /tmp/v6-runtime-names
+      - name: Read live names and finish both routes from the exact browser export
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_linked_notice_names_browser.py native /tmp/v6-runtime-names
       - uses: actions/upload-artifact@v4
         if: always()
         with:

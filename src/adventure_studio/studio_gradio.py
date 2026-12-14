@@ -529,7 +529,7 @@ def make_app():
     speech_actions = ("Gesprochene Zeile", THOUGHT_KIND)
     # A None dropdown value means “no selection”; it cannot display this choice.
     current_speaker = "speech:current-player"
-    from .studio_notice_composer import build_notice_composer, complete_notice_parts
+    from .studio_notice_composer import build_notice_composer, complete_notice_parts, notice_name_choices
     from .scumm_cue_local_layout import LOCAL_COUNT as FORMULA_INPUT_COUNT
     from .studio_named_calculation_controls import build_named_calculation_controls, formula_definition
     from .studio_sequences import NAMED_CALCULATION_KIND
@@ -3215,13 +3215,19 @@ def make_app():
         scal_form_outputs = [native_scal_s1, native_scal_y1, native_scal_s2, native_scal_y2, native_scal_boxes,
                              native_scal_loaded, native_scal_sample]
 
+        camera_fields = [native_camera_ego_x, native_camera_ego_y,
+                         native_camera_cues, native_camera_stationary,
+                         native_camera_preview, native_camera_loaded, native_camera_cue_index,
+                         native_camera_cue_operation, native_camera_cue_value]
+
         def native_load_with_drafts(path, scal_slot):
             result = native_load(path)
             # Publish the form with the accepted project. A later refresh
             # must not overwrite edits made after the loaded status appears.
-            scal = native_scal_fields(result[0], result[2]["value"], scal_slot, None)
+            raw, room = result[0], result[2]["value"]
+            scal = native_scal_fields(raw, room, scal_slot, None)
             return (*result, {"target": None, "drafts": {}, "file": path},
-                    *scal,
+                    *scal, *native_camera_fields(raw, room),
                     None, "", gr.update(value="", visible=False),
                     gr.update(choices=[], value=None, visible=False),
                     gr.update(visible=False),
@@ -3229,7 +3235,7 @@ def make_app():
 
         native_file_outputs = [native_state, native_linked, *native_outputs,
                                native_report, native_dialogue_template_select, native_dialogue_draft_session,
-                               *scal_form_outputs, native_pending_file, native_file_switch_status,
+                               *scal_form_outputs, *camera_fields, native_pending_file, native_file_switch_status,
                                native_file_switch_drafts,
                                native_file_switch_target, native_file_switch_open,
                                native_file_switch_confirm, native_file_switch_cancel]
@@ -5025,7 +5031,10 @@ def make_app():
                 choices += [(f"Textwert: {name}", f"caption:{name}") for name in caption_value_names(document)]
             return choices
 
-        bind_notice_composer(native_state, native_kind, ROOM_NOTICE_KIND, notice_value_choices)
+        def notice_composer_choices(raw, room):
+            return [*notice_value_choices(raw), *notice_name_choices(raw, room)]
+
+        bind_notice_composer(native_state, native_room, native_kind, ROOM_NOTICE_KIND, notice_composer_choices)
 
         def show_notice_value(kind, raw):
             return (gr.update(visible=kind == ROOM_NOTICE_KIND),
@@ -5215,26 +5224,31 @@ def make_app():
         native_room_selection.then(
             native_transfer_actor_choices, [native_state, native_room, native_kind, native_actor],
             [native_actor], preprocess=False, show_progress="hidden")
-        def native_camera_fields(raw, room):
+        def native_camera_fields(raw, room, loaded=None):
+            retry = (gr.skip(),) * len(camera_fields)
             if raw is None:
                 return None, None, "", False, None, None, gr.update(choices=[], value=None), "follow_ego", None
             try:
                 rooms = parse_document(raw).rooms
+                if room not in {item.name for item in rooms} and loaded is not None:
+                    return retry
                 selected = room if any(item.name == room for item in rooms) else rooms[0].name
                 values = room_camera_form_values(raw, selected)
+                context = (selected, *values)
+                if context == loaded:
+                    # Updating another room field, or publishing the same room
+                    # in two responses, must not replace an in-progress draft.
+                    return retry
                 choices = [(f"{i + 1}. {camera_cue_text(cue)}", i) for i, cue in
                            enumerate(room_camera_cue_steps(raw, selected, values[2]))]
-                return (*values, render_ego_start_preview(raw, selected), (selected, *values),
+                return (*values, render_ego_start_preview(raw, selected), context,
                         gr.update(choices=choices, value=None), "follow_ego", None)
             except (ValueError, IndexError) as error:
                 raise gr.Error(str(error)) from error
 
-        camera_fields = [native_camera_ego_x, native_camera_ego_y,
-                         native_camera_cues, native_camera_stationary,
-                         native_camera_preview, native_camera_loaded, native_camera_cue_index,
-                         native_camera_cue_operation, native_camera_cue_value]
-        for trigger in (native_room, native_state):
-            trigger.change(native_camera_fields, [native_state, native_room], camera_fields)
+        gr.on([native_room.change, native_state.change], native_camera_fields,
+              [native_state, native_room, native_camera_loaded], camera_fields,
+              preprocess=False, trigger_mode="always_last", show_progress="hidden")
 
         def native_camera_pick(raw, room, loaded, evt: gr.SelectData):
             if not raw or loaded != (room, *room_camera_form_values(raw, room)):
@@ -6736,7 +6750,8 @@ def make_app():
                     *(fields[5:7] if fixed_speech else (None, None)),
                     str(fields[9]) if fixed_speech and len(fields) > 9 else "", *cue_start_view(context[3]),
                     *(fields[9:11] if fields[0] == ROOM_SHADOW_KIND else ("", "")), *formula_form,
-                    *render_notice_parts(fields[9] if live_notice and len(fields) > 9 else ()))
+                    *render_notice_parts(fields[9] if live_notice and len(fields) > 9 else (),
+                                         choices=notice_composer_choices(raw, sequence_room) if live_notice else None))
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -6751,6 +6766,10 @@ def make_app():
                      native_shadow_first, native_shadow_last, named_call_formula, *named_call_values,
                      *notice_composer_outputs]
         def native_choose_sequence(raw, identity, room=None, loaded=None):
+            if raw and identity and identity not in {value for _, value in sequence_choices(raw)}:
+                # A guard edit can replace the selected identity while this
+                # read is in flight. Its writer already published the new form.
+                return (gr.skip(),) * (3 + len(condition_outputs) + len(step_form))
             view = native_sequence_update(raw, identity)
             condition = native_condition_update(raw, identity, room, None, None)
             # Selecting the already loaded step must not replace the author's draft.
@@ -6761,7 +6780,7 @@ def make_app():
         # Edits still validate their loaded identity against the project.
         native_sequence.input(native_choose_sequence, [native_state, native_sequence, native_room, native_step_loaded],
                               [native_step, native_steps, native_skippable, *condition_outputs, *step_form],
-                              queue=False, trigger_mode="always_last", show_progress="hidden")
+                              preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
         native_step.input(native_step_update,
                           [native_state, native_sequence, native_step, native_step_loaded], step_form,
                           trigger_mode="always_last", concurrency_id="native-step-editor",
@@ -8753,9 +8772,15 @@ def make_app():
                                                          condition_operator=atomic_operator))
             return publish_condition(action, args[0])
 
-        native_bind_use.click(lambda raw, identity, item: native_edit(bind_use_sequence, raw, identity, item),
-                              [native_state, native_sequence, native_use_source],
-                              [native_state, *native_outputs, native_report])
+        # The button binds the existing sequence to its own uniquely resolved
+        # source, not a possibly unrelated draft in the Use-rule editor.
+        def bind_existing_use(raw, identity):
+            result = publish_action(native_edit(bind_use_sequence, raw, identity), 0)
+            return publish_condition(result, identity.split("|", 1)[0])
+
+        native_bind_use.click(bind_existing_use, [native_state, native_sequence],
+                              list(dict.fromkeys([*action_outputs, *condition_outputs])),
+                              concurrency_id="native-step-editor", concurrency_limit=1)
         notice_inputs = [native_notice_text, native_notice_x, native_notice_y, native_verb_availability,
                          native_verb_background, native_choice_fallback, native_raster_alignment, native_raster_clip,
                          native_rectangle_x, native_rectangle_y, native_snapshot_verbs, native_overlay_file,
@@ -8832,7 +8857,8 @@ def make_app():
         studio_file_outputs = [state, pending, *refreshed, report,
                                native_state, native_linked, *native_outputs, native_report,
                                native_dialogue_template_select, *scal_form_outputs, native_translation_file,
-                               *native_use_form, native_use_consumptions, *condition_outputs, *pointer_outputs]
+                               *native_use_form, native_use_consumptions, *condition_outputs, *pointer_outputs,
+                               *camera_fields]
 
         def studio_load_with_room_forms(path, slot):
             result = studio_load(path)
@@ -8844,7 +8870,8 @@ def make_app():
             # The selected variant and its condition should arrive in one
             # response. Do not rely on an asynchronous room refresh on open.
             condition = native_condition_update(raw, identity, room, None, None)
-            return (*result[:index], *scal, *result[index + 1:], *condition, *pointer_fields(raw))
+            return (*result[:index], *scal, *result[index + 1:], *condition, *pointer_fields(raw),
+                    *native_camera_fields(raw, room))
 
         walkbox_history.reset_on_load(studio_file.change, studio_load_with_room_forms,
                                       [studio_file, native_scal_slot], studio_file_outputs, native_state)
