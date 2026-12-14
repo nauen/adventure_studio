@@ -529,7 +529,8 @@ def make_app():
     speech_actions = ("Gesprochene Zeile", THOUGHT_KIND)
     # A None dropdown value means “no selection”; it cannot display this choice.
     current_speaker = "speech:current-player"
-    from .studio_notice_composer import build_notice_composer, complete_notice_parts, notice_name_choices
+    from .studio_notice_composer import (build_notice_composer, complete_notice_parts, notice_name_choices,
+                                         notice_part_reference)
     from .scumm_cue_local_layout import LOCAL_COUNT as FORMULA_INPUT_COUNT
     from .studio_named_calculation_controls import build_named_calculation_controls, formula_definition
     from .studio_sequences import NAMED_CALCULATION_KIND
@@ -8706,11 +8707,10 @@ def make_app():
                     if notice_value is not None and notice_value not in {value for _, value in notice_value_choices(raw)}:
                         raise gr.Error("Wähle einen vorhandenen Spiel- oder Textwert.")
                     try:
-                        allowed = {value for _, value in notice_value_choices(raw)}
-                        for part in extra_notice_parts:
-                            if part.kind != "text" and (("var:" if part.kind == "number" else "caption:") + part.value
-                                                        not in allowed):
-                                raise ValueError("Bitte die Spiel- oder Textwerte der Meldung erneut auswählen.")
+                        allowed = {value for _, value in notice_composer_choices(raw, room)}
+                        if any(notice_part_reference(part) not in allowed
+                               for part in (extra_notice_parts or ()) if part.kind != "text"):
+                            raise ValueError("Bitte die Werte oder Namen der Meldung erneut auswählen.")
                         composed = complete_notice_parts(notice_text, notice_value, notice_suffix, extra_notice_parts)
                     except ValueError as error:
                         raise gr.Error(str(error)) from error
