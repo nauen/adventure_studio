@@ -21,8 +21,9 @@ class ComposedRoomNoticeTest(TestCase):
         self.assertEqual(sequence_step_fields(reopened, f"{ROOM}|{PANEL}|Pull", 0)[9], PARTS)
         self.assertIn("[ReactorPressure]/[Battery]% [Maintenance]", sequence_steps(reopened, f"{ROOM}|{PANEL}|Pull")[0])
         self.assertIn("Battery", game_variable_names(document))
-        self.assertIn('print("P (100%%): %i{ASGameVar_ReactorPressure}/%i{ASGameVar_Battery}%% %s{ASCaption_Maintenance}");',
-                      emit_room_notice(notice, ""))
+        byte_for = lambda c: 128 if c == "ö" else ord(c)
+        self.assertIn(r'print("H\x80he (100%%): %i{ASGameVar_ReactorPressure}/%i{ASGameVar_Battery}%% %s{ASCaption_Maintenance}");',
+                      emit_room_notice(notice, "", byte_for))
         self.assertNotIn('"parts"', seed(composed=False)[1])
 
     def test_uses_classic_expanded_channel_budget_and_never_treats_literal_as_code(self):
@@ -41,6 +42,34 @@ class ComposedRoomNoticeTest(TestCase):
             RoomNoticeStep("altes Format", parts=okay)
         with self.assertRaises(ValueError):
             RoomNoticeStep("", presentation="modal", parts=okay)
+
+    def test_export_allocates_latin_glyphs_from_all_composed_notice_inputs(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from adventure_studio.scumm_live_caption import SetCaptionValueStep
+        from adventure_studio.scumm_toolchain import _voice_charset
+
+        document = parse_document(seed()[1])
+        sequence = next(s for s in document.interaction_sequences
+                        if (s.room, s.hotspot_id, s.verb) == (ROOM, PANEL, "Pull"))
+        notice = RoomNoticeStep("", parts=(NoticePart("text", "Tür: "),
+                                           NoticePart("caption", "Maintenance")))
+        replacement = replace(sequence, steps=(SetCaptionValueStep("Maintenance", "Flöte"), notice))
+        edited = replace(document, interaction_sequences=tuple(
+            replacement if item == sequence else item for item in document.interaction_sequences))
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            font = folder / "test-font.ttf"
+            font.touch()
+            with (patch.dict("os.environ", {"ADVENTURE_STUDIO_LATIN_FONT": str(font)}),
+                  patch("adventure_studio.scumm_toolchain._tool", return_value=folder / "char"),
+                  patch("adventure_studio.scumm_language_package.build_language_package")):
+                glyphs = _voice_charset(edited, folder, folder)
+            self.assertIsNotNone(glyphs)
+            self.assertIn(f'T\\x{glyphs.byte_for("ü"):02x}r:', emit_room_notice(notice, "", glyphs.byte_for))
+            self.assertIn(f'Fl\\x{glyphs.byte_for("ö"):02x}te',
+                          replacement.steps[0].scummc(glyphs.byte_for))
 
     def test_unknown_text_value_is_not_silently_exposed_or_duplicate_declared(self):
         document = parse_document(seed()[1])

@@ -81,6 +81,11 @@ class RoomNoticeStep:
     def action_kind(self):
         return next(kind for kind, value in ROOM_NOTICE_KINDS.items() if value == self.presentation)
 
+    def text_literals(self):
+        if self.parts:
+            return tuple(part.value for part in self.parts if part.kind == "text")
+        return (self.text, self.suffix)
+
     def number_references(self):
         return tuple(name for name in (self.value_name, self.response_name) if name is not None) + tuple(
             part.value for part in self.parts if part.kind == "number")
