@@ -289,6 +289,7 @@ RESTART_GAME_KIND = "Neues Spiel starten"
 PLAY_MENU_KINDS = (PAUSE_GAME_KIND, RESTART_GAME_KIND)
 REMAP_SHARED_ROOM_ROUTE_KIND = "Gemeinsames Raumziel umschalten"
 DRAW_SCREEN_RECTANGLE_KIND = "Farbfläche im Spiel zeichnen"
+RESTORE_SCREEN_RECTANGLE_KIND = "Hintergrund im Bildausschnitt wiederherstellen"
 CHECKPOINT_LABELS = {"save": "Zwischenstand sichern", "load": "Zwischenstand laden"}
 CHECKPOINT_MUSIC_CHOICES = (
     ("Bisheriger Standard", "default"),
@@ -5717,6 +5718,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, PlayfieldCursorStep):
         return f"{CAPTURE_PLAYFIELD_CURSOR}: {step.first} – {step.second}, Klickpunkt {step.hotspot}"
     if isinstance(step, DrawScreenRectangleStep):
+        if step.palette_index is None:
+            return f"{RESTORE_SCREEN_RECTANGLE_KIND}: {step.first} – {step.second}"
         return f"{DRAW_SCREEN_RECTANGLE_KIND}: {step.first} – {step.second}, Farbe {step.palette_index}"
     if isinstance(step, ScriptedCheckpointStep):
         return f"{CHECKPOINT_LABELS[step.operation]}: {step.slot}"
@@ -6079,11 +6082,15 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             raise ValueError("Für Bildecken, Klickpunkt und Transparenzfarbe ganze Zahlen eingeben.")
         return PlayfieldCursorStep(tuple(map(int, corners[:2])), tuple(map(int, corners[2:])),
                                    tuple(map(int, hotspot)), int(color))
-    if kind == DRAW_SCREEN_RECTANGLE_KIND:
+    if kind in (DRAW_SCREEN_RECTANGLE_KIND, RESTORE_SCREEN_RECTANGLE_KIND):
         corners = (x, y, *(rectangle_corner or (None, None)))
         if any(type(value) not in (int, float) or not isfinite(value) or int(value) != value
-               for value in (*corners, amount)):
-            raise ValueError("Für beide Bildecken und den Farbindex ganze Zahlen eingeben.")
+               for value in corners):
+            raise ValueError("Für beide Bildecken ganze Koordinaten eingeben.")
+        if kind == RESTORE_SCREEN_RECTANGLE_KIND:
+            return DrawScreenRectangleStep(tuple(map(int, corners[:2])), tuple(map(int, corners[2:])), None)
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Einen ganzen Farbindex eingeben.")
         return DrawScreenRectangleStep(tuple(map(int, corners[:2])), tuple(map(int, corners[2:])), int(amount))
     if kind in ROOM_CUE_KINDS:
         if not isinstance(target_id, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", target_id):
@@ -7008,8 +7015,8 @@ def _step_fields(step):
         return (CAPTURE_PLAYFIELD_CURSOR, None, None, None, step.transparent,
                 *step.first, "S", "", *step.second, *step.hotspot)
     if isinstance(step, DrawScreenRectangleStep):
-        return (DRAW_SCREEN_RECTANGLE_KIND, None, None, None, step.palette_index,
-                *step.first, "S", "", *step.second)
+        kind = RESTORE_SCREEN_RECTANGLE_KIND if step.palette_index is None else DRAW_SCREEN_RECTANGLE_KIND
+        return (kind, None, None, None, step.palette_index, *step.first, "S", "", *step.second)
     if isinstance(step, ScriptedCheckpointStep):
         return (CHECKPOINT_LABELS[step.operation], None, None, None, step.slot, None, None, "S")
     if isinstance(step, (PauseGameStep, RestartGameStep, GameplayControlStep)):
