@@ -1,0 +1,131 @@
+name: Verify reusable Apple Silicon compiler setup with a native export
+on:
+  push:
+    branches: ['diagnostics/macos-compiler-setup']
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 24
+    env:
+      GRADIO_ANALYTICS_ENABLED: 'False'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build a wheel and install into an empty environment
+        run: |
+          set -eux
+          area="$RUNNER_TEMP/studio-native-macos"
+          mkdir -p "$area/wheels" "$area/run" "$area/evidence"
+          python -m pip wheel --no-deps . --wheel-dir "$area/wheels"
+          python -m venv "$area/venv"
+          wheel="$(find "$area/wheels" -name 'adventure_studio-*.whl' -print)"
+          test -f "$wheel"
+          shasum -a 256 "$wheel" > "$area/evidence/wheel.sha256"
+          "$area/venv/bin/python" -m pip install "$wheel[studio]" 'playwright>=1.55,<2'
+          "$area/venv/bin/python" -m playwright install chromium
+      - name: Build separately pinned ScummC with the platform toolchain
+        run: |
+          set -eux
+          area="$RUNNER_TEMP/studio-native-macos"
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install bison flex pkgconf glib libxslt
+          bash scripts/install-scummc-macos.sh | tee "$area/evidence/compiler-install.txt"
+          bash scripts/install-scummc-macos.sh > "$area/evidence/compiler-reuse.txt"
+          profile="$HOME/.cache/adventure-studio/scummc-v6-macos-arm64"
+          compiler="$(find "$profile" -type f -name scc -print -quit)"
+          linker="$(find "$profile" -type f -name sld -print -quit)"
+          file "$compiler" "$linker" > "$area/evidence/scummc-architectures.txt"
+          test "$(grep -c 'Mach-O.*arm64' "$area/evidence/scummc-architectures.txt")" -eq 2
+      - name: Create a normal saved fixture before leaving the checkout
+        run: |
+          set -eux
+          area="$RUNNER_TEMP/studio-native-macos"
+          "$area/venv/bin/python" - "$area" <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import sys
+          from examples.build_station import EXAMPLE, author_project
+          area = Path(sys.argv[1])
+          with TemporaryDirectory() as work:
+              (area / "evidence" / "station.studio.json").write_text(
+                  author_project(EXAMPLE.read_text(), Path(work)), encoding="utf-8")
+          PY
+      - name: Start without source paths, then open, save and reopen the project
+        run: |
+          set -eux
+          area="$RUNNER_TEMP/studio-native-macos"
+          cd "$area/run"
+          unset PYTHONPATH CODESPACES
+          export ADVENTURE_STUDIO_SCUMMC="$HOME/.cache/adventure-studio/scummc-v6-macos-arm64"
+          "$area/venv/bin/python" -m adventure_studio.studio_gradio > "$area/evidence/studio.log" 2>&1 &
+          service=$!
+          trap 'kill "$service" 2>/dev/null || true' EXIT
+          for n in {1..60}; do
+            if curl -fsS http://127.0.0.1:7860/config >/dev/null; then break; fi
+            kill -0 "$service"
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:7860/config > "$area/evidence/config.json"
+          "$area/venv/bin/python" - "$area" <<'PY'
+          from importlib.metadata import version
+          from hashlib import sha256
+          from zipfile import ZipFile
+          import json, platform, sys
+          from pathlib import Path
+          from playwright.sync_api import expect, sync_playwright
+          import adventure_studio
+          from adventure_studio.studio_gradio import EXAMPLE
+          from adventure_studio.studio_project import parse_studio_project
+
+          area = Path(sys.argv[1])
+          assert Path(adventure_studio.__file__).resolve().is_relative_to((area / "venv").resolve())
+          assert EXAMPLE.is_file() and EXAMPLE.parent == Path(adventure_studio.__file__).parent
+          evidence = area / "evidence"
+          paths = (evidence / "station.studio.json", evidence / "station-resaved.studio.json")
+          with sync_playwright() as pw:
+              browser = pw.chromium.launch()
+              for width, source in zip((1440, 430), paths):
+                  page = browser.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
+                  page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
+                  page.locator("#studio-project-file input[type=file]").set_input_files(str(source))
+                  expect(page.locator("#story-change-report textarea")).to_have_value(
+                      "Gemeinsames Studio-Projekt geladen", timeout=60000)
+                  if width == 1440:
+                      page.locator("#studio-project-save").click()
+                      link = page.locator("#studio-project-download a[download]").first
+                      expect(link).to_be_visible(timeout=60000)
+                      with page.expect_download() as downloaded:
+                          link.click()
+                      downloaded.value.save_as(str(paths[1]))
+                  if width == 430:
+                      page.get_by_role("button", name="More tabs", exact=True).click()
+                      page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
+                  else:
+                      page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True).click()
+                  page.locator("#native-game-export-button").click()
+                  game = page.locator("#native-game-export-file a[download]").first
+                  expect(game).to_be_visible(timeout=180000)
+                  with page.expect_download() as downloaded:
+                      game.click()
+                  downloaded.value.save_as(str(evidence / f"station-{width}.zip"))
+                  page.screenshot(path=str(evidence / f"studio-{width}.png"))
+                  page.close()
+              browser.close()
+          assert parse_studio_project(paths[0].read_text()) == parse_studio_project(paths[1].read_text())
+          zip_bytes = (evidence / "station-1440.zip").read_bytes()
+          assert zip_bytes == (evidence / "station-430.zip").read_bytes()
+          with ZipFile(evidence / "station-1440.zip") as native:
+              files = {name: sha256(native.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
+          info = {"zip_sha256": sha256(zip_bytes).hexdigest(), "files": files, "os": platform.platform(), "arch": platform.machine(), "package": version("adventure-studio"),
+                  "opened_saved_reopened": True, "native_compiler_tested": True, "native_runtime_tested": False}
+          (evidence / "result.json").write_text(json.dumps(info, indent=2) + "\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-compiler-setup-export
+          path: ${{ runner.temp }}/studio-native-macos/evidence/
+          if-no-files-found: warn
