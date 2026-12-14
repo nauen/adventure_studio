@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Bildtexte verwenden eine wiederverwendbare Vorgabe:** Einmal Position
+festlegen, bei einem einzelnen Bildtext abweichen und danach wieder die
+Vorgabe nutzen. [Station 7](acceptance/V6_RASTER_TEXT_DEFAULT_PLAN.md#nachweis-im-normalen-studio)
+belegt den Ablauf mit bytegleichen Handy- und Desktop-Exporten. Normale
+Raummeldungen und beide Spielenden bleiben unverändert.
+
 **Figur aus einem anderen Raum erscheinen lassen:** Im Interaktionseditor
 eine Figur und ein Zielobjekt im aktuellen Raum wählen. In
 [Station 7](acceptance/V6_PLACE_ACTOR_AT_OBJECT.md#figur-aus-einem-anderen-raum-erscheinen-lassen)
