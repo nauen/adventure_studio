@@ -4830,7 +4830,7 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
                   start_on_inventory_update: bool | None = None, save_load_trigger: str | None = None,
                   inventory_update_item: str | None = None,
                   start_on_unhandled_action: bool | None = None, scene_boundary_trigger: str | None = None,
-                  unhandled_action_verb: str | None = None,
+                  unhandled_action_verb: str | None = None, zone_trigger=None,
                   continue_during_scene: bool | None = None,
                   allow_parallel_starts: bool | None = None, handoff_to: str | None = None,
                   repetitions: int | None = None, repeat_until_stopped: bool | None = None) -> tuple[str, str]:
@@ -4861,6 +4861,8 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
         settings["unhandled_action_verb"] = None
     if scene_boundary_trigger is not None:
         settings["scene_boundary_trigger"] = None if scene_boundary_trigger == "" else scene_boundary_trigger
+    if zone_trigger is not None:
+        settings["zone_trigger"] = None if zone_trigger == "" else zone_trigger
     if continue_during_scene is not None:
         settings["continue_during_scene"] = continue_during_scene
     if allow_parallel_starts is not None:

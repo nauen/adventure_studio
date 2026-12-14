@@ -6,6 +6,12 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Laufzonen:** Hintergrundabläufe beim Betreten oder Verlassen eines
+benannten Laufbereichs starten. Der
+[Station-7-Nachweis](acceptance/V6_WALK_ZONE_TRIGGER_PLAN.md#nachweis-im-normalen-studio)
+zeigt die beiden gespeicherten Auslöser am Desktop und Handy und
+genau einen Start je tatsächlichem Wechsel in unverändertem ScummVM.
+
 **Spielpakete lassen sich aus den tatsächlichen Linker-Eingaben nachbauen:**
 Der normale Export kann genau die verlinkten Objekte und Einstellungen
 als separates Zusatzpaket mitgeben. [Station 7 und Leuchtturm](acceptance/V6_LINK_BUNDLE_PLAN.md#nachweis-im-normalen-studio)

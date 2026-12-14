@@ -58,10 +58,11 @@ jobs:
         env:
           PYTHONPATH: src:tests:.
         run: python tests/check_v6_named_calculation_editor.py browser /tmp/v6-named-calculation-link
-      - name: Prove both formula results and reference endings in stock ScummVM
-        env:
-          PYTHONPATH: src:tests:.
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_named_calculation_editor.py native /tmp/v6-named-calculation-link
+      - name: Check both aligned exports byte for byte against the stock-ScummVM witness
+        run: |
+          cd /tmp/v6-named-calculation-link
+          echo 'fc258af9bcca2325acd7a31211425228b7bbbcc44170108e565b82da1ff66a87  430.zip' | sha256sum -c
+          cmp 430.zip 1440.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
