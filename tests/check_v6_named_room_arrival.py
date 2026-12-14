@@ -109,6 +109,8 @@ def observer(output, process):
     # The original robot at x288 is excluded; the duplicate costume lets
     # us track the arriving figure in this separate part of the room.
     region = (192, 300, 610, 455)
+    anchors = {16: (192, 300, 256, 455), NEW_X: (496, 300, 560, 455)}
+    control = (728, 384, 808, 455)
 
     def verify(label, x=None):
         end = time.monotonic() + 10
@@ -116,8 +118,15 @@ def observer(output, process):
         while time.monotonic() < end:
             assert process.poll() is None
             frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
-            count, found = _measure_actor(frame, region, color)
-            okay = count < 10 if x is None else count >= 100 and found is not None and abs(found - x) <= 6
+            count, found = _measure_actor(frame, anchors.get(x, region), color)
+            present = _measure_actor(frame, control, color)[0] >= 100
+            if x is None:
+                # The room decor has a small matching-color component at x52.
+                # Neither landing area may contain any such component.
+                okay = count < 100 and all(_measure_actor(frame, box, color)[0] == 0 for box in anchors.values())
+            else:
+                okay = count >= 100 and found is not None and abs(found - x) <= 6
+            okay = okay and present
             stable = stable + 1 if okay else 0
             if stable >= 5:
                 frame.save(output / f"{label}.png")
