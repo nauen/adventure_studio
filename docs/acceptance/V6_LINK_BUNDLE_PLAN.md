@@ -27,3 +27,5 @@ erneut verlinkt. Index und Raumdaten sind bytegleich zum Studio-Export;
 unverändertes ScummVM spielte das erneut verlinkte Paket bis zu beiden
 bisherigen Enden, der Kontrollspielstand blieb erhalten. Ein klassischer
 Export mit zusätzlicher SOU-Sprachdatei ist in diesem Lauf nicht belegt.
+
+[Nach der Korrektur für deutsche Sonderzeichen](https://github.com/nauen/adventure_studio/actions/runs/49183775664/artifacts/16704593597) blieb das vollständige Paket aus Desktop- und Handy-Export bytegleich zum zuvor nachgebauten und gespielten ZIP.
