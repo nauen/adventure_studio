@@ -25,7 +25,17 @@ spielbaren ZIPs bytegleich. In einem leeren Verzeichnis wurde das Spiel
 allein aus den fünf archivierten Objekten mit denselben Linkeroptionen
 erneut verlinkt. Index und Raumdaten sind bytegleich zum Studio-Export;
 unverändertes ScummVM spielte das erneut verlinkte Paket bis zu beiden
-bisherigen Enden, der Kontrollspielstand blieb erhalten. Ein klassischer
-Export mit zusätzlicher SOU-Sprachdatei ist in diesem Lauf nicht belegt.
+bisherigen Enden, der Kontrollspielstand blieb erhalten. Dieser Lauf verwendet keine klassische SOU-Sprachdatei.
 
 [Nach der Korrektur für deutsche Sonderzeichen](https://github.com/nauen/adventure_studio/actions/runs/49183775664/artifacts/16704593597) blieb das vollständige Paket aus Desktop- und Handy-Export bytegleich zum zuvor nachgebauten und gespielten ZIP.
+
+## Sprachdatei beim Nachbauen erhalten
+
+Der Leuchtturm wurde mit klassischen deutschen und englischen Stimmen
+am Desktop und bei 430 px bytegleich exportiert. Index, Raumdaten und die
+SOU-Sprachdatei wurden allein aus den Linker-Eingaben reproduziert; alle
+drei Dateien sind zum Browser-Export bytegleich. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49190980579/artifacts/16707939230)
+spielte die neue Verlinkung mit beiden Sprachen ab und stellte nach dem
+Laden den deutschen Untertitel, Objektnamen und die deutsche Stimme wieder
+her. Für diese klassische Sprachwiedergabe wurden Untertitel im Test
+explizit eingeschaltet; das Spielpaket musste nicht geändert werden.
