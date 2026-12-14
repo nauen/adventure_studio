@@ -105,14 +105,16 @@ def build_notice_composer(gr):
                      [action], outputs, queue=False, show_progress="hidden")
         selected.input(lambda parts, index: render(parts, index)[3:], [draft, selected],
                        [text, source], queue=False, show_progress="hidden")
-        text.input(lambda: None, [], [source], queue=False, show_progress="hidden")
         source.input(lambda: "", [], [text], queue=False, show_progress="hidden")
 
         def mutate(raw, selected_room, parts, index, line, ref, op):
             try:
                 allowed = choices(raw, selected_room)
                 if op in ("add-text", "add-value", "replace"):
-                    if op == "add-text" or op == "replace" and ref is None:
+                    # Adding literal text resets both fields after the operation.
+                    # Clearing the dropdown on each keystroke can arrive after
+                    # the author already selected the next named value.
+                    if op == "add-text" or op == "replace" and (line or ref is None):
                         part = NoticePart("text", line)
                     else:
                         if ref not in {value for _, value in allowed}:
