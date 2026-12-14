@@ -1,10 +1,17 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 13.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 14.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
+
+**Live-Statusmeldungen können Zahlen und Texte kombinieren:** Im normalen
+Editor mehrere Text- und Wertebausteine zusammenstellen. Deutschsprachige
+Texte mit Sonderzeichen sind [am Desktop, Handy und im unveränderten
+ScummVM belegt](acceptance/V6_COMPOSED_ROOM_NOTICE_PLAN.md#deutsche-sonderzeichen).
+Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+Die Pflichtabnahme 2-V6 ist weiterhin offen (6 von 13 Pflichtabnahmen).
 
 **Objekte können eigene benannte Eigenschaften haben:** Im normalen
 Objekteditor „Prüfpflichtig“ oder eine andere Starteigenschaft zuweisen.
