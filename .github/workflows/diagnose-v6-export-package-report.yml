@@ -51,7 +51,7 @@ jobs:
           cd /tmp/v6-export-package-report
           mkdir game
           unzip -q desktop.zip -d game
-          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_probe game both-endings game/project.json
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_station_probe "$PWD/game" "$PWD/both-endings" "$PWD/game/project.json"
           python -c "import json; d=json.load(open('both-endings/station-report.json')); assert d['passed'] and d['native_both_endings_same_visible_consequence'] and d['native_checkpoint_unchanged']"
       - uses: actions/upload-artifact@v4
         if: always()
