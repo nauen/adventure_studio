@@ -64,3 +64,57 @@ class ExportObjectFramesTest(TestCase):
                     frame = scumm_room_bitmap.object_frame_image(rows, key, state)
                     self.assertEqual(frame.tobytes(), expected)
                     self.assertEqual(frame.getpalette()[:len(palette)], palette)
+
+
+class ExportObjectGraphicsTest(TestCase):
+    def prepared(self, second_planes):
+        from dataclasses import replace
+        from test_scumm_zplane_decode import block
+
+        obj, colors, (palette, _) = sample_rows()
+        meta = chunk("IMHD", struct.pack("<9H", 26, 2, 0, 0, 40, 45, 8, 1, 0))
+        first = chunk("IM01", smap(strip(24, 5, (3, 3), (0, 6)))
+                      + block(b"ZP01", [10], bytes((129, 128))))
+        second = chunk("IM02", smap(strip(24, 0, (0, 7))) + second_planes)
+        obj = replace(obj, data=chunk("OBIM", meta + first + second))
+        return obj, colors, (palette, obj)
+
+    def test_graphics_bundle_keeps_each_images_own_pixels_and_depth_masks(self):
+        from io import BytesIO
+        from zipfile import ZipFile
+
+        from PIL import Image
+        from adventure_studio.studio_export_inspection_controls import download_object_graphics
+        from pathlib import Path
+        from test_scumm_zplane_decode import block
+
+        obj, colors, rows = self.prepared(block(b"ZP01", [10], bytes((129, 1)))
+                                          + block(b"ZP02", [0]))
+        second = Path(download_object_graphics(rows, obj.key, "room:2")).read_bytes()
+        self.assertEqual(second, Path(download_object_graphics(rows, obj.key, "room:2")).read_bytes())
+        with ZipFile(BytesIO(second)) as archive:
+            self.assertEqual(archive.namelist(), ["objektbild.png", "ZP01.png", "ZP02.png"])
+            with Image.open(BytesIO(archive.read("objektbild.png"))) as image:
+                self.assertEqual((image.mode, image.tobytes()), ("P", bytes(8)))
+                self.assertEqual(image.getpalette(), list(colors))
+            for name, pixels in (("ZP01.png", bytes([0] * 7 + [255])), ("ZP02.png", bytes(8))):
+                with Image.open(BytesIO(archive.read(name))) as mask:
+                    self.assertEqual(mask.tobytes(), pixels)
+        with ZipFile(download_object_graphics(rows, obj.key, "room:1")) as archive:
+            self.assertEqual(archive.namelist(), ["objektbild.png", "ZP01.png"])
+            with Image.open(BytesIO(archive.read("ZP01.png"))) as mask:
+                self.assertEqual(mask.tobytes(), bytes([255] + [0] * 7))
+        for selection in ("screen:2", "room:3"):
+            with self.assertRaises(ValueError):
+                download_object_graphics(rows, obj.key, selection)
+
+    def test_graphics_bundle_rejects_missing_or_broken_native_planes(self):
+        from adventure_studio.scumm_room_graphics import object_graphics_archive
+        from test_scumm_zplane_decode import block
+
+        obj, _, rows = self.prepared(block(b"ZP02", [0]))
+        with self.assertRaisesRegex(ValueError, "lückenlos"):
+            object_graphics_archive(rows, obj.key, 2)
+        obj, _, rows = self.prepared(block(b"ZP01", [9], b"\x81\xff"))
+        with self.assertRaisesRegex(ValueError, "außerhalb"):
+            object_graphics_archive(rows, obj.key, 2)
