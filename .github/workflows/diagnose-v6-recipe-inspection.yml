@@ -58,6 +58,10 @@ jobs:
         run: |
           python -m unittest test_recipe_inspection test_native_inspection_compiler_seam test_native_inspection_point test_scumm_inspection_watches
           python tests/check_v6_recipe_inspection.py /tmp/recipe-inspection
+      - name: Replay both Lighthouse exports in stock ScummVM
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_v6_recipe_inspection.py /tmp/recipe-inspection
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,5 +1,6 @@
 """Build the separate Lighthouse recipe test game in the ordinary Studio."""
 from pathlib import Path
+import re
 import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
@@ -7,7 +8,7 @@ from zipfile import ZipFile
 from playwright.sync_api import expect, sync_playwright
 
 from examples.build_lighthouse import EXAMPLE, author_project
-from gradio_browser_v6_costume_preload import download, open_project
+from gradio_browser_v6_costume_preload import download
 
 
 def run(output):
@@ -24,10 +25,21 @@ def run(output):
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 page.route(f"https://{host}/**", lambda route: route.abort())
             try:
-                open_project(page, entry, width == 430)
+                page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
+                page.locator("#studio-project-file input[type=file]").set_input_files(str(entry))
+                expect(page.locator("#story-change-report textarea")).to_have_value("Gemeinsames Studio-Projekt geladen")
+                native = page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)
+                if width == 430:
+                    page.get_by_role("button", name="More tabs", exact=True).click()
+                    page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
+                else:
+                    native.click()
+                expect(native).to_have_attribute("aria-selected", "true")
+                expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
+                    re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
                 control = page.locator("#native-inspection-recipe input")
                 control.click()
-                recipe = page.get_by_role("option").filter(has_text=" (Workshop)")
+                recipe = page.locator("#native-inspection-recipe").get_by_role("option").filter(has_text=" (Workshop)")
                 expect(recipe).to_have_count(1)
                 recipe.click()
                 expect(page.locator("#native-inspection-value")).to_be_hidden()
