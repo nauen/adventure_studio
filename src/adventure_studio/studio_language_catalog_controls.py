@@ -161,7 +161,11 @@ def build_language_catalog_controls(gr):
                 if row is None or snapshot is None or snapshot[:2] != ((document.id, path), row):
                     raise ValueError("Der Eintrag hat sich geändert. Bitte den Story-Text erneut auswählen.")
                 _, _, page, draft = snapshot
-                return field_view(row, (document.id, path), int(group),
+                destination = int(group)
+                # Repeated input events can still carry the previous page's fields.
+                if page == destination:
+                    return (gr.skip(),) * len(form_outputs)
+                return field_view(row, (document.id, path), destination,
                                   stage_translation_page(row, page, draft, texts))
             except (OSError, ValueError, TypeError) as error:
                 raise gr.Error(str(error)) from error
