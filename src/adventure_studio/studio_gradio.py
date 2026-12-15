@@ -225,7 +225,7 @@ def inventory_handover_summary(raw: str | None) -> str:
                      for room in parse_document(raw).rooms for rule in room.use_rules) or "Keine"
 
 
-def recipe_choices(story, roles, excluded=None):
+def recipe_item_choices(story, roles, excluded=None):
     rooms = {scene.id: scene.title for scene in story.scenes}
     choices, seen = [], set()
     for item in story.items:
@@ -247,7 +247,7 @@ def recipe_editor(raw, recipe_id):
     story = parse_story_document(raw)
     recipe = next((r for r in story.recipes if r.id == recipe_id), None)
     result = next((item.name for item in story.items if recipe and item.id == recipe.result_item_id), "")
-    choices = recipe_choices(story, {"pickup", "crafted"}, recipe.result_item_id if recipe else None)
+    choices = recipe_item_choices(story, {"pickup", "crafted"}, recipe.result_item_id if recipe else None)
     return (recipe.title if recipe else "",
             gr.update(choices=choices, value=recipe.ingredients[0] if recipe else None),
             gr.update(choices=choices, value=recipe.ingredients[1] if recipe else None), result)
@@ -402,7 +402,7 @@ def make_app():
         story = parse_story_document(raw)
         recipes = story.recipes
         selected_recipe = recipes[0].id if recipes else None
-        recipe_item_labels = {item_id: label for label, item_id in recipe_choices(story, {"pickup", "crafted"})}
+        recipe_item_labels = {item_id: label for label, item_id in recipe_item_choices(story, {"pickup", "crafted"})}
         recipe_labels = [(" + ".join(recipe_item_labels[i] for i in r.ingredients)
                           + " → " + recipe_item_labels[r.result_item_id], r.id) for r in recipes]
         dialogue_nodes = story.dialogue_nodes
@@ -428,9 +428,9 @@ def make_app():
                 *recipe_editor(raw, selected_recipe),
                 gr.update(choices=[(title, id_) for id_, title in view.scenes], value=scene),
                 *topic_fields(raw, node_id),
-                gr.update(choices=recipe_choices(story, {"pickup", "crafted"}), value=None),
-                gr.update(choices=recipe_choices(story, {"pickup", "crafted"}), value=None),
-                gr.update(choices=recipe_choices(story, {"crafted"}), value=None),
+                gr.update(choices=recipe_item_choices(story, {"pickup", "crafted"}), value=None),
+                gr.update(choices=recipe_item_choices(story, {"pickup", "crafted"}), value=None),
+                gr.update(choices=recipe_item_choices(story, {"crafted"}), value=None),
                 gr.update(visible=True))
 
     def load_file(file_path):
