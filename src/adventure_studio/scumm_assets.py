@@ -1142,7 +1142,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                        authored_arrival: bool = False, use_source_ids=(),
                        combination_bindings=None, traversed_passages=frozenset(),
                        runtime_object_names=None, object_arrival: bool = False, shared_route_aliases=None,
-                       initial_class_symbols=None) -> str:
+                       initial_class_symbols=None, recipe_probe=None) -> str:
     shared_route_aliases = shared_route_aliases or {}
     # Assets still belong to the physical resource, even while the actor
     # and room scripts use a logical room number.
@@ -1363,13 +1363,20 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     for item_id in sorted(choices):
         parts.append(f"    object {item_id};\n")
     for index, (owner, canonical_index, rule) in enumerate(bindings):
+        before = after = ""
+        if recipe_probe is not None and index == recipe_probe[0]:
+            _, watches, label = recipe_probe
+            before = watches.phase_commands("before", label, room.palette, "        ")
+            after = watches.phase_commands("after", label, room.palette, "        ")
         parts.extend([
             f"    script combine_{index}() {{\n",
+            before,
             say(f"room.{owner.lower()}.combine.{canonical_index}.response", rule.response, 8),
             f"        setObjectOwner({rule.first_id}, 0);\n",
             f"        setObjectOwner({rule.second_id}, 0);\n",
             f"        pickupObject({rule.result_id}, {owner});\n",
             object_state_code(room, rule.result_id, " 0", "        "),
+            after,
             "    }\n",
         ])
     def reward_source(hotspot: RoomHotspot) -> str:
