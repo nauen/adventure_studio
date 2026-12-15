@@ -822,7 +822,7 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Laufwege",
       "studio": "Bildgestützter Raumeditor: Walkbox-Ecken, Entfernen, Masken, Skalierung, fünf Originalflags. Vorschau, Übernahme und Download: benannte Boxdatei, originales BOXD mit BOXM/SCAL oder separates SCAL. Fester Maßstab oder vorhandener Perspektiv-Slot pro ausgewählter Box. Übernommene Laufzonen-Änderungen für den ausgewählten Raum rückgängig machen und wiederholen. Benannte Walkboxen sichtbar umbenennen oder den Namen löschen. Getrennte BOXD-/BOXM-/SCAL-Dateien in derselben Vorschau zusammenstellen und ausdrücklich übernehmen. Mehrere Laufbereiche im selben Raum auswählen, gemeinsam verschieben oder nach Vorschau gemeinsam entfernen; beide Aktionen als einen Schritt rückgängig machen.",
-      "export": "Im Leuchtturm bleiben beide vollständigen Dateivarianten nach Speichern und Wiederöffnen bytegleich, bei Original-BOXD inklusive reservierter Box 0 und Blockreihenfolge. Der native ScummVM-Export behält Laufgrenze, Perspektive und die bisherigen Endläufe. Fester Wert und Perspektiv-Slot in Chrome gespeichert und mit unveränderten Routen und SCAL in ScummVM verglichen. Chrome stellte eine gelöschte verbundene Seitenbox samt Flags wieder her; das erneute Entfernen wurde nativ geprüft. UTF-8-Boxname blieb nach Wiederöffnen und Download erhalten; die verlinkten ScummVM-Spieldateien änderten sich nicht. Die drei einzelnen Leuchtturm-Ressourcen kamen nach Wiederöffnen exakt zusammengeführt zurück und verlinkten bytegleich zum bereits gespielten Original-BOXD-Spiel. Der Leuchtturm-Export erhält die Routenmatrix; unverändertes ScummVM belegt den verschobenen verbundenen Korridor sowie den Abschluss mit und ohne Laden. Station 7: Rückgängig und Wiederholen behalten bei einer Punktabfrage dasselbe physische Polygon, auch wenn seine Nummer wechselt. Normal gespeicherter Desktop- und Handy-Export sind identisch; unverändertes ScummVM bestätigt die Abfrage und beide Spielenden. Zwei gemeinsam entfernte Polygone lassen sich als Gruppe wiederherstellen und erneut entfernen; derselbe verbleibende Abfragebereich wurde mit identischem Desktop-/Handy-Export in ScummVM belegt.",
+      "export": "Im Leuchtturm bleiben beide vollständigen Dateivarianten nach Speichern und Wiederöffnen bytegleich, bei Original-BOXD inklusive reservierter Box 0 und Blockreihenfolge. Der native ScummVM-Export behält Laufgrenze, Perspektive und die bisherigen Endläufe. Fester Wert und Perspektiv-Slot in Chrome gespeichert und mit unveränderten Routen und SCAL in ScummVM verglichen. Chrome stellte eine gelöschte verbundene Seitenbox samt Flags wieder her; das erneute Entfernen wurde nativ geprüft. UTF-8-Boxname blieb nach Wiederöffnen und Download erhalten; die verlinkten ScummVM-Spieldateien änderten sich nicht. Die drei einzelnen Leuchtturm-Ressourcen kamen nach Wiederöffnen exakt zusammengeführt zurück und verlinkten bytegleich zum bereits gespielten Original-BOXD-Spiel. Der Leuchtturm-Export erhält die Routenmatrix; unverändertes ScummVM belegt den verschobenen verbundenen Korridor sowie den Abschluss mit und ohne Laden. Station 7: Rückgängig und Wiederholen behalten bei einer Punktabfrage dasselbe physische Polygon, auch wenn seine Nummer wechselt. Normal gespeicherter Desktop- und Handy-Export sind identisch; unverändertes ScummVM bestätigt die Abfrage und beide Spielenden. Zwei gemeinsam entfernte Polygone lassen sich als Gruppe wiederherstellen und erneut entfernen; derselbe verbleibende Abfragebereich wurde mit identischem Desktop-/Handy-Export in ScummVM belegt. Die kombinierte Raumübernahme erhält die Laufbereiche, Routen und Perspektive des nativen Studio-Exports bytegleich.",
       "offen": "Weitere Original-Mehrfachaktionen und restliche Flag-Laufzeittests bleiben eigene Abnahmen. Dateien ohne die nötigen Begleitblöcke werden nicht still ergänzt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/boxedit.xml",
       "belege": [
@@ -839,7 +839,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821",
         "https://github.com/nauen/adventure_studio/actions/runs/48951356887/artifacts/16606937833",
         "https://github.com/nauen/adventure_studio/actions/runs/49018238030/artifacts/16636141072",
-        "https://github.com/nauen/adventure_studio/actions/runs/49021317945/artifacts/16636424412"
+        "https://github.com/nauen/adventure_studio/actions/runs/49021317945/artifacts/16636424412",
+        "https://github.com/nauen/adventure_studio/actions/runs/49655437204/artifacts/16933479029"
       ]
     },
     "tool:cost": {
@@ -2422,7 +2423,7 @@
       "status": "Teilbelegt",
       "bereich": "Werkzeugkette",
       "studio": "Normaler Exportbereich → Ressourcen im Spielpaket → gebautes oder hochgeladenes ZIP prüfen, nach Raum und Typ filtern und Originalressource einzeln oder als ZIP entnehmen. Bei SOUN eine belegte Musik- oder Tonquelle separat als wiederverwendbare Datei herunterladen. Wenn das geladene Paket RNAM-Namen enthält, stehen sie neben den unveränderten Raum-IDs in Raum- und Ressourcenwahl. Der Export-Inspektor lädt einen ausgewählten Raum als originalen LFLF-Block oder seinen Hintergrund als indiziertes PNG herunter. Aus einem klassischen undurchsichtigen OBIM lassen sich einzelne Bildzustände als indizierte PNGs übernehmen. Liegt im selben Zustand eine Bildschirm-Einblendung vor, kann ihr transparentes PNG getrennt von der Raumgrafik entnommen werden.",
-      "export": "Desktop und Handy lesen fünf Räume und 144 Professor-Ressourcen. Fünf extrahierte Kostüme sind bytegleich mit Upstream-rd; ein fehlender Index wird benannt. Das nicht geänderte Paket wurde exakt so in ScummVM gespielt. Desktop und Handy entnehmen bytegleich beide Spielgerätevarianten, Raummusik und zwei VOC-Dateien. Standard-MIDI und VOC wurden unverändert wieder im Studio gespeichert. Beim Öffnen eines alten Pakets verschwinden die eingebetteten Namen aus der Auswahl; der heruntergeladene SOUN-Block bleibt original. Alle fünf Station-7-Blöcke entsprechen sld -rooms; Desktop und Handy liefern Service und ResRoom bytegleich. Ein entnommener vollständiger SOUN-Block wird als eine neue Sound-ID einschließlich beider Gerätevarianten wiederverwendet. Schleuse und Serviceraum liefern bytegleiche indizierte PNGs auf Desktop und Handy. Der wieder zugewiesene Schleusen-Hintergrund exportiert beide unveränderten nativen Spieldateien. Zwei Zustände des Fensterpults sind desktop-/handygleich; nach Wiederimport von IM02 bleiben beide bereits gespielten nativen Dateien bytegleich. Im Leuchtturm getrennte SMAP-/BOMP-Bilder heruntergeladen. Das transparente PNG war auf Desktop und Handy bytegleich; nach Wiederverwendung blieb das bereits in stock ScummVM gespielte ZIP exakt gleich.",
+      "export": "Desktop und Handy lesen fünf Räume und 144 Professor-Ressourcen. Fünf extrahierte Kostüme sind bytegleich mit Upstream-rd; ein fehlender Index wird benannt. Das nicht geänderte Paket wurde exakt so in ScummVM gespielt. Desktop und Handy entnehmen bytegleich beide Spielgerätevarianten, Raummusik und zwei VOC-Dateien. Standard-MIDI und VOC wurden unverändert wieder im Studio gespeichert. Beim Öffnen eines alten Pakets verschwinden die eingebetteten Namen aus der Auswahl; der heruntergeladene SOUN-Block bleibt original. Alle fünf Station-7-Blöcke entsprechen sld -rooms; Desktop und Handy liefern Service und ResRoom bytegleich. Ein entnommener vollständiger SOUN-Block wird als eine neue Sound-ID einschließlich beider Gerätevarianten wiederverwendet. Schleuse und Serviceraum liefern bytegleiche indizierte PNGs auf Desktop und Handy. Der wieder zugewiesene Schleusen-Hintergrund exportiert beide unveränderten nativen Spieldateien. Zwei Zustände des Fensterpults sind desktop-/handygleich; nach Wiederimport von IM02 bleiben beide bereits gespielten nativen Dateien bytegleich. Im Leuchtturm getrennte SMAP-/BOMP-Bilder heruntergeladen. Das transparente PNG war auf Desktop und Handy bytegleich; nach Wiederverwendung blieb das bereits in stock ScummVM gespielte ZIP exakt gleich. Der Spielpaket-Inspektor entnimmt eine Raumumgebung als ZIP; der visuelle Raumeditor übernimmt die belegten Grafik- und Laufbereichsblöcke gemeinsam.",
       "offen": "Unbekannte Audio-Unterformate bleiben als Originalblock zugänglich. Weitere Paketprofile, andere transparente Objektkodierungen und alternative Paletten getrennt prüfen; nicht der interaktive scvm-Debugger.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/read.c#L1468-L1608",
       "belege": [
@@ -2437,7 +2438,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48688348947/artifacts/16476492056",
         "https://github.com/nauen/adventure_studio/actions/runs/48748058488/artifacts/16501642259",
         "https://github.com/nauen/adventure_studio/actions/runs/48806078012/artifacts/16532923236",
-        "https://github.com/nauen/adventure_studio/actions/runs/48873927372/artifacts/16569935972"
+        "https://github.com/nauen/adventure_studio/actions/runs/48873927372/artifacts/16569935972",
+        "https://github.com/nauen/adventure_studio/actions/runs/49655437204/artifacts/16933479029"
       ]
     },
     "builtin:abs": {
@@ -4407,10 +4409,11 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Visueller Raumeditor → eigenes indiziertes BMP/PNG übernehmen.",
-      "export": "Farbplätze und Pixelindizes bleiben im Hafenexport erhalten; originaler Spielablauf bestätigt.",
+      "export": "Farbplätze und Pixelindizes bleiben im Hafenexport erhalten; originaler Spielablauf bestätigt. Die Pixelindizes und Farbtabelle bleiben auch bei Übernahme der gesamten Raumumgebung bytegleich (RMIM/PALS).",
       "offen": "Weitere vom Compiler gelesene Formate und automatisch erzeugte Raumgrafiken separat prüfen.",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47245640455/artifacts/15793644857"
+        "https://github.com/nauen/adventure_studio/actions/runs/47245640455/artifacts/15793644857",
+        "https://github.com/nauen/adventure_studio/actions/runs/49655437204/artifacts/16933479029"
       ]
     },
     "room-boxd": {
@@ -4422,12 +4425,13 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Walkbox-Editor → Fläche bearbeiten oder separaten BOXD-Block übernehmen.",
-      "export": "Dateiaustausch und echtes Spiel mit gespeicherter Laufkante im Leuchtturm; ursprüngliche Raumgeometrie zusätzlich aus dem Spielpaket heruntergeladen und erneut importiert.",
+      "export": "Dateiaustausch und echtes Spiel mit gespeicherter Laufkante im Leuchtturm; ursprüngliche Raumgeometrie zusätzlich aus dem Spielpaket heruntergeladen und erneut importiert. Im Umgebungspaket wird eine andere Zielgeometrie gemeinsam mit der Grafik durch die ursprüngliche BOXD-Geometrie ersetzt.",
       "offen": "Weitere original verfügbare Box-Formate und Zielprofilgrenzen getrennt prüfen.",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47189143414/artifacts/15768525500",
         "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821",
-        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618"
+        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618",
+        "https://github.com/nauen/adventure_studio/actions/runs/49655437204/artifacts/16933479029"
       ]
     },
     "room-boxm": {
@@ -4439,11 +4443,12 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Walkbox-Editor → Verbindungen bearbeiten oder separaten BOXM-Block übernehmen.",
-      "export": "Der gespeicherte Begleitblock bleibt bytegleich; verlinktes Spiel mit ursprünglichen Wegen; Routen aus dem Spielpaket im selben Bündel übernommen.",
+      "export": "Der gespeicherte Begleitblock bleibt bytegleich; verlinktes Spiel mit ursprünglichen Wegen; Routen aus dem Spielpaket im selben Bündel übernommen. Das Umgebungspaket übernimmt auch BOXM bytegleich aus dem nativen Spiel.",
       "offen": "Alle Upstream-Importvarianten und die verlustfreie Übernahme fremder Matrizen prüfen.",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821",
-        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618"
+        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618",
+        "https://github.com/nauen/adventure_studio/actions/runs/49655437204/artifacts/16933479029"
       ]
     },
     "room-scal": {
@@ -4455,12 +4460,13 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Walkbox-Editor → Perspektiv-Slot bearbeiten oder separaten SCAL-Block übernehmen.",
-      "export": "Vier Kurvenwerte werden gespeichert; Vorder-/Hintergrundgröße bei gleichem Actor nativ gemessen; originale Perspektivtabelle im Laufbereichsbündel erhalten.",
+      "export": "Vier Kurvenwerte werden gespeichert; Vorder-/Hintergrundgröße bei gleichem Actor nativ gemessen; originale Perspektivtabelle im Laufbereichsbündel erhalten. Das Umgebungspaket übernimmt auch SCAL bytegleich aus dem nativen Spiel.",
       "offen": "Weitere Kurvenprofile und original verfügbare Konfigurationen getrennt vergleichen.",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47189143414/artifacts/15768525500",
         "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821",
-        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618"
+        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618",
+        "https://github.com/nauen/adventure_studio/actions/runs/49655437204/artifacts/16933479029"
       ]
     },
     "room-zplane": {
@@ -4472,10 +4478,11 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Raummasken im visuellen Studio importieren und bearbeiten.",
-      "export": "Die gespeicherte Maske verdeckt im unveränderten ScummVM einen Actor trotz Kameraschwenk.",
+      "export": "Die gespeicherte Maske verdeckt im unveränderten ScummVM einen Actor trotz Kameraschwenk. Die Paketübernahme erhält die vorhandene ZP01-Maske aus dem nativen RMIM bytegleich.",
       "offen": "ScummC-Import höherer Maskenebenen vom tatsächlich nutzbaren v6-Zielprofil trennen.",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/43861497378/artifacts/14222939675"
+        "https://github.com/nauen/adventure_studio/actions/runs/43861497378/artifacts/14222939675",
+        "https://github.com/nauen/adventure_studio/actions/runs/49655437204/artifacts/16933479029"
       ]
     },
     "room-cycle": {
