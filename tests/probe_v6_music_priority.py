@@ -14,7 +14,7 @@ from adventure_studio.scumm_station_probe import PANELS, _click, close_rgb, run
 from adventure_studio.studio_export import export_native_project
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import append_sequence_step
-from check_v6_named_native_inspection import extract
+from zipfile import ZipFile
 from examples.build_station import EXAMPLE, author_project
 from replay_station_v6_balanced_scene_pause import OPEN, CLOSE, ROOF
 from station_music_bus_stop_scenario import ROOM, PANEL
@@ -90,7 +90,11 @@ if __name__ == "__main__":
                )):
         archive = export_native_project(raw, Path(os.environ["ADVENTURE_STUDIO_SCUMMC"]),
                                         output / "game.zip")
-    game = extract(archive, output / "linked")
+    game = output / "linked"
+    game.mkdir(exist_ok=True)
+    with ZipFile(archive) as linked:
+        for name in ("tentacle.000", "tentacle.001", "game-goal.json", "project.json"):
+            (game / name).write_bytes(linked.read(name))
     report = run(game, output/"proof", game/"project.json", service_check_only=True,
                  engine_debug=True, raw_pcm=True, service_observer=observe)
     assert report["service_check_passed"]
