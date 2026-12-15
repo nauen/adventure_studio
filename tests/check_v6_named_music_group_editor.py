@@ -24,7 +24,8 @@ def choose(page, name, label):
         field.click()
         option = widget.get_by_role("option", name=label, exact=True)
         if not option.is_visible():
-            field.fill(label)
+            field.press("Control+a")
+            field.press_sequentially(label, delay=8)
         expect(option).to_be_visible()
         option.click()
     expect(field).to_have_value(label)
