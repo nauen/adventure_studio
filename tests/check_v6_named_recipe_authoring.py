@@ -69,7 +69,7 @@ def run(output):
                     expect(field("result-name")).to_be_hidden()
                     accept()
                     download(page, "studio-project-save", "studio-project-download", saved)
-                choose(page, "story-recipe-select", r"^Draht.*Metallstück.*Metallblech$")
+                choose(page, "story-recipe-select", r"^Draht.*Metallstück.*Metallblech")
                 expect(page.locator("#story-recipe-result textarea")).to_have_value("Metallblech")
                 expect(page.locator("#story-recipe-title textarea")).to_have_value(alternate_title)
                 if width == 430:
