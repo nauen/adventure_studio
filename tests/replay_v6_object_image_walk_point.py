@@ -7,43 +7,47 @@ import sys
 import time
 
 from adventure_studio.scumm_project import canonical_json, parse_document
-from adventure_studio.scumm_station_probe import PANELS, _click, run
+from adventure_studio.scumm_station_probe import _click, run
 from adventure_studio.scumm_walk_target import WALK_TO_OBJECT_KIND
 from adventure_studio.studio_project import parse_studio_project
-from adventure_studio.studio_sequences import append_sequence_step, set_sequence_condition
+from adventure_studio.studio_sequences import append_sequence_step
+from adventure_studio.studio_service import add_decoration, change_position
 from adventure_studio.scumm_binary import parse_chunks, _descendants
 from check_v6_named_native_inspection import extract
 from examples.build_station import EXAMPLE, author_project
 from replay_station_authored_walk_targets import actor_walk_controls
 from replay_station_v6_balanced_scene_pause import OPEN
 
-ROOM, PANEL = "Service", "StatusPanel"
+ROOM, PANEL = "Service", "WalkBeacon"
+CLICK = (432, 280)
 
 
 def fixture(folder):
-    story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), folder))
+    example = add_decoration(EXAMPLE.read_text(), ROOM, PANEL, "Wegmarke", "Eine Wegmarke.").story_json
+    example = change_position(example, PANEL, 112, 40).story_json
+    story, raw = parse_studio_project(author_project(example, folder))
+
     doc = parse_document(raw)
     room, = (r for r in doc.rooms if r.name == ROOM)
     obj, = (h for h in room.hotspots if h.id == PANEL)
     image = obj.image_state(1)
+    assert image is not None and (obj.width, obj.height) == (16, 16)
     for state in (2, 3, 4):
         obj = obj.with_image_state(state, image)
     room = replace(room, hotspots=tuple(obj if h.id == PANEL else h for h in room.hotspots))
     raw = canonical_json(replace(doc, rooms=tuple(room if r.name == ROOM else r for r in doc.rooms)))
     raw = append_sequence_step(raw, ROOM, PANEL, "LookAt", WALK_TO_OBJECT_KIND,
                                "SpeakerTechnician", None, PANEL, None)
-    raw = append_sequence_step(raw, ROOM, PANEL, "Open", "Objektzustand setzen",
-                               None, None, PANEL, 4)
-    raw = set_sequence_condition(raw, f"{ROOM}|{PANEL}|Open", PANEL, 2)
     return story, append_sequence_step(raw, ROOM, PANEL, "Open", "Objektzustand setzen",
-                                      None, None, PANEL, 2)
+                                      None, None, PANEL, 4)
+
 
 
 def read_walk_points(game):
     binary = bytes(byte ^ 0x69 for byte in (game / "tentacle.001").read_bytes())
     chunks = list(_descendants(parse_chunks(binary)))
     obj, = (c for c in chunks if c.tag == "OBCD" and any(
-        binary[name.offset+8:name.end].split(b"\0", 1)[0] == b"Alarm quittieren"
+        binary[name.offset+8:name.end].split(b"\0", 1)[0] == b"Wegmarke"
         for name in c.find("OBNA")))
     cdhd, = obj.find("CDHD")
     obj_id = binary[cdhd.offset+8:cdhd.offset+10]
@@ -59,18 +63,15 @@ def read_walk_points(game):
 def observe(output, process):
     _, use, wait = actor_walk_controls(output, process)
     original = wait("actor-before-native-object-walk", tech=32, robot=288)
+    use(CLICK)
+    a = wait("native-walk-to-image-one-point", tech=48, robot=288)
     _click(*OPEN)
-    _click(*PANELS["status"][2])
+    _click(*CLICK)
     time.sleep(.55)
-    use(PANELS["status"][2])
-    a = wait("native-walk-to-image-two-point", tech=48, robot=288)
-    _click(*OPEN)
-    _click(*PANELS["status"][2])
-    time.sleep(.55)
-    use(PANELS["status"][2])
+    use(CLICK)
     b = wait("native-walk-to-image-four-point", tech=196, robot=288)
     assert b["technician"] - a["technician"] >= 120
-    return {"start": original, "image_two": a, "image_four": b}
+    return {"start": original, "image_one": a, "image_four": b}
 
 
 if __name__ == "__main__":
@@ -80,7 +81,7 @@ if __name__ == "__main__":
     assert archive.read_bytes() == (browser / "1440.zip").read_bytes()
     game = extract(archive, output / "linked")
     points = read_walk_points(game)
-    assert points == [[0, 0], [-8, 60], [0, 0], [140, 60]], points
+    assert points == [[-64, 60], [0, 0], [0, 0], [84, 60]], points
     report = run(game, output/"proof", game/"project.json", service_check_only=True,
                  engine_debug=True, service_observer=observe)
     assert report["service_check_passed"]
