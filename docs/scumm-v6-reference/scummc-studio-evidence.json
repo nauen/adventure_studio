@@ -2886,14 +2886,16 @@
       ]
     },
     "builtin:imPlayerSetOnOff": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Ton und Musik",
-      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
-      "export": "Schaltet einen existierenden MIDI-Part ein oder aus, nicht die gesamte Wiedergabe.",
-      "offen": "Zwei unterscheidbare Instrumente; nur die gewählte Spur ändert sich, der Takt läuft weiter.",
+      "studio": "Interaktionen → „MIDI-Kanal stummschalten“ oder „MIDI-Kanal wieder einschalten“: vorhandenes Musikstück mit Kanal wählen.",
+      "export": "Station 7: Ein Kanal verstummt und erklingt wieder, der zweite bleibt hörbar. Bytegleicher Desktop-/Handy-Export im unveränderten ScummVM.",
+      "offen": "Andere Geräteprofile und der Erhalt der Schaltereinstellung nach Laden im Spiel nicht belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L716-L717",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L984-L987"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L984-L987",
+        "https://github.com/nauen/adventure_studio/actions/runs/49511205872/artifacts/16864288554",
+        "https://github.com/nauen/adventure_studio/actions/runs/49511294709/artifacts/16866981229"
       ]
     },
     "builtin:imPlayerSetPan": {
@@ -2908,14 +2910,16 @@
       ]
     },
     "builtin:imPlayerSetPartVolume": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Ton und Musik",
-      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
-      "export": "Setzt den Pegel eines einzelnen vorhandenen MIDI-Parts.",
-      "offen": "Zwei unterscheidbare Spuren aufnehmen; nur die gewählte ändert ihren Pegel.",
+      "studio": "Interaktionen → „MIDI-Kanal leiser oder lauter stellen“: vorhandenes Musikstück mit Kanal und Prozentwert wählen.",
+      "export": "Station 7: Der Zielkanal wird bei 39 % messbar leiser, der zweite bleibt hörbar. Bytegleicher Desktop-/Handy-Export im unveränderten ScummVM.",
+      "offen": "Weitere MIDI-Geräteprofile und der Erhalt des Kanalpegels nach Laden im Spiel nicht belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L738-L739",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1004-L1007"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1004-L1007",
+        "https://github.com/nauen/adventure_studio/actions/runs/49511205872/artifacts/16864288554",
+        "https://github.com/nauen/adventure_studio/actions/runs/49511294709/artifacts/16866981229"
       ]
     },
     "builtin:imPlayerSetPriority": {
