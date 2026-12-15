@@ -1865,6 +1865,8 @@ def make_app():
                 native_object_third_add = gr.Button("Objektbild übernehmen", elem_id="native-object-third-add")
             from .studio_object_initial_image import build_initial_image_control
             bind_initial_image = build_initial_image_control(gr)
+            from .studio_object_image_walk_point import build_image_walk_point_control
+            bind_image_walk_point = build_image_walk_point_control(gr)
             from .studio_object_background_key_controls import build_object_background_key_controls
             bind_object_background_key = build_object_background_key_controls(gr)
             from .studio_indexed_object_controls import build_indexed_object_controls
@@ -3827,6 +3829,7 @@ def make_app():
                                      [native_state, native_room, native_hotspot, native_object_base_file],
                                      [native_state, *native_outputs, native_report])
         bind_initial_image(native_state, native_room, native_hotspot, native_report)
+        bind_image_walk_point(native_state, native_room, native_hotspot, native_report)
         object_image_context = gr.State(None)
 
         def object_image_selectors(raw, room_id, object_id, edit, mask, previous=None):

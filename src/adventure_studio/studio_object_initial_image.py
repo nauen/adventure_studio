@@ -5,7 +5,7 @@ from .scumm_assets import initially_hidden_objects
 from .scumm_project import canonical_json, parse_document
 
 
-def _selected(raw, room_name, object_id):
+def selected_room_object(raw, room_name, object_id):
     doc = parse_document(raw) if raw else None
     room = next((r for r in doc.rooms if r.name == room_name), None) if doc else None
     obj = next((h for h in room.hotspots if h.id == object_id), None) if room else None
@@ -20,7 +20,7 @@ def _choices(room, obj):
 
 
 def set_object_initial_image(raw, room_name, object_id, choice):
-    doc, room, obj = _selected(raw, room_name, object_id)
+    doc, room, obj = selected_room_object(raw, room_name, object_id)
     if choice not in {value for _, value in _choices(room, obj)}:
         raise ValueError("Bitte ein vorhandenes Startbild wählen. Rätsel- und Dialogobjekte bleiben automatisch verborgen.")
     start = None if choice == "auto" else int(choice)
@@ -38,7 +38,7 @@ def build_initial_image_control(gr):
 
     def bind(state, room, obj, report):
         def refresh(raw, room_name, object_id):
-            _, selected_room, selected = _selected(raw, room_name, object_id)
+            _, selected_room, selected = selected_room_object(raw, room_name, object_id)
             choices = _choices(selected_room, selected)
             value = (str(selected.initial_image_state) if selected.initial_image_state is not None
                      else "auto") if choices else None
