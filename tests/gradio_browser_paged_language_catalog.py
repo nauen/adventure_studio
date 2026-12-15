@@ -18,16 +18,16 @@ from adventure_studio.studio_sequences import edit_voice_variant, import_room_so
 from gradio_browser_saved_language_catalog import prepare as prepare_reference
 
 
-LANGUAGES = ("cs", "da", "de", "en", "es", "fi", "fr", "hu", "it", "nl")
+LANGUAGES = ("cs", "da", "de", "en", "es", "fi", "fr", "hu", "it", "nl", "no", "pl", "pt", "ro", "sk", "sv", "tr")
 NOTE_LABEL = "room.harbor.object.harbornote.label"
-VOICE = {"en": 440, "de": 660, "fi": 550, "nl": 770}
+VOICE = {"en": 440, "de": 660, "fi": 550, "tr": 770}
 
 
 def prepare(output: Path):
     source, upload, _, story = prepare_reference(output)
     _, native = parse_studio_project(source.read_text())
     with TemporaryDirectory() as work:
-        for language, asset, subtitle in (("fi", "VoiceFinnish", "Majakan merkki"), ("nl", "VoiceDutch", "Het vuurtorensignaal")):
+        for language, asset, subtitle in (("fi", "VoiceFinnish", "Majakan merkki"), ("tr", "VoiceTurkish", "Deniz feneri sinyali")):
             sound = Path(work) / f"{asset}.voc"
             sound.write_bytes(original_voc_effect(VOICE[language], 3500))
             native = import_room_sound(native, "Harbor", asset, str(sound))
@@ -35,7 +35,7 @@ def prepare(output: Path):
     source.write_text(canonical_studio_project(story, native))
     document = parse_document(native)
     original = parse_catalog(upload.read_text())
-    labels = {"fi": "Majakan muistiinpano", "nl": "Vuurtorennotitie"}
+    labels = {"fi": "Majakan muistiinpano", "tr": "Deniz feneri notu"}
     catalog = LanguageCatalog("en", LANGUAGES, tuple(
         LocalizedLine(line.id, tuple(
             (language, dict(line.translations).get(language,
@@ -75,8 +75,8 @@ def download(page, button, wrapper, path, *, timeout=120000):
     artifact.value.save_as(str(path))
 
 
-def open_project(browser, path):
-    page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+def open_project(browser, path, width=1440):
+    page = browser.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
     for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
         page.route(f"https://{host}/**", lambda route: route.abort())
     page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
@@ -122,6 +122,14 @@ def run(output, prior=None):
             assert resaved.read_bytes() == saved.read_bytes()
             linked = output / "adventure.zip"
             download(page, "native-game-export-button", "native-game-export-file", linked, timeout=240000)
+            page.close()
+            page = open_project(browser, saved, 430)
+            phone = output / "lighthouse-phone.studio.json"
+            download(page, "studio-project-save", "studio-project-download", phone)
+            assert phone.read_bytes() == saved.read_bytes()
+            phone_zip = output / "adventure-phone.zip"
+            download(page, "native-game-export-button", "native-game-export-file", phone_zip, timeout=240000)
+            assert phone_zip.read_bytes() == linked.read_bytes()
             with ZipFile(linked) as archive:
                 assert parse_document(archive.read("project.json").decode()) == document
                 hashes = {name: sha256(archive.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
