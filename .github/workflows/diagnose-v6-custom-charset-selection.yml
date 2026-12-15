@@ -57,11 +57,14 @@ jobs:
           PYTHONPATH: src:tests:.
         run: |
           python -m unittest test_v6_charset_switch test_studio_native_charset_persistence test_studio_native_charset_assignment
+          export CHAR_BIN=$(find /tmp/scummc-upstream -type f -name char -executable -print -quit)
+          test -n "$CHAR_BIN"
           python - <<'PYFONT'
+          import os
           from pathlib import Path
           from adventure_studio.studio_font_conversion import prepare_scalable_font
           generated = prepare_scalable_font(
-              Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), Path("/tmp/scummc-upstream/char"))
+              Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), Path(os.environ["CHAR_BIN"]))
           Path("/tmp/custom-charset-selection/upload.char").write_bytes(generated.assignment.char_bytes)
           PYFONT
           python tests/check_v6_charset_selection.py /tmp/custom-charset-selection --upload /tmp/custom-charset-selection/upload.char
