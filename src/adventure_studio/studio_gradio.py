@@ -1697,6 +1697,8 @@ def make_app():
                                                   format="png", interactive=False, elem_id="native-workspace-image")
                 from .studio_indexed_room_background_controls import build_indexed_room_background_controls
                 bind_indexed_background = build_indexed_room_background_controls(gr)
+                from .studio_room_environment_controls import build_room_environment_controls
+                bind_room_environment = build_room_environment_controls(gr)
                 gr.Markdown("**R01 Raumhintergrund:** Statisches, deckendes PNG in exakter Raumgröße (maximal 8 Bit pro Kanal). Optional nach rechts erweitern: gleiche Höhe, Breite in 8-Pixel-Schritten bis 3280 Pixel. Bestehende Objekte und Walkboxes bleiben an ihrem Ort; neue Spalten vorhandener Z-Masken sind transparent. Vorhandene Paletteneinträge bleiben erhalten; zusammen höchstens 256 Farben. Im gemeinsamen Studio-Projekt speichern.")
                 with gr.Row():
                     native_background_file = gr.File(label="Raumhintergrund (PNG)", file_types=[".png"], type="filepath", elem_id="native-background-file")
@@ -3683,6 +3685,7 @@ def make_app():
         native_room.change(native_background_preview, [native_state, native_room], [native_background_image])
         native_state.change(native_background_preview, [native_state, native_room], [native_background_image])
         bind_indexed_background(native_state, native_room, native_selectors, native_outputs, native_report)
+        bind_room_environment(native_state, native_room, native_selectors, native_outputs, native_report)
         bind_zplane_exchange(native_state, native_room, native_zplane_index,
                              native_selectors, native_outputs, native_report)
         native_zplane_add.click(native_zplane_import,
