@@ -2934,27 +2934,31 @@
       ]
     },
     "builtin:imPlayerSetSpeed": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Ton und Musik",
-      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
-      "export": "Ändert die Wiedergabegeschwindigkeit; im alten DOTT-System ist 128 normal, 0 pausiert.",
-      "offen": "Demselben Stück ohne Neustart schneller folgen, mit 0 pausieren und fortsetzen; Skip und Spiellogik dürfen nicht auf einem nie kommenden Marker hängen.",
+      "studio": "Interaktionen → „Tempo eines Musikstücks ändern“: laufendes MIDI-Stück und Prozentwert wählen.",
+      "export": "Station 7: 150 % Tempo, Pausieren der MIDI-Ereignisse bei 0 % und Fortsetzen bei 100 % ohne Tonhöhenreset; bytegleicher Studio-Export in ScummVM.",
+      "offen": "Andere Geräteprofile und Erhalt des Tempos nach Laden im Spiel nicht belegt. Bei 0 % kann eine aktive Note stehen bleiben.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L700-L701",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L956-L974",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse_player.cpp#L263-L275"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse_player.cpp#L263-L275",
+        "https://github.com/nauen/adventure_studio/actions/runs/49527402300/artifacts/16871443270",
+        "https://github.com/nauen/adventure_studio/actions/runs/49527477568/artifacts/16873442162"
       ]
     },
     "builtin:imPlayerSetTranspose": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Ton und Musik",
-      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
-      "export": "Transponiert absolut oder relativ. Der DOTT-Spieler begrenzt die effektive Tonlage; zulässiger Eingabewert und hörbare Ausgabe sind getrennt.",
-      "offen": "Einen aktiven Melodieton ändern, Grundtempo erhalten und Werkzeuggrenzen hörbar prüfen.",
+      "studio": "Interaktionen → „Tonhöhe eines Musikstücks ändern“: laufendes MIDI-Stück und Verschiebung in Halbtönen gegenüber dem Original wählen.",
+      "export": "Station 7: fünf Halbtöne höher bei unverändertem Tempo. Nach dem Fortsetzen bleibt diese Tonhöhe erhalten; bytegleicher Studio-Export in ScummVM.",
+      "offen": "Relative native Änderung, andere Geräteprofile und Erhalt nach Laden eines Spielstands bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L694-L695",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L946-L947",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse_player.cpp#L614-L629"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse_player.cpp#L614-L629",
+        "https://github.com/nauen/adventure_studio/actions/runs/49527402300/artifacts/16871443270",
+        "https://github.com/nauen/adventure_studio/actions/runs/49527477568/artifacts/16873442162"
       ]
     },
     "builtin:imPlayerSetVolume": {
