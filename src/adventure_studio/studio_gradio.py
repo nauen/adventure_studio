@@ -161,6 +161,7 @@ from .scumm_project import (assign_starting_inventory, game_variable_names, star
 from .scumm_membership import choice_label, choices_text, membership_text
 from .studio_room_workspace import room_workspace_preview
 from .studio_project import canonical_studio_project, parse_studio_project_with_catalog
+from .studio_linked_costume import add_linked_costume
 from .studio_actors import (add_actor, add_recovered_costume, actor_summary, costume_names, costume_summary,
                             create_costume, add_costume_frame, add_costume_layer, costume_layer_names, set_costume_animation,
                             costume_frame_names, set_costume_speaking_pose,
@@ -806,7 +807,7 @@ def make_app():
         try:
             updated = action(raw, *args, **kwargs)
             chosen = (args[1] if action is create_costume else args[0]
-                      if action in (add_costume_frame, add_costume_layer, add_recovered_costume, set_costume_animation,
+                      if action in (add_costume_frame, add_costume_layer, add_recovered_costume, add_linked_costume, set_costume_animation,
                                     set_costume_speaking_pose,
                                     set_costume_direction_speaking_pose,
                                     edit_costume_timeline) else
@@ -1538,6 +1539,8 @@ def make_app():
                 from .studio_costume_view_controls import build_costume_view_controls
                 costume_recovery, costume_recovery_name, costume_source_file, costume_palette_file = (
                     build_costume_view_controls(gr))
+                from .studio_linked_costume_controls import build_linked_costume_controls
+                bind_linked_costume = build_linked_costume_controls(gr, native_state)
                 with gr.Row():
                     native_ego_current = gr.Textbox(label="Aktuelle Spielfigur-Costume", interactive=False, elem_id="native-ego-current")
                     native_ego_save = gr.Button("Gewählte Costume als Spielfigur", elem_id="native-ego-save")
@@ -4046,6 +4049,7 @@ def make_app():
         costume_recovery.click(lambda *args: native_asset_edit(add_recovered_costume, *args),
                                [native_state, costume_recovery_name, costume_source_file, costume_palette_file],
                                [native_state, *native_outputs, native_report])
+        bind_linked_costume(native_asset_edit, [native_state, *native_outputs, native_report])
         native_frame_button.click(lambda *args: native_asset_edit(add_costume_frame, *args),
                                   [native_state, native_costume_select, native_frame_file, native_frame_id],
                                   [native_state, *native_outputs, native_report])
