@@ -27,15 +27,28 @@ def emit_zone_watcher(symbol: str, trigger: WalkZoneTrigger, cue_start: str) -> 
     """One local cooperative slot; the first sample initializes, not fires."""
     test = trigger.inside()
     condition = "ASZoneNow" if trigger.edge == "enter" else "!ASZoneNow"
+    tracks_player = trigger.actor is None
+    # Switching control is not a movement: sample the new figure before
+    # comparing subsequent position changes. A named figure needs no reset.
+    player_var = "        int ASZoneActor;\n" if tracks_player else ""
+    player_init = "        ASZoneActor = VAR_EGO;\n" if tracks_player else ""
+    player_change = (
+        "if (ASZoneActor != VAR_EGO) {\n"
+        "                ASZoneActor = VAR_EGO;\n"
+        "                ASZonePrevious = ASZoneNow;\n"
+        "            } else "
+    ) if tracks_player else ""
     return (f"    local script {symbol}() {{\n"
             "        int ASZonePrevious;\n"
             "        int ASZoneNow;\n"
+            f"{player_var}"
             "        breakScript();\n"
+            f"{player_init}"
             f"        ASZonePrevious = {test};\n"
             "        while (1) {\n"
             "            breakScript();\n"
             f"            ASZoneNow = {test};\n"
-            "            if (ASZoneNow != ASZonePrevious) {\n"
+            f"            {player_change}if (ASZoneNow != ASZonePrevious) {{\n"
             "                ASZonePrevious = ASZoneNow;\n"
             f"                if ({condition}) {{\n"
             f"{cue_start}"
