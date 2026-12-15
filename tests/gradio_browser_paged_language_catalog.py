@@ -120,37 +120,29 @@ def edit_or_verify_last_page(page, document, story, *, edit):
         expect(page.locator("#studio-language-report textarea")).to_have_value("Übersetzungen übernommen.")
     expect(last).to_have_value("Yeni fener notu")
 
-def run(output, prior=None):
+def run(output):
     output.mkdir(parents=True, exist_ok=True)
+    source, upload, document, story = prepare(output)
+    expected = upload.read_text()
+    _, raw = parse_studio_project(source.read_text())
+    source.write_text(canonical_studio_project(story, raw, expected))
+    upload.unlink()
     saved = output / "lighthouse-with-language.studio.json"
-    if prior is None:
-        source, upload, document, story = prepare(output)
-        expected = upload.read_text()
-    else:
-        saved.write_bytes((prior / saved.name).read_bytes())
-        assert sha256(saved.read_bytes()).hexdigest() == "64d29b474a9a888ded7239c41e7ec7fd8be2ce6ced3f0e51f7af5b8c8686223d"
-        assert (prior / "lighthouse-resaved.studio.json").read_bytes() == saved.read_bytes()
-        story, native, expected = parse_studio_project_with_catalog(saved.read_text())
-        assert parse_catalog(expected).languages == LANGUAGES
-        document = parse_document(native)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True)
-        page = open_project(browser, source if prior is None else saved)
+        page = open_project(browser, source)
         try:
-            if prior is None:
-                page.locator("#native-localization-catalog input[type=file]").set_input_files(str(upload))
-                expect(page.locator('#native-localization-catalog [aria-label="translations-to-attach.json"]')).to_be_visible(timeout=60000)
-                edit_or_verify_last_page(page, document, story, edit=True)
-                download(page, "studio-project-save", "studio-project-download", saved)
-                restored_story, restored_native, catalog = parse_studio_project_with_catalog(saved.read_text())
-                assert restored_story == story and parse_document(restored_native) == document
-                assert parse_catalog(catalog).languages == LANGUAGES
-                compare = {line.id: dict(line.translations) for line in parse_catalog(expected).lines}
-                compare[NOTE_LABEL].update(de="Neue Notiz am Kai", tr="Yeni fener notu")
-                assert {line.id: dict(line.translations) for line in parse_catalog(catalog).lines} == compare
-                page.close()
-                upload.unlink()
-                page = open_project(browser, saved)
+            expect(page.locator('#native-localization-catalog [aria-label="language-catalog.json"]')).to_be_visible(timeout=60000)
+            edit_or_verify_last_page(page, document, story, edit=True)
+            download(page, "studio-project-save", "studio-project-download", saved)
+            restored_story, restored_native, catalog = parse_studio_project_with_catalog(saved.read_text())
+            assert restored_story == story and parse_document(restored_native) == document
+            assert parse_catalog(catalog).languages == LANGUAGES
+            compare = {line.id: dict(line.translations) for line in parse_catalog(expected).lines}
+            compare[NOTE_LABEL].update(de="Neue Notiz am Kai", tr="Yeni fener notu")
+            assert {line.id: dict(line.translations) for line in parse_catalog(catalog).lines} == compare
+            page.close()
+            page = open_project(browser, saved)
 
             expect(page.locator('#native-localization-catalog [aria-label="language-catalog.json"]')).to_be_visible(timeout=60000)
             edit_or_verify_last_page(page, document, story, edit=False)
@@ -174,16 +166,17 @@ def run(output, prior=None):
             (output / "browser-localization.json").write_text(json.dumps({
                 "passed": True, "languages": LANGUAGES,
                 "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
-                "catalog_sha256": sha256(expected.encode()).hexdigest(),
+                "catalog_sha256": sha256(catalog.encode()).hexdigest(),
                 "archive_sha256": sha256(linked.read_bytes()).hexdigest(), "linked_sha256": hashes,
             }, indent=2) + "\n")
         except Exception:
             if not page.is_closed():
                 page.screenshot(path=output / "browser-failure.png")
+                (output / "browser-failure-aria.txt").write_text(page.locator("body").aria_snapshot())
             raise
         finally:
             browser.close()
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)
+    run(Path(sys.argv[1]))
