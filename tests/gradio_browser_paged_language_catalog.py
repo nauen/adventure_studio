@@ -99,12 +99,13 @@ def edit_or_verify_last_page(page, document, story, *, edit):
 
     expect(page.locator("#studio-language-summary textarea")).to_have_value(re.compile(r"\d+ übersetzt · 0 fehlen"))
     picker = page.locator("#studio-language-line [role=combobox]")
-    picker.click()
     source = current_source_texts(document, story)[NOTE_LABEL]
     preview = source[:86] + ("…" if len(source) > 86 else "")
     note = next(h for room in document.rooms if room.name == "Harbor" for h in room.hotspots if h.id == "HarborNote")
     wanted = f"Harbor · {note.label or note.id}: Name · {preview}"
-    page.locator("#studio-language-line").get_by_role("option", name=re.compile("^" + re.escape(wanted) + r" \(.*\)$")).click()
+    picker.click()
+    picker.press_sequentially(wanted, delay=20)
+    page.get_by_role("option", name=re.compile("^" + re.escape(wanted) + r" \(.*\)$")).click()
     german = page.locator("#studio-language-translation-3 textarea")
     expect(german).to_be_visible()
     if edit:
