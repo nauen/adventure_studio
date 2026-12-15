@@ -4357,6 +4357,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
         if removed.authored_hotspot_position or removed.approach_direction is not None:
             raise ValueError(f"Story removed positioned or oriented native hotspot: {room.name}/{removed.id}")
+        if removed.image_walk_points:
+            raise ValueError(f"Story removed object with image walk points: {room.name}/{removed.id}")
         if removed.initial_image_state is not None:
             raise ValueError(f"Story removed object with an authored starting image: {room.name}/{removed.id}")
         if removed.initial_object_classes:
@@ -4541,6 +4543,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 except KeyError as error:
                     raise ValueError(f"Story removed native object image palette color: {room.name}/{hotspot.id}") from error
                 hotspot = replace(hotspot, extra_image_states=extras)
+            if old_hotspot.image_walk_points:
+                hotspot = replace(hotspot, image_walk_points=old_hotspot.image_walk_points)
             if old_hotspot.initial_image_state is not None:
                 hotspot = replace(hotspot, initial_image_state=old_hotspot.initial_image_state)
             authored_hotspots.append(hotspot)
