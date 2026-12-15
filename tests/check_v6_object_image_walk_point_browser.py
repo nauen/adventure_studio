@@ -14,16 +14,16 @@ from replay_v6_object_image_walk_point import fixture, ROOM, PANEL
 def click_room_point(page, x, y):
     preview = page.locator("#native-object-walk-preview")
     preview.scroll_into_view_if_needed()
-    image = preview.locator("img:visible").first
-    expect(image).to_be_visible()
-    image.scroll_into_view_if_needed()
-    image.evaluate("(img) => img.decode()")
-    width, height = image.evaluate("(img) => [img.naturalWidth, img.naturalHeight]")
-    box = image.bounding_box()
-    assert width == 320 and height == 200 and box
-    scale = min(box["width"] / width, box["height"] / height, 1)
-    page.mouse.click(box["x"] + (box["width"] - width * scale) / 2 + x * scale,
-                     box["y"] + (box["height"] - height * scale) / 2 + y * scale)
+    point = page.wait_for_function("""([x, y]) => {
+        const image = document.querySelector("#native-object-walk-preview .image-frame img");
+        if (!image?.complete || image.naturalWidth !== 320 || image.naturalHeight !== 200) return false;
+        const box = image.getBoundingClientRect();
+        if (!box.width || !box.height) return false;
+        const scale = Math.min(box.width / 320, box.height / 200, 1);
+        return [Math.round(box.x + (box.width - 320 * scale) / 2 + x * scale),
+                Math.round(box.y + (box.height - 200 * scale) / 2 + y * scale)];
+    }""", arg=[x, y]).json_value()
+    page.mouse.click(*point)
 
 
 
