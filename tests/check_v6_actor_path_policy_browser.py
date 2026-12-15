@@ -14,7 +14,7 @@ from gradio_browser_v6_costume_preload import download, open_project, select
 
 ROOM, OBJECT, ACTOR = "Service", "StatusPanel", "SpeakerTechnician"
 CASES = (("Open", None), ("Pull", ACTOR_FREE_PATH_KIND), ("Close", ACTOR_FOLLOW_PATH_KIND))
-X, Y = 128, 45
+X, Y = 104, 45
 
 
 def configure(page, kind, number):
@@ -27,9 +27,9 @@ def configure(page, kind, number):
     select(page, "native-action-actor", ACTOR)
     if kind == "Actor laufen lassen":
         for tag, value in (("x", X), ("y", Y)):
-            number = page.locator(f"#native-action-{tag} input")
-            number.fill(str(value))
-            number.press("Tab")
+            field = page.locator(f"#native-action-{tag} input")
+            field.fill(str(value))
+            field.press("Tab")
     page.locator("#native-action-add").click()
     expect(page.locator("#native-action-steps textarea")).to_have_value(
         re.compile(rf"^{number}\..*{re.escape(ACTOR)}", re.M))

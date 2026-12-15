@@ -38,7 +38,7 @@ def observe(output, process):
                                 ("Close", "guided-again", 45, 76)):
         _click(*VERBS[verb])
         _click(*PANELS["status"][2])
-        result[label] = point(label, 128, lo, hi)
+        result[label] = point(label, 104, lo, hi)
     assert result["guided"][1] - result["free"][1] > 22
     assert abs(result["guided"][1] - result["guided-again"][1]) < 3
     return result
