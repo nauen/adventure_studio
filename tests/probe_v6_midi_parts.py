@@ -8,6 +8,7 @@ import sys
 import time
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from PIL import ImageGrab
 
@@ -16,7 +17,6 @@ from adventure_studio.scumm_station_probe import PANELS, _click, close_rgb, run
 from adventure_studio.studio_export import export_native_project
 from adventure_studio.studio_midi_tracks import _write_vlq
 from adventure_studio.studio_sequences import append_sequence_step, create_music_group, compose_story_project
-from check_v6_named_native_inspection import extract
 from replay_station_v6_balanced_scene_pause import OPEN, CLOSE, ROOF
 from station_music_bus_stop_scenario import ROOM, PANEL
 from adventure_studio.studio_project import parse_studio_project
@@ -105,11 +105,18 @@ def observe(output, process):
 if __name__ == "__main__":
     output = Path(sys.argv[1])
     output.mkdir(parents=True, exist_ok=True)
-    raw = fixture()
-    (output / "input-project.json").write_text(raw)
-    with patch("adventure_studio.scumm_music_groups.music_group_command", native_command):
-        archive = export_native_project(raw, Path(os.environ["ADVENTURE_STUDIO_SCUMMC"]), output/"game.zip")
-    game = extract(archive, output/"linked")
+    if len(sys.argv) > 2:
+        archive = Path(sys.argv[2])
+    else:
+        raw = fixture()
+        (output / "input-project.json").write_text(raw)
+        with patch("adventure_studio.scumm_music_groups.music_group_command", native_command):
+            archive = export_native_project(raw, Path(os.environ["ADVENTURE_STUDIO_SCUMMC"]), output/"game.zip")
+    game = output / "linked"
+    game.mkdir(exist_ok=True)
+    with ZipFile(archive) as linked:
+        for name in ("tentacle.000", "tentacle.001", "game-goal.json", "project.json"):
+            (game / name).write_bytes(linked.read(name))
     report = run(game, output/"probe", game/"project.json", service_check_only=True,
                  engine_debug=True, raw_pcm=True, service_observer=observe)
     assert report["service_check_passed"]
