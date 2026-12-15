@@ -4493,7 +4493,7 @@ def make_app():
                     *((name, name) for name in native_action_actor_ids(raw, room, kind))]
 
         def native_transfer_actor_choices(raw, room, kind, selected):
-            if raw is None:
+            if raw is None or kind in MUSIC_GROUP_ACTIONS:
                 return gr.skip()
             choices = action_source_choices(raw, room, kind)
             if kind == RESTORE_ACTION_LABEL_KIND:
@@ -5282,6 +5282,13 @@ def make_app():
         def native_action_labels(kind, raw=None, room=None, actor=None, animation=None,
                                  target=None, source_id=None):
             updates = list(action_field_labels(kind, raw, room, actor, animation))
+            if kind in MUSIC_GROUP_ACTIONS:
+                # The music picker must open with its own choices, not an
+                # empty actor list published by the preceding group action.
+                music_choices = action_source_choices(raw, room, kind)
+                updates[6].update(choices=music_choices)
+                if not any(value == actor for _, value in music_choices):
+                    updates[6]["value"] = None
             if kind in OBJECT_CLASS_ACTIONS:
                 updates[0] = gr.update(visible=not class_action_named(kind, target),
                                        label="Objektklasse (1–32)", precision=0)
@@ -5315,7 +5322,7 @@ def make_app():
         def refresh_action_actor_options(raw, room, kind):
             # These text steps have no actor field. A late state refresh must
             # not replace the choices for a speech step just selected by hand.
-            if raw is None or kind in ROOM_TEXT_LAYOUT_KINDS:
+            if raw is None or kind in (*ROOM_TEXT_LAYOUT_KINDS, *MUSIC_GROUP_ACTIONS):
                 return gr.skip()
             return gr.update(choices=action_source_choices(raw, room, kind))
 
