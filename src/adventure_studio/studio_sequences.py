@@ -4629,7 +4629,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        shared_room_routes=native.shared_room_routes,
                        state_lists=native.state_lists, state_grids=native.state_grids,
                        object_classes=native.object_classes, named_calculations=native.named_calculations,
-                       checkpoint_music_modes=native.checkpoint_music_modes,
+                       checkpoint_music_modes=native.checkpoint_music_modes, music_groups=native.music_groups,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,

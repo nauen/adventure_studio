@@ -41,6 +41,35 @@ class MusicGroupContract(unittest.TestCase):
         with self.assertRaises(ValueError):
             SetMusicGroupCapacityStep(0, 9)
 
+    def test_project_round_trip_keeps_labels_slots_and_actions(self):
+        from dataclasses import replace
+        from adventure_studio.scumm_project import InteractionSequence, canonical_json, parse_document
+        from adventure_studio.studio_sequences import compose_story_project
+        from station_music_bus_stop_scenario import PANEL, PLAYER_A, ROOM, seed
+
+        story, raw = seed()
+        document = parse_document(raw)
+        groups = (MusicGroup("Grundthema", 2),)
+        steps = (AssignMusicGroupStep(2, PLAYER_A), SetMusicGroupCapacityStep(2, 1),
+                 SetMusicGroupLevelStep(2, 37))
+        inter = InteractionSequence(ROOM, PANEL, "Close", steps)
+        edited = replace(document, music_groups=groups,
+                         interaction_sequences=(*document.interaction_sequences, inter))
+        encoded = canonical_json(edited)
+        for data in (encoded, compose_story_project(story, encoded)):
+            reopened = parse_document(data)
+            self.assertEqual(reopened.music_groups, groups)
+            self.assertEqual(next(seq for seq in reopened.interaction_sequences
+                                  if (seq.room, seq.hotspot_id, seq.verb) == (ROOM, PANEL, "Close")).steps, steps)
+        with self.assertRaisesRegex(ValueError, "vorhandene Musikgruppe"):
+            parse_document(canonical_json(replace(edited, music_groups=())))
+        with self.assertRaisesRegex(ValueError, "eindeutigen Namen"):
+            parse_document(canonical_json(replace(edited, music_groups=(*groups, MusicGroup("grundthema", 4)))))
+        bad = replace(inter, steps=(AssignMusicGroupStep(2, "nicht_vorhanden"),))
+        with self.assertRaisesRegex(ValueError, "MIDI-Musikstück"):
+            parse_document(canonical_json(replace(
+                edited, interaction_sequences=(*document.interaction_sequences, bad))))
+
 
 if __name__ == "__main__":
     unittest.main()
