@@ -18,6 +18,29 @@ class CatalogEditorRow:
     status: str
 
 
+
+LANGUAGE_PAGE_SIZE = 15
+
+
+def translation_page(row: CatalogEditorRow, page: int, draft=None):
+    if not row.translations and type(page) is int and page == 0:
+        return ()
+    if type(page) is not int or not 0 <= page * LANGUAGE_PAGE_SIZE < len(row.translations):
+        raise ValueError("Bitte eine gültige Sprachgruppe wählen.")
+    start = page * LANGUAGE_PAGE_SIZE
+    values = row.translations[start:start + LANGUAGE_PAGE_SIZE]
+    return tuple((language, draft.get(language, saved) if draft is not None else saved)
+                 for language, saved in values)
+
+
+def stage_translation_page(row: CatalogEditorRow, page: int, draft, texts):
+    visible = translation_page(row, page)
+    if len(texts) < len(visible):
+        raise ValueError("Bitte den Story-Text erneut auswählen.")
+    return {**dict(row.translations), **draft,
+            **{language: value for (language, _), value in zip(visible, texts)}}
+
+
 def new_language_catalog(source: str, targets: tuple[str, ...]) -> LanguageCatalog:
     """Start an empty catalog without supplying fake translations."""
     if not isinstance(source, str) or not re.fullmatch(r"[a-z]{2}", source):
