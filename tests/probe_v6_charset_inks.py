@@ -43,7 +43,11 @@ def two_inks(upstream, output):
                         for i, value in enumerate(image.getdata())])
         result.save(bitmap)
     target = output / "two-inks.char"
-    subprocess.run([str(upstream / "char"), "-ibmp", str(bitmap), "-ochar", str(target)], check=True)
+    char = next((path for path in upstream.rglob("char")
+                 if path.is_file() and os.access(path, os.X_OK)), None)
+    if char is None:
+        raise FileNotFoundError("ScummC charset converter was not built")
+    subprocess.run([str(char), "-ibmp", str(bitmap), "-ochar", str(target)], check=True)
     data = target.read_bytes()
     native = parse_scummc_charset(data)
     assert native.bits_per_pixel == 2 and {1, 2} <= set(native.glyphs[ord("S")].pixels)
