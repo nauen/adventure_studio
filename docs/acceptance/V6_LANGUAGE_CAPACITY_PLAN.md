@@ -58,3 +58,18 @@ zeigt im Testspiel 4, 4 und 2 Einträge und das Zurückblättern zum Anfang.
 Der kompakte Fünfer-Pfad bleibt davon getrennt. Damit sind größere
 gültige Kataloge im regulären Editor nutzbar; nicht alle Dialogkontexte,
 Schriften oder Übersetzungswege sind vollständig abgenommen.
+
+## Die bisherige Kataloggrenze bei 16 Sprachen entfällt
+
+Im [Leuchtturm-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/49618549887/artifacts/16916598438)
+wurde ein Katalog mit 17 Sprachen im normalen Studio angehängt, gespeichert
+und am Desktop und bei 430 px wieder geöffnet. Beide Exporte waren bytegleich
+(SHA-256 `8a3eed5972152542f93e78be368b81d45a6226c6e791c25a4dfecb7dcba01ab2`).
+
+Im unveränderten ScummVM war Türkisch auf der fünften Menüseite auswählbar.
+Objektname, Untertitel und Sprachausgabe wechselten; ein leerer Platz änderte
+die Auswahl nicht. Laden stellte die Sprache und ihren sichtbaren
+Menüzustand wieder her. Beide bisherigen Leuchtturm-Enden wurden erreicht.
+Sprachcode-, Text- und Schriftprüfung bleiben bestehen. Der Nachweis zeigt,
+dass 16 keine native Grenze ist; er ist keine Aussage über beliebig große
+Kataloge und keine vollständige Abnahme des Lokalisierungsumfangs.
