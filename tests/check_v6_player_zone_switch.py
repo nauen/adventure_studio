@@ -111,6 +111,10 @@ def native(output):
     from replay_station_cue_capture import VERBS
     from replay_station_room_notice import DEFAULT_TEXT
 
+    # The native upper-left border marker changes with the active player.
+    # Measure only the actual single-line notice area, not that marker.
+    notice_area = (224, *DEFAULT_TEXT[1:])
+
     archive = output / "430.zip"
     assert archive.read_bytes() == (output / "1440.zip").read_bytes()
     game = extract(archive, output / "linked")
@@ -144,10 +148,10 @@ def native(output):
 
         park()
         time.sleep(.35)
-        baseline = frame().crop(DEFAULT_TEXT)
+        baseline = frame().crop(notice_area)
 
         def ink(shot):
-            return sum(ImageChops.difference(baseline, shot.crop(DEFAULT_TEXT)).convert("L").histogram()[25:])
+            return sum(ImageChops.difference(baseline, shot.crop(notice_area)).convert("L").histogram()[25:])
 
         def silent(label, seconds):
             deadline = time.monotonic() + seconds
@@ -181,7 +185,7 @@ def native(output):
             demand_position(label + "-position", x)
             wait(lambda picture: ink(picture) < 20, label + "-cleared")
             silent(label + "-remains-clear", .75)
-            return shot.crop(DEFAULT_TEXT)
+            return shot.crop(notice_area)
 
         entered = crossing("left-zone-entry", 56)
         exited = crossing("left-zone-departure", 288)
