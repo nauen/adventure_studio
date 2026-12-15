@@ -40,9 +40,9 @@ def visible_language_labels(path):
 def run(output, require_visible_selector=False, paged=False, force_subtitles=False):
     proof = json.loads((output / "browser-localization.json").read_text())
     assert proof["passed"]
-    pitch = {**PITCH, "fi": 550, "nl": 770} if paged else PITCH
+    pitch = {**PITCH, "fi": 550, "tr": 770} if paged else PITCH
     if paged:
-        assert proof["languages"] == ["cs", "da", "de", "en", "es", "fi", "fr", "hu", "it", "nl"]
+        assert proof["languages"] == ["cs", "da", "de", "en", "es", "fi", "fr", "hu", "it", "nl", "no", "pl", "pt", "ro", "sk", "sv", "tr"]
         assert sha256((output / "adventure.zip").read_bytes()).hexdigest() == proof["archive_sha256"]
     assert sha256((output / "lighthouse-with-language.studio.json").read_bytes()).hexdigest() == proof["saved_sha256"]
     game, saves, frames = (output / name for name in ("game", "saves", "frames"))
@@ -175,9 +175,10 @@ def run(output, require_visible_selector=False, paged=False, force_subtitles=Fal
                 fi_name, fi_caption, fi_latency = speak("fi", "fi")
                 assert changes(en_name, fi_name, (300, 472, 680, 492)) > 25
                 assert changes(en_caption, fi_caption, CAPTION_REGION) > 25
-                click_language(423)
-                click_language(267)  # Dutch, second slot on page three.
-                chosen = "nl"
+                for _ in range(3):  # Page two to page five.
+                    click_language(423)
+                click_language(215)  # Turkish, first and only slot on page five.
+                chosen = "tr"
             else:
                 click_language(215)
                 chosen = "de"
