@@ -207,4 +207,10 @@ def build_language_catalog_controls(gr):
         remove.click(lambda *args: edit_entry(*args, delete=True), [*shared, status_filter, pick, selected], outputs,
                      concurrency_id="language-editor", concurrency_limit=1)
 
+        def on_project_load(story_raw, native_raw, path):
+            return (*refresh(story_raw, native_raw, True, path, "all"),
+                    gr.update(value="all"), *field_view(None))
+
+        return on_project_load, [setup, edit, summary, pick, status_filter, *form_outputs]
+
     return bind

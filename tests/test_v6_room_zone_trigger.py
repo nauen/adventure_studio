@@ -3,7 +3,7 @@ from unittest import TestCase
 from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_interaction_sequences
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.scumm_zone_trigger import WalkZoneTrigger
+from adventure_studio.scumm_zone_trigger import WalkZoneTrigger, emit_zone_watcher
 from adventure_studio.studio_sequences import author_room_walkbox, edit_room_cue_action, save_room_cue
 from adventure_studio.studio_walkbox_exchange import export_room_walkbox_exchange, preview_room_walkbox_exchange
 from adventure_studio.studio_walkbox_history import WalkboxHistory, record_walkbox_edit, redo_walkbox_edit, undo_walkbox_edit
@@ -41,6 +41,26 @@ class RoomZoneTriggerTest(TestCase):
         self.assertIn("if (isScriptRunning(ASZoneWatch0)) stopScript(ASZoneWatch0);", source)
         emptied, _ = save_room_cue(raw, "Service", cue, "Wartungszugang", zone_trigger="")
         self.assertNotIn('"zone_trigger"', emptied)
+
+    def test_switching_the_controlled_figure_resamples_without_a_false_crossing(self):
+        for edge in ("enter", "leave"):
+            with self.subTest(edge=edge):
+                trigger = WalkZoneTrigger(edge, 2)
+                source = emit_zone_watcher("Watch", trigger, "                    StartCue();\n")
+                # The initial sample and each changed player establish a baseline;
+                # only the current actor crossing a box edge starts the cue.
+                self.assertIn("ASZoneActor = VAR_EGO;\n        ASZonePrevious = ", source)
+                self.assertIn(
+                    "if (ASZoneActor != VAR_EGO) {\n"
+                    "                ASZoneActor = VAR_EGO;\n"
+                    "                ASZonePrevious = ASZoneNow;\n"
+                    "            } else if (ASZoneNow != ASZonePrevious) {",
+                    source,
+                )
+                condition = "ASZoneNow" if edge == "enter" else "!ASZoneNow"
+                self.assertIn(f"if ({condition}) {{\n                    StartCue();", source)
+        fixed = emit_zone_watcher("Watch", WalkZoneTrigger("enter", 2, "SpeakerRobot"), "")
+        self.assertNotIn("ASZoneActor", fixed)
 
     def test_zone_trigger_cannot_be_global_or_retargeted_silently(self):
         for zone, other in ((WalkZoneTrigger("enter", 3), {}), (WalkZoneTrigger("enter", 1, "Missing"), {}),
