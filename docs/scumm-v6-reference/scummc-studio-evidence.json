@@ -3151,13 +3151,14 @@
     "builtin:clearCharsetMask": {
       "status": "Prüfbedarf",
       "bereich": "Text und Ton",
-      "studio": "Nicht mit „Laufenden Dialog oder Meldung beenden“ oder „Bildtext zeichnen“ gleichsetzen. Ein eigener beobachtbarer Autorenfall für das Zurücksetzen der nativen Textmaske ist noch nicht geprüft.",
+      "studio": "Nicht mit „Laufenden Dialog oder Meldung beenden“ oder „Bildtext zeichnen“ gleichsetzen. Im normalen Station-7-Raum bleiben aktive Glyphen beim Löschen der nativen Maske vollständig sichtbar.",
       "export": "ScummC kodiert Kernel-Unterbefehl 110. In ScummVM löscht der Befehl nur den Maskenpuffer, nicht die separat gespeicherten Textpixel oder die Stimme.",
-      "offen": "Neuzeichnen im selben Raum mit unverändertem Text und laufender Ansage beobachten. Erst danach entscheiden, wie diese eigenständige Wirkung ohne Rohbefehl im Studio bedienbar wird.",
+      "offen": "Unverändertes ScummVM: Paletten-Neuzeichnen bestätigt (5.376 geänderte Bildpunkte), 6.852 Textpixel vor und nach dem Aufruf pixelgleich; Meldung endet wie die Kontrolle regulär. Das belegt nur den Standardraum, keine Maskenebene 0 mit belegten Bildressourcen. Zuerst eine sichtbare Wirkung dieser Ebene nachweisen; keine eigene Bedienung oder Abnahme behauptet.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L1011-L1012",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3226-L3228",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/gfx.cpp#L1321-L1331"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/gfx.cpp#L1321-L1331",
+        "https://github.com/nauen/adventure_studio/actions/runs/49537567102/artifacts/16879216710"
       ]
     },
     "builtin:actorNeverZClip": {
