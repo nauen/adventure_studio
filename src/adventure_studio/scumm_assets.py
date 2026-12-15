@@ -98,6 +98,10 @@ class RoomHotspot:
     initial_object_classes: tuple[int, ...] = ()
     extra_image_states: tuple[ObjectImageState, ...] = ()  # IM04 onward
     initial_image_state: int | None = None  # None preserves automatic starts
+    image_walk_points: tuple[tuple[int, int, int], ...] = ()  # image, relative x, relative y
+
+    def image_walk_offset(self, number: int) -> tuple[int, int]:
+        return next(((x, y) for state, x, y in self.image_walk_points if state == number), (0, 0))
 
     def image_state(self, number: int) -> ObjectImageState | None:
         if number in (1, 2, 3):
@@ -485,6 +489,20 @@ def _validate(room: RoomAsset) -> None:
                 raise ValueError(f"{room.name}/{hotspot.id}: Das Startbild muss ein vorhandenes Objektbild sein.")
             if start != 0 and hotspot.id in initially_hidden_objects(room):
                 raise ValueError(f"{room.name}/{hotspot.id}: Dieses Objekt bleibt bis zum Rätsel oder Dialog verborgen.")
+        previous_state = 0
+        if not isinstance(hotspot.image_walk_points, tuple):
+            raise ValueError("Anlaufpunkte benötigen vorhandene, eindeutig ausgewählte Objektbilder.")
+        for point in hotspot.image_walk_points:
+            if (not isinstance(point, tuple) or len(point) != 3
+                    or any(type(value) is not int for value in point)):
+                raise ValueError("Anlaufpunkte benötigen ein Objektbild und ganzzahlige Koordinaten.")
+            number, x, y = point
+            if (not previous_state < number <= MAX_OBJECT_IMAGE_STATE
+                    or hotspot.image_state(number) is None):
+                raise ValueError("Anlaufpunkte benötigen vorhandene, eindeutig ausgewählte Objektbilder.")
+            if not all(-32768 <= value <= 32767 for value in (x, y)):
+                raise ValueError("Der Anlaufpunkt liegt außerhalb des nativen Koordinatenbereichs.")
+            previous_state = number
         indexed = hotspot.indexed_sprite_states
         if (type(indexed) is not tuple or any(type(i) is not int or not 1 <= i <= MAX_OBJECT_IMAGE_STATE for i in indexed)
                 or tuple(sorted(set(indexed))) != indexed):
@@ -1428,7 +1446,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 stem = object_image_stem(hotspot.id, state)
                 masks = ", ".join(f'"{stem}Z{layer:02}.bmp"' for layer in range(1, len(image.masks) + 1))
                 mask_arg = f", {{ {masks} }}" if masks else ""
-                entries.append(f'{{ 0, 0, "{stem}.bmp"{mask_arg} }}')
+                walk_x, walk_y = hotspot.image_walk_offset(state)
+                entries.append(f'{{ {walk_x}, {walk_y}, "{stem}.bmp"{mask_arg} }}')
             parts.append(f'        states = {{ {", ".join(entries)} }};\n')
             start = hotspot.initial_image_state
             if start is None:
