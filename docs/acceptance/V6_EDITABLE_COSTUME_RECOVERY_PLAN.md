@@ -121,3 +121,14 @@ addiert X und subtrahiert Y für die folgenden sichtbaren Ebenen.
 Ältere Projekte behalten ihre bisherigen Standardwerte und gespeicherten
 Felder. Andere COST-Profile, aus Skripten stammende Rollen sowie nicht
 belegte Varianten bleiben separat offen.
+
+## Direkt aus dem Spielpaket
+
+Unter Figuren und Kostüme lässt sich das Spiel-ZIP jetzt direkt öffnen.
+Das Kostüm und die Palette seines Einsatzraums auswählen, Vorschau
+prüfen und die Kopie übernehmen. Keine Dateien entpacken und keinen
+Ablageraum als Farbvorgabe erraten. In [Station 7](https://github.com/nauen/adventure_studio/actions/runs/49666188689/artifacts/16938968409) wurde die Kopie
+der Pilotin zugewiesen, ihr Ost-Gang bearbeitet und das Projekt am Handy
+bytegleich wieder geöffnet und exportiert. West-Gang und Signalpose,
+beide Enden und der Kontrollspielstand bleiben erhalten. Skripte und
+Tonzuordnungen werden nicht übernommen.
