@@ -55,7 +55,7 @@ def grouped_reference_source(story, raw):
     return raw
 
 
-def author(evidence, output, author_only=False, *, classic_file=None):
+def author(evidence, output, author_only=False, *, classic_file=None, linked=False):
     from playwright.sync_api import expect, sync_playwright
     from gradio_browser_v6_costume_preload import download, open_project, select
 
@@ -106,13 +106,30 @@ def author(evidence, output, author_only=False, *, classic_file=None):
             try:
                 open_project(page, path, width == 430)
                 if width == 1440:
-                    page.locator("#native-costume-view-source input[type=file]").set_input_files(str(costume))
-                    page.locator("#native-costume-view-palette input[type=file]").set_input_files(str(palette))
-                    field = page.locator("#native-costume-recovery-name :is(input,textarea)").first
-                    field.fill(NAME)
-                    save = page.locator("#native-costume-recovery-save")
-                    expect(save).to_be_enabled()
-                    save.click()
+                    if linked:
+                        source_widget = page.locator("#linked-costume-archive")
+                        source_widget.locator("input[type=file]").set_input_files(str(archive))
+                        expect(source_widget.get_by_text(archive.name, exact=False).first).to_be_visible()
+                        page.locator("#linked-costume-load").click()
+                        for element, pattern in (("choice", r"^Kostüm 2 · abgelegt in Raum 2"),
+                                                 ("palette", r"^Raum 5(?: |$)")):
+                            widget = page.locator(f"#linked-costume-{element}")
+                            widget.get_by_role("combobox").click()
+                            widget.get_by_role("option", name=re.compile(pattern)).click()
+                        page.locator("#linked-costume-name input").fill(NAME)
+                        page.locator("#linked-costume-preview").click()
+                        expect(page.locator("#linked-costume-note")).to_contain_text(f"{NAME}: 3 Bilder")
+                        expect(page.locator("#linked-costume-image img").first).to_be_visible()
+                        expect(page.locator("#linked-costume-apply")).to_be_enabled()
+                        page.locator("#linked-costume-apply").click()
+                    else:
+                        page.locator("#native-costume-view-source input[type=file]").set_input_files(str(costume))
+                        page.locator("#native-costume-view-palette input[type=file]").set_input_files(str(palette))
+                        field = page.locator("#native-costume-recovery-name :is(input,textarea)").first
+                        field.fill(NAME)
+                        save = page.locator("#native-costume-recovery-save")
+                        expect(save).to_be_enabled()
+                        save.click()
                     expect(report).to_have_value("Actor-/Costume-Daten geändert und validiert")
                 select(page, "native-costume-select", NAME)
                 select(page, "native-animation-direction", "E")
@@ -134,6 +151,10 @@ def author(evidence, output, author_only=False, *, classic_file=None):
                     assert saved_story == story and by_direction(parse_document(saved_raw)) == by_direction(parse_document(target))
                 else:
                     expect(page.locator("#native-timeline-step input")).to_have_value("1. Bild0_1")
+                    if linked:
+                        reopened = output / "phone.studio.json"
+                        download(page, "studio-project-save", "studio-project-download", reopened)
+                        assert reopened.read_bytes() == saved.read_bytes()
                 if not author_only:
                     download(page, "native-game-export-button", "native-game-export-file", output / f"game-{width}.zip")
             except Exception:
@@ -196,4 +217,5 @@ if __name__ == "__main__":
     else:
         custom = next((Path(arg.split("=", 1)[1]) for arg in sys.argv[3:]
                        if arg.startswith("--classic-source=")), None)
-        author(Path(sys.argv[1]), output, "--author-only" in sys.argv[3:], classic_file=custom)
+        author(Path(sys.argv[1]), output, "--author-only" in sys.argv[3:], classic_file=custom,
+               linked="--linked" in sys.argv[3:])
