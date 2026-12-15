@@ -965,8 +965,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             load(edited)
             page.get_by_role("tab", name="Rätsel", exact=True).click()
             expect(recipe_title).to_have_value("Sicherung erfolgreich repariert.", timeout=30000)
-            expect(recipe_first).to_have_value("BrokenFuse", timeout=30000)
-            expect(recipe_second).to_have_value("Wire", timeout=30000)
+            expect(recipe_first).to_have_value(re.compile("^Defekte Sicherung"), timeout=30000)
+            expect(recipe_second).to_have_value(re.compile("^Draht"), timeout=30000)
             expect(recipe_result).to_have_value("Reparierte Sicherung", timeout=30000)
             report["recipe_edited_and_reopened"] = True
             page.get_by_role("tab", name="Native Interaktionsabläufe").click()
