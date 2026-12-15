@@ -83,7 +83,11 @@ def open_project(browser, path, width=1440):
     page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
     expect(page.locator("#story-change-report textarea, #story-change-report input")).to_have_value(
         "Gemeinsames Studio-Projekt geladen", timeout=60000)
-    pointer(page, "[role=tab]", "Native Interaktionsabläufe")
+    if width == 430:
+        page.get_by_role("button", name="More tabs", exact=True).click()
+        page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
+    else:
+        pointer(page, "[role=tab]", "Native Interaktionsabläufe")
     expect(page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)).to_have_attribute("aria-selected", "true")
     return page
 
