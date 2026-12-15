@@ -11,6 +11,7 @@ from adventure_studio.scumm_project import parse_document
 from adventure_studio.scumm_room_notice import DEBUG_CHECKPOINT_KIND
 from adventure_studio.scumm_zone_trigger import WalkZoneTrigger
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_service import add_decoration, change_position
 from adventure_studio.studio_sequences import append_sequence_step, set_sequence_condition
 from station_assigned_walkbox_fixture_contract import prepare
 from examples.build_station import EXAMPLE, author_project
@@ -18,6 +19,8 @@ from tempfile import TemporaryDirectory
 
 ROOM, PANEL = "Service", "StatusPanel"
 VAR = "ZoneCount"
+GAUGE = "ZoneGauge"
+GAUGE_CLICK = (432, 280)
 CASES = (
     ("Beim Betreten links prüfen", "enter", "Wenn eine Figur eine Laufzone betritt", 1),
     ("Beim Verlassen links prüfen", "leave", "Wenn eine Figur eine Laufzone verlässt", 10),
@@ -25,16 +28,18 @@ CASES = (
 
 
 def seed():
+    story = add_decoration(EXAMPLE.read_text(), ROOM, GAUGE, "Zonenanzeige", "Prüfanzeige der Laufzonen.").story_json
+    story = change_position(story, GAUGE, 112, 40).story_json
     with TemporaryDirectory() as work:
-        _, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        _, raw = parse_studio_project(author_project(story, Path(work)))
     raw = prepare(raw)
     raw = append_sequence_step(raw, ROOM, PANEL, "Close", "Spielfigur wechseln",
                                "SpeakerRobot", None, None, None)
     for value in (0, 1, 10, 11, 12, 21, 22):
-        raw = append_sequence_step(raw, ROOM, PANEL, "Pull", DEBUG_CHECKPOINT_KIND, None, None,
+        raw = append_sequence_step(raw, ROOM, GAUGE, "Pull", DEBUG_CHECKPOINT_KIND, None, None,
                                    None, None, subtitle=f"AS_ZONE_READ_{value}")
-        raw = set_sequence_condition(raw, f"{ROOM}|{PANEL}|Pull", f"var:{VAR}", value)
-    return EXAMPLE.read_text(), raw
+        raw = set_sequence_condition(raw, f"{ROOM}|{GAUGE}|Pull", f"var:{VAR}", value)
+    return story, raw
 
 
 def verify(raw):
@@ -133,14 +138,14 @@ def native(output):
             ImageGrab.grab().save(folder / ("unreached-" + label + ".png"))
             raise AssertionError(f"Native check did not reach {label}")
 
-        def act(verb):
+        def act(verb, target=PANELS["status"][2]):
             _click(*VERBS[verb])
             time.sleep(.32)
-            _click(*PANELS["status"][2])
+            _click(*target)
 
         def read(expected):
             offset = log.stat().st_size
-            act("Pull")
+            act("Pull", GAUGE_CLICK)
             def got_reading():
                 with log.open("rb") as stream:
                     stream.seek(offset)
