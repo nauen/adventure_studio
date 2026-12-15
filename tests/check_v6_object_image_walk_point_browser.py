@@ -1,4 +1,5 @@
 """Choose two points on the normal room image and preserve them when reopening."""
+from contextlib import suppress
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -40,22 +41,34 @@ def run(output):
         for width, entry, stored in ((1440, seed, saved), (430, saved, mobile)):
             page = browser.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
             page.set_default_timeout(60000)
+            for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
+                page.route(f"https://{host}/**", lambda route: route.abort())
             try:
+                print(f"{width} px: Projekt öffnen", flush=True)
                 open_project(page, entry, width == 430)
+                print(f"{width} px: Raumobjekt wählen", flush=True)
                 select(page, "native-hotspot", PANEL)
                 report = page.locator("#native-object-walk-point textarea, #native-object-walk-point input")
+                print(f"{width} px: Gespeicherten Anfangspunkt prüfen", flush=True)
                 expect(report).to_have_value("Bild 1: 56, 40" if width == 1440 else "Bild 1: 48, 100")
                 for state, x in ((1, 48), (4, 196)):
+                    print(f"{width} px: Objektbild wählen", flush=True)
                     select(page, "native-object-walk-image", f"Bild {state}")
                     if width == 1440:
+                        print(f"{width} px: Auf die Raumgrafik klicken", flush=True)
                         click_room_point(page, x, 100)
+                    print(f"{width} px: Anlaufpunkt auslesen", flush=True)
                     expect(report).to_have_value(f"Bild {state}: {x}, 100")
+                print(f"{width} px: Studio-Projekt speichern", flush=True)
                 download(page, "studio-project-save", "studio-project-download", stored)
                 verify(stored)
+                print(f"{width} px: Spiel exportieren", flush=True)
                 download(page, "native-game-export-button", "native-game-export-file", output / f"{width}.zip")
             except Exception:
-                page.screenshot(path=str(output / f"failure-{width}.png"), timeout=10000)
-                (output / f"failure-{width}.txt").write_text(page.locator("body").aria_snapshot())
+                with suppress(Exception):
+                    (output / f"failure-{width}.txt").write_text(page.locator("body").aria_snapshot(timeout=3000))
+                with suppress(Exception):
+                    page.screenshot(path=str(output / f"failure-{width}.png"), timeout=5000)
                 raise
             finally:
                 page.close()
