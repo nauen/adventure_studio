@@ -2266,7 +2266,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def power_checkpoint_pixels(frame):
                     # Scene-only counts: the consumed ingredients/result must
                     # not reappear in the Workshop, even outside inventory.
-                    return scene_marker_pixels(output, frame, (*ingredient_rgbs, result_rgb)) + [
+                    return [recipe_scene_pixels(frame, rgb) for rgb in recipe_objects] + [
                         _bound_actor_measure(output, frame, rgb, box_region)[0]
                         for rgb in (closed_rgb, powered_rgb)]
 
