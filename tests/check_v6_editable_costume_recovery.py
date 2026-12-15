@@ -116,7 +116,7 @@ def author(evidence, output, author_only=False, *, classic_file=None, linked=Fal
                             widget = page.locator(f"#linked-costume-{element}")
                             widget.get_by_role("combobox").click()
                             widget.get_by_role("option", name=re.compile(pattern)).click()
-                        page.locator("#linked-costume-name input").fill(NAME)
+                        page.locator("#linked-costume-name :is(input,textarea)").fill(NAME)
                         page.locator("#linked-costume-preview").click()
                         expect(page.locator("#linked-costume-note")).to_contain_text(f"{NAME}: 3 Bilder")
                         expect(page.locator("#linked-costume-image img").first).to_be_visible()
