@@ -383,7 +383,7 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
-    if isinstance(step, ObjectImageCursorStep):
+    if isinstance(step, (ObjectImageCursorStep, *MUSIC_GROUP_STEP_TYPES)):
         return True
     if isinstance(step, ObjectStateStep) and step.is_remote:
         # A later read (or background write) must not be reordered by Escape.

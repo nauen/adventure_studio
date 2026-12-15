@@ -70,6 +70,38 @@ class MusicGroupContract(unittest.TestCase):
             parse_document(canonical_json(replace(
                 edited, interaction_sequences=(*document.interaction_sequences, bad))))
 
+    def test_native_export_preserves_active_track_assignment_and_escape_order(self):
+        from adventure_studio.scumm_assets import scummc_room_source
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences, named_music_bootstrap_assets
+        from adventure_studio.scumm_project import DelayStep, InteractionSequence, MusicCueStep, parse_document
+        from station_music_bus_stop_scenario import PANEL, PLAYER_A, ROOM, seed
+
+        _, raw = seed()
+        document = parse_document(raw)
+        assignment = AssignMusicGroupStep(2, PLAYER_A)
+        owner = f"ASMusic_{PLAYER_A}"
+        direct_reference = InteractionSequence(ROOM, PANEL, "Close", (assignment,))
+        self.assertEqual(named_music_bootstrap_assets((direct_reference,), document.rooms), {owner: PLAYER_A})
+        inter = InteractionSequence(ROOM, PANEL, "Close",
+                                    (DelayStep(2), MusicCueStep("start", PLAYER_A), assignment,
+                                     SetMusicGroupCapacityStep(2, 1), SetMusicGroupLevelStep(2, 37)),
+                                    skippable=True)
+        room = next(room for room in document.rooms if room.name == ROOM)
+        emitted = inject_interaction_sequences(
+            scummc_room_source(room), ROOM, (inter,), document.actors, document.costumes,
+            room, inventory_rooms=document.rooms, music_assets=document.music_assets,
+            music_groups=(MusicGroup("Grundthema", 2),))
+        case = emitted.split("case Close:", 1)[1].split("case LookAt:", 1)[0]
+        regular, skip = case.split("} override {", 1)
+        for part in (regular, skip):
+            calls = [f"imStartSound(ResRoom::{owner});", f"imSetVolchan(ResRoom::{owner},2);",
+                     "imSetVolchanEntry(2,1);", "imSetChannelVolume(2,47);"]
+            offsets = [part.index(call) for call in calls]
+            self.assertEqual(offsets, sorted(offsets))
+        self.assertIn("ASCommittedSteps = 0;", case)
+        self.assertIn("if (ASCommittedSteps < 2)", skip)
+        self.assertNotIn("delaySeconds", skip)
+
 
 if __name__ == "__main__":
     unittest.main()
