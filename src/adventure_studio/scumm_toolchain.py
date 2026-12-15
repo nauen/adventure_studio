@@ -727,6 +727,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 text_slots=text_slots, action_labels=action_labels,
                                                 notice_names=notice_names,
                                                 checkpoint_music_modes=document.checkpoint_music_modes,
+                                                music_groups=document.music_groups,
                                                  **({"native_inspection": inspection}
                                                     if inspection is not None and inspection[0].room == room.name else {}))
         if shared_aliases:
