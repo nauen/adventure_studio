@@ -19,6 +19,9 @@ from .scumm_music_loop import (
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
 from .scumm_music_stop_all import STOP_ALL_MUSIC_KIND, StopAllMusicStep
+from .scumm_music_groups import (ASSIGN_MUSIC_GROUP, MUSIC_GROUP_ACTIONS, SET_MUSIC_GROUP_CAPACITY,
+                                 SET_MUSIC_GROUP_LEVEL, AssignMusicGroupStep, SetMusicGroupCapacityStep,
+                                 SetMusicGroupLevelStep, add_music_group, group_target, target_group)
 from .scumm_music_master_level import (MASTER_MUSIC_LEVEL_READ, MASTER_MUSIC_LEVEL_SET,
                                      ReadMasterMusicLevelStep, SetMasterMusicLevelStep)
 from .scumm_speech_placement import SpeechPlacement
@@ -5767,6 +5770,12 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{MUSIC_QUEUE_VALUE_KIND}: {MUSIC_QUEUE_QUERIES[step.query][0]} → {step.name}"
     if isinstance(step, ReadMasterMusicLevelStep):
         return f"{MASTER_MUSIC_LEVEL_READ}: {step.name}"
+    if isinstance(step, AssignMusicGroupStep):
+        return f"{ASSIGN_MUSIC_GROUP}: {step.music_id}"
+    if isinstance(step, SetMusicGroupLevelStep):
+        return f"{SET_MUSIC_GROUP_LEVEL}: {step.percent} %"
+    if isinstance(step, SetMusicGroupCapacityStep):
+        return f"{SET_MUSIC_GROUP_CAPACITY}: {step.capacity or 8}"
     if isinstance(step, SetMasterMusicLevelStep):
         return f"{MASTER_MUSIC_LEVEL_SET}: {step.value}"
     if isinstance(step, SampleMusicStatusStep):
@@ -6172,6 +6181,18 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Spielwert zum Speichern des Musik-Gesamtpegels wählen.")
         step = ReadMasterMusicLevelStep(target_id[4:])
+    elif kind in MUSIC_GROUP_ACTIONS:
+        group = target_group(target_id)
+        if kind == ASSIGN_MUSIC_GROUP:
+            if not actor_id:
+                raise ValueError("Bitte ein vorhandenes MIDI-Musikstück wählen.")
+            step = AssignMusicGroupStep(group, actor_id)
+        elif type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Bitte eine ganze Zahl eingeben.")
+        elif kind == SET_MUSIC_GROUP_LEVEL:
+            step = SetMusicGroupLevelStep(group, int(amount))
+        else:
+            step = SetMusicGroupCapacityStep(group, int(amount))
     elif kind == MASTER_MUSIC_LEVEL_SET:
         if isinstance(target_id, str) and target_id.startswith("var:"):
             step = SetMasterMusicLevelStep(target_id[4:])
@@ -6627,6 +6648,11 @@ def _resolve_action_box(document, room, kind, choice):
         if candidate == choice:
             return int(candidate.split(":")[1])
     raise ValueError("Bitte den Laufbereich im aktuellen Raum erneut auswählen.")
+
+
+def create_music_group(raw: str, label: str) -> str:
+    document = parse_document(raw)
+    return _checked(replace(document, music_groups=add_music_group(document.music_groups, label)))
 
 
 def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
@@ -7121,6 +7147,12 @@ def _step_fields(step):
         return (MUSIC_QUEUE_VALUE_KIND, MUSIC_QUEUE_QUERIES[step.query][0], None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, ReadMasterMusicLevelStep):
         return (MASTER_MUSIC_LEVEL_READ, None, None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, AssignMusicGroupStep):
+        return (ASSIGN_MUSIC_GROUP, step.music_id, None, group_target(step.group), None, None, None, "S")
+    if isinstance(step, SetMusicGroupLevelStep):
+        return (SET_MUSIC_GROUP_LEVEL, None, None, group_target(step.group), step.percent, None, None, "S")
+    if isinstance(step, SetMusicGroupCapacityStep):
+        return (SET_MUSIC_GROUP_CAPACITY, None, None, group_target(step.group), step.capacity or 8, None, None, "S")
     if isinstance(step, SetMasterMusicLevelStep):
         target, amount = (("var:" + step.value, None) if isinstance(step.value, str) else ("fixed", step.value))
         return (MASTER_MUSIC_LEVEL_SET, None, None, target, amount, None, None, "S")

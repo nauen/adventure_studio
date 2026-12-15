@@ -102,6 +102,21 @@ class MusicGroupContract(unittest.TestCase):
         self.assertIn("if (ASCommittedSteps < 2)", skip)
         self.assertNotIn("delaySeconds", skip)
 
+    def test_regular_sequence_actions_keep_named_group_selection_on_edit(self):
+        from adventure_studio.scumm_music_groups import ASSIGN_MUSIC_GROUP, SET_MUSIC_GROUP_LEVEL, group_target
+        from adventure_studio.studio_sequences import append_sequence_step, create_music_group, sequence_step_fields
+        from station_music_bus_stop_scenario import PANEL, PLAYER_A, ROOM, seed
+
+        _, raw = seed()
+        raw = create_music_group(raw, "Grundthema")
+        key = (ROOM, PANEL, "Close")
+        raw = append_sequence_step(raw, *key, ASSIGN_MUSIC_GROUP, PLAYER_A, None, group_target(0), None)
+        raw = append_sequence_step(raw, *key, SET_MUSIC_GROUP_LEVEL, None, None, group_target(0), 0)
+        self.assertEqual(sequence_step_fields(raw, "|".join(key), 0)[:5],
+                         (ASSIGN_MUSIC_GROUP, PLAYER_A, None, group_target(0), None))
+        self.assertEqual(sequence_step_fields(raw, "|".join(key), 1)[:5],
+                         (SET_MUSIC_GROUP_LEVEL, None, None, group_target(0), 0))
+
 
 if __name__ == "__main__":
     unittest.main()

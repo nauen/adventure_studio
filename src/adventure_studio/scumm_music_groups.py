@@ -8,6 +8,20 @@ ASSIGN_MUSIC_GROUP = "Musikstück einer Gruppe zuordnen"
 SET_MUSIC_GROUP_LEVEL = "Lautstärke einer Musikgruppe ändern"
 SET_MUSIC_GROUP_CAPACITY = "Gleichzeitige Stücke einer Musikgruppe begrenzen"
 
+MUSIC_GROUP_ACTIONS = (ASSIGN_MUSIC_GROUP, SET_MUSIC_GROUP_LEVEL, SET_MUSIC_GROUP_CAPACITY)
+
+
+def group_target(slot: int) -> str:
+    return f"music-group:{slot}"
+
+
+def target_group(value: str) -> int:
+    if isinstance(value, str):
+        for slot in range(GROUP_COUNT):
+            if value == group_target(slot):
+                return slot
+    raise ValueError("Eine vorhandene Musikgruppe auswählen.")
+
 
 def _label(value: str) -> str:
     if (not isinstance(value, str) or not value.strip()
