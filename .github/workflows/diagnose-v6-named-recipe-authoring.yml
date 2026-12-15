@@ -58,6 +58,10 @@ jobs:
         run: |
           python -m unittest test_named_recipe_authoring test_studio_service test_lighthouse_story
           python tests/check_v6_named_recipe_authoring.py /tmp/named-recipe-authoring
+      - name: Play the exact matched browser exports in stock ScummVM
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_v6_named_recipe_authoring.py /tmp/named-recipe-authoring
       - uses: actions/upload-artifact@v4
         if: always()
         with:

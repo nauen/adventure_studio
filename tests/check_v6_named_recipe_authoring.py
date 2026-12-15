@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from playwright.sync_api import expect, sync_playwright
 
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_service import add_room_item
+from adventure_studio.studio_service import add_room_item, change_position
 from adventure_studio.story_document import parse_story_document
 from examples.build_lighthouse import EXAMPLE, author_project
 from gradio_browser_v6_costume_preload import download
@@ -28,6 +28,10 @@ def run(output):
         story, native = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
     story = add_room_item(story, "Workshop", "ScrapMetal", "Metallstück", "Ein Rest Metall.", "pickup").story_json
     story = add_room_item(story, "Workshop", "SpareSolder", "Lötzinn", "Ein Stück Lötzinn.", "pickup").story_json
+    # Leave the original passage at X280..296 clear; automatic placement
+    # put the first test ingredient on top of that passage.
+    story = change_position(story, "ScrapMetal", 153, 114).story_json
+    story = change_position(story, "SpareSolder", 224, 114).story_json
     seed.write_text(canonical_studio_project(story, native))
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
