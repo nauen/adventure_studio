@@ -491,7 +491,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     )
     notice_names = (NoticeNameBindings(document, language_catalog if localize_story else None)
                     if name_slots else None)
-    if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues or renamed_objects:
+    from .scumm_recipe_inspection import PREFIX as RECIPE_INSPECTION_PREFIX, recipe_instrumentation
+    recipe_probes = (recipe_instrumentation(document, native_inspection)
+                     if native_inspection is not None
+                     and native_inspection.interaction.startswith(RECIPE_INSPECTION_PREFIX) else {})
+    if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues or renamed_objects or recipe_probes:
         from .scumm_assets import (initial_object_class_symbols, inventory_use_sources, object_arrival_rooms,
                                    room_combination_bindings, scummc_room_source)
         sources = inventory_use_sources(document.rooms)
@@ -499,7 +503,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         class_symbols = initial_object_class_symbols(document.rooms)
         for room in document.rooms:
             if not (localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues
-                    or room.name in renamed_objects):
+                    or room.name in renamed_objects or room.name in recipe_probes):
                 continue
             room_source = scummc_room_source(room, language_catalog if localize_story else None,
                                    graphical_language_buttons=graphical_language_buttons,
@@ -512,7 +516,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                    combination_bindings=room_combination_bindings(room.name, document.rooms),
                                    traversed_passages=traversed_passages,
                                    runtime_object_names=renamed_objects.get(room.name),
-                                   initial_class_symbols=class_symbols)
+                                   initial_class_symbols=class_symbols,
+                                   recipe_probe=recipe_probes.get(room.name))
             if graphical_language_buttons and action_labels.names:
                 room_source = refresh_action_labels_after_language_change(room_source, qualified=True)
             (resources / f"{room.name}.scc").write_text(room_source, encoding="utf-8")
@@ -634,7 +639,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     if native_inspection is not None:
         from .scumm_native_inspection import (INSPECTION_SCRATCH, bind_inspection_point,
                                               declare_inspection_rooms, inspection_points)
-        inspection = bind_inspection_point(document, sequences, native_inspection)
+        if not recipe_probes:
+            inspection = bind_inspection_point(document, sequences, native_inspection)
         if any(point.uses_scratch for point in inspection_points(native_inspection)):
             # Only the separate test export carries this measurement slot.
             if INSPECTION_SCRATCH in header or INSPECTION_SCRATCH in bootstrap:

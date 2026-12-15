@@ -1120,7 +1120,7 @@ def make_app():
             raise gr.Error(f"Nativer SCUMM-Export fehlgeschlagen: {error}") from error
 
     def native_inspection_game(raw, scummc_path, linked, story_raw, translation_file, interaction, variable,
-                               extra_values=None, boot_variable=None, boot_number=None, pause="after"):
+                               extra_values=None, boot_variable=None, boot_number=None, pause="after", recipe=None):
         if raw is None or not scummc_path.strip():
             raise gr.Error("Bitte ein natives Projekt und die vorhandene Export-Toolchain wählen.")
         from uuid import uuid4
@@ -1131,10 +1131,14 @@ def make_app():
             document = parse_document(raw)
             captions = {value: name for name, value in inspection_value_choices(document, interaction)}
             nonce = uuid4().hex[:12]
-            point = (NativeInspectionWatches.from_selection(interaction, (variable, *extra_values), nonce,
-                                                           captions, pause=pause)
-                     if extra_values else NativeInspectionPoint(
-                         interaction, variable, nonce, captions.get(variable), pause=pause))
+            if recipe:
+                from .scumm_recipe_inspection import recipe_watches
+                point = recipe_watches(document, recipe, nonce, pause=pause)
+            else:
+                point = (NativeInspectionWatches.from_selection(interaction, (variable, *extra_values), nonce,
+                                                               captions, pause=pause)
+                         if extra_values else NativeInspectionPoint(
+                             interaction, variable, nonce, captions.get(variable), pause=pause))
             point = name_inspection_rooms(document, point)
             catalog_raw = (Path(translation_file).read_text(encoding="utf-8")
                            if translation_file else None)
@@ -2850,8 +2854,10 @@ def make_app():
                 info="Legt die tatsächlich verwendeten Spielobjekte und geprüften Linker-Einstellungen separat im ZIP ab.")
             native_game_button = gr.Button("Natives SCUMM-ZIP bauen", elem_id="native-game-export-button")
             native_game_download = gr.File(label="SCUMM-Spiel", elem_id="native-game-export-file")
-            gr.Markdown("**Testspiel prüfen:** Spielwerte am aktuell gewählten Interaktionsablauf messen. "
-                        "Das separate Testspiel hält dort an; der normale Export bleibt unverändert.")
+            gr.Markdown("**Testspiel prüfen:** Hier hält nur das separate Testspiel an. Der normale Export bleibt unverändert.")
+            native_inspection_recipe = gr.Dropdown(
+                label="Inventarkombination prüfen", elem_id="native-inspection-recipe",
+                info="Optional. Misst beide Zutaten und das Ergebnis. Ohne Auswahl gilt der aktuelle Interaktionsablauf.")
             native_inspection_value = gr.Dropdown(label="Messwert beobachten", elem_id="native-inspection-value")
             native_inspection_extra = gr.Dropdown(label="Weitere Messwerte", multiselect=True,
                                                    elem_id="native-inspection-extra")
@@ -8891,11 +8897,19 @@ def make_app():
         native_boot_variable.change(lambda name: gr.update(visible=bool(name)),
                                     [native_boot_variable], [native_boot_number],
                                     queue=False, show_progress="hidden")
+        from .scumm_recipe_inspection import recipe_choices
+        native_state.change(
+            lambda raw: gr.update(choices=recipe_choices(parse_document(raw)) if raw else []),
+            [native_state], [native_inspection_recipe], queue=False, show_progress="hidden")
+        native_inspection_recipe.change(
+            lambda recipe: (gr.update(visible=not recipe), gr.update(visible=not recipe)),
+            [native_inspection_recipe], [native_inspection_value, native_inspection_extra],
+            queue=False, show_progress="hidden")
         native_inspection_build.click(native_inspection_game,
                                       [native_state, scummc_path, native_linked, state,
                                        native_translation_file, native_sequence, native_inspection_value,
                                        native_inspection_extra, native_boot_variable, native_boot_number,
-                                       native_inspection_pause],
+                                       native_inspection_pause, native_inspection_recipe],
                                       [native_inspection_download, native_inspection_point, native_inspection_result])
         native_inspection_log.change(native_inspection_read, [native_inspection_log, native_inspection_point],
                                     [native_inspection_result])
