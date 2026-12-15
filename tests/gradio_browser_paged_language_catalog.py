@@ -7,7 +7,7 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, expect, sync_playwright
 
 from adventure_studio.localization import LanguageCatalog, LocalizedLine, canonical_catalog_json, parse_catalog
 from adventure_studio.scumm_project import parse_document
@@ -103,9 +103,21 @@ def edit_or_verify_last_page(page, document, story, *, edit):
     preview = source[:86] + ("…" if len(source) > 86 else "")
     note = next(h for room in document.rooms if room.name == "Harbor" for h in room.hotspots if h.id == "HarborNote")
     wanted = f"Harbor · {note.label or note.id}: Name · {preview}"
-    picker.click()
-    picker.press_sequentially(wanted, delay=20)
-    page.get_by_role("option", name=re.compile("^" + re.escape(wanted) + r" \(.*\)$")).click()
+    option = page.get_by_role("option", name=re.compile("^" + re.escape(wanted) + r" \(.*\)$"))
+    # Project load refreshes the form; a queued refresh may close an open list.
+    # Reopen the ordinary chooser if that happens, never submit a raw catalog key.
+    for _ in range(3):
+        if not option.is_visible():
+            picker.press("Escape")
+            picker.click()
+        try:
+            option.click(timeout=3500)
+            break
+        except PlaywrightTimeout:
+            continue
+    else:
+        raise AssertionError(f"Could not select the visible translation row {wanted!r}")
+    expect(page.locator("#studio-language-original textarea")).to_have_value(source)
     german = page.locator("#studio-language-translation-3 textarea")
     expect(german).to_be_visible()
     if edit:
