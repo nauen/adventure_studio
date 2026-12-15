@@ -10,12 +10,12 @@ from adventure_studio.scumm_project import canonical_json, parse_document
 from adventure_studio.scumm_station_probe import PANELS, _click, run
 from adventure_studio.scumm_walk_target import WALK_TO_OBJECT_KIND
 from adventure_studio.studio_project import parse_studio_project
-from adventure_studio.studio_sequences import append_sequence_step
+from adventure_studio.studio_sequences import append_sequence_step, set_sequence_condition
 from adventure_studio.scumm_binary import parse_chunks, _descendants
 from check_v6_named_native_inspection import extract
 from examples.build_station import EXAMPLE, author_project
 from replay_station_authored_walk_targets import actor_walk_controls
-from replay_station_v6_balanced_scene_pause import CLOSE, OPEN
+from replay_station_v6_balanced_scene_pause import OPEN
 
 ROOM, PANEL = "Service", "StatusPanel"
 
@@ -32,10 +32,11 @@ def fixture(folder):
     raw = canonical_json(replace(doc, rooms=tuple(room if r.name == ROOM else r for r in doc.rooms)))
     raw = append_sequence_step(raw, ROOM, PANEL, "LookAt", WALK_TO_OBJECT_KIND,
                                "SpeakerTechnician", None, PANEL, None)
-    raw = append_sequence_step(raw, ROOM, PANEL, "Close", "Objektzustand setzen",
-                               None, None, PANEL, 2)
+    raw = append_sequence_step(raw, ROOM, PANEL, "Open", "Objektzustand setzen",
+                               None, None, PANEL, 4)
+    raw = set_sequence_condition(raw, f"{ROOM}|{PANEL}|Open", PANEL, 2)
     return story, append_sequence_step(raw, ROOM, PANEL, "Open", "Objektzustand setzen",
-                                None, None, PANEL, 4)
+                                      None, None, PANEL, 2)
 
 
 def read_walk_points(game):
@@ -58,7 +59,7 @@ def read_walk_points(game):
 def observe(output, process):
     _, use, wait = actor_walk_controls(output, process)
     original = wait("actor-before-native-object-walk", tech=32, robot=288)
-    _click(*CLOSE)
+    _click(*OPEN)
     _click(*PANELS["status"][2])
     time.sleep(.55)
     use(PANELS["status"][2])
