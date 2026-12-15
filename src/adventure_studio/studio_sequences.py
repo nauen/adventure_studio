@@ -111,6 +111,7 @@ from .scumm_actor_reset import ACTOR_RESET_KIND, ACTOR_RESET_MODES, ActorResetSt
 from .scumm_queued_actor_turn import (HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND, TURN_FIGURE_KIND,
                                       ActorTurnPolicyStep, QueuedActorTurnStep)
 from .scumm_actor_scale import ActorScaleStep
+from .scumm_actor_paths import ACTOR_FOLLOW_PATH_KIND, ACTOR_PATH_KINDS, ActorPathPolicyStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND, RoomPaletteTransition, palette_transition_frames
 from .scumm_frame_wait import DIALOGUE_STOP_KIND, DIALOGUE_WAIT_KIND, FRAME_WAIT_KIND, StopActiveMessage, WaitForActiveMessage, WaitScriptUpdates
@@ -5627,6 +5628,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{step.actor_id} · {next(label for label, mode in ACTOR_RESET_MODES if mode == step.mode)}"
     if isinstance(step, QueuedActorTurnStep):
         return f"{step.actor_id} · {TURN_FIGURE_KIND} ({step.direction})"
+    if isinstance(step, ActorPathPolicyStep):
+        return f"{step.kind}: {step.actor_id}"
     if isinstance(step, ActorTurnPolicyStep):
         kind = RELEASE_FIGURE_FACING_KIND if step.enabled else HOLD_FIGURE_FACING_KIND
         return f"{step.actor_id} · {kind}"
@@ -6576,6 +6579,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = ActorResetStep(actor_id, target_id if target_id is not None else "keep_heading")
     elif kind == TURN_FIGURE_KIND:
         step = QueuedActorTurnStep(actor_id, direction)
+    elif kind in ACTOR_PATH_KINDS:
+        step = ActorPathPolicyStep(actor_id, kind == ACTOR_FOLLOW_PATH_KIND)
     elif kind in (HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND):
         step = ActorTurnPolicyStep(actor_id, kind == RELEASE_FIGURE_FACING_KIND)
     elif kind in ("Auf Actor warten", WAIT_ACTOR_REDRAW_KIND):
@@ -6969,6 +6974,8 @@ def _step_fields(step):
         return (ACTOR_RESET_KIND, step.actor_id, None, step.mode, None, None, None, "S")
     if isinstance(step, QueuedActorTurnStep):
         return (TURN_FIGURE_KIND, step.actor_id, None, None, None, None, None, step.direction)
+    if isinstance(step, ActorPathPolicyStep):
+        return (step.kind, step.actor_id, None, None, None, None, None, "S")
     if isinstance(step, ActorTurnPolicyStep):
         kind = RELEASE_FIGURE_FACING_KIND if step.enabled else HOLD_FIGURE_FACING_KIND
         return (kind, step.actor_id, None, None, None, None, None, "S")
