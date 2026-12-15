@@ -12,14 +12,19 @@ from replay_v6_object_image_walk_point import fixture, ROOM, PANEL
 
 
 def click_room_point(page, x, y):
-    image = page.locator("#native-object-walk-preview img").first
+    preview = page.locator("#native-object-walk-preview")
+    preview.scroll_into_view_if_needed()
+    image = preview.locator("img:visible").first
     expect(image).to_be_visible()
     image.scroll_into_view_if_needed()
+    image.evaluate("(img) => img.decode()")
     width, height = image.evaluate("(img) => [img.naturalWidth, img.naturalHeight]")
     box = image.bounding_box()
     assert width == 320 and height == 200 and box
-    image.click(position={"x": (x + .5) * box["width"] / width,
-                          "y": (y + .5) * box["height"] / height})
+    scale = min(box["width"] / width, box["height"] / height, 1)
+    page.mouse.click(box["x"] + (box["width"] - width * scale) / 2 + x * scale,
+                     box["y"] + (box["height"] - height * scale) / 2 + y * scale)
+
 
 
 def verify(path):
