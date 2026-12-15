@@ -77,9 +77,12 @@ def analyze(raw, frequency):
     blocks = [signal[pos:pos + width] for pos in range(0, len(signal)-width, hop)]
     levels = [2 * max(_energy(block, RATE, frequency + df) for df in (-4, 0, 4)) ** .5 / width
               for block in blocks]
-    threshold = max(100.0, max(levels) * .32)
-    edges = [i * hop / RATE for i, value in enumerate(levels[1:], 1)
-             if levels[i-1] < threshold <= value]
+    pulse_width = int(.02 * RATE)
+    rms = [(sum(sample * sample for sample in signal[pos:pos+pulse_width])/pulse_width)**.5
+           for pos in range(0, len(signal)-pulse_width, pulse_width)]
+    threshold = max(120, max(rms) * .23)
+    edges = [i*.02 for i, current in enumerate(rms[1:], 1)
+             if current >= threshold and current > 2.4 * max(100, rms[i-1])]
     intervals = [b-a for a,b in zip(edges, edges[1:]) if b-a > .16]
     return {"peak": max(levels), "onsets": len(edges),
             "period": median(intervals) if intervals else None}
@@ -106,6 +109,7 @@ def observe(output, process):
         time.sleep(3.35)
         end = pcm.stat().st_size // 4 * 4
         samples = pcm.read_bytes()[start:end]
+        (output / (label + ".pcm")).write_bytes(samples)
         readings[label] = [analyze(samples, frequency) for frequency in FREQ]
         (output / "midi-tempo-key-readings.json").write_text(json.dumps(readings, indent=2) + "\n")
 

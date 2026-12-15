@@ -1,41 +1,39 @@
-name: Tempo und Tonhöhe im unveränderten ScummVM prüfen
+name: Vorhandenen Tempo- und Tonhöhen-Test erneut abspielen
 on:
   push:
     branches: ['diagnostics/v6-midi-tempo-key']
 permissions:
   contents: read
+  actions: read
 jobs:
-  probe:
+  replay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install stock ScummVM and build dependencies
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '49521737660'
+          name: v6-midi-tempo-key-probe
+          path: /tmp/tempo-source
+      - name: Install stock ScummVM
         run: |
           python -m pip install 'Pillow>=10,<13'
           bash .github/scripts/prepare-native-apt.sh
-          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
-      - name: Compile pinned ScummC
-        run: |
-          git init /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          git checkout --quiet FETCH_HEAD
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-      - name: Measure timing and pitch of the same native MIDI player
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick
+      - name: Measure musical attacks from unchanged archive
         env:
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
           PYTHONPATH: src:tests:.
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_v6_midi_tempo_key.py /tmp/midi-tempo-key-probe
+        run: |
+          echo 'a31a1f676b79a214e47e213fb559c759f59b0b03dce303c828f496ff1ac9b31c  /tmp/tempo-source/game.zip' | sha256sum -c
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/probe_v6_midi_tempo_key.py /tmp/tempo-replay /tmp/tempo-source/game.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v6-midi-tempo-key-probe
-          path: /tmp/midi-tempo-key-probe
+          name: v6-midi-tempo-key-replay
+          path: /tmp/tempo-replay
           if-no-files-found: warn
