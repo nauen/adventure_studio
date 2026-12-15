@@ -23,7 +23,9 @@ def choose(page, name, label):
     if field.input_value() != label:
         field.click()
         option = widget.get_by_role("option", name=label, exact=True)
-        if not option.is_visible():
+        if name == "native-action-kind" and not option.is_visible():
+            # The long action picker virtualizes results; the short group and
+            # music pickers show all their options and may still be updating.
             field.press("Control+a")
             field.press_sequentially(label, delay=8)
         expect(option).to_be_visible()
