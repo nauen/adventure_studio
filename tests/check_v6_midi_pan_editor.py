@@ -18,7 +18,7 @@ from gradio_browser_v6_costume_preload import download, open_project
 from station_music_bus_stop_scenario import ROOM, PANEL
 
 TRACK = "PulseTheme"
-ACTIONS = (("Close", "pan", -64), ("LookAt", "pan", 63), ("Push", "pan", 0))
+ACTIONS = (("Close", "pan", -64), ("LookAt", "pan", 63), ("Pull", "pan", 0))
 
 def score():
     data = bytearray(b"\x00\xff\x51\x03\x07\xa1\x20")
@@ -90,7 +90,7 @@ def run(output):
                         if level is not None:
                             page.locator("#native-action-amount input").fill(str(level))
                         page.locator("#native-action-add").click()
-                        expect(report).to_have_value(re.compile(re.escape(f"{kind}: {TRACK}")))
+                        expect(report).to_have_value(re.compile(re.escape(f"{kind}: {TRACK} · {level}")))
                     download(page, "studio-project-save", "studio-project-download", saved)
                     stored_story, native = parse_studio_project(saved.read_text())
                     assert stored_story == story
@@ -98,7 +98,7 @@ def run(output):
                 else:
                     choose(page, "native-condition-sequence", f"{ROOM} / {PANEL} / Close [sonst/immer]")
                     expect(report).to_have_value(re.compile(re.escape(f"{TRACK} · -64")))
-                    choose(page, "native-condition-sequence", f"{ROOM} / {PANEL} / Push [sonst/immer]")
+                    choose(page, "native-condition-sequence", f"{ROOM} / {PANEL} / Pull [sonst/immer]")
                     expect(report).to_have_value(re.compile(re.escape("PulseTheme · 0")))
                 download(page, "native-game-export-button", "native-game-export-file", archive)
             except Exception:

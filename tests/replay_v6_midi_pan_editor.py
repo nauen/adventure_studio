@@ -9,7 +9,7 @@ import time
 from PIL import ImageGrab
 from adventure_studio.scumm_station_probe import PANELS, _click, close_rgb, run
 from check_v6_named_native_inspection import extract
-from replay_station_v6_balanced_scene_pause import OPEN, CLOSE, ROOF
+from replay_station_v6_balanced_scene_pause import OPEN, CLOSE, PULL, ROOF
 from check_station_midi_prepared_audio import _energy, read_stereo_s16le
 
 RATE = 44100
@@ -17,7 +17,7 @@ STATES = (
     (OPEN, "center", "42afea"),
     (CLOSE, "left", "2ec99e"),
     ((310, 534), "right", "f0d23d"),
-    ((410, 534), "restored", "9d64ba"),
+    (PULL, "restored", "50697d"),
 )
 
 
