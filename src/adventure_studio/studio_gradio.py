@@ -4536,6 +4536,10 @@ def make_app():
             if kind == MUSIC_PLAYBACK_ACTIONS["pitch"]:
                 return gr.update(value="Verschiebt die Tonhöhe gegenüber dem Original. "
                                        "0 Halbtöne stellt die ursprüngliche Tonhöhe wieder her.", visible=True)
+            if kind == MUSIC_PLAYBACK_ACTIONS["pan"]:
+                return gr.update(value="Verschiebt ein laufendes Stück im Stereo-Klangbild. "
+                                       "Negative Werte verschieben nach links, positive nach rechts. "
+                                       "0 stellt die Verteilung aus der MIDI-Datei wieder her.", visible=True)
             if kind in MUSIC_PART_ACTIONS.values():
                 return gr.update(value="Ändert nur den gewählten Kanal eines bereits laufenden MIDI-Stücks.",
                                  visible=True)
@@ -4894,8 +4898,11 @@ def make_app():
                         gr.update(label="Farbziel (0–255)" if copy else "Zweiter Palettenplatz (0–255)", visible=True, precision=0),
                         gr.update(visible=False), gr.update(visible=True), *[gr.update(visible=False) for _ in range(3)])
             if kind in MUSIC_PLAYBACK_ACTIONS.values():
-                label = ("Tempo (%; 100 = normal)" if kind == MUSIC_PLAYBACK_ACTIONS["tempo"]
-                         else "Halbtöne (−12 bis +12)")
+                label = {
+                    MUSIC_PLAYBACK_ACTIONS["tempo"]: "Tempo (%; 100 = normal)",
+                    MUSIC_PLAYBACK_ACTIONS["pitch"]: "Halbtöne (−12 bis +12)",
+                    MUSIC_PLAYBACK_ACTIONS["pan"]: "Stereo (−64 links bis +63 rechts)",
+                }[kind]
                 return (gr.update(label=label, visible=True, precision=0),
                         *[gr.update(visible=False) for _ in range(4)],
                         gr.update(label="Laufendes Musikstück", visible=True, allow_custom_value=False),

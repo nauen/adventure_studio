@@ -5773,8 +5773,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, ReadMasterMusicLevelStep):
         return f"{MASTER_MUSIC_LEVEL_READ}: {step.name}"
     if isinstance(step, MusicPlaybackStep):
-        unit = "%" if step.operation == "tempo" else "Halbtöne"
-        return f"{MUSIC_PLAYBACK_ACTIONS[step.operation]}: {step.music_id} · {step.value} {unit}"
+        unit = {"tempo": " %", "pitch": " Halbtöne", "pan": ""}[step.operation]
+        return f"{MUSIC_PLAYBACK_ACTIONS[step.operation]}: {step.music_id} · {step.value}{unit}"
     if isinstance(step, MusicPartStep):
         level = f" · {step.percent} %" if step.percent is not None else ""
         return f"{MUSIC_PART_ACTIONS[step.operation]}: {part_label(step.music_id, step.channel)}{level}"

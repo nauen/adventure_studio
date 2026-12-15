@@ -4,6 +4,7 @@ from dataclasses import dataclass
 MUSIC_PLAYBACK_ACTIONS = {
     "tempo": "Tempo eines Musikstücks ändern",
     "pitch": "Tonhöhe eines Musikstücks ändern",
+    "pan": "Musikstück nach links oder rechts verschieben",
 }
 
 
@@ -22,6 +23,9 @@ class MusicPlaybackStep:
         elif self.operation == "pitch":
             if type(self.value) is not int or not -12 <= self.value <= 12:
                 raise ValueError("Das v6-Zielprofil verschiebt die Tonhöhe um bis zu eine Oktave.")
+        elif self.operation == "pan":
+            if type(self.value) is not int or not -64 <= self.value <= 63:
+                raise ValueError("Die Stereoverschiebung muss zwischen −64 und +63 liegen.")
         else:
             raise ValueError("Unbekannte Änderung an einem Musikstück.")
 
@@ -33,4 +37,6 @@ def music_playback_command(step: MusicPlaybackStep, resolve_midi) -> str:
         # representable rate is 255/128, just below the displayed 200%.
         speed = min(255, (step.value * 128 + 50) // 100)
         return f"imPlayerSetSpeed({player},{speed});"
+    if step.operation == "pan":
+        return f"imPlayerSetPan({player},{step.value});"
     return f"imPlayerSetTranspose({player},0,{step.value});"

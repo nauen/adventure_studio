@@ -19,6 +19,13 @@ class MusicPlaybackContract(unittest.TestCase):
                 self.assertEqual(music_playback_command(step, lambda _: "Theme"),
                                  f"imPlayerSetTranspose(Theme,0,{semitones});")
 
+    def test_pan_moves_a_running_piece_without_resetting_individual_channel_pan(self):
+        for position in (-64, -32, 0, 32, 63):
+            with self.subTest(position=position):
+                step = MusicPlaybackStep("Theme", "pan", position)
+                self.assertEqual(music_playback_command(step, lambda _: "Theme"),
+                                 f"imPlayerSetPan(Theme,{position});")
+
     def test_normal_actions_survive_combined_studio_save_and_resolve_track(self):
         from adventure_studio.scumm_bootstrap import named_music_bootstrap_assets
         from adventure_studio.scumm_music_playback import MUSIC_PLAYBACK_ACTIONS
@@ -29,7 +36,7 @@ class MusicPlaybackContract(unittest.TestCase):
 
         story, raw = seed()
         key = (ROOM, PANEL, "Close")
-        for operation, value in (("tempo", 150), ("pitch", -5)):
+        for operation, value in (("tempo", 150), ("pitch", -5), ("pan", -64)):
             raw = append_sequence_step(raw, *key, MUSIC_PLAYBACK_ACTIONS[operation],
                                        None, None, PLAYER_A, value)
         saved = canonical_studio_project(story, raw)
@@ -38,7 +45,8 @@ class MusicPlaybackContract(unittest.TestCase):
         doc = parse_document(reopened)
         item = next(seq for seq in doc.interaction_sequences if (seq.room, seq.hotspot_id, seq.verb) == key)
         self.assertEqual(item.steps, (MusicPlaybackStep(PLAYER_A, "tempo", 150),
-                                      MusicPlaybackStep(PLAYER_A, "pitch", -5)))
+                                      MusicPlaybackStep(PLAYER_A, "pitch", -5),
+                                      MusicPlaybackStep(PLAYER_A, "pan", -64)))
         self.assertEqual(named_music_bootstrap_assets((item,), doc.rooms), {f"ASMusic_{PLAYER_A}": PLAYER_A})
         self.assertEqual(sequence_step_fields(reopened, "|".join(key), 0)[:5],
                          (MUSIC_PLAYBACK_ACTIONS["tempo"], None, None, PLAYER_A, 150))
@@ -46,7 +54,7 @@ class MusicPlaybackContract(unittest.TestCase):
             append_sequence_step(reopened, *key, MUSIC_PLAYBACK_ACTIONS["tempo"], None, None, "Missing", 100)
 
     def test_invalid_values_rejected(self):
-        for operation, value in (("tempo", 201), ("tempo", True), ("pitch", -13), ("pitch", 13), ("missing", 0)):
+        for operation, value in (("tempo", 201), ("tempo", True), ("pitch", -13), ("pitch", 13), ("pan", -65), ("pan", 64), ("pan", 0.1), ("missing", 0)):
             with self.subTest(operation=operation, value=value), self.assertRaises(ValueError):
                 MusicPlaybackStep("Theme", operation, value)
 
