@@ -2056,6 +2056,8 @@ def make_app():
             with gr.Row():
                 native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", SWITCH_PLAYER_KIND, *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, ACTOR_LEAVE_KIND, ACTOR_RESET_KIND, "Auf Actor warten", WAIT_ACTOR_REDRAW_KIND, WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, RESTORE_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, OBJECT_IMAGE_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_SHADOW_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", ACTOR_RENAME_KIND, TURN_FIGURE_KIND, HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_SET_KIND, ACTOR_APPROACH_WIDTH_SET, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *PUZZLE_FLAG_ACTIONS, *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *TEXT_CHARSET_LABELS.values(), *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", STOP_ALL_MUSIC_KIND, MASTER_MUSIC_LEVEL_SET, MUSIC_LEVEL_KIND, *MUSIC_GROUP_ACTIONS, MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, STOP_OTHER_SCRIPTS_KIND, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
+                native_group_track = gr.Dropdown(label="Laufendes Musikstück", visible=False,
+                                                    elem_id="native-action-music-track")
                 native_animation = gr.Dropdown(label="Costume-Animation", elem_id="native-action-animation")
                 native_target = gr.Dropdown(label="Zielobjekt / Zielraum / Spielvariable (var:Name)", allow_custom_value=True, elem_id="native-action-target")
                 native_cue_target = gr.Radio(label="Hintergrundablauf", visible=False, elem_id="native-action-cue")
@@ -4420,8 +4422,7 @@ def make_app():
 
         def action_source_choices(raw, room, kind):
             if kind in MUSIC_GROUP_ACTIONS:
-                return [(asset.id, asset.id) for asset in parse_document(raw).music_assets] if (
-                    raw and kind == ASSIGN_MUSIC_GROUP) else []
+                return []
             if kind == SWITCH_PLAYER_KIND:
                 return [("Ursprüngliche Spielfigur", ORIGINAL_PLAYER),
                         *((actor.display_name or actor.id, actor.id) for actor in parse_document(raw).actors)]
@@ -4881,7 +4882,7 @@ def make_app():
                                          else "Gruppenlautstärke (%)"), visible=kind != ASSIGN_MUSIC_GROUP),
                         *[gr.update(visible=False) for _ in range(4)],
                         gr.update(label="Musikgruppe", visible=True, allow_custom_value=False),
-                        gr.update(label="Laufendes Musikstück", visible=kind == ASSIGN_MUSIC_GROUP),
+                        gr.update(visible=False),
                         gr.update(visible=False))
             if kind in MUSIC_MIX_KINDS:
                 level = kind == MUSIC_LEVEL_KIND
@@ -5282,13 +5283,6 @@ def make_app():
         def native_action_labels(kind, raw=None, room=None, actor=None, animation=None,
                                  target=None, source_id=None):
             updates = list(action_field_labels(kind, raw, room, actor, animation))
-            if kind in MUSIC_GROUP_ACTIONS:
-                # The music picker must open with its own choices, not an
-                # empty actor list published by the preceding group action.
-                music_choices = action_source_choices(raw, room, kind)
-                updates[6].update(choices=music_choices)
-                if not any(value == actor for _, value in music_choices):
-                    updates[6]["value"] = None
             if kind in OBJECT_CLASS_ACTIONS:
                 updates[0] = gr.update(visible=not class_action_named(kind, target),
                                        label="Objektklasse (1–32)", precision=0)
@@ -5299,6 +5293,16 @@ def make_app():
             if "__type__" in updates[5] and "choices" in choices:
                 updates[5].update(choices)
             return tuple(updates)
+
+        # Actor previews and room refreshes can publish actor choices while
+        # an author is choosing a MIDI track. Keep that selection independent.
+        def group_track_field(raw, kind):
+            choices = [(asset.id, asset.id) for asset in parse_document(raw).music_assets] if raw else []
+            return gr.update(choices=choices, visible=kind == ASSIGN_MUSIC_GROUP)
+
+        gr.on([native_state.change, native_kind.change], group_track_field,
+              [native_state, native_kind], [native_group_track], preprocess=False,
+              queue=False, trigger_mode="always_last", show_progress="hidden")
 
         native_kind.change(native_action_labels,
                            [native_kind, native_state, native_room, native_actor, native_animation,
@@ -6840,7 +6844,9 @@ def make_app():
             selected_actor = (current_speaker if fields[0] in speech_actions and fields[1] is None
                               else None if live_notice else fields[1])
             named = fields[0] == NAMED_CALCULATION_KIND
-            selected_actor = None if named else selected_actor
+            group_track = (group_track_field(raw, fields[0]) | {"value": fields[1]}
+                           if fields[0] == ASSIGN_MUSIC_GROUP else gr.skip())
+            selected_actor = None if named or fields[0] in MUSIC_GROUP_ACTIONS else selected_actor
             formula_form = (named_call_choices(raw, value=fields[1]), *named_call_arguments(raw, fields[1], fields[8])
                             ) if named else (gr.skip(),) * (1 + FORMULA_INPUT_COUNT)
             return (fields[0], gr.update(choices=sources, value=selected_actor),
@@ -6874,7 +6880,8 @@ def make_app():
                     str(fields[9]) if fixed_speech and len(fields) > 9 else "", *cue_start_view(context[3]),
                     *(fields[9:11] if fields[0] == ROOM_SHADOW_KIND else ("", "")), *formula_form,
                     *render_notice_parts(fields[9] if live_notice and len(fields) > 9 else (),
-                                         choices=notice_composer_choices(raw, sequence_room) if live_notice else None))
+                                         choices=notice_composer_choices(raw, sequence_room) if live_notice else None),
+                    group_track)
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -6887,7 +6894,7 @@ def make_app():
                      native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
                      cue_start_panel, cue_start_input, cue_start_source, cue_start_number,
                      native_shadow_first, native_shadow_last, named_call_formula, *named_call_values,
-                     *notice_composer_outputs]
+                     *notice_composer_outputs, native_group_track]
         def native_choose_sequence(raw, identity, room=None, loaded=None):
             if raw and identity and identity not in {value for _, value in sequence_choices(raw)}:
                 # A guard edit can replace the selected identity while this
@@ -8764,7 +8771,7 @@ def make_app():
                 raise gr.Error("Bitte eine ganze Zahl als rechten Textrand eingeben.") from error
 
         def movement_guarded_edit(action, draft, raw, *form, **options):
-            form, music_mode, extra_notice_parts = form[:-2], form[-2], form[-1]
+            form, music_mode, extra_notice_parts, music_track = form[:-3], *form[-3:]
             form, named_fields = form[:-1 - FORMULA_INPUT_COUNT], form[-1 - FORMULA_INPUT_COUNT:]
             *args, cue, notice_text, notice_x, notice_y, verb_availability, verb_background, choice_fallback, raster_align, raster_clip, rect_x, rect_y, snapshot_verbs, overlay_path, notice_value, notice_suffix, cursor_x, cursor_y, palette_color, raster_imprint, speech_align, speech_left, speech_top, speech_edge, shadow_first, shadow_last = form
             if action is append_sequence_step:
@@ -8773,6 +8780,8 @@ def make_app():
                 room = (args[0] or "").split("|", 1)[0]
                 index = 4 if action is append_selected_sequence_step else 5
                 kind = args[index - 3]
+            if kind == ASSIGN_MUSIC_GROUP:
+                args = (*args[:index - 2], music_track, *args[index - 1:])
             if kind == ROOM_SHADOW_KIND:
                 try:
                     options["shadow_source"] = shadow_source_from_fields(shadow_first, shadow_last)
@@ -8911,7 +8920,7 @@ def make_app():
                          native_notice_value, native_notice_suffix, native_cursor_hotspot_x, native_cursor_hotspot_y,
                          native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
                          native_shadow_first, native_shadow_last, named_call_formula, *named_call_values,
-                         checkpoint_music, notice_parts]
+                         checkpoint_music, notice_parts, native_group_track]
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,

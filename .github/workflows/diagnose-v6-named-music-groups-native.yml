@@ -6,7 +6,7 @@ permissions:
   contents: read
   actions: read
 env:
-  BROWSER_RUN: '49481816779'
+  BROWSER_RUN: '49486367121'
 jobs:
   replay:
     runs-on: ubuntu-24.04
