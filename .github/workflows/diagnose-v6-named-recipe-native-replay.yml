@@ -1,0 +1,41 @@
+name: Benanntes Rezept aus dem Studio in ScummVM spielen
+on:
+  push:
+    branches: ['diagnostics/v6-named-recipe-native-replay']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49461420495
+          name: v6-named-recipe-authoring
+          path: /tmp/named-recipe-native
+      - name: Confirm both original browser downloads
+        run: |
+          cd /tmp/named-recipe-native
+          printf '%s  %s\n' '23f62fa0130a0a2bfa15c7d4b7ec31c32edc3588cd2bade2a889ad783841eb31' game-430.zip '23f62fa0130a0a2bfa15c7d4b7ec31c32edc3588cd2bade2a889ad783841eb31' game-1440.zip | sha256sum -c
+      - name: Install stock ScummVM and probe dependencies
+        run: |
+          python -m pip install 'Pillow>=10,<13'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 install scummvm xvfb xauth x11-apps xdotool imagemagick
+      - name: Play the browser export without rebuilding it
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_v6_named_recipe_authoring.py /tmp/named-recipe-native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-named-recipe-native
+          path: /tmp/named-recipe-native/
+          if-no-files-found: warn
