@@ -60,6 +60,7 @@ def run(output):
                     print(f"{width} px: Objektbild wählen", flush=True)
                     select(page, "native-object-walk-image", f"Bild {state}")
                     if width == 1440:
+                        expect(report).to_have_value(f"Bild {state}: 56, 40")
                         print(f"{width} px: Auf die Raumgrafik klicken", flush=True)
                         click_room_point(page, x, 100)
                     print(f"{width} px: Anlaufpunkt auslesen", flush=True)

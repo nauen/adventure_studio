@@ -60,11 +60,15 @@ def build_image_walk_point_control(gr):
             _, _, item = selected_room_object(raw, room_id, object_id)
             choices = [(f"Bild {number}", str(number)) for number, _ in item.image_states()] if item else []
             choices_values = {value for _, value in choices}
-            same_object = previous == (room_id, object_id)
+            context_key = (room_id, object_id, tuple(value for _, value in choices))
+            same_object = previous is not None and previous[:2] == context_key[:2]
             current = (current if same_object and current in choices_values
                        else choices[0][1] if choices else None)
-            return (gr.update(choices=choices, value=current, interactive=bool(choices)),
-                    *draw(raw, room_id, object_id, current), (room_id, object_id))
+            # A project write refreshes the preview, but must not overwrite
+            # a more recent image choice when that object's choices did not change.
+            selection = (gr.skip() if previous == context_key
+                         else gr.update(choices=choices, value=current, interactive=bool(choices)))
+            return selection, *draw(raw, room_id, object_id, current), context_key
 
         def store(raw, room_id, object_id, number, point):
             if number is None:
@@ -79,11 +83,12 @@ def build_image_walk_point_control(gr):
             return store(raw, room_id, object_id, number, evt.index)
 
         inputs = [state, room, obj, picker]
+        serial = {"concurrency_id": "object-image-walk-point", "concurrency_limit": 1}
         gr.on([state.change, room.change, obj.change], refresh, [*inputs, context],
-              [picker, view, position, context], trigger_mode="always_last", show_progress="hidden")
-        picker.input(draw, inputs, [view, position], show_progress="hidden")
-        view.select(click, inputs, [state, view, position, report], show_progress="hidden")
+              [picker, view, position, context], trigger_mode="always_last", show_progress="hidden", **serial)
+        picker.input(draw, inputs, [view, position], show_progress="hidden", **serial)
+        view.select(click, inputs, [state, view, position, report], show_progress="hidden", **serial)
         reset.click(lambda raw, room_id, object_id, number: store(raw, room_id, object_id, number, None),
-                    inputs, [state, view, position, report], show_progress="hidden")
+                    inputs, [state, view, position, report], show_progress="hidden", **serial)
 
     return bind
