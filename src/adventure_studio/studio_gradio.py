@@ -64,7 +64,7 @@ from .studio_walkbox_exchange_controls import build_walkbox_exchange_controls
 from .studio_walkbox_flag_controls import build_walkbox_flag_controls
 from .studio_walkbox_scaling_controls import build_walkbox_scaling_controls
 from .story_ai import preview_ai_response, propose_story_change
-from .studio_service import (accept_proposal, add_inventory_recipe, add_room_item, change_item, change_item_giver,
+from .studio_service import (accept_proposal, add_named_inventory_recipe, add_room_item, change_item, change_item_giver,
                              change_dialogue_line, change_dialogue_facing, extend_dialogue_line, save_dialogue_topic,
                              add_dialogue_choice, change_dialogue_choice, extend_dialogue_choice,
                              change_position, change_puzzle, change_scene, change_inventory_recipe,
@@ -225,9 +225,32 @@ def inventory_handover_summary(raw: str | None) -> str:
                      for room in parse_document(raw).rooms for rule in room.use_rules) or "Keine"
 
 
-def recipe_fields(raw: str, recipe_id: str) -> tuple[str, str, str, str]:
-    recipe = next((r for r in parse_story_document(raw).recipes if r.id == recipe_id), None)
-    return (recipe.title, *recipe.ingredients, recipe.result_item_id) if recipe else ("", "", "", "")
+def recipe_item_choices(story, roles, excluded=None):
+    rooms = {scene.id: scene.title for scene in story.scenes}
+    choices, seen = [], set()
+    for item in story.items:
+        if item.role not in roles or item.id == excluded:
+            continue
+        label = f"{item.name} ({rooms[item.scene_id]})"
+        unique, serial = label, 2
+        while unique in seen:
+            unique = f"{label} · {serial}"
+            serial += 1
+        seen.add(unique)
+        choices.append((unique, item.id))
+    return choices
+
+
+def recipe_editor(raw, recipe_id):
+    import gradio as gr
+
+    story = parse_story_document(raw)
+    recipe = next((r for r in story.recipes if r.id == recipe_id), None)
+    result = next((item.name for item in story.items if recipe and item.id == recipe.result_item_id), "")
+    choices = recipe_item_choices(story, {"pickup", "crafted"}, recipe.result_item_id if recipe else None)
+    return (recipe.title if recipe else "",
+            gr.update(choices=choices, value=recipe.ingredients[0] if recipe else None),
+            gr.update(choices=choices, value=recipe.ingredients[1] if recipe else None), result)
 
 
 def dialogue_line_fields(raw: str, node_id: str) -> str:
@@ -379,6 +402,9 @@ def make_app():
         story = parse_story_document(raw)
         recipes = story.recipes
         selected_recipe = recipes[0].id if recipes else None
+        recipe_item_labels = {item_id: label for label, item_id in recipe_item_choices(story, {"pickup", "crafted"})}
+        recipe_labels = [(" + ".join(recipe_item_labels[i] for i in r.ingredients)
+                          + " → " + recipe_item_labels[r.result_item_id], r.id) for r in recipes]
         dialogue_nodes = story.dialogue_nodes
         node_id = dialogue_nodes[0].id if dialogue_nodes else None
         objects = room_items(raw, scene)
@@ -398,10 +424,14 @@ def make_app():
                           value=node_id),
                 dialogue_line_fields(raw, node_id or ""),
                 gr.update(**dialogue_speaker_fields(raw, node_id or "")), *catalog_view(raw),
-                gr.update(choices=[(r.id, r.id) for r in recipes], value=selected_recipe),
-                *recipe_fields(raw, selected_recipe or ""),
+                gr.update(choices=recipe_labels, value=selected_recipe),
+                *recipe_editor(raw, selected_recipe),
                 gr.update(choices=[(title, id_) for id_, title in view.scenes], value=scene),
-                *topic_fields(raw, node_id))
+                *topic_fields(raw, node_id),
+                gr.update(choices=recipe_item_choices(story, {"pickup", "crafted"}), value=None),
+                gr.update(choices=recipe_item_choices(story, {"pickup", "crafted"}), value=None),
+                gr.update(choices=recipe_item_choices(story, {"crafted"}), value=None),
+                gr.update(visible=True))
 
     def load_file(file_path):
         if not file_path:
@@ -1390,22 +1420,24 @@ def make_app():
                                        elem_id="story-puzzle-carried",
                                        info="Diese Gegenstände muss sie nur dabeihaben.")
             save_puzzle = gr.Button("Rätseländerung prüfen")
-            gr.Markdown("### Inventar-Kombinationsrezept\nZwei vorhandene Inventarobjekte aus beliebigen Räumen kombinieren. Der Ergebnisraum ist die Herkunftsressource, nicht der Ort, an dem kombiniert werden muss. Neue Ergebnisse werden mit dem Rezept angelegt. Für einen alternativen Herstellungsweg die ID eines vorhandenen Ergebnisgegenstands eingeben; Name, Beschreibung und Raum leer lassen oder unverändert übernehmen.")
-            recipe_id = gr.Textbox(label="Rezept-ID", elem_id="story-add-recipe-id")
+            gr.Markdown("### Inventarkombination\nWähle zwei Gegenstände und lege fest, was daraus wird.")
             recipe_title = gr.Textbox(label="Text bei erfolgreicher Kombination", elem_id="story-add-recipe-title")
-            recipe_first = gr.Textbox(label="Erste Zutaten-ID", elem_id="story-add-recipe-first")
-            recipe_second = gr.Textbox(label="Zweite Zutaten-ID", elem_id="story-add-recipe-second")
-            recipe_result_id = gr.Textbox(label="Ergebnis-ID (neu oder vorhanden)", elem_id="story-add-recipe-result-id")
-            recipe_result_name = gr.Textbox(label="Ergebnisname (bei neuem Ergebnis)", elem_id="story-add-recipe-result-name")
-            recipe_result_description = gr.Textbox(label="Ergebnisbeschreibung (bei neuem Ergebnis)", elem_id="story-add-recipe-result-description")
-            recipe_result_scene = gr.Dropdown(label="Ursprungsraum des Ergebnisses", elem_id="story-recipe-result-room")
-            add_recipe = gr.Button("Rezept hinzufügen: Vorschau", elem_id="story-add-recipe")
-            gr.Markdown("### Vorhandenes Rezept bearbeiten\nDie Ergebnis-ID und der Ergebnisgegenstand bleiben erhalten.")
-            recipe_select = gr.Dropdown(label="Vorhandenes Rezept", elem_id="story-recipe-select")
+            recipe_first = gr.Dropdown(label="Erster Gegenstand", elem_id="story-add-recipe-first")
+            recipe_second = gr.Dropdown(label="Zweiter Gegenstand", elem_id="story-add-recipe-second")
+            recipe_result_id = gr.Dropdown(label="Vorhandenes Ergebnis verwenden", elem_id="story-add-recipe-result-id",
+                                           info="Optional, wenn die Kombination zu einem bereits vorhandenen Ergebnis führt.")
+            with gr.Group() as recipe_new_result:
+                recipe_result_name = gr.Textbox(label="Name des neuen Ergebnisses", elem_id="story-add-recipe-result-name")
+                recipe_result_description = gr.Textbox(label="Beschreibung", elem_id="story-add-recipe-result-description")
+                recipe_result_scene = gr.Dropdown(label="Ursprungsraum des Ergebnisses", elem_id="story-recipe-result-room",
+                                                  info="Die Kombination kann auch in anderen Räumen stattfinden.")
+            add_recipe = gr.Button("Kombination hinzufügen: Vorschau", elem_id="story-add-recipe")
+            gr.Markdown("### Vorhandene Kombination bearbeiten")
+            recipe_select = gr.Dropdown(label="Vorhandene Kombination", elem_id="story-recipe-select")
             recipe_edit_title = gr.Textbox(label="Text bei erfolgreicher Kombination", elem_id="story-recipe-title")
-            recipe_edit_first = gr.Textbox(label="Erste Zutaten-ID", elem_id="story-recipe-first")
-            recipe_edit_second = gr.Textbox(label="Zweite Zutaten-ID", elem_id="story-recipe-second")
-            recipe_edit_result = gr.Textbox(label="Ergebnis-ID (unverändert)", interactive=False, elem_id="story-recipe-result")
+            recipe_edit_first = gr.Dropdown(label="Erster Gegenstand", elem_id="story-recipe-first")
+            recipe_edit_second = gr.Dropdown(label="Zweiter Gegenstand", elem_id="story-recipe-second")
+            recipe_edit_result = gr.Textbox(label="Ergebnis", interactive=False, elem_id="story-recipe-result")
             save_recipe = gr.Button("Rezeptänderung prüfen", elem_id="story-recipe-edit")
         with gr.Tab("Dialogzeilen"):
             gr.Markdown("Gesprächszeilen bearbeiten und zusätzliche Antwortstufen anlegen. Antworten können zu einem vorhandenen Knoten (auch zum Gesprächseinstieg) zurückführen oder das Gespräch beenden. Änderungen werden vor der Übernahme auf Erreichbarkeit und einen möglichen Abschluss geprüft.")
@@ -2899,7 +2931,8 @@ def make_app():
                      character_grid, item_grid, puzzle_grid, recipe_grid, dialogue_grid,
                      dialogue_node_grid, dialogue_choice_grid, asset_grid, room_gallery, graph_view,
                      recipe_select, recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result,
-                     recipe_result_scene, dialogue_topic_title, dialogue_topic_opening, dialogue_topic_items]
+                     recipe_result_scene, dialogue_topic_title, dialogue_topic_opening, dialogue_topic_items,
+                     recipe_first, recipe_second, recipe_result_id, recipe_new_result]
         app.load(selectors, inputs=[state], outputs=refreshed)
         def load_and_clear(file_path):
             raw, *rest = load_file(file_path)
@@ -2925,7 +2958,7 @@ def make_app():
         puzzle_select.input(puzzle_editor, inputs=[state, puzzle_select],
                             outputs=[puzzle_title, puzzle_key, puzzle_items])
         puzzle_key.input(puzzle_carried_choices, [state, puzzle_key, puzzle_items], [puzzle_items])
-        recipe_select.input(recipe_fields, inputs=[state, recipe_select],
+        recipe_select.input(recipe_editor, inputs=[state, recipe_select],
                              outputs=[recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result])
         dialogue_node_select.change(dialogue_line_fields, inputs=[state, dialogue_node_select], outputs=[dialogue_text])
         dialogue_node_select.change(dialogue_facing_fields,
@@ -2948,8 +2981,10 @@ def make_app():
                        [state, scene_select, new_id, new_name, new_description, new_role], [pending, report])
         save_puzzle.click(propose_puzzle, [state, puzzle_select, puzzle_title, puzzle_key, puzzle_items],
                           [pending, report])
-        add_recipe.click(lambda *args: propose(add_inventory_recipe, *args),
-                         [state, recipe_id, recipe_title, recipe_first, recipe_second,
+        recipe_result_id.change(lambda result: gr.update(visible=not result),
+                                [recipe_result_id], [recipe_new_result], queue=False, show_progress="hidden")
+        add_recipe.click(lambda *args: propose(add_named_inventory_recipe, *args),
+                         [state, recipe_title, recipe_first, recipe_second,
                           recipe_result_id, recipe_result_name, recipe_result_description, recipe_result_scene], [pending, report])
         save_recipe.click(lambda *args: propose(change_inventory_recipe, *args),
                           [state, recipe_select, recipe_edit_title, recipe_edit_first, recipe_edit_second], [pending, report])
