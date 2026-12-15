@@ -1812,6 +1812,24 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     raise RuntimeError("Lighthouse must declare an actual NPC-triggered ending")
                 ingredient_rgbs = [tuple(i["rgb"]) for i in recipe["ingredients"]]
                 result_rgb = tuple(recipe["result"]["rgb"])
+                workshop_room = next(room for room in exported.rooms if room.name == "Workshop")
+                recipe_objects = {
+                    tuple(item["rgb"]): next(h for h in workshop_room.hotspots if h.id == item["item_id"])
+                    for item in (*recipe["ingredients"], recipe["result"])
+                }
+
+                def item_region(rgb):
+                    h = recipe_objects[rgb]
+                    return (192 + 2 * h.x, 184 + 2 * h.y,
+                            192 + 2 * (h.x + h.width), 184 + 2 * (h.y + h.height))
+
+                def recipe_scene_pixels(frame, rgb):
+                    # Some costumes share the item's color after palette
+                    # quantization. Only inspect the authored item's bounds.
+                    from .scumm_launch import _region_marker_pixels
+
+                    return _region_marker_pixels(output, frame, (rgb,), item_region(rgb), "recipe object")[0]
+
                 # The local fuse box is distinct from the free return exit.
                 # Workshop is a fixed 320px viewport; use separated authored regions.
                 left = 192 + 2 * fuse_hotspot.x
@@ -2043,7 +2061,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 # diagnosis of the recorded wrong_fuse_before_inventory.
                 _capture(output, "recipe-pickup-ready")
                 if colored_item_pixels(output, "recipe-pickup-ready", result_rgb, inventory=True) >= 10 or (
-                        colored_item_pixels(output, "recipe-pickup-ready", result_rgb) >= 10):
+                        recipe_scene_pixels("recipe-pickup-ready", result_rgb) >= 10):
                     raise RuntimeError("Crafted result already exists before the recipe")
                 if workshop_inventory_observer is not None:
                     report["workshop_inventory_observation"] = {
@@ -2055,7 +2073,10 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                     _capture(output, "recipe-pickup-ready")
                 frame = "recipe-pickup-ready"
                 for index, rgb in enumerate(ingredient_rgbs):
-                    center = authored_item_center(output, frame, rgb)
+                    if recipe_scene_pixels(frame, rgb) < 40:
+                        raise RuntimeError(f"Native recipe ingredient {index} is not visible at its authored hotspot")
+                    x1, y1, x2, y2 = item_region(rgb)
+                    center = ((x1 + x2) // 2, (y1 + y2) // 2)
                     # Allow the stock mouse watcher to sample each target.
                     # Without this, this route can walk to the ingredient
                     # with the previous verb instead of picking it up.
@@ -2064,7 +2085,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                          timeout=5)
                     frame = f"ingredient-{index}"
                     await_frame(frame, lambda f: colored_item_pixels(output, f, rgb, inventory=True) >= 40
-                                and colored_item_pixels(output, f, rgb) < 10)
+                                and recipe_scene_pixels(f, rgb) < 10)
                 _run(["xdotool", "mousemove", "10", "10"])
                 if workshop_inventory_observer is not None:
                     report["workshop_inventory_observation"]["held"] = workshop_inventory_observer(
@@ -2097,7 +2118,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                 def recipe_ready(frame):
                     return (close_rgb(scene_pixel(output, frame), (120, 70, 180))
                             and box_state(frame) and recipe_inventory(frame) == before_recipe
-                            and max(scene_marker_pixels(output, frame, (*ingredient_rgbs, result_rgb))) < 10)
+                            and max(recipe_scene_pixels(frame, rgb) for rgb in recipe_objects) < 10)
 
                 recipe_slot = save_checkpoint("recipe-", "Lighthouse ingredients", recipe_ready)
                 recipe_digest = hashlib.sha256(recipe_slot.read_bytes()).hexdigest()
@@ -2116,7 +2137,7 @@ def run(game_directory: Path, output: Path, voice: bool = False,
                         return (close_rgb(scene_pixel(output, f), (120, 70, 180))
                                 and box_state(f) and all(count < 10 for count in counts[:2])
                                 and counts[2] >= 40 and counts[3:] == [pixels, note_pixels]
-                                and max(scene_marker_pixels(output, f, (*ingredient_rgbs, result_rgb))) < 10)
+                                and max(recipe_scene_pixels(f, rgb) for rgb in recipe_objects) < 10)
 
                     await_frame(label, combined)
                     inventory = recipe_inventory(label)

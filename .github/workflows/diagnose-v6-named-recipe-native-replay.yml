@@ -17,13 +17,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 49461420495
+          run-id: 49469391907
           name: v6-named-recipe-authoring
           path: /tmp/named-recipe-native
       - name: Confirm both original browser downloads
         run: |
           cd /tmp/named-recipe-native
-          printf '%s  %s\n' '23f62fa0130a0a2bfa15c7d4b7ec31c32edc3588cd2bade2a889ad783841eb31' game-430.zip '23f62fa0130a0a2bfa15c7d4b7ec31c32edc3588cd2bade2a889ad783841eb31' game-1440.zip | sha256sum -c
+          rm -rf linked native
+          printf '%s  %s\n' '27cfd9cb448bd99296483f0b9656eb341787d424210da305ea6f61f69bc15f2e' game-430.zip '27cfd9cb448bd99296483f0b9656eb341787d424210da305ea6f61f69bc15f2e' game-1440.zip | sha256sum -c
       - name: Install stock ScummVM and probe dependencies
         run: |
           python -m pip install 'Pillow>=10,<13'
