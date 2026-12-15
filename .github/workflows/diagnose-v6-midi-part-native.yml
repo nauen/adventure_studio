@@ -1,0 +1,57 @@
+name: MIDI-Kanäle aus dem Studio in ScummVM spielen
+on:
+  push:
+    branches: ['diagnostics/v6-midi-part-native']
+permissions:
+  contents: read
+  actions: read
+env:
+  BROWSER_RUN: '49511205872'
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require the paired Studio browser run to finish successfully
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 36); do
+            result=$(gh api "/repos/${GITHUB_REPOSITORY}/actions/runs/${BROWSER_RUN}" --jq '.conclusion // "pending"')
+            case "$result" in
+              success) exit 0 ;;
+              pending) sleep 10 ;;
+              *) printf 'Browser authoring run finished: %s\n' "$result"; exit 1 ;;
+            esac
+          done
+          echo "Browser authoring run did not finish in time"; exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BROWSER_RUN }}
+          name: v6-midi-part-editor
+          path: /tmp/part-browser-downloads
+      - name: Compare both original downloads
+        run: |
+          cd /tmp/part-browser-downloads
+          cmp desktop.zip mobile.zip
+          sha256sum desktop.zip mobile.zip
+      - name: Install stock ScummVM and probe dependencies
+        run: |
+          python -m pip install 'Pillow>=10,<13'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick
+      - name: Measure both MIDI channels and replay both existing endings
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_v6_midi_part_editor.py /tmp/part-browser-downloads /tmp/part-native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-midi-part-native
+          path: /tmp/part-native
+          if-no-files-found: ignore
