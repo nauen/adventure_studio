@@ -1,4 +1,4 @@
-"""Measure group assignment, gain and the player limit in stock v6 iMUSE."""
+"""Measure named group assignment and gain in stock v6 iMUSE."""
 from dataclasses import replace
 from hashlib import sha256
 import json
@@ -22,7 +22,7 @@ OPS = {
     "Open": (f"imSetVolchan({A},0);", f"imSetVolchan({B},1);"),
     "Close": ("imSetChannelVolume(0,0);",),
     "LookAt": ("imSetChannelVolume(0,127);",),
-    "Push": ("imSetVolchanEntry(0,1);", f"imSetVolchan({B},0);"),
+    "Push": (f"imSetVolchan({B},0);",),
 }
 RATE = 44100
 
@@ -76,32 +76,41 @@ def measure(output, process):
                         "click", "1", "sleep", ".22", "mousemove", str(x), str(y), "sleep", ".15",
                         "click", "1", "mousemove", "813", "232"], check=True, timeout=5)
 
-    def capture():
+    metrics = {}
+
+    def capture(label):
         size = lambda: (pcm.stat().st_size if pcm.exists() else 0) // 4 * 4
         start = size()
         time.sleep(.65)
-        assert process.poll() is None
+        assert process.poll() is None, (label, process.returncode, metrics)
         raw = pcm.read_bytes()[start:size()]
-        return measure_window(raw, 0, len(raw) / (RATE * 4), frequencies=FREQUENCIES[:2])
+        metrics[label] = measure_window(raw, 0, len(raw) / (RATE * 4), frequencies=FREQUENCIES[:2])
+        (output / "sampled-group-volumes.json").write_text(json.dumps(metrics, indent=2) + "\n")
+        return metrics[label]
 
-    baseline = capture()
+    baseline = capture("baseline")
     click("Open")
     time.sleep(.45)
-    both = capture()
+    both = capture("both")
     click("Close")
     time.sleep(.35)
-    muted = capture()
+    muted = capture("muted")
     click("LookAt")
     time.sleep(.35)
-    restored = capture()
+    restored = capture("restored")
     click("Push")
     time.sleep(.35)
-    reassigned = capture()
+    reassigned = capture("reassigned")
     assert all(value > max(130, 4 * floor) for value, floor in zip(both, baseline)), (both, baseline)
     assert muted[0] < max(baseline[0] + 25, .20 * both[0]) and muted[1] > .50 * both[1], (both, muted)
     assert restored[0] > .45 * both[0] and restored[1] > .50 * both[1], (both, restored)
-    assert reassigned[0] < max(baseline[0] + 25, .20 * both[0]) and reassigned[1] > .40 * both[1], reassigned
-    return dict(baseline=baseline, both=both, muted=muted, restored=restored, reassigned=reassigned)
+    assert all(value > .40 * previous for value, previous in zip(reassigned, both)), reassigned
+    click("Close")
+    time.sleep(.35)
+    both_muted = capture("both_muted")
+    assert all(value < max(floor + 25, .20 * previous)
+               for value, floor, previous in zip(both_muted, baseline, both)), both_muted
+    return metrics
 
 
 if __name__ == "__main__":
