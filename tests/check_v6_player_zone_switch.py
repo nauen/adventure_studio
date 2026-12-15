@@ -33,6 +33,10 @@ def seed():
     with TemporaryDirectory() as work:
         _, raw = parse_studio_project(author_project(story, Path(work)))
     raw = prepare(raw)
+    # Merely placing a costume does not prove a native assigned walkbox.
+    # Establish the NPC's right-hand assignment before changing control.
+    raw = append_sequence_step(raw, ROOM, PANEL, "Open", "Actor laufen lassen",
+                               "SpeakerRobot", None, None, None, 252, 135)
     raw = append_sequence_step(raw, ROOM, PANEL, "Close", "Spielfigur wechseln",
                                "SpeakerRobot", None, None, None)
     for value in (0, 1, 10, 11, 12, 21, 22):
@@ -151,24 +155,33 @@ def native(output):
                     stream.seek(offset)
                     new = stream.read().decode(errors="replace")
                     actual = re.search(r"DEBUG: AS_ZONE_READ_(\d+)", new)
-                    if actual:
-                        assert int(actual[1]) == expected, (expected, actual[1])
+                    if actual and int(actual[1]) != expected:
+                        ImageGrab.grab().save(folder / f"value-{expected}-actual-{actual[1]}.png")
+                        raise AssertionError((expected, actual[1]))
                     return actual is not None
             wait(got_reading, f"value-{expected}")
             readings.append(expected)
 
-        def move(wanted_x):
-            _walk_click(192 + 2 * wanted_x, 184 + 2 * 133)
+        def robot_position(label, wanted_x):
             color, region, _, _ = ACTORS["robot"]
             def arrived():
                 count, x = _measure(ImageGrab.grab(), region, color)
                 return count > 500 and x is not None and abs(x - wanted_x) < 6
-            wait(arrived, f"controlled-robot-{wanted_x}")
+            wait(arrived, label)
+            ImageGrab.grab().save(folder / (label + ".png"))
 
+        def move(wanted_x):
+            _walk_click(192 + 2 * wanted_x, 184 + 2 * 133)
+            robot_position(f"controlled-robot-{wanted_x}", wanted_x)
+
+        act("Open")
+        robot_position("robot-right-before-switch", 252)
         read(0)
         act("Close")
         time.sleep(2)
-        read(0)  # Existing player is in the left box; changing to the right is not a departure.
+        robot_position("robot-right-after-switch", 252)
+        read(0)  # Switching control is not a departure from the former player's left box.
+        robot_position("robot-right-after-reading", 252)
         move(56)
         read(1)
         time.sleep(1)
