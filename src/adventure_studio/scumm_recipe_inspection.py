@@ -40,7 +40,11 @@ def recipe_watches(document, identity, nonce, *, pause):
 
 
 def recipe_instrumentation(document, watches):
-    _, owner, ordinal, subjects, names = _recipe(document, watches.interaction)
+    from .scumm_inspection_watches import NativeInspectionWatches
+
+    if not isinstance(watches, NativeInspectionWatches):
+        raise ValueError("Für die Inventarkombination Zutaten und Ergebnis gemeinsam messen.")
+    _, owner, ordinal, subjects, _ = _recipe(document, watches.interaction)
     if tuple(watch.variable for watch in watches.points) != tuple("recipe-owner:" + s for s in subjects):
         raise ValueError("Die Messwerte passen nicht zur gewählten Inventarkombination.")
     label = "Testpunkt: Inventarkombination"

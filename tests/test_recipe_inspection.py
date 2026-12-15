@@ -1,9 +1,11 @@
+from dataclasses import replace
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from unittest import TestCase
 
 from adventure_studio.scumm_assets import room_combination_bindings, scummc_room_source
 from adventure_studio.scumm_recipe_inspection import recipe_choices, recipe_instrumentation, recipe_watches
+from adventure_studio.scumm_native_inspection import NativeInspectionPoint
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import parse_studio_project
 from examples.build_lighthouse import EXAMPLE, author_project
@@ -45,3 +47,26 @@ class RecipeInspectionTests(TestCase):
     def test_stale_recipe_cannot_make_diagnostic(self):
         with self.assertRaisesRegex(ValueError, "vorhandene Inventarkombination"):
             recipe_watches(self.document, "recipe|removed", "lighthouset1", pause="before")
+
+    def test_one_recipe_maps_to_both_ingredient_rooms_without_changing_marker_ids(self):
+        workshop = next(r for r in self.document.rooms if r.name == "Workshop")
+        harbor = next(r for r in self.document.rooms if r.name == "Harbor")
+        rule = next(r for r in workshop.combine_rules if r.result_id == "RepairedFuse")
+        item = next(h for h in workshop.hotspots if h.id == "Wire")
+        changed_workshop = replace(workshop, combine_rules=(replace(rule, first_id="Harbor::Wire"),),
+                                   hotspots=tuple(h for h in workshop.hotspots if h.id != "Wire"))
+        changed_harbor = replace(harbor, hotspots=(*harbor.hotspots, item))
+        doc = replace(self.document, rooms=tuple(
+            changed_workshop if r is workshop else changed_harbor if r is harbor else r
+            for r in self.document.rooms))
+        _, choice = next(pair for pair in recipe_choices(doc) if pair[1].endswith("::RepairedFuse"))
+        watches = recipe_watches(doc, choice, "lighthouset1", pause="after")
+        bound = recipe_instrumentation(doc, watches)
+        self.assertEqual(set(bound), {"Harbor", "Workshop"})
+        markers = tuple(w.marker for w in watches.points)
+        for room, (_, local, _) in bound.items():
+            self.assertEqual(tuple(w.marker for w in local.points), markers)
+            self.assertEqual(local.points[0].expression(), "(getObjectOwner(" +
+                             ("Wire" if room == "Harbor" else "Harbor::Wire") + ") == VAR_EGO)")
+        with self.assertRaisesRegex(ValueError, "gemeinsam messen"):
+            recipe_instrumentation(doc, NativeInspectionPoint(choice, "AnyValue", "lighthouset1"))
