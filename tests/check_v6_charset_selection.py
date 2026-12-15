@@ -1,0 +1,98 @@
+"""Switch the bundled alternate font through regular Studio actions."""
+import json
+from hashlib import sha256
+from pathlib import Path
+import re
+import sys
+from tempfile import TemporaryDirectory
+
+from adventure_studio.scumm_charset_switch import TEXT_CHARSET_LABELS
+from adventure_studio.scumm_room_notice import ROOM_NOTICE_KIND
+from adventure_studio.scumm_project import parse_document
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import append_sequence_step, replace_sequence_step, sequence_steps
+from examples.build_station import EXAMPLE, author_project
+from probe_v6_charset_runtime import MESSAGE, witness
+
+ROOM, PANEL = "Service", "StatusPanel"
+MODES = (("Open", "standard"), ("LookAt", "alternate"), ("Close", "standard"), ("Pull", "alternate"))
+
+
+def projects():
+    with TemporaryDirectory() as work:
+        story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+    for verb, _ in MODES:
+        raw = append_sequence_step(raw, ROOM, PANEL, verb, "Warten", None, None, None, 1)
+        raw = append_sequence_step(raw, ROOM, PANEL, verb, ROOM_NOTICE_KIND,
+                                   None, None, None, None, 110, 60, subtitle=MESSAGE)
+    expected = raw
+    for verb, label in MODES:
+        expected = replace_sequence_step(expected, f"{ROOM}|{PANEL}|{verb}", 0,
+                                         TEXT_CHARSET_LABELS[label], None, None, None, None)
+    return story, raw, expected
+
+
+def browser(output):
+    from playwright.sync_api import expect, sync_playwright
+    from gradio_browser_v6_costume_preload import download, open_project, select
+    from gradio_browser_v6_script_cache import choose_action
+
+    story, raw, expected = projects()
+    output.mkdir(parents=True, exist_ok=True)
+    seed, saved = (output / name for name in ("seed.studio.json", "charset.studio.json"))
+    seed.write_text(canonical_studio_project(story, raw))
+    with sync_playwright() as pw:
+        app = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        expect.set_options(timeout=60000)
+        for width, entry in ((1440, seed), (430, saved)):
+            page = app.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
+            page.set_default_timeout(60000)
+            for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
+                page.route(f"https://{host}/**", lambda route: route.abort())
+            try:
+                open_project(page, entry, width == 430)
+                select(page, "native-hotspot", PANEL)
+                for verb, mode in MODES:
+                    identity = f"{ROOM}|{PANEL}|{verb}"
+                    select(page, "native-condition-sequence", f"{ROOM} / {PANEL} / {verb} [sonst/immer]")
+                    if width == 1440:
+                        select(page, "native-action-step-pick", f"1. {sequence_steps(raw, identity)[0]}")
+                        choose_action(page, TEXT_CHARSET_LABELS[mode])
+                        page.locator("#native-action-replace").click()
+                    expect(page.locator("#native-action-steps textarea")).to_have_value(
+                        re.compile(re.escape(TEXT_CHARSET_LABELS[mode])))
+                if width == 1440:
+                    download(page, "studio-project-save", "studio-project-download", saved)
+                    reopened_story, reopened_raw = parse_studio_project(saved.read_text())
+                    assert reopened_story == story and parse_document(reopened_raw) == parse_document(expected)
+                download(page, "native-game-export-button", "native-game-export-file", output / f"game-{width}.zip")
+            except Exception:
+                page.screenshot(path=str(output / f"chrome-{width}-failure.png"), timeout=10000)
+                (output / f"chrome-{width}-aria.txt").write_text(page.locator("body").aria_snapshot())
+                raise
+            finally:
+                page.context.close()
+        app.close()
+    assert (output / "game-1440.zip").read_bytes() == (output / "game-430.zip").read_bytes()
+
+
+def native(output):
+    from adventure_studio.scumm_station_probe import run as station
+    from check_v6_named_native_inspection import extract
+
+    archive = output / "game-430.zip"
+    assert (output / "game-1440.zip").read_bytes() == archive.read_bytes()
+    game = extract(archive, output / "linked")
+    observed = station(game, output / "observations", game / "project.json",
+                       service_check_only=True, service_observer=witness)
+    assert observed["service_check_passed"]
+    ends = station(game, output / "reference", game / "project.json")
+    assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
+    (output / "charset-selection.json").write_text(json.dumps({
+        "passed": True, "measurements": observed["service_observation"], "both_endings_passed": True,
+        "checkpoint_unchanged": True, "archive_sha256": sha256(archive.read_bytes()).hexdigest(),
+    }, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    (native if "--native" in sys.argv else browser)(Path(sys.argv[1]))
