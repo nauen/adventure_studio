@@ -3,35 +3,29 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
-import re
 import sys
+import subprocess
 import time
 
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.scumm_room_notice import DEBUG_CHECKPOINT_KIND
+from adventure_studio.scumm_room_notice import ROOM_NOTICE_KIND, RoomNoticeStep
 from adventure_studio.scumm_zone_trigger import WalkZoneTrigger
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_service import add_decoration, change_position
-from adventure_studio.studio_sequences import append_sequence_step, set_sequence_condition
+from adventure_studio.studio_sequences import append_sequence_step
 from station_assigned_walkbox_fixture_contract import prepare
 from examples.build_station import EXAMPLE, author_project
 from tempfile import TemporaryDirectory
 
 ROOM, PANEL = "Service", "StatusPanel"
-VAR = "ZoneCount"
-GAUGE = "ZoneGauge"
-GAUGE_CLICK = (432, 280)
 CASES = (
-    ("Beim Betreten links prüfen", "enter", "Wenn eine Figur eine Laufzone betritt", 1),
-    ("Beim Verlassen links prüfen", "leave", "Wenn eine Figur eine Laufzone verlässt", 10),
+    ("Beim Betreten links prüfen", "enter", "Wenn eine Figur eine Laufzone betritt", "WARTUNGSZONE BETRETEN"),
+    ("Beim Verlassen links prüfen", "leave", "Wenn eine Figur eine Laufzone verlässt", "WARTUNGSZONE VERLASSEN"),
 )
 
 
 def seed():
-    story = add_decoration(EXAMPLE.read_text(), ROOM, GAUGE, "Zonenanzeige", "Prüfanzeige der Laufzonen.").story_json
-    story = change_position(story, GAUGE, 112, 40).story_json
     with TemporaryDirectory() as work:
-        _, raw = parse_studio_project(author_project(story, Path(work)))
+        story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
     raw = prepare(raw)
     # Merely placing a costume does not prove a native assigned walkbox.
     # Establish the NPC's right-hand assignment before changing control.
@@ -39,19 +33,15 @@ def seed():
                                "SpeakerRobot", None, None, None, 252, 135)
     raw = append_sequence_step(raw, ROOM, PANEL, "Close", "Spielfigur wechseln",
                                "SpeakerRobot", None, None, None)
-    for value in (0, 1, 10, 11, 12, 21, 22):
-        raw = append_sequence_step(raw, ROOM, GAUGE, "Pull", DEBUG_CHECKPOINT_KIND, None, None,
-                                   None, None, subtitle=f"AS_ZONE_READ_{value}")
-        raw = set_sequence_condition(raw, f"{ROOM}|{GAUGE}|Pull", f"var:{VAR}", value)
     return story, raw
 
 
 def verify(raw):
     doc = parse_document(raw)
-    for title, edge, _, value in CASES:
+    for title, edge, _, message in CASES:
         cue, = (item for item in doc.room_cues if item.label == title and item.room == ROOM)
         assert cue.zone_trigger == WalkZoneTrigger(edge, 1)
-        assert len(cue.steps) == 1 and (cue.steps[0].name, cue.steps[0].value) == (VAR, value)
+        assert cue.steps == (RoomNoticeStep(message),)
 
 
 def browser(output, *, export=True):
@@ -75,7 +65,7 @@ def browser(output, *, export=True):
                 page.route(f"https://{host}/**", lambda route: route.abort())
             try:
                 open_project(page, entry, width == 430)
-                for title, _, trigger, value in CASES:
+                for title, _, trigger, message in CASES:
                     report = page.locator("#room-cue-status textarea")
                     radio = page.locator("#room-cue-trigger").get_by_role("radio", name=trigger, exact=True)
                     if entry == source:
@@ -87,9 +77,8 @@ def browser(output, *, export=True):
                         select(page, "room-cue-zone", "ServiceLeft")
                         page.locator("#room-cue-save").click()
                         expect(report).to_have_value("Hintergrundablauf gespeichert.")
-                        select(page, "room-cue-action", "Spielvariable ändern")
-                        select(page, "room-cue-target", VAR)
-                        page.locator("#room-cue-value input").fill(str(value))
+                        select(page, "room-cue-action", ROOM_NOTICE_KIND)
+                        page.locator("#room-cue-color textarea, #room-cue-color input").fill(message)
                         page.locator("#room-cue-add").click()
                         expect(report).to_have_value("Aktionen gespeichert: 1 Schritt.")
                     else:
@@ -97,10 +86,8 @@ def browser(output, *, export=True):
                     expect(radio).to_be_checked()
                     expect(page.locator("#room-cue-zone [role=combobox]")).to_have_value("ServiceLeft")
                     expect(page.locator("#room-cue-zone-actor [role=combobox]")).to_have_value("Aktuelle Spielfigur")
-                    step = page.locator("#room-cue-step [role=combobox]")
-                    step.click()
-                    page.locator("#room-cue-step").get_by_role("option", name=re.compile(VAR)).click()
-                    expect(page.locator("#room-cue-value input")).to_have_value(str(value))
+                    select(page, "room-cue-step", f"1. Raummeldung: {message}")
+                    expect(page.locator("#room-cue-color textarea, #room-cue-color input")).to_have_value(message)
                 download(page, "studio-project-save", "studio-project-download", result)
                 _, raw = parse_studio_project(result.read_text())
                 verify(raw)
@@ -117,11 +104,12 @@ def browser(output, *, export=True):
 
 
 def native(output):
-    from PIL import ImageGrab
+    from PIL import ImageChops, ImageGrab
     from adventure_studio.scumm_dialogue_probe import _walk_click
     from adventure_studio.scumm_station_probe import ACTORS, PANELS, _click, _measure, run as play_station
     from check_v6_named_native_inspection import extract
     from replay_station_cue_capture import VERBS
+    from replay_station_room_notice import DEFAULT_TEXT
 
     archive = output / "430.zip"
     assert archive.read_bytes() == (output / "1440.zip").read_bytes()
@@ -130,67 +118,80 @@ def native(output):
     verify(project.read_text())
 
     def witness(folder, process):
-        log = folder / "scummvm.log"
-        readings = []
+        def frame():
+            assert process.poll() is None
+            return ImageGrab.grab().convert("RGB")
 
         def wait(predicate, label):
             limit = time.monotonic() + 16
-            while process.poll() is None and time.monotonic() < limit:
-                if predicate():
-                    return
-                time.sleep(.08)
-            ImageGrab.grab().save(folder / ("unreached-" + label + ".png"))
+            while time.monotonic() < limit:
+                shot = frame()
+                if predicate(shot):
+                    shot.save(folder / (label + ".png"))
+                    return shot
+                time.sleep(.075)
+            frame().save(folder / ("unreached-" + label + ".png"))
             raise AssertionError(f"Native check did not reach {label}")
 
-        def act(verb, target=PANELS["status"][2]):
+        def act(verb):
             _click(*VERBS[verb])
             time.sleep(.32)
-            _click(*target)
+            _click(*PANELS["status"][2])
+            park()
 
-        def read(expected):
-            offset = log.stat().st_size
-            act("Pull", GAUGE_CLICK)
-            def got_reading():
-                with log.open("rb") as stream:
-                    stream.seek(offset)
-                    new = stream.read().decode(errors="replace")
-                    actual = re.search(r"DEBUG: AS_ZONE_READ_(\d+)", new)
-                    if actual and int(actual[1]) != expected:
-                        ImageGrab.grab().save(folder / f"value-{expected}-actual-{actual[1]}.png")
-                        raise AssertionError((expected, actual[1]))
-                    return actual is not None
-            wait(got_reading, f"value-{expected}")
-            readings.append(expected)
+        def park():
+            subprocess.run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
 
-        def robot_position(label, wanted_x):
-            color, region, _, _ = ACTORS["robot"]
-            def arrived():
-                count, x = _measure(ImageGrab.grab(), region, color)
-                return count > 500 and x is not None and abs(x - wanted_x) < 6
+        park()
+        time.sleep(.35)
+        baseline = frame().crop(DEFAULT_TEXT)
+
+        def ink(shot):
+            return sum(ImageChops.difference(baseline, shot.crop(DEFAULT_TEXT)).convert("L").histogram()[25:])
+
+        def silent(label, seconds):
+            deadline = time.monotonic() + seconds
+            while time.monotonic() < deadline:
+                shot = frame()
+                if (pixels := ink(shot)) >= 45:
+                    shot.save(folder / (label + "-unexpected.png"))
+                    raise AssertionError((label, pixels))
+                time.sleep(.065)
+            frame().save(folder / (label + ".png"))
+
+        color, region, _, _ = ACTORS["robot"]
+
+        def demand_position(label, x):
+            def arrived(shot):
+                count, center = _measure(shot, region, color)
+                return count > 500 and center is not None and abs(center - x) < 6
             wait(arrived, label)
-            ImageGrab.grab().save(folder / (label + ".png"))
-
-        def move(wanted_x):
-            _walk_click(192 + 2 * wanted_x, 184 + 2 * 133)
-            robot_position(f"controlled-robot-{wanted_x}", wanted_x)
 
         act("Open")
-        robot_position("robot-right-before-switch", 252)
-        read(0)
+        demand_position("position-before-switch", 252)
+        silent("npc-movement-does-not-trigger-player-zone", 1.0)
         act("Close")
-        time.sleep(2)
-        robot_position("robot-right-after-switch", 252)
-        read(0)  # Switching control is not a departure from the former player's left box.
-        robot_position("robot-right-after-reading", 252)
-        move(56)
-        read(1)
-        time.sleep(1)
-        read(1)
-        move(288)
-        read(11)
-        move(56)
-        read(12)
-        return {"reads": readings}
+        silent("switch-without-motion-does-not-trigger", 2.5)
+        demand_position("position-after-switch", 252)
+
+        def crossing(label, x):
+            _walk_click(192 + 2 * x, 184 + 2 * 133)
+            park()
+            shot = wait(lambda picture: ink(picture) >= 75, label)
+            demand_position(label + "-position", x)
+            wait(lambda picture: ink(picture) < 20, label + "-cleared")
+            silent(label + "-remains-clear", .75)
+            return shot.crop(DEFAULT_TEXT)
+
+        entered = crossing("left-zone-entry", 56)
+        exited = crossing("left-zone-departure", 288)
+        returned = crossing("left-zone-reentry", 56)
+
+        def changed(a, b):
+            return sum(ImageChops.difference(a, b).convert("L").histogram()[25:])
+
+        assert changed(entered, exited) > 40 and changed(entered, returned) < 20
+        return {"crossings": ["enter", "leave", "enter"], "silent_player_switch": True}
 
     result = play_station(game, output / "observed", project, service_check_only=True,
                           service_observer=witness, engine_debug=1)
