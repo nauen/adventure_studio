@@ -79,7 +79,7 @@ def run(output):
                         choose(page, "native-action-kind", kind)
                         choose(page, "native-action-target", group)
                         if kind == ASSIGN_MUSIC_GROUP:
-                            choose(page, "native-action-actor", value)
+                            choose(page, "native-action-music-track", value)
                         else:
                             page.locator("#native-action-amount input").fill(str(value))
                         page.locator("#native-action-add").click()
