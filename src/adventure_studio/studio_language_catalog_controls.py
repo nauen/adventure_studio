@@ -38,9 +38,12 @@ def build_language_catalog_controls(gr):
             with gr.Row():
                 status_filter = gr.Dropdown(label="Texte anzeigen", choices=FILTERS, value="all",
                                             elem_id="studio-language-filter")
-                pick = gr.Dropdown(label="Story-Text", elem_id="studio-language-line")
+                # Gradio can preload visible choices from the project response
+                # while server preprocessing still has the empty initial list.
+                # Callbacks validate the selected key against the current catalog.
+                pick = gr.Dropdown(label="Story-Text", allow_custom_value=True, elem_id="studio-language-line")
             original = gr.Textbox(label="Ausgangstext", interactive=False, elem_id="studio-language-original")
-            language_page = gr.Dropdown(label="Zielsprachen", visible=False,
+            language_page = gr.Dropdown(label="Zielsprachen", visible=False, allow_custom_value=True,
                                         elem_id="studio-language-page")
             translations = [gr.Textbox(label=f"Übersetzung {i + 1}", visible=False,
                                        elem_id=f"studio-language-translation-{i + 1}")
