@@ -462,6 +462,26 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if not custom_font.exists():
             bootstrap = inject_multilingual_charset(bootstrap)
         _stage_assigned_charset(document.custom_charset, resources, road, language_catalog)
+    from .scumm_charset_switch import TextCharsetStep, install_charset_switch
+    charset_choices = {step.choice for seq in document.interaction_sequences
+                       for step in seq.steps if isinstance(step, TextCharsetStep)}
+    if charset_choices:
+        alternate_filename = None
+        if "alternate" in charset_choices:
+            if document.alternate_charset is not None:
+                from .localization import CharsetPlan, charset_plan
+                from .studio_native_charset_assignment import verify_custom_charset_for_export
+                plan = charset_plan(language_catalog) if language_catalog else CharsetPlan(())
+                alternate_filename = "studio-alternate.char"
+                (road / alternate_filename).write_bytes(
+                    verify_custom_charset_for_export(document.alternate_charset, plan))
+            else:
+                from .localization import charset_plan
+                if language_catalog is not None and charset_plan(language_catalog).extra_glyphs:
+                    raise ValueError("Die mitgelieferte alternative Schrift enthält nicht alle Spielzeichen. "
+                                     "Eine passende alternative Spielschrift zuweisen.")
+                alternate_filename = "vera-small.char"
+        bootstrap, header = install_charset_switch(bootstrap, header, alternate_filename=alternate_filename)
     from .scumm_localized_action_names import (
         LocalizedActionSlots, localized_action_names, refresh_action_labels_after_language_change,
     )

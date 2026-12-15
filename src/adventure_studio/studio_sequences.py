@@ -69,6 +69,7 @@ from .scumm_walk_target import (
     WALK_TARGET_KINDS, WALK_TO_ACTOR_KIND, WALK_TO_OBJECT_KIND, WalkActorTargetStep,
 )
 
+from .scumm_charset_switch import TextCharsetStep, TEXT_CHARSET_LABELS
 from .scumm_project import REMOVE_PLACED_PROP_KIND, RemovePlacedPropStep, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, COSTUME_EVICTION_HINT_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep, GameDocument,
@@ -4610,6 +4611,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     composed = replace(project, rooms=tuple(rooms),
                        costumes=native.costumes, actors=native.actors,
                        ego_costume=native.ego_costume, custom_charset=native.custom_charset,
+                       alternate_charset=native.alternate_charset,
                        animation_rules=native.animation_rules,
                        animation_input_rules=native.animation_input_rules,
                        animation_triggers=native.animation_triggers,
@@ -5703,6 +5705,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return DIALOGUE_STOP_KIND
     if isinstance(step, QueuedGameActionStep):
         return step.label
+    if isinstance(step, TextCharsetStep):
+        return TEXT_CHARSET_LABELS[step.choice]
     if isinstance(step, GameplayControlStep):
         return GAMEPLAY_CONTROL_LABELS[step.operation]
     if isinstance(step, PauseGameStep):
@@ -6362,6 +6366,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         raise ValueError("Auf Dialog wartet nur ein Schritt im laufenden Hintergrundablauf.")
     elif kind in (label for label, _ in QUEUED_GAME_ACTIONS.values()):
         step = QueuedGameActionStep(next(op for op, (label, _) in QUEUED_GAME_ACTIONS.items() if label == kind))
+    elif kind in TEXT_CHARSET_LABELS.values():
+        step = TextCharsetStep(next(choice for choice, label in TEXT_CHARSET_LABELS.items() if label == kind))
     elif kind in GAMEPLAY_CONTROL_LABELS.values():
         step = GameplayControlStep(next(op for op, label in GAMEPLAY_CONTROL_LABELS.items() if label == kind))
     elif kind in PLAY_MENU_KINDS:
@@ -7019,7 +7025,7 @@ def _step_fields(step):
         return (kind, None, None, None, step.palette_index, *step.first, "S", "", *step.second)
     if isinstance(step, ScriptedCheckpointStep):
         return (CHECKPOINT_LABELS[step.operation], None, None, None, step.slot, None, None, "S")
-    if isinstance(step, (PauseGameStep, RestartGameStep, GameplayControlStep)):
+    if isinstance(step, (PauseGameStep, RestartGameStep, GameplayControlStep, TextCharsetStep)):
         return (_describe(step), None, None, None, None, None, None, "S")
     if isinstance(step, EndGameStep):
         return ("Spiel beenden", None, None, None, 1, 320, 100, "S")
