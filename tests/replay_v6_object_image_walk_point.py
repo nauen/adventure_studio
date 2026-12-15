@@ -15,7 +15,7 @@ from adventure_studio.scumm_binary import parse_chunks, _descendants
 from check_v6_named_native_inspection import extract
 from examples.build_station import EXAMPLE, author_project
 from replay_station_authored_walk_targets import actor_walk_controls
-from replay_station_v6_balanced_scene_pause import OPEN
+from replay_station_v6_balanced_scene_pause import CLOSE, OPEN
 
 ROOM, PANEL = "Service", "StatusPanel"
 
@@ -32,6 +32,8 @@ def fixture(folder):
     raw = canonical_json(replace(doc, rooms=tuple(room if r.name == ROOM else r for r in doc.rooms)))
     raw = append_sequence_step(raw, ROOM, PANEL, "LookAt", WALK_TO_OBJECT_KIND,
                                "SpeakerTechnician", None, PANEL, None)
+    raw = append_sequence_step(raw, ROOM, PANEL, "Close", "Objektzustand setzen",
+                               None, None, PANEL, 2)
     return story, append_sequence_step(raw, ROOM, PANEL, "Open", "Objektzustand setzen",
                                 None, None, PANEL, 4)
 
@@ -56,15 +58,18 @@ def read_walk_points(game):
 def observe(output, process):
     _, use, wait = actor_walk_controls(output, process)
     original = wait("actor-before-native-object-walk", tech=32, robot=288)
+    _click(*CLOSE)
+    _click(*PANELS["status"][2])
+    time.sleep(.55)
     use(PANELS["status"][2])
-    a = wait("native-walk-to-image-one-point", tech=48, robot=288)
+    a = wait("native-walk-to-image-two-point", tech=48, robot=288)
     _click(*OPEN)
     _click(*PANELS["status"][2])
     time.sleep(.55)
     use(PANELS["status"][2])
     b = wait("native-walk-to-image-four-point", tech=196, robot=288)
     assert b["technician"] - a["technician"] >= 120
-    return {"start": original, "image_one": a, "image_four": b}
+    return {"start": original, "image_two": a, "image_four": b}
 
 
 if __name__ == "__main__":
@@ -74,7 +79,7 @@ if __name__ == "__main__":
     assert archive.read_bytes() == (browser / "1440.zip").read_bytes()
     game = extract(archive, output / "linked")
     points = read_walk_points(game)
-    assert points == [[-8, 60], [0, 0], [0, 0], [140, 60]], points
+    assert points == [[0, 0], [-8, 60], [0, 0], [140, 60]], points
     report = run(game, output/"proof", game/"project.json", service_check_only=True,
                  engine_debug=True, service_observer=observe)
     assert report["service_check_passed"]

@@ -31,7 +31,7 @@ def verify(path):
     story, raw = parse_studio_project(path.read_text())
     room, = (r for r in parse_document(raw).rooms if r.name == ROOM)
     obj, = (o for o in room.hotspots if o.id == PANEL)
-    assert obj.image_walk_points == ((1, -8, 60), (4, 140, 60)), obj.image_walk_points
+    assert obj.image_walk_points == ((2, -8, 60), (4, 140, 60)), obj.image_walk_points
 
 
 def run(output):
@@ -55,8 +55,8 @@ def run(output):
                 select(page, "native-hotspot", PANEL)
                 report = page.locator("#native-object-walk-point textarea, #native-object-walk-point input")
                 print(f"{width} px: Gespeicherten Anfangspunkt prüfen", flush=True)
-                expect(report).to_have_value("Bild 1: 56, 40" if width == 1440 else "Bild 1: 48, 100")
-                for state, x in ((1, 48), (4, 196)):
+                expect(report).to_have_value("Bild 1: 56, 40")
+                for state, x in ((2, 48), (4, 196)):
                     print(f"{width} px: Objektbild wählen", flush=True)
                     select(page, "native-object-walk-image", f"Bild {state}")
                     if width == 1440:
