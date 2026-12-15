@@ -5063,6 +5063,22 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48568776818/artifacts/16415729039"
       ]
     },
+    "object-starting-image": {
+      "anzeige": "Sichtbares Startbild eines Raumobjekts (DOBJ)",
+      "regeln": [
+        "roomobjdecl",
+        "objectparam"
+      ],
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L789-L806",
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Normaler Objektbildeditor → beim Spielstart sichtbares vorhandenes Bild wählen. Automatik und bewusst unsichtbarer Start sind getrennt.",
+      "export": "Station 7: DOBJ startet mit Bild 4. In unverändertem ScummVM bleibt das auf Bild 1 umgeschaltete Objekt beim Raumwechsel unverändert. Nach erneutem Umschalten stellt Laden Bild 1 wieder her. Desktop und Handy exportieren bytegleich; beide Enden und Kontrollspielstand bleiben erhalten.",
+      "offen": "Automatik und unsichtbarer Start im Modell geprüft, nicht separat in diesem Spieltest. Weitere Objekte und Startbilder nicht geprüft.",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49560844504/artifacts/16893280767"
+      ]
+    },
     "object-image-state-list": {
       "anzeige": "Mehrere sichtbare Bildzustände eines Raumobjekts",
       "regeln": [

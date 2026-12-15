@@ -1796,6 +1796,7 @@ def document_dict(document: GameDocument) -> dict:
                           "pickup": h.pickup, "sprite_pixels": _encode_pixels(h.sprite_pixels),
                           "open_sprite_pixels": _encode_pixels(h.open_sprite_pixels),
                           **({"authored_sprite": True} if h.authored_sprite else {}),
+                          **({"initial_image_state": h.initial_image_state} if h.initial_image_state is not None else {}),
                           **({"authored_hotspot_position": True} if h.authored_hotspot_position else {}),
                           **({"object_background_key": h.object_background_key}
                              if h.object_background_key is not None else {}),
@@ -4637,7 +4638,7 @@ def parse_document(source: str) -> GameDocument:
                              "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite", "return_of",
                              "authored_hotspot_position", "object_background_key", "indexed_sprite_states",
                              "parent_id", "parent_state", "arrival_object", "approach_direction", "shared_room_route",
-                             "initial_object_classes", "extra_image_states"},
+                             "initial_object_classes", "extra_image_states", "initial_image_state"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
                        "sprite_pixels", "open_sprite_pixels", "exit_destination"})
             if "arrival_position" in h and not isinstance(h["arrival_position"], list):
@@ -4709,7 +4710,7 @@ def parse_document(source: str) -> GameDocument:
                 h.get("arrival_object"),
                 h.get("approach_direction"),
                 h.get("shared_room_route"),
-                tuple(initial_classes), tuple(extra_images),
+                tuple(initial_classes), tuple(extra_images), h.get("initial_image_state"),
             ))
         rules = []
         for item in room["use_rules"]:
