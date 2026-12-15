@@ -1503,6 +1503,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             name = local_cue_value(operand)
             return game_value_expression(operand) if name is None else temporaries[name]
 
+        if isinstance(step, RoomCueStep):
+            if step.operation == "start":
+                return start_cue(step.cue_id, indent, step.argument_bindings)
+            if step.operation == "stop":
+                return cancel_cue(step.cue_id, indent)
+            target = cue_symbols[step.cue_id]
+            return cue_bounded_wait(step.timeout_seconds, target, indent)
         if isinstance(step, CueTemporaryValue):
             return f"{indent}{step.scummc(temporaries[step.name], captured, game_variable_symbol)}\n"
         if isinstance(step, BranchCue):
@@ -1551,6 +1558,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             local = captured[step.value] if captured is not None and step.capture_at_cue_start else None
             return f"{indent}{variable_assignment(step, local)}\n"
         return f"{indent}{palette_action_scummc(step)}\n"
+
+    def cue_bounded_wait(seconds, target, indent):
+        return (f"{indent}ASCueWaitLeft = {seconds} * 60;\n"
+                f"{indent}while (ASCueWaitLeft > 0 && isScriptRunning({target})) {{\n"
+                f"{indent}    breakScript();\n"
+                f"{indent}    ASCueWaitLeft -= VAR_TIMER;\n{indent}}}\n")
 
     def start_cue(cue_id, indent, bindings=()):
         name = cue_symbols[cue_id]
@@ -1826,7 +1839,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     local_handoff = any(cue.handoff_to is not None and cues[cue.handoff_to].scope == "room"
                         for cue in definitions.values())
-    if local_handoff:
+    local_calls = any(isinstance(step, RoomCueStep) and cues[step.cue_id].scope == "room"
+                      for cue in definitions.values() for step in walk_cue_actions(cue.steps))
+    if local_handoff or local_calls:
         # Declare in the usual definition order so existing local addresses
         # are unchanged even if an earlier routine transfers to a later one.
         declarations.extend(cue_signature(cue)[0] + ";\n"
