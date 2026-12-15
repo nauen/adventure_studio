@@ -97,6 +97,25 @@ def remove_charset_assignment(raw):
     return canonical_json(replace(parse_document(raw), custom_charset=None))
 
 
+def assign_alternate_charset_upload(raw, charset_path, catalog_path):
+    if raw is None:
+        raise ValueError("Bitte zuerst ein Studio-Projekt öffnen.")
+    document = parse_document(raw)
+    catalog = _read_language_catalog(catalog_path)
+    plan = charset_plan(catalog) if catalog else CharsetPlan(
+        document.custom_charset.special_mapping if document.custom_charset else ())
+    assignment = NativeCharsetAssignment(_read_charset_upload(charset_path), plan.extra_glyphs)
+    verify_custom_charset_for_export(assignment, plan)
+    return canonical_json(replace(document, alternate_charset=assignment))
+
+
+def _alternate_charset_label(raw):
+    alternate = parse_document(raw).alternate_charset if raw else None
+    if alternate is None:
+        return "Mitgelieferte Kompaktschrift"
+    return "Eigene alternative Schrift · " + sha256(alternate.char_bytes).hexdigest()[:12]
+
+
 def _assignment_label(raw):
     assignment = parse_document(raw).custom_charset if raw else None
     if assignment is None:
@@ -134,6 +153,13 @@ def build_charset_preview_controls(gr, catalog_file, native_state, scummc_path=N
         apply = gr.Button("Als Spielschrift übernehmen", elem_id="native-char-apply")
         remove = gr.Button("Standardschrift wiederherstellen", elem_id="native-char-remove")
 
+        gr.Markdown("Die alternative Spielschrift ist nur aktiv, wenn ein Interaktionsablauf sie auswählt. "
+                    "Eine eigene Alternative muss dieselbe Zeichenbelegung wie der Sprachkatalog nutzen.")
+        alternative = gr.Textbox(label="Alternative Spielschrift", interactive=False,
+                                 elem_id="native-char-alternate", value=_alternate_charset_label(None))
+        apply_alternative = gr.Button("Als alternative Spielschrift übernehmen", elem_id="native-char-alternate-apply")
+        remove_alternative = gr.Button("Mitgelieferte Kompaktschrift verwenden", elem_id="native-char-alternate-remove")
+
 
     def render_checked(*args):
         try:
@@ -163,3 +189,20 @@ def build_charset_preview_controls(gr, catalog_file, native_state, scummc_path=N
     apply.click(apply_checked, [native_state, source, catalog_file, mapping], [native_state, assigned])
     remove.click(remove_checked, [native_state], [native_state, assigned])
     native_state.change(_assignment_label, [native_state], [assigned], show_progress="hidden")
+
+    def apply_alternate_checked(raw, selected, catalog):
+        try:
+            updated = assign_alternate_charset_upload(raw, selected, catalog)
+        except (ValueError, OSError) as error:
+            raise gr.Error(str(error)) from error
+        return updated, _alternate_charset_label(updated)
+
+    def remove_alternate_checked(raw):
+        if raw is None:
+            raise gr.Error("Kein Studio-Projekt geöffnet.")
+        updated = canonical_json(replace(parse_document(raw), alternate_charset=None))
+        return updated, _alternate_charset_label(updated)
+
+    apply_alternative.click(apply_alternate_checked, [native_state, source, catalog_file], [native_state, alternative])
+    remove_alternative.click(remove_alternate_checked, [native_state], [native_state, alternative])
+    native_state.change(_alternate_charset_label, [native_state], [alternative], show_progress="hidden")

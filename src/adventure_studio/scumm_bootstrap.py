@@ -1214,6 +1214,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     list_lengths = {entry.id: len(entry.values) for entry in state_lists}
     grid_sizes = {entry.id: (len(entry.values), len(entry.values[0])) for entry in state_grids}
 
+    from .scumm_charset_switch import TextCharsetStep
+
     control_cues = {cue.id for cue in cues.values() if cue.controls_gameplay}
 
     def ordered_control_cue(step):
@@ -1227,7 +1229,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def ordered_value_steps(sequence):
         return tracks_verb_snapshots(sequence) or any(
-            requires_ordered_value_commit(step) or ordered_control_cue(step) for step in sequence.steps)
+            isinstance(step, TextCharsetStep) or requires_ordered_value_commit(step) or ordered_control_cue(step)
+            for step in sequence.steps)
 
     def valid_list_index(name):
         if grid := dynamic_grid_cell(name):
@@ -2104,6 +2107,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(show_screen_overlay(step.symbol, step.x, step.y, step.seconds,
                                     "            ", width=step.width, height=step.height,
                                     timer="ASAnimationWaitLeft"))
+            elif isinstance(step, TextCharsetStep):
+                instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, DrawScreenRectangleStep):
                 instructions.append(f"            {step.scummc(sequence.playfield_bounds)}\n")
             elif isinstance(step, ObjectImageCursorStep):
@@ -2490,7 +2495,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-            if ((track_variables and isinstance(step, (BranchCue, CueCases, GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, CalculateWithNamedFormula, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
+            if ((track_variables and isinstance(step, (BranchCue, CueCases, GameplayControlStep, TextCharsetStep, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, CalculateWithNamedFormula, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
                                                      SampleGameStateStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep,
                                                      SetCaptionValueStep, CopyGlyphCodeStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
                     or (track_variables and (ordered_control_cue(step)
