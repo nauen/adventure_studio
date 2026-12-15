@@ -44,6 +44,7 @@ class MusicGroupContract(unittest.TestCase):
     def test_project_round_trip_keeps_labels_slots_and_actions(self):
         from dataclasses import replace
         from adventure_studio.scumm_project import InteractionSequence, canonical_json, parse_document
+        from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
         from adventure_studio.studio_sequences import compose_story_project
         from station_music_bus_stop_scenario import PANEL, PLAYER_A, ROOM, seed
 
@@ -56,7 +57,11 @@ class MusicGroupContract(unittest.TestCase):
         edited = replace(document, music_groups=groups,
                          interaction_sequences=(*document.interaction_sequences, inter))
         encoded = canonical_json(edited)
-        for data in (encoded, compose_story_project(story, encoded)):
+        saved = canonical_studio_project(story, encoded)
+        reopened_story, reopened_native = parse_studio_project(saved)
+        self.assertEqual(reopened_story, story)
+        self.assertEqual(canonical_studio_project(reopened_story, reopened_native), saved)
+        for data in (encoded, compose_story_project(story, encoded), reopened_native):
             reopened = parse_document(data)
             self.assertEqual(reopened.music_groups, groups)
             self.assertEqual(next(seq for seq in reopened.interaction_sequences
