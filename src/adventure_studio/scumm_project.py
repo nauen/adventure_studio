@@ -77,6 +77,7 @@ from .scumm_verb_presentation import (FALLBACK_GAME_VERBS, SCREEN_VERBS, VerbIco
 from .scumm_costume_sound import CostumeSoundBinding, costume_sound_table
 from .scumm_music_stop_all import StopAllMusicStep
 from .scumm_music_master_level import ReadMasterMusicLevelStep, SetMasterMusicLevelStep
+from .scumm_music_playback import MusicPlaybackStep
 from .scumm_music_parts import MusicPartStep
 from .studio_midi_tracks import midi_playing_channels
 from .scumm_music_groups import (AssignMusicGroupStep, MusicGroup, MUSIC_GROUP_STEP_TYPES,
@@ -385,7 +386,7 @@ def game_value_expression(name: str) -> str:
 
 
 def requires_ordered_value_commit(step) -> bool:
-    if isinstance(step, (ObjectImageCursorStep, MusicPartStep, *MUSIC_GROUP_STEP_TYPES)):
+    if isinstance(step, (ObjectImageCursorStep, MusicPartStep, MusicPlaybackStep, *MUSIC_GROUP_STEP_TYPES)):
         return True
     if isinstance(step, ObjectStateStep) and step.is_remote:
         # A later read (or background write) must not be reordered by Escape.
@@ -1070,7 +1071,7 @@ class InteractionSequence:
     room: str
     hotspot_id: str
     verb: str
-    steps: tuple[TextCharsetStep | BranchCue | CueCases | AnimateActorStep | ObjectStateStep | SetGameVariableStep | CalculateGameValueStep | CalculateWithNamedFormula | SelectGameValueStep | MeasureGameValueGapStep | SampleGameStateStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SampleActorAtPoint | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | ReadMasterMusicLevelStep | SetMasterMusicLevelStep | MusicPartStep | AssignMusicGroupStep | SetMusicGroupLevelStep | SetMusicGroupCapacityStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | RenameActorStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorLeaveStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | SwitchPlayerStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | ObjectImageCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | CopyGlyphCodeStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
+    steps: tuple[TextCharsetStep | BranchCue | CueCases | AnimateActorStep | ObjectStateStep | SetGameVariableStep | CalculateGameValueStep | CalculateWithNamedFormula | SelectGameValueStep | MeasureGameValueGapStep | SampleGameStateStep | SampleRoomPositionStep | SampleRoomBoxStep | HeldKeySample | ActorLocalReadStep | ActorLocalWriteStep | SetActorApproachWidthStep | SampleActorApproachWidthStep | SampleCalendarValueStep | SampleScreenActionStep | SampleActionPositionStep | SamplePlayfieldPixelStep | SampleActorAtPoint | SamplePaletteColorStep | SampleMusicStatusStep | SampleMusicQueueStep | ReadMasterMusicLevelStep | SetMasterMusicLevelStep | MusicPartStep | MusicPlaybackStep | AssignMusicGroupStep | SetMusicGroupLevelStep | SetMusicGroupCapacityStep | QueueMusicStartStep | ClearMusicQueueStep | StopAllMusicStep | ShuffleStateListStep | ObjectClassStep | MoveObjectStep | StampRoomObjectStep | RemovePlacedPropStep | RenameObjectStep | RenameActorStep | DelayStep | WaitScriptUpdates | TimedObjectStateStep | MoveActorStep | SavedActorPositionStep | TransferActorZClipStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | StopActorStep | ActorLeaveStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | WaitActorStep | WaitAnimationMarkerStep | WaitRoomObjectStep | FollowActorCameraStep | SwitchPlayerStep | PanCameraStep | SetCameraStep | CameraScrollRangeStep | WaitCameraStep | FaceActorStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorMovementAnimationStep | ActorPaletteStep | ActorCostumeStep | CostumePreloadStep | CostumeProtectionStep | CostumeEvictionHintStep | ActorDrawLayerStep | ActorShadowStep | ActorElevationStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | PickupObjectStep | InventoryHandoffStep | CombineInventoryStep | ChangeRoomStep | RemapSharedRoomRouteStep | RoomPreloadStep | RoomProtectionStep | RoomEvictionHintStep | EndGameStep | PauseGameStep | RestartGameStep | StopOtherScriptsStep | GameplayControlStep | ScriptedCheckpointStep | DrawScreenRectangleStep | PlayfieldCursorStep | ObjectImageCursorStep | RestoreProjectCursorStep | ScreenOverlayStep | ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | RoomColor | RoomLight | RoomShadowStep | RoomPaletteTransfer | RoomCycleSpeed | RoomPaletteSwitch | RoomPaletteTransition | MusicCueStep | MusicLevelStep | MusicLoopStep | ClearMusicLoopStep | MusicPositionStep | SoundEffectStep | VoiceLineStep | RoomCueStep | RoomNoticeStep | SetCaptionValueStep | CopyGlyphCodeStep | ClearCaptionValueStep | ApplyCaptionValueStep | VerbPresentationStep | VerbSnapshotStep | ActionBarSlotStep | RoomActionImageStep | StartRoomObjectStep | StopRoomObjectStep, ...]
     condition_hotspot_id: str | None = None
     condition_state: ComparisonValue | None = None
     skippable: bool = False
@@ -1313,6 +1314,8 @@ def _step_dict(step) -> dict:
         if isinstance(step, SetMasterMusicLevelStep)
         else {"type": "read_master_music_level", **vars(step)}
         if isinstance(step, ReadMasterMusicLevelStep)
+        else {"type": "music_playback", **vars(step)}
+        if isinstance(step, MusicPlaybackStep)
         else {"type": "music_part", **vars(step)}
         if isinstance(step, MusicPartStep)
         else {"type": "assign_music_group", **vars(step)}
@@ -3060,6 +3063,9 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError("Interaction music start requires music in the sequence room")
                 if step.music_id is not None and (not isinstance(step.music_id, str) or step.music_id not in music_by_id):
                     raise ValueError("Bitte ein vorhandenes Musikstück wählen.")
+            elif isinstance(step, MusicPlaybackStep):
+                if step.music_id not in music_by_id:
+                    raise ValueError("Bitte ein vorhandenes MIDI-Musikstück auswählen.")
             elif isinstance(step, MusicPartStep):
                 asset = music_by_id.get(step.music_id)
                 if asset is None or step.channel not in midi_playing_channels(asset):
@@ -3741,6 +3747,10 @@ def _parse_steps(raw_steps) -> tuple:
             fields = {"type", "name"}
             step = _only(raw_step, fields, fields)
             steps.append(ReadMasterMusicLevelStep(step["name"]))
+        elif kind == "music_playback":
+            fields = {"type", "music_id", "operation", "value"}
+            step = _only(raw_step, fields, fields)
+            steps.append(MusicPlaybackStep(step["music_id"], step["operation"], step["value"]))
         elif kind == "music_part":
             fields = {"type", "music_id", "channel", "operation", "percent"}
             step = _only(raw_step, fields, fields - {"percent"})

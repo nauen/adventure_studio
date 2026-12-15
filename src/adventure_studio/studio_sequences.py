@@ -19,6 +19,7 @@ from .scumm_music_loop import (
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
 from .scumm_music_stop_all import STOP_ALL_MUSIC_KIND, StopAllMusicStep
+from .scumm_music_playback import MUSIC_PLAYBACK_ACTIONS, MusicPlaybackStep
 from .scumm_music_parts import MUSIC_PART_ACTIONS, MusicPartStep, part_label, part_target
 from .scumm_music_groups import (ASSIGN_MUSIC_GROUP, MUSIC_GROUP_ACTIONS, SET_MUSIC_GROUP_CAPACITY,
                                  SET_MUSIC_GROUP_LEVEL, AssignMusicGroupStep, SetMusicGroupCapacityStep,
@@ -5771,6 +5772,9 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{MUSIC_QUEUE_VALUE_KIND}: {MUSIC_QUEUE_QUERIES[step.query][0]} → {step.name}"
     if isinstance(step, ReadMasterMusicLevelStep):
         return f"{MASTER_MUSIC_LEVEL_READ}: {step.name}"
+    if isinstance(step, MusicPlaybackStep):
+        unit = "%" if step.operation == "tempo" else "Halbtöne"
+        return f"{MUSIC_PLAYBACK_ACTIONS[step.operation]}: {step.music_id} · {step.value} {unit}"
     if isinstance(step, MusicPartStep):
         level = f" · {step.percent} %" if step.percent is not None else ""
         return f"{MUSIC_PART_ACTIONS[step.operation]}: {part_label(step.music_id, step.channel)}{level}"
@@ -6185,6 +6189,11 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Spielwert zum Speichern des Musik-Gesamtpegels wählen.")
         step = ReadMasterMusicLevelStep(target_id[4:])
+    elif kind in MUSIC_PLAYBACK_ACTIONS.values():
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Bitte einen ganzen Wert eingeben.")
+        operation = next(key for key, label in MUSIC_PLAYBACK_ACTIONS.items() if label == kind)
+        step = MusicPlaybackStep(target_id, operation, int(amount))
     elif kind in MUSIC_PART_ACTIONS.values():
         channel, sep, music = (target_id or "").partition(":")
         if not sep or channel not in {str(n) for n in range(16)} or not music:
@@ -7163,6 +7172,9 @@ def _step_fields(step):
         return (MUSIC_QUEUE_VALUE_KIND, MUSIC_QUEUE_QUERIES[step.query][0], None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, ReadMasterMusicLevelStep):
         return (MASTER_MUSIC_LEVEL_READ, None, None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, MusicPlaybackStep):
+        return (MUSIC_PLAYBACK_ACTIONS[step.operation], None, None, step.music_id,
+                step.value, None, None, "S")
     if isinstance(step, MusicPartStep):
         return (MUSIC_PART_ACTIONS[step.operation], None, None, part_target(step.music_id, step.channel),
                 step.percent, None, None, "S")

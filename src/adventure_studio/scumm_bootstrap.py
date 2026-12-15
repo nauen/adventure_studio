@@ -1084,11 +1084,12 @@ def _music_targets(step):
     from .scumm_music_queue import QueueMusicStartStep
     from .scumm_project import MusicCueStep, MusicLevelStep, SampleMusicStatusStep
     from .scumm_music_parts import MusicPartStep
+    from .scumm_music_playback import MusicPlaybackStep
     from .scumm_music_groups import AssignMusicGroupStep
 
     if isinstance(step, QueueMusicStartStep):
         return (step.source, step.music_id)
-    if isinstance(step, (MusicCueStep, MusicLevelStep, MusicPositionStep, SampleMusicStatusStep, AssignMusicGroupStep, MusicPartStep)) and step.music_id is not None:
+    if isinstance(step, (MusicCueStep, MusicLevelStep, MusicPositionStep, SampleMusicStatusStep, AssignMusicGroupStep, MusicPartStep, MusicPlaybackStep)) and step.music_id is not None:
         return (step.music_id,)
     return ()
 
@@ -1147,6 +1148,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 relative_value_snapshot_names, requires_ordered_value_commit)
     from .scumm_music_queue import MUSIC_QUEUE_QUERIES, ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep, plan_queued_music
     from .scumm_music_parts import MusicPartStep, music_part_command
+    from .scumm_music_playback import MusicPlaybackStep, music_playback_command
     from .scumm_music_groups import MUSIC_GROUP_STEP_TYPES, music_group_command
     from .scumm_actor_movement_animation import (ActorMovementAnimationStep, movement_animation_command)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
@@ -1954,11 +1956,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def tracks_ordered_music(sequence):
         return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep,
-                                                               ReadMasterMusicLevelStep, SetMasterMusicLevelStep, MusicPartStep, *MUSIC_GROUP_STEP_TYPES))
+                                                               ReadMasterMusicLevelStep, SetMasterMusicLevelStep, MusicPartStep, MusicPlaybackStep, *MUSIC_GROUP_STEP_TYPES))
                                           for step in sequence.steps)
 
     def is_ordered_music_action(step):
-        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep, SetMasterMusicLevelStep, MusicPartStep, *MUSIC_GROUP_STEP_TYPES))
+        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep, SetMasterMusicLevelStep, MusicPartStep, MusicPlaybackStep, *MUSIC_GROUP_STEP_TYPES))
                 or isinstance(step, MusicPositionStep) and step.operation != "wait")
 
     def pending_music_positions(sequence):
@@ -2388,6 +2390,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 if (bounds := valid_list_index(step.name)) is not None:
                     query = f"if ({bounds}) {{ {query} }}"
                 instructions.append(f"            {query}\n")
+            elif isinstance(step, MusicPlaybackStep):
+                instructions.append(f"            {music_playback_command(step, music_symbol)}\n")
             elif isinstance(step, MusicPartStep):
                 instructions.append(f"            {music_part_command(step, music_symbol)}\n")
             elif isinstance(step, MUSIC_GROUP_STEP_TYPES):
