@@ -41,3 +41,20 @@ Textkanal nutzt B8 47 und B8 43 nach der Sprecherauswahl mit B9 FE.
 Beide Enden, der Kontrollspielstand und der anschließende Gedanke
 nach Rückkehr zur vorherigen Spielfigur bleiben gleich. Es wurde
 kein neuer Editor und keine getrennte Alias-Schreibweise benötigt.
+
+## Sprechfarbe für benannte und aktuelle Figur
+
+Im [Station-7-Test](https://github.com/nauen/adventure_studio/actions/runs/49422493604/artifacts/16824334555)
+ändert der normale Editor „Actor Sprechfarbe“ vor zwei Textzeilen:
+Die namentlich gewählte Technikerin spricht in Grün (Palette 4), die
+als „Spielfigur“ gewählte Technikerin in Magenta (Palette 7).
+Unverändertes ScummVM zeigt je 940 Textpixel in der erwarteten Farbe.
+Beide Breiten exportieren bytegleich
+(`589544b2c76c1fec08896585bb9f79669dd893e7d601b2402bf6e3273c0781a3`);
+beide Enden und der Kontrollspielstand bleiben erhalten.
+
+Der [klassische v6-Sprechpfad](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L3498-L3511)
+verwendet bei einer Figur deren Sprechfarbe. Der Test belegt diese
+normale Autorenfunktion, nicht die getrennte Ausführung der
+Alias-Befehle `actorPrintColor` und `egoPrintColor`. Die Farbe einer
+Raummeldung ohne Figur folgt einem anderen Pfad.
