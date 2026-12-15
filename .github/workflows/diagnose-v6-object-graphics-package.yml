@@ -8,9 +8,10 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 30
     env:
       CODESPACES: 'true'
+      ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
       GRADIO_ANALYTICS_ENABLED: 'False'
       PYTHONPATH: src:tests:.
     steps:
@@ -29,6 +30,23 @@ jobs:
           python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
           command -v google-chrome || command -v google-chrome-stable
           python -m unittest test_export_object_frames test_scumm_room_graphics test_scumm_zplane_decode test_scumm_export_inspection test_studio_indexed_object_review
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick fonts-dejavu-core
+
+      - name: Build pinned ScummC and unchanged required upstream assets
+        run: |
+          git init /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git fetch --depth 1 https://github.com/AlbanBedel/scummc.git 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          git checkout --quiet FETCH_HEAD
+          test -f man/tools/scc.xml
+          test -f man/tools/header.xslt
+          grep -Fq '$(SRCDIR)/man/%.xml' Makefile.target
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+          test -s examples/road/vera-gui.char
       - name: Recover the linked open-state image and mask and reapply them in the Studio
         run: |
           mkdir -p /tmp/object-graphics-package
@@ -39,6 +57,11 @@ jobs:
           done
           curl -sf http://127.0.0.1:7860/config >/dev/null
           python tests/check_v6_object_graphics_package_browser.py /tmp/object-graphics-source/desktop-game.zip /tmp/object-graphics-package
+      - name: Play the exact Studio download in unchanged ScummVM
+        run: |
+          mkdir -p /tmp/object-graphics-package/game
+          unzip -q /tmp/object-graphics-package/game-430.zip tentacle.000 tentacle.001 game-goal.json -d /tmp/object-graphics-package/game
+          xvfb-run -a -s '-screen 0 1024x768x24' python -m adventure_studio.scumm_launch /tmp/object-graphics-package/game /tmp/object-graphics-package/scummvm --puzzle-only
       - uses: actions/upload-artifact@v4
         if: always()
         with:

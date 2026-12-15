@@ -89,8 +89,12 @@ def run(source, output):
                 assert replace(actual_document, rooms=tuple(
                     room if item is new_room else item for item in actual_document.rooms)) == original
                 assert replace(new_room, hotspots=tuple(obj if h is new_obj else h for h in new_room.hotspots)) == room
+                game_export = output / f"game-{width}.zip"
+                download(page, "native-game-export-button", "native-game-export-file", game_export)
+                assert object_graphics_archive(inspect_export(game_export), SOURCE_KEY, 2) == graphics
         browser.close()
     assert saved.read_bytes() == mobile.read_bytes()
+    assert (output / "game-1440.zip").read_bytes() == (output / "game-430.zip").read_bytes()
 
 
 if __name__ == "__main__":
