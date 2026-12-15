@@ -5,6 +5,7 @@ MUSIC_PLAYBACK_ACTIONS = {
     "tempo": "Tempo eines Musikstücks ändern",
     "pitch": "Tonhöhe eines Musikstücks ändern",
     "pan": "Musikstück nach links oder rechts verschieben",
+    "priority": "Vorrang eines Musikstücks ändern",
 }
 
 
@@ -26,6 +27,9 @@ class MusicPlaybackStep:
         elif self.operation == "pan":
             if type(self.value) is not int or not -64 <= self.value <= 63:
                 raise ValueError("Die Stereoverschiebung muss zwischen −64 und +63 liegen.")
+        elif self.operation == "priority":
+            if type(self.value) is not int or not 0 <= self.value <= 255:
+                raise ValueError("Der Musikvorrang muss zwischen 0 und 255 liegen.")
         else:
             raise ValueError("Unbekannte Änderung an einem Musikstück.")
 
@@ -39,4 +43,6 @@ def music_playback_command(step: MusicPlaybackStep, resolve_midi) -> str:
         return f"imPlayerSetSpeed({player},{speed});"
     if step.operation == "pan":
         return f"imPlayerSetPan({player},{step.value});"
+    if step.operation == "priority":
+        return f"imPlayerSetPriority({player},{step.value});"
     return f"imPlayerSetTranspose({player},0,{step.value});"

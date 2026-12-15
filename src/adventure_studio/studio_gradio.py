@@ -4540,6 +4540,10 @@ def make_app():
                 return gr.update(value="Verschiebt ein laufendes Stück im Stereo-Klangbild. "
                                        "Negative Werte verschieben nach links, positive nach rechts. "
                                        "0 stellt die Verteilung aus der MIDI-Datei wieder her.", visible=True)
+            if kind == MUSIC_PLAYBACK_ACTIONS["priority"]:
+                return gr.update(value="Bei knappen Wiedergabeplätzen hat das laufende Stück mit dem "
+                                       "höheren Wert Vorrang. Unveränderte Stücke starten normalerweise "
+                                       "mit 128. Der Vorrang ändert nicht die Lautstärke.", visible=True)
             if kind in MUSIC_PART_ACTIONS.values():
                 return gr.update(value="Ändert nur den gewählten Kanal eines bereits laufenden MIDI-Stücks.",
                                  visible=True)
@@ -4902,6 +4906,7 @@ def make_app():
                     MUSIC_PLAYBACK_ACTIONS["tempo"]: "Tempo (%; 100 = normal)",
                     MUSIC_PLAYBACK_ACTIONS["pitch"]: "Halbtöne (−12 bis +12)",
                     MUSIC_PLAYBACK_ACTIONS["pan"]: "Stereo (−64 links bis +63 rechts)",
+                    MUSIC_PLAYBACK_ACTIONS["priority"]: "Vorrang (0–255; 128 = normal)",
                 }[kind]
                 return (gr.update(label=label, visible=True, precision=0),
                         *[gr.update(visible=False) for _ in range(4)],
