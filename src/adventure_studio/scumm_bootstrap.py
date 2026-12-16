@@ -1178,7 +1178,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .studio_screen_overlay import ScreenOverlayStep
     from .scumm_room_object_start import (StartRoomObjectStep, StopRoomObjectStep,
                                         room_object_start_source, room_object_stop_source)
-    from .scumm_custom_verbs import ActionBarSlotStep
+    from .scumm_custom_verbs import ActionBarPositionStep, ActionBarSlotStep
     from .scumm_action_position import SampleActionPositionStep
     from .scumm_action_room_image import RoomActionImageStep
     from .scumm_verb_presentation import VerbPresentationStep, VerbSnapshotStep, emit_verb_presentation, verb_visibility_commands
@@ -2580,7 +2580,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {step.operation}Sound({step.sound_id});\n")
             elif isinstance(step, RoomActionImageStep):
                 instructions.append(action_image_source(step, sequence, "            "))
-            elif isinstance(step, ActionBarSlotStep):
+            elif isinstance(step, (ActionBarSlotStep, ActionBarPositionStep)):
                 instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, VerbSnapshotStep):
                 instructions.append(step.scummc("            ", text_slots, action_labels))

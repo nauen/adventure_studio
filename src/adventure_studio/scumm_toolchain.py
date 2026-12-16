@@ -557,17 +557,20 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     bootstrap, header = install_verb_graphics(
         bootstrap, header, {verb: verb_icon_object(item_id) for verb, item_id in verb_icons.items()})
     bootstrap, header = install_verb_icon_objects(bootstrap, header, verb_icons)
-    from .scumm_custom_verbs import ActionBarSlotStep, install_custom_verbs
+    from .scumm_custom_verbs import ActionBarPositionStep, ActionBarSlotStep, install_custom_verbs
     from .scumm_verb_text_layout import TextLayoutSlots
     text_slots = TextLayoutSlots.for_project(document.custom_verbs, document.interaction_sequences)
     action_bar_verbs = {step.verb for sequence in document.interaction_sequences
                         for step in sequence.steps if isinstance(step, ActionBarSlotStep)}
+    position_verbs = {step.verb for sequence in document.interaction_sequences
+                      for step in sequence.steps if isinstance(step, ActionBarPositionStep)}
     bootstrap = inject_cursor_action_cycle(bootstrap, document.cursor_action_order,
                                           tuple(verb.id for verb in document.custom_verbs))
     bootstrap, header = install_custom_verbs(bootstrap, header, document.custom_verbs,
                                              byte_for=voice_charset.byte_for if voice_charset else None,
                                              track_availability=track_verb_availability,
-                                             action_bar_verbs=action_bar_verbs, text_slots=text_slots,
+                                             action_bar_verbs=action_bar_verbs, position_verbs=position_verbs,
+                                             text_slots=text_slots,
                                              action_labels=action_labels)
     from .scumm_project import OBJECT_FALLBACK_VERB
     object_fallback = any(item.verb == OBJECT_FALLBACK_VERB for item in document.interaction_sequences)

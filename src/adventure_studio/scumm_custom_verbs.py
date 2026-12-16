@@ -78,6 +78,51 @@ class ActionBarSlotStep:
         return f"ResRoom::AS{'Remove' if self.operation == 'remove' else 'Restore'}ActionSlot({self.verb});"
 
 
+ACTION_BAR_POSITION_LABELS = {
+    "move": "Spielaktion sichtbar versetzen",
+    "restore_position": "Spielaktion auf Startposition zurücksetzen",
+}
+
+
+@dataclass(frozen=True)
+class ActionBarPositionStep:
+    operation: str
+    verb: str
+    x: int | None = None
+    y: int | None = None
+
+    def __post_init__(self):
+        if not isinstance(self.operation, str) or self.operation not in ACTION_BAR_POSITION_LABELS:
+            raise ValueError("Bitte eine Positionsaktion wählen.")
+        if not isinstance(self.verb, str) or not CUSTOM_VERB_ID.fullmatch(self.verb):
+            raise ValueError("Bitte eine eigene Spielaktion in der Aktionsleiste wählen.")
+        if self.operation == "move":
+            if (type(self.x) is not int or type(self.y) is not int
+                    or not 0 <= self.x < 320 or not 144 <= self.y < 200):
+                raise ValueError("Bitte eine Position in der sichtbaren Aktionsleiste wählen (X 0–319, Y 144–199).")
+        elif self.x is not None or self.y is not None:
+            raise ValueError("Die Rücksetzung verwendet die gespeicherte Startposition.")
+
+    def scummc(self):
+        x, y = (self.x, self.y) if self.operation == "move" else (-1, -1)
+        return f"ResRoom::ASMoveActionPosition({self.verb},{x},{y});"
+
+
+def _inject_position_actions(source, header, verbs):
+    marker = "    script defaultAction(int vrb, int objA, int objB) {"
+    room = "room ResRoom {"
+    if source.count(marker) != 1 or header.count(room) != 1:
+        raise ValueError("Unerwarteter Aufbau der nativen Aktionsleiste.")
+    parts = ["    script ASMoveActionPosition(int action, int x, int y) {",
+             "        if(ASRemovedActionSlot[action]) return;", "        if(x < 0) {"]
+    for verb in verbs:
+        parts.append(f"            if(action == {verb.id}) {{ x = {verb.x}; y = {verb.y}; }}")
+    parts.extend(("        }", "        if(x < 0) return;", "        setCurrentVerb(action);",
+                  "        setVerbXY(x,y);", "        redrawVerb();", "    }", "", ""))
+    return (source.replace(marker, "\n".join(parts) + marker, 1),
+            header.replace(room, room + "\n    script ASMoveActionPosition(int action, int x, int y);", 1))
+
+
 def _definition(verb, color, high, dim, byte_for, action_labels):
     fallback = None if action_labels is not None and verb.id in action_labels.names else (
         f"setVerbName({room_notice_literal(verb.label, byte_for)});")
@@ -136,9 +181,10 @@ def _inject_slot_actions(source, header, verbs, *, byte_for, track_availability,
 
 
 def install_custom_verbs(source, header, verbs, *, byte_for=None, track_availability=False,
-                         action_bar_verbs=(), text_slots=TextLayoutSlots(), action_labels=None):
+                         action_bar_verbs=(), position_verbs=(), text_slots=TextLayoutSlots(), action_labels=None):
     if not verbs:
         return source, header
+    action_bar_verbs = set(action_bar_verbs) | set(position_verbs)
     start = "        setCurrentVerb(invUp);\n"
     end = "        undim(vrb);\n"
     route = "Close, TalkTo, Pull ])) {"
@@ -170,4 +216,6 @@ def install_custom_verbs(source, header, verbs, *, byte_for=None, track_availabi
         source, header = _inject_slot_actions(source, header, targets,
                                               byte_for=byte_for, track_availability=track_availability,
                                               text_slots=text_slots, action_labels=action_labels)
+    if position_verbs:
+        source, header = _inject_position_actions(source, header, tuple(v for v in verbs if v.id in position_verbs))
     return source, header + text_slots.declarations() + "\n"
