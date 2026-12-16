@@ -15,7 +15,7 @@ jobs:
           python-version: '3.12'
       - name: Install ordinary v6 interpreter
         run: |
-          python -m pip install -e .
+          python -m pip install -e . 'Pillow>=10,<13'
           bash .github/scripts/prepare-native-apt.sh
           sudo apt-get -y --no-install-recommends install scummvm xvfb xauth
       - name: Build pinned compiler
