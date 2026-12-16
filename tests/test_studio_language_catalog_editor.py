@@ -53,12 +53,12 @@ class StudioLanguageCatalogEditorTest(TestCase):
         self.assertEqual(len(cleaned.lines), 1)
         self.assertEqual(dict(cleaned.lines[0].translations), {"de": "Spät am Abend", "en": "Late at night"})
 
-    def test_still_uses_normal_catalog_validation_and_existing_language_range(self):
-        languages = ("ar", "cs", "da", "en", "es", "fi", "fr", "it", "ja", "ko", "nl", "no", "pl", "pt", "sv")
-        catalog = new_language_catalog("de", languages)
-        self.assertEqual(len(catalog.languages), 16)
-        with self.assertRaises(ValueError):
-            new_language_catalog("de", (*languages, "tr"))
+    def test_accepts_more_than_sixteen_languages_and_preserves_catalog_validation(self):
+        targets = ("ar", "cs", "da", "en", "es", "fi", "fr", "it", "ja", "ko", "nl", "no", "pl", "pt", "sv", "tr")
+        catalog = new_language_catalog("de", targets)
+        opened = parse_catalog(canonical_catalog_json(catalog))
+        self.assertEqual(opened.languages, tuple(sorted(("de", *targets))))
+        self.assertEqual(dict(catalog_editor_rows(opened, {"valid.key": "Text"})[0].translations)["tr"], "")
         with self.assertRaises(ValueError):
             new_language_catalog("de", ("de",))
         with self.assertRaises(ValueError):

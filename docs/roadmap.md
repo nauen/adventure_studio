@@ -160,12 +160,14 @@ abgenommen getrennt. Ungeklärter ScummC-Umfang bleibt im Abgleich sichtbar.
 2. RED-Akzeptanztest für fehlendes Verhalten zuerst formulieren; kleinste
    allgemeine Lösung Modell → Authoring/Persistenz → ScummC-Export.
    REFACTOR nur bei konkreter Vereinfachung. Bestehende Helfer nutzen.
-3. Nach Diff-/Vertragsreview squash-mergen, nicht auf CI warten. Ein täglicher
-   Volltest liefert RED/GREEN-/native Evidenz; ungeprüfte Ergebnisse offen
-   kennzeichnen. Release-Gates bleiben verbindlich (siehe [AGENTS](../AGENTS.md)).
-4. Repo-Hygiene, Projektstatus und betroffene Matrixzeilen konsolidieren.
-   Erst danach ein konkretes Folgepaket aus der noch offenen Produktphase
-   öffnen; kein Ende nach einem Zwischenmeilenstein.
+3. Gezielt am konkreten Stand abnehmen: Gameplay vom normalen Studio-Export
+   bis unverändertem ScummVM, Werkzeuge über ihr beobachtbares Ergebnis.
+   Nach Diff-/Vertragsreview squash-mergen, ohne auf die tägliche Vollregression
+   zu warten. Ein Merge ohne erforderlichen Nachweis ist keine Abnahme.
+4. Commit, Nachweis und belegte Änderung im Projektstatus und in den
+   betroffenen Matrixzeilen verlinken. Die ausstehende Abnahme bleibt im
+   selben Paket; erst danach das nächste Paket öffnen. Release-Gates
+   bleiben verbindlich (siehe [AGENTS](../AGENTS.md)).
 5. Jede Übergabe nennt Erledigt, Offen, Blocker, Danach und ungeprüfte Grenzen.
 
 ## Historie (keine Arbeitsanweisungen)

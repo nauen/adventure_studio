@@ -66,6 +66,7 @@ def read_linked_object(rows, key):
         image = object_frame_image(rows, key, state)
         frame = frames[state]
         depth = [child for child in frame.children if child.tag.startswith("ZP")]
+        # limit: native: SCUMM v6 ZP01–ZP04 (docs/SCUMM_V6_CAPABILITIES.md, R07).
         if len(depth) > 4 or [chunk.tag for chunk in depth] != [f"ZP{i:02}" for i in range(1, len(depth) + 1)]:
             raise ValueError("Die Objektbilder benötigen unterstützte Tiefenmasken ab Ebene 1 ohne Lücken.")
         masks = tuple(decode_zplane(row.data[chunk.offset:chunk.end], width, height).pixels for chunk in depth)

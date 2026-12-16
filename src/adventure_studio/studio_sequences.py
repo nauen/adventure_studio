@@ -562,6 +562,7 @@ def resolve_named_object_class_action(document, kind, target, amount):
     if kind not in OBJECT_CLASS_ACTIONS or not isinstance(target, str) or not target.startswith("property:"):
         return target, amount
     token, _, index = target.rpartition(":")
+    # limit: domain: UI token encodes an existing one- or two-digit NamedObjectClass.slot.
     if not index.isascii() or not index.isdecimal() or len(index) > 2:
         raise ValueError("Bitte eine vorhandene Objekteigenschaft wählen.")
     slot = int(index)
@@ -5474,6 +5475,7 @@ def _primary_condition(target: str | None, state, operator: str = "==", *, objec
         subject, _, mode = selected.partition(":")
         mode, sep, index = mode.partition("@")
         if sep:
+            # limit: domain: UI token encodes an existing one- or two-digit NamedObjectClass.slot.
             if mode not in ("has", "lacks") or not index.isascii() or not index.isdecimal() or len(index) > 2:
                 raise ValueError("Bitte eine vorhandene Objekteigenschaft wählen.")
             state = int(index)
