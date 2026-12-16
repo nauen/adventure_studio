@@ -600,6 +600,15 @@ def main() -> None:
                 expect(selection).to_have_value("Door", timeout=30000)
                 page.locator("#native-object-zplane-preview").scroll_into_view_if_needed()
                 expect(preview).to_be_visible(timeout=30000)
+                # Re-select the third image after the import changed the object.
+                # Painting the covered ground-state mask would be a no-op.
+                if state_selection.input_value() != "Drittes Bild (3)":
+                    previous_src = preview.get_attribute("src")
+                    state_selection.click(no_wait_after=True)
+                    page.get_by_role("option", name="Drittes Bild (3)", exact=True).click(no_wait_after=True)
+                    expect(state_selection).to_have_value("Drittes Bild (3)", timeout=30000)
+                    expect(preview).not_to_have_attribute("src", previous_src, timeout=30000)
+                expect(layer_selection).to_have_value("ZP04 (4)", timeout=30000)
                 page.wait_for_function("""() => {
                     const image = document.querySelector('#native-object-zplane-preview img');
                     return image && image.complete && image.naturalWidth === 16 && image.naturalHeight === 16;
