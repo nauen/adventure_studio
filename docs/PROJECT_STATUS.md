@@ -390,6 +390,20 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
+### Erledigt: Werkstatt-Laufbereiche im Leuchtturm nachabgenommen
+
+- [PR #1019](https://github.com/nauen/adventure_studio/pull/1019):
+  Chrome übernimmt das aus dem Link extrahierte Original-BOXD der Werkstatt,
+  speichert und öffnet es erneut und lädt unveränderte Ressourcendaten
+  herunter. Der [Kandidatenlauf](https://github.com/nauen/adventure_studio/actions/runs/49829788951/artifacts/17016705459)
+  für `3f710f70df15e536723708cd5d2c61aa7ce51deb` belegt im unveränderten
+  ScummVM beide Endläufe, Laufgrenze, Skalierung und den reservierten
+  BOXD-Eintrag desselben Chrome-Exports. Der [unveränderte Vergleichslauf](https://github.com/nauen/adventure_studio/actions/runs/49829522416)
+  war diesmal ebenfalls grün. Die früheren roten Läufe bleiben als
+  Timing-Befund sichtbar; der Test wartet jetzt auf den geladenen Ausgangsraum
+  und prüft beim Wechsel Auswahl und Ladezustand separat. Keine Produktänderung
+  und keine Phase-2-Gesamtabnahme.
+
 ### Erledigt: Core-Korrektur nach Vertragsänderungen
 
 - [PR #1018](https://github.com/nauen/adventure_studio/pull/1018):
@@ -410,17 +424,19 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 - [Daily 49807654231](https://github.com/nauen/adventure_studio/actions/runs/49807654231)
   meldet rote Core-, Chrome-Objekt-, Chrome-Dialog- und Leuchtturm-Jobs.
-  Die dortigen Core-Ursachen wurden gezielt korrigiert und abgenommen.
-  Die Browser-Befunde sind getrennt am aktuellen Stand zu prüfen; der rote
-  Tageslauf ist kein Nachweis auf aktuellem `main`.
+  Core und der Leuchtturm-Original-BOXD-Pfad sind gezielt nachabgenommen.
+  Die offenen Objekt- und Dialog-Browser-Befunde sind am aktuellen Stand
+  getrennt zu prüfen; der rote Tageslauf ist kein Nachweis auf aktuellem `main`.
 
 ### Danach
 
-- Den wiederholt roten Leuchtturm-Autorenpfad gezielt prüfen: Im normalen Studio zur Werkstatt wechseln, deren extrahierte
-  Laufbereiche speichern und erneut öffnen; das unveränderte Spiel muss
-  weiterhin das Ende erreichen. Dann 2-V6 entlang des ScummC-Abgleichs
-  fortsetzen. Die Station-7-Evakuierung im Timeline-Editor folgt erst nach
-  2-V6 als Phasenabnahme.
+- Den wiederholt roten Objekt-Z-Masken-Pfad gezielt prüfen: Im normalen
+  Editor beim Objekt Door die richtige Bildebene wählen, Z-Maske importieren,
+  die Übernahme sehen, Projekt speichern und erneut öffnen. Die Maske muss
+  der ausgewählten Bildebene zugeordnet bleiben; falls die Korrektur den
+  Spiel-Export verändert, dieselbe Maske zusätzlich in unverändertem
+  ScummVM belegen. Danach Dialog-Browserbefund priorisieren und 2-V6
+  entlang des ScummC-Abgleichs fortsetzen.
 
 **Bisherige Teilnachweise:**
 - **Spielpaket:** [Objektzustände als indizierte PNGs wiederverwenden](acceptance/V6_EXPORT_OBJECT_FRAMES_PLAN.md#nachweis-im-regulären-studio). Zwei Zustände des Fensterpults am Desktop und Handy; Wiederimport erhält beide nativen Spieldateien exakt.
