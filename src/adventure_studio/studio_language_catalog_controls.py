@@ -7,10 +7,10 @@ from .scumm_project import parse_document
 from .studio_language_catalog import (
     catalog_editor_rows, current_source_texts, new_language_catalog,
     put_catalog_entry, remove_obsolete_catalog_entry,
+    LANGUAGE_PAGE_SIZE, stage_translation_page, translation_page,
 )
 from .studio_sequences import compose_story_project
 
-CAPACITY = 16  # Existing v1 language-catalog capacity, not a new Studio limit.
 COMMON_LANGUAGES = (
     ("Deutsch", "de"), ("Englisch", "en"), ("Französisch", "fr"), ("Italienisch", "it"),
     ("Japanisch", "ja"), ("Niederländisch", "nl"), ("Polnisch", "pl"), ("Portugiesisch", "pt"),
@@ -38,11 +38,16 @@ def build_language_catalog_controls(gr):
             with gr.Row():
                 status_filter = gr.Dropdown(label="Texte anzeigen", choices=FILTERS, value="all",
                                             elem_id="studio-language-filter")
-                pick = gr.Dropdown(label="Story-Text", elem_id="studio-language-line")
+                # Gradio can preload visible choices from the project response
+                # while server preprocessing still has the empty initial list.
+                # Callbacks validate the selected key against the current catalog.
+                pick = gr.Dropdown(label="Story-Text", allow_custom_value=True, elem_id="studio-language-line")
             original = gr.Textbox(label="Ausgangstext", interactive=False, elem_id="studio-language-original")
+            language_page = gr.Dropdown(label="Zielsprachen", visible=False, allow_custom_value=True,
+                                        elem_id="studio-language-page")
             translations = [gr.Textbox(label=f"Übersetzung {i + 1}", visible=False,
                                        elem_id=f"studio-language-translation-{i + 1}")
-                            for i in range(CAPACITY - 1)]
+                            for i in range(LANGUAGE_PAGE_SIZE)]
             with gr.Row():
                 save = gr.Button("Übersetzungen dieser Zeile übernehmen", elem_id="studio-language-save")
                 remove = gr.Button("Entfallenen Text aus dem Katalog entfernen", visible=False,
@@ -90,15 +95,28 @@ def build_language_catalog_controls(gr):
         return (f"{totals['translated']} übersetzt · {totals['missing']} fehlen · "
                 f"{totals['review']} prüfen · {totals['removed']} entfallen")
 
-    def field_view(row, token=None):
-        values = row.translations if row else ()
+    def field_view(row, token=None, page=0, draft=None):
+        draft = draft or {}
         languages = {value: label for label, value in COMMON_LANGUAGES}
+        values = translation_page(row, page, draft) if row else ()
+        options = []
+        if row:
+            for index in range(0, len(row.translations), LANGUAGE_PAGE_SIZE):
+                group = index // LANGUAGE_PAGE_SIZE
+                codes = [language for language, _ in translation_page(row, group)]
+                first, last = codes[0], codes[-1]
+                label = languages.get(first, first)
+                if first != last:
+                    label += " bis " + languages.get(last, last)
+                options.append((label, str(group)))
         fields = [gr.update(label=f"Übersetzung: {languages.get(values[i][0], values[i][0])}",
                             value=values[i][1], visible=True, interactive=row.status != "removed")
-                  if i < len(values) else gr.update(value="", visible=False) for i in range(CAPACITY - 1)]
-        return (row.source if row else "", (token, row) if row else None,
+                  if i < len(values) else gr.update(value="", visible=False) for i in range(LANGUAGE_PAGE_SIZE)]
+        return (row.source if row else "", (token, row, page, draft) if row else None,
                 gr.update(interactive=row is not None and row.status != "removed"),
-                gr.update(visible=row is not None and row.status == "removed"), *fields)
+                gr.update(visible=row is not None and row.status == "removed"),
+                gr.update(choices=options, value=str(page) if options else None, visible=len(options) > 1),
+                *fields)
 
     def write_catalog(catalog):
         path = Path(mkdtemp(prefix="adventure-studio-language-edit-")) / "language-catalog.json"
@@ -107,7 +125,7 @@ def build_language_catalog_controls(gr):
 
     def bind(story, native, linked, catalog_file):
         shared = [story, native, linked, catalog_file]
-        form_outputs = [original, selected, save, remove, *translations]
+        form_outputs = [original, selected, save, remove, language_page, *translations]
 
         def refresh(story_raw, native_raw, linked_raw, path, mode):
             if not path:
@@ -134,7 +152,37 @@ def build_language_catalog_controls(gr):
             row = next((value for value in catalog_editor_rows(catalog, current) if value.key == key), None)
             return field_view(row, (document.id, path))
 
-        pick.input(choose, [*shared, pick], form_outputs, show_progress="hidden")
+        pick.input(choose, [*shared, pick], form_outputs, show_progress="hidden",
+                   concurrency_id="language-editor", concurrency_limit=1)
+
+        def selected_catalog_row(document, current, catalog, path, key, snapshot):
+            # The rendered form owns the draft. A choices refresh can clear
+            # Gradio's picker value without removing the current row's fields.
+            if snapshot is not None:
+                token, shown = snapshot[:2]
+                if token == (document.id, path) and key in (None, shown.key):
+                    current_row = next((row for row in catalog_editor_rows(catalog, current)
+                                        if row.key == shown.key), None)
+                    if current_row == shown:
+                        return current_row
+            raise ValueError("Der Eintrag hat sich geändert. Bitte den Story-Text erneut auswählen.")
+
+        def switch_page(story_raw, native_raw, linked_raw, path, key, snapshot, group, *texts):
+            try:
+                document, current, catalog = inputs(story_raw, native_raw, linked_raw, path)
+                row = selected_catalog_row(document, current, catalog, path, key, snapshot)
+                _, _, page, draft = snapshot
+                destination = int(group)
+                # Repeated input events can still carry the previous page's fields.
+                if page == destination:
+                    return (gr.skip(),) * len(form_outputs)
+                return field_view(row, (document.id, path), destination,
+                                  stage_translation_page(row, page, draft, texts))
+            except (OSError, ValueError, TypeError) as error:
+                raise gr.Error(str(error)) from error
+
+        language_page.input(switch_page, [*shared, pick, selected, language_page, *translations], form_outputs,
+                            concurrency_id="language-editor", concurrency_limit=1)
 
         def start(story_raw, native_raw, linked_raw, path, from_language, to_languages):
             try:
@@ -152,20 +200,20 @@ def build_language_catalog_controls(gr):
         def edit_entry(story_raw, native_raw, linked_raw, path, mode, key, snapshot, *texts, delete=False):
             try:
                 document, current, catalog = inputs(story_raw, native_raw, linked_raw, path)
-                row = next((value for value in catalog_editor_rows(catalog, current) if value.key == key), None)
-                if row is None or snapshot != ((document.id, path), row):
-                    raise ValueError("Der Eintrag hat sich geändert. Bitte den Story-Text erneut auswählen.")
+                row = selected_catalog_row(document, current, catalog, path, key, snapshot)
+                key = row.key
                 if delete:
                     catalog = remove_obsolete_catalog_entry(catalog, current, key, row.source)
                 else:
-                    values = {language: value for (language, _), value in zip(row.translations, texts)}
+                    _, _, page, draft = snapshot
+                    values = stage_translation_page(row, page, draft, texts)
                     catalog = put_catalog_entry(catalog, current, key, row.source, values)
                 rows = catalog_editor_rows(catalog, current)
                 row = next((value for value in rows if value.key == key and mode in ("all", value.status)), None)
                 updated_path = write_catalog(catalog)
                 return (updated_path, locations(rows),
                         list_view(document, rows, mode, value=row.key if row else None),
-                        *field_view(row, (document.id, updated_path)),
+                        *field_view(row, (document.id, updated_path), snapshot[2]),
                         "Entfallenen Eintrag entfernt." if delete else "Übersetzungen übernommen.")
             except (OSError, ValueError) as error:
                 raise gr.Error(str(error)) from error
@@ -175,5 +223,11 @@ def build_language_catalog_controls(gr):
                    concurrency_id="language-editor", concurrency_limit=1)
         remove.click(lambda *args: edit_entry(*args, delete=True), [*shared, status_filter, pick, selected], outputs,
                      concurrency_id="language-editor", concurrency_limit=1)
+
+        def on_project_load(story_raw, native_raw, path):
+            return (*refresh(story_raw, native_raw, True, path, "all"),
+                    gr.update(value="all"), *field_view(None))
+
+        return on_project_load, [setup, edit, summary, pick, status_filter, *form_outputs]
 
     return bind

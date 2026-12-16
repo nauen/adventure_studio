@@ -3223,7 +3223,8 @@ def make_app():
                              concurrency_id="native-step-editor", concurrency_limit=1)
 
         bind_custom_verbs(native_state, native_verb, native_sequence, native_translation_file)
-        bind_language_editor(state, native_state, native_linked, native_translation_file)
+        load_language_editor, language_editor_outputs = bind_language_editor(
+            state, native_state, native_linked, native_translation_file)
 
         from .scumm_cursor import import_cursor_png, preview_cursor
 
@@ -9161,7 +9162,7 @@ def make_app():
                                native_state, native_linked, *native_outputs, native_report,
                                native_dialogue_template_select, *scal_form_outputs, native_translation_file,
                                *native_use_form, native_use_consumptions, *condition_outputs, *pointer_outputs,
-                               *camera_fields]
+                               *camera_fields, *language_editor_outputs]
 
         def studio_load_with_room_forms(path, slot):
             result = studio_load(path)
@@ -9173,8 +9174,10 @@ def make_app():
             # The selected variant and its condition should arrive in one
             # response. Do not rely on an asynchronous room refresh on open.
             condition = native_condition_update(raw, identity, room, None, None)
-            return (*result[:index], *scal, *result[index + 1:], *condition, *pointer_fields(raw),
-                    *native_camera_fields(raw, room))
+            opened = (*result[:index], *scal, *result[index + 1:])
+            catalog_path = opened[studio_file_outputs.index(native_translation_file)]
+            return (*opened, *condition, *pointer_fields(raw), *native_camera_fields(raw, room),
+                    *load_language_editor(opened[0], raw, catalog_path))
 
         walkbox_history.reset_on_load(studio_file.change, studio_load_with_room_forms,
                                       [studio_file, native_scal_slot], studio_file_outputs, native_state)
