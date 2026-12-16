@@ -4907,14 +4907,15 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundabläufe → Spielweit → Wenn eine Spielaktion keine eigene Reaktion hat. Klassisches oder eigenes Spielverb wählen oder die allgemeine Rückmeldung behalten.",
-      "export": "Desktop und 430 px speichern und exportieren bytegleich. Unverändertes ScummVM bestätigt passende Antworten für Öffnen, ein eigenes Verb und den allgemeinen Rückfall; eigene Objektreaktionen und das native Öffnen/Schließen eines öffnungsfähigen Objekts behalten Vorrang. Beide Station-7-Enden und Kontrollspielstand bleiben erhalten.",
+      "studio": "Hintergrundabläufe → Spielweit → Wenn eine Spielaktion keine eigene Reaktion hat. Klassisches oder eigenes Spielverb wählen oder die allgemeine Rückmeldung behalten. Eine Objektaktion mit Bedingungen kann in der normalen Variantenbearbeitung dieselbe Ersatzreaktion zulassen, wenn keine Variante passt.",
+      "export": "Desktop und 430 px speichern und exportieren bytegleich. Unverändertes ScummVM bestätigt passende Antworten für Öffnen, ein eigenes Verb und den allgemeinen Rückfall; eigene Objektreaktionen und das native Öffnen/Schließen eines öffnungsfähigen Objekts behalten Vorrang. Beide Station-7-Enden und Kontrollspielstand bleiben erhalten. Station 7: Erstes Öffnen am Statuspanel nutzt den Rückfall, zweites Öffnen trifft die Variante, ohne den Rückfall erneut auszulösen.",
       "offen": "Kein zusätzlicher Filter nach Zielobjekt. Der native Rückfall ohne einen allgemeinen Ablauf ist im Quelltest, aber nicht separat im Spieltest belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/examples/road/common.scc#L548-L575",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/49008715131/artifacts/16631746341",
         "https://github.com/nauen/adventure_studio/actions/runs/49011860768/artifacts/16633336725",
-        "https://github.com/nauen/adventure_studio/actions/runs/49078201504/artifacts/16661203417"
+        "https://github.com/nauen/adventure_studio/actions/runs/49078201504/artifacts/16661203417",
+        "https://github.com/nauen/adventure_studio/actions/runs/49751538500/artifacts/16977837224"
       ]
     },
     "scene-boundary-global-cue": {

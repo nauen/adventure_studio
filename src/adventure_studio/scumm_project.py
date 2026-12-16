@@ -1067,6 +1067,13 @@ INTERACTION_SEQUENCE_VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", 
 INTERACTION_SEQUENCE_CHOICES = (*INTERACTION_SEQUENCE_VERBS[:-1], (OBJECT_FALLBACK_LABEL, OBJECT_FALLBACK_VERB))
 
 
+def allows_unmatched_interaction_fallback(verb):
+    # Existing LookAt/TalkTo/Use scripts own their fallback path; WalkTo
+    # fails closed rather than bypassing an authored traversal condition.
+    from .scumm_verb_presentation import CUSTOM_VERB_ID
+    return verb in ("Push", "Pull", "Open", "Close") or CUSTOM_VERB_ID.fullmatch(verb) is not None
+
+
 @dataclass(frozen=True)
 class InteractionSequence:
     """Ordered native actions initiated by a room object verb."""
@@ -1094,6 +1101,7 @@ class InteractionSequence:
     pause_background: bool = False
     playfield_bounds: tuple[int, int] | None = None
     condition_groups: tuple[tuple[int, int], ...] = ()
+    fallback_when_unmatched: bool = False
 
     @property
     def condition_tail(self) -> tuple[tuple[str, str, str, ComparisonValue], ...]:
@@ -1665,6 +1673,7 @@ def document_dict(document: GameDocument) -> dict:
                                         **({"requires_inventory": list(sequence.requires_inventory)}
                                            if sequence.requires_inventory else {}),
                                         **({"skippable": True} if sequence.skippable else {}),
+                                        **({"fallback_when_unmatched": True} if sequence.fallback_when_unmatched else {}),
                                         **({"block_input": True} if sequence.block_input else {}),
                                         **({"hide_cursor": True} if sequence.hide_cursor else {}),
                                         **({"pause_background": True} if sequence.pause_background else {}),
@@ -2771,6 +2780,10 @@ def _validate_document(document: GameDocument) -> None:
             sequence_groups.setdefault(identity, []).append(sequence)
         if not isinstance(sequence.steps, tuple) or not sequence.steps:
             raise ValueError("Interaction sequence requires ordered steps")
+        if (type(sequence.fallback_when_unmatched) is not bool or
+                sequence.fallback_when_unmatched and
+                (sequence.story_generated or not allows_unmatched_interaction_fallback(sequence.verb))):
+            raise ValueError("Für dieses Verb ist keine zusätzliche Ersatzreaktion verfügbar.")
         if type(sequence.skippable) is not bool or type(sequence.story_generated) is not bool:
             raise ValueError("Interaction skip and Story ownership settings must be boolean")
         if any(type(value) is not bool for value in (sequence.block_input, sequence.hide_cursor, sequence.pause_background)):
@@ -4394,7 +4407,7 @@ def parse_document(source: str) -> GameDocument:
         item = _only(raw_sequence, {"room", "hotspot_id", "verb", "steps",
                                     "condition_hotspot_id", "condition_state", "skippable", "condition_variable", "condition_operator", "condition_second_target",
                                     "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id", "condition_native", "additional_conditions", "condition_groups",
-                                    "block_input", "hide_cursor", "pause_background", "playfield_bounds"},
+                                    "block_input", "hide_cursor", "pause_background", "playfield_bounds", "fallback_when_unmatched"},
                      {"room", "hotspot_id", "verb", "steps"})
         steps = _parse_steps(item["steps"])
         bounds = item.get("playfield_bounds")
@@ -4491,7 +4504,8 @@ def parse_document(source: str) -> GameDocument:
                                                          hide_cursor=item.get("hide_cursor", False),
                                                          pause_background=item.get("pause_background", False),
                                                          playfield_bounds=tuple(bounds) if bounds is not None else None,
-                                                         condition_groups=groups))
+                                                         condition_groups=groups,
+                                                         fallback_when_unmatched=item.get("fallback_when_unmatched", False)))
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "palette_sets", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",

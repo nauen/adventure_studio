@@ -570,7 +570,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                              action_bar_verbs=action_bar_verbs, text_slots=text_slots,
                                              action_labels=action_labels)
     from .scumm_project import OBJECT_FALLBACK_VERB
-    if any(item.verb == OBJECT_FALLBACK_VERB for item in document.interaction_sequences):
+    object_fallback = any(item.verb == OBJECT_FALLBACK_VERB for item in document.interaction_sequences)
+    if object_fallback:
         from .scumm_bootstrap import inject_object_fallback
         bootstrap, header = inject_object_fallback(bootstrap, header)
     from .scumm_bootstrap import inject_unhandled_action_cues
@@ -584,6 +585,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             else:
                 feedback_by_verb.append((cue.unhandled_action_verb, *action))
     bootstrap = inject_unhandled_action_cues(bootstrap, feedback, filtered_cues=feedback_by_verb)
+    if any(item.fallback_when_unmatched for item in document.interaction_sequences):
+        from .scumm_bootstrap import inject_guarded_verb_fallback
+        bootstrap, header = inject_guarded_verb_fallback(bootstrap, header, object_fallback=object_fallback)
     from .scumm_cursor import RestoreProjectCursorStep, cursor_for_export, install_cursor_appearance, install_cursor_restore
     cursor = cursor_for_export(document)
     if cursor is not None:
