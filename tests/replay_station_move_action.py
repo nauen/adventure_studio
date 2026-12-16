@@ -1,0 +1,125 @@
+"""Observe the old and new native keys in the exact Studio download."""
+from hashlib import sha256
+import json
+from functools import partial
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+from zipfile import ZipFile
+
+from PIL import ImageChops, ImageGrab
+
+from adventure_studio.scumm_station_probe import PANELS, run as play_station
+from replay_station_authored_animation_marker import click
+
+
+VERB_STRIP = (210, 524, 280, 548)
+WITNESS = (428, 287, 692, 320)
+
+
+def observe(output, process):
+    old_button, new_button = (236, 577), (416, 577)
+    old_label, new_label = (212, 570, 278, 585), (392, 570, 458, 585)
+    neighbor_area = (298, 525, 376, 545)
+    panel = PANELS["status"][2]
+    def park():
+        subprocess.run(["xdotool", "mousemove", "10", "10"], check=True, timeout=5)
+    def walk():
+        subprocess.run(["xdotool", "key", "w"], check=True, timeout=5)
+        park()
+        time.sleep(.25)
+    def shot():
+        assert process.poll() is None
+        return ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+    def delta(a, b, box):
+        return sum(ImageChops.difference(a.crop(box), b.crop(box)).convert("L").histogram()[20:])
+    def ink(frame, box):
+        return sum(count for count, pixel in frame.crop(box).getcolors(2000)
+                   if max(abs(a-b) for a,b in zip(pixel, (123, 68, 180))) <= 12)
+    def wait(name, condition):
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            frame = shot()
+            if condition(frame):
+                frame.save(output / f"{name}.png")
+                return frame
+            time.sleep(.05)
+        shot().save(output / f"{name}-missing.png")
+        raise AssertionError(f"Native witness did not reach {name}")
+    def act(point):
+        click(point)
+        time.sleep(.15)
+        click(panel)
+        park()
+    def command(label, point, active):
+        walk()
+        start = shot()
+        act(point)
+        if active:
+            seen = wait(label, lambda frame: delta(start, frame, WITNESS) >= 100)
+            wait(label + "-clear", lambda frame: delta(start, frame, WITNESS) < 30)
+            return delta(start, seen, WITNESS)
+        limit = time.monotonic() + 1.8
+        peak = 0
+        while time.monotonic() < limit:
+            peak = max(peak, delta(start, shot(), WITNESS))
+            time.sleep(.04)
+        assert peak < 45, f"{label} still dispatched the moved action: {peak}"
+        return peak
+
+    click(panel)
+    walk()
+    time.sleep(.6)
+    initial = wait("initial-action", lambda frame: ink(frame, old_label) >= 75 and ink(frame, new_label) < 35)
+    one = command("old-position-before-moving", old_button, True)
+    act((399, 552))
+    moved = wait("moved-action", lambda frame: ink(frame, old_label) < 30 and ink(frame, new_label) >= 75)
+    assert delta(initial, moved, neighbor_area) < 30
+    absent = command("old-position-after-moving", old_button, False)
+    two = command("new-position-after-moving", new_button, True)
+    neighbor = command("neighbor-after-moving", (337, 534), True)
+    act((232, 565))
+    restored = wait("reset-action", lambda frame: ink(frame, old_label) >= 75 and ink(frame, new_label) < 30)
+    assert delta(initial, restored, neighbor_area) < 30
+    three = command("old-position-after-reset", old_button, True)
+    gone = command("new-position-after-reset", new_button, False)
+    return {"dispatch_visible": [one, two, three], "dispatch_absent": [absent, gone],
+            "neighbor": neighbor, "ink": [[ink(frame, box) for box in (old_label, new_label)]
+                                           for frame in (initial, moved, restored)]}
+
+
+def play(browser, output):
+    archive = browser / "adventure.zip"
+    saved = browser / "station-verb-layout.studio.json"
+    report = json.loads((browser / "browser-verb-layout.json").read_text())
+    assert report["passed"] and sha256(saved.read_bytes()).hexdigest() == report["saved_sha256"]
+    assert sha256(archive.read_bytes()).hexdigest() == report["archive_sha256"]
+    custom = report.get("custom", False)
+    if custom:
+        assert report["reopen_width"] == 430
+        assert archive.read_bytes() == (browser / "mobile.zip").read_bytes()
+    output.mkdir(parents=True, exist_ok=True)
+    game = output / "game"
+    game.mkdir()
+    with ZipFile(archive) as linked:
+        for name in ("tentacle.000", "tentacle.001", "game-goal.json", "project.json", "story.json"):
+            (game / name).write_bytes(linked.read(name))
+    assert {name: sha256((game / name).read_bytes()).hexdigest()
+            for name in report["linked_sha256"]} == report["linked_sha256"]
+    observer = observe
+    service = play_station(game, output / "verb", game / "project.json",
+                           service_check_only=True, service_observer=observer)
+    assert service["service_check_passed"]
+    ends = play_station(game, output / "both-endings", game / "project.json")
+    assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
+    (output / "native-verb-layout.json").write_text(json.dumps({
+        **report, "source_only": False, "marks": service["service_observation"],
+        "both_endings_passed": True, "checkpoint_unchanged": True,
+    }, indent=2) + "\n")
+
+
+
+if __name__ == "__main__":
+    play(*map(Path, sys.argv[1:]))
