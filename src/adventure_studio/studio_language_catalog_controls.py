@@ -158,6 +158,12 @@ def build_language_catalog_controls(gr):
             try:
                 document, current, catalog = inputs(story_raw, native_raw, linked_raw, path)
                 row = next((value for value in catalog_editor_rows(catalog, current) if value.key == key), None)
+                print("language-group state", {"key": key, "group": group,
+                    "row_found": row is not None, "snapshot_found": snapshot is not None,
+                    "same_project": snapshot is not None and snapshot[0][0] == document.id,
+                    "same_path": snapshot is not None and snapshot[0][1] == path,
+                    "same_row": snapshot is not None and snapshot[1] == row,
+                    "snapshot_key": snapshot[1].key if snapshot is not None else None}, flush=True)
                 if row is None or snapshot is None or snapshot[:2] != ((document.id, path), row):
                     raise ValueError("Der Eintrag hat sich geändert. Bitte den Story-Text erneut auswählen.")
                 _, _, page, draft = snapshot
