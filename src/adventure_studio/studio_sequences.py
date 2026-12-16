@@ -76,7 +76,7 @@ from .scumm_walk_target import (
 
 from .scumm_charset_switch import TextCharsetColorsStep, TextCharsetStep, TEXT_CHARSET_COLORS_KIND, TEXT_CHARSET_LABELS
 from .scumm_project import REMOVE_PLACED_PROP_KIND, RemovePlacedPropStep, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, COSTUME_EVICTION_HINT_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
-from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep,
+from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitActorDrawIdleStep, WaitAnimationMarkerStep, WaitRoomObjectStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep, GameDocument,
                             InteractionSequence, ObjectStateStep, SavedActorPositionStep, SAVED_ACTOR_POSITION_KIND, SAVED_ACTOR_POSITION_KINDS, WALK_TO_SAVED_POSITION_KIND, SetGameVariableStep, SelectGameValueStep, CHOICE_GAME_VALUE_KIND, MeasureGameValueGapStep, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND, SampleRoomPositionStep, SampleCalendarValueStep, CALENDAR_PARTS, CALENDAR_VALUE_KIND, SampleScreenActionStep, SCREEN_ACTION_VALUE_KIND, SampleMusicStatusStep, MUSIC_STATUS_VALUE_KIND, ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, OBJECT_IMAGE_MEASURES, ObjectClassStep, MoveObjectStep, RenameObjectStep, RenameActorStep, ACTOR_RENAME_KIND, PickupObjectStep,
                             InventoryHandoffStep, INVENTORY_HANDOFF_KINDS, INVENTORY_GIVE_KIND, INVENTORY_RETURN_KIND,
@@ -5647,6 +5647,7 @@ def _base_identity(sequence: InteractionSequence) -> str:
 
 
 STOP_ACTOR_KIND = "Figur anhalten"
+WAIT_ACTOR_DRAW_IDLE_KIND = "Begrenzt auf freien Zeichenstatus warten"
 WAIT_ANIMATION_MARKER_KIND = "Auf Animationsmarker warten"
 WAIT_ROOM_OBJECT_KIND = "Auf Objektablauf warten"
 
@@ -5707,6 +5708,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"Auf Actor {step.actor_id} warten"
     if isinstance(step, WaitRoomObjectStep):
         return f"Auf Objektablauf von {step.object_id} warten, höchstens {step.timeout_seconds} s"
+    if isinstance(step, WaitActorDrawIdleStep):
+        return f"{step.actor_id} · Zeichenstatus → {step.name} (max. {step.updates} Aktualisierungen)"
     if isinstance(step, WaitAnimationMarkerStep):
         return f"Auf {step.actor_id} warten: Marker {step.marker}, höchstens {step.timeout_seconds} s"
     if isinstance(step, SwitchPlayerStep):
@@ -6657,6 +6660,12 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
             raise ValueError("Die maximale Wartezeit braucht ganze Sekunden.")
         step = WaitRoomObjectStep(target_id, int(amount))
+    elif kind == WAIT_ACTOR_DRAW_IDLE_KIND:
+        if not isinstance(target_id, str) or not target_id.startswith("var:"):
+            raise ValueError("Bitte einen Ziel-Spielwert für den Zeichenstatus wählen.")
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Die Frist braucht eine ganze Zahl von Spielaktualisierungen.")
+        step = WaitActorDrawIdleStep(actor_id, int(amount), target_id[4:])
     elif kind == WAIT_ANIMATION_MARKER_KIND:
         if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
             raise ValueError("Animationsmarker benötigen eine ganze Zahl.")
@@ -7101,6 +7110,8 @@ def _step_fields(step):
         return (kind, step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, WaitRoomObjectStep):
         return (WAIT_ROOM_OBJECT_KIND, None, None, step.object_id, step.timeout_seconds, 0, 0, "S")
+    if isinstance(step, WaitActorDrawIdleStep):
+        return (WAIT_ACTOR_DRAW_IDLE_KIND, step.actor_id, None, "var:" + step.name, step.updates, None, None, "S")
     if isinstance(step, WaitAnimationMarkerStep):
         return (WAIT_ANIMATION_MARKER_KIND, step.actor_id, None, None, step.marker, step.timeout_seconds, 0, "S")
     if isinstance(step, SwitchPlayerStep):
