@@ -1,0 +1,48 @@
+name: Nativer Zeichenstatus – exakten Chrome-Export erneut spielen
+on:
+  push:
+    branches: ['diagnostics/v6-stable-actor-redraw-cadence-20261216']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged Stock ScummVM and probe requirements
+        run: |
+          python -m pip install -e '.[studio]'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install scummvm timgm6mb-soundfont xvfb xauth x11-apps xdotool imagemagick
+      - name: Recover the exact two project and game exports from the passed browser job
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49867237469
+          name: v6-bounded-actor-redraw
+          path: /tmp/previous-actor-draw-status
+      - name: Check both unchanged game ZIPs
+        run: |
+          out=/tmp/actor-draw-status
+          mkdir -p "$out"
+          for name in game-1440.zip game-430.zip game-1440.studio.json game-430.studio.json; do
+            cp "/tmp/previous-actor-draw-status/$name" "$out/"
+            sha256sum "$out/$name"
+          done
+          cmp "$out/game-1440.zip" "$out/game-430.zip"
+          cmp "$out/game-1440.studio.json" "$out/game-430.studio.json"
+      - name: Observe full poses, visible wait result, repetitions, and both endpoints
+        env:
+          PYTHONPATH: src:tests:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_bounded_actor_redraw_browser.py /tmp/actor-draw-status --native
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-bounded-actor-redraw-stock-cadence
+          path: /tmp/actor-draw-status/
+          if-no-files-found: warn
