@@ -31,10 +31,18 @@ def _line_index(catalog: LanguageCatalog) -> dict[str, dict[str, str]]:
     return {entry.id: dict(entry.translations) for entry in catalog.lines}
 
 
+def _current_base_matches(catalog, current, lines):
+    return bool(current) and lines.keys() == current.keys() and all(
+        row[catalog.source_language] == current[key] for key, row in lines.items())
+
+
+def expansion_base_is_current(catalog, current):
+    return catalog is not None and _current_base_matches(catalog, current, _line_index(catalog))
+
+
 def _require_current_base(catalog, current):
     lines = _line_index(catalog)
-    if not current or lines.keys() != current.keys() or any(
-            row[catalog.source_language] != current[key] for key, row in lines.items()):
+    if not _current_base_matches(catalog, current, lines):
         raise ValueError("Bitte zuerst den vorhandenen Katalog vervollständigen und geänderte Ausgangstexte prüfen.")
     return lines
 
