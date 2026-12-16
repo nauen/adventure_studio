@@ -563,7 +563,8 @@ def make_app():
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VERB_SNAPSHOT_LABELS
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_START, ROOM_CUE_WAIT,
-                                   THOUGHT_KIND, cue_start_form, set_cue_start_input)
+                                   THOUGHT_KIND, cue_start_form, set_cue_start_input,
+                                   cue_result_form, set_cue_result_target)
     from .scumm_project import ACTOR_RENAME_KIND
     from .scumm_value_calculation import CALCULATE_GAME_VALUE_KIND, CALCULATION_OPERATORS
     speech_actions = ("Gesprochene Zeile", THOUGHT_KIND)
@@ -2351,6 +2352,10 @@ def make_app():
                     cue_start_number = gr.Number(label="Feste Zahl", visible=False, precision=0,
                                                  elem_id="native-cue-start-number")
                 cue_start_save = gr.Button("Startwert speichern", elem_id="native-cue-start-save")
+            with gr.Row(visible=False) as cue_result_panel:
+                cue_result_target = gr.Dropdown(label="Sofortiges Ergebnis speichern in",
+                                                elem_id="native-cue-result-target")
+                cue_result_save = gr.Button("Ergebnisziel speichern", elem_id="native-cue-result-save")
             native_steps = gr.Textbox(label="Geordnete Schritte", lines=6, interactive=False, elem_id="native-action-steps")
             from .studio_cutscene_controls import bind_cutscene_preview, build_cutscene_reorder
             bind_cutscene_preview(gr, native_state, native_sequence)
@@ -6913,7 +6918,17 @@ def make_app():
         def native_step_context(raw, identity, number):
             fields = sequence_step_fields(raw, identity, number)
             cue_form = cue_start_form(raw, identity, number) if fields[0] == ROOM_CUE_START else ((), (), ())
-            return identity, number, fields, cue_form
+            result_form = cue_result_form(raw, identity, number) if fields[0] == ROOM_CUE_START else None
+            return identity, number, fields, cue_form, result_form
+
+        def cue_result_view(form):
+            if form is None:
+                return gr.update(visible=False), gr.update(choices=[], value=None)
+            label, current, variables = form
+            return (gr.update(visible=True),
+                    gr.update(label=f"Ergebnis von {label} speichern in",
+                              choices=[("Nicht speichern", ""), *((name, name) for name in variables)],
+                              value=current or ""))
 
         def native_step_update(raw, identity, number, loaded=None):
             context = native_step_context(raw, identity, number)
@@ -7002,7 +7017,7 @@ def make_app():
                     *(fields[9:11] if fields[0] == ROOM_SHADOW_KIND else ("", "")), *formula_form,
                     *render_notice_parts(fields[9] if live_notice and len(fields) > 9 else (),
                                          choices=notice_composer_choices(raw, sequence_room) if live_notice else None),
-                    group_track)
+                    group_track, *cue_result_view(context[4]))
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -7015,7 +7030,7 @@ def make_app():
                      native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
                      cue_start_panel, cue_start_input, cue_start_source, cue_start_number,
                      native_shadow_first, native_shadow_last, named_call_formula, *named_call_values,
-                     *notice_composer_outputs, native_group_track]
+                     *notice_composer_outputs, native_group_track, cue_result_panel, cue_result_target]
         def native_choose_sequence(raw, identity, room=None, loaded=None):
             if raw and identity and identity not in {value for _, value in sequence_choices(raw)}:
                 # A guard edit can replace the selected identity while this
@@ -7087,6 +7102,18 @@ def make_app():
                              [native_state, native_sequence, native_step, native_step_loaded,
                               cue_start_input, cue_start_source, cue_start_number],
                              action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
+
+        def save_cue_result_destination(raw, identity, number, loaded, destination):
+            if not loaded or native_step_context(raw, identity, number) != loaded or loaded[4] is None:
+                raise gr.Error("Bitte den ausgewählten Startschritt abwarten.")
+            result = publish_action(native_edit(set_cue_result_target, raw, identity, number, destination or None),
+                                    int(number))
+            result[native_report] = "Ergebnisziel gespeichert."
+            return result
+
+        cue_result_save.click(save_cue_result_destination,
+                              [native_state, native_sequence, native_step, native_step_loaded, cue_result_target],
+                              action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
 
         native_condition_save.click(native_condition_save_form,
                                     [native_state, native_sequence, native_condition_object, native_condition_box, native_point_x, native_point_y,
