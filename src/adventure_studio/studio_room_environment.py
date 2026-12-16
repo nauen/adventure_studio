@@ -47,6 +47,7 @@ def _read_environment(raw, room_name, source):
             if (names.count(_BACKGROUND) != 1 or names.count(_WALKBOXES) > 1
                     or masks != [f"ZP{i:02}.png" for i in range(1, len(masks) + 1)]):
                 raise ValueError("Das ZIP benötigt hintergrund.png und lückenlose Tiefenmasken ab ZP01.")
+            # limit: native: Gdi::getZPlanes in stock ScummVM v6 (docs/SCUMM_V6_CAPABILITIES.md, R06).
             if len(masks) > 4:
                 raise ValueError("SCUMM v6 unterstützt im Spiel nur die Tiefenmasken ZP01 bis ZP04.")
             background = archive.read(_BACKGROUND)

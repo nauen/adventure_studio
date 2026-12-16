@@ -588,6 +588,7 @@ def _validate(room: RoomAsset) -> None:
                     or len(image.pixels) != image_size
                     or any(index >= len(room.palette) for index in image.pixels)):
                 raise ValueError("Additional object image must match sprite dimensions and room palette")
+            # limit: native: SCUMM v6 ZP01–ZP04 (docs/SCUMM_V6_CAPABILITIES.md, R07).
             if (not isinstance(image.masks, tuple) or len(image.masks) > 4
                     or any(not isinstance(mask, bytes) or len(mask) != image_size
                            or any(pixel not in (0, 1) for pixel in mask) for mask in image.masks)):

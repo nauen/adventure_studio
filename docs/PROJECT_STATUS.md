@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 14.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 16.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -390,7 +390,39 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
-**Aktuelle Abnahmen und nächste Arbeit (11.12.):**
+### Erledigt: Core-Korrektur nach Vertragsänderungen
+
+- [PR #1018](https://github.com/nauen/adventure_studio/pull/1018):
+  [Gezielte Core-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/49828511250) für Kandidat
+  `4eda29790f15ff65fd2a4a34c07f38553731a026`. Die acht betroffenen Tests prüfen Ablaufübergaben
+  am realen Modell und den 17-Sprachen-Katalog nach Wiederöffnen. Zehn
+  Prüfer-Selbsttests und die strikte Mengenprüfung sind grün; die Baseline ist
+  unverändert. Der Diagnosecommit ergänzt nur den isolierten Testauslöser.
+  Keine vollständige Core-/Browser-Regression oder Phase-2-Abnahme.
+
+### Offen
+
+- Die vollständige Pflichtabnahme [2-V6](PRODUCT_ACCEPTANCE.md) bleibt offen. Der
+  [Entwurf #1005](https://github.com/nauen/adventure_studio/pull/1005) zum
+  Bearbeiten größerer Kataloge ist ein eigener, noch nicht abgenommener Pfad.
+
+### Blocker
+
+- [Daily 49807654231](https://github.com/nauen/adventure_studio/actions/runs/49807654231)
+  meldet rote Core-, Chrome-Objekt-, Chrome-Dialog- und Leuchtturm-Jobs.
+  Die dortigen Core-Ursachen wurden gezielt korrigiert und abgenommen.
+  Die Browser-Befunde sind getrennt am aktuellen Stand zu prüfen; der rote
+  Tageslauf ist kein Nachweis auf aktuellem `main`.
+
+### Danach
+
+- Den wiederholt roten Leuchtturm-Autorenpfad gezielt prüfen: Im normalen Studio zur Werkstatt wechseln, deren extrahierte
+  Laufbereiche speichern und erneut öffnen; das unveränderte Spiel muss
+  weiterhin das Ende erreichen. Dann 2-V6 entlang des ScummC-Abgleichs
+  fortsetzen. Die Station-7-Evakuierung im Timeline-Editor folgt erst nach
+  2-V6 als Phasenabnahme.
+
+**Bisherige Teilnachweise:**
 - **Spielpaket:** [Objektzustände als indizierte PNGs wiederverwenden](acceptance/V6_EXPORT_OBJECT_FRAMES_PLAN.md#nachweis-im-regulären-studio). Zwei Zustände des Fensterpults am Desktop und Handy; Wiederimport erhält beide nativen Spieldateien exakt.
 - **Abläufe:** [Nach einem temporären Wert der eigenen Instanz verzweigen](acceptance/V6_TEMPORARY_CUE_DECISIONS_PLAN.md#nachweis-im-regulären-studio). Zwei gleichzeitige Wartungsprüfungen nehmen trotz gleichnamigem Spielwert unterschiedliche Zweige.
 - **Testspiel:** [Laufende Hintergrundabläufe vor und nach einer Aktion prüfen](acceptance/V6_INSPECT_RUNNING_CUES_PLAN.md#nachweis-im-regulären-studio). Station 7 misst den lokalen Start und Stopp; beim Stopp bleibt ein spielweiter Ablauf aktiv. Der normale Export bleibt frei von Testmarken.
@@ -786,7 +818,7 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
   stimmen für sämtliche Blob-Pfade exakt überein. Kein Diagnose-Trigger
   integriert. Main-Recheck ausdrücklich beauftragt.
 
-### Erledigt
+### Historische Teilpakete (L02–L10)
 
 - L07.1 #539 und Messfix #540 integriert, Hub-Abnahme GREEN; L07.2 #541 integriert, beide Zyklus-/Save-Load-Replays GREEN.
 - Lokale Endrätsel und Ein-Raum-Story #543 integriert (5d7ef1d), Core/Ein-Raum-Native und gezielte Rückweg-Regression GREEN; Nachweise im Jetzt-Abschnitt.
@@ -800,7 +832,7 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 - CI-/Dokumentationspaket [#402](https://github.com/nauen/adventure_studio/pull/402) enthält sechs Geometry- und drei Chrome-Gruppen, tägliche Vollprüfung ohne Push-/PR-Trigger, drei Referenzspiele und aktualisierte Arbeitsregeln. Scope-Selector entfällt; alle Gameplay-Prüfungen bleiben enthalten.
 - Frühere ZP01-Messung fehlgeschlagen: [Artefakt](https://github.com/nauen/adventure_studio/actions/runs/46509308875/artifacts/15422132084), Korrektur [e77ecb0](https://github.com/nauen/adventure_studio/commit/e77ecb0475bb7cf903712f102feeff26bbcae17d) richtet unabhängige Aufnahmen am sichtbaren Raumeintritt aus. Native Bestätigung noch offen; keine Behauptung grüner Gesamt-CI. Historische Befunde bleiben erhalten.
 
-### Offen
+### Historischer Restumfang (L10)
 
 - L09 #547, L10.1 #548 und L10.2a #549 sind integriert und gezielt nachabgenommen. L10.2b–L19, allgemeines konfliktfreies Layout und Pagination bleiben offen.
 
@@ -2874,11 +2906,11 @@ einschließlich Core. Referenzanforderungen in [REFERENCE_ADVENTURES.md](REFEREN
 
 - 02.12. Zwei weitere zeitabhängige Browserfehler: [LH 143712766311](https://github.com/nauen/adventure_studio/actions/runs/46951232558/job/143712766311) erwartete Probeziel X200/Y120, während die nach dem Actor-Stack-Edit asynchron aktualisierte Vorschau noch X160/Y110 zeigte. [822e9dd](https://github.com/nauen/adventure_studio/commit/822e9dd3aa2d705476f96aeff92d1ecc61d81eae) wartet vor dem nächsten echten Pixelklick auf die komponierte Vorschau samt aktualisierter Notiz und geladenem Bild; Koordinaten-/Stack-Prüfungen unverändert. [Dialog 143701695710](https://github.com/nauen/adventure_studio/actions/runs/46948068269/job/143701695710) erwartete zwei Abschlussframes, DOM noch eins; die unmittelbar danach erstellte [Fehleraufnahme 15643723998](https://github.com/nauen/adventure_studio/actions/runs/46948068269/artifacts/15643723998) zeigt bereits beide Frames und die private Abschlussanimation, somit verzögerte Sichtbarkeit statt nachgewiesenem Datenverlust. [Test 35f2508](https://github.com/nauen/adventure_studio/commit/35f25081555f9a96e3b3b555be783875aa36cede), [Fix c43fa8c](https://github.com/nauen/adventure_studio/commit/c43fa8c8dffaa22317f47f17f7824eafdcdf9b75): Änderungen der Abschlussfolge in derselben serialisierten Queue wie Timeline-Refresh/PNG-Stapel speichern und Gallery/Schritt-/Frame-Auswahl plus aussagekräftige Speichermeldung im selben Callback zurückgeben. Test verlangt gespeicherte Länge, tatsächlich sichtbare Gallery und bisherige Export-/JSON-Prüfungen. Ursache des SCAL-Rennens nicht abschließend bewiesen; reale Chrome-Nachprüfung für beide Änderungen erforderlich.
 
-### Blocker
+### Historische Nachabnahme (L07–L10)
 
 L07.1 integriert, kumulative Nachabnahme 20/20 GREEN. L07.2 #541 Core, Hub, Zyklus und Save/Load GREEN und integriert. #542 Chrome-Nachlauf GREEN und integriert. Keine offene konkrete rote Pflichtabnahme für diese Teilpakete. Lokale Endbedingungen #543 integriert; Core-Suite vor Rückwegkorrektur GREEN (766 Tests, 2 skips), natives Ein-Raum-Gate GREEN, gezielte Rückweg-Regression GREEN. Nativer Mehrraum-Replay #546 GREEN. #544 und #545 integriert; ausdrücklich angeforderte Core-, gezielte native und breite Inventory-Nachabnahme GREEN. L09 #547: alle angeforderten Abnahmen GREEN, integriert. L10.1 #548 Core, native beide Reihenfolgen und Chrome GREEN, integriert. Keine offene Pflichtabnahme für L09/L10.1. Kein Release.
 
-### Danach
+### Historischer Ausblick auf Phase 3
 
 PF06 und LH06 sind abgenommen. Die nächste eigenständige Produktphase ist Station 7 (ST06): die Evakuierung mit Kamera, Figur, Ton und Wartepunkten im normalen Timeline-Editor bearbeiten. Den bestehenden Vorbereitungszweig für die Abnahme nutzen; die vollständige Pflichtabnahme 2-V6 bleibt Voraussetzung für den Phasenwechsel.
 
