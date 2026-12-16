@@ -20,10 +20,10 @@ def pcm_from_authored_voc(frequency):
 class St06AlternateAudioTest(TestCase):
     def test_selected_cue_and_originals_are_distinct(self):
         frames = [{"seconds": t, "pcm_offset": round(t * RATE) * 4}
-                  for t in (0, .35, 1.65)]
-        actual = observe_edited_sound(pcm_from_authored_voc(NEW_PITCH), frames)
+                  for t in (0, 1.65, 2.1, 3.8, 4.0)]
+        actual = observe_edited_sound(bytes(RATE * 2 * 4) + pcm_from_authored_voc(NEW_PITCH), frames, 4.0)
         self.assertEqual(actual["selected_nominal_hz"], NEW_PITCH)
         self.assertGreaterEqual(actual["matching_100ms_windows"], 3)
         for excluded in (660, OLD_PITCH):
             with self.subTest(excluded=excluded), self.assertRaisesRegex(AssertionError, "alternate tone"):
-                observe_edited_sound(pcm_from_authored_voc(excluded), frames)
+                observe_edited_sound(bytes(RATE * 2 * 4) + pcm_from_authored_voc(excluded), frames, 4.0)

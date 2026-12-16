@@ -13,6 +13,7 @@ spielbezogener Editorcode und keine manuelle Projekt- oder ZIP-Änderung.
 | In der Timeline bearbeiten | Ursprünglich | Neuer Schnitt |
 | --- | --- | --- |
 | Pilotin: Ziel im rechten Schott | X=504, Y=132 | X=496, Y=132 |
+| Signal: Ton an Start und Stopp | EvacuationSignal | EvacuationAlternate |
 | Signal: Zeitfenster vor Sound-Stopp | 3 s | 2 s |
 | Kamera: Halt an der rechten Bucht | X=480 | X=472 |
 | Geste/Musik: Dauer bis zur Rückkehr | 6 s | 4 s |
@@ -27,12 +28,12 @@ danach die Bewegung, bevor die Kamera ihre Zielposition erhält.
 **Browserabnahme.** Oben genannte Änderungen ausschließlich im
 regulären Studio durchführen. Absichtliche Neuanordnung und Undo
 prüfen; beim abschließenden Speichern muss der erwartete Schnitt wieder
-vorliegen. Projekt schließen, im selben Studio erneut öffnen, die vier
+vorliegen. Projekt schließen, im selben Studio erneut öffnen, die neuen
 Werte an den richtigen Spuren vorfinden, exportieren. Der
 [Prüfhelfer](../../tests/check_station_timeline_contract.py) prüft
 maschinenlesbar den nativen Projektstand vor und nach der Bearbeitung
 und den Projektstand im tatsächlich verlinkten ZIP. Story und Assets
-außerhalb der vier Änderungen ebenfalls byteweise bzw. semantisch
+außerhalb der Änderungen ebenfalls byteweise bzw. semantisch
 vergleichen. Audio- und Kameravorschau ersetzen den Spieltest nicht.
 
 **Laufzeitabnahme.** Die Hashes der aus dem Browser geladenen
@@ -59,7 +60,7 @@ Scripts und Audio in SCUMM v6; kein Renderfilm und kein v7.
 Nach der Bearbeitung das gespeicherte Studio-Projekt am Desktop (1440 px)
 und in einem frischen Handy-Viewport (430 px) öffnen. Beide ZIPs müssen
 bytegleich sein. Der Prüfhelfer liest direkt die unveränderten Downloads,
-vergleicht die vier Änderungen und die übrige Story und gibt die SHA-256
+vergleicht die Änderungen und die übrige Story und gibt die SHA-256
 des ZIP sowie seiner beiden SCUMM-Dateien an den Spieltest weiter:
 
 ```sh
@@ -240,3 +241,21 @@ muss am Desktop und bei 430 px bytegleich exportieren.
 Das Spiel misst in beiden Läufen (normal/Escape) den neuen Ton im getrennten
 VOC-Abschnitt vor der MIDI-Musik und verwirft den ursprünglichen.
 Dieser zusätzliche Ende-zu-Ende-Nachweis steht noch aus.
+
+### Vorbereiteter Nachweis: Tonwechsel in beiden Abläufen
+
+Der [Browser- und ScummVM-Lauf 49708621184](https://github.com/nauen/adventure_studio/actions/runs/49708621184)
+und sein [Originalartefakt](https://github.com/nauen/adventure_studio/actions/runs/49708621184/artifacts/16959660650)
+belegen die reguläre Bearbeitung und das erneute Öffnen bei 1440 und 430 px.
+Beide ZIPs haben SHA-256 `0c616edd0aca3726e5ce46172f36ba9b0a8f47537bbd030710e920193fc04c56`.
+Der ursprüngliche Testauswerter prüfte irrtümlich die Annäherung vor dem
+Tonstart. Die korrigierte Auswertung verwendet exakt dieselben
+aufgezeichneten ScummVM-Spuren und misst bis vor dem unabhängig
+beobachteten Gesten-/MIDI-Start. In beiden Takes enthalten je 20 getrennte
+100-ms-Intervalle den ausgewählten 1130-Hz-Ton statt des alten 880-Hz-Tons.
+Der unveränderte Schnitt hielt 6,070 s, der bearbeitete 4,072 s und mit Escape
+1,521 s; Kamera 472, Pilotin X=495,75, beide Enden und unveränderter
+Kontrollspielstand sind belegt. Der ursprüngliche Lauf bleibt rot, die
+Evidenz wurde ohne neuen Export oder Eingriff in die Aufnahmen ausgewertet.
+Dies bleibt Vorbereitung: keine Integration und keine formale Abnahme
+vor 2-V6.

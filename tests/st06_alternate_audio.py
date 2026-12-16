@@ -22,11 +22,13 @@ def author_timeline_fixture(work):
     return canonical_studio_project(story, import_room_sound(raw, "Airlock", SIGNAL, str(acoustic)))
 
 
-def observe_edited_sound(pcm, frames):
-    # This window is wholly within the prepared two-second VOC phase, before
-    # the separate MIDI gesture. Offsets are actual SDL bytes at captured frames.
-    start = next(frame["pcm_offset"] for frame in frames if frame["seconds"] >= .3)
-    end = next(frame["pcm_offset"] for frame in frames if frame["seconds"] >= 1.55)
+def observe_edited_sound(pcm, frames, gesture_seconds):
+    # The click can precede the native scene by the actor's approach.
+    # Measure before the independently observed gesture that starts MIDI,
+    # including the true cue onset rather than a fixed post-click interval.
+    start = frames[0]["pcm_offset"]
+    end = next(frame["pcm_offset"] for frame in reversed(frames)
+               if frame["seconds"] <= gesture_seconds - .1)
     chunk = RATE // 10 * 4
     if start % 4 or end % 4 or not 0 <= start < end <= len(pcm) or end - start < 3 * chunk:
         raise AssertionError("Missing complete pre-MIDI native PCM")
