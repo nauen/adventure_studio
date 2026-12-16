@@ -437,6 +437,20 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
   unverändert. Der Diagnosecommit ergänzt nur den isolierten Testauslöser.
   Keine vollständige Core-/Browser-Regression oder Phase-2-Abnahme.
 
+### Erledigt: Begrenzter Wartepunkt für den nativen Zeichenstatus
+
+- [PR #1023](https://github.com/nauen/adventure_studio/pull/1023):
+  Normale Interaktion mit Figur, Frist und Ergebnis-Spielwert. Ein
+  interner Raumablauf beendet den nativen Wartehelfer bei Fristablauf.
+  [Desktop und 430 px](https://github.com/nauen/adventure_studio/actions/runs/49867237469/artifacts/17032957063) öffnen und exportieren bytegleich.
+  [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49872213431/artifacts/17036061834) spielt exakt dieses Browser-ZIP
+  aus `0d0367e68c272f68a125e2e7a9ef1028c80a103b`. Station 7 beobachtet zweimal die endliche Folge mit
+  Ergebnis 1 und zweimal die weiter animierende Schleife mit Ergebnis 0.
+  Beide Endläufe und der Kontrollspielstand bleiben erhalten; 12 gezielte
+  Tests waren grün. Nicht als Animationsende, bei Escape oder mit
+  Hintergrundpause verwenden. Die nächste Zeichnung und Marker sind
+  weiterhin getrennte Wartepunkte.
+
 ### Erledigt: Mehrfarbige Spielhinweise mit der Raumpalette verbunden
 
 - [PR #1022](https://github.com/nauen/adventure_studio/pull/1022):
@@ -478,16 +492,14 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 ### Danach
 
-- **Folgeaktion erst nach einem stabil gezeichneten Figurenbild starten
-  (`waitForAnimation`).** Im normalen Interaktionseditor für eine
-  gewählte Figur einen vom bloßen nächsten Bild und vom Animationsmarker
-  getrennten Wartepunkt speichern und bei 430 px wieder öffnen. In der
-  Station-7-Gegenprobe muss der bytegleiche Desktop-/Handy-Export in
-  unverändertem ScummVM beim endlichen Fall erst nach dem gewählten
-  Zeichenstatus fortfahren; der Kontrollfall mit Daueranimation darf
-  den Ablauf nicht unbemerkt festsetzen. Nativen Befehl, Studio-Wartepunkt
-  und eine mögliche native Zielgrenze getrennt belegen, keine Aussage zum
-  allgemeinen Animationsende ableiten. Beide bisherigen Endläufe bleiben Pflicht.
+- **Zu einem vorhandenen Spielkatalog eine weitere Sprache hinzufügen.**
+  Im normalen Leuchtturm-Editor eine neue Zielsprache zu einem fertigen
+  Katalog hinzufügen, fehlende Zeilen als Entwurf speichern und bei
+  430 px wieder öffnen. Bestehende Übersetzungen bleiben exakt erhalten;
+  solange in der neuen Sprache Einträge fehlen, muss der vollständige
+  Export-Check sperren. Nach Ergänzung aller Zeilen an beiden Breiten
+  bytegleich exportieren und in unverändertem ScummVM die neue Sprache,
+  die bisherige Sprache, Laden und beide Endläufe nachweisen.
 
 **Bisherige Teilnachweise:**
 - **Spielpaket:** [Objektzustände als indizierte PNGs wiederverwenden](acceptance/V6_EXPORT_OBJECT_FRAMES_PLAN.md#nachweis-im-regulären-studio). Zwei Zustände des Fensterpults am Desktop und Handy; Wiederimport erhält beide nativen Spieldateien exakt.
