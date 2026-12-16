@@ -22,6 +22,8 @@ def run(folder):
     raw = author_use_rule(raw, "LanternRoom", "LightSwitch", "Harbor::WorkshopKey", OLD)
     document = parse_document(raw)
     inventory = story_text_inventory(document)
+    key_label = next(f"{room.name}: {obj.label}" for room in document.rooms if room.name == "Harbor"
+                     for obj in room.hotspots if obj.id == "WorkshopKey")
     key = next(k for k, value in inventory.items() if value == OLD)
     catalog = LanguageCatalog("en", ("de", "en"), tuple(
         LocalizedLine(k, (("de", "Der Schluessel oeffnete den alten Schuppen." if k == key else value), ("en", value)))
@@ -45,8 +47,9 @@ def run(folder):
                     pick_option(page, element, label)
                 expect(picker).to_have_value(label)
             answer = page.locator("#native-use-response textarea")
-            if answer.input_value() != OLD:
-                pick_option(page, "native-use-source", re.compile(r"WorkshopKey$"))
+            # Changing room and object replaces the available sources asynchronously.
+            # The unique saved rule selects its inventory source automatically.
+            expect(page.locator("#native-use-source input")).to_have_value(key_label)
             expect(answer).to_have_value(OLD)
             answer.click()
             answer.press("Control+A")
