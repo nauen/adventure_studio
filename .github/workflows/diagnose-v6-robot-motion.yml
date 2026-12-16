@@ -1,0 +1,38 @@
+name: Measure actual Station 7 robot movement before changing the authoring test
+on:
+  push:
+    branches: ['diagnostics/v6-robot-motion-witness']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      PYTHONPATH: src:tests:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -e '.[studio]'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick
+      - name: Recover the exact approved browser output
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/robot-motion
+          gh api "repos/${{ github.repository }}/actions/artifacts/16965712987/zip" >/tmp/actor.zip
+          echo '44f6d7abb572fc9f2e432316cbc52d151c6c73e585175a0333ae5d6920383136  /tmp/actor.zip' | sha256sum -c
+          unzip -p /tmp/actor.zip 430.zip >/tmp/robot-motion/430.zip
+          echo '67ab8f4bef92c116b69aa8005eb15967b4c42b2a1347dfa013cd59ad457c944c  /tmp/robot-motion/430.zip' | sha256sum -c
+      - name: Measure stock runtime movement at frame cadence
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/measure_station_robot_runtime.py /tmp/robot-motion
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: station-robot-motion-timeline
+          path: /tmp/robot-motion
