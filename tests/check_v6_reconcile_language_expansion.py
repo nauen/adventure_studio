@@ -107,19 +107,18 @@ def run(folder):
             page.locator("#native-game-export-button").click()
             expect(page.get_by_text("Die neue Zielsprache ist noch ein Entwurf. Bitte alle fehlenden Texte ergänzen und die Sprache aktivieren.", exact=True)).to_be_visible()
             expect(page.locator("#native-game-export-file a[download]")).to_have_count(0)
+            # Reopen the verified post-review checkpoint in a fresh mobile view.
+            # The deliberately failed export just proved its own separate gate.
+            page.close()
+            page = open_project(browser, after, 430)
+            expect(page.locator("#studio-language-expansion-summary textarea")).to_have_value(re.compile(r"^fr · 2 übersetzt · .*0 prüfen ·"))
             revised_sources = story_text_inventory(saved)
             for index, entry in enumerate((row for row in inventory if row not in (FIRST, key)), 3):
                 store_line(page, entry, revised_sources[entry], f"Indication du phare {index:02d}", index)
             pointer(page, "#studio-language-expansion-finish")
             expect(page.locator("#studio-language-expansion-report textarea")).to_have_value(re.compile(r"^Neue Sprache aktiviert\."))
-            link = page.locator("#studio-project-download a[download]")
-            previous = link.get_attribute("href")
-            pointer(page, "#studio-project-save")
-            expect(link).not_to_have_attribute("href", previous)
             mobile = folder / "mobile-final.studio.json"
-            with page.expect_download() as got:
-                link.click()
-            got.value.save_as(str(mobile))
+            download(page, "studio-project-save", "studio-project-download", mobile)
             _, final_doc, result, pending = load_saved(mobile)
             assert not pending and final_doc == saved and result.languages == ("de", "en", "fr")
             validate_story_catalog(final_doc, result)

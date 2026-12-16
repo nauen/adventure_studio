@@ -63,7 +63,7 @@ jobs:
       - name: Play exact linked game in unchanged ScummVM, reload French and verify both endings
         env:
           PYTHONPATH: src:tests:.
-        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_expanded_language_catalog.py /tmp/reconciled-language
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_reconciled_language_catalog.py /tmp/reconciled-language
       - name: Print Studio log on failure
         if: failure()
         run: tail -n 120 /tmp/reconciled-language/gradio.log
