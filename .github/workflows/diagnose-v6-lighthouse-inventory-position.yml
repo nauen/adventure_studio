@@ -1,4 +1,4 @@
-name: Leuchtturm: Inventarreihenfolge im Studio und in ScummVM
+name: 'Leuchtturm: Inventarreihenfolge im Studio und in ScummVM'
 on:
   push:
     branches: ['diagnostics/v6-lighthouse-inventory-position']
