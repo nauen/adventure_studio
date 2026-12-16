@@ -1,4 +1,4 @@
-name: Station 7: Spielaktion sichtbar versetzen und zurücksetzen
+name: Station 7 – Spielaktion sichtbar versetzen und zurücksetzen
 on:
   push:
     branches: ['diagnostics/v6-move-visible-action-native']
