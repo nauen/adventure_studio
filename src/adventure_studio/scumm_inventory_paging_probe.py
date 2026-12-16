@@ -53,7 +53,14 @@ def paging_world_item_center(frame: Path, rgb: tuple[int, int, int]) -> tuple[in
     return 192 + winners[0] + 16, 400
 
 
-def verify_inventory_paging(game: Path, output: Path) -> None:
+def inventory_page_matches(counts, start, page_size):
+    return len(counts) == len(INVENTORY_COLORS) and all(
+        count >= 40 if start <= i < start + page_size else count < 10
+        for i, count in enumerate(counts)
+    )
+
+
+def verify_inventory_paging(game: Path, output: Path, *, page_size: int = 8) -> None:
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("Inventory paging probe needs a virtual X display")
     output.mkdir(parents=True, exist_ok=True)
@@ -109,7 +116,7 @@ def verify_inventory_paging(game: Path, output: Path) -> None:
                     # An item leaving the viewport is not a pickup. For the
                     # first eight, require its own icon; item 8 must be proven
                     # on the second page and by the native lock interaction.
-                    if target is None and (index == 8 or
+                    if target is None and (index >= page_size or
                             colored_item_pixels(output, frame, rgb, inventory=True) >= 40):
                         acquired = True
                         break
@@ -120,7 +127,7 @@ def verify_inventory_paging(game: Path, output: Path) -> None:
                         capture(frame)
                         # The pending pickup may complete while reselecting the verb.
                         target = paging_world_item_center(screenshot_frame(output, frame), rgb)
-                        if target is None and (index == 8 or
+                        if target is None and (index >= page_size or
                                 colored_item_pixels(output, frame, rgb, inventory=True) >= 40):
                             acquired = True
                             break
@@ -139,40 +146,38 @@ def verify_inventory_paging(game: Path, output: Path) -> None:
                 # The SCUMM sentence thread and actor movement may still be
                 # finishing even after the object has left the room image.
                 time.sleep(2)
-            capture("paging-first-page")
             def visible_counts(frame):
+                capture(frame)
                 return [colored_item_pixels(output, frame, color, inventory=True)
                         for color in INVENTORY_COLORS]
 
-            first = visible_counts("paging-first-page")
-            click(478, 558)  # Stock inventory Down arrow, logical (135,182).
-            time.sleep(0.8)
-            capture("paging-next-page")
-            second = visible_counts("paging-next-page")
-            click(478, 514)  # Stock inventory Up arrow, logical (135,160).
-            time.sleep(0.8)
-            capture("paging-return-page")
+            starts = tuple(range(0, len(INVENTORY_COLORS), page_size))
+            pages = []
+            for page, start in enumerate(starts):
+                if page:
+                    click(478, 558)  # Stock inventory Down arrow, logical (135,182).
+                    time.sleep(0.8)
+                pages.append(visible_counts(f"paging-page-{page+1}"))
+            for _ in starts[1:]:
+                click(478, 514)  # Stock inventory Up arrow, logical (135,160).
+                time.sleep(0.8)
             returned = visible_counts("paging-return-page")
-            checks = {"picked_up": len(INVENTORY_COLORS),
-                      "first_visible": first[0] >= 40,
-                      "ninth_hidden_on_first_page": first[8] < 10,
-                      "ninth_visible_after_down": second[8] >= 40,
-                      "first_restored_after_up": returned[0] >= 40,
-                      "first_page_pixels": first, "second_page_pixels": second,
-                      "returned_page_pixels": returned,
-                      "all_first_page_items_visible": min(first[:8]) >= 40,
-                      "second_page_has_no_stale_first_page_items": max(second[:8]) < 10,
-                      "complete_first_page_restored": returned == first}
+            checks = {"picked_up": len(INVENTORY_COLORS), "page_size": page_size,
+                      "page_pixels": pages, "returned_page_pixels": returned,
+                      "no_missing_or_stale_icons": all(inventory_page_matches(counts, start, page_size)
+                                                      for start, counts in zip(starts, pages)),
+                      "complete_first_page_restored": returned == pages[0]}
             report_path = output / "scummvm-inventory-paging-report.json"
             report_path.write_text(json.dumps(checks, indent=2) + "\n", encoding="utf-8")
-            if not all(value for value in checks.values() if isinstance(value, bool)):
+            if not (checks["no_missing_or_stale_icons"] and checks["complete_first_page_restored"]):
                 raise RuntimeError(f"Inventory arrow paging failed: {checks}")
-            # Only the ninth object can open this local lock. The old mouse
-            # mapping dispatched Item0 when the visible Item8 was clicked.
+            # Only the ninth object can open this local lock, so the final
+            # page verification also checks actual input dispatch.
             from .scumm_launch import door_center, door_pixels
 
-            click(478, 558)
-            time.sleep(0.8)
+            for _ in starts[1:]:
+                click(478, 558)
+                time.sleep(0.8)
             capture("paging-use-ninth")
             click(408, 506)
             click(*colored_item_center(output, "paging-use-ninth", INVENTORY_COLORS[8],

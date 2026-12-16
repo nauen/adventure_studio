@@ -176,7 +176,13 @@ def run_native_return_walk(upstream: Path, output: Path) -> dict:
         game = compile_story_game(build, upstream, root / "game")
         launch_smoke(game, root / "screenshots", seconds=6, scene_only=True,
                      allow_static_scene=True, native_two_actor_walk_probe=True,
-                     native_two_actor_capture_frames=420)
+                     # The transparent control reverses between 10–12s.
+                     # Keep actual sub-step frames instead of converting PNGs
+                     # synchronously during that return. Leave the pixel gates intact.
+                     native_two_actor_capture_frames=480,
+                     native_two_actor_capture_interval=0.025,
+                     native_two_actor_defer_preview=True,
+                     native_two_actor_defer_seconds=13)
         report["variants"][variant] = {"stock_scummvm_started": True}
         persist()
 

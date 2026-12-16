@@ -50,11 +50,12 @@ def parse_operations(raw: str) -> tuple[PutEntity | DeleteEntity, ...]:
             for name, value in values.items():
                 if (cls is Puzzle and name == "requires"
                         or cls is Recipe and name == "ingredients"
-                        or cls is DialogueChoice and name == "requires_inventory"):
+                        or cls in (Dialogue, DialogueChoice) and name == "requires_inventory"):
                     if not isinstance(value, list) or len(value) > 50 or not all(_string(x) for x in value):
                         raise ValueError("Invalid requirements")
                 elif ((cls is Puzzle and name == "opens_scene_id")
                       or (cls in (DialogueNode, DialogueChoice) and name == "next_node_id")
+                      or (cls is Dialogue and name == "topic_title")
                       or (cls is Item and name == "given_by")) and value is None:
                     continue
                 elif cls is Item and name == "keep_unreferenced":
@@ -69,7 +70,7 @@ def parse_operations(raw: str) -> tuple[PutEntity | DeleteEntity, ...]:
                 values = {**values, "requires": tuple(values["requires"])}
             if cls is Recipe:
                 values = {**values, "ingredients": tuple(values["ingredients"])}
-            if cls is DialogueChoice and "requires_inventory" in values:
+            if cls in (Dialogue, DialogueChoice) and "requires_inventory" in values:
                 values = {**values, "requires_inventory": tuple(values["requires_inventory"])}
             parsed.append(PutEntity(kind, cls(**values)))
         else:

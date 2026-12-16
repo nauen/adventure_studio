@@ -37,7 +37,17 @@ class ObjectRenameFormTest(unittest.TestCase):
                       "native-action-actor", "native-action-animation", "native-action-face-direction"):
             self.assertFalse(outputs[components[field]["id"]]["visible"], field)
 
-        _, target_choices = binding("refresh_action_target_options")
+        # Label/behavior and the choices must arrive in one response. Two
+        # action-kind callbacks can otherwise clear a freshly clicked target.
+        kind_id = components["native-action-kind"]["id"]
+        target_id = components["native-action-target"]["id"]
+        writers = [dep for dep in app.config["dependencies"] if target_id in dep["outputs"]
+                   and any(trigger[0] == kind_id for trigger in dep["targets"])]
+        self.assertEqual([dep["id"] for dep in writers], [labels["id"]])
+
+        def target_choices(raw, room, action, value):
+            return dict(zip(labels["outputs"], describe(action, raw, room, target=value), strict=True))[target_id]
+
         target = target_choices(native, "Harbor", kind, "Workshop")
         self.assertIsNone(target["value"])
         self.assertEqual(dict(target["choices"]), {

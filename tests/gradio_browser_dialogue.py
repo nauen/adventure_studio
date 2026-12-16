@@ -450,11 +450,14 @@ def main() -> None:
             expect(page.locator("#native-dialogue-template-status")).to_contain_text(
                 "Begrüßung", timeout=20000)
             select_option(page, "native-dialogue-line", second[0])
+            line_picker = page.locator("#native-dialogue-line [role=combobox]")
+            expect(line_picker).to_have_value(second[0], timeout=20000)
             expect(sequence_input).to_have_value("Speak", timeout=20000)
             page.locator("#native-dialogue-template-apply").click()
             expect(sequence_input).to_have_value("Speak, SpeakAlt", timeout=20000)
             expect(draft_save_status).to_contain_text(
                 "Sprechfolge entspricht dem gespeicherten Stand", timeout=20000)
+            expect(line_picker).to_have_value(second[0], timeout=20000)
             sequence_input.fill("SpeakAlt, Speak, SpeakAlt")
             page.locator("#native-dialogue-sequence-apply").click()
             expect(sequence_input).to_have_value("SpeakAlt, Speak, SpeakAlt", timeout=20000)
@@ -566,7 +569,7 @@ def main() -> None:
             template_gif = page.locator("#native-dialogue-template-animation img")
             expect(template_gif.first).to_be_visible(timeout=20000)
             expect(page.locator("#native-dialogue-template-animation-status")).to_contain_text(
-                "240 ms pro Bild nur im Editor", timeout=20000)
+                "Zuletzt abgespielt: Begrüßung · 240 ms pro Bild nur im Editor", timeout=20000)
             template_response = page.request.get(
                 urljoin(page.url, template_gif.first.get_attribute("src")))
             assert template_response.ok

@@ -1,0 +1,71 @@
+// Isolated fixture for the actual loaded object list, not graphic visibility.
+#include <scummVars6.s>
+
+room Gallery, Storage;
+object Storage::Portable;
+int ProbeExpectedKey;
+
+room Gallery {
+    image = "Room.bmp";
+    chset Gui @1 = "Fixture.char";
+    object Fixed {
+        x = 216; y = 64; w = 16; h = 16;
+        name = "Fixed";
+        states = {{0, 0, "Art.bmp"}};
+        state = 0;
+    }
+
+    script Present(int needle) {
+        int *slots;
+        int previous, position, found;
+        previous = VAR_KEYPRESS;
+        slots = getRoomObjects(VAR_ROOM);
+        found = 0;
+        for (position = 1; position < slots[0]; position++) {
+            if (slots[position] == needle) {
+                found = 1;
+            }
+        }
+        undim(slots);
+        VAR_KEYPRESS = previous;
+        return found;
+    }
+
+    script main(int bootParam) {
+        setScreen(0,144);
+        startRoom(Gallery);
+        delaySeconds(1);
+        ProbeExpectedKey = 41;
+        VAR_KEYPRESS = ProbeExpectedKey;
+        if (!Present(Storage::Portable) && Present(Fixed) && VAR_KEYPRESS == ProbeExpectedKey) {
+            drawBox(60,48,67,55,2);
+        }
+        delaySeconds(2);
+        loadFlObject(Storage::Portable,Storage);
+        VAR_KEYPRESS = ProbeExpectedKey;
+        if (Present(Storage::Portable) && Present(Fixed) && VAR_KEYPRESS == ProbeExpectedKey) {
+            drawBox(120,48,127,55,3);
+        }
+        delaySeconds(2);
+        startRoom(Storage);
+        delaySeconds(1);
+        startRoom(Gallery);
+        delaySeconds(1);
+        VAR_KEYPRESS = ProbeExpectedKey;
+        if (!Present(Storage::Portable) && Present(Fixed) && VAR_KEYPRESS == ProbeExpectedKey) {
+            drawBox(180,48,187,55,4);
+        }
+        delaySeconds(8);
+        pauseGame();
+    }
+}
+
+room Storage {
+    image = "Room.bmp";
+    object Portable {
+        x = 80; y = 64; w = 16; h = 16;
+        name = "Portable";
+        states = {{0, 0, "Art.bmp"}};
+        state = 0;
+    }
+}

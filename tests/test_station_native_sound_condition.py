@@ -80,5 +80,5 @@ class NativeSoundConditionTest(unittest.TestCase):
                                ("native:not-a-predicate:EvacuationSignal", 0)):
             with self.subTest(operand=operand, state=state), self.assertRaises(ValueError):
                 set_sequence_condition(raw, identity, operand, state)
-        with self.assertRaisesRegex(ValueError, "(overlapping|distinct)"):
+        with self.assertRaisesRegex(ValueError, "duplicate conditions"):
             duplicate_sequence_variant(raw, identity, OPERAND, 0)

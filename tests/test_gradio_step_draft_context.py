@@ -13,9 +13,19 @@ from adventure_studio.studio_sequences import (
 from station_assigned_walkbox_fixture_contract import prepare
 
 
+def output(callback, result, *, elem_id=None, component=None):
+    value = next(value for control, value in zip(callback.outputs, result, strict=True)
+                 if control is component or (elem_id is not None and
+                     getattr(control, "elem_id", None) == elem_id))
+    # Gradio sends an update for action-specific precision along with the value.
+    # Preserve gr.skip() (an update with no value) for duplicate draft loads.
+    if isinstance(value, dict) and value.get("__type__") == "update" and "value" in value:
+        return value["value"]
+    return value
+
+
 def action_amount(callback, result):
-    return next(value for control, value in zip(callback.outputs, result, strict=True)
-                if getattr(control, "elem_id", None) == "native-action-amount")
+    return output(callback, result, elem_id="native-action-amount")
 
 
 @unittest.skipUnless(importlib.util.find_spec("gradio"), "Studio dependencies unavailable")
@@ -38,17 +48,33 @@ class StepDraftContextTest(unittest.TestCase):
         updater = callbacks["native_step_update"]
         shown = updater.fn(raw, no, 0, None)
         self.assertEqual(action_amount(updater, shown), 0)
-        self.assertIn("StatusPanel", shown[-1])
-        self.assertEqual(updater.fn(raw, no, 0, shown[-2]), (gr.skip(),) * len(shown))
-        self.assertNotEqual(updater.fn(raw, yes, 0, shown[-2])[-2], shown[-2])
-        replace_step = callbacks["native_replace_step"].fn
-        args = ("Objektzustand setzen", None, None, "StatusPanel", 1, 320, 100, "S", "", None, "", None, None)
+        self.assertIn("StatusPanel", output(updater, shown, elem_id="native-action-step-selection"))
+        state = updater.inputs[-1]
+        loaded = output(updater, shown, component=state)
+        self.assertEqual(updater.fn(raw, no, 0, loaded), (gr.skip(),) * len(shown))
+        self.assertNotEqual(output(updater, updater.fn(raw, yes, 0, loaded), component=state), loaded)
+        selector = callbacks["native_choose_sequence"]
+        self.assertEqual(action_amount(selector, selector.fn(raw, no, "Service", loaded)), gr.skip())
+        self.assertEqual(action_amount(selector, selector.fn(raw, yes, "Service", loaded)), 0)
+        replace_step = callbacks["native_replace_step"]
+        authored = {"native-action-amount": 1}
+        draft = dict(zip(updater.outputs, shown, strict=True))
+        args = []
+        for field in replace_step.inputs[5:]:
+            elem_id = getattr(field, "elem_id", None)
+            if elem_id in authored:
+                args.append(authored[elem_id])
+            else:
+                value = draft.get(field, getattr(field, "value", None))
+                if isinstance(value, dict) and value.get("__type__") == "update":
+                    value = value.get("value", getattr(field, "value", None))
+                args.append(value)
         with self.assertRaises(gr.Error):
-            replace_step(None, raw, yes, 0, shown[-2], *args)
-        edited = next(iter(replace_step(None, raw, no, 0, shown[-2], *args).values()))
+            replace_step.fn(None, raw, yes, 0, loaded, *args)
+        edited = replace_step.fn(None, raw, no, 0, loaded, *args)[replace_step.inputs[1]]
         self.assertEqual(sequence_steps(edited, no), ("Objekt StatusPanel: Zustand 1",))
         self.assertEqual(sequence_steps(edited, yes), ("Objekt StatusPanel: Zustand 0",))
-        self.assertEqual(action_amount(updater, updater.fn(edited, no, 0, shown[-2])), 1)
+        self.assertEqual(action_amount(updater, updater.fn(edited, no, 0, loaded)), 1)
 
     def test_only_direct_selection_can_reload_the_shared_step_form(self):
         from adventure_studio.studio_gradio import make_app

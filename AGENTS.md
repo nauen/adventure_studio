@@ -13,11 +13,13 @@ Dieses Projekt übernimmt die allgemeinen Regeln aus dem privaten Repository
 [Produktfokus](https://github.com/nauen/ai-development-guidelines/blob/main/PROJECT_FOCUS.md)
 und [Workflow](https://github.com/nauen/ai-development-guidelines/blob/main/WORKFLOW.md).
 
-**Arbeitsregel:** Vor jeder Entwicklungsrunde die zentrale `AGENTS.md`
-und sämtliche Dateien ihres **verbindlichen Ladevertrags** vollständig aus
-aktuellem zentralem Stand einlesen, einschließlich Setup-Anweisungen, Skill
-und [Adventure-Studio-Profil](https://github.com/nauen/ai-development-guidelines/blob/main/projects/adventure_studio/CHATGPT_PROJECT_INSTRUCTIONS.md),
-sofern der konfigurierte Zugriff es erlaubt. Ein privates
+**Arbeitsregel:** Vor jeder Entwicklungsrunde den **verbindlichen Ladevertrag**
+der zentralen `AGENTS.md` aus einem aktuellen autorisierten Commit anwenden.
+Kernregeln, Profilindex und
+[Adventure-Studio-Profil](https://github.com/nauen/ai-development-guidelines/blob/main/projects/adventure_studio/CHATGPT_PROJECT_INSTRUCTIONS.md)
+laden; Detailverträge vor der jeweils betroffenen Arbeit nach ihren Auslösern
+lesen. Bereits gelesene Regeln desselben Stands wiederverwenden. Setup und
+Release-Vorgaben nur bei entsprechendem Anlass laden. Ein privates
 Repository wird nicht automatisch in den Arbeitskontext geladen; ein
 fehlender Zugriff ist kein Anlass, Berechtigungen zu umgehen oder die
 Produktarbeit zu blockieren. In diesem Fall gelten mindestens diese lokalen
@@ -39,11 +41,11 @@ Vor jeder Entwicklungsrunde (auch „Weiter“, Chatwechsel, CI-Fehler und
 Automatisierung) [continuous-development](.agents/skills/continuous-development/SKILL.md)
 anwenden bzw. bei GitHub-only-Zugriff ausdrücklich lesen. Codex kann ihn aus
 `.agents/skills/` entdecken; der explizite Einstieg gilt auch ohne Skill-Lader.
-Die lokale Kopie des Skills entspricht dem geprüften zentralen
+Die lokale Kopie des Skills basiert auf dem geprüften zentralen
 [Commit ae29b4a](https://github.com/nauen/ai-development-guidelines/commit/ae29b4ad3614e44cd5c8b4b1855173c1359e5ba3);
 das Prüfskript wurde mit dem geprüften zentralen
-[Commit f3b2700](https://github.com/nauen/ai-development-guidelines/commit/f3b27002205abaf883447846f9a0357455257a63) synchronisiert. Die vollständige zentrale
-Leseliste gilt unabhängig von der lokalen Skill-Kopie.
+[Commit f3b2700](https://github.com/nauen/ai-development-guidelines/commit/f3b27002205abaf883447846f9a0357455257a63) synchronisiert. Für die Auswahl der zu lesenden Regeln gilt der aktuelle
+zentrale Ladevertrag, nicht der Stand der lokalen Skill-Kopie.
 Vor einer Aktualisierung Diff und Herkunft prüfen. Die zentrale AGENTS.md
 und die lokalen Produktverträge bleiben maßgeblich; der Skill ersetzt sie nicht.
 

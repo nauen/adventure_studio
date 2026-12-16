@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from .scumm_assets import MAX_OBJECT_IMAGE_STATE
 from .studio_indexed_object_review import review_indexed_object
 
 
@@ -14,14 +15,14 @@ def _bytes(path):
 def build_indexed_object_controls(gr, apply_review):
     with gr.Accordion("Indiziertes Objektbild mit festen Palettenplätzen übernehmen",
                       open=False, elem_id="native-indexed-object-image"):
-        gr.Markdown("Wähle einen Bildzustand und ein indiziertes BMP oder PNG. "
-                    "Das Studio behält die tatsächlichen Palettenplätze bei, auch wenn "
-                    "zwei davon gleich aussehen. Die Raumpalette bleibt unverändert.")
+        gr.Markdown("Wähle einen Bildzustand und ein indiziertes Bild oder ein Studio-Objektgrafikpaket. "
+                    "Ein einzelnes Bild behält vorhandene Tiefenmasken. Ein Paket ersetzt Bild und Masken "
+                    "dieses Zustands gemeinsam. Die Raumpalette bleibt unverändert.")
         state = gr.Dropdown(label="Ziel-Bildzustand", value=1,
-                            choices=[(f"IM0{index}",index) for index in (1,2,3)],
+                            choices=[(f"IM0{index}",index) for index in range(1, MAX_OBJECT_IMAGE_STATE + 1)],
                             elem_id="native-indexed-object-image-state")
-        file = gr.File(label="Deckendes indiziertes Objektbild (BMP oder PNG)", type="filepath",
-                       file_types=[".bmp",".png"], elem_id="native-indexed-object-image-file")
+        file = gr.File(label="Indiziertes Objektbild (BMP, PNG oder Grafikpaket-ZIP)", type="filepath",
+                       file_types=[".bmp",".png",".zip"], elem_id="native-indexed-object-image-file")
         review = gr.Button("Objektbild-Indizes prüfen", elem_id="native-indexed-object-image-review")
         summary = gr.Textbox(label="Prüfergebnis", interactive=False,
                              elem_id="native-indexed-object-image-status")
@@ -45,6 +46,8 @@ def build_indexed_object_controls(gr, apply_review):
                 slots += f" und {len(verified.used_indices)-16} weitere"
             note = (f"{room}/{object_id} IM0{requested}: {art.width} × {art.height} Pixel. "
                     f"Belegte Palettenplätze: {slots}. Noch nicht übernommen.")
+            if verified.masks is not None:
+                note += f" Beim Übernehmen werden die Tiefenmasken dieses Zustands durch {len(verified.masks)} Masken aus dem Paket ersetzt."
             return note, art.preview(), verified.ticket, gr.update(interactive=True)
         except (ValueError,OSError) as exc:
             return f"Kein gültiges Objektbild: {exc}",None,None,gr.update(interactive=False)

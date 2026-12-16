@@ -12,11 +12,12 @@ import unicodedata
 
 from .image_pipeline import ImageProvider, ImageRequest, IndexedImage
 from .story_fixture_image import DeterministicStoryImageProvider, _PALETTE
-from .scumm_assets import CombineRule, RoomAsset, RoomHotspot, TalkChoice, TalkRule, TalkStage, UseRule
+from .scumm_assets import (CombineRule, RoomAsset, RoomHotspot, TalkChoice, TalkRule, TalkStage, UseRule,
+                           talk_opening_line_id)
 from .scumm_project import (ActorAsset, EndGameStep, GameDocument, InteractionSequence,
                             VoiceLineStep)
 from .scumm_costume import CostumeAsset, CostumeFrame, CostumeDirection, CostumeAnimation
-from .story import Story, verify_story
+from .story import DialogueChoice, Story, verify_story
 from .studio_preview import (automatic_position, dialogue_answer_position, preview_room_width,
                              ordered_room_inventory, primary_route, room_exit_layout,
                              room_return_layout, rooted_room_tree, legacy_goal_room_id)
@@ -76,24 +77,47 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
     The authored graph may loop through a choice point; each stage owns distinct
     clickable objects, and the room script changes their visibility natively.
     """
-    result = []
+    characters = [actor for actor in story.characters if actor.scene_id == scene_id]
+    nodes_by_id = {node.id: node for node in story.dialogue_nodes}
+    choices_by_dialogue = {nodes_by_id[choice.node_id].dialogue_id for choice in story.dialogue_choices}
+    actor_dialogues = {actor.id: [] for actor in characters}
+    for dialogue in story.dialogues:
+        if dialogue.scene_id == scene_id:
+            actor_dialogues[nodes_by_id[dialogue.entry_node_id].speaker_id].append(dialogue)
+    for dialogues in actor_dialogues.values():
+        dialogues.sort(key=lambda dialogue: dialogue.topic_title is not None)
+    converted = {actor: len(dialogues) > 1 and dialogues[0].id not in choices_by_dialogue
+                 for actor, dialogues in actor_dialogues.items()}
+    objects = [[] for _ in characters]
     rules = []
-    for index, actor in enumerate(c for c in story.characters if c.scene_id == scene_id):
+    # Append newly branched legacy conversations after prior rules, without
+    # moving their actors or renumbering another speaker's opening/answer keys.
+    for index, actor in sorted(enumerate(characters), key=lambda pair: converted[pair[1].id]):
+        result = objects[index]
         if not _ID.fullmatch(actor.id):
             raise ValueError("Character ID is not a valid SCUMM identifier")
-        dialogues = [d for d in story.dialogues if d.scene_id == scene_id and
-                     next(n for n in story.dialogue_nodes if n.id == d.entry_node_id).speaker_id == actor.id]
-        if len(dialogues) > 1:
-            raise ValueError(f"Only one dialogue per character is supported: {actor.id}")
+        dialogues = actor_dialogues[actor.id]
+        legacy_opening = converted[actor.id]
         lines = []
         line_speakers = []
         linear_actor_ids: tuple[str, ...] = ()
         linear_directions: tuple[str | None, ...] = ()
         if dialogues:
             dialogue = dialogues[0]
-            nodes = {n.id: n for n in story.dialogue_nodes if n.dialogue_id == dialogue.id}
+            dialogue_ids = {d.id for d in dialogues}
+            nodes = {n.id: n for n in story.dialogue_nodes if n.dialogue_id in dialogue_ids}
             by_node = {node_id: [c for c in story.dialogue_choices if c.node_id == node_id]
                        for node_id in nodes}
+            if len(dialogues) > 1:
+                # Keep the original questions in order; added topics reuse the
+                # normal answer/stage lifecycle instead of a second speaker.
+                menu = dialogue.entry_node_id
+                while not by_node[menu] and nodes[menu].next_node_id is not None:
+                    menu = nodes[menu].next_node_id
+                by_node[menu].extend(DialogueChoice(
+                    d.id, menu, d.topic_title or nodes[d.entry_node_id].text,
+                    d.entry_node_id, d.requires_inventory)
+                    for d in dialogues[1:])
             entry_choice_node = None
 
             multi = (len({n.speaker_id for n in nodes.values()}) > 1
@@ -140,12 +164,15 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                 lines.append(_text(nodes[current].text))
                 line_speakers.append((nodes[current].speaker_id, nodes[current].face_direction))
                 for line_index, (speaker, direction) in enumerate(line_speakers):
-                    bind(f"{base}.opening.{line_index}", speaker, direction)
+                    bind(talk_opening_line_id(scene_id, actor.id, base, line_index, legacy_opening),
+                         speaker, direction)
                 stages = []
                 pending = [current]
                 processed = set()
                 stage_numbers = {node_id: number + 1 for number, node_id in enumerate(
-                    sorted(node_id for node_id in nodes if by_node[node_id]))}
+                    node_id for conversation in dialogues
+                    for node_id in sorted(n.id for n in nodes.values()
+                                          if n.dialogue_id == conversation.id and by_node[n.id]))}
                 while pending:
                     node_id = pending.pop(0)
                     if node_id in processed:
@@ -189,7 +216,7 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                         bind(f"{base}.stage.{len(stages) - 1}.opening.0",
                              nodes[node_id].speaker_id, nodes[node_id].face_direction)
                 rules.append(TalkRule(actor.id, tuple(lines), root_choices, tuple(stages),
-                                      tuple(actor_lines), tuple(actor_directions)))
+                                      tuple(actor_lines), tuple(actor_directions), legacy_opening))
             else:
                 if multi:
                     linear_actor_ids = tuple(f"Speaker{speaker}" for speaker, _ in line_speakers)
@@ -203,7 +230,7 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                                   talk_actor_lines=linear_actor_ids,
                                   talk_face_directions=linear_directions,
                                   talk_rewards=tuple(i.id for i in story.items if i.given_by == actor.id)))
-    return tuple(result), tuple(rules)
+    return tuple(hotspot for group in objects for hotspot in group), tuple(rules)
 
 
 def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = None) -> GameDocument:

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from math import isfinite
 from pathlib import Path
 
-from .scumm_costume import CostumeAnimation, CostumeAsset, CostumeDirection, CostumeFrame
+from .scumm_costume_sound import CostumeSoundBinding, costume_sound_marker, costume_sound_slot
+from .scumm_costume import CostumeAnimation, CostumeAsset, CostumeDirection, CostumeFrame, CostumeLayerTrack
 from .scumm_project import ActorAsset, canonical_json, parse_document
 
 
@@ -86,6 +88,53 @@ def create_costume(raw: str, png_path: str, name: str, playable: bool = False) -
     return canonical_json(replace(document, costumes=(*document.costumes, costume)))
 
 
+def add_recovered_costume(raw: str, name: str, costume_file: str, palette_file: str) -> str:
+    """Add an editable copy using the existing native costume model and checks."""
+    from .scumm_costume_recovery import recover_costume
+    from .scumm_costume_view import read_costume_palette
+
+    if not name or not costume_file or not palette_file:
+        raise ValueError("Für die Kostümkopie Name, COST-Datei und passende Palette wählen.")
+    document = parse_document(raw)
+    if any(item.name.casefold() == name.casefold() for item in document.costumes):
+        raise ValueError("Dieser Kostümname wird bereits verwendet. Bitte einen anderen Namen wählen.")
+    costume = recover_costume(Path(costume_file).read_bytes(),
+                              read_costume_palette(Path(palette_file).read_bytes()), name)
+    return canonical_json(replace(document, costumes=(*document.costumes, costume)))
+
+
+def _costume_layout_context(document, name, frame_id):
+    costume = next((item for item in document.costumes if item.name == name), None)
+    if costume is None:
+        raise ValueError("Bitte ein vorhandenes Kostüm auswählen.")
+    choices = tuple(item.id for item in costume.frames)
+    frame = next((item for item in costume.frames if item.id == frame_id), costume.frames[0])
+    return costume, choices, (name, frame.id, frame.offset_x, frame.offset_y,
+                              frame.advance_x, -frame.advance_y, costume.mirror_west)
+
+
+def costume_layout_context(raw: str, name: str, frame_id: str | None):
+    _, choices, context = _costume_layout_context(parse_document(raw), name, frame_id)
+    return choices, context
+
+
+def set_costume_layout(raw, name, frame_id, x, y, next_x, next_y, mirror_west, loaded):
+    """Edit a picture's anchor and where later, visible layers are drawn."""
+    document = parse_document(raw)
+    costume, _, current = _costume_layout_context(document, name, frame_id)
+    if frame_id != current[1] or tuple(loaded or ()) != current:
+        raise ValueError("Das ausgewählte Kostümbild hat sich geändert. Bitte die aktuellen Werte verwenden.")
+    if any(type(n) not in (int, float) or not isfinite(n) or n != int(n)
+           for n in (x, y, next_x, next_y)):
+        raise ValueError("Position und Ebenenversatz brauchen ganze Pixelwerte.")
+    frames = tuple(replace(frame, offset_x=int(x), offset_y=int(y),
+                           advance_x=int(next_x), advance_y=-int(next_y))
+                   if frame.id == frame_id else frame for frame in costume.frames)
+    updated = replace(costume, frames=frames, mirror_west=mirror_west)
+    return canonical_json(replace(document, costumes=tuple(
+        updated if item.name == name else item for item in document.costumes)))
+
+
 def costume_summary(raw: str, name: str | None) -> str:
     document = parse_document(raw)
     costume = next((costume for costume in document.costumes if costume.name == name), None)
@@ -131,27 +180,57 @@ def add_costume_frame(raw: str, name: str, png_path: str, frame_id: str) -> str:
     return canonical_json(replace(document, costumes=costumes))
 
 
+def costume_layer_names(raw: str, costume_name: str | None) -> tuple[str, ...]:
+    costume = next((item for item in parse_document(raw).costumes if item.name == costume_name), None)
+    return costume.layer_order if costume else ()
+
+
+def add_costume_layer(raw: str, costume_name: str, layer: str, before: str | None) -> str:
+    document = parse_document(raw)
+    costume = next((item for item in document.costumes if item.name == costume_name), None)
+    if costume is None or (before is not None and before not in costume.layer_order):
+        raise ValueError("Bitte Kostüm und eine vorhandene Ebene auswählen.")
+    if not isinstance(layer, str) or not layer.strip() or layer in costume.layer_order:
+        raise ValueError("Die neue Ebene benötigt einen eigenen Namen.")
+    index = costume.layer_order.index(before) if before is not None else len(costume.layer_order)
+    updated = replace(costume, layer_order=(*costume.layer_order[:index], layer, *costume.layer_order[index:]))
+    return canonical_json(replace(document, costumes=tuple(
+        updated if item.name == costume_name else item for item in document.costumes)))
+
+
 def set_costume_animation(raw: str, costume_name: str, animation_name: str, index: int | float,
-                          direction: str, commands: str, loop: bool) -> str:
-    """Author a native COST command sequence in one direction of a named animation."""
+                          direction: str, commands: str, loop: bool, layer: str = "body") -> str:
+    """Author a native COST command sequence on one layer in one direction."""
     document = parse_document(raw)
     costume = next((item for item in document.costumes if item.name == costume_name), None)
     if costume is None:
         raise ValueError("Bitte eine vorhandene Costume auswählen")
     if type(index) not in (int, float) or int(index) != index:
         raise ValueError("Animationsindex muss eine ganze Zahl sein")
-    if not isinstance(commands, str) or not commands.strip():
+    if layer not in costume.layer_order:
+        raise ValueError("Bitte eine vorhandene Kostümebene auswählen")
+    if not isinstance(commands, str) or (layer == "body" and not commands.strip()):
         raise ValueError("Animation benötigt Frame-IDs oder native COST-Kommandos")
-    sequence = tuple(token.strip() for token in commands.split(","))
+    sequence = tuple(token.strip() for token in commands.split(",")) if commands.strip() else ()
     if any(not token for token in sequence):
         raise ValueError("Animation enthält einen leeren Schritt")
-    new_direction = CostumeDirection(direction, sequence, loop)
+
+    def change_track(previous):
+        if layer == "body":
+            return replace(previous, commands=sequence, loop=loop)
+        other = tuple(track for track in previous.layers if track.layer != layer)
+        return replace(previous, layers=(*other, CostumeLayerTrack(layer, sequence, loop)))
+
+    new_direction = change_track(CostumeDirection(direction, ()))
     animations = list(costume.animations)
     position = next((i for i, item in enumerate(animations) if item.name == animation_name), None)
     if position is None:
         animations.append(CostumeAnimation(animation_name, (new_direction,), int(index)))
     else:
         current = animations[position]
+        previous = next((item for item in current.directions if item.direction == direction), None)
+        if previous is not None:
+            new_direction = change_track(previous)
         directions = tuple(item for item in current.directions if item.direction != direction)
         animations[position] = replace(current, index=int(index),
                                        directions=(*directions, new_direction))
@@ -183,13 +262,18 @@ def set_costume_speaking_pose(raw: str, costume_name: str, frame_id: str) -> str
         previous = next((animation for animation in costume.animations if animation.name == name), None)
         if previous is not None and previous.index != index:
             raise ValueError(f"Die native {name}-Animation benötigt Index {index}")
-    gesture = CostumeAnimation("gesture", tuple(
-        CostumeDirection(direction, (frame_id,), True)
-        for direction in ("N", "E", "S", "W")), 24)
-    talk_start = CostumeAnimation("talk_start", gesture.directions, 16)
-    talk_stop = CostumeAnimation("talk_stop", tuple(
-        CostumeDirection(direction.direction, direction.commands, True)
-        for direction in stand.directions), 20)
+
+    def body_directions(animation_name, bodies):
+        previous = next((animation for animation in costume.animations if animation.name == animation_name), None)
+        layers = {item.direction: item.layers for item in previous.directions} if previous else {}
+        return tuple(CostumeDirection(direction, commands, True, layers.get(direction, ()))
+                     for direction, commands in bodies)
+
+    frames = tuple((direction, (frame_id,)) for direction in ("N", "E", "S", "W"))
+    gesture = CostumeAnimation("gesture", body_directions("gesture", frames), 24)
+    talk_start = CostumeAnimation("talk_start", body_directions("talk_start", frames), 16)
+    talk_stop = CostumeAnimation("talk_stop", body_directions("talk_stop", (
+        (direction.direction, direction.commands) for direction in stand.directions)), 20)
     animations = tuple(animation for animation in costume.animations
                        if animation.name not in ("gesture", "talk_start", "talk_stop"))
     updated = replace(costume, animations=(*animations, talk_start, talk_stop, gesture))
@@ -226,9 +310,8 @@ def set_costume_direction_speaking_sequence(raw: str, costume_name: str,
             raise ValueError(f"Die Sprechpose benötigt {name} mit nativem Index {index}")
         if {item.direction for item in animation.directions} != {"N", "E", "S", "W"}:
             raise ValueError(f"Die Animation {name} benötigt alle vier Blickrichtungen")
-    replacement = CostumeDirection(direction, sequence, True)
     animations = tuple(replace(animation, directions=tuple(
-        replacement if item.direction == direction else item
+        replace(item, commands=sequence, loop=True) if item.direction == direction else item
         for item in animation.directions))
         if animation.name in ("gesture", "talk_start") else animation
         for animation in costume.animations)
@@ -254,15 +337,17 @@ def costume_animation_names(raw: str, costume_name: str | None) -> tuple[str, ..
 
 
 def costume_animation_steps(raw: str, costume_name: str | None,
-                            animation_name: str | None, direction: str) -> tuple[str, ...]:
+                            animation_name: str | None, direction: str, layer: str = "body") -> tuple[str, ...]:
     costume = next((item for item in parse_document(raw).costumes if item.name == costume_name), None)
     animation = next((item for item in costume.animations if item.name == animation_name), None) if costume else None
     selected = next((item for item in animation.directions if item.direction == direction), None) if animation else None
+    if selected and layer != "body":
+        selected = next((track for track in selected.layers if track.layer == layer), None)
     return selected.commands if selected else ()
 
 
 def costume_timeline_images(raw: str, costume_name: str | None,
-                            animation_name: str | None, direction: str):
+                            animation_name: str | None, direction: str, layer: str = "body"):
     """Render real authored frame pixels and native command cards in order."""
     from PIL import Image, ImageDraw
 
@@ -271,7 +356,7 @@ def costume_timeline_images(raw: str, costume_name: str | None,
         return []
     frames = {frame.id: frame for frame in costume.frames}
     results = []
-    for index, command in enumerate(costume_animation_steps(raw, costume_name, animation_name, direction)):
+    for index, command in enumerate(costume_animation_steps(raw, costume_name, animation_name, direction, layer)):
         if command in frames:
             frame = frames[command]
             pixels = bytes(component for value in frame.pixels for component in
@@ -286,8 +371,10 @@ def costume_timeline_images(raw: str, costume_name: str | None,
             card.paste(enlarged, ((112 - enlarged.width) // 2, (112 - enlarged.height) // 2), enlarged)
         else:
             card = Image.new("RGB", (112, 112), (42, 45, 52))
-            ImageDraw.Draw(card).text((15, 48), command, fill=(244, 232, 155))
-        results.append((card, f"{index + 1}. {command}"))
+            slot = costume_sound_slot(command)
+            label = f"Tonmarke {slot}" if slot is not None else command
+            ImageDraw.Draw(card).text((15, 48), label, fill=(244, 232, 155))
+        results.append((card, f"{index + 1}. {label if command not in frames else command}"))
     return results
 
 
@@ -451,8 +538,8 @@ def render_costume_frame_sequence_preview(
 
 def edit_costume_timeline(raw: str, costume_name: str, animation_name: str,
                           direction: str, step_number: int | float | None,
-                          operation: str, command: str | None = None) -> str:
-    """Edit the selected native command sequence, preserving other directions."""
+                          operation: str, command: str | None = None, *, layer: str = "body") -> str:
+    """Edit a native command sequence without altering other directions or layers."""
     document = parse_document(raw)
     costume = next((item for item in document.costumes if item.name == costume_name), None)
     if costume is None:
@@ -463,18 +550,27 @@ def edit_costume_timeline(raw: str, costume_name: str, animation_name: str,
     selected = next((item for item in animation.directions if item.direction == direction), None)
     if selected is None:
         raise ValueError("Die gewählte Animation hat noch keine Folge für diese Richtung")
-    commands = list(selected.commands)
+    if layer not in costume.layer_order:
+        raise ValueError("Bitte eine vorhandene Kostümebene auswählen")
+    track = selected if layer == "body" else next((t for t in selected.layers if t.layer == layer),
+                                                   CostumeLayerTrack(layer, ()))
+    commands = list(track.commands)
     if operation == "Anhängen":
         if command is None:
             raise ValueError("Bitte ein Frame oder COST-Kommando wählen")
-        commands.append(command)
+        if costume_sound_slot(command) is not None and not track.loop and commands:
+            # The native decoder must return from its last animation tick.
+            # Keep the existing closing frame after a newly added sound.
+            commands.insert(len(commands) - 1, command)
+        else:
+            commands.append(command)
     else:
         if (step_number is None or type(step_number) not in (int, float)
                 or int(step_number) != step_number or not 0 <= int(step_number) < len(commands)):
             raise ValueError("Bitte einen gültigen Animationsschritt auswählen")
         index = int(step_number)
         if operation == "Entfernen":
-            if len(commands) == 1:
+            if len(commands) == 1 and layer == "body":
                 raise ValueError("Eine native Richtung benötigt mindestens einen Animationsschritt")
             commands.pop(index)
         elif operation in ("Nach oben", "Nach unten"):
@@ -484,7 +580,11 @@ def edit_costume_timeline(raw: str, costume_name: str, animation_name: str,
             commands[index], commands[other] = commands[other], commands[index]
         else:
             raise ValueError("Unbekannte Timeline-Aktion")
-    updated_direction = replace(selected, commands=tuple(commands))
+    if layer == "body":
+        updated_direction = replace(selected, commands=tuple(commands))
+    else:
+        other_tracks = tuple(t for t in selected.layers if t.layer != layer)
+        updated_direction = replace(selected, layers=(*other_tracks, replace(track, commands=tuple(commands))))
     updated_animation = replace(animation, directions=tuple(
         updated_direction if item.direction == direction else item for item in animation.directions))
     updated_costume = replace(costume, animations=tuple(
@@ -536,9 +636,47 @@ def set_actor_talk_target(raw: str, actor_id: str, room: str | None,
     return canonical_json(replace(document, actors=actors))
 
 
+def set_actor_talk_cue(raw: str, actor_id: str, cue_id: str | None) -> str:
+    """Choose or clear a reusable rule for the selected figure's speech animation."""
+    return _set_actor_behavior(raw, actor_id, talk_cue=cue_id)
+
+
+def set_actor_walk_cue(raw: str, actor_id: str, cue_id: str | None) -> str:
+    """Choose or clear a reusable rule for the selected figure's walk animation."""
+    return _set_actor_behavior(raw, actor_id, walk_cue=cue_id)
+
+
+def _set_actor_behavior(raw: str, actor_id: str, **binding) -> str:
+    document = parse_document(raw)
+    if not any(actor.id == actor_id for actor in document.actors):
+        raise ValueError("Unbekannter Actor")
+    actors = tuple(replace(actor, **binding) if actor.id == actor_id else actor
+                   for actor in document.actors)
+    return canonical_json(replace(document, actors=actors))
+
+
 def set_ego_costume(raw: str, costume_name: str | None) -> str:
     """Choose an authored native COST for the existing player, or restore the default."""
     return canonical_json(replace(parse_document(raw), ego_costume=costume_name))
+
+
+def set_actor_costume_sound(raw: str, actor_id: str, slot: int, sound_id: str | None) -> str:
+    """Assign the selected classic cue to an existing named sound, or clear it."""
+    from .scumm_project import canonical_json
+
+    costume_sound_marker(slot)
+    document = parse_document(raw)
+    actor = next((item for item in document.actors if item.id == actor_id), None)
+    if actor is None:
+        raise ValueError("Bitte eine vorhandene Figur auswählen.")
+    bindings = tuple(item for item in actor.costume_sounds if item.slot != slot)
+    if sound_id is not None:
+        bindings = (*bindings, CostumeSoundBinding(slot, sound_id))
+    updated = replace(actor, costume_sounds=tuple(sorted(bindings, key=lambda binding: binding.slot)))
+    changed = canonical_json(replace(document, actors=tuple(updated if item is actor else item
+                                                          for item in document.actors)))
+    parse_document(changed)
+    return changed
 
 
 def set_actor_costume(raw: str, actor_id: str, costume_name: str) -> str:

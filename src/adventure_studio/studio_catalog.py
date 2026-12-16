@@ -67,6 +67,8 @@ def story_catalog(raw: str) -> StudioCatalog:
     for dialogue in story.dialogues:
         edges.append(("scene", dialogue.scene_id, "dialogue", dialogue.id, "Gespräch"))
         edges.append(("dialogue", dialogue.id, "dialogue_node", dialogue.entry_node_id, "beginnt"))
+        edges.extend(("item", item, "dialogue", dialogue.id, "benötigt")
+                     for item in dialogue.requires_inventory)
     for node in story.dialogue_nodes:
         edges.append(("character", node.speaker_id, "dialogue_node", node.id, "spricht"))
         if node.next_node_id:

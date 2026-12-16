@@ -101,6 +101,22 @@ Die vorhandene Actor-Projekt-Fixture enthält eine solche Folge; der native
 Kompilierungs-/Spielstart-Gate verifiziert noch **nicht** das Anklicken und
 den zeitlichen Verlauf der Folge in ScummVM.
 
+### Gemeinsame Reaktion auf Objektaktionen
+
+`interaction_sequences` verwendet hierfür die reservierte Verbkennung
+`ASUnhandledObjectAction`. Die normale Oberfläche zeigt „Andere
+Objektaktionen“. Native explizite Verbeinträge behalten den Vorrang;
+Laufen, Aufheben und interne Anfragen lösen den gemeinsamen Ablauf nicht
+aus. Projekte ohne diese Kennung verwenden den bisherigen Dispatcher.
+
+### Startinventar
+
+Das optionale native Feld `starting_inventory` enthält bestehende
+aufnehmbare Gegenstände als geordnete Liste von `Raum::Objekt`-Referenzen.
+Jede Referenz ist eindeutig. Ohne Auswahl fehlt das Feld in der
+Speicherdatei. Die normale Gegenstandsmaske setzt das Feld; wirksam ist es
+beim neuen Spiel, nicht beim Öffnen eines früheren Spielstands.
+
 ### Bewachte freie Ausgänge und raumübergreifende Inventaraufnahme
 
 Eine bestehende freie Raumverbindung kann genau eine `WalkTo`-Interaktionsfolge
@@ -140,7 +156,9 @@ Der native Nachweis steht noch aus.
 ### Nicht blockierendes Objekt-Zeitfenster (ST03)
 
 Der optionale native Interaktionsschritt `timed_object_state` besitzt
-`hotspot_id`, `seconds` (1–600), `active_state` und `expired_state`.
+`hotspot_id`, `seconds` (1–32767), `active_state` und `expired_state`.
+Die Obergrenze entspricht dem vorzeichenbehafteten 16-Bit-Literal,
+das der Studio-Export an `delaySeconds` übergibt.
 Er ist der einzige Schritt einer nicht überspringbaren Push/Pull/Open/Close-
 Folge; pro Raumobjekt genau ein Timer. Das Ziel ist ein vorhandenes lokales
 Dekorationsobjekt mit gültigen, unterschiedlichen Bildzuständen. Aktiv

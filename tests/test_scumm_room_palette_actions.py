@@ -30,6 +30,23 @@ class RoomPaletteActionContractTest(unittest.TestCase):
         changed = apply_palette_action(original, tint, RoomColor(255, 255, 0, 4))
         self.assertEqual(changed[-1], (255, 0, 4))
 
+    def test_transfers_copy_live_rgb_and_swap_exactly_the_addressed_slots(self):
+        from adventure_studio.scumm_room_palette_actions import RoomPaletteTransfer
+
+        base = ((1, 2, 3), (10, 20, 30), (41, 52, 63), (71, 82, 93))
+        active = apply_palette_action(base, base, RoomColor(1, 140, 27, 249))
+        copy = RoomPaletteTransfer("copy", 1, 3)
+        swap = RoomPaletteTransfer("swap", 2, 3)
+        copied = apply_palette_action(base, active, copy)
+        self.assertEqual(palette_action_scummc(copy), "copyColor(1,3);")
+        self.assertEqual(palette_action_scummc(swap), "swapColors(2,3);")
+        self.assertEqual(copied[:4], (base[0], (140, 27, 249), base[2], (140, 27, 249)))
+        swapped = apply_palette_action(base, copied, swap)
+        self.assertEqual(swapped[:4], (base[0], (140, 27, 249), (140, 27, 249), base[2]))
+        self.assertEqual(apply_palette_action(base, swapped, RoomPaletteTransfer("swap", 255, 255)), swapped)
+        with self.assertRaisesRegex(ValueError, "255"):
+            RoomPaletteTransfer("copy", 0, 256)
+
     def test_rejects_reversed_room_ranges(self):
         with self.assertRaisesRegex(ValueError, "nicht vor"):
             RoomLight(15, 14, 255, 255, 255)

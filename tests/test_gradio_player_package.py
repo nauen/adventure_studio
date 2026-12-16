@@ -17,7 +17,7 @@ class PlayerPackageFormTest(unittest.TestCase):
         with patch("adventure_studio.studio_gradio.export_native_project",
                    side_effect=lambda _raw, _compiler, target, **kw: target) as export:
             for checked, name in ((False, "adventure.zip"), (True, "adventure-spiel.zip")):
-                path = handler.fn("raw", "/tmp/compiler", True, "story", None, checked)
+                path = handler.fn("raw", "/tmp/compiler", True, "story", None, False, False, False, checked)
                 self.assertEqual(path.rsplit("/", 1)[-1], name)
                 self.assertEqual(export.call_args.kwargs["story_raw"], "story")
                 self.assertEqual(export.call_args.kwargs["player_package"], checked)

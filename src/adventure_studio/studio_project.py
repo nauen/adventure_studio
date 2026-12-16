@@ -16,10 +16,10 @@ from .studio_sequences import compose_story_project, validate_background_width
 
 NATIVE_FIELDS = frozenset(("costumes", "actors", "animation_rules",
                            "animation_input_rules", "animation_triggers",
-                           "interaction_sequences", "music_assets", "sound_assets",
+                           "interaction_sequences", "music_assets", "music_groups", "sound_assets",
                            "default_voice_language", "dialogue_voice_cues",
                            "dialogue_animation_cues", "speaking_sequence_templates",
-                           "ego_costume", "custom_charset", "device_sound_assets", "room_cues"))
+                           "ego_costume", "custom_charset", "alternate_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners", "object_classes", "named_calculations", "checkpoint_music_modes"))
 ROOM_OVERRIDE_FIELDS = frozenset(("geometry", "pixels", "palette", "authored_background", "palette_cycles", "palette_sets",
                                   "hotspots", "use_rules", "zplanes", "walkboxes", "box_routes",
                                   "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues", "demo_walk_to_x",

@@ -18,7 +18,7 @@ def voice_mark_view(raw, identity, number, language):
     if sequence is None or not 0 <= int(number) < len(sequence.steps):
         return empty
     step = sequence.steps[int(number)]
-    if not isinstance(step,VoiceLineStep):
+    if not isinstance(step,VoiceLineStep) or step.thought:
         return empty
     translations = dict((item.language,item) for item in step.variants)
     choices = [(f"Standardsprache ({document.default_voice_language})",None),

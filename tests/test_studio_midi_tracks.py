@@ -1,7 +1,7 @@
 from struct import pack
 import unittest
 
-from adventure_studio.studio_midi_tracks import edit_midi_tracks, midi_track_overview, read_midi
+from adventure_studio.studio_midi_tracks import edit_midi_tracks, midi_playing_channels, midi_track_overview, read_midi
 
 
 def midi(*tracks, kind=1, division=480):
@@ -24,6 +24,14 @@ class MidiTrackPreparationTest(unittest.TestCase):
             {"index": 1, "events": 3, "channels": [2], "duration_ticks": 420},
             {"index": 2, "events": 0, "channels": [], "duration_ticks": 5},
         ))
+
+    def test_playing_channels_are_not_file_tracks_or_unused_programs(self):
+        channel_nine = b"\x00\x99\x25\x60"
+        unused_channel = b"\x00\xc2\x10\x00\x92\x30\x00"
+        one_track = midi(TRACK_0[:-4] + channel_nine + unused_channel + b"\x00" + EOT, kind=0)
+        self.assertEqual(midi_playing_channels(one_track), (0, 9))
+        self.assertEqual(midi_playing_channels(midi(TRACK_0, TRACK_1, TRACK_0, TRACK_2)), (0, 1))
+        self.assertEqual(midi_playing_channels(midi(TRACK_2, kind=0)), ())
 
     def test_merge_orders_later_target_initial_note_after_earlier_donor_events(self):
         source = midi(TRACK_0, TRACK_1, TRACK_2)

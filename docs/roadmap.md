@@ -83,7 +83,31 @@ Abhängigkeiten und Abnahmemeilensteine, keine zusätzlichen Parallelprojekte.
 Nach Phase 2, 3 und 4 folgt ausdrücklich die nächste Phase. Erst die
 erfüllte Gesamtdefinition in der Produktvision beendet den Auftrag.
 
-## Nächste sichtbare Autorenpakete (Entscheidung 03.12.2026)
+## Phase 2: Breite vor Tiefe (Nutzerentscheidung 09.12.2026)
+
+Zuerst für jede eigenständige ScummC-v6-Fähigkeit einen vollständigen
+normalen Studio-Weg liefern, speichern, erneut öffnen und mit einem
+kleinen passenden Export- oder Spieltest belegen. Ähnliche ScummC-Einträge
+gehören in gemeinsame Autorenwerkzeuge. Pro Paket fehlende Grundfunktionen
+schließen, keine Varianten einer bereits benutzbaren Funktion vertiefen,
+solange anderswo noch grundlegende Funktionen fehlen. Beispielsweise keine
+weiteren Musikmarken-, Warteschlangen- oder Kameraspezialfälle vorziehen.
+Notwendige Parameter einer Grundfunktion, Datenverlust und echte
+Kompatibilitätsfehler bleiben vorrangig. Die drei Referenzspiele bleiben
+Regressionen und End-to-End-Abnahmen; sie bilden keine Prioritäts- oder
+Scope-Grenze.
+
+Arbeit aus dem [ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md)
+auswählen, aber „nicht geprüft“ erst mit vorhandenem Modell, normalen
+Bedienelementen und Export vergleichen. Grundzugang, Nachweis und fehlende
+Varianten unterscheiden. Die nächsten unterrepräsentierten Bereiche sind
+**Spieloberfläche und Spielmenü**, **Figurenverhalten** sowie **Text- und
+Hinweisabläufe**. Bestehende Spielverb-, Figuren- und Texteditoren nutzen;
+keine neue Oberfläche nur zum Erfüllen von Opcode-Zahlen. Typografie oder
+tiefe Spezialvarianten erst nach der Grundabdeckung. Die unveränderten
+Produkt- und Release-Gates bleiben getrennt von dieser Arbeitsreihenfolge.
+
+## Referenz-Autorenpakete (Entscheidung 03.12.2026)
 
 Die drei vorhandenen Spiele bleiben verbindliche Regressionen. Sie werden
 nicht neu gebaut; Änderungen erfolgen in Kopien über denselben regulären

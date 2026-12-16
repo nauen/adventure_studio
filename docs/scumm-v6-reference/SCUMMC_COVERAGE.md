@@ -43,6 +43,21 @@ sind erfasst; das ist weder ein vollständiger Ressourcenbestand noch
 Teil der Anzahl der Compiler-Builtins. Ungeprüft bedeutet nicht
 automatisch fehlend.
 
+## Was die nächste Runde klären muss
+
+| Arbeitsbereich | Was noch offen ist | Entscheidung für die nächste Prüfung |
+| --- | --- | --- |
+| **Räume, Figuren, Rätsel und Ressourcen** | Die [Ressourcen-Zuordnungen im generierten Abgleich](SCUMMC_ABGLEICH.md) sind kein abgeschlossenes Inventar. Die Grammatik ist ein Quellenindex, keine Produktfunktionsliste. | Zuerst autorenrelevante Deklarationen und Formate mit den belegten normalen Gruppen von Studio-Arbeitsabläufen vergleichen. Pro Gruppe den ersten tatsächlich fehlenden Autorenweg benennen und durchgehend umsetzen, bevor Varianten eines bestehenden Werkzeugs poliert werden. |
+| **Werkzeuge und Export** | 15 Programme sind inventarisiert. Ob eine Option sichtbar andere Ergebnisse erzeugt oder bereits automatisch abgedeckt ist, ist pro Ergebnis noch nicht vollständig entschieden. | Pro Aufgabe Eingabe, sichtbares Ergebnis und Wiederverwendung bewerten. Bestehende Studio-Wege mit passenden ScummC-Originalausgaben vergleichen. Eine fehlende Option nur dann als neue Bedienung behandeln, wenn sie einen anderen nutzbaren Ausgang erzeugt. |
+| **Text, Sprache und Speichern** | Der [generierte Abgleich](SCUMMC_ABGLEICH.md) führt offene Textkanäle, Schriftressourcen und den getrennten Maskenpuffer auf. Eine offene Prüfung ist kein fehlendes Bedienelement. | Vor neuer UI vorhandene Autorenwege testen und native Alias-/Zielgrenzen belegen. `clearCharsetMask` leert nur den [Maskenpuffer](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/gfx.cpp#L1321-L1324); daraus weder „laufende Meldung beenden“ noch „Bildtext löschen“ ableiten. `saveSound` separat als [Spielstandsverhalten](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3273-L3282) prüfen, nicht als Tonexport. |
+| **Laufzeitgrenzen und Musiksteuerung** | Den aktuellen Prüfbedarf und belegte Teilwege nach Autorenaufgabe im [generierten Abgleich](SCUMMC_ABGLEICH.md) nachsehen. | Erst gemeinsam nach Autorenaufgabe und Zielprofil entscheiden; nur funktionsgleiche vorhandene Wege zusammenfassen. Grundfunktionen nicht hinter Schlag-, Spur- oder Klangvarianten einzelner Abläufe zurückstellen. |
+
+Eine Arbeitsgruppe ist erst geschlossen, wenn jeder belegte Quellenfall
+entweder einem nachgewiesenen normalen Autorenweg oder einer belegten
+Grenze zugeordnet ist. Ein echter fehlender Weg bleibt ausdrücklich
+offen. Eine bloße Zuordnung ändert weder die Produktabnahmen noch den
+Umfang von 2-V6.
+
 ### Textausgabe: sechs Wege statt 60 Bedienelemente
 
 Die [ScummC-Quellliste](https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L775-L791)
@@ -55,9 +70,10 @@ wirkt. [Die Ausgabewege unterscheiden sich](https://github.com/scummvm/scummvm/b
 | Autorenaufgabe | Native Familie | Was belegt ist oder fehlt |
 | --- | --- | --- |
 | Figur spricht, mit oder ohne Aufnahme | `actorPrint`, `egoPrint` | Der bestehende Studio-Weg erzeugt `actorSay` bzw. `egoSay`. Sprechen ist teilweise belegt; die zusätzlichen Print-Einstellungen und deren Vorgaben sind nicht durch diesen Weg nachgewiesen. |
-| Ein Raum meldet etwas, ohne dass eine Figur spricht | `print` | [Im normalen Studio](../acceptance/V6_ROOM_NOTICE_PLAN.md) mit Standard- und eigener Position belegt. Farbe, Ausrichtung, persistente Vorgaben und weitere Kontexte separat prüfen. |
-| Text gezielt im Bild zeichnen | `cursorPrint` | Kein Nachweis aus dem Leuchtturm-Export; Position und Sichtbarkeit getrennt von Sprache und Objektlabels prüfen. |
-| Meldungsfenster oder Entwicklungsdiagnose | `sysPrint`, `dbgPrint` | Modaler Text und Diagnoseausgabe sind unterschiedliche Wege; Untertitel belegen keinen davon. Wirkung und zugängliche Bedienung separat prüfen. |
+| Ein Raum meldet etwas, ohne dass eine Figur spricht | `print` | [Im normalen Studio](../acceptance/V6_ROOM_NOTICE_PLAN.md) mit Standard- und eigener Position belegt. Eine [gemeinsame Platzierung mit der aktuellen Spielfigur](../acceptance/V6_SHARED_TEXT_LAYOUT.md) ist im normalen Ablauf belegt. Farbe, Zentrierung und Wiederherstellung aus dem Spielstand in diesem gemeinsamen Vorgabepfad separat prüfen. |
+| Text gezielt im Bild zeichnen | `cursorPrint` | [Im normalen Studio](../acceptance/V6_RASTER_TEXT_PLAN.md) getrennt von der Raummeldung belegt; Ausrichtung, Farbe und weitere Redraw-Fälle bleiben offen. |
+| Eine wichtige Meldung bestätigen lassen | `sysPrint` | [Im normalen Studio](../acceptance/V6_MODAL_MESSAGE_PLAN.md) und in der klassischen Spieloberfläche belegt. Andere Spieloberflächen und Varianten separat prüfen. |
+| Entwicklungsdiagnose ausgeben | `dbgPrintBegin`, `dbgPrint` | [Testmarke im normalen Interaktionseditor](../acceptance/V6_STATION_DEBUG_CHECKPOINT.md#nachweis-im-regulären-studio) im ScummVM-Protokoll belegt; weitere Aufrufkontexte und Parameterformen separat prüfen. |
 
 Der [im regulären Studio gespeicherte Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131)
 dient als Gegenprobe. Seine vertonte Notiz benutzt `egoSay` und verlinkte
@@ -75,8 +91,10 @@ der ersten Position für die nächste Meldung.
 1. **Produktabnahme:** vollständig abgenommene Phasen / alle Produktphasen.
    Das ist kein Maß für die geleistete Arbeit oder Restdauer.
 2. **Compiler-Nachweis:** vollständig belegte v6-Builtin-Namen / inventarisierte
-   eindeutige v6-Builtin-Namen. Teilbelegte und ungeprüfte Zeilen werden separat
-   gezeigt. Das misst den dokumentierten Nachweis, nicht den Implementierungsgrad.
+   eindeutige Namen im v6-Zielprofil. Teilbelegte und ungeprüfte Zeilen werden separat
+   gezeigt. Belegt außerhalb des klassischen v6-Ziels liegende Einträge bleiben
+   sichtbar, zählen aber weder zum Nenner noch als Abnahme. Das misst den
+   dokumentierten Nachweis, nicht den Implementierungsgrad.
 3. **Vollständiger v6-Funktionsumfang:** Erst sinnvoll, wenn die konkreten
    Autorenfähigkeiten und Varianten aus Compiler, Sprache, Ressourcen und
    Werkzeugen vollständig zugeordnet sind und einen stabilen Nenner bilden.
@@ -85,6 +103,15 @@ der ersten Position für die nächste Meldung.
 Der [Abgleich](SCUMMC_ABGLEICH.md) liefert die aktuellen Statuszahlen. Eine
 unbekannte Studio-Zuordnung bleibt „Nicht geprüft“, nicht „fehlt“. Vorhandene
 Funktionen und Nachweise zuerst abgleichen, bevor neue UI gebaut wird.
+
+## Bereits belegte Sprach- und Ressourcengruppen
+
+Im [ScummC-Abgleich](SCUMMC_ABGLEICH.md) lassen sich jetzt auch die
+Ressourcendeklarationen für Figur, Kostüm, Musik, Geräusch und Spielschrift
+sowie die Sprachformen für globale Variablen und überspringbare Abläufe
+nach Autorenaufgabe finden. Ihre bestehenden Studio- und ScummVM-Nachweise
+gelten jeweils nur für die dort genannte Variante. Die Tabelle zählt
+diese Gruppen getrennt vom Parser-Index und von abgenommenen Produktphasen.
 
 ## Bestandsaufnahme (noch keine Studio-Abnahme)
 

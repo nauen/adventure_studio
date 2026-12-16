@@ -394,6 +394,32 @@ class StationStoryTests(unittest.TestCase):
                     if s == timer else s for s in document.interaction_sequences)))
 
 
+    def test_native_timed_window_roundtrips_beyond_the_old_ten_minute_limit(self):
+        from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+        from adventure_studio.studio_sequences import replace_sequence_step, sequence_step_fields
+
+        with TemporaryDirectory() as temporary:
+            saved = author_project(EXAMPLE.read_text(encoding="utf-8"), Path(temporary))
+        story, native = parse_studio_project(saved)
+        identity = "Airlock|WindowPanel|Push|var:AirlockOpened|0"
+        for seconds in (601, 32767):
+            with self.subTest(seconds=seconds):
+                modified = replace_sequence_step(native, identity, 0, "Objekt-Zeitfenster starten",
+                                                 None, None, "WindowPanel", seconds, 2, 0)
+                reopened_story, reopened_native = parse_studio_project(
+                    canonical_studio_project(story, modified))
+                self.assertEqual(reopened_story, story)
+                self.assertEqual(sequence_step_fields(reopened_native, identity, 0)[4], seconds)
+                document = parse_document(compose_story_project(reopened_story, reopened_native))
+                room = next(room for room in document.rooms if room.name == "Airlock")
+                source = inject_interaction_sequences(scummc_room_source(room), room.name,
+                                                      document.interaction_sequences, document.actors,
+                                                      document.costumes, room)
+                self.assertIn(f"delaySeconds({seconds});", source)
+        with self.assertRaisesRegex(ValueError, "32767"):
+            replace_sequence_step(native, identity, 0, "Objekt-Zeitfenster starten",
+                                  None, None, "WindowPanel", 32768, 2, 0)
+
     def test_window_active_marker_dominates_observed_red_ego_shoe(self):
         from PIL import Image, ImageDraw
         from adventure_studio.scumm_station_probe import (

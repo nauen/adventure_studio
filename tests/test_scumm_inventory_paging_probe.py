@@ -5,10 +5,16 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from adventure_studio.scumm_inventory_paging_probe import paging_world_item_center
+from adventure_studio.scumm_inventory_paging_probe import inventory_page_matches, paging_world_item_center
 
 
 class InventoryPagingProbeTests(unittest.TestCase):
+    def test_compact_paging_detects_stale_icons_and_requires_partial_last_page(self):
+        self.assertTrue(inventory_page_matches([0, 0, 0, 0, 60, 60, 60, 60, 0], 4, 4))
+        self.assertTrue(inventory_page_matches([0, 0, 0, 0, 0, 0, 0, 0, 60], 8, 4))
+        self.assertFalse(inventory_page_matches([60, 0, 0, 0, 0, 0, 0, 0, 60], 8, 4))
+        self.assertFalse(inventory_page_matches([0, 0, 0, 0, 0, 0, 0, 0, 0], 8, 4))
+
     def test_find_native_item_in_presence_of_same_colored_ego_pixels(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "frame.png"

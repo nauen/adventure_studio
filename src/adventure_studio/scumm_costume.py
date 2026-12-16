@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .scumm_assets import _indexed_bmp
+from .scumm_costume_sound import costume_sound_slot, validate_costume_sound_track
 
 _IDENTIFIER = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 _DIRECTIONS = frozenset(("N", "E", "S", "W"))
@@ -24,6 +25,15 @@ class CostumeFrame:
     pixels: bytes
     offset_x: int = 0
     offset_y: int = 0
+    advance_x: int = 0
+    advance_y: int = 0
+
+
+@dataclass(frozen=True)
+class CostumeLayerTrack:
+    layer: str
+    commands: tuple[str, ...]  # empty explicitly clears this layer
+    loop: bool = True
 
 
 @dataclass(frozen=True)
@@ -31,13 +41,14 @@ class CostumeDirection:
     direction: str
     commands: tuple[str, ...]  # frame IDs, or native COUNT/SHOW/HIDE/NOP
     loop: bool = True
+    layers: tuple[CostumeLayerTrack, ...] = ()
 
 
 @dataclass(frozen=True)
 class CostumeAnimation:
     name: str
     directions: tuple[CostumeDirection, ...]
-    index: int | None = None  # native anim ID; if specified must be divisible by 4
+    index: int | None = None  # native animation group independent of direction
 
 
 @dataclass(frozen=True)
@@ -48,11 +59,15 @@ class CostumeAsset:
     animations: tuple[CostumeAnimation, ...]
     palette_first: int = 16
     palette_last: int = 47
+    layer_order: tuple[str, ...] = ("body",)  # front to back
+    mirror_west: bool = False
 
 
 def validate_costume(costume: CostumeAsset) -> None:
     if not _IDENTIFIER.fullmatch(costume.name):
         raise ValueError("Invalid native costume name")
+    if type(costume.mirror_west) is not bool:
+        raise ValueError("West-Spiegelung muss ein eindeutiger Schalter sein.")
     if (type(costume.palette_first) is not int or type(costume.palette_last) is not int
         or not 0 <= costume.palette_first <= costume.palette_last <= 255):
         raise ValueError("Invalid native costume palette range")
@@ -61,6 +76,11 @@ def validate_costume(costume: CostumeAsset) -> None:
         for rgb in costume.palette
     ):
         raise ValueError("Invalid costume BMP palette")
+    # limit: native: ScummC scc_cost.c stores one 16-bit active limb mask.
+    if (type(costume.layer_order) is not tuple or not 1 <= len(costume.layer_order) <= 16
+            or any(not isinstance(layer, str) or not _IDENTIFIER.fullmatch(layer) for layer in costume.layer_order)
+            or len(set(costume.layer_order)) != len(costume.layer_order)):
+        raise ValueError("Native COST requires one to sixteen distinct named layers")
     if not costume.frames or not costume.animations:
         raise ValueError("A native costume requires frames and animations")
     frame_ids = set()
@@ -75,6 +95,8 @@ def validate_costume(costume: CostumeAsset) -> None:
             or not -32768 <= frame.offset_x <= 32767
             or not -32768 <= frame.offset_y <= 32767):
             raise ValueError("Invalid costume frame dimensions, pixels or origin")
+        if any(type(n) is not int or not -32768 <= n <= 32767 for n in (frame.advance_x, frame.advance_y)):
+            raise ValueError("Der Bildvorschub muss in zwei vorzeichenbehaftete 16-Bit-Werte passen.")
         # Frame pixels are LOCAL indices into the costume's selected palette.
         # ScummC maps these entries to the v6 room palette range on import.
         if any(pixel > costume.palette_last - costume.palette_first
@@ -87,9 +109,12 @@ def validate_costume(costume: CostumeAsset) -> None:
             raise ValueError("Duplicate or invalid native animation name")
         animation_names.add(anim.name)
         if anim.index is not None:
-            if (type(anim.index) is not int or not 0 <= anim.index <= 252
-                    or anim.index % 4 or anim.index in animation_indices):
-                raise ValueError("Explicit COST animation ID must be unique and aligned to four")
+            # Classic frame 62 is reserved by the target runtime. Preserve
+            # old explicit four-aligned values above the compiler's range so
+            # historical documents still open; they are not importable groups.
+            if (type(anim.index) is not int or not 0 <= anim.index <= 252 or anim.index == 62
+                    or (anim.index >= 63 and anim.index % 4) or anim.index in animation_indices):
+                raise ValueError("Explicit COST animation ID must be unique and within the supported range")
             animation_indices.add(anim.index)
         if not anim.directions:
             raise ValueError("Animation requires at least one direction")
@@ -98,29 +123,53 @@ def validate_costume(costume: CostumeAsset) -> None:
             if direction.direction not in _DIRECTIONS or direction.direction in seen_directions:
                 raise ValueError("Duplicate or invalid costume direction")
             seen_directions.add(direction.direction)
-            if type(direction.loop) is not bool or not direction.commands:
-                raise ValueError("Animation direction requires commands and a Boolean loop")
-            if any(cmd not in frame_ids and cmd not in ("COUNT", "SHOW", "HIDE", "NOP")
-                   for cmd in direction.commands):
-                raise ValueError("Unknown native costume animation command or frame")
+            if not isinstance(direction.commands, tuple) or type(direction.loop) is not bool:
+                raise ValueError("Animation body needs a command sequence and a Boolean loop")
+            if type(direction.layers) is not tuple or not (direction.commands or direction.layers):
+                raise ValueError("Animation direction requires a body or another layer")
+            if any(not isinstance(track, CostumeLayerTrack) or track.layer == "body" for track in direction.layers):
+                raise ValueError("Use the existing body commands to animate the body layer")
+            active = set()
+            tracks = ((CostumeLayerTrack("body", direction.commands, direction.loop),)
+                      if direction.commands else ()) + direction.layers
+            for track in tracks:
+                if not isinstance(track.layer, str) or track.layer not in costume.layer_order or track.layer in active:
+                    raise ValueError("Animation layer must be declared and used only once per direction")
+                if type(track.commands) is not tuple or type(track.loop) is not bool:
+                    raise ValueError("Animation layer requires a command sequence and a Boolean loop")
+                if any(not isinstance(cmd, str) or (cmd not in frame_ids and cmd not in ("COUNT", "SHOW", "HIDE", "NOP")
+                                                     and costume_sound_slot(cmd) is None)
+                       for cmd in track.commands):
+                    raise ValueError("Unknown native costume animation command or frame")
+                validate_costume_sound_track(track.commands, track.loop)
+                active.add(track.layer)
 
 
 def costume_source(costume: CostumeAsset) -> str:
     validate_costume(costume)
-    lines = [f"palette([{costume.palette_first}-{costume.palette_last}]);", ""]
+    lines = [f"palette([{costume.palette_first}-{costume.palette_last}]);"]
+    if costume.mirror_west:
+        lines.append("flags = FLIP;")
+    lines.append("")
     for frame in costume.frames:
+        move = f"    move = {{ {frame.advance_x}, {frame.advance_y} }}"
+        moves = bool(frame.advance_x or frame.advance_y)
+        position = f"    position = {{ {frame.offset_x}, {frame.offset_y} }}"
         lines.extend((f"picture {frame.id} = {{",
                       f'    path = "{costume.name}_{frame.id}.bmp",',
-                      f"    position = {{ {frame.offset_x}, {frame.offset_y} }}",
-                      "};", ""))
-    lines.extend(("limb body;", ""))
+                      position + "," if moves else position,
+                      *((move,) if moves else ()), "};", ""))
+    lines.extend(f"limb {layer};" for layer in costume.layer_order)
+    lines.append("")
     for anim in costume.animations:
         suffix = f" @ {anim.index}" if anim.index is not None else ""
         lines.append(f"anim {anim.name}{suffix} = {{")
         for direction in anim.directions:
-            commands = ", ".join(direction.commands)
-            loop_suffix = "" if direction.loop else " !LOOP"
-            lines.append(f"    {direction.direction} = {{ body({commands}){loop_suffix} }};")
+            tracks = ((CostumeLayerTrack("body", direction.commands, direction.loop),)
+                      if direction.commands else ()) + direction.layers
+            clauses = ", ".join(f"{track.layer}({', '.join(track.commands)})"
+                                + ("" if track.loop else " !LOOP") for track in tracks)
+            lines.append(f"    {direction.direction} = {{ {clauses} }};")
         lines.extend(("};", ""))
     return "\n".join(lines)
 

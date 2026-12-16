@@ -46,12 +46,15 @@ class RoomShakeTests(unittest.TestCase):
             with self.subTest(labels=labels):
                 document = parse_document(set_sequence_skippable(self.author(*labels), self.identity, True))
                 room = document.rooms[0]
-                normal, skip = inject_interaction_sequences(
+                emitted = inject_interaction_sequences(
                     scummc_room_source(room), room.name, document.interaction_sequences, (), (), room,
-                ).split("} override {", 1)
+                )
                 if expected is None:
-                    self.assertNotIn("setShake", normal + skip)
+                    self.assertIn("try {", emitted)
+                    self.assertNotIn("} override {", emitted)
+                    self.assertNotIn("setShake", emitted)
                 else:
+                    _, skip = emitted.split("} override {", 1)
                     self.assertEqual(skip.count("setShakeOn();"), 1)
                     self.assertNotIn("setShakeOff();", skip)
 

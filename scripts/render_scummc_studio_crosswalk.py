@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "docs" / "scumm-v6-reference"
 COLUMNS = ("ID", "Art", "Bereich", "ScummC-Name", "Tabellenvarianten",
            "Stand", "Studio-Zugang", "Speichern/Export", "Noch offen", "Quelle", "Nachweise")
-REVIEWED = ("Abgenommen", "Teilbelegt", "Prüfbedarf")
+OUTSIDE_V6 = "Nicht im v6-Ziel"
+REVIEWED = ("Abgenommen", "Teilbelegt", "Prüfbedarf", OUTSIDE_V6)
 AUTHOR_TASKS = (
     ("Räume, Grafik und Laufwege", ("Räume und Grafik", "Räume und Laufwege", "Grafik und Palette")),
     ("Figuren, Kamera und Szenen", ("Figuren und Animation", "Kamera und Szenen")),
@@ -88,7 +89,12 @@ def rows(inventory, evidence):
                 raise ValueError(f"Studio-Pfad, Ergebnis und Nachweis erforderlich: {key}")
             if state == "Abgenommen" and gap:
                 raise ValueError(f"Abgenommene Zeile enthält noch eine Restlücke: {key}")
-            if state != "Abgenommen" and not gap:
+            if state == OUTSIDE_V6:
+                if not export or not links:
+                    raise ValueError(f"Belegte Zielgrenze erforderlich: {key}")
+                if studio or gap:
+                    raise ValueError(f"Eine Zielgrenze kann keinen Studio-Nachweis oder eine Restlücke behaupten: {key}")
+            if state in ("Teilbelegt", "Prüfbedarf") and not gap:
                 raise ValueError(f"Restlücke oder Prüfauftrag fehlt: {key}")
         result.append(dict(zip(COLUMNS, (
             key, kinds[kind], entry.get("bereich", default_area), entry.get("anzeige", name), signatures, state,
@@ -107,7 +113,7 @@ def csv_text(all_rows):
 
 def markdown_text(all_rows):
     types = ("Compiler-Builtin", "Werkzeug", "Ressource", "Grammatik-Index")
-    states = ("Abgenommen", "Teilbelegt", "Prüfbedarf", "Nicht geprüft", "Quellenindex")
+    states = ("Abgenommen", "Teilbelegt", "Prüfbedarf", OUTSIDE_V6, "Nicht geprüft", "Quellenindex")
     lines = [
         "# ScummC v6 im Studio: Abgleich",
         "",
@@ -116,8 +122,8 @@ def markdown_text(all_rows):
         "was ScummC liefert, im Studio funktioniert oder noch nicht belegt ist. "
         "Hier stehen der Überblick und die bereits zugeordneten Fähigkeiten.",
         "",
-        "| Art | Erfasst | Abgenommen | Teilbelegt | Prüfbedarf | Nicht geprüft | Nur Quellenindex |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| Art | Erfasst | Abgenommen | Teilbelegt | Prüfbedarf | Nicht im v6-Ziel | Nicht geprüft | Nur Quellenindex |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for kind in types:
         counts = Counter(row["Stand"] for row in all_rows if row["Art"] == kind)
@@ -129,11 +135,13 @@ def markdown_text(all_rows):
         "einzeln abnehmbaren Funktionen. Die konkreten Ressourcenzeilen ergänzen ihn schrittweise; sie sind noch kein vollständiges Ressourceninventar. SCUMM v7 ist nicht Teil dieses Abgleichs.",
         "", "**Abgenommen:** Studio-Zugang, gespeichertes/exportiertes Ergebnis und "
         "Nachweis für den gesamten ausgewiesenen v6-Umfang. **Teilbelegt:** ein konkreter "
-        "Teil funktioniert. **Prüfbedarf:** bekannte unbelegte Stelle. **Nicht geprüft:** "
+        "Teil funktioniert. **Prüfbedarf:** bekannte unbelegte Stelle. **Nicht im v6-Ziel:** "
+        "die behauptete Funktion ist im klassischen v6-Zielinterpreter nicht verfügbar; "
+        "der Eintrag bleibt mit Beleg sichtbar und zählt nicht als Studio-Lücke. **Nicht geprüft:** "
         "noch keine Aussage, ob sie fehlt.",
         "", "## Funktionen nach Autorenaufgabe",
-        "", "Jede Zeile zeigt die ursprüngliche ScummC-Funktion, den Weg im Studio und die konkrete Restlücke. "
-        "Noch nicht geprüfte Einträge stehen in der vollständigen CSV oben.",
+        "", "Eine Zeile kann mehrere ScummC-Namen bündeln, wenn Studio-Weg, Nachweis und Rest identisch sind. "
+        "Die vollständige CSV enthält weiterhin jeden Eintrag einzeln, auch die noch nicht geprüften.",
     ])
     tasks = {area: title for title, areas in AUTHOR_TASKS for area in areas}
     groups = {title: [] for title, _ in AUTHOR_TASKS}
@@ -148,12 +156,15 @@ def markdown_text(all_rows):
             "", "| ScummC | Stand | Studio-Zugang | Speichern/Export und Nachweis | Noch offen |",
             "| --- | --- | --- | --- | --- |",
         ])
+        summaries = {}
         for row in group:
-            name = f'[{row["ScummC-Name"]}]({row["Quelle"]})'
-            links = " ".join(f"[{i}]({link})" for i, link in enumerate(row["Nachweise"].split(), 1))
-            outcome = " ".join(x for x in (row["Speichern/Export"], links) if x)
-            lines.append("| " + " | ".join([name, row["Stand"], row["Studio-Zugang"] or "—",
-                                            outcome or "—", row["Noch offen"] or "—"]) + " |")
+            key = tuple(row[field] for field in ("Stand", "Studio-Zugang", "Speichern/Export", "Noch offen", "Nachweise"))
+            summaries.setdefault(key, []).append(f'[{row["ScummC-Name"]}]({row["Quelle"]})')
+        for (status, studio, export, gap, evidence), names in summaries.items():
+            links = " ".join(f"[{i}]({link})" for i, link in enumerate(evidence.split(), 1))
+            outcome = " ".join(x for x in (export, links) if x)
+            lines.append("| " + " | ".join([", ".join(names), status, studio or "—",
+                                            outcome or "—", gap or "—"]) + " |")
     lines.extend([
         "", "## Wie wir damit fertig werden",
         "", "Die [Roadmap](../roadmap.md) liefert zuerst durchgehende Autorenabläufe. "

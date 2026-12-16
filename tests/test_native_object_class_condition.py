@@ -47,7 +47,7 @@ class NativeObjectClassConditionTest(unittest.TestCase):
         key = next(key for _, key in sequence_choices(raw) if key.startswith(IDENTITY + "|"))
         self.assertEqual(sequence_condition_form(parse_document(raw), key)[:3], (f"{TARGET}:has", 6, "=="))
         self.assertTrue(duplicate_sequence_variant(raw, key, f"{TARGET}:lacks", 6))
-        with self.assertRaisesRegex(ValueError, "overlapping"):
+        with self.assertRaisesRegex(ValueError, "duplicate conditions"):
             duplicate_sequence_variant(raw, key, f"{TARGET}:has", 6)
         for target, bit in ((f"{TARGET}:has", 0), (f"{TARGET}:lacks", 33),
                             ("native:object-class:Wire:has", 6)):

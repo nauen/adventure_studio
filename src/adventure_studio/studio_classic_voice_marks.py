@@ -48,7 +48,7 @@ def edit_voice_native_marks(raw: str, identity: str, step_number, enabled: bool,
     sequence = sequences[index]
     items = list(sequence.steps)
     step = items[int(step_number)]
-    if not isinstance(step, VoiceLineStep):
+    if not isinstance(step, VoiceLineStep) or step.thought:
         raise ValueError("Der gewählte Schritt ist keine gesprochene Zeile.")
     marks = parse_voice_marks(text) if enabled else None
     if language is None:

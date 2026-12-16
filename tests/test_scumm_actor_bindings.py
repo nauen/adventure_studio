@@ -340,8 +340,14 @@ class ActorBootstrapTests(unittest.TestCase):
                          ('source', 'header'))
 
     def test_reserved_fixture_hero_is_explicit_export_blocker(self):
+        source = ('room Harbor;\nroom ResRoom {\n'
+                  '    cost egoCost = "devil.cost";\n'
+                  '    script setupActors() {\n'
+                  '        // set VAR_EGO so we can use the *Ego* functions\n'
+                  '    }\n}\n')
+        header = '// define an actor for our hero\nactor hero;\n'
         with self.assertRaisesRegex(ValueError, 'reserves the hero'):
-            inject_actor_bindings('source', 'header',
+            inject_actor_bindings(source, header,
                                   (ActorAsset('hero', 'NativeGesture', 'Harbor', 2, 3),),
                                   (gesture_fixture(),), ('Harbor',))
 

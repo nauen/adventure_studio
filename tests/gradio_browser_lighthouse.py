@@ -80,7 +80,11 @@ def click_image_pixel(page, image, x, y):
         const r = img.getBoundingClientRect();
         return [r.left, r.top, r.width, r.height, img.naturalWidth, img.naturalHeight];
     }""")
-    page.mouse.click(*screen_image_point(geometry[:4], geometry[4:], (x, y)))
+    px, py = screen_image_point(geometry[:4], geometry[4:], (x, y))
+    # Keep the pointer relative to the image. Chrome may still move the
+    # scrolled view when lazy previews above it finish rendering. Locator
+    # click waits for the image to be stable and to receive the actual click.
+    image.click(position={"x": px - geometry[0], "y": py - geometry[1]})
 
 
 def select_lighthouse_guard(page, guard, value, target_label):
@@ -175,19 +179,71 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
 
     report = {"passed": False, "browser_run_context": run_context()}
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
+        browser = playwright.chromium.launch(
+            **({"executable_path": os.environ["STUDIO_TEST_CHROMIUM"]} if "STUDIO_TEST_CHROMIUM" in os.environ
+               else {"channel": "chrome"}), headless=True, args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+        page.add_init_script(r"""(() => {
+            window.__studioSyncResults = Object.create(null);
+            const originalFetch = window.fetch.bind(window);
+            window.fetch = async (...args) => {
+                const response = await originalFetch(...args);
+                if (new URL(response.url, location.href).pathname.endsWith('/queue/data') && response.body) {
+                    const reader = response.clone().body.getReader();
+                    const decoder = new TextDecoder();
+                    (async () => {
+                        let buffer = "";
+                        while (true) {
+                            const {value, done} = await reader.read();
+                            if (done) return;
+                            buffer += decoder.decode(value, {stream: true});
+                            let newline;
+                            while ((newline = buffer.indexOf("\n")) !== -1) {
+                                const line = buffer.slice(0, newline);
+                                buffer = buffer.slice(newline + 1);
+                                if (!line.startsWith('data:')) continue;
+                                const message = JSON.parse(line.slice(5));
+                                if (message.msg === 'process_completed' && message.event_id) {
+                                    window.__studioSyncResults[message.event_id] = message.success;
+                                }
+                            }
+                        }
+                    })().catch(error => { if (error.name !== 'AbortError') console.error('LH06 queue observer:', error); });
+                }
+                return response;
+            };
+        })();""")
         status = page.locator("#native-project-report textarea, #native-project-report input")
         link = page.locator("#studio-project-download a[download]").first
         try:
+            def sync_story():
+                # This diagnostic observes the actual response; the same status text
+                # is already shown after a previous sync and is not a completion signal.
+                config = page.evaluate("window.gradio_config")
+                button = next(c["id"] for c in config["components"]
+                              if c["props"].get("elem_id") == "native-sync")
+                callback = next(d["id"] for d in config["dependencies"]
+                                if [button, "click"] in d["targets"])
+                with page.expect_response(
+                    lambda r: "/queue/join" in r.url and r.request.method == "POST"
+                    and r.request.post_data_json.get("fn_index") == callback,
+                    timeout=60000,
+                ) as pending:
+                    page.locator("#native-sync").click(timeout=60000)
+                event_id = pending.value.json()["event_id"]
+                page.wait_for_function(
+                    "(id) => Object.hasOwn(window.__studioSyncResults, id)", arg=event_id, timeout=60000)
+                assert page.evaluate("(id) => window.__studioSyncResults[id]", event_id)
+                page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+                expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+
             def load(path: Path):
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
                 page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
                 expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
                                              timeout=60000)
-                page.locator("#native-sync").click(timeout=60000)
-                expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+                sync_story()
 
             def save(path: Path):
                 previous_href = link.get_attribute("href") if link.count() else None
@@ -205,22 +261,23 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             recipe_first = page.locator("#story-recipe-first textarea, #story-recipe-first input")
             recipe_second = page.locator("#story-recipe-second textarea, #story-recipe-second input")
             recipe_result = page.locator("#story-recipe-result textarea, #story-recipe-result input")
-            expect(page.locator("#story-recipe-select input")).to_have_value("RepairFuse", timeout=30000)
-            expect(recipe_first).to_have_value("Wire", timeout=30000)
-            expect(recipe_second).to_have_value("BrokenFuse", timeout=30000)
-            expect(recipe_result).to_have_value("RepairedFuse", timeout=30000)
+            expect(page.locator("#story-recipe-select input")).to_have_value(re.compile(r"^Draht.*Defekte Sicherung.*Reparierte Sicherung"), timeout=30000)
+            expect(recipe_first).to_have_value(re.compile("^Draht"), timeout=30000)
+            expect(recipe_second).to_have_value(re.compile("^Defekte Sicherung"), timeout=30000)
+            expect(recipe_result).to_have_value("Reparierte Sicherung", timeout=30000)
             recipe_title.fill("Sicherung erfolgreich repariert.")
-            recipe_first.fill("BrokenFuse")
-            recipe_second.fill("Wire")
+            recipe_first.click()
+            page.locator("#story-recipe-first").get_by_role("option", name=re.compile("^Defekte Sicherung")).click()
+            recipe_second.click()
+            page.locator("#story-recipe-second").get_by_role("option", name=re.compile("^Draht")).click()
             page.locator("#story-recipe-edit").click()
             story_report = page.locator("#story-change-report textarea, #story-change-report input")
             expect(story_report).to_have_value(re.compile("VORSCHAU.*", re.S), timeout=30000)
             page.get_by_role("button", name="Geprüfte Änderung jetzt übernehmen", exact=True).click()
             expect(story_report).to_have_value(re.compile("ÜBERNOMMEN:.*recipe RepairFuse", re.S), timeout=30000)
-            expect(recipe_result).to_have_value("RepairedFuse", timeout=30000)
+            expect(recipe_result).to_have_value("Reparierte Sicherung", timeout=30000)
             page.get_by_role("tab", name="Native Interaktionsabläufe").click()
-            page.locator("#native-sync").click()
-            expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+            sync_story()
             report["recipe_edited_and_synced"] = True
             # Selecting an unrelated room for interaction editing must not
             # change the existing NPC's target room or saved coordinates.
@@ -323,8 +380,22 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(cues).to_have_value("set:160;follow_ego", timeout=30000)
             cue_preview.screenshot(path=str(evidence / "harbor-camera-cue-visual.png"))
             report["visual_camera_cue_plan"] = cues.input_value()
+            expect(ego_x).to_have_value("68", timeout=3000)
+            expect(ego_y).to_have_value("100", timeout=3000)
             page.locator("#native-camera-add").click()
             expect(status).to_have_value(re.compile("Ego-Weltstart und native Kamerafolge übernommen"), timeout=30000)
+
+            def assert_camera_saved(path):
+                story, native = parse_studio_project(path.read_text(encoding="utf-8"))
+                harbor = next(r for r in parse_document(native).rooms if r.name == "Harbor")
+                assert story == expected_story
+                assert (harbor.ego_start_x, harbor.ego_start_y) == (68, 100), (
+                    f"{path.name}: wrong saved Harbor world start", harbor.ego_start_x, harbor.ego_start_y)
+                assert [cue.operation for cue in harbor.camera_cues] == ["set", "follow_ego"]
+
+            camera_saved = evidence / "harbor-camera-committed.studio.json"
+            save(camera_saved)
+            assert_camera_saved(camera_saved)
 
             # An optional Push on the note is independent of the existing
             # pickup/repair route. Author a native walk and wait sequence.
@@ -636,6 +707,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(status).to_have_value(re.compile("BOXM-Wege für Workshop gespeichert"), timeout=30000)
             before_removal = evidence / "workshop-before-walkbox-removal.studio.json"
             save(before_removal)
+            assert_camera_saved(before_removal)
             _, before_native = parse_studio_project(before_removal.read_text(encoding="utf-8"))
             before_workshop = next(room for room in parse_document(before_native).rooms if room.name == "Workshop")
             assert before_workshop.walkboxes[1].corners == ((0, 80), (40, 80), (40, 145), (0, 145))
@@ -893,9 +965,9 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             load(edited)
             page.get_by_role("tab", name="Rätsel", exact=True).click()
             expect(recipe_title).to_have_value("Sicherung erfolgreich repariert.", timeout=30000)
-            expect(recipe_first).to_have_value("BrokenFuse", timeout=30000)
-            expect(recipe_second).to_have_value("Wire", timeout=30000)
-            expect(recipe_result).to_have_value("RepairedFuse", timeout=30000)
+            expect(recipe_first).to_have_value(re.compile("^Defekte Sicherung"), timeout=30000)
+            expect(recipe_second).to_have_value(re.compile("^Draht"), timeout=30000)
+            expect(recipe_result).to_have_value("Reparierte Sicherung", timeout=30000)
             report["recipe_edited_and_reopened"] = True
             page.get_by_role("tab", name="Native Interaktionsabläufe").click()
             expect(placement_actor).to_have_value("SpeakerHarborMaster", timeout=30000)
@@ -930,8 +1002,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             expect(layer).to_have_value("0", timeout=30000)
             select_room("MachineRoom")
             expect(layer).to_have_value("1", timeout=30000)
-            select_guard(switch_guard, 2, "Workshop: DoorLocalRestorePower")
-            select_guard(ending_guard, 0, "LanternRoom: LampCover")
+            select_lighthouse_guard(page, switch_guard, 2, "Workshop: DoorLocalRestorePower")
+            select_lighthouse_guard(page, ending_guard, 0, "LanternRoom: LampCover")
             report["light_guards_edited_and_reopened"] = True
             select_lamp_fade()
             expect(fade_skip).to_be_checked(timeout=30000)

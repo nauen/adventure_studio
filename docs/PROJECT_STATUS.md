@@ -1,10 +1,364 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 06.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 14.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
+
+**Bildtexte verwenden eine wiederverwendbare Vorgabe:** Einmal Position
+festlegen, bei einem einzelnen Bildtext abweichen und danach wieder die
+Vorgabe nutzen. [Station 7](acceptance/V6_RASTER_TEXT_DEFAULT_PLAN.md#nachweis-im-normalen-studio)
+belegt den Ablauf mit bytegleichen Handy- und Desktop-Exporten. Normale
+Raummeldungen und beide Spielenden bleiben unverändert.
+
+**Figur aus einem anderen Raum erscheinen lassen:** Im Interaktionseditor
+eine Figur und ein Zielobjekt im aktuellen Raum wählen. In
+[Station 7](acceptance/V6_PLACE_ACTOR_AT_OBJECT.md#figur-aus-einem-anderen-raum-erscheinen-lassen)
+erscheint der Kurier beim Rückweg und folgt bei erneutem Auslösen dessen
+versetztem Anlaufpunkt. Desktop/Handy exportieren bytegleich; beide
+Endläufe und der Kontrollspielstand bleiben in unverändertem ScummVM erhalten.
+
+**Figur am Raumpunkt prüfen:** Im Interaktionseditor den Treffer einer
+benannten Figur als 0 oder 1 speichern. [Station 7](acceptance/V6_ACTOR_AT_ROOM_POINT_PLAN.md#nachweis-im-normalen-studio)
+belegt den Treffer vor und nach einer Versetzung.
+[Native macOS-Ausgabe](acceptance/CLEAN_WHEEL_START_PLAN.md#native-ausgabedateien-unter-macos):
+Der Apple-Silicon-Export von Station 7 war bytegleich mit dem unter
+Linux gespielten Paket. Kein eigener Installer oder macOS-Spieltest.
+
+**Laufende Ansagen bei einem Ereignis beenden:** Ein Hintergrundablauf
+kann die gerade sichtbare Spielmeldung beenden und ohne feste Wartezeit
+fortfahren. [Station 7 im Studio und in ScummVM](acceptance/V6_DISMISS_ACTIVE_DIALOGUE_PLAN.md#nachweis-im-regulären-studio)
+vergleicht dieselbe Ansage mit und ohne Abbruch sowie einen Ablauf ohne
+aktive Ansage.
+
+**Spielpakete ohne Projekt prüfen:** Der Export-Inspektor bietet einen
+[teilbaren Strukturbericht](acceptance/V6_EXPORT_PACKAGE_REPORT_PLAN.md#nachweis-im-normalen-studio)
+mit Prüfsummen, Räumen und Ressourcen. Der Bericht ist bei gleichem
+ZIP am Desktop und Handy identisch; ein ungültiges Paket entfernt den
+alten Bericht. Das ist keine automatische Spielbarkeitsprüfung.
+
+**Wiederverwendbare Berechnungen aus mehreren Eingaben:** Im normalen
+Spielwerte-Editor lassen sich zwei oder mehr Eingaben, Zahlen und
+Teilrechnungen verbinden. Der
+[Station-7-Nachweis](acceptance/V6_VISUAL_FORMULA_COMPOSITION_PLAN.md#nachweis-im-normalen-studio)
+bestätigt gleiche Desktop-/Handy-Exporte und die Ergebnisse 41 und 17
+für normalen Teiler und ausdrücklich gewähltes Ersatzergebnis in ScummVM.
+
+**Laufzonen:** Hintergrundabläufe beim Betreten oder Verlassen eines
+benannten Laufbereichs starten. Der
+[Station-7-Nachweis](acceptance/V6_WALK_ZONE_TRIGGER_PLAN.md#nachweis-im-normalen-studio)
+zeigt die beiden gespeicherten Auslöser am Desktop und Handy und
+genau einen Start je tatsächlichem Wechsel in unverändertem ScummVM.
+
+**Spielpakete lassen sich aus den tatsächlichen Linker-Eingaben nachbauen:**
+Der normale Export kann genau die verlinkten Objekte und Einstellungen
+als separates Zusatzpaket mitgeben. [Station 7 und Leuchtturm](acceptance/V6_LINK_BUNDLE_PLAN.md#nachweis-im-normalen-studio)
+belegen die bytegleiche Reproduktion mit und ohne klassische Sprachdatei.
+Die Spieldateien des gewöhnlichen ZIPs ändern sich durch die Option nicht.
+
+**Spielübersetzungen sind direkt im Studio bearbeitbar:** Vorhandene
+Kataloge öffnen oder neue beginnen; fehlende oder geänderte Texte werden
+angezeigt. Der [Leuchtturm-Nachweis](acceptance/V6_LANGUAGE_CATALOG_EDITOR_PLAN.md#nachweis)
+belegt den bytegleichen Desktop-/Handy-Export sowie Sprachwechsel,
+Weiterlauf nach Laden und beide Enden. Bei einem unvollständigen Katalog
+bleibt der Entwurf speicherbar, der Spieleexport aber gesperrt.
+
+**Live-Statusmeldungen können Zahlen und Texte kombinieren:** Im normalen
+Editor mehrere Text- und Wertebausteine zusammenstellen. Deutschsprachige
+Texte mit Sonderzeichen sind [am Desktop, Handy und im unveränderten
+ScummVM belegt](acceptance/V6_COMPOSED_ROOM_NOTICE_PLAN.md#deutsche-sonderzeichen).
+Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+Die Pflichtabnahme 2-V6 ist weiterhin offen (6 von 13 Pflichtabnahmen).
+
+**Objekte können eigene benannte Eigenschaften haben:** Im normalen
+Objekteditor „Prüfpflichtig“ oder eine andere Starteigenschaft zuweisen.
+In den bestehenden Aktionen und Bedingungen dieselbe Eigenschaft
+namentlich auswählen. [Station 7 am Desktop, Handy und in ScummVM](acceptance/V6_NAMED_OBJECT_CLASS_PLAN.md#nachweis-im-regulären-studio)
+belegt den getrennten Objektzustand und das Wiederherstellen aus dem
+Spielstand.
+
+**Hintergrundabläufe können auf bestimmte Inventargegenstände reagieren:**
+Im normalen Editor „Bei einer Inventaraktion“ für alle oder für einen
+Gegenstand wählen. [Station 7 am Desktop, Handy und in unverändertem
+ScummVM](acceptance/V6_INVENTORY_ITEM_REACTION_PLAN.md#nachweis-im-regulären-studio)
+belegt den Unterschied zwischen Relais, Raumwechsel und Werkzeug.
+
+**Hintergrundabläufe können Spielmarken prüfen:** Im normalen Editor
+„Wenn …, sonst …“ oder „Ablauf nur fortsetzen, wenn“ mit einer
+Ja/Nein-Marke verwenden. [Station 7 am Desktop, Handy und in unverändertem
+ScummVM](acceptance/V6_CUE_PUZZLE_FLAG_CONDITIONS_PLAN.md#nachweis-im-regulären-studio)
+belegt beide Zweige und den gemeinsamen Folgeschritt.
+
+**Benannte Spielmarken für Rätsel:** „Siegel geprüft“ im normalen Editor
+setzen, zurücksetzen und direkt als Ja/Nein-Bedingung nutzen. [Station 7
+am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_NAMED_PUZZLE_FLAGS_PLAN.md#nachweis-im-regulären-studio)
+belegt zwei unabhängige Marken und den erhaltenen Zustand nach Laden.
+2-V6 bleibt offen.
+
+**Unbelegte Spielaktionen können je Verb anders reagieren:**
+Ein spielweiter Hintergrundablauf kann ein vorhandenes klassisches oder
+eigenes Spielverb wählen. [Station 7 am Desktop, Handy und in unverändertem
+ScummVM](acceptance/V6_ACTION_FALLBACK_BY_VERB_PLAN.md#nachweis-im-regulären-studio)
+belegt den Vorrang eigener Objektaktionen und die unveränderte native
+Behandlung öffnungsfähiger Objekte.
+
+**Wiederholte Rätselabläufe können einen Durchlauf überspringen oder
+regulär früher enden:** [Station 7 am Desktop, Handy und in unverändertem
+ScummVM](acceptance/V6_REPEAT_BOUNDARY_ACTIONS_PLAN.md#nachweis-im-regulären-studio)
+belegt den nächsten Durchlauf, die einmalige Übergabe und den getrennten
+ausdrücklichen Stopp.
+
+**Rätselaktionen nutzen die gerade gewählte Tabellenzelle:** Zeile und
+Spalte können aus Spielwerten stammen. [Station 7 am Desktop, Handy und
+in unverändertem ScummVM](acceptance/V6_DYNAMIC_GRID_CELLS_PLAN.md#nachweis-im-regulären-studio)
+belegt Lesen, Schreiben, Bedingungen und Speichern/Laden.
+
+**Rätselbedingungen unabhängig gruppieren:** Eine Freigabe kann
+genügen oder eine Gruppe aus mehreren Notfallvoraussetzungen.
+[Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_INTERACTION_CONDITION_GROUPS_PLAN.md#nachweis-im-regulären-studio)
+belegt beide Erfolgswege und den Rückfall bei unvollständiger Gruppe.
+
+**Eine Interaktion kann zwischen mehreren Rätselwegen wählen:**
+Fälle und „Sonst“ im normalen Editor anlegen. Ein leerer passender
+Fall löst „Sonst“ nicht aus. [Station 7 am Desktop, Handy und in
+unverändertem ScummVM](acceptance/V6_INTERACTION_CASE_SELECTION_PLAN.md#nachweis-im-regulären-studio)
+belegt den gemeinsamen Folgeschritt und Escape ohne neue Entscheidung.
+
+**Ein Hintergrundablauf rechnet mit seinen eigenen temporären Werten:**
+In der normalen Berechnung können beide Eingaben und das Ziel zum
+selben Ablauf gehören. [Station 7 am Desktop, Handy und in unverändertem
+ScummVM](acceptance/V6_TEMPORARY_CUE_CALCULATION_PLAN.md#nachweis-im-regulären-studio)
+belegt getrennte Ergebnisse für zwei überlappende Aufrufe.
+
+**Ein laufender Hintergrundablauf kann nach Laden fortsetzen:**
+[Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_RESUME_BACKGROUND_AFTER_LOAD_PLAN.md#nachweis-im-regulären-studio)
+belegt den echten Zwischenstand: dasselbe interne Ergebnis, ohne
+den wartenden Ablauf erneut zu starten.
+
+**Rätsel im Testspiel vor der Aktion prüfen:** Den vorhandenen Testpunkt
+vor oder nach der Aktion setzen. [Station 7 am Desktop, Handy und in
+unverändertem ScummVM](acceptance/V6_TEST_PAUSE_BEFORE_ACTION_PLAN.md#nachweis-im-regulären-studio)
+zeigt den Halt vor der Zustandsänderung und beide Messwerte nach
+Fortsetzen. Das normale Spiel bleibt unverändert.
+
+**Mehrere Laufbereiche gemeinsam entfernen:** Die visuelle Mehrfachauswahl
+zeigt vor dem Bestätigen, was verbleibt. Einmal Rückgängig stellt die
+Gruppe samt Abfragezuordnungen wieder her. [Station 7 am Desktop,
+Handy und in unverändertem ScummVM](acceptance/V6_WALKBOX_GROUP_REMOVAL_PLAN.md#nachweis-im-regulären-studio)
+belegt den richtigen verbleibenden Bereich und beide bisherigen Enden.
+
+**Laufbereich-Abfragen bleiben beim Rückgängigmachen richtig zugeordnet:**
+[Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_WALKBOX_QUERY_HISTORY_PLAN.md#nachweis-im-regulären-studio)
+belegt denselben Zielbereich nach Entfernen, Rückgängig und Wiederholen.
+
+**Hintergrundabläufe können bei Szenenbeginn oder -ende starten:** Die
+beiden Startauslöser ergänzen vorhandene Zwischenszenen, auch wenn sie mit
+Escape übersprungen werden. [Station 7 am Desktop, Handy und in
+unverändertem ScummVM](acceptance/V6_SCENE_BOUNDARY_CUE_PLAN.md#nachweis-im-regulären-studio)
+belegt den Beginn, das Ende und die danach wieder nutzbaren Spielaktionen.
+
+**Eigene Rückmeldung für unbelegte Spielaktionen:** Ein spielweiter
+Hintergrundablauf kann den eingebauten Standardtext ersetzen, ohne
+vorhandene Objektaktionen zu übergehen. [Station 7 am Desktop,
+Handy und in unverändertem ScummVM](acceptance/V6_GAMEWIDE_ACTION_FEEDBACK_PLAN.md#nachweis-im-regulären-studio)
+belegt den Auslöser in zwei Räumen und das normale Aufheben und Laufen.
+
+**Spielabläufe reagieren vor und nach Speichern oder Laden:** Beide
+Auslöser stehen unter „Starten“ im spielweiten Hintergrundablauf.
+[Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_SAVE_LOAD_EVENT_CUE_PLAN.md#nachweis-im-regulären-studio)
+belegt den Unterschied zwischen gespeichertem Wert und späterer
+Reaktion sowie den unveränderten Zwischenstand beim manuellen Speichern.
+
+**Inventaraktionen starten einen Hintergrundablauf:** Unter „Starten“
+eines spielweiten Ablaufs lässt sich auf eine Aufnahme reagieren, auch
+wenn sie in einem anderen Raum passiert. [Station 7 am Desktop,
+Handy und in unverändertem ScummVM](acceptance/V6_INVENTORY_EVENT_CUE_PLAN.md#nachweis-im-regulären-studio)
+belegt zwei Aufnahmen und den unveränderten Zähler bei einem bloßen Raumwechsel.
+
+**Spielfiguren starten mit getrennten Inventaren:** Unter Gegenstände →
+Startinventar lässt sich die Figur auswählen. [Desktop, Handy und
+unverändertes ScummVM](acceptance/V6_ACTOR_STARTING_INVENTORY_PLAN.md#nachweis-im-regulären-studio)
+belegen die Zuteilung, den Figurenwechsel und die bisherigen Referenzenden.
+Das Laden des neuen Figurenbesitzes ist noch kein eigener Nachweis.
+
+**Wenn-/Sonst-Zweige können unterschiedlich lange dauern:** Im
+gewöhnlichen Interaktionseditor kann ein gewählter Arm warten und
+anschließend zur gemeinsamen Aktion zurückkehren. [Station 7](acceptance/V6_TIMED_INTERACTION_BRANCH_PLAN.md#nachweis-im-regulären-studio)
+belegt beide Wege und Escape vor, während und nach dem gewählten Arm
+im unveränderten ScummVM; das gewählte Ergebnis bleibt verbindlich.
+
+**Spielentscheidungen prüfen den wirklichen Objektzustand und das Inventar:**
+Im normalen Editor eine benannte Quelle wählen, statt eine Hilfsvariable
+mitzuführen. [Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_LIVE_NATIVE_STATE_DECISION_PLAN.md#nachweis-im-regulären-studio)
+belegt den Zustandswechsel über Raumgrenzen, Escape und die
+Inventarprüfung im unabhängigen Hintergrundablauf.
+
+**Vorhandenes Objektbild als Zeiger verwenden:** Die normale Aktion
+wählt das Bild auch aus einem anderen Raum, ohne es in der Szene zu
+zeichnen. [Station 7 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_OBJECT_IMAGE_CURSOR_PLAN.md#nachweis-im-regulären-studio)
+belegt den Klickpunkt, die durchsichtige Mitte und die Rückkehr zum
+Projektzeiger, auch nachdem der vorherige Ablauf mit Escape übersprungen wurde.
+
+**Aktionsziele bleiben beim Umschalten ausgewählt:** Beschriftung und
+verfügbare Ziele werden gemeinsam geladen. Der [reguläre Tonimport in
+Station 7](acceptance/RAW_PCM_TO_VOC.md#importierte-töne-im-aktionseditor-zuverlässig-auswählen)
+belegt Auswahl und Wiederöffnen, bytegleichen Handy-Export und den hörbaren
+Ton im unveränderten ScummVM.
+
+**Ein Objekt in einem anderen Raum direkt schalten:** Die normale
+Interaktion wählt das Objekt am Namen und ändert seinen Zustand, ohne
+die Spielfigur zu versetzen. [Station 7 am Desktop, Handy und in
+unverändertem ScummVM](acceptance/V6_SET_CROSS_ROOM_OBJECT_STATE_PLAN.md#nachweis-im-regulären-studio)
+belegt Aus- und Wiedereinblenden sowie Escape vor der laufenden Änderung.
+
+**Raumobjekte je nach Entscheidung ändern:** In der normalen Objektaktion
+kann Dann oder Sonst direkt eine Statuslampe setzen. [Station 7 am Desktop,
+Handy und in unverändertem ScummVM](acceptance/V6_INTERACTION_BRANCH_OBJECT_STATE_PLAN.md#nachweis-im-regulären-studio)
+belegt den sichtbaren Zustand und die gemeinsame Fortsetzung, auch nach Escape.
+
+**Rätselgegenstände nach Namen auswählen:** Im normalen Rätsel-Editor
+auswählen, welcher Gegenstand benutzt wird und welche nur mitgeführt
+werden. [Desktop, Handy und unverändertes ScummVM](acceptance/V6_STORY_PUZZLE_PICKER_PLAN.md#nachweis-im-regulären-studio)
+bestätigen den Wechsel vom Schlüssel zum Siegel und beide Sperrfälle.
+
+**Größere Rätselgeschichten ohne unnötigen Analyseabbruch:** Bei
+unabhängigen dauerhaften Fortschritten muss das Studio nicht alle
+Reihenfolgen durchspielen. [Rätsel mit 18 Pflichtgegenständen](acceptance/V6_LARGE_STORY_GOAL_PLAN.md#nachweis-im-regulären-studio)
+im regulären Editor gespeichert und im unveränderten ScummVM geprüft.
+Verbrauchende Rezepte behalten die exakte Prüfung samt Schutzbudget.
+
+**Spielwerte beim Teststart vorbelegen:** Ein separates Testspiel kann
+einen vorhandenen Wert vor dem ersten Raum aus einem nativen Startargument
+setzen. [Station 7](acceptance/V6_INSPECTION_BOOT_VALUE_PLAN.md#nachweis-im-regulären-studio)
+belegt den gewählten Startwert und den Standard beim Start ohne Argument;
+normale Projekt- und Spieldaten bleiben unverändert.
+
+**Escape bei größeren Rätselaktionen:** Ausdrücklich gesetzte
+Spielwerte verbrauchen keine Plätze für Ausgangswerte. [Station 7](acceptance/V6_RELATIVE_VALUE_SNAPSHOT_BUDGET_PLAN.md#nachweis-im-regulären-studio)
+belegt zwölf geänderte Werte und eine einmalige Zählererhöhung im
+normalen Ablauf und nach Escape.
+
+**Spielwerte während einer Interaktion neu prüfen:** Die normale
+Objektaktion kann nach einer Wartezeit zwischen Dann und Sonst wählen
+und danach gemeinsam fortsetzen. [Station 7](acceptance/V6_INTERACTION_LIVE_BRANCH_PLAN.md#nachweis-im-regulären-studio)
+belegt auch Escape vor und nach der Entscheidung ohne doppelte Änderung.
+
+**Verbundene Laufbereiche gemeinsam verschieben:** Im visuellen
+Raumeditor bleiben gemeinsame Kanten und Routen bei einer Verschiebung
+erhalten. Der gesamte Schritt lässt sich rückgängig machen.
+[Leuchtturm](acceptance/V6_WALKBOX_GROUP_MOVE_PLAN.md#nachweis-im-regulären-studio)
+belegt den verlegten Korridor und den Abschluss mit und ohne Laden.
+
+**Figuren im Hintergrund bewegen:** Im normalen Raumablauf kann eine
+Figur loslaufen, auf ihre tatsächliche Ankunft warten oder beim
+Abbruch an Ort und Stelle stehen bleiben. [Station 7](acceptance/V6_BACKGROUND_ACTOR_MOVEMENT_PLAN.md#nachweis-im-regulären-studio)
+belegt den Stopp ohne Ankunftsmeldung und den erneuten Lauf zum Ziel.
+
+**Paketinstallation ohne Checkout:** Das Studio startet aus dem
+installierten Wheel; [Ubuntu-Nachweis](acceptance/CLEAN_WHEEL_START_PLAN.md)
+belegt den regulären Station-7-Export an beiden Bildschirmgrößen sowie
+beide Enden im unveränderten ScummVM. Distribution und Release bleiben offen.
+
+**Figuren im Testspiel prüfen:** X, Y und laufende Bewegung lassen sich
+vor und nach einer Interaktion messen. [Studio und unverändertes ScummVM](acceptance/V6_ACTOR_INSPECTION_PLAN.md)
+belegen gleichzeitig die Position der Technikerin und den unveränderten
+Roboter; der normale Export enthält keine Messmarken.
+
+**Schattenfarben ohne Datenverlust bearbeiten:** Im normalen
+Interaktionseditor lässt sich der betroffene Palettenbereich getrennt von
+den Vergleichsfarben einstellen. Er bleibt auch nach dem Ersetzen eines
+vorhandenen Schritts erhalten. [Desktop, Handy und unverändertes ScummVM](acceptance/V6_ROOM_SHADOW_SOURCE_EDIT_PLAN.md) belegen den gezielten
+Schatten auf einem Palettenplatz und eine unveränderte Kontrollfläche.
+
+**Kostüme weiterbearbeiten:** Unterstützte klassische COST-Ressourcen lassen
+sich mit ihrer Palette als neue, bearbeitbare Kopie ins Projekt übernehmen.
+[Station 7 im Browser und unveränderten ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48813293535/artifacts/16539825058)
+bestätigt die geänderte Ost-Laufanimation, unveränderte West- und Gestenspuren,
+beide Enden und den Kontrollspielstand. [Belegter Umfang und offene
+Varianten](acceptance/V6_EDITABLE_COSTUME_RECOVERY_PLAN.md).
+
+**Aktuelle Spielfigur als Sprecher:** Der normale Interaktionseditor
+speichert „Spielfigur“ auch nach vorheriger Auswahl einer benannten Figur.
+[Station 7 im unveränderten ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48817401579/artifacts/16538129740) bestätigt Gedanken vor und
+nach dem Figurenwechsel, eine fest zentrierte Zeile und beide Enden.
+[Belegter Umfang](acceptance/V6_CURRENT_PLAYER_SPEECH.md).
+
+**Originalnummern bei COST-Kopien:** Die klassischen Animationsgruppen
+bleiben beim Übernehmen erhalten. [Station 7 im Browser und unveränderten
+ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48829976327/artifacts/16547576169) bestätigt die bearbeitete Laufgruppe 2 und die
+Geste in Gruppe 11 ohne Umnummerierung.
+
+**Gemeinsame Textvorgabe:** Meldungen und unvertonte Zeilen nutzen dieselbe
+im Ablauf gesetzte Position. Einzelne Meldungen können abweichen.
+[Browser und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48845199089/artifacts/16555633575) bestätigen gleichen Export
+und beide Station-7-Enden. [Belegter Umfang](acceptance/V6_SHARED_TEXT_LAYOUT.md).
+
+**Texthintergrund einer Spielaktion:** Im normalen Interaktionseditor
+kann ein Palettenplatz den bisherigen Textbereich beim Neuzeichnen
+färben. [Desktop, Handy und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48857406825/artifacts/16562687026) bestätigen
+Textänderung, bestehende Tasten und beide Station-7-Enden.
+
+**Eigene Textaktion ausrichten:** Linke Kante oder Mitte im normalen Editor.
+[Desktop, Handy und unverändertes ScummVM](acceptance/V6_CUSTOM_ACTION_ALIGNMENT.md)
+belegen zentrierten Text, korrekte Klickfläche beim Bildwechsel und erhaltenes
+Tastenkürzel.
+
+**Transparente Spielgrafiken weiterverwenden:** Der Spielpaket-Inspektor
+trennt Raumgrafik und transparente Einblendung desselben Objektzustands.
+[Leuchtturm am Desktop und Handy](acceptance/V6_TEMPORARY_IMAGE_OVERLAY_PLAN.md#transparente-grafik-aus-einem-spielpaket-wiederverwenden)
+belegt den PNG-Download und Wiederimport mit unveränderten Spieldateien.
+
+**Kostümgeometrie weiterverwenden:** Beim Übernehmen klassischer Kostüme
+bleiben West-Spiegelung und Versatz folgender Ebenen erhalten. Ein Bildanker
+lässt sich im normalen Kostümeditor ändern. [Desktop, Handy und unverändertes
+ScummVM](acceptance/V6_EDITABLE_COSTUME_RECOVERY_PLAN.md#west-spiegelung-und-versatz-zwischen-ebenen-erhalten)
+belegen die gestapelte Pose und beide Station-7-Enden.
+
+**Startanimation pro Figur:** Im Figurenwerkzeug bleiben Auswahl und
+Startanimation beim Speichern zusammen. [Desktop und 430 px](https://github.com/nauen/adventure_studio/actions/runs/48879072423/artifacts/16570549542)
+belegen die geänderte Startanimation des Technikers und die unveränderte
+Animation der anderen gewählten Figur.
+
+**Palettenplätze mehrerer Grafiken gleichzeitig tauschen:** Der normale
+Raumeditor liefert bei mehreren Dateien ein ZIP mit getrennten Bildern.
+[Desktop und Handy](acceptance/V6_INDEXED_PALETTE_AUTHORING.md#den-gleichen-tausch-auf-mehrere-grafiken-anwenden)
+erzeugen gleiche Bilder wie der gepinnte imgremap. Originale und Projekt
+bleiben unverändert.
+
+**Raumobjekt beim Verlassen ändern:** Im normalen Raumablauf kann
+ein Objekt sofort umgestellt werden, unabhängig von der benutzten Tür.
+[Station 7 am Desktop, Handy und in ScummVM](acceptance/V6_ROOM_EXIT_EVENT_PLAN.md#ein-objekt-im-quellraum-beim-verlassen-ändern)
+belegt den neuen Zustand bei der Rückkehr und beide Enden.
+
+**GIF als Quelle für den Palettentausch:** Das erste deckende Bild
+bleibt indiziert und farbtreu. [Desktop und Handy](acceptance/V6_INDEXED_PALETTE_AUTHORING.md#ein-gif-als-quelle-für-den-palettentausch-wählen)
+erzeugen ein bytegleiches BMP; Spiel und Quelldatei bleiben unverändert.
+
+**Startinventar:** Vor einem neuen Spiel Gegenstände aus mehreren Räumen
+für die Spielfigur wählen. [Station 7 am Desktop, Handy und in ScummVM](acceptance/V6_STARTING_INVENTORY.md)
+zeigt beide Gegenstände im Inventar statt in ihren Herkunftsräumen.
+Ohne Auswahl bleibt der Export bytegleich.
+
+**Eine gemeinsame Reaktion pro Objekt:** Im Interaktionseditor beantwortet
+„Andere Objektaktionen“ mehrere nicht einzeln belegte Verben. Eigene
+Aktionen haben Vorrang. [Desktop, Handy und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48908313314/artifacts/16588736469)
+bestätigen die Reaktionen sowie beide Station-7-Enden.
+
+**Laufbereiche aus Spielpaketen übernehmen:** Der Export-Inspektor lädt die
+Laufbereiche eines Raums zusammen mit Routen und Perspektive als Boxdatei
+herunter. [Desktop, Handy und unverändertes ScummVM](acceptance/V6_LINKED_WALKBOX_REUSE.md)
+belegen Wiederimport, bytegleiche Spieldateien und beide Station-7-Enden.
+
+**Einmalige Begrüßung beim Betreten:** Ein normaler Raumablauf mit
+Spielwert-Bedingung zeigt die Meldung erst beim ersten Besuch.
+[Desktop, Handy und unverändertes ScummVM](acceptance/V6_STATION_ROOM_CUE.md#eine-meldung-nur-beim-ersten-betreten-zeigen)
+belegen Wiederbetreten, Spielstände davor und danach sowie beide Enden.
+
+**Mehrsprachige eigene Spielaktionen:** In der normalen Projektübersicht
+die Beschriftung je Spielsprache speichern. [Desktop, Handy und unverändertes
+ScummVM](acceptance/V6_LOCALIZED_ACTION_LABELS.md) bestätigen denselben Export,
+Sprachwechsel, Klick, Tastenkürzel und beide Station-7-Enden.
 
 ## Produktphasen – Abnahmestand
 
@@ -36,7 +390,188 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
-**Aktuelle Abnahmen und nächste Arbeit (06.12.):**
+**Aktuelle Abnahmen und nächste Arbeit (11.12.):**
+- **Spielpaket:** [Objektzustände als indizierte PNGs wiederverwenden](acceptance/V6_EXPORT_OBJECT_FRAMES_PLAN.md#nachweis-im-regulären-studio). Zwei Zustände des Fensterpults am Desktop und Handy; Wiederimport erhält beide nativen Spieldateien exakt.
+- **Abläufe:** [Nach einem temporären Wert der eigenen Instanz verzweigen](acceptance/V6_TEMPORARY_CUE_DECISIONS_PLAN.md#nachweis-im-regulären-studio). Zwei gleichzeitige Wartungsprüfungen nehmen trotz gleichnamigem Spielwert unterschiedliche Zweige.
+- **Testspiel:** [Laufende Hintergrundabläufe vor und nach einer Aktion prüfen](acceptance/V6_INSPECT_RUNNING_CUES_PLAN.md#nachweis-im-regulären-studio). Station 7 misst den lokalen Start und Stopp; beim Stopp bleibt ein spielweiter Ablauf aktiv. Der normale Export bleibt frei von Testmarken.
+- **Abläufe:** [Eine Warnung aus einem Hintergrundablauf zeigen](acceptance/V6_ROOM_CUE_NOTICE_PLAN.md#nachweis-im-regulären-studio). Station 7 zeigt sie ohne neuen Klick, unterdrückt sie bei vorzeitigem Stopp und lässt den Raumausgang benutzbar.
+- **Figurensprache:** [Eine versetzte Figur im Zielraum sprechen lassen](acceptance/V6_ARRIVING_ACTOR_SPEECH.md#nachweis-im-regulären-studio). Station 7 zeigt den Untertitel nur nach dem Transfer; der normale Desktop-/Handy-Export ist bytegleich.
+- **Export:** [Tatsächlich benutzte Dateien je Raum ansehen](acceptance/V6_EXPORT_BUILD_DEPENDENCIES_PLAN.md#nachweis-im-regulären-studio). Station 7 liefert denselben Bericht am Desktop und Handy, ohne ein vorhandenes Spielpaket-Mitglied zu verändern.
+- **Raummeldungen:** [Gespeicherten Text zur Laufzeit anzeigen](acceptance/V6_ROOM_NOTICE_CAPTION_SOURCE_PLAN.md#nachweis-im-regulären-studio). Station 7 zeigt denselben Meldeschritt ohne Textquelle und mit zwei unterschiedlichen gespeicherten Inhalten.
+- **Spielpaket:** [Raumhintergründe als indizierte PNGs wiederverwenden](acceptance/V6_EXPORT_ROOM_BACKGROUND_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt zwei extrahierte Bilder und den Wiederimport der Schleuse; beide nativen Spieldateien bleiben bytegleich.
+- **Rätselwerte:** [Mit aktuellen Spielwerten rechnen](acceptance/V6_GAME_VALUE_CALCULATION_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt vier Rechenarten und unveränderte Zielwerte bei Teiler null oder ungültigem Listenplatz.
+- **Testspiel:** [Zusammengehörige Spielwerte am selben Testpunkt beobachten](acceptance/V6_RUNTIME_WATCH_GROUP_PLAN.md#nachweis-im-regulären-studio). Station 7 zeigt Relaiszustand und Roboterinventar vor und nach derselben Aktion gemeinsam im Studio-Protokoll. Der normale Export bleibt unverändert.
+- **Abläufe:** [Nach einem Spielwert verzweigen](acceptance/V6_CUE_CASES_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt zwei gefüllte Fälle, den leeren Treffer, den Sonst-Weg und die gemeinsame Fortsetzung.
+- **Abläufe:** [Wenn/Sonst im selben Hintergrundablauf](acceptance/V6_LIVE_CUE_BRANCHES_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt beide Zweige, ihre gemeinsame Fortsetzung und den Stopp vor der Fortsetzung.
+- **Spielpaket:** [Kompletten Gerätesound wiederverwenden](acceptance/V6_WHOLE_DEVICE_SOUND_REUSE_PLAN.md#nachweis-im-regulären-studio). Station 7 spielt AdLib und General MIDI aus einem ungeteilten, wieder importierten Block; beide Spielenden und Kontrollspielstand bleiben erhalten.
+- **Figuren und Rätsel:** [Auf die gerade gesteuerte Figur reagieren](acceptance/V6_ACTIVE_PLAYER_CONDITION_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt: Der anwesende Roboter allein reicht nicht; erst die tatsächlich übernommene Steuerung aktiviert dieselbe Relaisinteraktion.
+- **Figuren:** [Spielfigur mitten im Spiel wechseln](acceptance/V6_PLAYER_SWITCH_PLAN.md#nachweis-im-regulären-studio). Station 7 übernimmt die Pilotin in einem anderen Raum und verwendet ihr eigenes Inventar; beim Rückwechsel bleibt das Relais erhalten. Der normale Desktop-/Handy-Export ist bytegleich. [Beim Laden](acceptance/V6_PLAYER_CHECKPOINT_PLAN.md#nachweis-im-regulären-studio) kehren die gewählte Figur, ihre Position und ihr Inventar zurück; beide Enden und der Kontrollspielstand bleiben erhalten.
+- **Abläufe:** [Bis zur Spielbedingung oder zum Stopp wiederholen](acceptance/V6_CONTINUOUS_CUE_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt beide Endarten ohne zugewiesene Durchlaufzahl und ohne blockierte Eingaben.
+- **Figuren und Rätsel:** [Auf einen benannten Aufenthaltsraum einer Figur reagieren](acceptance/V6_NAMED_ACTOR_ROOM_PLAN.md#nachweis-im-regulären-studio). Station 7 aktiviert das Statuspult erst nach dem tatsächlichen Wechsel des Roboters in den Kontrollraum.
+- **Rätsel:** [Objektzustände aus anderen Räumen als Spielwert speichern](acceptance/V6_CROSS_ROOM_OBJECT_STATE_PLAN.md#nachweis-im-regulären-studio). Station 7 liest im Technikgang den echten Zustand des Werkzeugs im Kontrollraum.
+- **Rätsel:** [Tatsächliche Spielzustände für den weiteren Ablauf speichern](acceptance/V6_SAVED_NATIVE_GAME_STATE_PLAN.md#nachweis-im-regulären-studio). Station 7 übernimmt nach der Übergabe Objektzustand 0 und Inventaranzahl 1 in gewöhnliche Spielwerte.
+- **Räume:** [Native Objektbildmaske wiederverwenden](acceptance/V6_NATIVE_OBJECT_MASK_EXCHANGE_PLAN.md#bestehenden-originalblock-erfolgreich-wieder-verwendet). Ohne externen Bildeditor; Desktop und Handy liefern den ursprünglichen Maskenblock im neuen Export.
+- **Spiel testen:** [Echten Objektzustand und Inventaranzahl messen](acceptance/V6_ROOM_STATE_INSPECTION_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt zwei tatsächliche Werte vor und nach der Übergabe, ohne Hilfsvariablen und getrennt vom Standardexport.
+- **Rätsel:** [Inventar einer Figur als Bedingung verwenden](acceptance/V6_INVENTORY_CUSTODY_CONDITIONS_PLAN.md#nachweis). Station 7 prüft den wirklichen Besitzer und die Anzahl. Beide Bedingungen reagieren auf Übergabe und Rückgabe ohne zusätzliche Spielvariable.
+- **Wertelisten und Tabellen:** [Große Rätselprojekte ohne vererbten 100-Plätze-Abbruch exportieren](acceptance/V6_LINKER_ARRAY_CAPACITY_PLAN.md). Das normale Studio öffnet und exportiert das Projekt am Handy und Desktop identisch. ScummVM liest die Werte und erreicht beide Station-7-Enden.
+- **Inventar:** [Mehr als 20 Gegenstände ohne Sonderoption exportieren](acceptance/V6_LINKER_INVENTORY_CAPACITY_PLAN.md#nachweise). 21 in einem regulären Station-7-Export, auch nach nativem Laden. Die Story-Prüfung lässt optionale Aufnahmen im Spiel bestehen.
+- **Export:** [Ganzen Raumblock unverändert herunterladen](acceptance/V6_LINKER_SPLIT_ROOM_BLOCKS_PLAN.md#nachweis-im-regulären-studio). Desktop und Handy geben die originalen Linkerblöcke aus; der bisherige spielbare Standardexport bleibt unverändert.
+- **Abläufe:** [Temporäre Werte pro Aufruf berechnen](acceptance/V6_TEMPORARY_CUE_VALUES_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt 8 und 42 aus überlappenden Aufrufen; gestoppte Instanzen verändern das Ergebnis nicht.
+- **Kostüme:** [Vorhandene Einblendepose beim sichtbaren Kostümwechsel](acceptance/V6_ACTOR_COSTUME_INITIALIZATION_PLAN.md#nachweis-im-regulären-studio). Die normale Animation `init` steuert nachweislich beide Wechsel in Station 7.
+- **Dialog und Raummeldung:** [Text an einem rechten Rand umbrechen](acceptance/V6_TEXT_CHANNEL_COVERAGE_PLAN.md#nachweis-im-regulären-studio). Professor behält Aufnahme und Mundmarken. Station 7 belegt dieselbe Zeile mit und ohne Grenze. Beide Browserbreiten und Stock ScummVM geprüft.
+- **Export:** [Räume im eingebauten Export-Inspektor am Namen finden](acceptance/V6_LINKER_ROOM_NAMES_PLAN.md#nachweis-im-regulären-studio). Die normale Namensoption ändert nur den Index; der identische Desktop-/Handy-Export startet in ScummVM.
+- **Figuren:** [Sichtbaren Namen in einer Szene ändern](acceptance/V6_ACTOR_RUNTIME_IDENTITY_PLAN.md#nachweis-im-regulären-studio). Derselbe Desktop-/Handy-Export belegt in ScummVM normalen Ablauf, Escape, Speichern/Laden und beide Station-7-Enden.
+- **Export:** [Compilerursache im normalen Studio sehen](acceptance/V6_EXPORT_TOOL_DIAGNOSTICS_PLAN.md#nachweis-im-regulären-studio). Desktop und Handy zeigen den echten Fehler mit Datei und Zeile; derselbe korrigiert gebaute Export ist in ScummVM spielbar.
+- **Spielpaket:** [Musik und Tonquelle aus einem fertigen Export zurückholen](acceptance/V6_EXPORT_AUDIO_RECOVERY_PLAN.md#nachweis-im-regulären-studio). Desktop und Handy liefern fünf unveränderte Originaldateien; MIDI und VOC lassen sich wieder übernehmen.
+- **Spielablauf:** [Denselben Hintergrundablauf mit unterschiedlichen Startwerten starten](acceptance/V6_ROOM_CUE_CALL_ARGUMENTS_PLAN.md#nachweis-im-regulären-studio). Station 7 belegt eine feste Zahl, einen am Aufruf gelesenen Spielwert und den unveränderten bisherigen Standard.
+- **Spieloberfläche:** [Aktionen direkt am Mauszeiger auswählen](acceptance/V6_CURSOR_ACTION_PROFILE_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft den Wechsel per Rechtsklick, die Ausführung per Linksklick und das Überspringen einer gesperrten Aktion.
+- **Figuren und Rätsel:** [Aktive Kostümanimation als Bedingung verwenden](acceptance/V6_ACTOR_CURRENT_ANIMATION_PLAN.md#nachweis-im-regulären-studio). Station 7 beobachtet zwei Bilder derselben Animation und den Wechsel in einen anderen Rätselzweig erst beim Animationswechsel.
+- **Spielentscheidungen:** [Die Taste einer Bestätigung als Spielwert speichern](acceptance/V6_MODAL_RESPONSE_PLAN.md#nachweis-im-regulären-studio). Station 7 unterscheidet Eingabe, Escape und eine andere Taste im selben regulären Desktop-/Handy-Export.
+- **Figurensprache:** [Gesprochenen Text an einer festen Bildposition platzieren](acceptance/V6_POSITIONED_SPEECH_PLAN.md#nachweis-im-regulären-studio). Professor behält Aufnahme und Mundmarken. Desktop und Handy liefern dasselbe Spielpaket; die beiden Endläufe und Escape bestehen in unverändertem ScummVM.
+- **Audiowerkzeuge:** [Rohes PCM bytegleich als eigenständige VOC-Datei herunterladen](acceptance/V6_STANDALONE_RAW_VOC_PLAN.md#nachweis-im-regulären-studio). Kein Projekt nötig; beide normalen Browserwege sind gegen den gepinnten ScummC-Konverter geprüft.
+- **Abläufe:** [Nach einem Wartepunkt nur bei weiterhin erfüllter Bedingung fortsetzen](acceptance/V6_CUE_CONDITION_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft den tatsächlichen Spielwert zur Laufzeit; ein anderer Ablauf bleibt unabhängig.
+- **Spieltexte:** [Raummeldung und Bildtext sichtbar platzieren und einfärben](acceptance/V6_TEXT_PRESENTATION_WORKFLOW_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt Links-/Zentrierung, bewusst gewählte Palettenfarben und die unveränderte Standardmeldung.
+- **Abläufe:** [Benannten Hintergrundablauf mehrfach ausführen, ohne Schritte zu kopieren](acceptance/V6_CUE_REPETITION_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt drei Durchläufe, vorzeitigen Stopp mit einmaligem Aufräumen und erneuten vollständigen Start.
+- **Musik und Spieltöne:** [Gemeinsamen Musikpegel speichern, ändern und zurücksetzen](acceptance/V6_IMUSE_MASTER_MIX_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt zwei gemeinsam stummgeschaltete MIDI-Spuren, einen weiterhin hörbaren Spielton und die Rückkehr der Musik aus dem zuvor gelesenen Pegel.
+- **Figuren:** [Wendung starten, Blickrichtung sperren und wieder freigeben](acceptance/V6_QUEUED_ACTOR_TURN_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt Westen, gesperrte Rückwendung und Osten nach Freigabe im gleichen Export.
+- **Steuerung:** [Spieleingabe und Mauszeiger getrennt verbindlich setzen](acceptance/V6_ABSOLUTE_GAMEPLAY_CONTROLS_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt, dass alte Sperren nach Escape nicht erneut freigeben und neue Sperren weiterhin funktionieren.
+- **Rätseltexte:** [Gespeicherte Codes aus Liste oder Tabellenzeile anzeigen](acceptance/V6_GLYPH_CODE_AUTHORING_PLAN.md#nachweis-im-regulären-studio). Station 7 zeigt AB14, AB und nach Änderung AB54; ein ungültiger Code ersetzt die vorherige Beschriftung nicht.
+- **Figuren:** [Figurzustand nach einer Szene zurücksetzen](acceptance/V6_ACTOR_RESET_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt eine erhaltene oder nach Süden gesetzte Blickrichtung und den getrennten Animationsrollen-Reset.
+- **Rätselzustände:** [Zeichencodes in Listen und Wertetabellen](acceptance/V6_CHARACTER_STORAGE_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt echte Byte-Werte für beide Formen und stellt beide Werte nach dem Laden wieder her.
+- **Bildtext:** [Vorübergehend anzeigen oder im Raumbild behalten](acceptance/V6_RASTER_TEXT_LIFETIME_PLAN.md#nachweis-im-regulären-studio). Station 7 zeigt im unveränderten ScummVM, dass beim Neuzeichnen nur der vorübergehende Text verschwindet.
+- **Figuren:** [Automatischen Annäherungsabstand festlegen und als Spielwert lesen](acceptance/V6_ACTOR_APPROACH_WIDTH_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt 36 und danach 72 bzw. den ausdrücklich gewählten Abstand 24; Kostüm und Zielfigur bleiben gleich.
+- **Spielablauf:** [Alle anderen laufenden Abläufe stoppen und den aktuellen fortsetzen](acceptance/V6_STOP_OTHER_RUNNING_SCRIPTS.md). Station 7 bricht zwei gleichzeitig gestartete Hintergrundabläufe ab; der nächste Schritt des aktuellen Ablaufs und spätere Neustarts funktionieren.
+- **Raumpalette:** [Zu einer Farbe den passenden Platz im laufenden Spiel finden](acceptance/V6_LIVE_PALETTE_COLOR_MATCH_PLAN.md#nachweis-im-regulären-studio). Station 7 fragt dieselbe Farbe ab und erkennt den wechselnden Palettenplatz als Spielwert; beide bisherigen Enden bleiben erhalten.
+- **Spielaktionen:** [Einen gespeicherten Spieltext als wechselnde Beschriftung nutzen](acceptance/V6_LIVE_NAMED_TEXT_VALUES_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt zwei nacheinander übernommene Texte, bewusst getrennte Speicherung und Anzeige, eine leere Beschriftung mit weiter funktionierender Taste und beide bisherigen Endläufe.
+- **Musik und Spieltöne:** [Alle Musikstücke stoppen, Spielton behalten](acceptance/V6_STOP_ALL_MUSIC_WITH_EFFECTS.md#nachweis-im-regulären-studio). Station 7 misst zwei gestoppte Spuren und einen bewusst weiterlaufenden dritten Ton.
+- **Animationstöne:** [Töne direkt an die Figurenanimation binden](acceptance/V6_COSTUME_CUE_SOUNDS_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt zwei hörbar verschiedene Marken und die stumme Vergleichsfolge.
+- **Spiel testen:** [Einen benannten Rätselwert vor und nach einer Interaktion messen](acceptance/V6_NAMED_RUNTIME_INSPECTION_WITNESS.md#tatsächlicher-erstnachweis-in-station-7). Separater Testexport; unverändertes ScummVM hält am gewählten Punkt und das Studio zeigt die realen Werte.
+- **Figurenwerte:** [Außerhalb des aktuellen Raums schreiben und lesen](acceptance/V6_ACTOR_LOCAL_OFFROOM_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft den Wert ohne Raumwechsel und unabhängig vom globalen Lesewert.
+- **Spielaktionen:** [Laufende Position einer Spielaktion abfragen](acceptance/V6_ACTION_POSITION_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt Koordinaten vor, während und nach dem Entfernen eines Platzes.
+- **Figurenwerte:** [Getrennte Werte pro Figur setzen und lesen](acceptance/V6_ACTOR_LOCAL_VALUES_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft zwei Plätze, zwei Figuren und den nativen Spielstand.
+- **Spieleingabe:** [Eine gehaltene Taste als Rätselwert abfragen](acceptance/V6_HELD_KEY_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft Halten und Loslassen beim selben Mausklick und beide bisherigen Enden.
+- **Laufbereiche:** [Raumpunkt prüfen, Bereichsnummer und Eigenschaften abfragen](acceptance/V6_ROOM_POINT_QUERIES_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft innen, Kante, außen, Flags und beide bisherigen Enden.
+- **Figuren und Grafik:** [Eine Figur als Schatten inszenieren und wieder normal zeichnen](acceptance/V6_ROOM_SHADOW_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft den wandernden Schatten, unveränderte Umgebung und beide bisherigen Enden.
+- **Rätselwerte:** [Wertetabellen mit getrennten Zeilen und Spalten](acceptance/V6_GRID_VALUES_PLAN.md#nachweis-im-regulären-studio). Professor prüft getrennte Zellen, Wert 513, Speichern/Laden und die bisherigen Enden.
+- **Spielaktionen:** [Raumgrafik in der Aktionsleiste und Rückkehr zum Projekttext](acceptance/V6_ACTION_IMAGE_FROM_ROOM_PLAN.md#nachweis-im-regulären-studio). Station 7 prüft Symbol und Text, Mausklick, Tastenkürzel und beide bisherigen Enden.
+- **Spielablauf:** [Palettenindex eines sichtbaren Pixels als Spielwert merken](acceptance/V6_PLAYFIELD_PIXEL_VALUE_PLAN.md#nachweis-im-regulären-studio). Station 7 erkennt zuerst den Hintergrund und nach dem Zeichnen die neue Farbe am selben Punkt. Beide Enden bleiben erhalten.
+- **Raumobjekte:** [Ein Objekt platzieren und sofort im gewünschten Bildzustand zeichnen](acceptance/V6_STAMP_ROOM_OBJECT_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt neuen statt alten Klickpunkt und den wiederhergestellten Bildzustand im nativen Zwischenstand. Beide Enden bleiben erhalten.
+- **Spielaktionen:** [Aus der laufenden Leiste entfernen und wieder einsetzen](acceptance/V6_LIVE_ACTION_BAR_PLAN.md#nachweis-eine-eigene-spielaktion-entfernen-und-zurückholen). Station 7 bestätigt den freien Slot, Maus und Taste, Raumwechsel und Rückkehr. Beide Enden bleiben erhalten.
+- **Spieleingabe:** [Einen Ausschnitt aus dem laufenden Spiel zum Zeiger machen](acceptance/V6_CURSOR_FROM_PLAYFIELD_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt pixelgenaue Übernahme, versetzten Klickpunkt und Rückkehr zum Projektzeiger; beide Enden bleiben erhalten.
+- **Spielablauf:** [Auf eine feste Zahl Spielbilder warten](acceptance/V6_WAIT_SCRIPT_UPDATES_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt den Unterschied von zwölf Durchläufen sowie Escape, eine neue Warteaktion und beide Enden im bytegleichen Studio-Export.
+- **Raumverbindungen:** [Mehrere Türen auf ein gemeinsames Ziel umschalten](acceptance/V6_SHARED_ROOM_DESTINATION_PLAN.md#nachweis-im-regulären-studio). Leuchtturm bestätigt zwei echte Ausgänge, Umschalten und Rückwege im selben gespeicherten Studio-Export. Beide Enden bleiben erhalten.
+- **Raumpalette:** [Laufende Farben kopieren oder tauschen](acceptance/V6_LIVE_ROOM_PALETTE_TRANSFERS_PLAN.md#nachweis-im-regulären-studio). Leuchtturm bestätigt die geänderte Quellfarbe, den Tausch genau einmal, Escape und beide Enden.
+- **Spielaktionen:** [Auch eigene Aktionen im Rätsel sperren oder freigeben](acceptance/V6_CUSTOM_ACTION_AVAILABILITY_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt ausgeblendet, sichtbar gesperrt und wieder freigegeben, jeweils mit Maus und Taste. Beide Enden und der Kontrollspielstand bleiben erhalten.
+- **Spielablauf:** [Lange Wartezeiten ohne stillen Überlauf exportieren](acceptance/V6_EXACT_LONG_WAIT_PLAN.md#nachweis-im-regulären-studio). Drei Eingaben blieben nach mobilem Wiederöffnen erhalten; die kompilierten Operanden sind geprüft. Unverändertes ScummVM bestätigt die Fortsetzung nach einer Minute und beide Station-7-Enden.
+- **Raumobjekte:** [Ausrichtung festlegen und im Spiel abfragen](acceptance/V6_OBJECT_APPROACH_DIRECTION_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt West und Nord in unverändertem ScummVM; beide Enden bleiben erhalten.
+- **Raummeldungen:** [Aktuellen Spielwert anzeigen](acceptance/V6_LIVE_STATE_IN_ROOM_NOTICE_PLAN.md#nachweis-im-regulären-studio). Station 7 zeigt dieselbe Meldung mit 37 und -2 in unverändertem ScummVM; das Prozentzeichen im Autorentext bleibt erhalten. Beide Enden bleiben erhalten.
+- **Spielaktionen:** [Aktive Spielaktion unter dem Mauszeiger als Spielwert speichern](acceptance/V6_ACTIVE_SCREEN_ACTION_QUERY_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt Treffer, gesperrte Aktion und freie Fläche ohne Klick auf die geprüfte Stelle. Beide Enden bleiben erhalten.
+- **Requisiten:** [Eine eingesetzte Requisite wieder entfernen](acceptance/V6_REMOVE_PLACED_ROOM_PROP_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt: Bild, Klickziel und Raumeintrag verschwinden im selben Raum. Die Requisite kann wieder eingesetzt werden; das Original und beide Enden bleiben erhalten.
+- **Spielaktionen:** [Eine Spieleraktion automatisch einplanen](acceptance/V6_AUTHORED_PLAYER_COMMAND_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt: Die Figur läuft zur entfernten Tür und sieht sie an, ohne einen zusätzlichen Klick auf die Tür. Beide Enden und der Kontrollspielstand bleiben erhalten.
+- **Raumgestaltung:** [Die Raumpalette im laufenden Spiel überblenden](acceptance/V6_PALETTE_TRANSITION_PLAN.md#nachweis-im-regulären-studio). Leuchtturm zeigt im unveränderten ScummVM den tatsächlichen Farbübergang, eine unveränderte Nachbarfarbe und den korrekten Endzustand bei Escape. Beide Enden bleiben erhalten.
+- **Spielaktionen:** [Geplante Spielaktionen in einem Hintergrundablauf abwarten oder abbrechen](acceptance/V6_QUEUED_GAME_ACTIONS_PLAN.md#nachweis-im-regulären-studio). Station 7 bestätigt in unverändertem ScummVM, dass ein angefangener Klick vor dem Fortsetzen abgeschlossen wird oder beim Abbruch nicht mehr ausgeführt wird. Ein neuer Klick, beide Enden und der Kontrollspielstand bleiben erhalten.
+- **Requisiten:** [Prüfen, ob eine Requisite im aktuellen Raum geladen ist](acceptance/V6_LIVE_ROOM_OBJECT_MEMBERSHIP_PLAN.md#nachweis-im-regulären-studio). Station 7 unterscheidet im unveränderten ScummVM vor Platzierung, nach Platzierung und nach Rückkehr. Beide Enden und der Kontrollspielstand bleiben erhalten.
+- **Spielablauf:** [Einen Hintergrundablauf an einen anderen übergeben](acceptance/V6_CUE_HANDOFF_PLAN.md#nachweis-im-regulären-studio). Im normalen Ablaufeditor gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM übergibt in Station 7 den aktuellen Spielwert beim Wechsel; ein vorheriger Abbruch lässt die nachfolgende Auswertung unberührt. Beide Enden und der Kontrollspielstand bleiben erhalten.
+- **Spielbild:** [Ein transparentes Bild vorübergehend einblenden](acceptance/V6_TEMPORARY_IMAGE_OVERLAY_PLAN.md#nachweis-im-regulären-studio). Im normalen Editor als Interaktionsaktion gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM zeigt die Grafik über dem Spiel, entfernt sie bei Ende oder Escape und bestätigt beide Leuchtturm-Enden.
+- **Figurenverhalten:** [Beim Laufen einer Figur einen spielweiten Ablauf auslösen](acceptance/V6_ACTOR_BEHAVIOR_SCRIPT_BASELINE_PLAN.md#nachweis-im-regulären-studio). Die Laufbindung bleibt bei 430 px erhalten und lässt sich getrennt vom Sprechverhalten entfernen. Unverändertes ScummVM bestätigt den Rundlauf vor und nach einem Raumwechsel und die fehlende Zusatzreaktion ohne Bindung. Beide Station-7-Enden und der Kontrollspielstand bestehen.
+- **Station 7:** [Spieleingabe und Mauszeiger getrennt über eine Szene hinaus steuern](acceptance/V6_GAMEPLAY_CONTROL_POLICY_PLAN.md#nachweis-im-regulären-studio). Im Interaktionseditor gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM bestätigt gesperrte Eingaben bei sichtbarem Zeiger, wirksame Klicks mit unsichtbarem Zeiger und die getrennte temporäre Szenensperre; beide Enden und der Kontrollspielstand bleiben erhalten. Als nächster Grundpfad folgt ein benannter Ablauf beim Laufen einer Figur.
+- **Leuchtturm:** [Spielbild einer Szene vorübergehend begrenzen](acceptance/V6_PLAYFIELD_BOUNDS_PLAN.md#nachweis-im-regulären-studio). Im normalen Interaktionseditor gespeichert und mobil wieder geöffnet. Unverändertes ScummVM zeigt die neue Bildschirmaufteilung; Ende und Escape stellen die normale Ansicht zurück, ohne eine zuvor ausgeblendete Aktion einzublenden. Beide Leuchtturm-Endläufe bestehen.
+- **Professor:** [Gedanken über einer Figur anzeigen](acceptance/V6_ACTOR_THOUGHT_PLAN.md#nachweis-im-regulären-studio). Im Interaktionseditor gespeichert und bei 430 px wieder geöffnet. Der identische Export zeigt den Gedanken über der Assistentin, ohne ihren Mund zu bewegen. Die nächste gesprochene Zeile zeigt die normale Sprechbewegung; beide Professor-Enden bestehen.
+- **Station 7:** [Spielweite Abläufe vorladen, im Speicher halten und freigeben](acceptance/V6_SCRIPT_CACHE_PLAN.md#nachweis-im-regulären-studio). Im normalen Interaktionseditor gespeichert und bei 430 px geöffnet. Unverändertes ScummVM bestätigt Vorladen ohne Start, Schutz beim ersten Speicherschub und erst nach Freigabe die Verdrängung beim zweiten. Der explizite spätere Start, beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Datum und Uhrzeit:** [Lokale Spieluhr als Rätselwert verwenden](https://github.com/nauen/adventure_studio/actions/runs/48300002862/artifacts/16284805435). Im normalen Interaktionseditor angelegt und bei 430 px wieder geöffnet. Im gleichen Export zeigt unverändertes ScummVM den Hinweis erst nach dem Speichern des tatsächlichen Kalendermonats. Beide bisherigen Leuchtturm-Endläufe bestehen.
+- **Spielaktionen:** [Ausgewählte Aktionen vorübergehend aus der Spielleiste nehmen, zurückholen oder den gespeicherten Satz verwerfen](https://github.com/nauen/adventure_studio/actions/runs/48294443164/artifacts/16281005133). Im normalen Editor am Desktop angelegt und bei 430 px wieder geöffnet. Unverändertes ScummVM bestätigt die Auswahl, die Wiederherstellung mit Tastenkürzel und beide Leuchtturm-Endläufe.
+- **Direkte Spielgrafik:** [Farbfläche im laufenden Spiel zeichnen](https://github.com/nauen/adventure_studio/actions/runs/48284193839/artifacts/16274480968), regulär gespeichert, bei 430 px wieder geöffnet und nativ exportiert. Unverändertes ScummVM zeigt die inklusive Fläche mit 1.972 Bildpunkten, unverändertem Rand und beiden bisherigen Leuchtturm-Endläufen.
+- **Spielgesteuertes Sichern/Laden:** [Zwischenstände im normalen Interaktionseditor](https://github.com/nauen/adventure_studio/actions/runs/48274285359/artifacts/16269159754) bei 430 px wieder geöffnet. Unverändertes ScummVM stellt den älteren Rätselzustand wieder her; der gleich nummerierte manuelle Spielstand bleibt bytegleich und lädt weiterhin den späteren Zustand. Beide Leuchtturm-Endläufe bestätigt.
+- **Figurenverhalten:** [Einen Hintergrundablauf an die Sprechanimation einer Figur binden](https://github.com/nauen/adventure_studio/actions/runs/48270281216/artifacts/16267903787). Im normalen Figurenformular gespeichert, bei 430 px wieder geöffnet und wieder entfernt. Unverändertes ScummVM bestätigt die ausgelöste Spielreaktion, beide normalen Sprechbilder und beide bestehenden Professor-Endläufe.
+- **Spielmenü:** [Pause und „Neues Spiel“ im normalen Interaktionseditor](https://github.com/nauen/adventure_studio/actions/runs/48263876225/artifacts/16265620570). Beide Aktionen bei 430 px erneut geöffnet. Unverändertes ScummVM zeigt die Pause und setzt mit erhaltenem Schlüssel fort. Ein neues Spiel beginnt ohne Schlüssel; er kann erneut erworben werden. Beide bisherigen Leuchtturm-Endläufe bestanden.
+- **Leuchtturm:** [Eintrittsobjekt einer normalen Tür wählen](https://github.com/nauen/adventure_studio/actions/runs/48259142237/artifacts/16261739022). Im Raumeditor gespeichert und bei 430 px wieder geöffnet. Derselbe Export setzt die Spielfigur in unverändertem ScummVM am gewählten Werkstattobjekt ab (X120 oder X280). Verschlossener Zweig, Rückweg und beide bisherigen Endläufe bleiben intakt.
+- **Leuchtturm:** [Kameragrenzen setzen und freigeben](https://github.com/nauen/adventure_studio/actions/runs/48246174356/artifacts/16257385701). Im bei 430 px wieder geöffneten Leuchtturm-Export bleibt die Kamera bei X224 und X384, während die Spielfigur über beide Grenzen hinausläuft. Nach der Freigabe fährt die Kamera wieder bis X160 und X480. Escape gibt die Bedienung nach 0,189 s statt 3,266 s zurück; beide bisherigen Endläufe bestanden.
+- **Station 7:** [Zwei wartende Musikeinsätze nach einem Spiel-Neustart erhalten](https://github.com/nauen/adventure_studio/actions/runs/48234564888/artifacts/16252425659). Im regulären Speichermenü von ScummVM gespeichert und in einem neuen Prozess mit demselben unveränderten Editor-Export geladen. Beide Einsätze warten wieder, der erste wird hörbar ausgelöst und der zweite bleibt einzeln vorgemerkt. Verwerfen leert den Rest, ohne den gespeicherten Slot zu verändern.
+- **Station 7:** [Anzahl, auslösendes Stück oder Marke der ersten Musikvormerkung als Spielwert speichern](https://github.com/nauen/adventure_studio/actions/runs/48230763409/artifacts/16249714237). Drei Felder im normalen Studio authoriert und bei 430 px wieder geöffnet. Unverändertes ScummVM zeigt im gleichen Export zuerst zwei wartende Einträge, nach der ersten Marke nur den zweiten und nach Verwerfen die drei Leerwerte. Beide Enden und der Kontrollspielstand bleiben erhalten. Der getrennte Kaltladetest steht oben.
+- **Station 7:** [Vorgemerkte Musikeinsätze verwerfen, ohne das laufende Stück zu stoppen](https://github.com/nauen/adventure_studio/actions/runs/48223489268/artifacts/16247057283). Die Aktion ist im normalen Interaktionseditor gespeichert und bei 430 px wieder geöffnet. Unverändertes ScummVM verwirft nach Escape beide Vormerkungen; an ihren alten Marken startet nichts. Nur das neu vorgemerkte Stück startet an der neuen Marke. Grundthema, beide Enden und Kontrollspielstand bleiben erhalten. Queue-Abfragen und Speichern/Laden einer wartenden Queue bleiben offen.
+- **Station 7:** [Ein zweites Stück für einen Schlag vormerken](https://github.com/nauen/adventure_studio/actions/runs/48220796837/artifacts/16245906586). Der bei 430 px wieder geöffnete Studio-Export speichert Quelle, Schlag und Ziel. In unverändertem ScummVM bleibt das Stück nach Escape vorgemerkt (2); ein MIDI-Textmarker und die gleich nummerierte Marke eines anderen Stücks werden ignoriert. Erst am ausgewählten Schlag startet die Zusatzmusik (1), während das Grundthema weiterspielt. Beide Spielenden und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Status eines ausgewählten Musikstücks als Rätselwert speichern](https://github.com/nauen/adventure_studio/actions/runs/48216561847/artifacts/16243419282). Die Zusatzspur liefert in unverändertem ScummVM vor Start 0, beim Abspielen 1 und nach eigenem Stopp wieder 0. Das Grundthema bleibt hörbar. Der bei 430 px wieder geöffnete Export bestätigt Escape, beide bisherigen Spielenden und den Kontrollspielstand. Der wartende Start (2) bleibt separat offen.
+- **Station 7:** [Eine Szene auf den Takt eines ausgewählten Musikstücks abstimmen](https://github.com/nauen/adventure_studio/actions/runs/48212827934/artifacts/16242508137). Warten, Springen und Fortsetzen im normalen Interaktionseditor eingestellt, bei 430 px wieder geöffnet und exportiert. In unverändertem ScummVM löst nur der gewählte Musikschlag die Szene aus; eine bereits gestoppte Spur blockiert nicht. Escape erreicht denselben sichtbaren Endzustand. Beide bisherigen Spielenden und der Kontrollspielstand bleiben erhalten. Echte MIDI-Marker sind separat offen.
+- **Station 7:** [Ein zweites Musikstück getrennt steuern](https://github.com/nauen/adventure_studio/actions/runs/48209562115/artifacts/16240019007). Im normalen Editor importiert, Start, Pegel und Stopp eingestellt und bei 430 px wieder geöffnet. Im bytegleichen ScummVM-Export bleibt das erste Thema beim Absenken und Stoppen der Zusatzspur unverändert und setzt seine Melodie zum ursprünglichen Zeitpunkt fort. Escape, beide bisherigen Endläufe und Kontrollspielstand bestätigt.
+- **Station 7:** [Bildkanten und Maße von Raumobjekten als Rätselwerte speichern](https://github.com/nauen/adventure_studio/actions/runs/48204205742/artifacts/16238330903). Im normalen Interaktionseditor angelegt, bei 430 px wieder geöffnet und exportiert. Unverändertes ScummVM misst die Tür vor und nach dem Versetzen; die Werte eines aufgenommenen Relais ändern sich nicht mehr. Ein [ergänzender nativer Kurztest](https://github.com/nauen/adventure_studio/actions/runs/48204287494/artifacts/16237294636) unterscheidet Breite 24 von Höhe 16. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Abstand eines gemerkten Raumpunkts als Spielwert speichern](https://github.com/nauen/adventure_studio/actions/runs/48198760406/artifacts/16236910074). Im normalen Interaktionseditor angelegt und bei 430 px wieder geöffnet. Unverändertes ScummVM bestätigt die Rätselwerte 40 und 55, behält bei einem ungültigen Punkt 55 und misst bei Escape 40. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Leuchtturm:** [Kamera zu einer gemerkten Position schwenken](https://github.com/nauen/adventure_studio/actions/runs/48190882492/artifacts/16230808118). Zwei Schwenks im normalen Editor auf einen Spielwert umgestellt und bei 430 px erneut geöffnet. Unverändertes ScummVM zeigt 39 Zwischenpositionen, verwirft das ungültige zweite Ziel und erreicht nach Escape denselben Endausschnitt. Vordergrundverdeckung und beide bisherigen Endläufe bleiben erhalten.
+- **Leuchtturm:** [Kamera auf eine gemerkte Position schneiden](https://github.com/nauen/adventure_studio/actions/runs/48189681020/artifacts/16231941971). Vier feste Schnitte im normalen Interaktionseditor auf einen Spielwert umgestellt, bei 430 px erneut geöffnet und exportiert. Unverändertes ScummVM bestätigt die Bildwechsel, einen unveränderten Ausschnitt bei ungültigem X und denselben Endausschnitt nach Escape. Vordergrundverdeckung und beide bisherigen Endläufe bleiben erhalten.
+- **Station 7:** [Eine Figur sichtbar zu einer gemerkten Position laufen lassen](https://github.com/nauen/adventure_studio/actions/runs/48168838469/artifacts/16221839240). Im normalen Interaktionseditor Lauf und Wartepunkt ergänzt, bei 430 px frisch geöffnet und exportiert. Unverändertes ScummVM zeigt sichtbare Zwischenpositionen auf dem Weg zu zwei verschiedenen Zielpunkten, auch nach Escape. Negatives X startet keinen Lauf; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Eine Figur an eine gemerkte Position zurücksetzen](https://github.com/nauen/adventure_studio/actions/runs/48157760147/artifacts/16213179172). Im normalen Interaktionseditor angelegt und bei 430 px frisch geöffnet. Derselbe Export setzt die Figur in unverändertem ScummVM normal an den ersten und nach Escape an den zweiten gespeicherten Punkt. Ein ungültiges Ziel lässt sie stehen; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Aktuelle Raumkoordinaten als Rätselwerte speichern](https://github.com/nauen/adventure_studio/actions/runs/48152071826/artifacts/16210964009). X der Figur und Y des Raumobjekts bleiben beim Verschieben unverändert gespeichert. Erst die nächste Messung lässt in ScummVM beide getrennten Rätselzweige wechseln. Bei 430 px erneut geöffnet; beide bisherigen Endläufe und der Kontrollspielstand sind unverändert.
+- **Station 7:** [Wartungsanforderungen unabhängig voneinander starten](https://github.com/nauen/adventure_studio/actions/runs/48146334528/artifacts/16210425750). Dieselbe Abfrage merkt sich bei parallelen Starts je einen Wert und liefert in ScummVM nacheinander 7 und 41. Ein einziger Stopp beendet beide erneuten Aufrufe. Im normalen Studio gespeichert und bei 430 px erneut geöffnet; beide bisherigen Endläufe und der Kontrollspielstand sind unverändert.
+- **Station 7:** [Eine laufende Objektaktion vom Statuspult aus abbrechen](https://github.com/nauen/adventure_studio/actions/runs/48140214745/artifacts/16208685163). Nach mobilem Wiederöffnen bestätigt unverändertes ScummVM: Die zweite Anzeige läuft weiter, die abgebrochene Prüfung kann neu starten. Auch später definierte Zielobjekte werden korrekt exportiert. Beide bisherigen Endläufe und der Kontrollspielstand sind unverändert.
+- **Station 7:** [Eine Wartungsanzeige während einer Szenenpause weiterlaufen lassen](https://github.com/nauen/adventure_studio/actions/runs/48128645254/artifacts/16200466050). Die normale Einstellung bleibt nach mobilem Wiederöffnen erhalten. In unverändertem ScummVM endet die Wartungsanzeige mitten in der Einspielung; die getrennte Schaltfrist läuft erst mit der Restzeit weiter. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Laufende Rätselzeit während einer Einspielung anhalten](https://github.com/nauen/adventure_studio/actions/runs/48123225418/artifacts/16198005876). Im normalen Szeneneditor eingestellt und bei 430 px erneut geöffnet. In unverändertem ScummVM läuft der Timer nach normalem Ende und Escape mit seiner übrigen Zeit weiter. Bedienung und Rückweg funktionieren wieder; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Eine Requisite aus einem anderen Raum einsetzen](https://github.com/nauen/adventure_studio/actions/runs/48117161330/artifacts/16193797308). Die normale Objektplatzierung lädt die Prüflampe samt Klickziel am Statuspult. Der Ursprungsplatz bleibt erhalten; erneutes Betreten braucht erneutes Auslösen. Im Studio gespeichert, bei 430 px wieder geöffnet und bytegleich in unverändertem ScummVM samt beiden Endläufen und Kontrollspielstand geprüft.
+- **Spieloberfläche:** [Eigene Aktion zusätzlich zu den klassischen Spielaktionen anlegen](https://github.com/nauen/adventure_studio/actions/runs/48105439476/artifacts/16187633528). In Station 7 löst „Scannen“ am Statuspult dieselbe Aktion per Klick und Z aus; „Schließen“ bleibt getrennt. Im normalen Studio gespeichert, bei 430 px wieder geöffnet und im bytegleichen ScummVM-Export mit beiden bisherigen Endläufen und Kontrollspielstand geprüft.
+- **Station 7:** [Beim Start gemerkten Spielwert später verwenden](https://github.com/nauen/adventure_studio/actions/runs/48100156366/artifacts/16187705037). Normal bearbeitet und bei 430 px wieder geöffnet. Unverändertes ScummVM zeigt zuerst 7 trotz Wechsel auf 41; erst der nächste Aufruf übernimmt 41. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Bildtext ausrichten und rechts begrenzen](https://github.com/nauen/adventure_studio/actions/runs/48091981678/artifacts/16183281086). Im normalen Editor bearbeitet, bei 430 px geöffnet und mit demselben Export in unverändertem ScummVM geprüft. Die getrennte Raummeldung, beide Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Leuchtturm:** [Browser- und Spielprüfung der raumübergreifenden Bedingungen](https://github.com/nauen/adventure_studio/actions/runs/48081410257/artifacts/16177774332) bestanden. Der Browsertest wartet auf die tatsächlich abgeschlossene Story-Übernahme; die Prüfungen bleiben unverändert. Derselbe Export erreicht beide Endläufe.
+- **Raumeditor:** [Raumverbindungen anlegen, umleiten und löschen](https://github.com/nauen/adventure_studio/actions/runs/48074871247/artifacts/16175320190) funktioniert auch nach der verzögerten Formularaktualisierung. Chrome prüft die gespeicherten Projektdateien für alle drei Fälle.
+- **Station 7:** [Eine laufende Figur an ihrer aktuellen Position anhalten](https://github.com/nauen/adventure_studio/actions/runs/48068168850/artifacts/16171188021). Im normalen Interaktionsablauf bearbeitet und mobil wieder geöffnet. Unverändertes ScummVM hält den Roboter ohne Versetzen an; ein neuer Lauf bleibt möglich. Beide bisherigen Enden, der Kontrollspielstand und die separat geprüften Lauf- und Ruheanimationen bleiben erhalten.
+- **Station 7:** [Lauf- und Ruheanimationen einer Figur wechseln](https://github.com/nauen/adventure_studio/actions/runs/48063268300/artifacts/16170550200). Der reguläre Editor wählt zwei vorhandene Kostümanimationen; im selben wieder geöffneten Export verwendet der Pilot sie beim Gehen und am Ziel. Kein Kostümwechsel erforderlich. Beide bisherigen Enden und der Kontrollspielstand sind in unverändertem ScummVM bestätigt.
+- **Station 7:** [Rätsel auf die aktuelle Figurengröße reagieren lassen](https://github.com/nauen/adventure_studio/actions/runs/48058350051/artifacts/16168086823). Der reguläre Bedingungseditor speichert zwei Zweige ohne zusätzliche Spielvariable. Im unveränderten Export wechselt die Anzeige passend zur tatsächlichen Größe, obwohl der Roboter am selben Platz bleibt. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Andere Objektaktionen vom Bedienpult auslösen](https://github.com/nauen/adventure_studio/actions/runs/48052844313/artifacts/16164308968). Der mobil wieder geöffnete Export startet die Zielaktion in unverändertem ScummVM, ohne sie bei erneutem Auslösen neu zu starten. Beide bisherigen Enden und der Kontrollspielstand sind für diesen Export bestätigt. Der zusätzliche Warteexport blieb bytegleich zum bereits vollständig abgenommenen #758; seine gezielte Warteprobe war erneut grün, die doppelte Enden-Prüfung wurde vom CI-Zeitlimit beendet.
+- **Station 7:** [Auf eine andere Objektaktion warten](https://github.com/nauen/adventure_studio/actions/runs/48048461869/artifacts/16163226959). Der reguläre Editor speichert Ziel und Höchstdauer. Derselbe mobil geöffnete Export setzt in unverändertem ScummVM sofort, nach natürlichem Abschluss oder bei Fristablauf fort; das Ziel wird nicht gestoppt. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Rätsel auf laufende Objektaktionen reagieren lassen](https://github.com/nauen/adventure_studio/actions/runs/48038483886/artifacts/16156804169). Die Bedingung wird im regulären Interaktionseditor gespeichert und mobil wieder geöffnet. Dasselbe Statuspult zeigt in unverändertem ScummVM vor, während und nach einem fremden Objektablauf die jeweils passende Meldung. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.
+- **Spieloberfläche:** [Bilder statt Text für klassische Spielaktionen](acceptance/V6_VERB_ICONS_PLAN.md#nachweis-im-regulären-studio). Zwei Zuordnungen lassen sich unabhängig ändern und auf Handy und Desktop bytegleich exportieren. ScummVM bestätigt Klick, Taste, Beschriftung sowie gesperrte, ausgeblendete und wieder freigegebene Aktionen. Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+- **Spieloberfläche:** [Eigenen Mauszeiger gestalten](acceptance/V6_PROJECT_POINTER_PLAN.md#nachweis-im-regulären-studio). PNG importieren, Klickpunkt in der Vorschau setzen und auf dem Handy wieder öffnen. Der bytegleiche Export zeigt die Grafik mit Transparenz in unverändertem ScummVM; beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Eingabe und Mauszeiger während einer Szene getrennt steuern](acceptance/V6_STATION_SCENE_INPUT_PLAN.md#nachweis-im-regulären-studio). Der reguläre Editor speichert beide Optionen getrennt. Unverändertes ScummVM bestätigt gesperrte Klicks bei sichtbarem Zeiger, getrenntes Ausblenden und freigegebene Bedienung nach normalem Ende, Escape und Raumwechsel. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Im Testprotokoll sehen, ob eine Verzweigung erreicht wurde](acceptance/V6_STATION_DEBUG_CHECKPOINT.md#nachweis-im-regulären-studio). Die normale Interaktionsaktion speichert eine Testmarke ohne Spielfenstertext; ScummVM protokolliert sie nur bei aktiver Diagnose. Beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Abweichung zweier veränderlicher Relaiswerte](acceptance/V6_STATION_RELAY_OFFSET_PLAN.md#nachweis-im-regulären-studio). Die normale Aktion speichert den Abstand unabhängig vom führenden Signal. ScummVM bestätigt die Freigabe für gleiche Werte und Abstand 3 in beiden Richtungen, keine Freigabe bei Abstand 4. Desktop und Handy exportieren bytegleich; beide bisherigen Endläufe bleiben.
+- **Export:** [Ressourcen im Spielpaket prüfen](acceptance/V6_EXPORT_RESOURCE_INSPECTION.md#nachweis-im-regulären-studio). Ein bestehendes SCUMM-ZIP öffnet sich ohne neuen Build; Desktop und Handy zeigen 144 Professor-Ressourcen. Fünf Kostüme können einzeln oder gesammelt in ihren Originalbytes entnommen werden. Ein fehlender Dateiindex wird klar gemeldet.
+- **Professor:** [Aktuelle Spielwerte in Archivlisten](acceptance/V6_LIVE_SELECTION_OPERANDS_PLAN.md#nachweis-im-regulären-studio). Wenn der Archivcode von 41 auf 7 wechselt, passt 41 nicht mehr. Die nummerierte Auswahl übernimmt aktuelle Werte oder den festgelegten Ersatz; ein ungültiger Registerplatz zählt nie als 0. Desktop und Handy exportieren bytegleich; beide bisherigen Endläufe bestanden.
+- **Professor:** [Mehrere erlaubte Archivcodes in einer Bedingung](acceptance/V6_PROFESSOR_CHOICE_CODES.md#mehrere-erlaubte-archivcodes). Der normale Vergleich akzeptiert 41, 7 oder 83, während 12 einen getrennten Zweig nimmt. Ungültige Registerplätze lösen die Bedingung nicht aus; eine leere Auswahl folgt dem ausdrücklich gewählten Ersatzwert oder ändert nichts. Am Desktop und Handy bytegleich und mit beiden bisherigen Endläufen bestätigt.
+- **Professor:** [Archivwerte per Platznummer zuordnen](acceptance/V6_PROFESSOR_CHOICE_CODES.md). Desktop und Handy exportieren bytegleich. In unverändertem ScummVM bleibt ohne Ersatzwert der vorige Code erhalten; mit Ersatzwert wird dieser auch nach dem Laden nachgewiesen. Beide Enden bleiben erhalten.
+- **Station 7:** [Kostüm für die nächste Speicherfreigabe vormerken](acceptance/V6_COSTUME_RESOURCE_PLAN.md#reihenfolge-bei-speicherdruck). Im bytegleichen Desktop-/Handy-Export kehrt ScummVM die Verdrängungsreihenfolge zweier ungetragener Kostüme um. Keines wird sofort entladen. Beide Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Vorgeladenes Kostüm schützen und wieder freigeben](acceptance/V6_COSTUME_RESOURCE_PLAN.md#speicherschutz-und-freigabe). Im bytegleichen Desktop-/Handy-Export bleibt das geschützte Kostüm beim ersten Speicherschub erhalten; nach der Freigabe verdrängt es erst der zweite Schub. Reservekostüme werden auch ohne vorhandenen Wechsel exportiert. Beide ursprünglichen Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Kostüm vor einem sichtbaren Wechsel vorbereiten](acceptance/V6_COSTUME_RESOURCE_PLAN.md#nachweis-im-regulären-studio). Desktop und Handy exportieren bytegleich. In unverändertem ScummVM lädt das Kostüm beim Alarmfeld, ohne das Aussehen zu ändern; der Wechsel am Statusfeld übernimmt die Studiofarben. Beide ursprünglichen Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Vorgeladenen Raum für die nächste Speicherfreigabe vormerken](acceptance/V6_ROOM_RETENTION_WITNESSES.md#reihenfolge-bei-speicherdruck). In unverändertem ScummVM ändert der bytegleiche Desktop-/Handy-Export die Verdrängungsreihenfolge zweier unbesuchter Räume, ohne einen sofort zu entladen. Beide Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Vorgeladenen Raum vor Verdrängung schützen und wieder freigeben](acceptance/V6_ROOM_RETENTION_WITNESSES.md#nachweis-im-regulären-studio). Der bytegleiche Desktop-/Handy-Export hält den Reaktor beim ersten Speicherschub. Aufheben führt erst unter erneutem Speicherdruck zur Verdrängung. Der normale Durchgang lädt ihn wieder; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Einen Zielraum vor dem Betreten laden](acceptance/V6_ROOM_PRELOAD_PLAN.md#nachweis-im-regulären-studio). Derselbe Desktop-/Handy-Export lädt den Reaktor beim Statusfeld, ohne ihn zu betreten. Im Kontrollprojekt lädt er erst an der Osttür; beide bisherigen Endläufe und der Kontrollspielstand bleiben erhalten. Expliziter Raumschutz bleibt offen.
+- **Station 7:** [Einen vorbereiteten Ton vor Verdrängung schützen und wieder freigeben](acceptance/V6_SOUND_RETENTION_PLAN.md#nachweis-im-regulären-studio). Derselbe Desktop-/Handy-Export hält den Ton beim ersten Speicherschub und lädt ihn nach Freigabe und zweitem Schub erst beim Abspielen neu. Beide bisherigen Endläufe bestanden. Vormerken ändert nachweislich die Verdrängungsreihenfolge, ohne den Ton sofort zu entladen.
+- **Station 7:** [Einen eigenen Ton vor dem ersten Abspielen laden](acceptance/V6_RESOURCE_LIFETIME_PLAN.md#nachweis-voc-vorladen). Desktop und Handy exportieren bytegleich. In unverändertem ScummVM bleibt die Vorbereitung stumm; ohne Vorladen wird der Ton erst beim Start geladen. Beide bisherigen Endläufe bestanden. Speicherhalteaktionen bleiben separat offen.
+- **Station 7:** [Einen spielweiten Ablauf beim Verlassen des Raums starten](acceptance/V6_ROOM_EXIT_EVENT_PLAN.md). Der bytegleiche Desktop-/Handy-Export löst die Nachbereitung an beiden Ausgängen aus. Rückwege starten sie nicht; Laden stellt ihren Prüfvermerk ohne neuen Start wieder her. Beide bisherigen Endläufe bleiben erhalten.
+- **Station 7:** [Einen spielweiten Ablauf beim Spielstart auslösen](acceptance/V6_GAME_START_EVENT_PLAN.md). Im normalen Studio angelegt, auf dem Telefon wieder geöffnet und bytegleich exportiert. Die Systembereitschaft läuft in unverändertem ScummVM einmal vor der ersten Eingabe; Rückkehr und Laden starten sie nicht erneut. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Eine Wartungsdiagnose aus zwei Räumen steuern](acceptance/V6_STATION_GAME_WIDE_DIAGNOSIS.md). Der reguläre Editor verknüpft denselben spielweiten Ablauf mit beiden Räumen. Im identischen ScummVM-Export läuft er über den Raumwechsel weiter, startet nicht doppelt und lässt sich im anderen Raum abbrechen. Beide bisherigen Endläufe bleiben erhalten.
+- **Leuchtturm:** [Raumkamera länger als zehn Sekunden halten](acceptance/V6_ROOM_CAMERA_HOLD_RANGE_PLAN.md). Die künstliche 600-Tick-Grenze ist entfernt; der Browser speichert 660 und öffnet die Karte mobil. ScummVM misst 2,08 gegen 11,20 Sekunden bis zum gleichen Schnitt und bestätigt beide bisherigen Endläufe.
+- **Station 7:** [Rätselzustände aus dem Hintergrundablauf setzen](acceptance/V6_ROOM_CUE_PUZZLE_STATE_PLAN.md). Derselbe Studio-Export zeigt den Befund nur nach natürlichem Abschluss; nach Quittieren und nach Rückkehr in den Raum bleibt der Abbruch sichtbar. Beide bisherigen Endläufe bestehen.
+- **Professor:** [Zwei veränderliche Spielwerte im normalen Editor vergleichen](acceptance/V6_COMPARE_LIVE_GAME_VALUES_PLAN.md). Derselbe Hinweis reagiert auf passende und falsche Zahlencodes; ungültige Auswahl löst keinen Vergleich aus. Der reguläre mobile Studio-Export ist bytegleich zum in ScummVM gespielten Export.
+- **Professor:** [Spielwert aus einem gewählten Archivfach für spätere Rätsel merken](acceptance/V6_GAME_VALUE_TRANSFER_PLAN.md). Die Auswahl allein verändert den gemerkten Wert nicht. Ungültige Auswahl und Laden erhalten den zuletzt gültigen Wert im unveränderten ScummVM.
+- **Professor:** [Spielzustand wählt den Listenplatz](acceptance/V6_STATE_LIST_DYNAMIC_INDEX_PLAN.md). Das Foto schreibt in das ausgewählte Archivfach statt in einen fest verdrahteten Platz. Der normale Editor speichert und öffnet den Ablauf mobil; Stock ScummVM bestätigt beide Fächer, Auswahl 0 ohne Änderung, Speichern/Laden und die bisherigen Enden.
+- **Professor:** [Einen gewählten Bereich einer Rätselwerteliste mischen](acceptance/V6_STATE_LIST_SHUFFLE_PLAN.md). Im normalen Studio gespeichert und mobil geöffnet; Stock ScummVM zeigt eine gültige neue Reihenfolge, unveränderte Randplätze und denselben Code nach Laden. Beide bisherigen Enden blieben erhalten.
+- **Professor:** [Zusammengehörige Rätselwerte in einer Werteliste verwalten](acceptance/V6_STATE_LISTS_PLAN.md). Drei Plätze im normalen Studio gespeichert und mobil wieder geöffnet; derselbe Export zeigt den neuen Hinweis nur mit dem richtigen mittleren Wert und nach Laden erneut. Beide bisherigen Enden bleiben erhalten.
+- **Station 7:** [Licht, Ton oder einen anderen Hintergrundablauf beim Betreten starten](acceptance/V6_STATION_ROOM_CUE.md#nachweis-beim-betreten-eines-raums-starten). Der im Studio gespeicherte Export startet über zwei echte Türen. Beim Verlassen verstummt der laufende Ton, bei Rückkehr startet der Ablauf erneut. Beide bisherigen Enden und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Rätsel im normalen Interaktionseditor an drei oder mehr Bedingungen knüpfen](acceptance/V6_INTERACTION_CONDITION_ROWS.md). Der mobil wieder geöffnete Export unterscheidet ursprüngliche Beschreibung, geschlossene und geöffnete Schleuse am selben Statusfeld. Beide bisherigen Endläufe und der native Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Am selben Objekt mehrere Hinweise aus verknüpften Zuständen erstellen](acceptance/V6_COMPOUND_LOOK_AT_VARIANTS.md). Vor dem Alarm bleibt die ursprüngliche Beschreibung; während und nach der Quittierung erscheinen zwei verschiedene Hinweise. Überlappende Varianten bleiben unzulässig.
+- **Station 7:** [Ein Spielverb ausblenden, sichtbar sperren und freigeben](acceptance/V6_VERB_AVAILABILITY_PLAN.md). Im normalen Studio gespeichert und wieder geöffnet; unverändertes ScummVM prüft Sichtbarkeit, Mausklicks und Taste. Beide bisherigen Endläufe bleiben erhalten.
+- **Leuchtturm:** [Inventarraster im normalen Studio ändern](acceptance/V6_INVENTORY_LAYOUT_PLAN.md). Standard und kompaktes Raster bestehen Rätsel, Speichern/Laden und den bisherigen Endlauf. Neun Gegenstände lassen sich im kompakten Raster korrekt auf drei Seiten anwählen.
+- **Station 7:** [Rätsel auf den Abstand eines bewegten Raumobjekts reagieren lassen](acceptance/V6_DISTANCE_ROOM_OBJECT.md). Im normalen Studio gespeichert und neu geöffnet; derselbe Export wählt nach Verschieben und Rückkehr die passende Reaktion. Beide Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Abstand zweier Figuren bei unveränderter Position](acceptance/V6_DISTANCE_ACTOR_SCALING.md). Derselbe Vergleich reagiert auf die tatsächliche Größe des Wartungsroboters; Hin- und Rückwechsel sowie beide Endläufe sind nativ nachgewiesen.
+- **Station 7:** [Rätsel auf einen festen Raumpunkt reagieren lassen](acceptance/V6_DISTANCE_ROOM_POINT.md). Im normalen Editor X/Y eingeben, außerhalb des Raums liegende Koordinaten abweisen, beide Varianten speichern und nativ bei unveränderter X-Position prüfen. Eine spätere Voreinstellung überschreibt eingegebene Raumfarben nicht mehr.
+- **Station 7:** [Rätsel auf tatsächlichen Abstand reagieren lassen](acceptance/V6_RELATIVE_DISTANCE.md). Dasselbe Statusfeld kann knapp unter, genau an und über einem Grenzwert verschieden reagieren. Das aufgenommene Relais zählt nicht mehr als Raumziel; beide ursprünglichen Enden bleiben erhalten.
+- **Station 7:** [Eine Figur am aktuellen Anlaufpunkt eines Raumobjekts einsetzen](acceptance/V6_PLACE_ACTOR_AT_OBJECT.md). Derselbe Schritt folgt dem verschobenen Ausgang; ein aufgenommenes Ziel versetzt die Figur nicht. Das Türziel ist auch nach Escape belegt. Beide ursprünglichen Enden bleiben erhalten.
+- **Station 7:** [Richtung nach Figur oder Raumobjekt wählen](acceptance/V6_FACE_NAMED_TARGET.md). Derselbe Ablauf richtet den Roboter je nach Standort der Technikerin nach Westen oder Osten aus. Die Drehung vor der Folgeaktion ist auch nach Escape belegt; beide bisherigen Enden bleiben erhalten.
+- **Studio-Start:** Der verwaltete Compiler lässt sich auch in einem frischen Debian-Dev-Container installieren, wenn das vorinstallierte, für Studio nicht benötigte Yarn-Archiv einen fehlenden Signaturschlüssel meldet. Der Installer verwendet dafür ausschließlich die signierte Debian-Basisquelle und verändert die systemweiten Paketquellen nicht. [Der unveränderte Startablauf](https://github.com/nauen/adventure_studio/actions/runs/47707062309/artifacts/16011797272) öffnet anschließend Leuchtturm ohne manuelle Compilerangabe und exportiert exakt die in [Stock ScummVM geprüften Spieldateien](https://github.com/nauen/adventure_studio/actions/runs/47676980069/artifacts/15999605940). Keine Freigabe der Distributionsphase.
+- **Station 7:** [Zu einer Figur oder zu einem benannten Raumobjekt laufen](acceptance/V6_WALK_TO_TARGET.md). Der im Studio gespeicherte und wieder geöffnete Export findet den Roboter auf beiden Seiten, läuft zum Anlaufpunkt der Tür und beendet dieselbe Bewegungsfolge auch nach frühem und mittlerem Escape. Beide Originalenden bleiben erhalten.
+- **Figuren und Kostüme:** [Bilder einzelner Kostümebenen visuell sortieren](acceptance/V6_COSTUME_LAYER_TIMELINE.md). Am Desktop bearbeiten, mobil wieder öffnen und denselben Station-7-Export in ScummVM spielen. Beide bisherigen Endläufe blieben erhalten.
+- **Figuren und Kostüme:** [Zwei Kostümebenen unabhängig animieren](acceptance/V6_AUTHOR_COSTUME_LAYERS.md). Der Pilot behält seine Körperbewegung; sein Signalarm läuft auf einer eigenen Ebene und verschwindet beim Stehen. Am Desktop erstellt, mobil erneut geöffnet und im identischen ScummVM-Export mit beiden bisherigen Endläufen bestätigt.
+- **Figuren und Kostüme:** [Kostüm mit Originalpalette herunterladen](acceptance/V6_STANDALONE_COSTUME_DOWNLOAD.md). Am Desktop und Handy dasselbe klassische COST, die passende Palette und optional Animationsnamen mit Präfix. Das Studio-Projekt bleibt bytegleich.
+- **Figuren und Kostüme:** [Kostümebenen beim Animationswechsel erhalten](acceptance/V6_COSTUME_LAYER_CONTEXT.md). Am Handy und am Desktop verschwindet die vordere Ebene beim Gehen und erscheint mit dem richtigen Bild wieder. Der Körper bleibt stehen; die Vorschau verändert weder Dateien noch Projekt.
+- **Figuren und Kostüme:** [Vorhandene SCUMM-Kostümanimation abspielen, pausieren oder bildweise ansehen](acceptance/V6_COSTUME_ANIMATION_VIEW.md). In zwei Browsergrößen läuft der Pilot im Kreis, hält Schritt 3 beim Pausieren und setzt bei Schritt 4 fort. Die einzelne Geste endet auf ihrem letzten Bild. Projekt und Quelldateien bleiben unverändert. Mehrschichtige Zustandswechsel und weitere native Formate bleiben offen.
+- **Figuren und Kostüme:** [Vorhandenes klassisches SCUMM-Kostüm mit externer Palette ansehen](acceptance/V6_COSTUME_VIEW_PLAN.md). Das originale Station-7-Bild blieb einschließlich Deckkraft pixelgleich; Größe und Anker werden angezeigt. Der Vorgang ändert das Projekt nicht. Animationswiedergabe bleibt offen.
+- **Station 7:** [Ein Objekt erst hinter einer geöffneten Abdeckung finden](acceptance/V6_OBJECT_VISIBILITY.md). Im normalen Raumeditor gespeichert und wieder geöffnet. Unverändertes ScummVM zeigt und akzeptiert den Schalter nur bei geöffneter Abdeckung, einschließlich Verbergen nach Schließen. Beide Ausgangsläufe bleiben erhalten.
+- **Station 7:** [Eine Figur anheben oder absenken und auf ihre Höhe reagieren](acceptance/V6_ACTOR_ELEVATION.md). Normal im Interaktionseditor gespeichert und wieder geöffnet; derselbe Export bewegt den Wartungsroboter nach oben, unter Bodenhöhe und zurück, ohne seine Laufposition zu ändern. Zwei Hinweise, beide ursprünglichen Enden und der Kontrollspielstand wurden in unverändertem ScummVM bestätigt.
+- **Professor:** [Eigenes Gesprächsthema derselben Figur anlegen](acceptance/V6_PROFESSOR_MULTIPLE_TOPICS_PLAN.md). Im normalen Dialogeditor angelegt, umbenannt, gespeichert und wieder geöffnet; Assistentin und Archivar schalten ihre zusätzlichen Themen mit Gegenständen frei. ScummVM erhält alte Auskünfte und beide bisherigen Endläufe.
+- **Station 7:** [Objekt-Zeitfenster länger als zehn Minuten einstellen](acceptance/V6_LONG_OBJECT_WINDOW.md). 601 Sekunden im normalen Studio gespeichert und wieder geöffnet; exakt derselbe Export läuft in ScummVM ab und weist die verspätete Schleusenöffnung ab.
+- **Station 7:** [Eine 129. globale Variable im normalen Studio anlegen](acceptance/V6_GLOBAL_VARIABLE_CAPACITY.md). Sie ist nach Wiederöffnen vorhanden und entscheidet im selben ScummVM-Export auch nach Laden über das Schleusen-Zeitfenster; beide Endläufe bleiben erhalten.
+- **Station 7:** [Beim Ansehen eines Objekts einen bedingten Hinweis zeigen](acceptance/V6_LOOK_AT_CLUE.md). Derselbe im normalen Editor angelegte, gespeicherte und wieder geöffnete Export zeigt in ScummVM erst die gewohnte Beschreibung und nach Zustandswechsel den Rätselhinweis. Beide Endläufe und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Ein Spielverb umbenennen und per neuer Taste auslösen](acceptance/V6_VERB_LABEL_AND_KEY_PLAN.md). Normal im Studio gespeichert, wieder geöffnet und bytegleich in ScummVM geprüft. Aus Open/O wird Scan/X, Rückstellung aktiviert O wieder; beide alten Enden und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Rätsel auf einen Zufallswert reagieren lassen](acceptance/V6_RANDOM_VALUE_PLAN.md). Im normalen Studio einen Bereich speichern, wieder öffnen und denselben Export spielen. Die Variable liefert im Normalweg und nach Escape nur −2, −1 oder 0; beide alten Enden und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Eine Meldung bestätigen lassen](acceptance/V6_MODAL_MESSAGE_PLAN.md). Im normalen Studio erstellt, bearbeitet und wieder geöffnet. Unverändertes ScummVM prüft denselben Export: lesbarer Text wartet auf Enter, erst dann erscheint die Folgemeldung. Beide alten Enden und der Kontrollspielstand bleiben erhalten.
+- **Station 7:** [Bildtext getrennt von Raummeldungen zeichnen](acceptance/V6_RASTER_TEXT_PLAN.md). Im normalen Studio bearbeitet, gespeichert, neu geöffnet und derselbe Export in ScummVM geprüft. Beide Textkanäle sind sichtbar, die NPC-Bilder und beide bisherigen Enden bleiben erhalten.
 - **Station 7:** [Rätsel auf die tatsächliche Zeichenebene einer Figur reagieren lassen](acceptance/V6_ACTOR_LAYER_CONDITION_PLAN.md). Drei Varianten im normalen Editor gespeichert und wieder geöffnet. Unverändertes ScummVM unterscheidet im selben Export 0, +1 und −1. Beide alten Enden und der Kontrollspielstand bleiben erhalten.
 - **Station 7:** [Raummeldung ohne sprechende Figur](acceptance/V6_ROOM_NOTICE_PLAN.md). Im normalen Editor anlegen, bearbeiten, speichern, erneut öffnen und denselben Export in ScummVM prüfen. Der Text erscheint an eigener und an Standardposition, ohne die NPC-Bilder zu ändern; beide Enden und Kontrollspielstand bleiben erhalten.
 - **Station 7:** [Zeichenreihenfolge überlappender Figuren ändern](acceptance/V6_ACTOR_DRAW_ORDER_PLAN.md). Im regulären Editor anlegen, speichern, wieder öffnen und denselben Export in ScummVM spielen. Ohne Positionswechsel wechselt der Vordergrund; Ebene 0 stellt ihn pixelgleich wieder her. Wand, beide Enden und Kontrollspielstand bleiben erhalten.

@@ -530,7 +530,8 @@ class LighthouseStoryTests(unittest.TestCase):
                     scummc_room_source(room), room.name, skippable.interaction_sequences,
                     skippable.actors, skippable.costumes, room)
                 self.assertEqual(skipped.count("shutdown();"), 1)
-                self.assertLess(skipped.index("} override {"), skipped.index("shutdown();"))
+                self.assertIn("try {", skipped)
+                self.assertRegex(skipped, r"\n\s*}\n\s*}\n\s*shutdown\(\);")
 
             # A native project may define more than one explicit ending;
             # it does not need the legacy demo arrival caption at all.

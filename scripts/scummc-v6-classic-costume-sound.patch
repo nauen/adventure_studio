@@ -1,0 +1,15 @@
+--- a/cost_parse.y
++++ b/cost_parse.y
+@@ -984,9 +984,9 @@
+             anim->cmd[anim->len] = cmd->type;       anim->len++;
+             break;
+           case COST_CMD_SOUND:
+-            if(anim->len+2 > COST_MAX_LIMB_CMDS) goto too_many_cmd;
+-            anim->cmd[anim->len] = cmd->type;       anim->len++;
+-            anim->cmd[anim->len] = cmd->arg[0].i;   anim->len++;
++            if(anim->len+1 > COST_MAX_LIMB_CMDS) goto too_many_cmd;
++            /* Classic ScummVM COST uses 0x71..0x78 as complete commands. */
++            anim->cmd[anim->len] = cmd->type + cmd->arg[0].i; anim->len++;
+             break;
+           }
+           cmd = cmd->next;

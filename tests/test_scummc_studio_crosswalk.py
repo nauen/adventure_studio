@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from scripts.render_scummc_studio_crosswalk import REFERENCE, render, rows
+from scripts.render_scummc_studio_crosswalk import REFERENCE, REVIEWED, markdown_text, render, rows
 
 
 class ScummCStudioCrosswalkTests(unittest.TestCase):
@@ -35,6 +35,21 @@ class ScummCStudioCrosswalkTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Restlücke"):
             rows(self.inventory, self.evidence)
 
+    def test_out_of_target_commands_remain_visible_without_counting_as_accepted(self):
+        entry = self.evidence["eintraege"]["builtin:fadeOut"]
+        entry.update(status="Nicht im v6-Ziel", studio="", export="Nur im anderen Zielinterpreter.",
+                     offen="", belege=[])
+        with self.assertRaisesRegex(ValueError, "Belegte Zielgrenze erforderlich"):
+            rows(self.inventory, self.evidence)
+        entry["belege"] = ["https://example.test/fixture"]
+        data = rows(self.inventory, self.evidence)
+        row = next(item for item in data if item["ID"] == "builtin:fadeOut")
+        self.assertEqual(row["Stand"], "Nicht im v6-Ziel")
+        self.assertIn("| Nicht im v6-Ziel |", markdown_text(data))
+        entry["studio"] = "Falscher Nachweis"
+        with self.assertRaisesRegex(ValueError, "keinen Studio-Nachweis"):
+            rows(self.inventory, self.evidence)
+
     def test_wrong_source_revision_is_rejected(self):
         self.evidence["upstream_commit"] = "different"
         with self.assertRaisesRegex(ValueError, "Quellrevision"):
@@ -49,8 +64,18 @@ class ScummCStudioCrosswalkTests(unittest.TestCase):
         self.assertIn("| [startSound]", markdown[sound:tools])
         self.assertIn("| [sld]", markdown[tools:])
         for row in rows(self.inventory, self.evidence):
-            count = markdown.count("| [" + row["ScummC-Name"] + "](")
-            self.assertEqual(count, int(row["Stand"] in ("Abgenommen", "Teilbelegt", "Prüfbedarf")))
+            count = markdown.count(f'[{row["ScummC-Name"]}]({row["Quelle"]})')
+            self.assertEqual(count, int(row["Stand"] in REVIEWED))
+
+    def test_identical_studio_paths_and_proofs_share_a_row_only_in_the_readable_view(self):
+        data = rows(self.inventory, self.evidence)
+        grouped = [line for line in markdown_text(data).splitlines()
+                   if line.startswith("| ") and "[dbgPrintAt]" in line]
+        self.assertEqual(len(grouped), 1)
+        self.assertIn("[dbgPrintMumble]", grouped[0])
+        self.assertNotIn("[sysPrintAt]", grouped[0])
+        self.assertEqual(sum(r["ID"] in ("builtin:dbgPrintAt", "builtin:dbgPrintMumble")
+                             for r in data), 2)
 
     def test_room_resource_rows_link_to_pinned_rules_without_counting_them_as_builtins(self):
         data = rows(self.inventory, self.evidence)
