@@ -9,4 +9,23 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: python scripts/render_scummc_studio_crosswalk.py --check
+      - name: Show exact generated view differences
+        run: |
+          python scripts/render_scummc_studio_crosswalk.py
+          git diff --stat
+          python - <<'PY'
+          import subprocess
+          from pathlib import Path
+          for f in ("scummc-studio-abgleich.csv", "SCUMMC_ABGLEICH.md"):
+              fname = f"docs/scumm-v6-reference/{f}"
+              before = subprocess.check_output(["git", "show", f"HEAD:{fname}"]).decode().splitlines()
+              after = Path(fname).read_text().splitlines()
+              print(f, len(before), len(after))
+              for i, (left, right) in enumerate(zip(before, after)):
+                  if left != right:
+                      k = next((k for k, (a, b) in enumerate(zip(left, right)) if a != b), min(len(left),len(right)))
+                      print(i, repr(left[max(0,k-25):k+160]), repr(right[max(0,k-25):k+160]))
+                      if i > 750:
+                          break
+          PY
+          git diff --exit-code --stat
