@@ -129,6 +129,13 @@ def midi_track_overview(raw: bytes) -> tuple[dict, ...]:
     } for number, track in enumerate(midi.tracks))
 
 
+def midi_playing_channels(raw: bytes) -> tuple[int, ...]:
+    """List zero-based channels with note starts, regardless of file track."""
+    return tuple(sorted({event.message[0] & 15
+                         for track in read_midi(raw).tracks for event in track.events
+                         if event.message[0] >> 4 == 9 and event.message[2] != 0}))
+
+
 def edit_midi_tracks(raw: bytes, *, strip=(), merge=(), output_type=None) -> bytes:
     """Preserve original track numbers in edits; use absolute time in merges."""
     midi = read_midi(raw)

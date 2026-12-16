@@ -51,8 +51,8 @@ class CharsetPlan:
 def validate_catalog(catalog: LanguageCatalog) -> None:
     if not _LANG.fullmatch(catalog.source_language):
         raise ValueError("Invalid source language")
-    if not 1 <= len(catalog.languages) <= 16 or tuple(sorted(set(catalog.languages))) != catalog.languages:
-        raise ValueError("Languages must be sorted, unique and bounded")
+    if not catalog.languages or tuple(sorted(set(catalog.languages))) != catalog.languages:
+        raise ValueError("Languages must be present, sorted and unique")
     if any(not _LANG.fullmatch(language) for language in catalog.languages):
         raise ValueError("Invalid language code")
     if catalog.source_language not in catalog.languages:

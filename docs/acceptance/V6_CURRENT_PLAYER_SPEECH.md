@@ -26,3 +26,35 @@ Editor pro Befehlsname. Belegt sind der über der Figur platzierte
 Gedanke und die fest zentrierte unvertonte Zeile. Rand, Schriftfarbe,
 dauerhafte Vorgaben und eingesprochene VOC-Aufnahmen nach Wechsel sind
 keine Ergebnisse dieses Nachweises.
+
+## Linksbündiger Text mit rechter Kante nach dem Figurenwechsel
+
+Der [separate Station-7-Lauf](https://github.com/nauen/adventure_studio/actions/runs/49411804458/artifacts/16819920514)
+bearbeitet die bestehende unvertonte Zeile im normalen Formular:
+„Spielfigur“, „Fest, linksbündig“, (112, 52), rechte Grenze 198.
+Die Werte blieben beim Wiederöffnen bei 430 px erhalten; beide
+Exporte sind bytegleich
+(`96e7c1cef1f12fae664158be993516c5d5f0a9f69f7c763712c62a23cbf1faae`).
+Unverändertes ScummVM zeigt nach dem Figurenwechsel links
+ausgerichteten Umbruch an der gesetzten Kante. Der gemeinsame
+Textkanal nutzt B8 47 und B8 43 nach der Sprecherauswahl mit B9 FE.
+Beide Enden, der Kontrollspielstand und der anschließende Gedanke
+nach Rückkehr zur vorherigen Spielfigur bleiben gleich. Es wurde
+kein neuer Editor und keine getrennte Alias-Schreibweise benötigt.
+
+## Sprechfarbe für benannte und aktuelle Figur
+
+Im [Station-7-Test](https://github.com/nauen/adventure_studio/actions/runs/49422493604/artifacts/16824334555)
+ändert der normale Editor „Actor Sprechfarbe“ vor zwei Textzeilen:
+Die namentlich gewählte Technikerin spricht in Grün (Palette 4), die
+als „Spielfigur“ gewählte Technikerin in Magenta (Palette 7).
+Unverändertes ScummVM zeigt je 940 Textpixel in der erwarteten Farbe.
+Beide Breiten exportieren bytegleich
+(`589544b2c76c1fec08896585bb9f79669dd893e7d601b2402bf6e3273c0781a3`);
+beide Enden und der Kontrollspielstand bleiben erhalten.
+
+Der [klassische v6-Sprechpfad](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L3498-L3511)
+verwendet bei einer Figur deren Sprechfarbe. Der Test belegt diese
+normale Autorenfunktion, nicht die getrennte Ausführung der
+Alias-Befehle `actorPrintColor` und `egoPrintColor`. Die Farbe einer
+Raummeldung ohne Figur folgt einem anderen Pfad.

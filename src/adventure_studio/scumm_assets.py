@@ -97,6 +97,11 @@ class RoomHotspot:
     shared_room_route: str | None = None
     initial_object_classes: tuple[int, ...] = ()
     extra_image_states: tuple[ObjectImageState, ...] = ()  # IM04 onward
+    initial_image_state: int | None = None  # None preserves automatic starts
+    image_walk_points: tuple[tuple[int, int, int], ...] = ()  # image, relative x, relative y
+
+    def image_walk_offset(self, number: int) -> tuple[int, int]:
+        return next(((x, y) for state, x, y in self.image_walk_points if state == number), (0, 0))
 
     def image_state(self, number: int) -> ObjectImageState | None:
         if number in (1, 2, 3):
@@ -323,6 +328,14 @@ def _validate_object_parents(room: RoomAsset) -> None:
         checked.update(path)
 
 
+def initially_hidden_objects(room: RoomAsset) -> set[str]:
+    """Collect generated objects whose visibility is managed by game rules."""
+    return ({rule.result_id for rule in room.combine_rules}
+            | {item for hotspot in room.hotspots for item in hotspot.talk_rewards}
+            | {choice.object_id for rule in room.talk_rules
+               for stage in (rule, *rule.stages) for choice in stage.choices})
+
+
 def _validate(room: RoomAsset) -> None:
     from .scumm_room_trns import validate_room_transparent_index
 
@@ -468,6 +481,28 @@ def _validate(room: RoomAsset) -> None:
         if (type(hotspot.authored_sprite) is not bool
                 or hotspot.authored_sprite and hotspot.sprite_pixels is None):
             raise ValueError("Authored IM01 requires an existing sprite")
+        start = hotspot.initial_image_state
+        if start is not None:
+            if (type(start) is not int or not 0 <= start <= MAX_OBJECT_IMAGE_STATE
+                    or hotspot.sprite_pixels is None
+                    or (start != 0 and hotspot.image_state(start) is None)):
+                raise ValueError(f"{room.name}/{hotspot.id}: Das Startbild muss ein vorhandenes Objektbild sein.")
+            if start != 0 and hotspot.id in initially_hidden_objects(room):
+                raise ValueError(f"{room.name}/{hotspot.id}: Dieses Objekt bleibt bis zum Rätsel oder Dialog verborgen.")
+        previous_state = 0
+        if not isinstance(hotspot.image_walk_points, tuple):
+            raise ValueError("Anlaufpunkte benötigen vorhandene, eindeutig ausgewählte Objektbilder.")
+        for point in hotspot.image_walk_points:
+            if (not isinstance(point, tuple) or len(point) != 3
+                    or any(type(value) is not int for value in point)):
+                raise ValueError("Anlaufpunkte benötigen ein Objektbild und ganzzahlige Koordinaten.")
+            number, x, y = point
+            if (not previous_state < number <= MAX_OBJECT_IMAGE_STATE
+                    or hotspot.image_state(number) is None):
+                raise ValueError("Anlaufpunkte benötigen vorhandene, eindeutig ausgewählte Objektbilder.")
+            if not all(-32768 <= value <= 32767 for value in (x, y)):
+                raise ValueError("Der Anlaufpunkt liegt außerhalb des nativen Koordinatenbereichs.")
+            previous_state = number
         indexed = hotspot.indexed_sprite_states
         if (type(indexed) is not tuple or any(type(i) is not int or not 1 <= i <= MAX_OBJECT_IMAGE_STATE for i in indexed)
                 or tuple(sorted(set(indexed))) != indexed):
@@ -1142,7 +1177,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                        authored_arrival: bool = False, use_source_ids=(),
                        combination_bindings=None, traversed_passages=frozenset(),
                        runtime_object_names=None, object_arrival: bool = False, shared_route_aliases=None,
-                       initial_class_symbols=None) -> str:
+                       initial_class_symbols=None, recipe_probe=None) -> str:
     shared_route_aliases = shared_route_aliases or {}
     # Assets still belong to the physical resource, even while the actor
     # and room scripts use a logical room number.
@@ -1346,10 +1381,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
         # flags bit 1 reverses the direction of palette cycling.
         parts.append(f"    cycle {cycle.name} = {{{cycle.period_ticks},"
                      f"{2 if cycle.reverse else 0},{cycle.first},{cycle.last}}};\n")
+    hidden = initially_hidden_objects(room)
     rewards = {item for hotspot in room.hotspots for item in hotspot.talk_rewards}
-    hidden = {rule.result_id for rule in room.combine_rules} | rewards
-    hidden.update(choice.object_id for rule in room.talk_rules
-                  for stage in (rule, *rule.stages) for choice in stage.choices)
     # ScummC resolves object symbols as it parses each script body. Explicit
     # forward declarations keep the generated helper independent of object
     # layout order (the complete object definitions follow below).
@@ -1363,13 +1396,20 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     for item_id in sorted(choices):
         parts.append(f"    object {item_id};\n")
     for index, (owner, canonical_index, rule) in enumerate(bindings):
+        before = after = ""
+        if recipe_probe is not None and index == recipe_probe[0]:
+            _, watches, label = recipe_probe
+            before = watches.phase_commands("before", label, room.palette, "        ")
+            after = watches.phase_commands("after", label, room.palette, "        ")
         parts.extend([
             f"    script combine_{index}() {{\n",
+            before,
             say(f"room.{owner.lower()}.combine.{canonical_index}.response", rule.response, 8),
             f"        setObjectOwner({rule.first_id}, 0);\n",
             f"        setObjectOwner({rule.second_id}, 0);\n",
             f"        pickupObject({rule.result_id}, {owner});\n",
             object_state_code(room, rule.result_id, " 0", "        "),
+            after,
             "    }\n",
         ])
     def reward_source(hotspot: RoomHotspot) -> str:
@@ -1406,9 +1446,13 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 stem = object_image_stem(hotspot.id, state)
                 masks = ", ".join(f'"{stem}Z{layer:02}.bmp"' for layer in range(1, len(image.masks) + 1))
                 mask_arg = f", {{ {masks} }}" if masks else ""
-                entries.append(f'{{ 0, 0, "{stem}.bmp"{mask_arg} }}')
+                walk_x, walk_y = hotspot.image_walk_offset(state)
+                entries.append(f'{{ {walk_x}, {walk_y}, "{stem}.bmp"{mask_arg} }}')
             parts.append(f'        states = {{ {", ".join(entries)} }};\n')
-            parts.append("        state = 0;\n" if hotspot.id in hidden else "        state = 1;\n")
+            start = hotspot.initial_image_state
+            if start is None:
+                start = 0 if hotspot.id in hidden else 1
+            parts.append(f"        state = {start};\n")
         classes = (["Pickable"] if hotspot.pickup else []) + [
             symbols[slot] for slot in sorted(hotspot.initial_object_classes)]
         if classes:

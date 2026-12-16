@@ -59,3 +59,16 @@ Beide bisherigen Spielenden und der Kontrollspielstand blieben erhalten.
 Der separate Laufweg der gerade ausgewählten Spielfigur statt der benannten
 Figur sowie die Rückkehr bei bereits laufender Sequenz wurden nicht
 eigens bezeugt.
+
+## Zonenwechsel mit wechselnder Spielfigur
+
+Ist „Aktuelle Spielfigur“ gewählt, übernimmt ein Figurenwechsel zuerst
+die aktuelle Zone der neuen Figur, ohne einen Betreten- oder
+Verlassen-Ablauf zu starten. Erst die folgende Bewegung zählt.
+Explizit benannte Figuren bleiben vom Wechsel unbeeinflusst.
+
+[Station 7 am Desktop, bei 430 px und im unveränderten ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49624628886/artifacts/16921825951):
+Der bereits rechts stehende Roboter übernimmt die Steuerung ohne
+Meldung. Beim tatsächlichen Gehen erscheinen danach Betreten, Verlassen
+und erneut Betreten. Beide bisherigen Enden und der Kontrollspielstand
+bleiben erhalten; die beiden Exporte sind bytegleich.

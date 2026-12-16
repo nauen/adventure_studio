@@ -39,3 +39,20 @@ def assemble_walkbox_resources(geometry: bytes, *, route_file: bytes | None = No
     combined = geometry[:geometry_end] + b"".join(_encode_block(tag, blocks[tag]) for tag in order)
     read_boxedit(combined)  # checks the supplied BOXM against this geometry's actual box count
     return combined
+
+# ScummC v6 writes this exact triplet when no walkbox inputs are supplied.
+# Its 2x2 dummy is not an authored walking area: importing it would switch
+# the Studio from unconstrained movement to walking inside that tiny box.
+_SCUMMC_DEFAULT_BOXD = bytes.fromhex(
+    "424f5844000000320200008300830083008300830083008300830000ff00"
+    "020002000400020004000400020004000000ff00"
+)
+_SCUMMC_DEFAULT_BOXM = _encode_block(b"BOXM", bytes.fromhex("000000ff010101ff"))
+_SCUMMC_DEFAULT_SCAL = _encode_block(b"SCAL", bytes(20))
+
+
+def is_scummc_default_walkbox_bundle(geometry: bytes, route_file: bytes | None,
+                                      scale_file: bytes | None) -> bool:
+    return (geometry, route_file, scale_file) == (
+        _SCUMMC_DEFAULT_BOXD, _SCUMMC_DEFAULT_BOXM, _SCUMMC_DEFAULT_SCAL
+    )

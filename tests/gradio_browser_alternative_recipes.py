@@ -58,23 +58,25 @@ def run(evidence):
         try:
             load(fixture)
             tab("Rätsel")
-            expect(page.locator("#story-recipe-select input")).to_have_value("WireRepair", timeout=30000)
-            for name, value in (("id", "TapeRepair"), ("title", "Repair with tape"),
-                                ("first", "Handle"), ("second", "Tape"), ("result-id", "Key")):
-                field = page.locator(f"#story-add-recipe-{name} textarea, #story-add-recipe-{name} input")
-                field.fill(value)
+            expect(page.locator("#story-recipe-select input")).to_have_value(
+                "Handle (Workshop) + Wire (Workshop) → Key (Workshop)", timeout=30000)
+            page.locator("#story-add-recipe-title textarea").fill("Repair with tape")
+            for name, value in (("first", "Handle"), ("second", "Tape"), ("result-id", "Key")):
+                field = page.locator(f"#story-add-recipe-{name}")
+                field.get_by_role("combobox").click()
+                field.get_by_role("option", name=f"{value} (Workshop)", exact=True).click()
             page.locator("#story-add-recipe").click(no_wait_after=True)
-            expect(story_report).to_have_value(re.compile("VORSCHAU.*recipe TapeRepair", re.S), timeout=60000)
+            expect(story_report).to_have_value(re.compile("VORSCHAU.*recipe Recipe1", re.S), timeout=60000)
             page.screenshot(path=str(evidence / "recipe-proposal.png"), full_page=True)
             page.get_by_role("button", name="Geprüfte Änderung jetzt übernehmen", exact=True).click(no_wait_after=True)
-            expect(story_report).to_have_value(re.compile("ÜBERNOMMEN:.*recipe TapeRepair", re.S), timeout=60000)
+            expect(story_report).to_have_value(re.compile("ÜBERNOMMEN:.*recipe Recipe1", re.S), timeout=60000)
             tab("Native Interaktionsabläufe")
             sync()
             saved = evidence / "alternative.studio.json"
             raw, native = save(saved)
             changed = parse_story_document(raw)
             assert changed.items == initial.items
-            assert changed.recipes == full.recipes[:2]
+            assert changed.recipes == (full.recipes[0], replace(full.recipes[1], id="Recipe1"))
             room, = parse_document(native).rooms
             assert len(room.combine_rules) == 2
             assert {r.result_id for r in room.combine_rules} == {"Key"}
@@ -84,9 +86,9 @@ def run(evidence):
             load(saved)
             tab("Rätsel")
             page.locator("#story-recipe-select input").click(no_wait_after=True)
-            page.get_by_role("option", name="TapeRepair", exact=True).click(no_wait_after=True)
-            for id_, value in (("title", "Repair with tape"), ("first", "Handle"),
-                               ("second", "Tape"), ("result", "Key")):
+            page.get_by_role("option", name="Handle (Workshop) + Tape (Workshop) → Key (Workshop)", exact=True).click(no_wait_after=True)
+            for id_, value in (("title", "Repair with tape"), ("first", "Handle (Workshop)"),
+                               ("second", "Tape (Workshop)"), ("result", "Key")):
                 expect(page.locator(f"#story-recipe-{id_} textarea, #story-recipe-{id_} input")).to_have_value(value, timeout=30000)
             page.screenshot(path=str(evidence / "recipe-reopened.png"), full_page=True)
             tab("Native Interaktionsabläufe")

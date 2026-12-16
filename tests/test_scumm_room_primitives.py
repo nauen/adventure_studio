@@ -77,11 +77,11 @@ class RoomNativePrimitiveTests(unittest.TestCase):
             persisted = next(h for r in composed.rooms if r.name == "Harbor"
                              for h in r.hotspots if h.id == "Door")
             self.assertEqual(persisted.open_object_zplane_pixels, saved.open_object_zplane_pixels)
-            with self.assertRaisesRegex(ValueError, "Bildzustand 2"):
+            with self.assertRaisesRegex(ValueError, "vorhandenen Objektbildzustand"):
                 import_object_zplane(first, "Harbor", "Key", str(png), 2)
-            with self.assertRaisesRegex(ValueError, "Bildzustand 3 benötigt ein vorhandenes drittes Objektbild"):
+            with self.assertRaisesRegex(ValueError, "vorhandenen Objektbildzustand"):
                 import_object_zplane(first, "Harbor", "Door", str(png), 3)
-            with self.assertRaisesRegex(ValueError, "Bildzustand 1, 2 oder 3"):
+            with self.assertRaisesRegex(ValueError, "vorhandenen Objektbildzustand"):
                 import_object_zplane(first, "Harbor", "Door", str(png), 4)
             Image.new("L", (8, 8), color=255).save(png)
             with self.assertRaisesRegex(ValueError, "exakt"):
@@ -100,13 +100,13 @@ class RoomNativePrimitiveTests(unittest.TestCase):
             clear, mask = root / "clear.png", root / "mask.png"
             Image.new("L", (16, 16), 0).save(clear)
             Image.new("L", (16, 16), 255).save(mask)
-            with self.assertRaisesRegex(ValueError, "ZP01 und ZP02"):
+            with self.assertRaisesRegex(ValueError, "ZP03 benötigt zuerst die vorherige Ebene"):
                 import_object_zplane(raw, "Harbor", "Door", str(mask), 1, 3)
             first = import_object_zplane(raw, "Harbor", "Door", str(clear), 1, 1)
-            with self.assertRaisesRegex(ValueError, "ZP01 und ZP02"):
+            with self.assertRaisesRegex(ValueError, "ZP03 benötigt zuerst die vorherige Ebene"):
                 import_object_zplane(first, "Harbor", "Door", str(mask), 1, 3)
             second = import_object_zplane(first, "Harbor", "Door", str(clear), 1, 2)
-            with self.assertRaisesRegex(ValueError, "ZP01 und ZP02 im offenen Bild"):
+            with self.assertRaisesRegex(ValueError, "ZP03 benötigt zuerst die vorherige Ebene"):
                 import_object_zplane(second, "Harbor", "Door", str(mask), 2, 3)
             final = import_object_zplane(second, "Harbor", "Door", str(mask), 1, 3)
             document = parse_document(final)
@@ -147,13 +147,13 @@ class RoomNativePrimitiveTests(unittest.TestCase):
             clear, mask = root / "clear.png", root / "mask.png"
             Image.new("L", (16, 16), 0).save(clear)
             Image.new("L", (16, 16), 255).save(mask)
-            with self.assertRaisesRegex(ValueError, "ZP01 und ZP02 im offenen Bild"):
+            with self.assertRaisesRegex(ValueError, "ZP03 benötigt zuerst die vorherige Ebene"):
                 import_object_zplane(raw, "Harbor", "Door", str(mask), 2, 3)
             first = import_object_zplane(raw, "Harbor", "Door", str(clear), 1, 1)
             first = import_object_zplane(first, "Harbor", "Door", str(clear), 1, 2)
             first = import_object_zplane(first, "Harbor", "Door", str(mask), 1, 3)
             open_first = import_object_zplane(first, "Harbor", "Door", str(clear), 2, 1)
-            with self.assertRaisesRegex(ValueError, "ZP01 und ZP02 im offenen Bild"):
+            with self.assertRaisesRegex(ValueError, "ZP03 benötigt zuerst die vorherige Ebene"):
                 import_object_zplane(open_first, "Harbor", "Door", str(mask), 2, 3)
             open_second = import_object_zplane(open_first, "Harbor", "Door", str(clear), 2, 2)
             final = import_object_zplane(open_second, "Harbor", "Door", str(mask), 2, 3)
@@ -198,11 +198,11 @@ class RoomNativePrimitiveTests(unittest.TestCase):
             clear, mask = root / "clear.png", root / "mask.png"
             Image.new("L", (16, 16), 0).save(clear)
             Image.new("L", (16, 16), 255).save(mask)
-            with self.assertRaisesRegex(ValueError, "ZP01, ZP02 und ZP03"):
+            with self.assertRaisesRegex(ValueError, "ZP04 benötigt zuerst die vorherige Ebene"):
                 import_object_zplane(raw, "Harbor", "Door", str(mask), 1, 4)
             first = import_object_zplane(raw, "Harbor", "Door", str(clear), 1, 1)
             first = import_object_zplane(first, "Harbor", "Door", str(clear), 1, 2)
-            with self.assertRaisesRegex(ValueError, "ZP01, ZP02 und ZP03"):
+            with self.assertRaisesRegex(ValueError, "ZP04 benötigt zuerst die vorherige Ebene"):
                 import_object_zplane(first, "Harbor", "Door", str(mask), 1, 4)
             third = import_object_zplane(first, "Harbor", "Door", str(clear), 1, 3)
             for layer in (1, 2, 3):
@@ -251,14 +251,14 @@ class RoomNativePrimitiveTests(unittest.TestCase):
             clear, mask = root / "clear.png", root / "mask.png"
             Image.new("L", (16, 16), 0).save(clear)
             Image.new("L", (16, 16), 255).save(mask)
-            with self.assertRaisesRegex(ValueError, "ZP01, ZP02 und ZP03"):
+            with self.assertRaisesRegex(ValueError, "ZP04 benötigt zuerst die vorherige Ebene"):
                 import_object_zplane(raw, "Harbor", "Door", str(mask), 2, 4)
             first = raw
             for layer in (1, 2, 3, 4):
                 first = import_object_zplane(first, "Harbor", "Door", str(clear), 1, layer)
             for layer in (1, 2):
                 first = import_object_zplane(first, "Harbor", "Door", str(clear), 2, layer)
-            with self.assertRaisesRegex(ValueError, "ZP01, ZP02 und ZP03"):
+            with self.assertRaisesRegex(ValueError, "ZP04 benötigt zuerst die vorherige Ebene"):
                 import_object_zplane(first, "Harbor", "Door", str(mask), 2, 4)
             third = import_object_zplane(first, "Harbor", "Door", str(clear), 2, 3)
             final = import_object_zplane(third, "Harbor", "Door", str(mask), 2, 4)
@@ -713,12 +713,12 @@ class RoomNativePrimitiveTests(unittest.TestCase):
             second = root / "im01-zp02.png"
             Image.new("L", (16, 16), 0).save(first)
             Image.new("L", (16, 16), 255).save(second)
-            with self.assertRaisesRegex(ValueError, "zunächst ZP01"):
+            with self.assertRaisesRegex(ValueError, "ZP02 benötigt zuerst die vorherige Ebene"):
                 import_object_zplane(raw, "Harbor", "Door", str(second), 1, 2)
             first_json = import_object_zplane(raw, "Harbor", "Door", str(first), 1)
             final_json = import_object_zplane(first_json, "Harbor", "Door", str(second), 1, 2)
             Image.new("L", (16, 16), 0).save(second)
-            with self.assertRaisesRegex(ValueError, "zunächst ZP01 im offenen Bild"):
+            with self.assertRaisesRegex(ValueError, "ZP02 benötigt zuerst die vorherige Ebene"):
                 import_object_zplane(final_json, "Harbor", "Door", str(second), 2, 2)
             document = parse_document(final_json)
             hotspot = next(h for h in document.rooms[0].hotspots if h.id == "Door")
@@ -756,7 +756,7 @@ class RoomNativePrimitiveTests(unittest.TestCase):
             clear_png, masked_png = root / "clear.png", root / "masked.png"
             Image.new("L", (16, 16), 0).save(clear_png)
             Image.new("L", (16, 16), 255).save(masked_png)
-            with self.assertRaisesRegex(ValueError, "zunächst ZP01 im offenen Bild"):
+            with self.assertRaisesRegex(ValueError, "ZP02 benötigt zuerst die vorherige Ebene"):
                 import_object_zplane(raw, "Harbor", "Door", str(masked_png), 2, 2)
             base = import_object_zplane(raw, "Harbor", "Door", str(masked_png), 1, 1)
             base = import_object_zplane(base, "Harbor", "Door", str(clear_png), 2, 1)

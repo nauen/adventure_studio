@@ -10,6 +10,7 @@ import re
 import sys
 from pathlib import Path
 
+from .scumm_actor_leave import ActorLeaveStep
 from .scumm_walk_target import (FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep,
                                 face_actor_target_source, place_actor_at_object_source, walk_actor_target_source)
 
@@ -1082,10 +1083,13 @@ def _music_targets(step):
     from .scumm_music_loop import MusicPositionStep
     from .scumm_music_queue import QueueMusicStartStep
     from .scumm_project import MusicCueStep, MusicLevelStep, SampleMusicStatusStep
+    from .scumm_music_parts import MusicPartStep
+    from .scumm_music_playback import MusicPlaybackStep
+    from .scumm_music_groups import AssignMusicGroupStep
 
     if isinstance(step, QueueMusicStartStep):
         return (step.source, step.music_id)
-    if isinstance(step, (MusicCueStep, MusicLevelStep, MusicPositionStep, SampleMusicStatusStep)) and step.music_id is not None:
+    if isinstance(step, (MusicCueStep, MusicLevelStep, MusicPositionStep, SampleMusicStatusStep, AssignMusicGroupStep, MusicPartStep, MusicPlaybackStep)) and step.music_id is not None:
         return (step.music_id,)
     return ()
 
@@ -1129,7 +1133,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                  runtime_object_names=None, room_cues=(), state_lists=(), graphic_verbs=(),
                                  music_markers=None, shared_route_aliases=None,
                                  project_verbs=(), action_bar_verbs=(), native_inspection=None, state_grids=(), absolute_controls=False,
-                                 text_slots=None, action_labels=None, notice_names=None, checkpoint_music_modes=()) -> str:
+                                 text_slots=None, action_labels=None, notice_names=None, checkpoint_music_modes=(),
+                                 music_groups=()) -> str:
     """Compile ordered, authored object-verb actions into native ScummC."""
     checkpoint_music_by_slot = dict(checkpoint_music_modes)
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
@@ -1142,6 +1147,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                 available_room_cues, game_variable_symbol, global_cue_symbol, room_cue_inputs, room_cue_layout,
                                 relative_value_snapshot_names, requires_ordered_value_commit)
     from .scumm_music_queue import MUSIC_QUEUE_QUERIES, ClearMusicQueueStep, QueueMusicStartStep, SampleMusicQueueStep, plan_queued_music
+    from .scumm_music_parts import MusicPartStep, music_part_command
+    from .scumm_music_playback import MusicPlaybackStep, music_playback_command
+    from .scumm_music_groups import MUSIC_GROUP_STEP_TYPES, music_group_command
     from .scumm_actor_movement_animation import (ActorMovementAnimationStep, movement_animation_command)
     from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
     from .scumm_room_notice import RoomNoticeStep, emit_room_notice, room_notice_literal
@@ -1160,12 +1168,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         text_slots = TextLayoutSlots.for_project(project_verbs, sequences)
     from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, room_object_membership_expression
     from .scumm_native_predicates import (ROOM_OBJECT_SCRIPT_RUNNING, ActorAnimationCountPredicate,
-                                          INVENTORY_POSSESSED, inventory_condition_item,
+                                          INVENTORY_POSSESSED, EMPTY_INVENTORY_POSITION, InventoryPositionPredicate, inventory_condition_item,
                                           NativePredicate, native_predicate_source)
     from .scumm_proximity import DistancePredicate
     from .scumm_actor_reset import ActorResetStep
     from .scumm_queued_actor_turn import ActorTurnPolicyStep, QueuedActorTurnStep
     from .scumm_actor_scale import ActorScaleStep, actor_scale_operations
+    from .scumm_actor_paths import ActorPathPolicyStep
     from .scumm_actor_palette_mapping import ActorPaletteStep
     from .scumm_palette_transition import RoomPaletteTransition
     from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer, palette_action_scummc
@@ -1213,6 +1222,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     list_lengths = {entry.id: len(entry.values) for entry in state_lists}
     grid_sizes = {entry.id: (len(entry.values), len(entry.values[0])) for entry in state_grids}
 
+    from .scumm_charset_switch import TextCharsetStep
+
     control_cues = {cue.id for cue in cues.values() if cue.controls_gameplay}
 
     def ordered_control_cue(step):
@@ -1226,7 +1237,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def ordered_value_steps(sequence):
         return tracks_verb_snapshots(sequence) or any(
-            requires_ordered_value_commit(step) or ordered_control_cue(step) for step in sequence.steps)
+            isinstance(step, TextCharsetStep) or requires_ordered_value_commit(step) or ordered_control_cue(step)
+            for step in sequence.steps)
 
     def valid_list_index(name):
         if grid := dynamic_grid_cell(name):
@@ -1414,13 +1426,21 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def actor_move_action(step, indent):
         actor = step.actor_id
+        ready = f"getActorRoom({actor}) == VAR_ROOM"
         if isinstance(step, WalkActorStep):
             commands = (f"walkActorTo({actor}, {step.x}, {step.y});",)
         elif isinstance(step, WaitActorStep):
-            commands = (f"waitForActor({actor});",)
+            if step.event == "redraw":
+                # A classic v6 update paints the room between script passes.
+                # waitForAnimation polls for a *clear* redraw flag, which a
+                # costume changing every update can reassert indefinitely.
+                ready += f" && getActorCostume({actor}) != 0"
+                commands = ("breakScript();",)
+            else:
+                commands = (f"waitForActor({actor});",)
         else:
             commands = (f"setCurrentActor({actor});", "setActorStanding();", "setCurrentActor(VAR_EGO);")
-        return (f"{indent}if (getActorRoom({actor}) == VAR_ROOM) {{\n"
+        return (f"{indent}if ({ready}) {{\n"
                 + "".join(f"{indent}    {command}\n" for command in commands)
                 + f"{indent}}}\n")
 
@@ -1483,6 +1503,13 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             name = local_cue_value(operand)
             return game_value_expression(operand) if name is None else temporaries[name]
 
+        if isinstance(step, RoomCueStep):
+            if step.operation == "start":
+                return start_cue(step.cue_id, indent, step.argument_bindings, temporaries=temporaries)
+            if step.operation == "stop":
+                return cancel_cue(step.cue_id, indent)
+            target = cue_symbols[step.cue_id]
+            return cue_bounded_wait(step.timeout_seconds, target, indent)
         if isinstance(step, CueTemporaryValue):
             return f"{indent}{step.scummc(temporaries[step.name], captured, game_variable_symbol)}\n"
         if isinstance(step, BranchCue):
@@ -1532,12 +1559,20 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             return f"{indent}{variable_assignment(step, local)}\n"
         return f"{indent}{palette_action_scummc(step)}\n"
 
-    def start_cue(cue_id, indent, bindings=()):
+    def cue_bounded_wait(seconds, target, indent):
+        return (f"{indent}ASCueWaitLeft = {seconds} * 60;\n"
+                f"{indent}while (ASCueWaitLeft > 0 && isScriptRunning({target})) {{\n"
+                f"{indent}    breakScript();\n"
+                f"{indent}    ASCueWaitLeft -= VAR_TIMER;\n{indent}}}\n")
+
+    def start_cue(cue_id, indent, bindings=(), *, temporaries=None):
         name = cue_symbols[cue_id]
         cue = cues[cue_id]
-        values = cue_call_values(room_cue_inputs(cue), bindings)
-        arguments = tuple(game_variable_symbol(value[4:]) if isinstance(value, str) else str(value)
-                          for value in values)
+        temporaries = temporaries or {}
+        values = cue_call_values(room_cue_inputs(cue), bindings, locals=temporaries)
+        arguments = tuple(str(value) if type(value) is int else
+                          temporaries[local_cue_value(value)] if local_cue_value(value) is not None
+                          else game_variable_symbol(value[4:]) for value in values)
         return indent + _cue_start(name, arguments, cue.native_start_flags) + "\n"
 
     def cancel_cue(cue_id, indent):
@@ -1701,8 +1736,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         predicate = sequence.condition_native
         later_action_targets.update(step.subject for step in sequence.steps
                                     if isinstance(step, SampleRoomPositionStep) and step.subject_kind != "actor")
-        if (isinstance(predicate, NativePredicate) and predicate.kind == INVENTORY_POSSESSED
-                and predicate.owner is not None):
+        if ((isinstance(predicate, NativePredicate) and predicate.kind == INVENTORY_POSSESSED
+                and predicate.owner is not None)
+                or (isinstance(predicate, InventoryPositionPredicate) and predicate.subject != EMPTY_INVENTORY_POSITION)):
             target = inventory_condition_item(predicate.subject, inventory_rooms, room_name)
             if "::" in target:
                 targets.add(target)
@@ -1806,7 +1842,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     local_handoff = any(cue.handoff_to is not None and cues[cue.handoff_to].scope == "room"
                         for cue in definitions.values())
-    if local_handoff:
+    local_calls = any(isinstance(step, RoomCueStep) and cues[step.cue_id].scope == "room"
+                      for cue in definitions.values() for step in walk_cue_actions(cue.steps))
+    if local_handoff or local_calls:
         # Declare in the usual definition order so existing local addresses
         # are unchanged even if an earlier routine transfers to a later one.
         declarations.extend(cue_signature(cue)[0] + ";\n"
@@ -1937,11 +1975,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
     def tracks_ordered_music(sequence):
         return sequence.skippable and any(isinstance(step, (SampleMusicStatusStep, SampleMusicQueueStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep,
-                                                               ReadMasterMusicLevelStep, SetMasterMusicLevelStep))
+                                                               ReadMasterMusicLevelStep, SetMasterMusicLevelStep, MusicPartStep, MusicPlaybackStep, *MUSIC_GROUP_STEP_TYPES))
                                           for step in sequence.steps)
 
     def is_ordered_music_action(step):
-        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep, SetMasterMusicLevelStep))
+        return (isinstance(step, (MusicCueStep, MusicLevelStep, MusicLoopStep, ClearMusicLoopStep, QueueMusicStartStep, ClearMusicQueueStep, StopAllMusicStep, SetMasterMusicLevelStep, MusicPartStep, MusicPlaybackStep, *MUSIC_GROUP_STEP_TYPES))
                 or isinstance(step, MusicPositionStep) and step.operation != "wait")
 
     def pending_music_positions(sequence):
@@ -2001,12 +2039,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         # Escape must preserve action order instead of teleporting to that destination.
         return sequence.skippable and (tracks_ordered_camera(sequence) or
             any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep,
-                                  StopActorStep, ActorResetStep, QueuedActorTurnStep, ActorTurnPolicyStep,
+                                  StopActorStep, ActorLeaveStep, ActorResetStep, QueuedActorTurnStep, ActorTurnPolicyStep, ActorPathPolicyStep,
                                   SampleRoomPositionStep, SavedActorPositionStep, RemovePlacedPropStep))
                 for step in sequence.steps))
 
     ordered_motion = (MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, WalkActorTargetStep,
-                      StopActorStep, ActorResetStep, QueuedActorTurnStep, ActorTurnPolicyStep, WaitActorStep, MoveObjectStep, StampRoomObjectStep, RemovePlacedPropStep, ObjectStateStep, PickupObjectStep,
+                      StopActorStep, ActorLeaveStep, ActorResetStep, QueuedActorTurnStep, ActorTurnPolicyStep, ActorPathPolicyStep, WaitActorStep, MoveObjectStep, StampRoomObjectStep, RemovePlacedPropStep, ObjectStateStep, PickupObjectStep,
                       InventoryHandoffStep, CombineInventoryStep, ActorWalkPaceStep, ActorScaleStep,
                       ActorCostumeStep, ActorMovementAnimationStep, FaceActorStep,
                       FaceActorTargetStep, PlaceActorAtObjectStep)
@@ -2095,8 +2133,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(show_screen_overlay(step.symbol, step.x, step.y, step.seconds,
                                     "            ", width=step.width, height=step.height,
                                     timer="ASAnimationWaitLeft"))
-            elif isinstance(step, DrawScreenRectangleStep):
+            elif isinstance(step, TextCharsetStep):
                 instructions.append(f"            {step.scummc()}\n")
+            elif isinstance(step, DrawScreenRectangleStep):
+                instructions.append(f"            {step.scummc(sequence.playfield_bounds)}\n")
             elif isinstance(step, ObjectImageCursorStep):
                 instructions.extend(f"            {line}\n" for line in step.scummc(
                     inventory_rooms or (room_asset,), room_name, sequence.playfield_bounds))
@@ -2222,6 +2262,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                      f"            setCurrentActor({step.actor_id});\n",
                                      f"            setActorZClip({transfer_plane(step)});\n",
                                      "            setCurrentActor(VAR_EGO);\n"))
+            elif isinstance(step, ActorLeaveStep):
+                instructions.append(step.scummc("            "))
             elif isinstance(step, (WalkActorStep, WaitActorStep, StopActorStep)):
                 instructions.append(actor_move_action(step, "            "))
             elif isinstance(step, WalkActorTargetStep):
@@ -2235,7 +2277,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            if (getActorRoom({step.actor_id}) == VAR_ROOM) {{\n")
                 instructions.extend(f"                {line}\n" for line in (*step.scummc(), "setCurrentActor(VAR_EGO);"))
                 instructions.append("            }\n")
-            elif isinstance(step, (ActorResetStep, ActorTurnPolicyStep)):
+            elif isinstance(step, (ActorResetStep, ActorTurnPolicyStep, ActorPathPolicyStep)):
                 instructions.extend(f"            {line}\n" for line in (*step.scummc(), "setCurrentActor(VAR_EGO);"))
             elif isinstance(step, WaitRoomObjectStep):
                 instructions.append(native_bounded_wait(step.timeout_seconds, f"isRoomScriptRunning({step.object_id})"))
@@ -2367,6 +2409,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 if (bounds := valid_list_index(step.name)) is not None:
                     query = f"if ({bounds}) {{ {query} }}"
                 instructions.append(f"            {query}\n")
+            elif isinstance(step, MusicPlaybackStep):
+                instructions.append(f"            {music_playback_command(step, music_symbol)}\n")
+            elif isinstance(step, MusicPartStep):
+                instructions.append(f"            {music_part_command(step, music_symbol)}\n")
+            elif isinstance(step, MUSIC_GROUP_STEP_TYPES):
+                instructions.append(f"            {music_group_command(step, music_groups, music_symbol)}\n")
             elif isinstance(step, MusicLevelStep):
                 command = (named_level(step) if step.music_id is not None else
                            f"imPlayerFade({room_asset.music_id}, {step.native_volume}, {step.centiseconds});")
@@ -2479,7 +2527,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.append(line(step.sound_id, step.text, "            ", step.native_mouth_ticks))
             else:
                 raise ValueError("Unsupported native interaction step")
-            if ((track_variables and isinstance(step, (BranchCue, CueCases, GameplayControlStep, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, CalculateWithNamedFormula, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
+            if ((track_variables and isinstance(step, (BranchCue, CueCases, GameplayControlStep, TextCharsetStep, RemapSharedRoomRouteStep, SetGameVariableStep, CalculateGameValueStep, CalculateWithNamedFormula, SelectGameValueStep, MeasureGameValueGapStep, ShuffleStateListStep,
                                                      SampleGameStateStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep,
                                                      SetCaptionValueStep, CopyGlyphCodeStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
                     or (track_variables and (ordered_control_cue(step)
