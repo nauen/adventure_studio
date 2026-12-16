@@ -1,0 +1,18 @@
+name: Read first language editor server log
+on:
+  push:
+    branches:
+      - diagnostics/language-editor-first-run-log-20261216
+permissions:
+  actions: read
+jobs:
+  log:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49845176003
+          name: v6-language-menu-capacity
+          path: /tmp/language-run
+      - run: find /tmp/language-run -name gradio.log -exec tail -n 180 {} \;
