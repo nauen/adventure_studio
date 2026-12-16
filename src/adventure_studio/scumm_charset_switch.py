@@ -5,6 +5,7 @@ TEXT_CHARSET_LABELS = {
     "alternate": "Alternative Spielschrift verwenden",
     "standard": "Standard-Spielschrift verwenden",
 }
+TEXT_CHARSET_COLORS_KIND = "Farben der Spielschrift zuordnen"
 _SYMBOLS = {"standard": "chtest", "alternate": "ASAlternateCharset"}
 
 
@@ -18,6 +19,33 @@ class TextCharsetStep:
 
     def scummc(self):
         return f"initCharset(ResRoom::{_SYMBOLS[self.choice]});"
+
+
+@dataclass(frozen=True)
+class TextCharsetColorsStep:
+    """Set all sixteen native ink colors for the current text charset."""
+
+    palette_indices: tuple[int, ...]
+
+    def __post_init__(self):
+        if (type(self.palette_indices) is not tuple or len(self.palette_indices) != 16
+                or any(type(index) is not int or not 0 <= index <= 255 for index in self.palette_indices)):
+            raise ValueError("Genau 16 ganze Raumfarbnummern von 0 bis 255 eingeben.")
+
+    @classmethod
+    def from_text(cls, value):
+        try:
+            entries = tuple(int(part) for part in (value or "").split(","))
+        except (AttributeError, ValueError) as error:
+            raise ValueError("Die 16 Raumfarbnummern mit Kommas trennen.") from error
+        return cls(entries)
+
+    def text(self):
+        return ", ".join(map(str, self.palette_indices))
+
+    def scummc(self):
+        # ScummVM consumes all 16 entries, not just the changed colors.
+        return f"setCharsetColors([{self.text()}]);"
 
 
 def install_charset_switch(source, header, *, alternate_filename=None):

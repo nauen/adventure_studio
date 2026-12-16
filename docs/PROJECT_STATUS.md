@@ -437,6 +437,20 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
   unverändert. Der Diagnosecommit ergänzt nur den isolierten Testauslöser.
   Keine vollständige Core-/Browser-Regression oder Phase-2-Abnahme.
 
+### Erledigt: Mehrfarbige Spielhinweise mit der Raumpalette verbunden
+
+- [PR #1022](https://github.com/nauen/adventure_studio/pull/1022):
+  Eine vorhandene mehrfarbige Spielschrift und die Palette zusammen
+  verwenden. Die 16 Farbplätze sind ein normaler Interaktionsschritt.
+  Der [Nachweis in Station 7](https://github.com/nauen/adventure_studio/actions/runs/49857585781/artifacts/17029162951) für
+  `e6b4b518a36a155746cdd46d622bbd52f1127c09` zeigt: gleicher Schriftzug, nur der gewählte Farbplatz
+  wechselt. Wiederholungen haben pixelgleiche Farbflächen. Desktop
+  und 430-Pixel-Ansicht speichern und exportieren bytegleich; das
+  exakt so verlinkte Paket bewahrt in unverändertem ScummVM beide
+  Enden und den Kontrollspielstand. 15 gezielte Tests sind grün.
+  Der Nachweis gilt für die Raummeldung der aktiv gewählten Schrift,
+  nicht für andere Textkanäle oder die Gesamtphase.
+
 ### Erledigt: Spielübersetzungen über Sprachgruppen hinweg bearbeiten
 
 - [PR #1005](https://github.com/nauen/adventure_studio/pull/1005):
@@ -464,15 +478,16 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 ### Danach
 
-- **Mehrfarbige Spielhinweise mit der Raumpalette verbinden
-  (`setCharsetColors`).** Für eine vorhandene mehrfarbige Spielschrift
-  im normalen Text-/Interaktionseditor eine Zeichenfarbe und eine
-  Raumfarbe auswählen, speichern und bei 430 px wieder öffnen. Beide
-  regulären Ansichten müssen bytegleich exportieren. In unverändertem
-  ScummVM soll eine Station-7-Gegenprobe zeigen, dass nur die gewählte
-  Zeichenfarbe beim entsprechenden Hinweis wechselt und beide Endläufe
-  erhalten bleiben. Das ist der erste Autorenweg für diese native
-  Zuordnung, keine Erweiterung des Schrift-Designers.
+- **Folgeaktion erst nach einem stabil gezeichneten Figurenbild starten
+  (`waitForAnimation`).** Im normalen Interaktionseditor für eine
+  gewählte Figur einen vom bloßen nächsten Bild und vom Animationsmarker
+  getrennten Wartepunkt speichern und bei 430 px wieder öffnen. In der
+  Station-7-Gegenprobe muss der bytegleiche Desktop-/Handy-Export in
+  unverändertem ScummVM beim endlichen Fall erst nach dem gewählten
+  Zeichenstatus fortfahren; der Kontrollfall mit Daueranimation darf
+  den Ablauf nicht unbemerkt festsetzen. Nativen Befehl, Studio-Wartepunkt
+  und eine mögliche native Zielgrenze getrennt belegen, keine Aussage zum
+  allgemeinen Animationsende ableiten. Beide bisherigen Endläufe bleiben Pflicht.
 
 **Bisherige Teilnachweise:**
 - **Spielpaket:** [Objektzustände als indizierte PNGs wiederverwenden](acceptance/V6_EXPORT_OBJECT_FRAMES_PLAN.md#nachweis-im-regulären-studio). Zwei Zustände des Fensterpults am Desktop und Handy; Wiederimport erhält beide nativen Spieldateien exakt.
