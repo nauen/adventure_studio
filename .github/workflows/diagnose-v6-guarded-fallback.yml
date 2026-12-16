@@ -1,0 +1,51 @@
+name: 'Station 7: Ersatzreaktionen für Zustandsvarianten'
+on:
+  push:
+    branches: ['diagnostics/v6-guarded-fallback']
+permissions:
+  contents: read
+jobs:
+  guarded-fallback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser and native tools
+        run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo apt-get -y --no-install-recommends install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick
+      - name: Build pinned ScummC v6 profile
+        run: |
+          bash .devcontainer/install-scummc.sh
+          echo "ADVENTURE_STUDIO_SCUMMC=$HOME/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2" >> "$GITHUB_ENV"
+      - name: Verify authored fallback, existing variants and regular form
+        run: PYTHONPATH=tests:. python -m unittest test_unmatched_interaction_fallback test_unhandled_action_room_cue test_v6_object_fallback test_source_bound_use
+      - name: Start regular Studio
+        env:
+          CODESPACES: 'true'
+        run: |
+          mkdir -p /tmp/guarded-fallback
+          nohup python -m adventure_studio.studio_gradio >/tmp/guarded-fallback/gradio.log 2>&1 </dev/null &
+          for trial in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/guarded-fallback/gradio.log
+          exit 1
+      - name: Enable the route in the regular editor and reopen at 430px
+        timeout-minutes: 25
+        run: python tests/check_v6_guarded_fallback.py browser /tmp/guarded-fallback
+      - name: Replay missed and matched routes, native fallback precedence and both endings
+        timeout-minutes: 18
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_guarded_fallback.py native /tmp/guarded-fallback
+      - name: Keep exact evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v6-guarded-fallback
+          path: /tmp/guarded-fallback
+          if-no-files-found: ignore
