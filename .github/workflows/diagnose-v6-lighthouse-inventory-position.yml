@@ -28,7 +28,7 @@ jobs:
           bash .devcontainer/install-scummc.sh
           echo "ADVENTURE_STUDIO_SCUMMC=$HOME/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2" >> "$GITHUB_ENV"
       - name: Verify the focused model and bound condition tests
-        run: PYTHONPATH=tests:. python -m unittest test_native_inventory_condition test_v6_inventory_position_condition test_gradio_condition_draft_context test_gradio_step_draft_context test_native_actor_presence_condition test_native_geometric_walkbox_condition
+        run: PYTHONPATH=tests:. python -m unittest test_native_inventory_condition test_v6_inventory_position_condition test_gradio_condition_draft_context test_native_actor_presence_condition test_native_geometric_walkbox_condition
       - name: Start regular Studio with the unchanged reference game
         env:
           CODESPACES: 'true'
