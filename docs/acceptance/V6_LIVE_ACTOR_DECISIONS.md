@@ -8,21 +8,20 @@ es ist weder ein Zielpunkt noch eine vorab gespeicherte Spielvariable.
 Ein geplanter Schritt soll erst nach dem tatsächlichen Lauf beginnen können,
 ohne dafür eine globale Hilfsvariable regelmäßig nachzuführen.
 
-## Ausstehender Studio- und Spielnachweis
+## Nachweis: Hintergrundablauf in Station 7
 
-- In Station 7 im vorhandenen Service-Raum dieselbe benannte Figur in einem
-  laufenden Wenn/Sonst-Schritt auswählen. Während des realen Laufens soll der
-  eine Zweig sichtbar werden, nach dem Anhalten der andere. In derselben
-  gespeicherten Folge die X- oder Y-Position gegen einen sichtbaren Zielwert
-  prüfen und den gemeinsamen Folgeschritt behalten.
-- In der gewöhnlichen Ablaufbearbeitung speichern und bei 1440 und 430 Pixeln
-  öffnen. Sichtbare Namen statt IDs auswählen; keine Projektdatei bearbeiten.
-  Die normalen Exportdateien sind bytegleich.
-- Unverändertes ScummVM misst die tatsächlich bewegte und die stehende
-  Figur, die richtige Koordinate und den Folgeschritt. In einer
-  überspringbaren Interaktion muss eine noch nicht ausgeführte Entscheidung
-  nach einem davor liegenden Positionswechsel ausgewertet werden.
-  Beide Stationsenden und der Kontrollspielstand bleiben erhalten.
+Im normalen Ablaufeditor wurde der Wartungsroboter nach Namen ausgewählt.
+Die gespeicherte Folge fragt Bewegung während der Fahrt, Stillstand nach
+der Fahrt und die X-Position am Ziel ab. Bei 1440 und 430 Pixeln wieder
+geöffnet; die normalen Spielarchive waren bytegleich (SHA-256:
+`fced60275b10052a2f73798ba03e7cc06323a345228d5781f0a3b5ae5494eefd`).
 
-Die Spieldateien einer alten Szene ohne neue Zustandsquelle müssen sich
-nicht ändern. Die Option zur Testdiagnose bleibt vom normalen Export getrennt.
+Im unveränderten ScummVM erreicht die erste Fahrt alle drei Prüfschritte
+und den gemeinsamen Folgeschritt (15). Erneutes Auslösen am Ziel lässt
+nur den Bewegungszweig aus (14). Beide bisherigen Enden und der
+Kontrollspielstand bleiben erhalten. [Studio- und Spielnachweis](https://github.com/nauen/adventure_studio/actions/runs/49733116194/artifacts/16969419354).
+
+Y-Abfragen, die Auswahl im Interaktionsablauf und die Reihenfolge bei
+Escape sind in gezielten Modell-/Exporttests geprüft. Der verlinkte
+Spieltest belegt dagegen nur Bewegung und X im Hintergrundablauf.
+2-V6 bleibt offen.
