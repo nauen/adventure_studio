@@ -980,12 +980,18 @@ class RoomCueStep:
     operation: str
     timeout_seconds: int | None = None
     argument_bindings: tuple[tuple[str, int | str], ...] = ()
+    result_target: str | None = None
 
     def __post_init__(self):
         if self.operation != "start" and self.argument_bindings != ():
             raise ValueError("Nur das Starten eines Hintergrundablaufs verwendet Startwerte.")
         if self.operation not in ("start", "stop", "wait", *SCRIPT_CACHE_OPCODES):
             raise ValueError("Unbekannte Aktion für den Hintergrundablauf.")
+        if self.result_target is not None and (self.operation != "start"
+                or not isinstance(self.result_target, str)
+                or (local_cue_value(self.result_target) is None
+                    and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.result_target) is None)):
+            raise ValueError("Für das Ergebnis einen Spielwert oder temporären Wert wählen.")
         if self.operation == "wait":
             validate_timed_wait_seconds(self.timeout_seconds)
         elif self.timeout_seconds is not None:
@@ -1019,6 +1025,7 @@ class RoomCue:
     unhandled_action_verb: str | None = None
     inventory_update_item: str | None = None
     zone_trigger: WalkZoneTrigger | None = None
+    result_value: int | str | None = None
 
     @property
     def controls_gameplay(self) -> bool:
@@ -1067,6 +1074,13 @@ INTERACTION_SEQUENCE_VERBS = ("Push", "Pull", "Open", "Close", "TalkTo", "Use", 
 INTERACTION_SEQUENCE_CHOICES = (*INTERACTION_SEQUENCE_VERBS[:-1], (OBJECT_FALLBACK_LABEL, OBJECT_FALLBACK_VERB))
 
 
+def allows_unmatched_interaction_fallback(verb):
+    # Existing LookAt/TalkTo/Use scripts own their fallback path; WalkTo
+    # fails closed rather than bypassing an authored traversal condition.
+    from .scumm_verb_presentation import CUSTOM_VERB_ID
+    return verb in ("Push", "Pull", "Open", "Close") or CUSTOM_VERB_ID.fullmatch(verb) is not None
+
+
 @dataclass(frozen=True)
 class InteractionSequence:
     """Ordered native actions initiated by a room object verb."""
@@ -1094,6 +1108,7 @@ class InteractionSequence:
     pause_background: bool = False
     playfield_bounds: tuple[int, int] | None = None
     condition_groups: tuple[tuple[int, int], ...] = ()
+    fallback_when_unmatched: bool = False
 
     @property
     def condition_tail(self) -> tuple[tuple[str, str, str, ComparisonValue], ...]:
@@ -1203,10 +1218,13 @@ def _encode_pixels(pixels: bytes | None) -> str | None:
 def authored_value_references(document: GameDocument) -> set[str]:
     steps = (step for block in document.interaction_sequences for step in walk_cue_actions(block.steps))
     from_cues = (step for cue in document.room_cues for step in walk_cue_actions((*cue.steps, *cue.on_cancel)))
-    names = set()
+    names = {cue.result_value for cue in document.room_cues
+             if isinstance(cue.result_value, str) and local_cue_value(cue.result_value) is None}
     for step in chain(steps, from_cues):
         if isinstance(step, RoomCueStep):
             names.update(value[4:] for _, value in step.argument_bindings if isinstance(value, str) and value.startswith("var:"))
+            if step.result_target is not None and local_cue_value(step.result_target) is None:
+                names.add(step.result_target)
         elif isinstance(step, SetGameVariableStep):
             names.add(step.name)
             if isinstance(step.value, str):
@@ -1557,7 +1575,8 @@ def _step_dict(step) -> dict:
         else {"type": "room_cue", "cue_id": step.cue_id, "operation": step.operation,
               **({"timeout_seconds": step.timeout_seconds} if step.operation == "wait" else {}),
               **({"argument_bindings": [list(binding) for binding in step.argument_bindings]}
-                 if step.argument_bindings else {})}
+                 if step.argument_bindings else {}),
+              **({"result_target": step.result_target} if step.result_target is not None else {})}
         if isinstance(step, RoomCueStep)
         else {"type": "wait_script_updates", **vars(step)}
         if isinstance(step, WaitScriptUpdates)
@@ -1665,6 +1684,7 @@ def document_dict(document: GameDocument) -> dict:
                                         **({"requires_inventory": list(sequence.requires_inventory)}
                                            if sequence.requires_inventory else {}),
                                         **({"skippable": True} if sequence.skippable else {}),
+                                        **({"fallback_when_unmatched": True} if sequence.fallback_when_unmatched else {}),
                                         **({"block_input": True} if sequence.block_input else {}),
                                         **({"hide_cursor": True} if sequence.hide_cursor else {}),
                                         **({"pause_background": True} if sequence.pause_background else {}),
@@ -1694,6 +1714,7 @@ def document_dict(document: GameDocument) -> dict:
              **({"allow_parallel_starts": True} if cue.allow_parallel_starts else {}),
              **({"handoff_to": cue.handoff_to} if cue.handoff_to is not None else {}),
              **({"repetitions": cue.repetitions} if cue.repetitions != 1 else {}),
+             **({"result_value": cue.result_value} if cue.result_value is not None else {}),
              **({"repeat_until_stopped": True} if cue.repeat_until_stopped else {}),
              **({"scope": cue.scope} if cue.scope != "room" else {})}
             for cue in document.room_cues]} if document.room_cues else {}),
@@ -2604,6 +2625,20 @@ def _validate_document(document: GameDocument) -> None:
         sound_ids = {asset.id for asset in (*document.sound_assets, *document.device_sound_assets)
                      if asset.room == room.name}
         local_names = set(room_cue_temporaries(cue))
+        if cue.result_value is not None:
+            value = cue.result_value
+            if type(value) is int:
+                if not -32768 <= value <= 32767:
+                    raise ValueError("Die feste Ergebniszahl liegt außerhalb des nativen Skriptworts.")
+            elif isinstance(value, str):
+                local = local_cue_value(value)
+                if (local is not None and local not in local_names
+                        or local is None and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", value) is None):
+                    raise ValueError("Für das Ergebnis einen Spielwert oder temporären Wert dieses Ablaufs wählen.")
+            else:
+                raise ValueError("Für das Ergebnis eine Zahl oder einen vorhandenen Wert wählen.")
+            if cue.handoff_to is not None:
+                raise ValueError("Eine Übergabe beendet den Ablauf vor der Ergebnisrückgabe.")
         cue_actions = (*((step, False) for step in walk_cue_actions(cue.steps)),
                        *((step, True) for step in walk_cue_actions(cue.on_cancel)))
         for step, cancelling in cue_actions:
@@ -2771,6 +2806,10 @@ def _validate_document(document: GameDocument) -> None:
             sequence_groups.setdefault(identity, []).append(sequence)
         if not isinstance(sequence.steps, tuple) or not sequence.steps:
             raise ValueError("Interaction sequence requires ordered steps")
+        if (type(sequence.fallback_when_unmatched) is not bool or
+                sequence.fallback_when_unmatched and
+                (sequence.story_generated or not allows_unmatched_interaction_fallback(sequence.verb))):
+            raise ValueError("Für dieses Verb ist keine zusätzliche Ersatzreaktion verfügbar.")
         if type(sequence.skippable) is not bool or type(sequence.story_generated) is not bool:
             raise ValueError("Interaction skip and Story ownership settings must be boolean")
         if any(type(value) is not bool for value in (sequence.block_input, sequence.hide_cursor, sequence.pause_background)):
@@ -3144,6 +3183,13 @@ def _validate_document(document: GameDocument) -> None:
                 elif (not isinstance(step.cue_id, str)
                       or ((room.name, step.cue_id) not in room_cue_keys and step.cue_id not in global_ids)):
                     raise ValueError(f"{room.name}: Wähle einen vorhandenen Hintergrundablauf dieses Raums oder des Spiels.")
+                if step.result_target is not None:
+                    from .scumm_cue_result import validate_immediate_result
+                    if local_cue_value(step.result_target) is not None or sequence.skippable:
+                        raise ValueError("Ein sofortiges Ergebnis braucht hier einen Spielwert und einen regulären Ablauf ohne Escape.")
+                    target = next(cue for cue in available_room_cues(document.room_cues, room.name)
+                                  if cue.id == step.cue_id)
+                    validate_immediate_result(target)
                 if step.operation == "start" and step.argument_bindings != ():
                     target_cue = next(cue for cue in available_room_cues(document.room_cues, room.name)
                                       if cue.id == step.cue_id)
@@ -4208,12 +4254,12 @@ def _parse_steps(raw_steps) -> tuple:
             steps.append(SoundEffectStep(step["sound_id"], step["operation"]))
         elif kind == "room_cue":
             fields = {"type", "cue_id", "operation"}
-            step = _only(raw_step, fields | {"timeout_seconds", "argument_bindings"}, fields)
+            step = _only(raw_step, fields | {"timeout_seconds", "argument_bindings", "result_target"}, fields)
             bindings = step.get("argument_bindings", [])
             if not isinstance(bindings, list) or any(not isinstance(row, list) for row in bindings):
                 raise ValueError("Startwerte müssen als Liste von Eingaben gespeichert sein.")
             steps.append(RoomCueStep(step["cue_id"], step["operation"], step.get("timeout_seconds"),
-                                     tuple(tuple(row) for row in bindings)))
+                                     tuple(tuple(row) for row in bindings), step.get("result_target")))
         elif kind == "verb_snapshot":
             keys = {"type", "operation", "verbs", "bank"}
             step = _only(raw_step, keys, keys)
@@ -4394,7 +4440,7 @@ def parse_document(source: str) -> GameDocument:
         item = _only(raw_sequence, {"room", "hotspot_id", "verb", "steps",
                                     "condition_hotspot_id", "condition_state", "skippable", "condition_variable", "condition_operator", "condition_second_target",
                                     "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id", "condition_native", "additional_conditions", "condition_groups",
-                                    "block_input", "hide_cursor", "pause_background", "playfield_bounds"},
+                                    "block_input", "hide_cursor", "pause_background", "playfield_bounds", "fallback_when_unmatched"},
                      {"room", "hotspot_id", "verb", "steps"})
         steps = _parse_steps(item["steps"])
         bounds = item.get("playfield_bounds")
@@ -4491,7 +4537,8 @@ def parse_document(source: str) -> GameDocument:
                                                          hide_cursor=item.get("hide_cursor", False),
                                                          pause_background=item.get("pause_background", False),
                                                          playfield_bounds=tuple(bounds) if bounds is not None else None,
-                                                         condition_groups=groups))
+                                                         condition_groups=groups,
+                                                         fallback_when_unmatched=item.get("fallback_when_unmatched", False)))
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "palette_sets", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",
@@ -4854,7 +4901,7 @@ def parse_document(source: str) -> GameDocument:
         item = _only(raw_cue, {"id", "room", "label", "steps", "on_cancel", "start_on_entry", "scope", "start_on_game", "start_on_exit",
                                "continue_during_scene", "allow_parallel_starts", "handoff_to", "repetitions", "repeat_until_stopped",
                                "start_on_inventory_update", "save_load_trigger", "start_on_unhandled_action",
-                               "scene_boundary_trigger", "unhandled_action_verb", "inventory_update_item", "zone_trigger"},
+                               "scene_boundary_trigger", "unhandled_action_verb", "inventory_update_item", "zone_trigger", "result_value"},
                      {"id", "room", "label", "steps"})
         raw_zone = item.get("zone_trigger")
         zone = None if raw_zone is None else WalkZoneTrigger(**_only(raw_zone, {"edge", "box", "actor"}, {"edge", "box"}))
@@ -4866,7 +4913,7 @@ def parse_document(source: str) -> GameDocument:
                                  item.get("handoff_to"), item.get("repetitions", 1), item.get("repeat_until_stopped", False),
                                  item.get("start_on_inventory_update", False), item.get("save_load_trigger"),
                                  item.get("start_on_unhandled_action", False), item.get("scene_boundary_trigger"),
-                                 item.get("unhandled_action_verb"), item.get("inventory_update_item"), zone))
+                                 item.get("unhandled_action_verb"), item.get("inventory_update_item"), zone, item.get("result_value")))
     raw_state_lists = data.get("state_lists", [])
     if not isinstance(raw_state_lists, list):
         raise ValueError("Wertelisten müssen als Liste gespeichert sein.")

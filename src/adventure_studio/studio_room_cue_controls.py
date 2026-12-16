@@ -1,5 +1,7 @@
 """Normal room interaction controls for a named background action list."""
 
+from math import isfinite
+
 from .scumm_cue_handoff import cue_handoff_targets
 from .scumm_zone_trigger import WalkZoneTrigger
 from .scumm_cue_cases import CASES_CUE_KIND, CueCases
@@ -19,7 +21,7 @@ from .scumm_value_calculation import CALCULATE_GAME_VALUE_KIND, CALCULATION_OPER
 from .studio_sequences import (
     CAPTURE_CUE_VALUE_KIND, COPY_GAME_VALUE_KIND, ROOM_BRIGHTNESS_KIND, ROOM_COLOR_KIND, ROOM_TINT_KIND, ROOM_PALETTE_ACTION_KINDS, ROOM_PALETTE_TRANSFER_LABELS,
     CUE_ACTOR_ACTIONS, WAIT_ACTOR_REDRAW_KIND, SOUND_EFFECT_KINDS, _describe, _step_fields,
-    ROOM_CUE_START, ROOM_CUE_STOP, ROOM_CUE_WAIT, edit_room_cue_action, remove_room_cue, room_action_sound_ids, save_room_cue,
+    ROOM_CUE_START, ROOM_CUE_STOP, ROOM_CUE_WAIT, edit_room_cue_action, remove_room_cue, room_action_sound_ids, save_room_cue, set_room_cue_result,
 )
 
 
@@ -174,6 +176,12 @@ def build_room_cue_controls(gr):
                               info="Der gewählte Ablauf übernimmt nach dem letzten Schritt. "
                                    "Der bisherige Ablauf endet vor der Übergabe.",
                               elem_id="room-cue-handoff")
+        with gr.Row(visible=False) as result_panel:
+            result_source = gr.Dropdown(label="Ergebnis des Hintergrundablaufs", elem_id="room-cue-result-source",
+                                        info="Dieser Wert wird beim regulären Abschluss zurückgegeben.")
+            result_number = gr.Number(label="Feste Ergebniszahl", visible=False, precision=0,
+                                      elem_id="room-cue-result-number")
+            result_save = gr.Button("Ergebnis speichern", elem_id="room-cue-result-save")
         section = gr.Radio([("Ablauf", "steps"), ("Beim Stoppen", "on_cancel")],
                            value="steps", label="Aktionen bearbeiten", elem_id="room-cue-section")
         branch = gr.Dropdown(choices=[("Hauptablauf", ROOT_BRANCH)], value=ROOT_BRANCH,
@@ -207,6 +215,21 @@ def build_room_cue_controls(gr):
 
     def bind(native, room):
         bind_call_inputs(native, room, cue, section, step, branch, status, _branch_at)
+
+        def room_result_view(document, item):
+            if item is None:
+                return (gr.update(visible=False), gr.update(value=None, choices=[]),
+                        gr.update(visible=False, value=None))
+            value = item.result_value
+            numeric = type(value) is int
+            selection = ("number" if numeric else "none" if value is None
+                         else value if value.startswith("local:") else "var:" + value)
+            choices = [("Kein Ergebnis", "none"), ("Feste Zahl", "number"),
+                       *((name, "var:" + name) for name in game_variable_names(document)),
+                       *cue_temporary_choices(document, item.room, item.id)]
+            return (gr.update(visible=True),
+                    gr.update(label=f"Ergebnis von {item.label}", choices=choices, value=selection),
+                    gr.update(visible=numeric, value=value if numeric else None))
 
         def view(raw, selected_room, selected_cue, selected_section, selected_step, loaded, selected_branch=ROOT_BRANCH,
                  *, activate=False, user_selection=False):
@@ -298,11 +321,12 @@ def build_room_cue_controls(gr):
                     selected_trigger, selected_continues, selected_overlaps, selected_handoff, selected_repetitions,
                     selected_repeat_mode, selected_feedback, selected_inventory, selected_zone, selected_zone_actor,
                     gr.update(choices=[(fields[0], key) for key, fields in lists.items()],
-                                                    value=selected_branch, visible=len(lists) > 1))
+                                                    value=selected_branch, visible=len(lists) > 1), *room_result_view(document, item))
 
         inputs = [native, room, cue, section, step, snapshot, branch]
         outputs = [cue, label, step, snapshot, scope, trigger, continues, overlaps, handoff, repetitions,
-                   repeat_until_stopped, feedback_verb, inventory_item, zone_box, zone_actor, branch]
+                   repeat_until_stopped, feedback_verb, inventory_item, zone_box, zone_actor, branch,
+                   result_panel, result_source, result_number]
         repeat_until_stopped.input(lambda enabled: gr.update(interactive=not enabled),
                                    [repeat_until_stopped], [repetitions], queue=False, show_progress="hidden")
         gr.on([native.change, room.change, section.input, branch.input], view, inputs, outputs,
@@ -322,7 +346,8 @@ def build_room_cue_controls(gr):
                         gr.update(value=any_inventory_item, visible=False),
                         gr.update(choices=[], value=None, visible=False),
                         gr.update(value="player", visible=False),
-                        gr.update(choices=[("Hauptablauf", ROOT_BRANCH)], value=ROOT_BRANCH, visible=False)),
+                        gr.update(choices=[("Hauptablauf", ROOT_BRANCH)], value=ROOT_BRANCH, visible=False),
+                        *room_result_view(None, None)),
                     [native, room], outputs, show_progress="hidden")
 
         def scope_actions(mode, current, part, repeats, until_stopped, inline_departure):
@@ -654,6 +679,40 @@ def build_room_cue_controls(gr):
                    preprocess=False, concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
         delete.click(delete_action, [native, room, cue, section], results,
                      concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
+
+        result_source.input(lambda selected: gr.update(visible=selected == "number"),
+                            [result_source], [result_number], queue=False, show_progress="hidden")
+
+        def save_room_result_value(raw, selected_room, selected_cue, part, number, loaded,
+                                   selected_branch, source, value):
+            if not loaded or (loaded[0], loaded[2]) != (selected_room, selected_cue) or not selected_cue:
+                raise gr.Error("Bitte den gewählten Hintergrundablauf abwarten.")
+            document = parse_document(raw)
+            item = next((cue for cue in document.room_cues if cue.room == selected_room and cue.id == selected_cue), None)
+            if item is None or item not in loaded[1]:
+                raise gr.Error("Der gewählte Hintergrundablauf hat sich geändert. Bitte erneut auswählen.")
+            if source == "number":
+                if type(value) not in (int, float) or not isfinite(value) or int(value) != value:
+                    raise gr.Error("Bitte eine ganze Ergebniszahl eingeben.")
+                operand = int(value)
+            elif source == "none":
+                operand = None
+            elif source in {"var:" + name for name in game_variable_names(document)}:
+                operand = source[4:]
+            elif source in {key for _, key in cue_temporary_choices(document, selected_room, selected_cue)}:
+                operand = source
+            else:
+                raise gr.Error("Bitte einen vorhandenen Wert für das Ergebnis wählen.")
+            try:
+                new = set_room_cue_result(raw, selected_room, selected_cue, operand)
+                return (new, *view(new, selected_room, selected_cue, part, number, None,
+                                   selected_branch, activate=True), "Ergebnis gespeichert.")
+            except ValueError as exc:
+                raise gr.Error(str(exc)) from exc
+
+        result_save.click(save_room_result_value,
+                          [native, room, cue, section, step, snapshot, branch, result_source, result_number],
+                          results, concurrency_id="room-cue-editor", concurrency_limit=1, show_progress="hidden")
 
         def edit_operation(operation):
             def apply(raw, selected_room, selected_cue, selected_section, number, selected_kind,

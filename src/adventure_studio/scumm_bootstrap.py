@@ -162,6 +162,25 @@ def inject_object_fallback(source: str, header: str) -> tuple[str, str]:
     return source.replace(marker, branch, 1), header + f"\nverb {OBJECT_FALLBACK_VERB};\n"
 
 
+def inject_guarded_verb_fallback(source, header, *, object_fallback):
+    # ScummC reserves the lower-case resource keyword "actor".
+    signature = "script ASGuardFallback(int vrb, int objA, int objB, int targetActor)"
+    marker = "    script keyboardHandler(int key) {"
+    room = "room ResRoom {"
+    if source.count(marker) != 1 or header.count(room) != 1:
+        raise ValueError("Unexpected ScummC fallback interface")
+    object_path = ""
+    if object_fallback:
+        from .scumm_project import OBJECT_FALLBACK_VERB
+        object_path = (f"        if (getObjectVerbEntrypoint(objA,{OBJECT_FALLBACK_VERB})) {{\n"
+                       f"            startObject(2,objA,{OBJECT_FALLBACK_VERB},[vrb,objA,objB]);\n"
+                       "            return;\n        }\n")
+    definition = (f"    {signature} {{\n" + object_path
+                  + "        defaultAction(vrb, targetActor ? targetActor : objA, objB);\n    }\n\n")
+    return (source.replace(marker, definition + marker, 1),
+            header.replace(room, f"{room}\n    {signature};", 1))
+
+
 def inject_unhandled_action_cues(source: str, cues, *, filtered_cues=()) -> str:
     """Replace default feedback, not explicit actions or classic state changes."""
     if not cues and not filtered_cues:
@@ -1505,7 +1524,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
         if isinstance(step, RoomCueStep):
             if step.operation == "start":
-                return start_cue(step.cue_id, indent, step.argument_bindings, temporaries=temporaries)
+                return start_cue(step.cue_id, indent, step.argument_bindings,
+                                 temporaries=temporaries, result_target=step.result_target)
             if step.operation == "stop":
                 return cancel_cue(step.cue_id, indent)
             target = cue_symbols[step.cue_id]
@@ -1565,7 +1585,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 f"{indent}    breakScript();\n"
                 f"{indent}    ASCueWaitLeft -= VAR_TIMER;\n{indent}}}\n")
 
-    def start_cue(cue_id, indent, bindings=(), *, temporaries=None):
+    def start_cue(cue_id, indent, bindings=(), *, temporaries=None, result_target=None):
         name = cue_symbols[cue_id]
         cue = cues[cue_id]
         temporaries = temporaries or {}
@@ -1573,7 +1593,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         arguments = tuple(str(value) if type(value) is int else
                           temporaries[local_cue_value(value)] if local_cue_value(value) is not None
                           else game_variable_symbol(value[4:]) for value in values)
-        return indent + _cue_start(name, arguments, cue.native_start_flags) + "\n"
+        source = indent + _cue_start(name, arguments, cue.native_start_flags) + "\n"
+        if result_target is not None:
+            local = local_cue_value(result_target)
+            target = temporaries[local] if local is not None else game_variable_symbol(result_target)
+            source += f"{indent}{target} = VAR_RETURN;\n"
+        return source
 
     def cancel_cue(cue_id, indent):
         name = cue_symbols[cue_id]
@@ -1862,6 +1887,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             target = cues[cue.handoff_to]
             arguments = tuple(game_variable_symbol(value) for value in room_cue_inputs(target))
             body += emit_cue_handoff(target, cue_symbols[target.id], arguments, "        ")
+        if cue.result_value is not None:
+            value = cue.result_value
+            if isinstance(value, str):
+                local = local_cue_value(value)
+                value = temporaries[local] if local is not None else game_variable_symbol(value)
+            body += f"        return {value};\n"
         declarations.append(f"{signature} {{\n{body}    }}\n")
     from .scumm_zone_trigger import emit_zone_watcher
     zone_symbols = {}
@@ -2435,7 +2466,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     opcode = SCRIPT_CACHE_OPCODES[step.operation]
                     instructions.append(f"            {opcode}({cue_symbols[step.cue_id]});\n")
                 elif step.operation == "start":
-                    instructions.append(start_cue(step.cue_id, "            ", step.argument_bindings))
+                    instructions.append(start_cue(step.cue_id, "            ", step.argument_bindings,
+                                                  result_target=step.result_target))
                 elif step.operation == "wait":
                     instructions.append(native_bounded_wait(step.timeout_seconds, f"isScriptRunning({cue_symbols[step.cue_id]})"))
                 else:
@@ -3130,6 +3162,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if sequence.verb == "TalkTo" and (not extend_talk or any(
                 not item.has_condition for item in group)):
             raise ValueError("TalkTo alternative requires existing dialogue and explicit condition")
+        fallback_code = ""
+        if all(item.has_condition for item in group) and any(item.fallback_when_unmatched for item in group):
+            fallback_actor = next((actor.id for actor in actors if actor.room == room_name
+                                   and actor.talk_hotspot == sequence.hotspot_id), "0")
+            fallback_code = f"ResRoom::ASGuardFallback(vrb, objA, objB, {fallback_actor}); "
         if sequence.verb == "WalkTo":
             target = next((h for h in room_asset.hotspots if h.id == sequence.hotspot_id), None) if room_asset else None
             if (not extend_walk or target is None or target.exit_destination is None
@@ -3183,9 +3220,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             if (sequence.condition_native is not None or sequence.condition_second_target is not None
                     or isinstance(sequence.condition_state, (str, tuple))
                     or valid_list_index(sequence.condition_variable) is not None):
-                guard = f"            if(!({full_condition(sequence)})) return;\n"
+                missed = "{ " + fallback_code + "return; }" if fallback_code else "return;"
+                guard = f"            if(!({full_condition(sequence)})) {missed}\n"
             else:
-                guard = (f"            if({expression} {inverse[sequence.condition_operator]} {sequence.condition_state}) return;\n"
+                missed = "{ " + fallback_code + "return; }" if fallback_code else "return;"
+                guard = (f"            if({expression} {inverse[sequence.condition_operator]} {sequence.condition_state}) {missed}\n"
                          if expression is not None else "")
             native = (f"        case {sequence.verb}:\n" + guard
                       + playable_sequence(sequence) + "            return;\n")
@@ -3198,6 +3237,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             fallback = next((item for item in group if not item.has_condition), None)
             if fallback is not None:
                 native += playable_sequence(fallback)
+            elif fallback_code:
+                native += f"            {fallback_code.rstrip()}\n"
             native += "            return;\n"
         # ScummC declares verb-local variables before the case labels.
         # Insert the snapshots once per object, even with several verbs.
