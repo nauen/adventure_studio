@@ -1,0 +1,33 @@
+name: "Station 7: native Skriptergebnisse"
+on:
+  push:
+    branches: ['diagnostics/v6-script-results']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ordinary v6 interpreter
+        run: |
+          python -m pip install -e .
+          bash .github/scripts/prepare-native-apt.sh
+          sudo apt-get -y --no-install-recommends install scummvm xvfb xauth
+      - name: Build pinned compiler
+        run: bash .devcontainer/install-scummc.sh
+      - name: Observe immediate, yielded and competing result reads
+        env:
+          PYTHONPATH: 'src:.'
+        run: xvfb-run -a python tests/check_v6_script_results.py "$HOME/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2" /tmp/v6-script-results
+      - name: Keep source and native trace
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v6-script-results
+          path: /tmp/v6-script-results
+          if-no-files-found: warn
