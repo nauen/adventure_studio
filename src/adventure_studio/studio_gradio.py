@@ -1870,7 +1870,8 @@ def make_app():
                     choices=[(str(state), state) for state in range(3, MAX_OBJECT_IMAGE_STATE + 1)],
                     value=None, interactive=False, allow_custom_value=True, elem_id="native-object-extra-state")
                 native_object_third_file = gr.File(label="Objektbild (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-third-file")
-                native_object_third_add = gr.Button("Objektbild übernehmen", elem_id="native-object-third-add")
+                native_object_third_add = gr.Button("Objektbild übernehmen", interactive=False,
+                                                    elem_id="native-object-third-add")
             from .studio_object_initial_image import build_initial_image_control
             bind_initial_image = build_initial_image_control(gr)
             from .studio_object_image_walk_point import build_image_walk_point_control
@@ -3844,10 +3845,10 @@ def make_app():
         native_object_zplane_remove.click(native_object_mask_remove,
             [*object_mask_inputs, native_object_zplane_draft],
             [native_state, *object_mask_outputs, native_report])
-        native_object_zplane_file.change(
-            lambda path: gr.update(interactive=bool(path)),
-            [native_object_zplane_file], [native_object_zplane_add],
-            queue=False, show_progress="hidden")
+        for file, button in ((native_object_zplane_file, native_object_zplane_add),
+                             (native_object_third_file, native_object_third_add)):
+            file.change(lambda path: gr.update(interactive=bool(path)),
+                        [file], [button], queue=False, show_progress="hidden")
         native_object_zplane_add.click(native_object_zplane_import,
                                        [native_state, native_room, native_hotspot, native_object_zplane_state, native_object_zplane_layer, native_object_zplane_file],
                                        [native_state, *native_outputs, native_report])
