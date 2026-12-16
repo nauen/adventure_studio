@@ -1159,7 +1159,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     from .scumm_music_loop import (ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
                                    music_beat_coordinates, music_loop_arguments)
     from .scumm_project import (AnimateActorStep, ObjectStateStep, SetGameVariableStep, SelectGameValueStep, MeasureGameValueGapStep, SampleRoomPositionStep, SampleMusicStatusStep, SampleCalendarValueStep, SampleScreenActionStep, CALENDAR_PARTS, game_value_expression, game_value_snapshot, ObjectClassStep, MoveObjectStep, RemovePlacedPropStep, RenameObjectStep, RenameActorStep, DelayStep, TimedObjectStateStep,
-                                MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
+                                MoveActorStep, SavedActorPositionStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitActorDrawIdleStep, WaitAnimationMarkerStep, WaitRoomObjectStep, FaceActorStep, ActorDrawLayerStep, ActorElevationStep, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep,
                                 FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep,
                                 PickupObjectStep, InventoryHandoffStep, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep, CombineInventoryStep, ChangeRoomStep, RemapSharedRoomRouteStep, RoomPreloadStep, RoomProtectionStep, RoomEvictionHintStep, EndGameStep, PauseGameStep, RestartGameStep, StopOtherScriptsStep, GameplayControlStep, ScriptedCheckpointStep, DrawScreenRectangleStep, MusicCueStep, MusicLevelStep, ScreenFadeStep, ScreenTransitionStep, ScreenShakeStep,
                                 SoundEffectStep, VoiceLineStep, RoomCueStep, SCRIPT_CACHE_OPCODES, resolve_sequence_use_rule,
@@ -1960,6 +1960,43 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         zone_symbols[cue.id] = symbol = f"ASZoneWatch{number}"
         number += 1
         declarations.append(emit_zone_watcher(symbol, cue.zone_trigger, start_cue(cue.id, "                    ")))
+    # Each authored wait owns two room-local slots. The supervisor owns the
+    # deadline even if another interaction interrupts the caller.
+    draw_waits = {}
+    taken = set(re.findall(r"\bASDraw(?:Worker|Watch)[0-9]+\b", source)) | {actor.id for actor in actors}
+    number = 0
+    for sequence in active:
+        for index, step in enumerate(sequence.steps):
+            if not isinstance(step, WaitActorDrawIdleStep):
+                continue
+            while {f"ASDrawWorker{number}", f"ASDrawWatch{number}"} & taken:
+                number += 1
+            worker = f"ASDrawWorker{number}"
+            watch = f"ASDrawWatch{number}"
+            number += 1
+            draw_waits[id(sequence), index] = watch
+            actor = step.actor_id
+            result = game_variable_symbol(step.name)
+            drawable = f"getActorRoom({actor}) == VAR_ROOM && getActorCostume({actor}) != 0"
+            declarations.append(
+                f"    local script {worker}() {{\n"
+                f"        waitForAnimation({actor});\n"
+                "    }\n"
+                f"    local script {watch}() {{\n"
+                "        int ASDrawRemaining;\n"
+                f"        {result} = 0;\n"
+                f"        if ({drawable}) {{\n"
+                f"            {worker}();\n"
+                f"            ASDrawRemaining = {step.updates};\n"
+                f"            while (ASDrawRemaining > 0 && isScriptRunning({worker}) && {drawable}) {{\n"
+                "                ASDrawRemaining -= 1;\n"
+                "                breakScript();\n"
+                "            }\n"
+                f"            if (isScriptRunning({worker})) stopScript({worker});\n"
+                f"            else if ({drawable}) {result} = 1;\n"
+                "        }\n"
+                "    }\n"
+            )
     source = source[:first] + "".join(declarations) + source[first:]
     grouped = {}
     for sequence in active:
@@ -2367,6 +2404,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append("            }\n")
             elif isinstance(step, (ActorResetStep, ActorTurnPolicyStep, ActorPathPolicyStep)):
                 instructions.extend(f"            {line}\n" for line in (*step.scummc(), "setCurrentActor(VAR_EGO);"))
+            elif isinstance(step, WaitActorDrawIdleStep):
+                watch = draw_waits[id(sequence), index]
+                instructions.append(f"            if (!isScriptRunning({watch})) {watch}();\n"
+                                    f"            while (isScriptRunning({watch})) breakScript();\n")
             elif isinstance(step, WaitRoomObjectStep):
                 instructions.append(native_bounded_wait(step.timeout_seconds, f"isRoomScriptRunning({step.object_id})"))
             elif isinstance(step, WaitAnimationMarkerStep):
