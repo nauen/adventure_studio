@@ -1,5 +1,8 @@
 """Normal Lighthouse editor: reconcile an edited source while a language draft is open."""
+from hashlib import sha256
+import json
 from pathlib import Path
+from zipfile import ZipFile
 import re
 import sys
 
@@ -58,12 +61,6 @@ def run(folder):
             pointer(page, "#native-use-save")
             expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value("Use-Regel gespeichert")
             expect(page.locator("#studio-language-expansion-summary textarea")).to_have_value(re.compile(r"^fr · 1 übersetzt · .*1 prüfen ·"))
-            checkpoint = folder / "after-source-change.studio.json"
-            download(page, "studio-project-save", "studio-project-download", checkpoint)
-            _, saved, base, draft = load_saved(checkpoint)
-            assert story_text_inventory(saved)[key] == NEW and base == catalog
-            assert {line.key: line.text for line in draft.lines} == {FIRST: "Carnet du port", key: "La cle ouvrait la remise."}
-            print("Source changed in ordinary Use form; old catalog plus both French draft lines persisted.", flush=True)
             # This must be accessible so the author can fix the base row
             # without discarding either previously entered translation.
             old_picker = page.locator("#studio-language-line input")
@@ -107,6 +104,45 @@ def run(folder):
             assert {line.key: line.text for line in final_draft.lines} == {
                 FIRST: "Carnet du port", key: "La cle ouvre maintenant la remise du nord."}
             print("Existing and new translations were reconciled without rewriting the untouched French text.", flush=True)
+            page.locator("#native-game-export-button").click()
+            expect(page.get_by_text("Die neue Zielsprache ist noch ein Entwurf. Bitte alle fehlenden Texte ergänzen und die Sprache aktivieren.", exact=True)).to_be_visible()
+            expect(page.locator("#native-game-export-file a[download]")).to_have_count(0)
+            revised_sources = story_text_inventory(saved)
+            for index, entry in enumerate((row for row in inventory if row not in (FIRST, key)), 3):
+                store_line(page, entry, revised_sources[entry], f"Indication du phare {index:02d}", index)
+            pointer(page, "#studio-language-expansion-finish")
+            expect(page.locator("#studio-language-expansion-report textarea")).to_have_value(re.compile(r"^Neue Sprache aktiviert\."))
+            link = page.locator("#studio-project-download a[download]")
+            previous = link.get_attribute("href")
+            pointer(page, "#studio-project-save")
+            expect(link).not_to_have_attribute("href", previous)
+            mobile = folder / "mobile-final.studio.json"
+            with page.expect_download() as got:
+                link.click()
+            got.value.save_as(str(mobile))
+            _, final_doc, result, pending = load_saved(mobile)
+            assert not pending and final_doc == saved and result.languages == ("de", "en", "fr")
+            validate_story_catalog(final_doc, result)
+            for row in result.lines:
+                actual = dict(row.translations)
+                assert {code: actual[code] for code in ("de", "en")} == expected[row.id]
+            assert dict(next(row for row in result.lines if row.id == FIRST).translations)["fr"] == "Carnet du port"
+            assert dict(next(row for row in result.lines if row.id == key).translations)["fr"] == "La cle ouvre maintenant la remise du nord."
+            zip_mobile = folder / "adventure-430.zip"
+            download(page, "native-game-export-button", "native-game-export-file", zip_mobile, timeout=240000)
+            page.close()
+            page = open_project(browser, mobile, 1440)
+            desktop = folder / "desktop-final.studio.json"
+            archive = folder / "adventure.zip"
+            download(page, "studio-project-save", "studio-project-download", desktop)
+            download(page, "native-game-export-button", "native-game-export-file", archive, timeout=240000)
+            assert mobile.read_bytes() == desktop.read_bytes()
+            assert zip_mobile.read_bytes() == archive.read_bytes()
+            with ZipFile(archive) as native:
+                hashes = {name: sha256(native.read(name)).hexdigest() for name in ("tentacle.000", "tentacle.001")}
+            (folder / "browser-localization.json").write_text(json.dumps({"passed": True,
+                "languages": list(result.languages), "archive_sha256": sha256(archive.read_bytes()).hexdigest(),
+                "linked_sha256": hashes}, indent=2) + "\n")
         except Exception:
             page.screenshot(path=str(folder / "reconcile-failure.png"), timeout=10000)
             (folder / "reconcile-aria.txt").write_text(page.locator("body").aria_snapshot())
