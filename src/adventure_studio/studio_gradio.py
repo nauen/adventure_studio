@@ -2302,7 +2302,7 @@ def make_app():
                     info="Gilt für alle Varianten dieser Aktion. Eine ausdrücklich angelegte Sonst-Variante hat Vorrang.",
                     elem_id="native-unmatched-fallback")
                 native_fallback_save = gr.Button("Ersatzreaktion speichern", elem_id="native-unmatched-fallback-save")
-            native_fallback_loaded = gr.State(None)
+            native_fallback_loaded = gr.Textbox(visible=False, elem_id="native-unmatched-fallback-context")
             gr.Markdown("Bei TalkTo, Use und WalkTo sind mehrere eindeutige Varianten möglich, auch mit UND/ODER. Wenn zwei Varianten gleichzeitig passen könnten, lehnt das Studio die Änderung ab.")
             with gr.Row():
                 native_exit_inventory = gr.Dropdown(label="WalkTo: zusätzlich benötigtes Inventar", multiselect=True, choices=[])
@@ -6596,17 +6596,27 @@ def make_app():
                                show_progress="hidden")
         fallback_outputs = [native_fallback_row, native_fallback, native_fallback_loaded]
 
-        def fallback_view(context):
-            return gr.update(visible=context is not None), bool(context and context[-1]), context
+        def fallback_token(raw, context):
+            if context is None:
+                return ""
+            return sha256(json.dumps((parse_document(raw).id, context)).encode()).hexdigest()
+
+        def fallback_view(raw, context):
+            return gr.update(visible=context is not None), bool(context and context[-1]), fallback_token(raw, context)
 
         def refresh_interaction_fallback(raw, identity, loaded):
             context = interaction_fallback_context(raw, identity)
-            return (gr.skip(),) * len(fallback_outputs) if context == loaded else fallback_view(context)
+            return (gr.skip(),) * len(fallback_outputs) if fallback_token(raw, context) == loaded else fallback_view(raw, context)
 
         def save_interaction_fallback(raw, identity, enabled, loaded):
-            result = native_edit(set_interaction_fallback, raw, identity, enabled, loaded)
-            return (*result, *fallback_view(interaction_fallback_context(result[0], identity)))
+            context = interaction_fallback_context(raw, identity)
+            if context is None or fallback_token(raw, context) != loaded:
+                raise gr.Error("Die Zustandsvarianten haben sich geändert. Bitte erneut auswählen.")
+            result = native_edit(set_interaction_fallback, raw, identity, enabled, context)
+            return (*result, *fallback_view(result[0], interaction_fallback_context(result[0], identity)))
 
+        # The returned token travels with the browser form instead of a
+        # server-side Gradio State update on a separate event queue.
         gr.on([native_state.change, native_sequence.change], refresh_interaction_fallback,
               [native_state, native_sequence, native_fallback_loaded], fallback_outputs,
               queue=False, trigger_mode="always_last", show_progress="hidden")
