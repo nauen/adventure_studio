@@ -1,10 +1,12 @@
+import json
+from pathlib import Path
 from unittest import TestCase
 
 from adventure_studio.localization import canonical_catalog_json
 from adventure_studio.studio_language_catalog import new_language_catalog, put_catalog_entry
 from adventure_studio.studio_language_expansion import (
     begin_language_expansion, decode_language_expansion, encode_language_expansion,
-    expansion_readiness, finish_language_expansion, update_expansion_line,
+    expansion_readiness, finish_language_expansion, require_no_language_expansion, update_expansion_line,
 )
 
 
@@ -58,3 +60,32 @@ class LanguageExpansionTest(TestCase):
         row = {"id": "room.one.text", "source": "Grünes Licht", "text": "Yeşil ışık"}
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             decode_language_expansion(self.catalog, {"language": "tr", "lines": [row, row]})
+
+    def test_project_keeps_pending_work_outside_the_engine_catalog(self):
+        from adventure_studio.studio_project import (
+            canonical_studio_project, parse_studio_project_with_catalog,
+            parse_studio_project_with_language_expansion,
+        )
+        story = (Path(__file__).parents[1] / "examples" / "mini_story.json").read_text()
+        current = self.current
+        draft = begin_language_expansion(self.catalog, current, "tr")
+        key = "room.two.text"
+        part = update_expansion_line(self.catalog, current, draft, key, current[key], "Açık kapı")
+        catalog_raw = canonical_catalog_json(self.catalog)
+        v2 = canonical_studio_project(story, language_catalog_raw=catalog_raw)
+        combo = canonical_studio_project(story, language_catalog_raw=catalog_raw, language_expansion=part)
+        value = json.loads(combo)
+        self.assertEqual(value["format_version"], 3)
+        self.assertEqual(value["language_catalog"], json.loads(v2)["language_catalog"])
+        restored_story, restored_native, restored_catalog, restored_draft = parse_studio_project_with_language_expansion(combo)
+        self.assertEqual((restored_catalog, restored_draft), (catalog_raw, part))
+        self.assertEqual(combo, canonical_studio_project(restored_story, restored_native, restored_catalog,
+                                                        language_expansion=restored_draft))
+        self.assertEqual(parse_studio_project_with_language_expansion(v2)[3], None)
+        require_no_language_expansion(None)
+        with self.assertRaisesRegex(ValueError, "noch ein Entwurf"):
+            require_no_language_expansion(restored_draft)
+        with self.assertRaisesRegex(ValueError, "nicht aktivierte"):
+            parse_studio_project_with_catalog(combo)
+        with self.assertRaisesRegex(ValueError, "vorhandenen Katalog"):
+            canonical_studio_project(story, language_expansion=part)

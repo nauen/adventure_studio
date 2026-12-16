@@ -160,7 +160,8 @@ from .scumm_project import (assign_starting_inventory, game_variable_names, star
                             starting_inventory_for, VALUE_COMPARISON_OPERATORS)
 from .scumm_membership import choice_label, choices_text, membership_text
 from .studio_room_workspace import room_workspace_preview
-from .studio_project import canonical_studio_project, parse_studio_project_with_catalog
+from .studio_project import canonical_studio_project, parse_studio_project_with_language_expansion
+from .studio_language_expansion import require_no_language_expansion
 from .studio_linked_costume import add_linked_costume
 from .studio_actors import (add_actor, add_recovered_costume, actor_summary, costume_names, costume_summary,
                             create_costume, add_costume_frame, add_costume_layer, costume_layer_names, set_costume_animation,
@@ -532,7 +533,14 @@ def make_app():
         path.write_text(canonical, encoding="utf-8")
         return str(path)
 
-    def export_scumm(raw, scummc_path):
+    def check_language_export(language_expansion):
+        try:
+            require_no_language_expansion(language_expansion)
+        except ValueError as error:
+            raise gr.Error(str(error)) from error
+
+    def export_scumm(raw, scummc_path, language_expansion=None):
+        check_language_export(language_expansion)
         if not scummc_path.strip():
             raise gr.Error("Bitte den lokalen Pfad zur gebauten ScummC-Toolchain eingeben")
         folder = Path(tempfile.mkdtemp(prefix="adventure-studio-game-"))
@@ -1155,7 +1163,8 @@ def make_app():
         return str(path)
 
     def native_game(raw, scummc_path, linked, story_raw, translation_file, write_room_names,
-                    write_dependency_report=False, write_linker_bundle=False):
+                    write_dependency_report=False, write_linker_bundle=False, language_expansion=None):
+        check_language_export(language_expansion)
         if raw is None or not scummc_path.strip():
             raise gr.Error("Native Projektdatei und ScummC-Pfad sind erforderlich")
         path = Path(tempfile.mkdtemp(prefix="adventure-studio-native-game-")) / "adventure.zip"
@@ -1171,7 +1180,9 @@ def make_app():
             raise gr.Error(f"Nativer SCUMM-Export fehlgeschlagen: {error}") from error
 
     def native_inspection_game(raw, scummc_path, linked, story_raw, translation_file, interaction, variable,
-                               extra_values=None, boot_variable=None, boot_number=None, pause="after", recipe=None):
+                               extra_values=None, boot_variable=None, boot_number=None, pause="after", recipe=None,
+                               language_expansion=None):
+        check_language_export(language_expansion)
         if raw is None or not scummc_path.strip():
             raise gr.Error("Bitte ein natives Projekt und die vorhandene Export-Toolchain wählen.")
         from uuid import uuid4
@@ -1245,7 +1256,8 @@ def make_app():
         if not file_path:
             raise gr.Error("Bitte eine Studio-Projektdatei auswählen")
         try:
-            story_raw, native_raw, catalog = parse_studio_project_with_catalog(Path(file_path).read_text(encoding="utf-8"))
+            story_raw, native_raw, catalog, expansion = parse_studio_project_with_language_expansion(
+                Path(file_path).read_text(encoding="utf-8"))
             catalog_path = None
             if catalog is not None:
                 saved_catalog = Path(tempfile.mkdtemp(prefix="adventure-studio-language-")) / "language-catalog.json"
@@ -1257,15 +1269,15 @@ def make_app():
             return (story_raw, None, *selectors(story_raw), "Gemeinsames Studio-Projekt geladen",
                     native_raw, True, *native_choices,
                     "Story, Actors, Costumes und Interaktionen gemeinsam geladen",
-                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None, catalog_path,
+                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None, catalog_path, expansion,
                     *use_form, inventory_handover_summary(native_raw))
         except (ValueError, OSError) as error:
             raise gr.Error(f"Studio-Projekt kann nicht geladen werden: {error}") from error
 
-    def studio_download(story_raw, native_raw, translation_file):
+    def studio_download(story_raw, native_raw, translation_file, language_expansion=None):
         try:
             catalog = Path(translation_file).read_text(encoding="utf-8") if translation_file else None
-            combined = canonical_studio_project(story_raw, native_raw, catalog)
+            combined = canonical_studio_project(story_raw, native_raw, catalog, language_expansion=language_expansion)
         except (ValueError, OSError) as error:
             raise gr.Error(f"Studio-Projekt kann nicht gespeichert werden: {error}") from error
         path = Path(tempfile.mkdtemp(prefix="adventure-studio-authoring-")) / "adventure.studio.json"
@@ -1276,6 +1288,7 @@ def make_app():
         gr.Markdown("# Adventure Studio\nStory schreiben, KI-Änderungen prüfen und als SCUMM-fähige Daten speichern.")
         state = gr.State(initial)
         pending = gr.State(None)
+        language_expansion = gr.State(None)
         with gr.Row():
             story_file = gr.File(label="Story-JSON öffnen", file_types=[".json"], type="filepath")
             export_button = gr.Button("Geprüfte Story exportieren", variant="primary")
@@ -3114,7 +3127,7 @@ def make_app():
         translations_button.click(export_translations, inputs=[state, source_language], outputs=[translations_download])
         translation_validate_button.click(validate_translations, inputs=[state, translation_file],
                                           outputs=[translation_validated_download])
-        game_export_button.click(export_scumm, inputs=[state, scummc_path], outputs=[game_download])
+        game_export_button.click(export_scumm, inputs=[state, scummc_path, language_expansion], outputs=[game_download])
         def inventory_start_loaded(raw, actor):
             document = parse_document(raw) if raw else None
             first = ("Erste Spielfigur", "")
@@ -9142,7 +9155,7 @@ def make_app():
         native_json_button.click(native_download, [native_state, native_linked, state], [native_json_download])
         native_game_button.click(native_game, [native_state, scummc_path, native_linked, state,
                                                native_translation_file, native_write_room_names, native_export_dependencies,
-                                               native_export_linker_bundle], [native_game_download])
+                                               native_export_linker_bundle, language_expansion], [native_game_download])
         from .scumm_native_inspection import inspection_value_choices
 
         def native_inspection_values(raw, identity, primary):
@@ -9175,13 +9188,13 @@ def make_app():
                                       [native_state, scummc_path, native_linked, state,
                                        native_translation_file, native_sequence, native_inspection_value,
                                        native_inspection_extra, native_boot_variable, native_boot_number,
-                                       native_inspection_pause, native_inspection_recipe],
+                                       native_inspection_pause, native_inspection_recipe, language_expansion],
                                       [native_inspection_download, native_inspection_point, native_inspection_result])
         native_inspection_log.change(native_inspection_read, [native_inspection_log, native_inspection_point],
                                     [native_inspection_result])
         studio_file_outputs = [state, pending, *refreshed, report,
                                native_state, native_linked, *native_outputs, native_report,
-                               native_dialogue_template_select, *scal_form_outputs, native_translation_file,
+                               native_dialogue_template_select, *scal_form_outputs, native_translation_file, language_expansion,
                                *native_use_form, native_use_consumptions, *condition_outputs, *pointer_outputs,
                                *camera_fields, *language_editor_outputs]
 
@@ -9202,7 +9215,7 @@ def make_app():
 
         walkbox_history.reset_on_load(studio_file.change, studio_load_with_room_forms,
                                       [studio_file, native_scal_slot], studio_file_outputs, native_state)
-        studio_save_button.click(studio_download, [state, native_state, native_translation_file], [studio_download_file])
+        studio_save_button.click(studio_download, [state, native_state, native_translation_file, language_expansion], [studio_download_file])
     return app
 
 

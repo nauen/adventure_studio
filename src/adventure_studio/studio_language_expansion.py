@@ -107,3 +107,7 @@ def decode_language_expansion(catalog, data):
         ExpansionLine(line["id"], line["source"], line["text"]) for line in data["lines"]))
     _validate_expansion(catalog, draft)
     return LanguageExpansion(draft.language, tuple(sorted(draft.lines, key=lambda row: row.key)))
+
+def require_no_language_expansion(draft):
+    if draft is not None:
+        raise ValueError("Die neue Zielsprache ist noch ein Entwurf. Bitte alle fehlenden Texte ergänzen und die Sprache aktivieren.")
