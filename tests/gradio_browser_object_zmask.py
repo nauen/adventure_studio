@@ -51,10 +51,13 @@ def main() -> None:
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
+                import_mask = page.locator("#native-object-zplane-add")
+                expect(import_mask).to_be_disabled(timeout=5000)
                 with page.expect_file_chooser() as chooser:
                     page.locator("#native-object-zplane-file").click()
                 chooser.value.set_files(str(mask))
-                page.locator("#native-object-zplane-add").click()
+                expect(import_mask).to_be_enabled(timeout=30000)
+                import_mask.click()
                 expect(report).to_have_value(re.compile(r"Objekt-Z-Maske für Door importiert"),
                                              timeout=30000)
                 # R07.2: prove the first mask survives project export and
