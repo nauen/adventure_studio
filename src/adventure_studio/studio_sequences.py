@@ -6901,7 +6901,7 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
             isinstance(replacement, RoomCueStep) and replacement.operation == original.operation
             and replacement.cue_id == original.cue_id):
         replacement = replace(replacement, argument_bindings=original.argument_bindings,
-                              result_target=original.result_target)
+                              result_target=original.result_target, await_result=original.await_result)
     if isinstance(steps[selected], VoiceLineStep) and isinstance(replacement, VoiceLineStep):
         original = steps[selected]
         if replacement.thought and original.variants:
@@ -6965,8 +6965,8 @@ def set_cue_start_input(raw, identity, number, name, source, amount):
 
 
 def cue_result_form(raw, identity, number):
-    """Offer a destination only when the saved start can return immediately."""
-    from .scumm_cue_result import validate_immediate_result
+    """Offer the existing result destination with the timing implied by the target."""
+    from .scumm_cue_result import validate_awaited_result, validate_immediate_result
 
     if not raw or not identity:
         return None
@@ -6978,9 +6978,14 @@ def cue_result_form(raw, identity, number):
     cue = next(item for item in available_room_cues(document.room_cues, sequence.room) if item.id == step.cue_id)
     try:
         validate_immediate_result(cue)
+        needs_wait = step.await_result
     except ValueError:
-        return None
-    return cue.label, step.result_target, game_variable_names(document)
+        try:
+            validate_awaited_result(cue)
+        except ValueError:
+            return None
+        needs_wait = True
+    return cue.label, step.result_target, game_variable_names(document), needs_wait
 
 
 def set_cue_result_target(raw, identity, number, value):
@@ -6990,8 +6995,11 @@ def set_cue_result_target(raw, identity, number, value):
     if selected is None or value is not None and value not in game_variable_names(document):
         raise ValueError("Wähle den vorhandenen Startschritt und einen vorhandenen Spielwert.")
     sequence, step, _ = selected
+    form = cue_result_form(raw, identity, number) if value is not None else None
+    if value is not None and form is None:
+        raise ValueError("Dieser Startschritt kann hier kein Ergebnis liefern.")
     steps = list(sequence.steps)
-    steps[int(number)] = replace(step, result_target=value)
+    steps[int(number)] = replace(step, result_target=value, await_result=bool(form and form[3]))
     sequences = tuple(replace(item, steps=tuple(steps)) if item == sequence else item
                       for item in document.interaction_sequences)
     return _checked(replace(document, interaction_sequences=sequences))

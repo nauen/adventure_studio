@@ -6921,9 +6921,11 @@ def make_app():
         def cue_result_view(form):
             if form is None:
                 return gr.update(visible=False), gr.update(choices=[], value=None)
-            label, current, variables = form
+            label, current, variables, needs_wait = form
+            caption = (f"Auf {label} warten und Ergebnis speichern in" if needs_wait
+                       else f"Ergebnis von {label} speichern in")
             return (gr.update(visible=True),
-                    gr.update(label=f"Ergebnis von {label} speichern in",
+                    gr.update(label=caption,
                               choices=[("Nicht speichern", ""), *((name, name) for name in variables)],
                               value=current or ""))
 

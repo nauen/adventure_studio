@@ -756,7 +756,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         available_cues = {cue.id: cue for cue in document.room_cues
                           if cue.room == room.name or cue.scope == "game"}
         repeats = tuple((cue.scope, len(room_cue_inputs(cue)) + len(room_cue_temporaries(cue))
-                         + awaited_slot_count(cue, available_cues)
+                         + awaited_slot_count(cue.steps, available_cues)
                          + int(any(isinstance(step, RoomCueStep) and step.operation == 'wait'
                                    for step in walk_cue_actions(cue.steps))),
                          None if cue.repeat_until_stopped else cue.repetitions,
