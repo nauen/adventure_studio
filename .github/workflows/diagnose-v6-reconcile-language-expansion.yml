@@ -1,0 +1,37 @@
+name: Reconcile changed sources in a saved language draft
+on:
+  push:
+    branches: ['diagnostics/v6-reconcile-language-draft-candidate']
+permissions:
+  contents: read
+jobs:
+  red:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      GRADIO_ANALYTICS_ENABLED: 'False'
+      PYTHONPATH: src:tests:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+      - run: |
+          mkdir -p /tmp/reconcile
+          nohup python -m adventure_studio.studio_gradio >/tmp/reconcile/gradio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/reconcile/gradio.log
+          exit 1
+      - run: python -m unittest -v test_studio_language_expansion test_studio_language_catalog_editor test_studio_project
+      - run: python tests/check_v6_reconcile_language_expansion.py /tmp/reconcile
+      - if: failure()
+        run: tail -n 100 /tmp/reconcile/gradio.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reconcile-language-expansion
+          path: /tmp/reconcile/
