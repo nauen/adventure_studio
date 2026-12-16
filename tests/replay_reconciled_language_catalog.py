@@ -153,33 +153,55 @@ def run(output):
     switch = next(h for r in native.rooms if r.name == "LanternRoom" for h in r.hotspots if h.id == "LightSwitch")
 
     def lantern_witness(folder, process):
-        def recognize(label):
+        def take(label):
             _capture(folder, label)
             with Image.open(folder / f"scummvm-{label}.png") as frame:
-                crop = ImageOps.grayscale(frame.crop((192, 184, 832, 455))).point(lambda p: 0 if p > 185 else 255)
-                crop = crop.resize((1280, 542), Image.Resampling.NEAREST)
-                path = folder / f"{label}-ocr.png"
-                crop.save(path)
-            observed = subprocess.run(["tesseract", str(path), "stdout", "--psm", "11"],
-                                      capture_output=True, text=True, check=True, timeout=9).stdout
-            return " ".join(observed.lower().split())
+                return frame.crop((192, 184, 832, 455)).convert("RGB")
 
-        before = recognize("revised-use-before")
-        assert "northern shed" not in before
+        def recognize(label, scene, neutral):
+            gray = ImageOps.grayscale(scene)
+            delta = ImageChops.difference(scene, neutral)
+            # Classic room subtitles are not necessarily white. Read both
+            # brightness polarities, plus a before/after foreground mask.
+            variants = (
+                gray.point(lambda p: 0 if p > 150 else 255),
+                gray.point(lambda p: 0 if p < 40 else 255),
+                ImageOps.grayscale(delta).point(lambda p: 0 if p > 18 else 255),
+            )
+            found = []
+            for index, crop in enumerate(variants):
+                path = folder / f"{label}-{index}-ocr.png"
+                crop.resize((1280, 542), Image.Resampling.NEAREST).save(path)
+                observed = subprocess.run(["tesseract", str(path), "stdout", "--psm", "11"],
+                                          capture_output=True, text=True, check=True, timeout=9).stdout
+                found.append(" ".join(observed.lower().split()))
+            return found
+
+        neutral = take("revised-use-before")
+        before = recognize("revised-use-before", neutral, neutral)
+        assert not any("northern shed" in line for line in before)
         icon = authored_item_center(folder, "revised-use-before", (255, 220, 75), inventory=True)
-        _click(408, 506)
-        _click(*icon)
-        _click(192 + switch.x * 2 + switch.width, 184 + switch.y * 2 + switch.height)
+        for point in ((408, 506), icon, (192 + switch.x * 2 + switch.width, 184 + switch.y * 2 + switch.height)):
+            _click(*point)
+            time.sleep(.3)
         observations = []
-        for attempt in range(16):
-            seen = recognize(f"revised-use-after-{attempt:02d}")
-            observations.append(seen)
-            if "northern shed" in seen:
-                return {"updated_hint": seen, "previous_absent": True, "frame": attempt}
+        # Capture quickly before running OCR, so a short subtitle cannot
+        # disappear while the previous frame is being interpreted.
+        frames = []
+        for attempt in range(25):
+            name = f"revised-use-after-{attempt:02d}"
+            frames.append((name, take(name)))
             if process.poll() is not None:
                 break
-            time.sleep(.20)
-        raise AssertionError(f"Stock ScummVM did not show the revised Use hint: {observations!r}")
+            time.sleep(.16)
+        for name, frame in frames:
+            seen = recognize(name, frame, neutral)
+            observations.append(seen)
+            for line in seen:
+                if "northern shed" in line:
+                    return {"updated_hint": line, "previous_absent": True, "frame": name, "key_icon": icon}
+        raise AssertionError(f"Stock ScummVM did not show the revised Use hint: key={icon}, "
+                             f"switch={(switch.x, switch.y, switch.width, switch.height)}, OCR={observations!r}")
 
     report = play_lighthouse(game, output / "gameplay", reward_rgb=(255, 220, 75),
                              lantern_observer=lantern_witness,
