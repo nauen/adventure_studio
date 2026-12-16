@@ -752,7 +752,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if not target.is_file() or target.stat().st_size == 0:
             raise RuntimeError(f"ScummC did not produce {target.name}")
         collect_dependencies(f"Raum {room.name}", compiler_source, resources)
+        from .scumm_cue_result import awaited_slot_count
+        available_cues = {cue.id: cue for cue in document.room_cues
+                          if cue.room == room.name or cue.scope == "game"}
         repeats = tuple((cue.scope, len(room_cue_inputs(cue)) + len(room_cue_temporaries(cue))
+                         + awaited_slot_count(cue, available_cues)
                          + int(any(isinstance(step, RoomCueStep) and step.operation == 'wait'
                                    for step in walk_cue_actions(cue.steps))),
                          None if cue.repeat_until_stopped else cue.repetitions,

@@ -31,27 +31,26 @@ der alte Wert 77, unabhängige Berechnung 32, nach Weiterlaufen der geteilte
 Wert 42. Das ist Compiler-/Laufzeitevidenz am Station-7-Testexport, kein Beleg
 eines normalen Autorenwegs.
 
-## Noch offen: Ergebnis eines wartenden Aufrufs
+## Wartende Ergebnisse in Station 7
 
-Einen vorhandenen Ablauf im regulären Editor mit einem Ergebnis versehen.
-In einer Interaktion oder einem anderen Ablauf die Startwerte und das Ziel für
-das Ergebnis wählen. Ein unmittelbar laufender Ablauf kann sein Ergebnis ohne
-Warten liefern. Ein wartender Ablauf darf erst am tatsächlich erreichten
-Ende genau seines Aufrufs liefern. Abbruch, ausbleibender Abschluss oder ein
-anderer parallel laufender Aufruf dürfen keinen alten oder fremden Wert
-übernehmen. Das sind zwei sichtbare Aufrufarten, keine Einschränkung für
-bestehende Hintergrundabläufe und kein neuer Expertenbereich.
+In einem Hintergrundablauf den gespeicherten Startschritt auswählen.
+Mit „Warten und Ergebnis speichern in“ wird der eigene Ablauf nach
+Abschluss mit dem gewählten Spielwert oder temporären Wert fortgesetzt.
+„Unabhängig starten (nicht warten)“ behält die bisherige Startart.
 
-- Station 7: Zwei Aufrufe derselben Routine erhalten verschiedene Eingaben.
-  Beide Ausgaben werden unmittelbar in einer sichtbaren Entscheidung
-  verwendet. Zusätzlich einen Aufruf vor dem Ende abbrechen: sein Zielwert
-  muss unverändert bleiben.
-- Bei 1440 und 430 Pixeln regulär speichern, wieder öffnen und bytegleich
-  exportieren. Das unveränderte ScummVM muss passende Ergebnisse für beide
-  Aufrufe sowie den unveränderten Zielwert beim Abbruch zeigen. Beide
-  ursprünglichen Enden und der Kontrollspielstand bleiben erhalten.
-- Ein direkter Aufruf darf den gemeinsamen nativen Rückgabewert nur lesen,
-  wenn der aufgerufene Pfad bis zur Rückgabe nicht an den Scheduler abgibt.
-  Für längere Aufrufe muss die Zuordnung unabhängig von diesem geteilten
-  Wert sein. Abbruch, Raumwechsel, Speichern und Laden dürfen keine
-  verspätete Zuweisung aus einer alten Ausführung auslösen.
+Im regulären Studio wählten zwei aufrufende Abläufe denselben Zielablauf
+mit verschiedenen Eingaben. Das unveränderte ScummVM bestätigte 7 und 24
+in derselben sichtbaren Spielentscheidung. Ein dritter Aufruf wurde vor
+seinem Abschluss gestoppt; sein bereits gesetzter Wert 90 blieb bestehen.
+Desktop und Handy speicherten und exportierten bytegleich. Beide
+ursprünglichen Enden und der Kontrollspielstand blieben erhalten.
+[Autoren- und Spielnachweis](https://github.com/nauen/adventure_studio/actions/runs/49799471828/artifacts/17001063965) (Spiel-ZIP SHA-256:
+`a7232291906f03c4ce3a1cafd2dd4180a323761fa3bfb6b26c73fc8e77c7b279`).
+
+Der wartende Aufruf bleibt im lokalen Speicher seines Aufrufers und
+schreibt erst bei Abschluss; er liest nicht den geteilten Rückgabewert.
+Belegt sind Hintergrund-Aufrufer und Zielabläufe mit Werten,
+Entscheidungen und Wartepunkten. Normale Interaktionen als wartende
+Aufrufer, Escape, weitere Abschlussarten des Zielablaufs und
+gezieltes Speichern/Laden während eines noch wartenden Aufrufs sind
+damit nicht abgenommen.

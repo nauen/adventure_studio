@@ -68,3 +68,36 @@ def save_nested_cue_input(raw, room, cue_id, branch_path, position, checked, inp
     actions = edit_action_tree(owner.steps, branch_path, "replace", position, None, lambda _: updated)
     return canonical_json(replace(document, room_cues=tuple(
         replace(owner, steps=actions) if cue is owner else cue for cue in document.room_cues)))
+
+
+def nested_cue_result_choices(document, owner, step):
+    from .scumm_cue_result import validate_awaited_result
+
+    target = next(item for item in cue_handoff_targets(owner, document.room_cues) if item.id == step.cue_id)
+    try:
+        validate_awaited_result(target)
+    except ValueError:
+        return ()
+    return (
+        ("Unabhängig starten (nicht warten)", "independent"),
+        *((f"Spielwert: {name}", f"var:{name}") for name in game_variable_names(document)),
+        *((f"Temporärer Wert: {name}", f"local:{name}") for name in room_cue_temporaries(owner)),
+    )
+
+
+def save_nested_cue_result(raw, room, cue_id, branch_path, position, checked, destination):
+    from .studio_sequences import edit_action_tree
+
+    selected = nested_cue_input_selection(raw, room, cue_id, branch_path, position)
+    if selected is None or checked != selected[-1]:
+        raise ValueError("Der Schritt wurde geändert. Bitte den aktuellen Startschritt erneut wählen.")
+    document, owner, step, _, _, _ = selected
+    if destination not in {key for _, key in nested_cue_result_choices(document, owner, step)}:
+        raise ValueError("Für das wartende Ergebnis einen vorhandenen Wert wählen.")
+    target = None if destination == "independent" else destination.removeprefix("var:")
+    updated = replace(step, result_target=target, await_result=target is not None)
+    actions = edit_action_tree(owner.steps, branch_path, "replace", position, None, lambda _: updated)
+    result = canonical_json(replace(document, room_cues=tuple(
+        replace(owner, steps=actions) if cue is owner else cue for cue in document.room_cues)))
+    parse_document(result)
+    return result

@@ -4987,7 +4987,7 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
             step = _build_step(kind, None, None, target_id, amount, x, y, None, subtitle)
             if isinstance(previous, RoomCueStep) and (step.cue_id, step.operation) == (previous.cue_id, previous.operation):
                 step = replace(step, argument_bindings=previous.argument_bindings,
-                               result_target=previous.result_target)
+                               result_target=previous.result_target, await_result=previous.await_result)
             return step
         if kind in CUE_REPEAT_ACTIONS:
             return CueRepeatAction(CUE_REPEAT_ACTIONS[kind])
@@ -5651,6 +5651,11 @@ WAIT_ROOM_OBJECT_KIND = "Auf Objektablauf warten"
 
 def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch, list_labels=None, verb_labels=None, route_labels=None) -> str:
     if isinstance(step, RoomCueStep):
+        if step.await_result:
+            from .scumm_cue_condition import local_cue_value
+
+            name = (list_labels or {}).get(step.cue_id, step.cue_id)
+            return f"Auf {name} warten · Ergebnis in {local_cue_value(step.result_target) or step.result_target}"
         wait = f" · höchstens {step.timeout_seconds} s" if step.operation == "wait" else ""
         return f"{ROOM_CUE_NAMES[step.operation]}: {(list_labels or {}).get(step.cue_id, step.cue_id)}{wait}"
     if isinstance(step, AnimateActorStep):

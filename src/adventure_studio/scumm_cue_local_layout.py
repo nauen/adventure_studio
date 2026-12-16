@@ -12,17 +12,18 @@ class CueLocalLayout:
     temporary_names: tuple[str, ...]
     repeats: bool
     waits_for_cue: bool = False
+    awaited: int = 0
 
     def __post_init__(self):
         if any(not isinstance(value, str) or not value.strip() for value in self.temporary_names):
             raise ValueError("Jeder temporäre Ablaufwert benötigt einen Namen.")
         if len(set(self.temporary_names)) != len(self.temporary_names):
             raise ValueError("Temporäre Werte eines Ablaufs müssen unterschiedliche Namen haben.")
-        total = len(self.inputs) + len(self.temporary_names) + int(self.repeats) + int(self.waits_for_cue)
+        total = len(self.inputs) + len(self.temporary_names) + int(self.repeats) + int(self.waits_for_cue) + self.awaited
         if total > LOCAL_COUNT:
             raise ValueError(
                 f"Der ScummC-v6-Ablauf benötigt {total} lokale Plätze, verfügbar sind {LOCAL_COUNT} "
-                "(Eingaben, temporäre Werte, Wartefrist und gegebenenfalls ein Wiederholungszähler).")
+                "(Eingaben, temporäre Werte, wartender Aufruf, Wartefrist und gegebenenfalls ein Wiederholungszähler).")
 
     def argument_symbols(self) -> dict[str, str]:
         return {name: f"ASCueInput{i}" for i, name in enumerate(self.inputs)}
@@ -34,12 +35,17 @@ class CueLocalLayout:
         # Keep names out of compiler syntax. ScummVM clears unused argument
         # positions at native script start; no simulated global initialization.
         labels = list(self.temporary_symbols().values())
+        labels.extend(awaited_symbol(index) for index in range(self.awaited))
         if self.waits_for_cue:
             labels.append("ASCueWaitLeft")
         return "".join(f"{indent}int {label};\n" for label in labels)
 
     def repeat_address(self) -> int | None:
-        return LOCAL_BASE + len(self.inputs) + len(self.temporary_names) + int(self.waits_for_cue) if self.repeats else None
+        return LOCAL_BASE + len(self.inputs) + len(self.temporary_names) + int(self.waits_for_cue) + self.awaited if self.repeats else None
+
+
+def awaited_symbol(index):
+    return f"ASAwaitLocal{index}"
 
 
 @dataclass(frozen=True)
