@@ -51,10 +51,13 @@ def main() -> None:
                 selection.fill("Door")
                 page.get_by_role("option", name="Door", exact=True).click(timeout=12000)
                 expect(selection).to_have_value("Door", timeout=12000)
+                import_mask = page.locator("#native-object-zplane-add")
+                expect(import_mask).to_be_disabled(timeout=5000)
                 with page.expect_file_chooser() as chooser:
                     page.locator("#native-object-zplane-file").click()
                 chooser.value.set_files(str(mask))
-                page.locator("#native-object-zplane-add").click()
+                expect(import_mask).to_be_enabled(timeout=30000)
+                import_mask.click()
                 expect(report).to_have_value(re.compile(r"Objekt-Z-Maske für Door importiert"),
                                              timeout=30000)
                 # R07.2: prove the first mask survives project export and
@@ -415,11 +418,21 @@ def main() -> None:
                 expect(selection).to_have_value("Door", timeout=12000)
                 third_png = root / "door-third.png"
                 Image.new("RGB", (16, 16), room.palette[2]).save(third_png)
+                import_image = page.locator("#native-object-third-add")
+                target_image_state = page.locator("#native-object-extra-state input[role=combobox]")
+                target_option = "Bildzustand 3 hinzufügen"
+                expect(target_image_state).to_be_enabled(timeout=30000)
+                target_image_state.click(no_wait_after=True)
+                page.get_by_role("option", name=target_option, exact=True).click(no_wait_after=True)
+                expect(target_image_state).to_have_value(target_option, timeout=30000)
+                expect(import_image).to_be_disabled(timeout=5000)
                 with page.expect_file_chooser() as chooser:
                     page.locator("#native-object-third-file").click()
                 chooser.value.set_files(str(third_png))
-                page.locator("#native-object-third-add").click()
+                expect(import_image).to_be_enabled(timeout=30000)
+                import_image.click()
                 expect(report).to_have_value(re.compile(r"IM03 für Door gespeichert"), timeout=30000)
+                expect(import_image).to_be_disabled(timeout=30000)
                 # This opens a local dropdown, not a document navigation.
                 # The option and subsequent export assertions remain the gate.
                 selection.click(no_wait_after=True)
@@ -587,6 +600,15 @@ def main() -> None:
                 expect(selection).to_have_value("Door", timeout=30000)
                 page.locator("#native-object-zplane-preview").scroll_into_view_if_needed()
                 expect(preview).to_be_visible(timeout=30000)
+                # Re-select the third image after the import changed the object.
+                # Painting the covered ground-state mask would be a no-op.
+                if state_selection.input_value() != "Drittes Bild (3)":
+                    previous_src = preview.get_attribute("src")
+                    state_selection.click(no_wait_after=True)
+                    page.get_by_role("option", name="Drittes Bild (3)", exact=True).click(no_wait_after=True)
+                    expect(state_selection).to_have_value("Drittes Bild (3)", timeout=30000)
+                    expect(preview).not_to_have_attribute("src", previous_src, timeout=30000)
+                expect(layer_selection).to_have_value("ZP04 (4)", timeout=30000)
                 page.wait_for_function("""() => {
                     const image = document.querySelector('#native-object-zplane-preview img');
                     return image && image.complete && image.naturalWidth === 16 && image.naturalHeight === 16;

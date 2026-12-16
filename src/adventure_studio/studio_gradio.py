@@ -900,9 +900,14 @@ def make_app():
         except (ValueError, OSError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
+    def selected_extra_image_state(value):
+        return next((state for state in range(3, MAX_OBJECT_IMAGE_STATE + 1)
+                     if str(value) == str(state)), None)
+
     def native_object_extra_import(raw, room, hotspot, state, file_path):
-        if raw is None or not file_path:
-            raise gr.Error("Bitte natives Projekt, Objekt und PNG-Bild wählen")
+        state = selected_extra_image_state(state)
+        if raw is None or not file_path or state is None:
+            raise gr.Error("Bitte natives Projekt, Objekt, Bildzustand und PNG-Bild wählen")
         try:
             updated = import_object_state_image(raw, room, hotspot, file_path, state)
             return (updated, *native_selectors(updated, selected_room=room),
@@ -1831,7 +1836,8 @@ def make_app():
                     value=None, interactive=False, allow_custom_value=True, elem_id="native-object-zplane-state")
                 native_object_zplane_layer = gr.Dropdown(label="Objekt-Z-Ebene", choices=[("ZP01 (1)", 1), ("ZP02 (2)", 2), ("ZP03 (3)", 3), ("ZP04 (4)", 4)], value=1, elem_id="native-object-zplane-layer")
                 native_object_zplane_file = gr.File(label="Objekt-Z-Maske (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-zplane-file")
-                native_object_zplane_add = gr.Button("Objekt-Z-Maske übernehmen", elem_id="native-object-zplane-add")
+                native_object_zplane_add = gr.Button("Objekt-Z-Maske übernehmen", interactive=False,
+                                                     elem_id="native-object-zplane-add")
             gr.Markdown("**Visuelle Objekt-Z-Masken-Bearbeitung:** Vorhandene Maske für gewähltes Objekt, "
                         "Bildzustand und Z-Ebene bearbeiten oder die nächste freie Ebene neu anlegen. "
                         "Magenta verdeckt. Klickpinsel in "
@@ -1869,7 +1875,8 @@ def make_app():
                     choices=[(str(state), state) for state in range(3, MAX_OBJECT_IMAGE_STATE + 1)],
                     value=None, interactive=False, allow_custom_value=True, elem_id="native-object-extra-state")
                 native_object_third_file = gr.File(label="Objektbild (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-third-file")
-                native_object_third_add = gr.Button("Objektbild übernehmen", elem_id="native-object-third-add")
+                native_object_third_add = gr.Button("Objektbild übernehmen", interactive=False,
+                                                    elem_id="native-object-third-add")
             from .studio_object_initial_image import build_initial_image_control
             bind_initial_image = build_initial_image_control(gr)
             from .studio_object_image_walk_point import build_image_walk_point_control
@@ -3843,6 +3850,14 @@ def make_app():
         native_object_zplane_remove.click(native_object_mask_remove,
             [*object_mask_inputs, native_object_zplane_draft],
             [native_state, *object_mask_outputs, native_report])
+        native_object_zplane_file.change(
+            lambda path: gr.update(interactive=bool(path)),
+            [native_object_zplane_file], [native_object_zplane_add],
+            queue=False, show_progress="hidden")
+        gr.on([native_object_third_file.change, native_object_extra_state.change],
+              lambda path, state: gr.update(interactive=bool(path) and selected_extra_image_state(state) is not None),
+              [native_object_third_file, native_object_extra_state], [native_object_third_add],
+              preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
         native_object_zplane_add.click(native_object_zplane_import,
                                        [native_state, native_room, native_hotspot, native_object_zplane_state, native_object_zplane_layer, native_object_zplane_file],
                                        [native_state, *native_outputs, native_report])

@@ -390,6 +390,18 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
+### Erledigt: Objektbilder und Tiefenmasken zuverlässig übernehmen
+
+- [PR #1020](https://github.com/nauen/adventure_studio/pull/1020):
+  Die PNG-Übernahme wartet auf die bereitgestellte Datei; weitere
+  Objektbilder benötigen auch den gewählten Bildzustand. Chrome belegt
+  IM01–03 und ZP01–04 sowie Speichern, Wiederöffnen, gezieltes Malen und
+  Entfernen ohne Änderungen benachbarter Ebenen.
+  [Browsernachweis](https://github.com/nauen/adventure_studio/actions/runs/49840270753/artifacts/17020397207) für
+  `5904d40bde044f9fd1096079f2bee88286a538b8`; der Diagnosecommit ergänzt
+  nur den isolierten Testauslöser. Kein verändertes Spiel-Exportformat,
+  keine erneute native Vollabnahme und keine Phase-2-Gesamtabnahme.
+
 ### Erledigt: Werkstatt-Laufbereiche im Leuchtturm nachabgenommen
 
 - [PR #1019](https://github.com/nauen/adventure_studio/pull/1019):
@@ -424,19 +436,18 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 - [Daily 49807654231](https://github.com/nauen/adventure_studio/actions/runs/49807654231)
   meldet rote Core-, Chrome-Objekt-, Chrome-Dialog- und Leuchtturm-Jobs.
-  Core und der Leuchtturm-Original-BOXD-Pfad sind gezielt nachabgenommen.
-  Die offenen Objekt- und Dialog-Browser-Befunde sind am aktuellen Stand
-  getrennt zu prüfen; der rote Tageslauf ist kein Nachweis auf aktuellem `main`.
+  Core, Leuchtturm-Original-BOXD und der Objekt-Z-Masken-Browserpfad sind
+  gezielt nachabgenommen. Der rote Dialog-Browserbefund ist am aktuellen
+  Stand zu prüfen; der alte Tageslauf ist kein Nachweis auf aktuellem `main`.
 
 ### Danach
 
-- Den wiederholt roten Objekt-Z-Masken-Pfad gezielt prüfen: Im normalen
-  Editor beim Objekt Door die richtige Bildebene wählen, Z-Maske importieren,
-  die Übernahme sehen, Projekt speichern und erneut öffnen. Die Maske muss
-  der ausgewählten Bildebene zugeordnet bleiben; falls die Korrektur den
-  Spiel-Export verändert, dieselbe Maske zusätzlich in unverändertem
-  ScummVM belegen. Danach Dialog-Browserbefund priorisieren und 2-V6
-  entlang des ScummC-Abgleichs fortsetzen.
+- Den NPC-Dialog-Browserpfad gezielt prüfen: In der normalen Sprechfolgen-
+  Bearbeitung einen Bildschritt ändern, den ungespeicherten Entwurf als
+  solchen sehen, anwenden und nach dem Wiederöffnen dieselbe Folge prüfen.
+  Andere Sprechfolgen dürfen sich nicht ändern. Falls die Korrektur den
+  Export verändert, dieselbe Folge im unveränderten ScummVM nachweisen.
+  Danach 2-V6 entlang des ScummC-Abgleichs fortsetzen.
 
 **Bisherige Teilnachweise:**
 - **Spielpaket:** [Objektzustände als indizierte PNGs wiederverwenden](acceptance/V6_EXPORT_OBJECT_FRAMES_PLAN.md#nachweis-im-regulären-studio). Zwei Zustände des Fensterpults am Desktop und Handy; Wiederimport erhält beide nativen Spieldateien exakt.
