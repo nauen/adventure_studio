@@ -1,10 +1,24 @@
 # Das Ergebnis eines wiederverwendbaren Ablaufs nutzen
 
-**Autorenweg und Abnahme stehen aus.** Ein vorhandener benannter Hintergrundablauf
-kann bereits Startwerte erhalten. Ein aufrufender Ablauf kann warten oder stoppen,
-muss aber für sein Ergebnis bisher einen zuvor vereinbarten Spielwert verwenden.
-Die nächste Grundfunktion ist ein benanntes Ergebnis für den konkreten Aufruf,
-das direkt in einer Entscheidung, Berechnung oder einem Folgeschritt nutzbar ist.
+**Sofortige Ergebnisse sind im regulären Studio und in unverändertem
+ScummVM belegt.** Ein vorhandener benannter Hintergrundablauf kann eine
+Zahl, einen Spielwert oder einen temporären Wert als Ergebnis liefern.
+Für geeignete Abläufe ohne Wartepunkt wählt der normale Startschritt
+den Zielspielwert. Der vorhandene Start ohne Ergebnis bleibt unverändert.
+
+## Sofortige Ergebnisse in Station 7
+
+Im normalen Editor wurde der temporäre Wert „Messergebnis“ gewählt und
+für drei Aufrufe derselben Routine dem Spielwert „ProbeResult“ zugewiesen.
+Beim Öffnen, Ziehen und Schließen zeigt eine bestehende Spielentscheidung
+in unverändertem ScummVM jeweils 7, 24 und 41. Beide ursprünglichen Enden
+und der Kontrollspielstand bleiben erhalten. [Autoren- und Spielnachweis](https://github.com/nauen/adventure_studio/actions/runs/49778408013/artifacts/16989947224).
+
+Projekt und Export wurden bei 1440 und 430 Pixeln regulär gespeichert bzw.
+wieder geöffnet. Die Spielarchive sind bytegleich (SHA-256:
+`3953b2814dc5d614df4c94febc30d6fd76ef5ed3a4511a37b9bfac25212e7c0e`).
+Andere Aufrufkontexte, Überspringen und Ergebnisse aus wartenden
+Aufrufen sind nicht Teil dieses Spielnachweises.
 
 ## Nachgewiesene Grenze
 
@@ -17,7 +31,7 @@ der alte Wert 77, unabhängige Berechnung 32, nach Weiterlaufen der geteilte
 Wert 42. Das ist Compiler-/Laufzeitevidenz am Station-7-Testexport, kein Beleg
 eines normalen Autorenwegs.
 
-## Kleinster vollständiger Autorenablauf
+## Noch offen: Ergebnis eines wartenden Aufrufs
 
 Einen vorhandenen Ablauf im regulären Editor mit einem Ergebnis versehen.
 In einer Interaktion oder einem anderen Ablauf die Startwerte und das Ziel für
