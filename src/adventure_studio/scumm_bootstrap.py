@@ -1168,7 +1168,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         text_slots = TextLayoutSlots.for_project(project_verbs, sequences)
     from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, room_object_membership_expression
     from .scumm_native_predicates import (ROOM_OBJECT_SCRIPT_RUNNING, ActorAnimationCountPredicate,
-                                          INVENTORY_POSSESSED, inventory_condition_item,
+                                          INVENTORY_POSSESSED, EMPTY_INVENTORY_POSITION, InventoryPositionPredicate, inventory_condition_item,
                                           NativePredicate, native_predicate_source)
     from .scumm_proximity import DistancePredicate
     from .scumm_actor_reset import ActorResetStep
@@ -1736,8 +1736,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         predicate = sequence.condition_native
         later_action_targets.update(step.subject for step in sequence.steps
                                     if isinstance(step, SampleRoomPositionStep) and step.subject_kind != "actor")
-        if (isinstance(predicate, NativePredicate) and predicate.kind == INVENTORY_POSSESSED
-                and predicate.owner is not None):
+        if ((isinstance(predicate, NativePredicate) and predicate.kind == INVENTORY_POSSESSED
+                and predicate.owner is not None)
+                or (isinstance(predicate, InventoryPositionPredicate) and predicate.subject != EMPTY_INVENTORY_POSITION)):
             target = inventory_condition_item(predicate.subject, inventory_rooms, room_name)
             if "::" in target:
                 targets.add(target)
