@@ -1,0 +1,19 @@
+name: Zeilenbesitz und verlustfreie Katalogkorrektur prüfen
+on:
+  push:
+    branches: ['diagnostics/v6-reconcile-language-draft-ownership']
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: src:tests:.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[studio]'
+      - run: python -m unittest -v test_studio_language_expansion test_studio_language_catalog_editor test_studio_project
