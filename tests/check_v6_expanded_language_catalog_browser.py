@@ -81,8 +81,15 @@ def chosen(page, key):
     return page.locator("#studio-language-expansion-text textarea, #studio-language-expansion-text input")
 
 
-def store_line(page, key, words, expected_count):
-    chosen(page, key).fill(words)
+def store_line(page, key, source, words, expected_count):
+    edit = chosen(page, key)
+    # The previously selected row can still have an enabled save button
+    # until the queued selection returns. Wait for the loaded row, not
+    # just the button, before typing into the shared textarea.
+    expect(page.locator("#studio-language-expansion-original textarea")).to_have_value(source)
+    expect(edit).to_have_value("")
+    edit.fill(words)
+    expect(edit).to_have_value(words)
     page.locator("#studio-language-expansion-save").click()
     expect(page.locator("#studio-language-expansion-summary textarea")).to_have_value(
         re.compile(rf"^fr · {expected_count} übersetzt ·"))
@@ -101,6 +108,7 @@ def run(output):
     # witness reads is hand authored and every other output ID is unique.
     french = {entry.id: f"Indication du phare {index:02d}" for index, entry in enumerate(original.lines, 1)}
     french[FIRST] = NEW_LABEL
+    sources = {entry.id: dict(entry.translations)[original.source_language] for entry in original.lines}
     pending = output / "lighthouse-one-line.studio.json"
     completed = output / "lighthouse-with-language.studio.json"
     resized = output / "lighthouse-resaved-desktop.studio.json"
@@ -118,7 +126,7 @@ def run(output):
             page.locator("#studio-language-expansion-start").click()
             expect(page.locator("#studio-language-expansion-summary textarea")).to_have_value(
                 re.compile(r"^fr · 0 übersetzt ·"))
-            store_line(page, FIRST, french[FIRST], 1)
+            store_line(page, FIRST, sources[FIRST], french[FIRST], 1)
             download(page, "studio-project-save", "studio-project-download", pending)
             stored_story, stored_doc, stored_base, draft = load_saved(pending)
             assert stored_story == story and stored_doc == document and stored_base == original
@@ -137,7 +145,7 @@ def run(output):
             expect(page.locator("#native-game-export-file a[download]")).to_have_count(0)
             print("Mobile reopened the saved draft and refused the playable export", flush=True)
             for i, key in enumerate((key for key in french if key != FIRST), 2):
-                store_line(page, key, french[key], i)
+                store_line(page, key, sources[key], french[key], i)
             finish = page.locator("#studio-language-expansion-finish")
             expect(finish).to_be_enabled()
             finish.click()
