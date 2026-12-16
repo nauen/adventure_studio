@@ -1831,7 +1831,8 @@ def make_app():
                     value=None, interactive=False, allow_custom_value=True, elem_id="native-object-zplane-state")
                 native_object_zplane_layer = gr.Dropdown(label="Objekt-Z-Ebene", choices=[("ZP01 (1)", 1), ("ZP02 (2)", 2), ("ZP03 (3)", 3), ("ZP04 (4)", 4)], value=1, elem_id="native-object-zplane-layer")
                 native_object_zplane_file = gr.File(label="Objekt-Z-Maske (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-zplane-file")
-                native_object_zplane_add = gr.Button("Objekt-Z-Maske übernehmen", elem_id="native-object-zplane-add")
+                native_object_zplane_add = gr.Button("Objekt-Z-Maske übernehmen", interactive=False,
+                                                     elem_id="native-object-zplane-add")
             gr.Markdown("**Visuelle Objekt-Z-Masken-Bearbeitung:** Vorhandene Maske für gewähltes Objekt, "
                         "Bildzustand und Z-Ebene bearbeiten oder die nächste freie Ebene neu anlegen. "
                         "Magenta verdeckt. Klickpinsel in "
@@ -3843,6 +3844,10 @@ def make_app():
         native_object_zplane_remove.click(native_object_mask_remove,
             [*object_mask_inputs, native_object_zplane_draft],
             [native_state, *object_mask_outputs, native_report])
+        native_object_zplane_file.change(
+            lambda path: gr.update(interactive=bool(path)),
+            [native_object_zplane_file], [native_object_zplane_add],
+            queue=False, show_progress="hidden")
         native_object_zplane_add.click(native_object_zplane_import,
                                        [native_state, native_room, native_hotspot, native_object_zplane_state, native_object_zplane_layer, native_object_zplane_file],
                                        [native_state, *native_outputs, native_report])
