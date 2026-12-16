@@ -37,3 +37,18 @@ mit dem [in unverändertem ScummVM geprüften Linux-Export](https://github.com/n
 Der Nachweis gilt für diesen separat gebauten Compiler und dieses
 Spiel. Kein veröffentlichter Installer, keine Offline-Installation,
 kein Nachweis für Windows oder Intel-Macs.
+
+
+## Verwaltetes Apple-Silicon-Profil mit Linux-kompatiblen v6-Korrekturen
+
+[Frische Installation und erneute Nutzung](https://github.com/nauen/adventure_studio/actions/runs/49724935644/artifacts/16965536926)
+bestanden auf ARM64 die nativen Prüfungen für geometrische Laufbereiche und
+klassische Kostüm-Tonmarken. Das Studio lief anschließend aus einem frischen
+Wheel außerhalb des Quellverzeichnisses auf macOS 15.
+[Station 7 am Desktop und bei 430 px](https://github.com/nauen/adventure_studio/actions/runs/49729038867/artifacts/16967267078)
+wurde regulär geöffnet, gespeichert, erneut geöffnet und bytegleich exportiert.
+ZIP SHA-256: `b62be5e1307e7b5c420b0e34edf2881702a105712ed355fc6cabc2fc3a10ae2f`.
+Beide verlinkten Spieldateien wurden direkt mit den Dateien des
+[unveränderten Linux-ScummVM-Tests](https://github.com/nauen/adventure_studio/actions/runs/49251932266/artifacts/16734442696)
+verglichen: bytegleich; beide Enden und unveränderter Kontrollspielstand.
+Das ist kein macOS-ScummVM-Test und keine formale Freigabe von 5-SETUP.

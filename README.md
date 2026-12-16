@@ -197,7 +197,10 @@ Installationshelfer prüft beide Befehlsformate vor dem Einrichten und bei
 Wiederverwendung. Ältere oder manuell gewählte Profile bleiben unverändert.
 [Nativer Apple-Silicon-Test](https://github.com/nauen/adventure_studio/actions/runs/49724935644):
 Frische Installation und erneute Nutzung bestanden beide ABI-Prüfungen.
-Der normale Studio-Export mit genau diesem Profil bleibt separat zu prüfen.
+[Studio-Export mit diesem Profil](https://github.com/nauen/adventure_studio/actions/runs/49729038867/artifacts/16967267078):
+Die installierte App öffnet Station 7 außerhalb des Repositories und
+exportiert bei 1440 und 430 Pixeln bytegleich. Die verlinkten Spieldateien
+entsprechen exakt dem vorher [unter Linux in ScummVM gespielten Paket](https://github.com/nauen/adventure_studio/actions/runs/49251932266/artifacts/16734442696).
 [Apple-Silicon-Testlauf des früheren Profils](https://github.com/nauen/adventure_studio/actions/runs/49278741463):
 Station 7 am Desktop und bei Handybreite gespeichert, wieder geöffnet und
 bytegleich exportiert. Dieselben Spieldateien wurden in unverändertem ScummVM
