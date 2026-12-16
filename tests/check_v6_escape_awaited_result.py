@@ -82,24 +82,38 @@ def author(output):
                     expect(page.locator("#room-cue-status textarea")).to_have_value("Ergebnis gespeichert.")
                 expect(page.locator("#room-cue-result-source [role=combobox]")).to_have_value(f"Temporär: {TEMP}")
                 for verb in CASES:
-                    select(page, "native-condition-sequence", captions[identity(verb)])
-                    caption = sequence_steps(raw, identity(verb))[starts[verb]]
-                    select(page, "native-action-step-pick", f"{starts[verb] + 1}. {caption}")
+                    subject = f"{ROOM} / {PANEL} / {verb}"
+                    loaded = page.locator("#native-action-step-selection textarea, #native-action-step-selection input")
                     target = page.get_by_role("combobox", name=f"Auf {TITLE} warten und Ergebnis speichern in", exact=True)
-                    expect(target).to_be_visible()
+                    caption = sequence_steps(raw, identity(verb))[starts[verb]]
+                    step_label = f"{starts[verb] + 1}. {caption}"
+
+                    def open_start_step():
+                        select(page, "native-action-step-pick", step_label)
+                        expect(loaded).to_have_value(f"{subject} / Schritt {starts[verb] + 1}")
+                        expect(target).to_be_visible()
+
+                    select(page, "native-condition-sequence", captions[identity(verb)])
+                    # Both Open and Pull have the same displayed Start step.
+                    # The new interaction must publish its own context before
+                    # we choose it, and saving Skip intentionally reloads steps.
+                    expect(loaded).to_have_value(f"{subject} / Schritt 1")
+                    open_start_step()
+                    skip_switch = page.get_by_role("checkbox", name="Mit Escape überspringbar", exact=True)
                     if width == 1440:
+                        expect(target).not_to_have_value("ProbeResult")
                         select(page, "native-cue-result-target", "ProbeResult")
                         page.locator("#native-cue-result-save").click()
                         expect(page.locator("#native-project-report textarea, #native-project-report input")
                                ).to_have_value("Ergebnisziel gespeichert.")
-                    expect(target).to_have_value("ProbeResult")
-                    skip_switch = page.get_by_role("checkbox", name="Mit Escape überspringbar", exact=True)
-                    if width == 1440:
+                        expect(target).to_have_value("ProbeResult")
                         skip_switch.check()
                         page.get_by_role("button", name="Skip-Einstellung speichern", exact=True).click()
                         expect(page.locator("#native-project-report textarea, #native-project-report input")
                                ).to_have_value("Escape-Überspringen gespeichert")
+                        open_start_step()
                     expect(skip_switch).to_be_checked()
+                    expect(target).to_have_value("ProbeResult")
                     rect = target.bounding_box()
                     assert rect and rect["x"] >= 0 and rect["x"] + rect["width"] <= width + 1
                 reopened = output / f"{width}.studio.json"
