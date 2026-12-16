@@ -437,11 +437,21 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
   unverändert. Der Diagnosecommit ergänzt nur den isolierten Testauslöser.
   Keine vollständige Core-/Browser-Regression oder Phase-2-Abnahme.
 
+### Erledigt: Spielübersetzungen über Sprachgruppen hinweg bearbeiten
+
+- [PR #1005](https://github.com/nauen/adventure_studio/pull/1005):
+  Im normalen Leuchtturm-Editor mit 17 Sprachen bleiben tschechische und
+  türkische Änderungen beim Blättern erhalten. Beide Übersetzungen sind
+  nach dem Speichern am Desktop und bei 430 px wieder editierbar, Projekt
+  und Export sind bytegleich. Das [Abnahmeartefakt](https://github.com/nauen/adventure_studio/actions/runs/49849770059/artifacts/17025570989)
+  für `e6acf9635bdb81e8fff1707248791545f453bd7a` belegt im unveränderten
+  ScummVM die Auswahl von Türkisch auf Spielmenüseite fünf, Laden in der
+  gewählten Sprache und beide bisherigen Endläufe. 14 gezielte Core-Tests
+  waren grün. Der Diagnosecommit ändert nur Testdateien und den Testauslöser.
+
 ### Offen
 
-- Die vollständige Pflichtabnahme [2-V6](PRODUCT_ACCEPTANCE.md) bleibt offen. Der
-  [Entwurf #1005](https://github.com/nauen/adventure_studio/pull/1005) zum
-  Bearbeiten größerer Kataloge ist ein eigener, noch nicht abgenommener Pfad.
+- Die vollständige Pflichtabnahme [2-V6](PRODUCT_ACCEPTANCE.md) bleibt offen.
 
 ### Blocker
 
@@ -454,14 +464,15 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 ### Danach
 
-- [#1005](https://github.com/nauen/adventure_studio/pull/1005) abnehmen:
-  Beim Leuchtturm im normalen Editor einen Katalog mit 17 Sprachen
-  bearbeiten, einschließlich der auf der nächsten Seite liegenden
-  Zielsprache. Beim Blättern darf kein Text verloren gehen; eine vollständige
-  Zeile speichern und nach Wiederöffnen am Desktop und bei 430 px prüfen.
-  Den gleichen Export in unverändertem ScummVM mit Türkisch nach
-  Speichern/Laden und den bisherigen Endläufen belegen. Dies schließt eine
-  bestehende Autorenlücke in 2-V6, nicht die gesamte Phase.
+- **Mehrfarbige Spielhinweise mit der Raumpalette verbinden
+  (`setCharsetColors`).** Für eine vorhandene mehrfarbige Spielschrift
+  im normalen Text-/Interaktionseditor eine Zeichenfarbe und eine
+  Raumfarbe auswählen, speichern und bei 430 px wieder öffnen. Beide
+  regulären Ansichten müssen bytegleich exportieren. In unverändertem
+  ScummVM soll eine Station-7-Gegenprobe zeigen, dass nur die gewählte
+  Zeichenfarbe beim entsprechenden Hinweis wechselt und beide Endläufe
+  erhalten bleiben. Das ist der erste Autorenweg für diese native
+  Zuordnung, keine Erweiterung des Schrift-Designers.
 
 **Bisherige Teilnachweise:**
 - **Spielpaket:** [Objektzustände als indizierte PNGs wiederverwenden](acceptance/V6_EXPORT_OBJECT_FRAMES_PLAN.md#nachweis-im-regulären-studio). Zwei Zustände des Fensterpults am Desktop und Handy; Wiederimport erhält beide nativen Spieldateien exakt.
