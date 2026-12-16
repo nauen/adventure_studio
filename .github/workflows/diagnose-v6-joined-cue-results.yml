@@ -1,0 +1,53 @@
+name: "Station 7: Wartende Ablaufergebnisse"
+on:
+  push:
+    branches: ['diagnostics/v6-joined-cue-results']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 33
+    env:
+      PYTHONPATH: 'src:tests:.'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing browser and game dependencies
+        run: |
+          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          bash .github/scripts/prepare-native-apt.sh
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick
+      - name: Build pinned compiler
+        run: |
+          bash .devcontainer/install-scummc.sh
+          echo "ADVENTURE_STUDIO_SCUMMC=$HOME/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2" >> "$GITHUB_ENV"
+      - name: Verify the editor callbacks and unchanged legacy inputs
+        run: python -m unittest test_awaited_cue_results test_room_cue_immediate_result test_nested_cue_inputs
+      - name: Start regular Studio
+        env:
+          CODESPACES: 'true'
+        run: |
+          mkdir -p /tmp/v6-joined-results
+          nohup python -m adventure_studio.studio_gradio >/tmp/v6-joined-results/gradio.log 2>&1 </dev/null &
+          for trial in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/v6-joined-results/gradio.log
+          exit 1
+      - name: Author and reopen at desktop and 430px
+        timeout-minutes: 15
+        run: python tests/check_v6_joined_cue_results.py author /tmp/v6-joined-results
+      - name: Observe actual values and both original endings
+        timeout-minutes: 13
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_joined_cue_results.py native /tmp/v6-joined-results
+      - name: Keep source and native trace
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v6-joined-cue-results
+          path: /tmp/v6-joined-results
+          if-no-files-found: warn
