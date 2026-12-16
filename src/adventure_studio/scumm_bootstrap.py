@@ -163,7 +163,8 @@ def inject_object_fallback(source: str, header: str) -> tuple[str, str]:
 
 
 def inject_guarded_verb_fallback(source, header, *, object_fallback):
-    signature = "script ASGuardFallback(int vrb, int objA, int objB, int actor)"
+    # ScummC reserves the lower-case resource keyword "actor".
+    signature = "script ASGuardFallback(int vrb, int objA, int objB, int targetActor)"
     marker = "    script keyboardHandler(int key) {"
     room = "room ResRoom {"
     if source.count(marker) != 1 or header.count(room) != 1:
@@ -175,7 +176,7 @@ def inject_guarded_verb_fallback(source, header, *, object_fallback):
                        f"            startObject(2,objA,{OBJECT_FALLBACK_VERB},[vrb,objA,objB]);\n"
                        "            return;\n        }\n")
     definition = (f"    {signature} {{\n" + object_path
-                  + "        defaultAction(vrb, actor ? actor : objA, objB);\n    }\n\n")
+                  + "        defaultAction(vrb, targetActor ? targetActor : objA, objB);\n    }\n\n")
     return (source.replace(marker, definition + marker, 1),
             header.replace(room, f"{room}\n    {signature};", 1))
 
