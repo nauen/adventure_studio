@@ -115,6 +115,18 @@ def download_room_walkboxes(resources, room_number):
     return str(target)
 
 
+
+def download_room_environment(resources, room_number):
+    from .scumm_room_graphics import room_graphics_archive
+
+    number = int(room_number)
+    boxes = linked_room_walkboxes(resources, number)
+    data = room_graphics_archive(resources, number, walkboxes=boxes)
+    target = Path(tempfile.mkdtemp(prefix="studio-v6-room-environment-")) / f"raum-{number:03}-umgebung.zip"
+    target.write_bytes(data)
+    return str(target)
+
+
 def object_image_choices(resources, selected):
     room_states = object_frame_states(resources, selected)
     overlay_states = object_screen_frame_states(resources, selected)
@@ -202,6 +214,11 @@ def build_export_inspection_controls(gr, generated):
         walks_file = gr.File(label="Laufbereiche, Routen und Perspektive", interactive=False,
                              elem_id="native-export-room-box-file")
     walks_note = gr.Markdown(visible=False, elem_id="native-export-room-box-note")
+    with gr.Row():
+        environment_save = gr.Button("Raumumgebung als ZIP herunterladen", interactive=False,
+                                     elem_id="native-export-room-environment-save")
+        environment_file = gr.File(label="Hintergrund, Tiefenmasken und Laufbereiche", interactive=False,
+                                   elem_id="native-export-room-environment-file")
     table = gr.Dataframe(headers=["Raum", "Typ", "ID / Position", "Bytes"],
                          datatype=["number", "str", "str", "number"], interactive=False,
                          elem_id="native-export-inspect-table")
@@ -280,7 +297,8 @@ def build_export_inspection_controls(gr, generated):
                 gr.update(interactive={"RMHD", "RMIM", "PALS"} <= room_tags), None,
                 gr.update(interactive={"RMHD", "RMIM", "PALS"} <= room_tags), None,
                 gr.update(interactive=walks_ready), None,
-                gr.update(value=walks_status, visible=bool(walks_status)))
+                gr.update(value=walks_status, visible=bool(walks_status)),
+                gr.update(interactive=walks_ready and {"RMHD", "RMIM", "PALS"} <= room_tags), None)
 
     def load(archive, latest_export):
         path = archive or latest_export
@@ -307,10 +325,10 @@ def build_export_inspection_controls(gr, generated):
     sound_fields = [sound_panel, sound_kind, sound_save, sound_note, sound_download]
     object_fields = [object_panel, object_state, object_save, object_graphics_save, object_note, object_file]
     shown = [table, entry, download, *sound_fields, *object_fields, room_save, room_file, image_save, image_file,
-             graphics_save, graphics_file, walks_save, walks_file, walks_note]
+             graphics_save, graphics_file, walks_save, walks_file, walks_note, environment_save, environment_file]
     inspect.click(load, [source, generated], [records, checked_archive, report, report_file, room, tag, *shown],
                   concurrency_id="export-inspector", concurrency_limit=1)
-    gr.on([source.change, generated.change], lambda: (None, None), [], [report_file, graphics_file],
+    gr.on([source.change, generated.change], lambda: (None, None, None), [], [report_file, graphics_file, environment_file],
           concurrency_id="export-inspector", concurrency_limit=1)
     for control in (room, tag):
         control.input(show, fields, shown, concurrency_id="export-inspector", concurrency_limit=1)
@@ -370,6 +388,15 @@ def build_export_inspection_controls(gr, generated):
 
     graphics_save.click(selected_room_graphics, [records, room], [graphics_file],
                         concurrency_id="export-inspector", concurrency_limit=1)
+
+    def selected_room_environment(resources, room_number):
+        try:
+            return download_room_environment(resources, room_number)
+        except (ValueError, OSError) as exc:
+            raise gr.Error(str(exc)) from exc
+
+    environment_save.click(selected_room_environment, [records, room], [environment_file],
+                           concurrency_id="export-inspector", concurrency_limit=1)
 
     def selected_room_walkboxes(resources, room_number):
         try:

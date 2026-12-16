@@ -83,7 +83,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_condition,
                                 sequence_inventory_requirements, set_sequence_inventory_requirements,
                                duplicate_sequence_variant, sequence_skip_enabled,
-                               set_sequence_skippable,
+                               set_sequence_skippable, interaction_fallback_context, set_interaction_fallback,
                                sequence_scene_input_context, set_sequence_scene_input, sequence_playfield_context, set_sequence_playfield,
                                project_choices, sequence_choices, sequence_steps, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_objects, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
@@ -161,6 +161,7 @@ from .scumm_project import (assign_starting_inventory, game_variable_names, star
 from .scumm_membership import choice_label, choices_text, membership_text
 from .studio_room_workspace import room_workspace_preview
 from .studio_project import canonical_studio_project, parse_studio_project_with_catalog
+from .studio_linked_costume import add_linked_costume
 from .studio_actors import (add_actor, add_recovered_costume, actor_summary, costume_names, costume_summary,
                             create_costume, add_costume_frame, add_costume_layer, costume_layer_names, set_costume_animation,
                             costume_frame_names, set_costume_speaking_pose,
@@ -562,7 +563,8 @@ def make_app():
     from .scumm_verb_presentation import SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VERB_SNAPSHOT_LABELS
     from .studio_sequences import (CHOICE_GAME_VALUE_KIND, COPY_GAME_VALUE_KIND, GAME_VALUE_GAP_KIND, ROOM_POINT_DISTANCE_KIND,
                                    ROOM_POSITION_VALUE_KIND, OBJECT_DIRECTION_VALUE_KIND, SAVED_ACTOR_POSITION_KINDS, ROOM_CUE_KINDS, ROOM_CUE_START, ROOM_CUE_WAIT,
-                                   THOUGHT_KIND, cue_start_form, set_cue_start_input)
+                                   THOUGHT_KIND, cue_start_form, set_cue_start_input,
+                                   cue_result_form, set_cue_result_target)
     from .scumm_project import ACTOR_RENAME_KIND
     from .scumm_value_calculation import CALCULATE_GAME_VALUE_KIND, CALCULATION_OPERATORS
     speech_actions = ("Gesprochene Zeile", THOUGHT_KIND)
@@ -806,7 +808,7 @@ def make_app():
         try:
             updated = action(raw, *args, **kwargs)
             chosen = (args[1] if action is create_costume else args[0]
-                      if action in (add_costume_frame, add_costume_layer, add_recovered_costume, set_costume_animation,
+                      if action in (add_costume_frame, add_costume_layer, add_recovered_costume, add_linked_costume, set_costume_animation,
                                     set_costume_speaking_pose,
                                     set_costume_direction_speaking_pose,
                                     edit_costume_timeline) else
@@ -898,9 +900,14 @@ def make_app():
         except (ValueError, OSError, TypeError) as error:
             raise gr.Error(str(error)) from error
 
+    def selected_extra_image_state(value):
+        return next((state for state in range(3, MAX_OBJECT_IMAGE_STATE + 1)
+                     if str(value) == str(state)), None)
+
     def native_object_extra_import(raw, room, hotspot, state, file_path):
-        if raw is None or not file_path:
-            raise gr.Error("Bitte natives Projekt, Objekt und PNG-Bild wählen")
+        state = selected_extra_image_state(state)
+        if raw is None or not file_path or state is None:
+            raise gr.Error("Bitte natives Projekt, Objekt, Bildzustand und PNG-Bild wählen")
         try:
             updated = import_object_state_image(raw, room, hotspot, file_path, state)
             return (updated, *native_selectors(updated, selected_room=room),
@@ -1538,6 +1545,8 @@ def make_app():
                 from .studio_costume_view_controls import build_costume_view_controls
                 costume_recovery, costume_recovery_name, costume_source_file, costume_palette_file = (
                     build_costume_view_controls(gr))
+                from .studio_linked_costume_controls import build_linked_costume_controls
+                bind_linked_costume = build_linked_costume_controls(gr, native_state)
                 with gr.Row():
                     native_ego_current = gr.Textbox(label="Aktuelle Spielfigur-Costume", interactive=False, elem_id="native-ego-current")
                     native_ego_save = gr.Button("Gewählte Costume als Spielfigur", elem_id="native-ego-save")
@@ -1697,6 +1706,8 @@ def make_app():
                                                   format="png", interactive=False, elem_id="native-workspace-image")
                 from .studio_indexed_room_background_controls import build_indexed_room_background_controls
                 bind_indexed_background = build_indexed_room_background_controls(gr)
+                from .studio_room_environment_controls import build_room_environment_controls
+                bind_room_environment = build_room_environment_controls(gr)
                 gr.Markdown("**R01 Raumhintergrund:** Statisches, deckendes PNG in exakter Raumgröße (maximal 8 Bit pro Kanal). Optional nach rechts erweitern: gleiche Höhe, Breite in 8-Pixel-Schritten bis 3280 Pixel. Bestehende Objekte und Walkboxes bleiben an ihrem Ort; neue Spalten vorhandener Z-Masken sind transparent. Vorhandene Paletteneinträge bleiben erhalten; zusammen höchstens 256 Farben. Im gemeinsamen Studio-Projekt speichern.")
                 with gr.Row():
                     native_background_file = gr.File(label="Raumhintergrund (PNG)", file_types=[".png"], type="filepath", elem_id="native-background-file")
@@ -1825,7 +1836,8 @@ def make_app():
                     value=None, interactive=False, allow_custom_value=True, elem_id="native-object-zplane-state")
                 native_object_zplane_layer = gr.Dropdown(label="Objekt-Z-Ebene", choices=[("ZP01 (1)", 1), ("ZP02 (2)", 2), ("ZP03 (3)", 3), ("ZP04 (4)", 4)], value=1, elem_id="native-object-zplane-layer")
                 native_object_zplane_file = gr.File(label="Objekt-Z-Maske (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-zplane-file")
-                native_object_zplane_add = gr.Button("Objekt-Z-Maske übernehmen", elem_id="native-object-zplane-add")
+                native_object_zplane_add = gr.Button("Objekt-Z-Maske übernehmen", interactive=False,
+                                                     elem_id="native-object-zplane-add")
             gr.Markdown("**Visuelle Objekt-Z-Masken-Bearbeitung:** Vorhandene Maske für gewähltes Objekt, "
                         "Bildzustand und Z-Ebene bearbeiten oder die nächste freie Ebene neu anlegen. "
                         "Magenta verdeckt. Klickpinsel in "
@@ -1863,7 +1875,8 @@ def make_app():
                     choices=[(str(state), state) for state in range(3, MAX_OBJECT_IMAGE_STATE + 1)],
                     value=None, interactive=False, allow_custom_value=True, elem_id="native-object-extra-state")
                 native_object_third_file = gr.File(label="Objektbild (PNG)", file_types=[".png"], type="filepath", elem_id="native-object-third-file")
-                native_object_third_add = gr.Button("Objektbild übernehmen", elem_id="native-object-third-add")
+                native_object_third_add = gr.Button("Objektbild übernehmen", interactive=False,
+                                                    elem_id="native-object-third-add")
             from .studio_object_initial_image import build_initial_image_control
             bind_initial_image = build_initial_image_control(gr)
             from .studio_object_image_walk_point import build_image_walk_point_control
@@ -1873,6 +1886,8 @@ def make_app():
             from .studio_indexed_object_controls import build_indexed_object_controls
             from .studio_indexed_object_review import apply_indexed_object
             bind_indexed_object = build_indexed_object_controls(gr, apply_indexed_object)
+            from .studio_linked_object_controls import build_linked_object_controls
+            bind_linked_object = build_linked_object_controls(gr)
             gr.Markdown("**Z-Ebene pro Walkbox:** Nach dem PNG-Import eine vorhandene Z-Ebene "
                         "1–9 einer Walkbox zuweisen. Wert 0 deaktiviert die Verdeckung für "
                         "diese Box. Mehrere Masken werden als native ZP01/ZP02/... ausgegeben.")
@@ -2290,6 +2305,12 @@ def make_app():
             with gr.Row():
                 native_condition_save = gr.Button("Bedingung speichern", elem_id="native-condition-save")
                 native_variant_add = gr.Button("Alternative Zustandsvariante duplizieren", elem_id="native-variant-add")
+            with gr.Row(visible=False) as native_fallback_row:
+                native_fallback = gr.Checkbox(label="Wenn keine Variante passt: normale Ersatzreaktion",
+                    info="Gilt für alle Varianten dieser Aktion. Eine ausdrücklich angelegte Sonst-Variante hat Vorrang.",
+                    elem_id="native-unmatched-fallback")
+                native_fallback_save = gr.Button("Ersatzreaktion speichern", elem_id="native-unmatched-fallback-save")
+            native_fallback_loaded = gr.Textbox(visible=False, elem_id="native-unmatched-fallback-context")
             gr.Markdown("Bei TalkTo, Use und WalkTo sind mehrere eindeutige Varianten möglich, auch mit UND/ODER. Wenn zwei Varianten gleichzeitig passen könnten, lehnt das Studio die Änderung ab.")
             with gr.Row():
                 native_exit_inventory = gr.Dropdown(label="WalkTo: zusätzlich benötigtes Inventar", multiselect=True, choices=[])
@@ -2338,6 +2359,10 @@ def make_app():
                     cue_start_number = gr.Number(label="Feste Zahl", visible=False, precision=0,
                                                  elem_id="native-cue-start-number")
                 cue_start_save = gr.Button("Startwert speichern", elem_id="native-cue-start-save")
+            with gr.Row(visible=False) as cue_result_panel:
+                cue_result_target = gr.Dropdown(label="Sofortiges Ergebnis speichern in",
+                                                elem_id="native-cue-result-target")
+                cue_result_save = gr.Button("Ergebnisziel speichern", elem_id="native-cue-result-save")
             native_steps = gr.Textbox(label="Geordnete Schritte", lines=6, interactive=False, elem_id="native-action-steps")
             gr.Markdown("**Mehrsprachige VOC-Zeile:** Wähle eine *Gesprochene Zeile*, dann ergänze pro Sprache einen Untertitel und eine importierte VOC-Aufnahme. Die sichtbaren Sprachkürzel im Spiel schalten die Variante um; nicht übersetzte Zeilen verwenden die Standardsprache.")
             with gr.Row():
@@ -3678,12 +3703,14 @@ def make_app():
         bind_object_direction(native_state, native_room, native_hotspot, native_report)
         bind_object_background_key(native_state, native_room, native_hotspot)
         bind_indexed_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
+        bind_linked_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
         native_background_add.click(native_background_import,
                                     [native_state, native_room, native_background_file, native_background_expand],
                                     [native_state, *native_outputs, native_report])
         native_room.change(native_background_preview, [native_state, native_room], [native_background_image])
         native_state.change(native_background_preview, [native_state, native_room], [native_background_image])
         bind_indexed_background(native_state, native_room, native_selectors, native_outputs, native_report)
+        bind_room_environment(native_state, native_room, native_selectors, native_outputs, native_report)
         bind_zplane_exchange(native_state, native_room, native_zplane_index,
                              native_selectors, native_outputs, native_report)
         native_zplane_add.click(native_zplane_import,
@@ -3824,6 +3851,14 @@ def make_app():
         native_object_zplane_remove.click(native_object_mask_remove,
             [*object_mask_inputs, native_object_zplane_draft],
             [native_state, *object_mask_outputs, native_report])
+        native_object_zplane_file.change(
+            lambda path: gr.update(interactive=bool(path)),
+            [native_object_zplane_file], [native_object_zplane_add],
+            queue=False, show_progress="hidden")
+        gr.on([native_object_third_file.change, native_object_extra_state.change],
+              lambda path, state: gr.update(interactive=bool(path) and selected_extra_image_state(state) is not None),
+              [native_object_third_file, native_object_extra_state], [native_object_third_add],
+              preprocess=False, queue=False, trigger_mode="always_last", show_progress="hidden")
         native_object_zplane_add.click(native_object_zplane_import,
                                        [native_state, native_room, native_hotspot, native_object_zplane_state, native_object_zplane_layer, native_object_zplane_file],
                                        [native_state, *native_outputs, native_report])
@@ -4041,6 +4076,7 @@ def make_app():
         costume_recovery.click(lambda *args: native_asset_edit(add_recovered_costume, *args),
                                [native_state, costume_recovery_name, costume_source_file, costume_palette_file],
                                [native_state, *native_outputs, native_report])
+        bind_linked_costume(native_asset_edit, [native_state, *native_outputs, native_report])
         native_frame_button.click(lambda *args: native_asset_edit(add_costume_frame, *args),
                                   [native_state, native_costume_select, native_frame_file, native_frame_id],
                                   [native_state, *native_outputs, native_report])
@@ -6078,7 +6114,7 @@ def make_app():
                                        relative_distance_choices, relative_distance_selection)
         from .scumm_actor_movement_animation import movement_animation_choices
         from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ACTOR_IN_ROOM, ACTIVE_PLAYER,
-                                              ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS,
+                                              ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSITION_PREFIX, EMPTY_INVENTORY_POSITION, INVENTORY_POSSESSED, OBJECT_CLASS,
                                               INVENTORY_OWNER_SUFFIX, INVENTORY_POSSESSED_PREFIX,
                                               inventory_condition_target, is_inventory_condition,
                                               ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING)
@@ -6127,6 +6163,8 @@ def make_app():
         def condition_value_label(target):
             if target == INVENTORY_COUNT_TARGET:
                 return "Anzahl Gegenstände"
+            if isinstance(target, str) and target.startswith(INVENTORY_POSITION_PREFIX):
+                return "Position in der Inventarreihenfolge (ab 1)"
             if isinstance(target, str) and target.startswith(INVENTORY_POSSESSED_PREFIX):
                 return "Gegenstand im Inventar (1 = Ja, 0 = Nein)"
             if is_actor_room_condition(target):
@@ -6233,6 +6271,8 @@ def make_app():
         def operator_choices(target):
             if (isinstance(target, str) and target.startswith("mark:")) or is_animation_condition(target) or (isinstance(target, str) and target.startswith(INVENTORY_POSSESSED_PREFIX)):
                 return ["=="]
+            if isinstance(target, str) and target.startswith(INVENTORY_POSITION_PREFIX):
+                return ["==", "!="]
             return [*numeric_comparisons, membership_label] if variable_value(target) else numeric_comparisons
 
         def operator_control(target, operator, **kwargs):
@@ -6401,6 +6441,9 @@ def make_app():
             boxes = walkbox_condition_choices(document, room, action_room)
             inventory = [(f"Im Inventar: {item.label} ({item.id})", f"native:{INVENTORY_POSSESSED}:{item.id}")
                          for origin in document.rooms for item in origin.hotspots if item.pickup]
+            inventory_slots = [("Inventarplatz ist leer", INVENTORY_POSITION_PREFIX + EMPTY_INVENTORY_POSITION),
+                               *((f"Inventarplatz: {item.label or item.id} ({origin.name})", INVENTORY_POSITION_PREFIX + item.id)
+                                 for origin in document.rooms for item in origin.hotspots if item.pickup)]
             cue_states = [(f"{cue.label} {label}", f"native:{ROOM_CUE_RUNNING}:{cue.id}:{value}")
                           for cue in available_room_cues(document.room_cues, room)
                           for value, label in (("running", "läuft"), ("stopped", "läuft nicht"))]
@@ -6411,7 +6454,7 @@ def make_app():
                 for value, label in (("running", "läuft"), ("stopped", "läuft nicht"))
             ]
             primary_choices = [("Immer ausführen", None), *choices,
-                               ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
+                               ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *inventory_slots, *sounds,
                                *player_checks, *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *distances, *object_positions, *object_classes, *room_membership, *actor_facings, *actor_costumes, *actor_animations, *cue_states, *object_scripts]
             secondary_choices = [("Keine", None), *choices]
             extras = sequence_additional_conditions(document, identity)
@@ -6495,7 +6538,8 @@ def make_app():
             fields_visible = not has_named_condition_value(target)
             return (condition_resource_widget(document, walkbox_condition_choices(document, room, action_room),
                                               target, None, room),
-                    gr.update(label=condition_value_label(target)),
+                    gr.update(label=condition_value_label(target), **({"value": 1} if isinstance(target, str)
+                                                                        and target.startswith(INVENTORY_POSITION_PREFIX) else {})),
                     gr.update(visible=fields_visible and not is_object_class_condition(target)
                               and not is_animation_condition(target)),
                      *point_fields(None, None))
@@ -6517,7 +6561,9 @@ def make_app():
 
         def choose_condition_target(target, reference, operator):
             # Leave an in-progress list alone when moving between game values.
-            if operator_choices(target) == ["=="] or (operator == "one_of" and not variable_value(target)):
+            if (operator_choices(target) == ["=="] or (operator == "one_of" and not variable_value(target))
+                    or (isinstance(target, str) and target.startswith(INVENTORY_POSITION_PREFIX)
+                        and operator not in ("==", "!="))):
                 operator = "=="
             return (*operand_visibility(target, reference, operator), operator_control(target, operator))
 
@@ -6569,6 +6615,47 @@ def make_app():
                                [native_state, *native_outputs, native_report],
                                concurrency_id="native-step-editor", concurrency_limit=1,
                                show_progress="hidden")
+        fallback_outputs = [native_fallback_row, native_fallback, native_fallback_loaded]
+
+        def fallback_token(raw, context):
+            if context is None:
+                return ""
+            return sha256(json.dumps((parse_document(raw).id, context)).encode()).hexdigest()
+
+        def fallback_view(raw, context):
+            label = "Normale Ersatzreaktion"
+            if context is not None:
+                from .scumm_verb_presentation import FALLBACK_GAME_VERBS
+                room, hotspot, verb = context[0]
+                document = parse_document(raw)
+                action = next((item.label for item in document.custom_verbs if item.id == verb),
+                              FALLBACK_GAME_VERBS.get(verb, verb))
+                label = f"Normale Ersatzreaktion für {action}: {hotspot} ({room})"
+            return (gr.update(visible=context is not None),
+                    gr.update(label=label, value=bool(context and context[-1])),
+                    fallback_token(raw, context))
+
+        def refresh_interaction_fallback(raw, identity, loaded):
+            context = interaction_fallback_context(raw, identity)
+            return (gr.skip(),) * len(fallback_outputs) if fallback_token(raw, context) == loaded else fallback_view(raw, context)
+
+        def save_interaction_fallback(raw, identity, enabled, loaded):
+            context = interaction_fallback_context(raw, identity)
+            if context is None or fallback_token(raw, context) != loaded:
+                raise gr.Error("Die Zustandsvarianten haben sich geändert. Bitte erneut auswählen.")
+            result = native_edit(set_interaction_fallback, raw, identity, enabled, context)
+            return (*result, *fallback_view(result[0], interaction_fallback_context(result[0], identity)))
+
+        # The returned token travels with the browser form instead of a
+        # server-side Gradio State update on a separate event queue.
+        gr.on([native_state.change, native_sequence.change], refresh_interaction_fallback,
+              [native_state, native_sequence, native_fallback_loaded], fallback_outputs,
+              queue=False, trigger_mode="always_last", show_progress="hidden")
+        native_fallback_save.click(save_interaction_fallback,
+            [native_state, native_sequence, native_fallback, native_fallback_loaded],
+            [native_state, *native_outputs, native_report, *fallback_outputs],
+            concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
+
         scene_input_outputs = [native_scene_block, native_scene_hide, native_scene_pause,
                                native_scene_input_save, native_scene_input_loaded]
 
@@ -6844,7 +6931,19 @@ def make_app():
         def native_step_context(raw, identity, number):
             fields = sequence_step_fields(raw, identity, number)
             cue_form = cue_start_form(raw, identity, number) if fields[0] == ROOM_CUE_START else ((), (), ())
-            return identity, number, fields, cue_form
+            result_form = cue_result_form(raw, identity, number) if fields[0] == ROOM_CUE_START else None
+            return identity, number, fields, cue_form, result_form
+
+        def cue_result_view(form):
+            if form is None:
+                return gr.update(visible=False), gr.update(choices=[], value=None)
+            label, current, variables, needs_wait = form
+            caption = (f"Auf {label} warten und Ergebnis speichern in" if needs_wait
+                       else f"Ergebnis von {label} speichern in")
+            return (gr.update(visible=True),
+                    gr.update(label=caption,
+                              choices=[("Nicht speichern", ""), *((name, name) for name in variables)],
+                              value=current or ""))
 
         def native_step_update(raw, identity, number, loaded=None):
             context = native_step_context(raw, identity, number)
@@ -6933,7 +7032,7 @@ def make_app():
                     *(fields[9:11] if fields[0] == ROOM_SHADOW_KIND else ("", "")), *formula_form,
                     *render_notice_parts(fields[9] if live_notice and len(fields) > 9 else (),
                                          choices=notice_composer_choices(raw, sequence_room) if live_notice else None),
-                    group_track)
+                    group_track, *cue_result_view(context[4]))
 
         step_form = [native_kind, native_actor, native_animation, native_target, native_cue_target,
                      native_amount, native_move_x, native_move_y, native_face_direction,
@@ -6946,7 +7045,7 @@ def make_app():
                      native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
                      cue_start_panel, cue_start_input, cue_start_source, cue_start_number,
                      native_shadow_first, native_shadow_last, named_call_formula, *named_call_values,
-                     *notice_composer_outputs, native_group_track]
+                     *notice_composer_outputs, native_group_track, cue_result_panel, cue_result_target]
         def native_choose_sequence(raw, identity, room=None, loaded=None):
             if raw and identity and identity not in {value for _, value in sequence_choices(raw)}:
                 # A guard edit can replace the selected identity while this
@@ -7018,6 +7117,18 @@ def make_app():
                              [native_state, native_sequence, native_step, native_step_loaded,
                               cue_start_input, cue_start_source, cue_start_number],
                              action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
+
+        def save_cue_result_destination(raw, identity, number, loaded, destination):
+            if not loaded or native_step_context(raw, identity, number) != loaded or loaded[4] is None:
+                raise gr.Error("Bitte den ausgewählten Startschritt abwarten.")
+            result = publish_action(native_edit(set_cue_result_target, raw, identity, number, destination or None),
+                                    int(number))
+            result[native_report] = "Ergebnisziel gespeichert."
+            return result
+
+        cue_result_save.click(save_cue_result_destination,
+                              [native_state, native_sequence, native_step, native_step_loaded, cue_result_target],
+                              action_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
 
         native_condition_save.click(native_condition_save_form,
                                     [native_state, native_sequence, native_condition_object, native_condition_box, native_point_x, native_point_y,

@@ -1,30 +1,19 @@
-from dataclasses import dataclass
 from unittest import TestCase
 
 from adventure_studio.scumm_cue_handoff import cue_handoff_targets, emit_cue_handoff, validate_cue_handoffs
-from adventure_studio.scumm_project import DelayStep
+from adventure_studio.scumm_project import DelayStep, RoomCue
 
 
-@dataclass(frozen=True)
-class Cue:
-    id: str
-    room: str = "Service"
-    scope: str = "room"
-    handoff_to: str | None = None
-    steps: tuple = ()
-    native_start_flags: int = 0
-
-    @property
-    def label(self):
-        return self.id
+def cue(cue_id, *, room="Service", steps=(), **options):
+    return RoomCue(room, cue_id, cue_id, steps, **options)
 
 
 class CueHandoff(TestCase):
     def test_local_references_are_resolved_in_the_source_room(self):
-        source = Cue("Inspect", handoff_to="Result")
-        local = Cue("Result")
-        elsewhere = Cue("Result", room="Control")
-        named = Cue("Independent", room="Control", scope="game")
+        source = cue("Inspect", handoff_to="Result")
+        local = cue("Result")
+        elsewhere = cue("Result", room="Control")
+        named = cue("Independent", room="Control", scope="game")
         self.assertEqual(cue_handoff_targets(source, (local, elsewhere, named)), (local, named))
         self.assertEqual(cue_handoff_targets(named, (local, elsewhere, named)), (named,))
         validate_cue_handoffs((source, local, elsewhere, named))
@@ -33,25 +22,25 @@ class CueHandoff(TestCase):
 
     def test_reject_only_cycles_without_a_native_yield(self):
         with self.assertRaisesRegex(ValueError, "Schleife"):
-            validate_cue_handoffs((Cue("Start", handoff_to="Start"),))
+            validate_cue_handoffs((cue("Start", handoff_to="Start"),))
         with self.assertRaisesRegex(ValueError, "Schleife"):
-            validate_cue_handoffs((Cue("A", handoff_to="B"), Cue("B", handoff_to="A")))
-        validate_cue_handoffs((Cue("A", handoff_to="B", steps=(DelayStep(1),)), Cue("B", handoff_to="A")))
-        validate_cue_handoffs((Cue("A", handoff_to="B"), Cue("B", handoff_to="C"), Cue("C")))
+            validate_cue_handoffs((cue("A", handoff_to="B"), cue("B", handoff_to="A")))
+        validate_cue_handoffs((cue("A", handoff_to="B", steps=(DelayStep(1),)), cue("B", handoff_to="A")))
+        validate_cue_handoffs((cue("A", handoff_to="B"), cue("B", handoff_to="C"), cue("C")))
 
     def test_early_loop_finish_before_delay_does_not_make_a_handoff_cycle_safe(self):
         from adventure_studio.scumm_cue_cases import CueCase, CueCases
         from adventure_studio.scumm_cue_repeat import CueRepeatAction
 
         condition = CueCases("Heat", (CueCase(1, (CueRepeatAction("finish"),)),))
-        target = Cue("B", handoff_to="A")
+        target = cue("B", handoff_to="A")
         with self.assertRaisesRegex(ValueError, "Schleife"):
-            validate_cue_handoffs((Cue("A", handoff_to="B", steps=(condition, DelayStep(1))), target))
-        validate_cue_handoffs((Cue("A", handoff_to="B", steps=(DelayStep(1), condition)), target))
-        validate_cue_handoffs((Cue("A", handoff_to="B", steps=(condition, DelayStep(1))), Cue("B")))
+            validate_cue_handoffs((cue("A", handoff_to="B", steps=(condition, DelayStep(1))), target))
+        validate_cue_handoffs((cue("A", handoff_to="B", steps=(DelayStep(1), condition)), target))
+        validate_cue_handoffs((cue("A", handoff_to="B", steps=(condition, DelayStep(1))), cue("B")))
 
     def test_transfer_keeps_native_flags_and_captured_values(self):
-        self.assertEqual(emit_cue_handoff(Cue("A", native_start_flags=3), "Control::Target",
+        self.assertEqual(emit_cue_handoff(cue("A", continue_during_scene=True, allow_parallel_starts=True), "Control::Target",
                                           ("ASGameVar_Signal",), "    "),
                          "    jumpToScript(3,Control::Target,[ASGameVar_Signal]);\n")
 

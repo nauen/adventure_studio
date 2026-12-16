@@ -42,6 +42,7 @@ def _read_graphics_package(source, expected_size):
             if (names.count("objektbild.png") != 1
                     or sorted(masks) != [f"ZP{index:02}.png" for index in range(1, len(masks) + 1)]):
                 raise ValueError("Das ZIP benötigt objektbild.png und lückenlose Tiefenmasken ab ZP01.")
+            # limit: native: SCUMM v6 ZP01–ZP04 (docs/SCUMM_V6_CAPABILITIES.md, R07).
             if len(masks) > 4:
                 raise ValueError("Dieses Projektformat unterstützt bis zu vier Tiefenmasken pro Objektbild.")
             if sum(entry.file_size for entry in entries) > _MAX_PACKAGE_BYTES:

@@ -269,7 +269,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     from .scumm_bootstrap import (inject_game_start_cues, inject_gameplay_controls, inject_inventory_cues,
                                   inject_playfield_verb_redraw, inject_save_load_cues, inject_scene_boundary_cues,
                                   inject_starting_inventory)
-    from .scumm_project import GameplayControlStep, RemovePlacedPropStep, RenameObjectStep, global_cue_symbol, room_cue_inputs, room_cue_temporaries
+    from .scumm_project import GameplayControlStep, RemovePlacedPropStep, RenameObjectStep, RoomCueStep, global_cue_symbol, room_cue_inputs, room_cue_temporaries
     bootstrap = retarget_upstream_bootstrap(original, start)
     from .scumm_room_routes import install_room_routes, retain_room_route_actors, room_route_aliases
     shared_aliases = room_route_aliases(document.shared_room_routes)
@@ -570,7 +570,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                              action_bar_verbs=action_bar_verbs, text_slots=text_slots,
                                              action_labels=action_labels)
     from .scumm_project import OBJECT_FALLBACK_VERB
-    if any(item.verb == OBJECT_FALLBACK_VERB for item in document.interaction_sequences):
+    object_fallback = any(item.verb == OBJECT_FALLBACK_VERB for item in document.interaction_sequences)
+    if object_fallback:
         from .scumm_bootstrap import inject_object_fallback
         bootstrap, header = inject_object_fallback(bootstrap, header)
     from .scumm_bootstrap import inject_unhandled_action_cues
@@ -584,6 +585,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             else:
                 feedback_by_verb.append((cue.unhandled_action_verb, *action))
     bootstrap = inject_unhandled_action_cues(bootstrap, feedback, filtered_cues=feedback_by_verb)
+    if any(item.fallback_when_unmatched for item in document.interaction_sequences):
+        from .scumm_bootstrap import inject_guarded_verb_fallback
+        bootstrap, header = inject_guarded_verb_fallback(bootstrap, header, object_fallback=object_fallback)
     from .scumm_cursor import RestoreProjectCursorStep, cursor_for_export, install_cursor_appearance, install_cursor_restore
     cursor = cursor_for_export(document)
     if cursor is not None:
@@ -748,7 +752,13 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if not target.is_file() or target.stat().st_size == 0:
             raise RuntimeError(f"ScummC did not produce {target.name}")
         collect_dependencies(f"Raum {room.name}", compiler_source, resources)
-        repeats = tuple((cue.scope, len(room_cue_inputs(cue)) + len(room_cue_temporaries(cue)),
+        from .scumm_cue_result import awaited_slot_count
+        available_cues = {cue.id: cue for cue in document.room_cues
+                          if cue.room == room.name or cue.scope == "game"}
+        repeats = tuple((cue.scope, len(room_cue_inputs(cue)) + len(room_cue_temporaries(cue))
+                         + awaited_slot_count(cue.steps, available_cues)
+                         + int(any(isinstance(step, RoomCueStep) and step.operation == 'wait'
+                                   for step in walk_cue_actions(cue.steps))),
                          None if cue.repeat_until_stopped else cue.repetitions,
                          cue.repeat_until_stopped and cue.handoff_to is not None)
                         for cue in document.room_cues if cue.room == room.name and cue.steps

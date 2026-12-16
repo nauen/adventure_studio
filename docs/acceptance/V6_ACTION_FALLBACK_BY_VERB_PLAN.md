@@ -44,3 +44,27 @@ ist im Quelltest, nicht separat in diesem Spieltest belegt.
 
 Die älteren Nachweise für [allgemeine Rückmeldung](V6_GAMEWIDE_ACTION_FEEDBACK_PLAN.md)
 und [Objektantwort](V6_OBJECT_FALLBACK_ACTION.md) bleiben separat.
+
+## Ersatzreaktion, wenn keine Zustandsvariante passt
+
+In der normalen Variantenbearbeitung für die benannte Objektaktion
+„Normale Ersatzreaktion“ einschalten. Die Einstellung gilt für die
+ganze Aktion, nicht nur für die gewählte Variante. Eine passende
+Variante oder ein ausdrücklich angelegtes „Sonst“ hat Vorrang. Bleiben
+alle Bedingungen falsch, greift zuerst die vorhandene Objektantwort,
+anschließend die normale spielweite beziehungsweise eingebaute
+Antwort. Laufen, Aufheben, Ansehen, Sprechen und Benutzen behalten ihre
+eigenen Pfade.
+
+[Autorenablauf und Spieltest in Station 7](https://github.com/nauen/adventure_studio/actions/runs/49751538500/artifacts/16977837224):
+Die normal gespeicherte Aktion „Öffnen: StatusPanel (Service)“ wurde
+am Desktop und bei 430 px wieder geöffnet. Beide Exporte sind
+bytegleich (SHA-256
+`dd1a59a808aa6eab1fbf72b163db9f3e3ee8b09662fcd52bb89a1abb07b7dde4`).
+Im unveränderten ScummVM greift beim ersten Öffnen die Ersatzreaktion.
+Beim zweiten Öffnen trifft die passende Variante und löst die
+Ersatzreaktion nicht erneut aus. Ein Öffnen ohne eigenen Ablauf, das
+eigene Spielverb, der allgemeine Rückfall und die native Tür
+bleiben funktionsfähig. Beide Enden und der Kontrollspielstand bleiben
+erhalten. Weitere bedingte Verben und Zielprofile sind nicht Teil
+dieses Nachweises.

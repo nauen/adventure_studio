@@ -13,6 +13,9 @@ from .scumm_room_membership import ROOM_OBJECT_MEMBERSHIP_KIND, room_object_memb
 
 INVENTORY_COUNT = "inventory-count"
 INVENTORY_COUNT_TARGET = f"native:{INVENTORY_COUNT}:Ego"
+INVENTORY_POSITION = "inventory-position"
+INVENTORY_POSITION_PREFIX = f"native:{INVENTORY_POSITION}:"
+EMPTY_INVENTORY_POSITION = "@empty"
 INVENTORY_POSSESSED = "inventory-possessed"
 INVENTORY_POSSESSED_PREFIX = f"native:{INVENTORY_POSSESSED}:"
 INVENTORY_OWNER_SUFFIX = ":actor:"
@@ -75,6 +78,23 @@ class InventoryCountPredicate:
         # limit: native: stock SCUMM v6's signed comparison operands.
         if type(self.value) is not int or not 0 <= self.value <= 32767:
             raise ValueError("Inventaranzahl benötigt eine ganze Zahl zwischen 0 und 32767.")
+
+
+@dataclass(frozen=True)
+class InventoryPositionPredicate:
+    subject: str
+    operator: str
+    value: int
+    owner: str | None = None
+
+    kind = INVENTORY_POSITION
+
+    def __post_init__(self):
+        if (self.subject != EMPTY_INVENTORY_POSITION
+                and (not isinstance(self.subject, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", self.subject))):
+            raise ValueError("Für den Inventarplatz einen Gegenstand oder „leer“ wählen.")
+        if self.operator not in ("==", "!=") or type(self.value) is not int or not 1 <= self.value <= 32767:
+            raise ValueError("Ein Inventarplatz benötigt eine ganze Position ab 1 und den Vergleich gleich oder ungleich.")
 
 
 @dataclass(frozen=True)
@@ -198,7 +218,7 @@ class ObjectClassPredicate:
             raise ValueError("Objektklasse benötigt eine ganze Klassen-ID von 1 bis 32 und einen Klassenwert.")
 
 
-RuntimePredicate = (NativePredicate | InventoryCountPredicate | ActorCostumePredicate | ActorCurrentAnimationPredicate
+RuntimePredicate = (NativePredicate | InventoryCountPredicate | InventoryPositionPredicate | ActorCostumePredicate | ActorCurrentAnimationPredicate
                     | RoomPositionPredicate | ActorAnimationCountPredicate | ActorLayerPredicate | ActorFacingPredicate | ObjectClassPredicate | DistancePredicate)
 
 
@@ -214,6 +234,8 @@ def native_predicate_target(predicate: RuntimePredicate) -> str:
     if isinstance(predicate, InventoryCountPredicate):
         return inventory_condition_target(INVENTORY_COUNT_TARGET, predicate.owner)
     base = f"native:{predicate.kind}:{predicate.subject}"
+    if isinstance(predicate, InventoryPositionPredicate):
+        return inventory_condition_target(base, predicate.owner)
     if isinstance(predicate, NativePredicate) and predicate.kind == INVENTORY_POSSESSED:
         return inventory_condition_target(base, predicate.owner)
     if isinstance(predicate, NativePredicate) and predicate.kind == ACTIVE_PLAYER:
@@ -244,8 +266,9 @@ def native_predicate_dict(predicate: RuntimePredicate) -> dict:
         subject_kind = {} if predicate.left.kind == "actor" else {"subject_kind": predicate.left.kind}
         return {"kind": predicate.kind, "subject": predicate.subject, "target_kind": target.kind,
                 "operator": predicate.operator, "value": predicate.value, **endpoint, **subject_kind}
-    if isinstance(predicate, InventoryCountPredicate):
+    if isinstance(predicate, (InventoryCountPredicate, InventoryPositionPredicate)):
         return {"kind": predicate.kind, "operator": predicate.operator, "value": predicate.value,
+                **({"subject": predicate.subject} if isinstance(predicate, InventoryPositionPredicate) else {}),
                 **({"owner": predicate.owner} if predicate.owner is not None else {})}
     if isinstance(predicate, (RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate)):
         return {"kind": predicate.kind, "subject": predicate.subject,
@@ -271,7 +294,7 @@ def native_predicate_dict(predicate: RuntimePredicate) -> dict:
 
 def is_inventory_condition(target) -> bool:
     return isinstance(target, str) and (
-        target == INVENTORY_COUNT_TARGET or target.startswith(INVENTORY_POSSESSED_PREFIX))
+        target == INVENTORY_COUNT_TARGET or target.startswith((INVENTORY_POSSESSED_PREFIX, INVENTORY_POSITION_PREFIX)))
 
 
 def inventory_condition_target(base: str, owner: str | None) -> str:
@@ -313,6 +336,11 @@ def native_predicate_source(predicate: RuntimePredicate, sound_ids, *, actor_ids
     if isinstance(predicate, InventoryCountPredicate):
         owner = inventory_owner_symbol(predicate.owner, actor_ids)
         return f"getInventoryCount({owner}) {predicate.operator} {predicate.value}"
+    if isinstance(predicate, InventoryPositionPredicate):
+        owner = inventory_owner_symbol(predicate.owner, actor_ids)
+        item = ("0" if predicate.subject == EMPTY_INVENTORY_POSITION
+                else inventory_condition_item(predicate.subject, inventory_rooms, room_name))
+        return f"findInventory({owner},{predicate.value}) {predicate.operator} {item}"
     if isinstance(predicate, ActorLayerPredicate):
         if not isinstance(predicate.subject, str) or predicate.subject not in actor_ids:
             raise ValueError(f"Native Figurenbedingung benötigt eine Figur des Projekts: {predicate.subject}")

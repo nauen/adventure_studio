@@ -101,7 +101,7 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_
                                      ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorCurrentAnimationPredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
                                      OBJECT_CLASS, UNTOUCHABLE_CLASS, ObjectClassPredicate,
-                                     INVENTORY_COUNT_TARGET, INVENTORY_OWNER_SUFFIX, is_inventory_condition, RoomPositionPredicate, InventoryCountPredicate, NativePredicate,
+                                     INVENTORY_COUNT_TARGET, INVENTORY_POSITION_PREFIX, EMPTY_INVENTORY_POSITION, INVENTORY_OWNER_SUFFIX, is_inventory_condition, RoomPositionPredicate, InventoryCountPredicate, InventoryPositionPredicate, NativePredicate,
                                      RuntimePredicate, native_predicate_target)
 from .scumm_actor_movement_animation import (ActorMovementAnimationStep, MOVEMENT_ANIMATION_KINDS,
                                                movement_animation_choices)
@@ -562,6 +562,7 @@ def resolve_named_object_class_action(document, kind, target, amount):
     if kind not in OBJECT_CLASS_ACTIONS or not isinstance(target, str) or not target.startswith("property:"):
         return target, amount
     token, _, index = target.rpartition(":")
+    # limit: domain: UI token encodes an existing one- or two-digit NamedObjectClass.slot.
     if not index.isascii() or not index.isdecimal() or len(index) > 2:
         raise ValueError("Bitte eine vorhandene Objekteigenschaft wählen.")
     slot = int(index)
@@ -4931,6 +4932,17 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
     return _checked(replace(document, room_cues=tuple(cues))), cue_id
 
 
+def set_room_cue_result(raw, room, cue_id, value):
+    """Change only the named routine's result source; None means no result."""
+    document = parse_document(raw)
+    index = _room_cue_index(document, room, cue_id)
+    if index is None:
+        raise ValueError("Wähle einen vorhandenen Hintergrundablauf in diesem Raum.")
+    cues = list(document.room_cues)
+    cues[index] = replace(cues[index], result_value=value)
+    return _checked(replace(document, room_cues=tuple(cues)))
+
+
 def remove_room_cue(raw: str, room: str, cue_id: str) -> str:
     document = parse_document(raw)
     index = _room_cue_index(document, room, cue_id)
@@ -4972,6 +4984,12 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
         raise ValueError("Wähle, wann die Aktionen ausgeführt werden.")
     cue = document.room_cues[index]
     def cue_form_step(previous=None):
+        if kind in (ROOM_CUE_START, ROOM_CUE_WAIT, ROOM_CUE_STOP):
+            step = _build_step(kind, None, None, target_id, amount, x, y, None, subtitle)
+            if isinstance(previous, RoomCueStep) and (step.cue_id, step.operation) == (previous.cue_id, previous.operation):
+                step = replace(step, argument_bindings=previous.argument_bindings,
+                               result_target=previous.result_target, await_result=previous.await_result)
+            return step
         if kind in CUE_REPEAT_ACTIONS:
             return CueRepeatAction(CUE_REPEAT_ACTIONS[kind])
         if kind == CALCULATE_GAME_VALUE_KIND:
@@ -5076,6 +5094,10 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
         end = predicate.right
         target = end.resource if end.resource is not None else f"Raumpunkt {end.point}"
         return f"Abstand: {predicate.subject} zu {target} {predicate.operator} {predicate.value}"
+    if isinstance(predicate, InventoryPositionPredicate):
+        owner = predicate.owner or "Spielfigur"
+        item = "leer" if predicate.subject == EMPTY_INVENTORY_POSITION else predicate.subject
+        return f"Inventar von {owner}: Platz {predicate.value} {predicate.operator} {item}"
     if isinstance(predicate, InventoryCountPredicate):
         label = "Inventaranzahl" if predicate.owner is None else f"Inventaranzahl von {predicate.owner}"
         return f"{label} {predicate.operator} {predicate.value}"
@@ -5218,7 +5240,7 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
     if sequence is None:
         return (None, 0, "==", None, 0, "==", "and")
     operator = sequence.condition_operator
-    if isinstance(sequence.condition_native, (InventoryCountPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate, DistancePredicate)):
+    if isinstance(sequence.condition_native, (InventoryCountPredicate, InventoryPositionPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate, DistancePredicate)):
         target, state, operator = (native_predicate_target(sequence.condition_native),
                                    sequence.condition_native.value, sequence.condition_native.operator)
     elif isinstance(sequence.condition_native, ObjectClassPredicate):
@@ -5251,6 +5273,36 @@ def sequence_additional_conditions(document: GameDocument, identity: str | None)
 
 def sequence_condition_fields(raw: str, identity: str | None) -> tuple[str | None, int | str]:
     return sequence_condition_form(parse_document(raw), identity)[:2]
+
+
+def interaction_fallback_context(raw, identity):
+    from .scumm_project import allows_unmatched_interaction_fallback
+
+    if not raw or not identity:
+        return None
+    document = parse_document(raw)
+    selected = next((item for item in document.interaction_sequences
+                     if not item.story_generated and _identity(item) == identity), None)
+    if selected is None or not allows_unmatched_interaction_fallback(selected.verb):
+        return None
+    key = selected.room, selected.hotspot_id, selected.verb
+    group = tuple(item for item in document.interaction_sequences if not item.story_generated
+                  and (item.room, item.hotspot_id, item.verb) == key)
+    if not all(item.has_condition for item in group):
+        return None  # An explicit Sonst/Immer already handles all remaining cases.
+    return key, tuple(_identity(item) for item in group), any(item.fallback_when_unmatched for item in group)
+
+
+def set_interaction_fallback(raw, identity, enabled, loaded):
+    current = interaction_fallback_context(raw, identity)
+    if current is None or current != loaded or type(enabled) is not bool:
+        raise ValueError("Die Zustandsvarianten haben sich geändert. Bitte erneut auswählen.")
+    document = parse_document(raw)
+    selected = frozenset(current[1])
+    sequences = tuple(replace(item, fallback_when_unmatched=enabled)
+                      if not item.story_generated and _identity(item) in selected else item
+                      for item in document.interaction_sequences)
+    return _checked(replace(document, interaction_sequences=sequences))
 
 
 def sequence_skip_enabled(raw: str, identity: str | None) -> bool:
@@ -5423,6 +5475,7 @@ def _primary_condition(target: str | None, state, operator: str = "==", *, objec
         subject, _, mode = selected.partition(":")
         mode, sep, index = mode.partition("@")
         if sep:
+            # limit: domain: UI token encodes an existing one- or two-digit NamedObjectClass.slot.
             if mode not in ("has", "lacks") or not index.isascii() or not index.isdecimal() or len(index) > 2:
                 raise ValueError("Bitte eine vorhandene Objekteigenschaft wählen.")
             state = int(index)
@@ -5453,6 +5506,9 @@ def _primary_condition(target: str | None, state, operator: str = "==", *, objec
             raise ValueError("Für die Inventarbedingung eine vorhandene Figur wählen.")
         if base == INVENTORY_COUNT_TARGET:
             predicate = InventoryCountPredicate(operator, int(state), owner or None)
+        elif base.startswith(INVENTORY_POSITION_PREFIX):
+            predicate = InventoryPositionPredicate(base.removeprefix(INVENTORY_POSITION_PREFIX),
+                                                   operator, int(state), owner or None)
         else:
             if state not in (0, 1) or operator != "==":
                 raise ValueError("Die Besitzprüfung benötigt 0 (nein) oder 1 (ja).")
@@ -5569,7 +5625,7 @@ def _base_identity(sequence: InteractionSequence) -> str:
         base += f"|item:{sequence.use_item_id}"
     if sequence.condition_native is not None:
         predicate = sequence.condition_native
-        if isinstance(predicate, (InventoryCountPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate, DistancePredicate)):
+        if isinstance(predicate, (InventoryCountPredicate, InventoryPositionPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate, DistancePredicate)):
             base += f"|{native_predicate_target(predicate)}|{predicate.value}|{predicate.operator}"
         elif isinstance(predicate, ObjectClassPredicate):
             base += f"|{native_predicate_target(predicate)}|{predicate.class_id}"
@@ -5596,6 +5652,14 @@ WAIT_ROOM_OBJECT_KIND = "Auf Objektablauf warten"
 
 
 def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch, list_labels=None, verb_labels=None, route_labels=None) -> str:
+    if isinstance(step, RoomCueStep):
+        if step.await_result:
+            from .scumm_cue_condition import local_cue_value
+
+            name = (list_labels or {}).get(step.cue_id, step.cue_id)
+            return f"Auf {name} warten · Ergebnis in {local_cue_value(step.result_target) or step.result_target}"
+        wait = f" · höchstens {step.timeout_seconds} s" if step.operation == "wait" else ""
+        return f"{ROOM_CUE_NAMES[step.operation]}: {(list_labels or {}).get(step.cue_id, step.cue_id)}{wait}"
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -6835,10 +6899,11 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
                               overlay_path=overlay_path, previous_overlay=steps[selected], capture_hotspot=capture_hotspot,
                               raster_imprint=raster_imprint, text_right=text_right, shadow_source=shadow_source)
     original = steps[selected]
-    if (isinstance(original, RoomCueStep) and original.argument_bindings and
+    if (isinstance(original, RoomCueStep) and
             isinstance(replacement, RoomCueStep) and replacement.operation == original.operation
             and replacement.cue_id == original.cue_id):
-        replacement = replace(replacement, argument_bindings=original.argument_bindings)
+        replacement = replace(replacement, argument_bindings=original.argument_bindings,
+                              result_target=original.result_target, await_result=original.await_result)
     if isinstance(steps[selected], VoiceLineStep) and isinstance(replacement, VoiceLineStep):
         original = steps[selected]
         if replacement.thought and original.variants:
@@ -6899,6 +6964,50 @@ def set_cue_start_input(raw, identity, number, name, source, amount):
     steps[int(number)] = replace(step, argument_bindings=tuple((key, bindings[key]) for key in inputs if key in bindings))
     return _checked(replace(document, interaction_sequences=tuple(
         replace(item, steps=tuple(steps)) if item == sequence else item for item in document.interaction_sequences)))
+
+
+def cue_result_form(raw, identity, number):
+    """Offer the existing result destination with the timing implied by the target."""
+    from .scumm_cue_result import validate_awaited_result, validate_immediate_result
+
+    if not raw or not identity:
+        return None
+    document = parse_document(raw)
+    selected = _cue_start_selection(document, identity, number)
+    if not selected:
+        return None
+    sequence, step, _ = selected
+    cue = next(item for item in available_room_cues(document.room_cues, sequence.room) if item.id == step.cue_id)
+    try:
+        if sequence.skippable:
+            validate_awaited_result(cue)
+            return cue.label, step.result_target, game_variable_names(document), True
+        validate_immediate_result(cue)
+        needs_wait = step.await_result
+    except ValueError:
+        try:
+            validate_awaited_result(cue)
+        except ValueError:
+            return None
+        needs_wait = True
+    return cue.label, step.result_target, game_variable_names(document), needs_wait
+
+
+def set_cue_result_target(raw, identity, number, value):
+    """Bind the chosen start step to its existing normal game value."""
+    document = parse_document(raw)
+    selected = _cue_start_selection(document, identity, number)
+    if selected is None or value is not None and value not in game_variable_names(document):
+        raise ValueError("Wähle den vorhandenen Startschritt und einen vorhandenen Spielwert.")
+    sequence, step, _ = selected
+    form = cue_result_form(raw, identity, number) if value is not None else None
+    if value is not None and form is None:
+        raise ValueError("Dieser Startschritt kann hier kein Ergebnis liefern.")
+    steps = list(sequence.steps)
+    steps[int(number)] = replace(step, result_target=value, await_result=bool(form and form[3]))
+    sequences = tuple(replace(item, steps=tuple(steps)) if item == sequence else item
+                      for item in document.interaction_sequences)
+    return _checked(replace(document, interaction_sequences=sequences))
 
 
 def sequence_step_fields(raw: str, identity: str | None, step_number: int | float | None) -> tuple:

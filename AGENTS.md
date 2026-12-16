@@ -174,16 +174,19 @@ bestehen, bestimmen aber nicht allein die Reihenfolge der Produktarbeit.
 
 ## Wahl des Arbeitspakets
 
-- Das eine aktive Paket aus `PROJECT_STATUS.md` abschließen; erst dann
-  die nächste konkrete Nutzerfunktion aus der Produktreihenfolge auswählen.
+- Vor jeder Iteration im einen aktiven Paket eine offene Nutzerfähigkeit
+  oder blockierende Regression samt Abnahmekriterium benennen. Erst nach
+  Abnahme des aktiven Pakets die nächste konkrete Nutzerfunktion aus der
+  Produktreihenfolge auswählen.
   In Phase 2 den nächsten durchgängigen Autorenpfad aus der Roadmap umsetzen;
   künstliche Grenzen nach konkretem Produktblocker oder Daten-/Kompatibilitätsrisiko
   priorisieren und alle verbleibenden vor Gesamtabnahme klären. Danach
   cineastischen Editor, KI-Authoring und
   Produktreife/Distribution gemäß Roadmap. Nur bei erfüllter Definition der
   Gesamtfertigstellung oder ausdrücklich geänderter Nutzerentscheidung
-  endet der Entwicklungsauftrag. Ausstehende tägliche Testevidenz allein
-  blockiert die Paketauswahl nicht.
+  endet der Entwicklungsauftrag. Ausstehende tägliche Testevidenz ist kein
+  Grund zu warten, wenn ein gezielter Nachweis möglich ist. Ohne erforderlichen
+  Nachweis das Paket offen halten und den konkreten Abnahmeblocker beheben.
 - Repo-Hygiene zuerst: vollständige offene PR-/Issue-Listen prüfen; geprüfte,
   mergeable PRs gemäß täglicher CI-Regel squash-mergen, redundante/veraltete PRs mit Begründung
   und tatsächlichem Nachfolger (falls vorhanden) schließen, nur nachweislich
@@ -216,24 +219,27 @@ Der Status „fertig“ ist für spielrelevante Funktionen erst auf Stufe 4
 mit erfüllten Akzeptanzkriterien zulässig. Compiler-Erfolg oder
 Screenshots anderer Features nicht als Gameplay-Nachweis umetikettieren.
 
-## Tägliche CI statt Merge-Wartepflicht (Nutzerentscheidung 30.11.2026, 22:09 MEZ)
+## Tägliche Vollregression und gezielte Paketabnahme
 
-Diese spätere projektspezifische Nutzerentscheidung ersetzt die frühere
-Pflicht-CI pro Commit/PR und die Wartepflicht vor normalem Merge und
-Folgepaket. Keine Push-/PR-getriggerten Testläufe, kein CI-Polling als Taktgeber.
-
-- Ein automatischer vollständiger Regressionstest täglich um 02:15 UTC
-  auf main: Core, alle nativen Gruppen, Chrome, Dialog, Inventar, Fonts und
-  Sprache parallel. Keine Testausführung pro Feature/Commit; manuelle
-  Ausführung nur auf ausdrücklichen Auftrag oder zur Release-Abnahme.
-- Testgetrieben arbeiten heißt Abnahmetest vor Fachimplementierung
-  formulieren; tatsächliches RED/GREEN und native Evidenz beim täglichen
-  Lauf belegen. Bis dahin Status implementiert/ungeprüft statt bestanden.
+- Die automatische vollständige Regression bleibt einmal täglich um 02:15 UTC
+  auf main. Keine automatischen Volltests pro Push/PR und kein CI-Polling als
+  Taktgeber. Relevante fehlende Abnahmen und blockierende Regressionen im
+  aktiven Paket gezielt prüfen: lokal oder über den passenden autorisierten
+  Actions-Workflow auf dem konkreten Stand. Keine Vollregression pro Fix.
+- Abnahmetest für fehlendes Verhalten zuerst formulieren und, wo möglich,
+  auf dem Ausgangsstand fehlschlagen lassen. GREEN am korrigierten Stand
+  belegen. Für Gameplay den regulären Studio-/Speicher-/Exportpfad bis zum
+  beobachteten Ergebnis in unverändertem ScummVM prüfen; für Werkzeuge den
+  beobachtbaren Werkzeugausgang prüfen. Commit und Nachweis verlinken;
+  falls die Prüfung auf einem Diagnose-Ref lief, Übereinstimmung der
+  relevanten Produkt- und Testdateien mit dem integrierten Stand prüfen.
 - Normale kleine PRs nach Diff-/Vertragsreview selbstständig squash-mergen,
   auch wenn CI aussteht oder noch alte Testbefunde offen sind. Keine
   GitHub-Schutzregeln umgehen. Keine neuen bekannten Produktdefekte,
   Sicherheits-/Datenverlustrisiken oder unvollständigen Verträge integrieren.
-  Testinfrastrukturfehler und ungeprüfte Pfade sichtbar dokumentieren.
+  Ohne erforderlichen Nachweis bleibt der Stand „integriert, nicht
+  abgenommen“ und die Abnahme Teil desselben Pakets. Testinfrastrukturfehler
+  und ungeprüfte Pfade sichtbar dokumentieren.
 - Tägliche Ergebnisse einmal auswerten, konkrete Regressionen nach
   Schwere priorisieren; unabhängige Test-/Forschungsfehler zurückstellen.
   Keine künstliche Wartephase, keine erneute Vollprüfung je Fix.
@@ -252,12 +258,14 @@ Folgepaket. Keine Push-/PR-getriggerten Testläufe, kein CI-Polling als Taktgebe
 
 1. Betroffene Dateien, Versionsgrenzen und passende Tests prüfen.
 2. Code/Docs gezielt ändern; keine Platzhalter oder stillen Fallbacks.
-3. Abnahmetests formulieren und Diff/Verträge prüfen; Ausführung im täglichen
-   Lauf, nicht ausgeführte Tests explizit nennen.
-4. Gemäß täglicher CI-Regel selbstständig über GitHub in `main` mergen,
-   soweit autorisiert und keine Schutzregel blockiert; nicht auf CI warten.
+3. Abnahmetests formulieren, Diff/Verträge prüfen und gezielte Nachweise
+   auf dem konkreten Stand ausführen; nicht ausgeführte Prüfungen nennen.
+4. Soweit autorisiert und keine Schutzregel blockiert in `main` integrieren;
+   kein Warten auf die tägliche Vollregression. Für einen Paketabschluss
+   ist der erforderliche gezielte Nachweis verbindlich.
 5. `docs/PROJECT_STATUS.md` bei tatsächlichem Fortschritt aktualisieren;
-   betroffene Matrixzeilen nur bei belegter Statusänderung. Roadmap nur bei
+   den Abnahmeschritt mit Commit und Nachweis in der bestehenden Matrix
+   verlinken, sofern eine Fähigkeit betroffen ist. Roadmap nur bei
    Änderung der Produktreihenfolge oder ihres Meilensteinvertrags aktualisieren.
 6. Jeden Entwicklungsbericht mit **Erledigt, Offen, Blocker, Danach**
    abschließen. Danach benennt die nächste konkrete Nutzerfunktion samt
