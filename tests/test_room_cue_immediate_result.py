@@ -1,4 +1,5 @@
 """A named immediate result is read within the calling script's update."""
+import importlib.util
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -74,6 +75,49 @@ class RoomCueImmediateResultTest(unittest.TestCase):
                                                         None, None, self.cue, None))
         self.assertEqual(set_cue_result_target(updated, identity, number, None), raw)
         self.assertEqual(set_room_cue_result(raw, ROOM, self.cue, None), self.original)
+
+    @unittest.skipUnless(importlib.util.find_spec("gradio"), "Studio dependencies unavailable")
+    def test_normal_editor_defines_and_reopens_a_result_destination(self):
+        import gradio as gr
+        from adventure_studio.studio_gradio import make_app
+
+        app = make_app()
+        ids = {c["props"].get("elem_id"): c["id"] for c in app.config["components"]}
+        def handler(name):
+            dep, = (d for d in app.config["dependencies"]
+                    if getattr(app.fns[d["id"]].fn, "__name__", "") == name)
+            return dep, app.fns[dep["id"]].fn
+
+        room_dep, read_room = handler("select_cue")
+        save_room_dep, save_room = handler("save_room_result_value")
+        loaded = read_room(self.original, ROOM, self.cue, "steps", None, None, "main")
+        room_fields = dict(zip(room_dep["outputs"], loaded, strict=True))
+        self.assertEqual(room_fields[ids["room-cue-result-source"]]["value"], "none")
+        stored = save_room(self.original, ROOM, self.cue, "steps", None,
+                           room_fields[save_room_dep["inputs"][5]], "main", "var:ProbeRead", None)[0]
+        self.assertNotEqual(stored, self.original)
+        loaded_again = read_room(stored, ROOM, self.cue, "steps", None, None, "main")
+        again = dict(zip(room_dep["outputs"], loaded_again, strict=True))
+        self.assertEqual(again[ids["room-cue-result-source"]]["value"], "var:ProbeRead")
+
+        identity = f"{ROOM}|{HOTSPOT}|Open"
+        selected = next(row for row in parse_document(stored).interaction_sequences
+                        if (row.room, row.hotspot_id, row.verb) == (ROOM, HOTSPOT, "Open"))
+        number = len(selected.steps) - 1
+        call_dep, read_call = handler("native_step_update")
+        save_call_dep, save_call = handler("save_cue_result_destination")
+        fields = dict(zip(call_dep["outputs"], read_call(stored, identity, number), strict=True))
+        choice = fields[ids["native-cue-result-target"]]
+        self.assertEqual(choice["label"], "Ergebnis von Wartungsprüfung speichern in")
+        self.assertEqual(choice["value"], "")
+        staged = fields[save_call_dep["inputs"][3]]
+        updated = save_call(stored, identity, number, staged, "ProbeInput")
+        values = {component._id: value for component, value in updated.items()}
+        reopened = canonical_json(parse_document(values[save_call_dep["inputs"][0]]))
+        next_fields = dict(zip(call_dep["outputs"], read_call(reopened, identity, number), strict=True))
+        self.assertEqual(next_fields[ids["native-cue-result-target"]]["value"], "ProbeInput")
+        with self.assertRaisesRegex(gr.Error, "abwarten"):
+            save_call(reopened, identity, number, staged, "ProbeRead")
 
     def test_absence_preserves_existing_canonical_bytes(self):
         self.assertEqual(canonical_json(parse_document(self.original)), self.original)

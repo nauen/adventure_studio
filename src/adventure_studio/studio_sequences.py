@@ -6959,6 +6959,25 @@ def set_cue_start_input(raw, identity, number, name, source, amount):
         replace(item, steps=tuple(steps)) if item == sequence else item for item in document.interaction_sequences)))
 
 
+def cue_result_form(raw, identity, number):
+    """Offer a destination only when the saved start can return immediately."""
+    from .scumm_cue_result import validate_immediate_result
+
+    if not raw or not identity:
+        return None
+    document = parse_document(raw)
+    selected = _cue_start_selection(document, identity, number)
+    if not selected or selected[0].skippable:
+        return None
+    sequence, step, _ = selected
+    cue = next(item for item in available_room_cues(document.room_cues, sequence.room) if item.id == step.cue_id)
+    try:
+        validate_immediate_result(cue)
+    except ValueError:
+        return None
+    return cue.label, step.result_target, game_variable_names(document)
+
+
 def set_cue_result_target(raw, identity, number, value):
     """Bind the chosen start step to its existing normal game value."""
     document = parse_document(raw)
