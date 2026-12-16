@@ -19,9 +19,7 @@ bleiben unverändert.
   Der Export akzeptiert aber weiterhin nur einen vollständigen Katalog.
 - Den vorhandenen v2-Projekt-Roundtrip und den normalen Sprachexport
   wiederverwenden. Vorhandene importierte Kataloge und Übersetzungen der
-  anderen Story-Texte bleiben beim Speichern einer Zeile erhalten. Die
-  bereits unterstützten bis zu 16 Sprachen sind kein Grund für eine
-  niedrigere Editorgrenze. Aktive Sprachliste eines vorhandenen Katalogs
+  anderen Story-Texte bleiben beim Speichern einer Zeile erhalten. Das seitenweise Sprachmenü gibt keine pauschale Kataloggrenze vor. Aktive Sprachliste eines vorhandenen Katalogs
   erweitern bleibt ein eigener Schritt, weil unvollständige Zeilen nicht
   in das bestehende Katalogformat passen.
 

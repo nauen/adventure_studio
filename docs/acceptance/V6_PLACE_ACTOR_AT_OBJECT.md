@@ -19,7 +19,23 @@ unverändert.
 - `tentacle.000`: `ac66c933e7e77c388ae20f3a430bf3b7a025609a8b6d0d974d43c527fc6f8e02`
 - `tentacle.001`: `0a2faf085c456e32f2513fdd8cb9b74193a8decbcbf616fb650e6f6f154d2628`
 
-Der nachgewiesene Autorenablauf gilt im geladenen Raum. Der Auftritt einer
-zuvor in einem anderen Raum befindlichen Figur ist nur im Modell geprüft.
-Ein Ziel in einem anderen, noch nicht geladenen Raum ist nicht nachgewiesen.
-Keine Änderung der Produktphasen-Abnahme.
+## Figur aus einem anderen Raum erscheinen lassen
+
+[Desktop und Handy](https://github.com/nauen/adventure_studio/actions/runs/49284335991/artifacts/16750917930)
+exportieren in diesem zweiten Versuch dasselbe gespeicherte Projekt
+bytegleich. Im regulären Editor wird der Kurier aus dem Reaktor und
+der Rückweg im Technikgang als Anlaufpunkt gewählt.
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49289402317/artifacts/16752057598)
+zeigt den Kurier vor der Aktion nicht im Technikgang, danach bei x16.
+Wird nur das Raumobjekt versetzt, bleibt der Kurier zunächst bei x16.
+Erst dieselbe Aktion setzt ihn an den neuen Anlaufpunkt bei x168.
+Der ursprüngliche Roboter bleibt am anderen Ende des Technikgangs sichtbar.
+Beide Endläufe und der Kontrollspielstand bleiben erhalten.
+
+- Spiel-ZIP (beide Größen): `440d0267f37dd0b188f34b5ff5b5400becd8255225d2bfb221e010d9ad1a4b56`
+- `tentacle.000`: `aee21189324f2c0479dc8e64807f41cc9dea201973d818c3490eb195b0aeb294`
+- `tentacle.001`: `012df83aa1d8d20b0aecf0ba668d2ab4db6a2f783e81eb9f132a4d1e5bf204d8`
+
+Die Figur darf vorher in einem anderen Raum sein. Das Zielobjekt selbst
+liegt im aktuell geladenen Raum. Ein Zielobjekt in einem ungeladenen Raum
+ist nicht nachgewiesen. Keine Änderung der Produktphasen-Abnahme.

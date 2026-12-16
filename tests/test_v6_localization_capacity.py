@@ -16,7 +16,7 @@ SOURCE = (
     "                altVerb = alt;\n"
 )
 HEADER = "// Dialog string list\n// The inventory arrows\n"
-LANGUAGES = ("cs", "da", "de", "en", "es", "fi", "fr", "hu", "it", "nl", "no", "pl", "pt", "ro", "sk", "sv")
+LANGUAGES = ("cs", "da", "de", "en", "es", "fi", "fr", "hu", "it", "nl", "no", "pl", "pt", "ro", "sk", "sv", "tr")
 
 
 class LocalizationCapacityTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class LocalizationCapacityTests(unittest.TestCase):
         self.assertIn(f"GameLanguage = {int.from_bytes(b'en', 'big')};", source)
 
     def test_valid_catalog_can_offer_each_language_in_the_native_menu(self):
-        for count in (5, 6, 10, 16):
+        for count in (5, 6, 10, 16, 17):
             with self.subTest(count=count):
                 languages = LANGUAGES[:count]
                 catalog = LanguageCatalog("en", languages, (

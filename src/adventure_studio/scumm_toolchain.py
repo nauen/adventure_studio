@@ -269,7 +269,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     from .scumm_bootstrap import (inject_game_start_cues, inject_gameplay_controls, inject_inventory_cues,
                                   inject_playfield_verb_redraw, inject_save_load_cues, inject_scene_boundary_cues,
                                   inject_starting_inventory)
-    from .scumm_project import GameplayControlStep, RemovePlacedPropStep, RenameObjectStep, global_cue_symbol, room_cue_inputs, room_cue_temporaries
+    from .scumm_project import GameplayControlStep, RemovePlacedPropStep, RenameObjectStep, RoomCueStep, global_cue_symbol, room_cue_inputs, room_cue_temporaries
     bootstrap = retarget_upstream_bootstrap(original, start)
     from .scumm_room_routes import install_room_routes, retain_room_route_actors, room_route_aliases
     shared_aliases = room_route_aliases(document.shared_room_routes)
@@ -462,6 +462,26 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if not custom_font.exists():
             bootstrap = inject_multilingual_charset(bootstrap)
         _stage_assigned_charset(document.custom_charset, resources, road, language_catalog)
+    from .scumm_charset_switch import TextCharsetStep, install_charset_switch
+    charset_choices = {step.choice for seq in document.interaction_sequences
+                       for step in seq.steps if isinstance(step, TextCharsetStep)}
+    if charset_choices:
+        alternate_filename = None
+        if "alternate" in charset_choices:
+            if document.alternate_charset is not None:
+                from .localization import CharsetPlan, charset_plan
+                from .studio_native_charset_assignment import verify_custom_charset_for_export
+                plan = charset_plan(language_catalog) if language_catalog else CharsetPlan(())
+                alternate_filename = "studio-alternate.char"
+                (road / alternate_filename).write_bytes(
+                    verify_custom_charset_for_export(document.alternate_charset, plan))
+            else:
+                from .localization import charset_plan
+                if language_catalog is not None and charset_plan(language_catalog).extra_glyphs:
+                    raise ValueError("Die mitgelieferte alternative Schrift enthält nicht alle Spielzeichen. "
+                                     "Eine passende alternative Spielschrift zuweisen.")
+                alternate_filename = "vera-small.char"
+        bootstrap, header = install_charset_switch(bootstrap, header, alternate_filename=alternate_filename)
     from .scumm_localized_action_names import (
         LocalizedActionSlots, localized_action_names, refresh_action_labels_after_language_change,
     )
@@ -471,7 +491,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     )
     notice_names = (NoticeNameBindings(document, language_catalog if localize_story else None)
                     if name_slots else None)
-    if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues or renamed_objects:
+    from .scumm_recipe_inspection import PREFIX as RECIPE_INSPECTION_PREFIX, recipe_instrumentation
+    recipe_probes = (recipe_instrumentation(document, native_inspection)
+                     if native_inspection is not None
+                     and native_inspection.interaction.startswith(RECIPE_INSPECTION_PREFIX) else {})
+    if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues or renamed_objects or recipe_probes:
         from .scumm_assets import (initial_object_class_symbols, inventory_use_sources, object_arrival_rooms,
                                    room_combination_bindings, scummc_room_source)
         sources = inventory_use_sources(document.rooms)
@@ -479,7 +503,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         class_symbols = initial_object_class_symbols(document.rooms)
         for room in document.rooms:
             if not (localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues
-                    or room.name in renamed_objects):
+                    or room.name in renamed_objects or room.name in recipe_probes):
                 continue
             room_source = scummc_room_source(room, language_catalog if localize_story else None,
                                    graphical_language_buttons=graphical_language_buttons,
@@ -492,7 +516,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                    combination_bindings=room_combination_bindings(room.name, document.rooms),
                                    traversed_passages=traversed_passages,
                                    runtime_object_names=renamed_objects.get(room.name),
-                                   initial_class_symbols=class_symbols)
+                                   initial_class_symbols=class_symbols,
+                                   recipe_probe=recipe_probes.get(room.name))
             if graphical_language_buttons and action_labels.names:
                 room_source = refresh_action_labels_after_language_change(room_source, qualified=True)
             (resources / f"{room.name}.scc").write_text(room_source, encoding="utf-8")
@@ -612,8 +637,10 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     sequences = actor_palette_export_sequences(document)
     inspection = None
     if native_inspection is not None:
-        from .scumm_native_inspection import INSPECTION_SCRATCH, bind_inspection_point, inspection_points
-        inspection = bind_inspection_point(document, sequences, native_inspection)
+        from .scumm_native_inspection import (INSPECTION_SCRATCH, bind_inspection_point,
+                                              declare_inspection_rooms, inspection_points)
+        if not recipe_probes:
+            inspection = bind_inspection_point(document, sequences, native_inspection)
         if any(point.uses_scratch for point in inspection_points(native_inspection)):
             # Only the separate test export carries this measurement slot.
             if INSPECTION_SCRATCH in header or INSPECTION_SCRATCH in bootstrap:
@@ -666,6 +693,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             )
         room_source = resources / f"{room.name}.scc"
         raw_room = room_source.read_text(encoding="utf-8")
+        if inspection is not None and inspection[0].room == room.name:
+            raw_room = declare_inspection_rooms(raw_room, header, inspection)
         if switchable:
             raw_room = preserve_switch_arrival(raw_room)
         rendered = inject_actor_room_animations(
@@ -698,6 +727,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                                 text_slots=text_slots, action_labels=action_labels,
                                                 notice_names=notice_names,
                                                 checkpoint_music_modes=document.checkpoint_music_modes,
+                                                music_groups=document.music_groups,
                                                  **({"native_inspection": inspection}
                                                     if inspection is not None and inspection[0].room == room.name else {}))
         if shared_aliases:
@@ -718,7 +748,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if not target.is_file() or target.stat().st_size == 0:
             raise RuntimeError(f"ScummC did not produce {target.name}")
         collect_dependencies(f"Raum {room.name}", compiler_source, resources)
-        repeats = tuple((cue.scope, len(room_cue_inputs(cue)) + len(room_cue_temporaries(cue)),
+        repeats = tuple((cue.scope, len(room_cue_inputs(cue)) + len(room_cue_temporaries(cue))
+                         + int(any(isinstance(step, RoomCueStep) and step.operation == 'wait'
+                                   for step in walk_cue_actions(cue.steps))),
                          None if cue.repeat_until_stopped else cue.repetitions,
                          cue.repeat_until_stopped and cue.handoff_to is not None)
                         for cue in document.room_cues if cue.room == room.name and cue.steps

@@ -2,6 +2,11 @@
 
 from dataclasses import dataclass
 from hashlib import sha256
+from io import BytesIO
+from zipfile import BadZipFile, ZipFile
+from zlib import error as InflateError
+
+from PIL import Image
 
 from .scumm_assets import MAX_OBJECT_IMAGE_STATE, ObjectImageState
 from .scumm_project import parse_document
@@ -13,11 +18,49 @@ class IndexedObjectReview:
     artwork: IndexedArtwork
     used_indices: tuple[int, ...]
     ticket: tuple[str, str, str, str, int]
+    masks: tuple[bytes, ...] | None = None
+
+
+_MAX_PACKAGE_BYTES = 64 * 1024 * 1024
+_MASK_PIXELS = bytes(int(value == 255) for value in range(256))
 
 
 def _ticket(raw, source, room_id, object_id, state):
     return (sha256(raw.encode("utf-8")).hexdigest(), sha256(source).hexdigest(),
             room_id, object_id, state)
+
+
+def _read_graphics_package(source, expected_size):
+    """Read only the exact, portable image-and-mask format written by Studio."""
+    try:
+        if len(source) > _MAX_PACKAGE_BYTES:
+            raise ValueError("Das Objektgrafikpaket ist zu groß.")
+        with ZipFile(BytesIO(source)) as archive:
+            entries = archive.infolist()
+            names = [entry.filename for entry in entries]
+            masks = [name for name in names if name != "objektbild.png"]
+            if (names.count("objektbild.png") != 1
+                    or sorted(masks) != [f"ZP{index:02}.png" for index in range(1, len(masks) + 1)]):
+                raise ValueError("Das ZIP benötigt objektbild.png und lückenlose Tiefenmasken ab ZP01.")
+            if len(masks) > 4:
+                raise ValueError("Dieses Projektformat unterstützt bis zu vier Tiefenmasken pro Objektbild.")
+            if sum(entry.file_size for entry in entries) > _MAX_PACKAGE_BYTES:
+                raise ValueError("Das Objektgrafikpaket ist zu groß.")
+            image = archive.read("objektbild.png")
+            if not image.startswith(b"\x89PNG\r\n\x1a\n"):
+                raise ValueError("Das Objektgrafikpaket benötigt ein PNG-Objektbild.")
+            planes = []
+            for name in sorted(masks):
+                with Image.open(BytesIO(archive.read(name)), formats=["PNG"]) as mask:
+                    if mask.mode not in ("1", "L") or mask.size != expected_size or getattr(mask, "n_frames", 1) != 1:
+                        raise ValueError(f"{name} benötigt eine schwarzweiße PNG-Datei in exakter Objektgröße.")
+                    pixels = mask.convert("L").tobytes()
+                    if not set(pixels) <= {0, 255}:
+                        raise ValueError(f"{name} darf nur schwarze oder weiße Maskenpixel enthalten.")
+                    planes.append(pixels.translate(_MASK_PIXELS))
+            return image, tuple(planes)
+    except (BadZipFile, InflateError, RuntimeError, NotImplementedError, OSError, Image.DecompressionBombError) as error:
+        raise ValueError("Das Objektgrafikpaket konnte nicht gelesen werden.") from error
 
 
 def review_indexed_object(raw: str, source: bytes, room_id: str, object_id: str,
@@ -38,7 +81,9 @@ def review_indexed_object(raw: str, source: bytes, room_id: str, object_id: str,
                        or hotspot.talk_lines or any(r.speaker_id == hotspot.id for r in room.talk_rules)
                        or any(r.target_id == hotspot.id for r in room.use_rules)):
         raise ValueError("Eigenes IM02 benötigt ein Dekorationsobjekt ohne Use-Regel oder Ausgang.")
-    artwork = read_indexed_artwork(source)
+    image, masks = (_read_graphics_package(source, (hotspot.width, hotspot.height))
+                    if source.startswith(b"PK\x03\x04") else (source, None))
+    artwork = read_indexed_artwork(image)
     if (artwork.width, artwork.height) != (hotspot.width, hotspot.height):
         raise ValueError(f"{room_id}/{object_id} IM0{state} benötigt {hotspot.width} × {hotspot.height} Pixel.")
     used = tuple(sorted(set(artwork.indices)))
@@ -46,7 +91,7 @@ def review_indexed_object(raw: str, source: bytes, room_id: str, object_id: str,
     if incompatible:
         slots = ", ".join(str(i) for i in incompatible)
         raise ValueError(f"{room_id}/{object_id}: Diese belegten Palettenplätze passen nicht zum Raum: {slots}.")
-    return IndexedObjectReview(artwork, used, _ticket(raw, source, room_id, object_id, state))
+    return IndexedObjectReview(artwork, used, _ticket(raw, source, room_id, object_id, state), masks)
 
 
 def verify_indexed_object_review(raw: str, source: bytes, room_id: str, object_id: str,
@@ -68,8 +113,11 @@ def apply_indexed_object(raw: str, source: bytes, room_id: str, object_id: str,
     room = next(r for r in doc.rooms if r.name == room_id)
     hotspot = next(h for h in room.hotspots if h.id == object_id)
     current = hotspot.image_state(state)
-    new_hotspot = hotspot.with_image_state(state, ObjectImageState(reviewed.artwork.indices, current.masks if current else ()))
+    masks = reviewed.masks if reviewed.masks is not None else (current.masks if current else ())
+    new_hotspot = hotspot.with_image_state(state, ObjectImageState(reviewed.artwork.indices, masks))
     new_hotspot = replace(new_hotspot, authored_sprite=hotspot.authored_sprite or state == 1,
                           indexed_sprite_states=tuple(sorted(set(hotspot.indexed_sprite_states) | {state})))
     new_room = replace(room,hotspots=tuple(new_hotspot if h is hotspot else h for h in room.hotspots))
-    return canonical_json(replace(doc, rooms=tuple(new_room if r is room else r for r in doc.rooms)))
+    result = canonical_json(replace(doc, rooms=tuple(new_room if r is room else r for r in doc.rooms)))
+    parse_document(result)
+    return result

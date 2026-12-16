@@ -8,18 +8,31 @@ if [[ $(uname -s) != Darwin || $(uname -m) != arm64 ]]; then
 fi
 
 revision=2f61ce0f7b5051e920876dc4b71935dc99f38fff
-stamp="$revision macos-arm64-v1"
+stamp="$revision macos-arm64-walkbox-cost-abi2"
 cache="$HOME/.cache/adventure-studio"
-destination="$cache/scummc-v6-macos-arm64"
+destination="$cache/scummc-v6-macos-arm64-abi2"
+patches="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+walkbox_patch="$patches/scummc-v6-geometric-walkbox.patch"
+costume_patch="$patches/scummc-v6-classic-costume-sound.patch"
 marker=.adventure-studio-revision
 
 check_profile() {
-    local compiler linker
+    local compiler linker cost
     compiler=$(find "$1" -type f -name scc -print -quit)
     linker=$(find "$1" -type f -name sld -print -quit)
-    test -x "$compiler" && test -x "$linker" && test -s "$1/examples/road/vera-gui.char" || return 1
+    cost=$(find "$1" -type f -name cost -print -quit)
+    test -x "$compiler" && test -x "$linker" && test -x "$cost" && test -s "$1/examples/road/vera-gui.char" || return 1
     file -b "$compiler" | grep -q 'Mach-O.*arm64' || return 1
     file -b "$linker" | grep -q 'Mach-O.*arm64' || return 1
+    file -b "$cost" | grep -q 'Mach-O.*arm64' || return 1
+    PYTHONPATH="$patches/../src${PYTHONPATH:+:$PYTHONPATH}" python3 -c '
+from pathlib import Path
+import sys
+from adventure_studio.scumm_walkbox_compiler_profile import verify_geometric_walkbox_compiler
+from adventure_studio.scumm_costume_sound_profile import verify_classic_costume_sound_compiler
+verify_geometric_walkbox_compiler(Path(sys.argv[1]).resolve())
+verify_classic_costume_sound_compiler(Path(sys.argv[2]).resolve())
+' "$compiler" "$cost"
 }
 
 show_path() {
@@ -50,6 +63,8 @@ trap 'rm -rf -- "$stage"' EXIT
 git -C "$stage" init
 git -C "$stage" fetch --depth 1 https://github.com/AlbanBedel/scummc.git "$revision"
 git -C "$stage" checkout --detach FETCH_HEAD
+git -C "$stage" apply --check "$walkbox_patch" "$costume_patch"
+git -C "$stage" apply "$walkbox_patch" "$costume_patch"
 (
     cd "$stage"
     test -f man/tools/scc.xml
