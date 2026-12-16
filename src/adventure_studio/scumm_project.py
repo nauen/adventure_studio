@@ -992,7 +992,7 @@ class RoomCueStep:
             raise ValueError("Nur das Warten auf einen Hintergrundablauf benötigt eine Frist.")
 
 
-RoomCueAction = CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | CueRepeatAction | BranchCue | CueCases | DelayStep | WaitScriptUpdates | WaitForActiveMessage | StopActiveMessage | WalkActorStep | WaitActorStep | StopActorStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep | RoomNoticeStep
+RoomCueAction = RoomCueStep | CalculateGameValueStep | CueTemporaryValue | AuthoredPlayerCommand | QueuedGameActionStep | ContinueCueIf | CueRepeatAction | BranchCue | CueCases | DelayStep | WaitScriptUpdates | WaitForActiveMessage | StopActiveMessage | WalkActorStep | WaitActorStep | StopActorStep | ObjectStateStep | SoundEffectStep | RoomColor | RoomLight | RoomPaletteTransfer | RemapSharedRoomRouteStep | SetGameVariableStep | GameplayControlStep | RoomNoticeStep
 
 
 @dataclass(frozen=True)
@@ -1055,7 +1055,9 @@ def room_cue_temporaries(cue: RoomCue) -> tuple[str, ...]:
 
 def room_cue_layout(cue: RoomCue) -> CueLocalLayout:
     return CueLocalLayout(room_cue_inputs(cue), room_cue_temporaries(cue),
-                          bool(cue.steps and cue.repetitions != 1 and not cue.repeat_until_stopped))
+                          bool(cue.steps and cue.repetitions != 1 and not cue.repeat_until_stopped),
+                          any(isinstance(step, RoomCueStep) and step.operation == "wait"
+                              for step in walk_cue_actions(cue.steps)))
 
 
 OBJECT_FALLBACK_VERB = "ASUnhandledObjectAction"
@@ -2610,6 +2612,12 @@ def _validate_document(document: GameDocument) -> None:
                     AuthoredPlayerCommand, QueuedGameActionStep)):
                 raise ValueError("Ein raumlokaler Ablauf muss beim Verlassen sofort enden. "
                                  "Warten und geplante Aktionen brauchen einen anderen Start.")
+            if isinstance(step, RoomCueStep):
+                if cancelling or step.operation not in ("start", "wait", "stop"):
+                    raise ValueError("Andere Abläufe lassen sich nur im laufenden Hintergrundablauf steuern.")
+                if local_departure and step.operation == "wait":
+                    raise ValueError("Beim Verlassen eines Raums kann der lokale Ablauf nicht warten.")
+                continue
             if isinstance(step, CueTemporaryValue):
                 if cancelling:
                     raise ValueError("Temporäre Werte gehören zur laufenden Instanz, nicht zur Aktion beim Stoppen.")

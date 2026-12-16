@@ -4972,6 +4972,11 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
         raise ValueError("Wähle, wann die Aktionen ausgeführt werden.")
     cue = document.room_cues[index]
     def cue_form_step(previous=None):
+        if kind in (ROOM_CUE_START, ROOM_CUE_WAIT, ROOM_CUE_STOP):
+            step = _build_step(kind, None, None, target_id, amount, x, y, None, subtitle)
+            if isinstance(previous, RoomCueStep) and (step.cue_id, step.operation) == (previous.cue_id, previous.operation):
+                step = replace(step, argument_bindings=previous.argument_bindings)
+            return step
         if kind in CUE_REPEAT_ACTIONS:
             return CueRepeatAction(CUE_REPEAT_ACTIONS[kind])
         if kind == CALCULATE_GAME_VALUE_KIND:
@@ -5596,6 +5601,9 @@ WAIT_ROOM_OBJECT_KIND = "Auf Objektablauf warten"
 
 
 def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch, list_labels=None, verb_labels=None, route_labels=None) -> str:
+    if isinstance(step, RoomCueStep):
+        wait = f" · höchstens {step.timeout_seconds} s" if step.operation == "wait" else ""
+        return f"{ROOM_CUE_NAMES[step.operation]}: {(list_labels or {}).get(step.cue_id, step.cue_id)}{wait}"
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):

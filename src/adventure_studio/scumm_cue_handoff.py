@@ -9,9 +9,10 @@ def cue_handoff_targets(source, cues):
 
 def validate_cue_handoffs(cues):
     """Reject missing targets and native chains that can recurse without yielding."""
-    from .scumm_cue_condition import walk_cue_actions
+    from .scumm_cue_condition import cue_call_values, walk_cue_actions
     from .scumm_cue_repeat import CueRepeatAction
-    from .scumm_project import DelayStep
+    from .scumm_project import DelayStep, RoomCueStep, room_cue_inputs
+    from .scumm_frame_wait import WaitScriptUpdates
 
     def waits_before_handoff(steps):
         for step in steps:
@@ -26,27 +27,49 @@ def validate_cue_handoffs(cues):
 
     immediate = {}
     for source in cues:
-        if source.handoff_to is None:
-            continue
-        target = next((cue for cue in cue_handoff_targets(source, cues)
-                       if cue.id == source.handoff_to), None)
-        if target is None:
-            raise ValueError(f"{source.label}: Wähle einen erreichbaren Hintergrundablauf.")
-        if not waits_before_handoff(source.steps):
-            immediate[source.room, source.id] = (target.room, target.id)
+        origin = source.room, source.id
+        targets = {cue.id: cue for cue in cue_handoff_targets(source, cues)}
+        edges = immediate.setdefault(origin, set())
+        yielded = False
+        for action in source.steps:
+            for step in walk_cue_actions((action,)):
+                if not isinstance(step, RoomCueStep):
+                    continue
+                target = targets.get(step.cue_id)
+                if target is None or (source.start_on_exit and source.scope == "room" and target.scope == "room"):
+                    raise ValueError(f"{source.label}: Wähle einen erreichbaren Hintergrundablauf.")
+                if target is source:
+                    raise ValueError(f"{source.label}: Benutze für denselben Ablauf die Wiederholung oder den normalen Abschluss.")
+                if step.operation == "start":
+                    cue_call_values(room_cue_inputs(target), step.argument_bindings)
+                    if not yielded:
+                        edges.add((target.room, target.id))
+            if ((isinstance(action, DelayStep) and action.seconds > 0)
+                    or (isinstance(action, WaitScriptUpdates) and action.frames > 0)):
+                yielded = True
+        if source.handoff_to is not None:
+            target = targets.get(source.handoff_to)
+            if target is None:
+                raise ValueError(f"{source.label}: Wähle einen erreichbaren Hintergrundablauf.")
+            if not waits_before_handoff(source.steps):
+                edges.add((target.room, target.id))
 
     visited = set()
-    for origin in immediate:
+    active = set()
+
+    def check(origin):
+        if origin in active:
+            raise ValueError("Eine Schleife aus Starts oder Übergaben braucht mindestens eine Warteaktion.")
         if origin in visited:
-            continue
-        path = set()
-        current = origin
-        while current in immediate and current not in visited:
-            if current in path:
-                raise ValueError("Eine Schleife aus Übergaben braucht mindestens eine Warteaktion.")
-            path.add(current)
-            current = immediate[current]
-        visited.update(path)
+            return
+        active.add(origin)
+        for target in immediate[origin]:
+            check(target)
+        active.remove(origin)
+        visited.add(origin)
+
+    for origin in immediate:
+        check(origin)
 
 
 def emit_cue_handoff(target, symbol, arguments, indent):
