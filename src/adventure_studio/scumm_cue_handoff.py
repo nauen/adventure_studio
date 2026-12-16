@@ -10,9 +10,9 @@ def cue_handoff_targets(source, cues):
 def validate_cue_handoffs(cues):
     """Reject missing targets and native chains that can recurse without yielding."""
     from .scumm_cue_condition import cue_call_values, local_cue_value, walk_cue_actions
-    from .scumm_cue_result import validate_immediate_result
+    from .scumm_cue_result import awaited_slot_count, validate_awaited_result, validate_immediate_result
     from .scumm_cue_repeat import CueRepeatAction
-    from .scumm_project import DelayStep, RoomCueStep, room_cue_inputs, room_cue_temporaries
+    from .scumm_project import DelayStep, RoomCueStep, room_cue_inputs, room_cue_layout, room_cue_temporaries
     from .scumm_frame_wait import WaitScriptUpdates
 
     def waits_before_handoff(steps):
@@ -46,13 +46,14 @@ def validate_cue_handoffs(cues):
                         local = local_cue_value(step.result_target)
                         if local is not None and local not in room_cue_temporaries(source):
                             raise ValueError("Für das Ergebnis einen temporären Wert dieses Ablaufs wählen.")
-                        validate_immediate_result(target)
+                        (validate_awaited_result if step.await_result else validate_immediate_result)(target)
                     cue_call_values(room_cue_inputs(target), step.argument_bindings, locals=room_cue_temporaries(source))
-                    if not yielded:
+                    if not yielded and not step.await_result:
                         edges.add((target.room, target.id))
             if ((isinstance(action, DelayStep) and action.seconds > 0)
                     or (isinstance(action, WaitScriptUpdates) and action.frames > 0)):
                 yielded = True
+        room_cue_layout(source, awaited=awaited_slot_count(source, targets))
         if source.handoff_to is not None:
             target = targets.get(source.handoff_to)
             if target is None:

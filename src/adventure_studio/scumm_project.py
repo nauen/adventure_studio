@@ -981,6 +981,7 @@ class RoomCueStep:
     timeout_seconds: int | None = None
     argument_bindings: tuple[tuple[str, int | str], ...] = ()
     result_target: str | None = None
+    await_result: bool = False
 
     def __post_init__(self):
         if self.operation != "start" and self.argument_bindings != ():
@@ -992,6 +993,8 @@ class RoomCueStep:
                 or (local_cue_value(self.result_target) is None
                     and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.result_target) is None)):
             raise ValueError("Für das Ergebnis einen Spielwert oder temporären Wert wählen.")
+        if type(self.await_result) is not bool or (self.await_result and self.result_target is None):
+            raise ValueError("Für das wartende Ergebnis ein Ziel wählen.")
         if self.operation == "wait":
             validate_timed_wait_seconds(self.timeout_seconds)
         elif self.timeout_seconds is not None:
@@ -1060,11 +1063,11 @@ def room_cue_temporaries(cue: RoomCue) -> tuple[str, ...]:
                                if isinstance(step, CueTemporaryValue) and step.operation != "publish"))
 
 
-def room_cue_layout(cue: RoomCue) -> CueLocalLayout:
+def room_cue_layout(cue: RoomCue, *, awaited: int = 0) -> CueLocalLayout:
     return CueLocalLayout(room_cue_inputs(cue), room_cue_temporaries(cue),
                           bool(cue.steps and cue.repetitions != 1 and not cue.repeat_until_stopped),
                           any(isinstance(step, RoomCueStep) and step.operation == "wait"
-                              for step in walk_cue_actions(cue.steps)))
+                              for step in walk_cue_actions(cue.steps)), awaited)
 
 
 OBJECT_FALLBACK_VERB = "ASUnhandledObjectAction"
@@ -1576,7 +1579,8 @@ def _step_dict(step) -> dict:
               **({"timeout_seconds": step.timeout_seconds} if step.operation == "wait" else {}),
               **({"argument_bindings": [list(binding) for binding in step.argument_bindings]}
                  if step.argument_bindings else {}),
-              **({"result_target": step.result_target} if step.result_target is not None else {})}
+              **({"result_target": step.result_target} if step.result_target is not None else {}),
+              **({"await_result": True} if step.await_result else {})}
         if isinstance(step, RoomCueStep)
         else {"type": "wait_script_updates", **vars(step)}
         if isinstance(step, WaitScriptUpdates)
@@ -2650,7 +2654,7 @@ def _validate_document(document: GameDocument) -> None:
             if isinstance(step, RoomCueStep):
                 if cancelling or step.operation not in ("start", "wait", "stop"):
                     raise ValueError("Andere Abläufe lassen sich nur im laufenden Hintergrundablauf steuern.")
-                if local_departure and step.operation == "wait":
+                if local_departure and (step.operation == "wait" or step.await_result):
                     raise ValueError("Beim Verlassen eines Raums kann der lokale Ablauf nicht warten.")
                 continue
             if isinstance(step, CueTemporaryValue):
@@ -3185,6 +3189,8 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError(f"{room.name}: Wähle einen vorhandenen Hintergrundablauf dieses Raums oder des Spiels.")
                 if step.result_target is not None:
                     from .scumm_cue_result import validate_immediate_result
+                    if step.await_result:
+                        raise ValueError("Ein wartendes Ergebnis wird im aufrufenden Hintergrundablauf gespeichert.")
                     if local_cue_value(step.result_target) is not None or sequence.skippable:
                         raise ValueError("Ein sofortiges Ergebnis braucht hier einen Spielwert und einen regulären Ablauf ohne Escape.")
                     target = next(cue for cue in available_room_cues(document.room_cues, room.name)
@@ -4254,12 +4260,13 @@ def _parse_steps(raw_steps) -> tuple:
             steps.append(SoundEffectStep(step["sound_id"], step["operation"]))
         elif kind == "room_cue":
             fields = {"type", "cue_id", "operation"}
-            step = _only(raw_step, fields | {"timeout_seconds", "argument_bindings", "result_target"}, fields)
+            step = _only(raw_step, fields | {"timeout_seconds", "argument_bindings", "result_target", "await_result"}, fields)
             bindings = step.get("argument_bindings", [])
             if not isinstance(bindings, list) or any(not isinstance(row, list) for row in bindings):
                 raise ValueError("Startwerte müssen als Liste von Eingaben gespeichert sein.")
             steps.append(RoomCueStep(step["cue_id"], step["operation"], step.get("timeout_seconds"),
-                                     tuple(tuple(row) for row in bindings), step.get("result_target")))
+                                     tuple(tuple(row) for row in bindings), step.get("result_target"),
+                                     step.get("await_result", False)))
         elif kind == "verb_snapshot":
             keys = {"type", "operation", "verbs", "bank"}
             step = _only(raw_step, keys, keys)
