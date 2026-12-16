@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-from .scumm_game_state_sample import game_state_expression, object_state_subject
+from .scumm_game_state_sample import game_state_description, game_state_expression
 
 CONTINUE_CUE_KIND = "Ablauf nur fortsetzen, wenn"
 BRANCH_CUE_KIND = "Wenn …, sonst …"
@@ -40,10 +40,8 @@ def cue_operand_to_form(operand):
 
 
 def cue_operand_description(operand):
-    if subject := object_state_subject(operand):
-        return "Objektzustand " + subject
-    if game_state_expression(operand) is not None:
-        return "Inventaranzahl " + operand.split(":", 1)[1]
+    if description := game_state_description(operand):
+        return description
     name = local_cue_value(operand)
     return f"temporär: {name}" if name is not None else operand
 
