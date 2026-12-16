@@ -257,5 +257,7 @@ Der unveränderte Schnitt hielt 6,070 s, der bearbeitete 4,072 s und mit Escape
 1,521 s; Kamera 472, Pilotin X=495,75, beide Enden und unveränderter
 Kontrollspielstand sind belegt. Der ursprüngliche Lauf bleibt rot, die
 Evidenz wurde ohne neuen Export oder Eingriff in die Aufnahmen ausgewertet.
+Die [gezielte Neuauswertung im CI](https://github.com/nauen/adventure_studio/actions/runs/49716481499)
+ist grün und liefert den [Messbericht](https://github.com/nauen/adventure_studio/actions/runs/49716481499/artifacts/16962565417).
 Dies bleibt Vorbereitung: keine Integration und keine formale Abnahme
 vor 2-V6.
