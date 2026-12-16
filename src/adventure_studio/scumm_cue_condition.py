@@ -119,7 +119,7 @@ def walk_cue_actions(steps):
             yield from walk_cue_actions(step.otherwise)
 
 
-def cue_call_values(inputs, bindings):
+def cue_call_values(inputs, bindings, *, locals=()):
     """Resolve named start values without changing default global snapshots."""
     if not isinstance(bindings, tuple):
         raise ValueError("Für Ablauf-Startwerte bitte eine Liste von Eingaben wählen.")
@@ -133,7 +133,8 @@ def cue_call_values(inputs, bindings):
         # ScummC's signed script word encodes literal integers; a named
         # game's existing variable is read directly at the call site.
         if not (type(value) is int and -32768 <= value <= 32767 or
-                isinstance(value, str) and value.startswith("var:") and _identifier(value[4:])):
+                isinstance(value, str) and value.startswith("var:") and _identifier(value[4:])
+                or local_cue_value(value) in locals):
             raise ValueError("Der Startwert braucht einen SCUMM-Wert oder einen vorhandenen Spielwert.")
         overrides[name] = value
     return tuple(overrides.get(name, f"var:{name}") for name in inputs)

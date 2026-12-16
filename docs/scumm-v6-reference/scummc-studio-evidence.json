@@ -158,11 +158,12 @@
       "status": "Teilbelegt",
       "bereich": "Text und Ton",
       "studio": "Regulärer Sprechschritt: feste Position und optionalen rechten Rand auswählen.",
-      "export": "Der unveränderte Professor-Export zeigt drei begrenzte Schriftzeilen bei hörbarer VOC und Mundmarken. Escape und beide Endläufe bestehen.",
-      "offen": "Dauerhafte Vorgaben, Spielfigur und weiteres Sprach-/Ankerprofil separat prüfen.",
+      "export": "Der unveränderte Professor-Export zeigt drei begrenzte Schriftzeilen bei hörbarer VOC und Mundmarken. Escape und beide Endläufe bestehen. Station 7 belegt dieselbe Grenze nach Wechsel der aktiven Spielfigur, für eine unvertonte Zeile.",
+      "offen": "Dauerhafte Vorgaben und weitere Sprach-/Ankerprofile separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L35-L40",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/48590753509/artifacts/16425499456"
+        "https://github.com/nauen/adventure_studio/actions/runs/48590753509/artifacts/16425499456",
+        "https://github.com/nauen/adventure_studio/actions/runs/49411804458/artifacts/16819920514"
       ]
     },
     "builtin:printClipped": {
@@ -323,12 +324,13 @@
     "builtin:drawBox": {
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
-      "studio": "Interaktionen → „Farbfläche im Spiel zeichnen“ → zwei Bildecken und Farbe aus der Spielpalette.",
-      "export": "Im bei 430 px wieder geöffneten Leuchtturm-Export zeichnet unverändertes ScummVM 1.972 Bildpunkte einschließlich der Ecken. Benachbarte Pixel, Klickbereiche und beide bisherigen Endläufe bleiben unverändert.",
-      "offen": "Belegt als direkte Farbfüllung; der besondere Kopiermodus -1 zur Hintergrundwiederherstellung ist nur im Hauptbild nativ zulässig und nicht Teil dieser Abnahme.",
+      "studio": "Interaktionen → „Farbfläche im Spiel zeichnen“ → zwei Bildecken und Farbe aus der Spielpalette. Zum Entfernen der Farbfläche in demselben Ausschnitt „Hintergrund im Bildausschnitt wiederherstellen“ wählen; keine Farbeingabe nötig.",
+      "export": "Leuchtturm: Der bytegleiche Desktop-/Handy-Export zeichnet mit unverändertem ScummVM 1.972 Bildpunkte und stellt denselben Ausschnitt pixelgenau wieder her. Randpixel und beide Endläufe bleiben unverändert.",
+      "offen": "Kopieren gilt für das aktive Hauptbild und den aktuellen Raumhintergrund, nicht für das Spielmenü oder bereits in den Hintergrund eingeprägte Grafik. Andere Grafikprofile und Escape nicht separat geprüft.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L614-L616",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/48284193839/artifacts/16274480968"
+        "https://github.com/nauen/adventure_studio/actions/runs/48284193839/artifacts/16274480968",
+        "https://github.com/nauen/adventure_studio/actions/runs/49412172033/artifacts/16819600639"
       ]
     },
     "builtin:saveLoadThing": {
@@ -820,7 +822,7 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Laufwege",
       "studio": "Bildgestützter Raumeditor: Walkbox-Ecken, Entfernen, Masken, Skalierung, fünf Originalflags. Vorschau, Übernahme und Download: benannte Boxdatei, originales BOXD mit BOXM/SCAL oder separates SCAL. Fester Maßstab oder vorhandener Perspektiv-Slot pro ausgewählter Box. Übernommene Laufzonen-Änderungen für den ausgewählten Raum rückgängig machen und wiederholen. Benannte Walkboxen sichtbar umbenennen oder den Namen löschen. Getrennte BOXD-/BOXM-/SCAL-Dateien in derselben Vorschau zusammenstellen und ausdrücklich übernehmen. Mehrere Laufbereiche im selben Raum auswählen, gemeinsam verschieben oder nach Vorschau gemeinsam entfernen; beide Aktionen als einen Schritt rückgängig machen.",
-      "export": "Im Leuchtturm bleiben beide vollständigen Dateivarianten nach Speichern und Wiederöffnen bytegleich, bei Original-BOXD inklusive reservierter Box 0 und Blockreihenfolge. Der native ScummVM-Export behält Laufgrenze, Perspektive und die bisherigen Endläufe. Fester Wert und Perspektiv-Slot in Chrome gespeichert und mit unveränderten Routen und SCAL in ScummVM verglichen. Chrome stellte eine gelöschte verbundene Seitenbox samt Flags wieder her; das erneute Entfernen wurde nativ geprüft. UTF-8-Boxname blieb nach Wiederöffnen und Download erhalten; die verlinkten ScummVM-Spieldateien änderten sich nicht. Die drei einzelnen Leuchtturm-Ressourcen kamen nach Wiederöffnen exakt zusammengeführt zurück und verlinkten bytegleich zum bereits gespielten Original-BOXD-Spiel. Der Leuchtturm-Export erhält die Routenmatrix; unverändertes ScummVM belegt den verschobenen verbundenen Korridor sowie den Abschluss mit und ohne Laden. Station 7: Rückgängig und Wiederholen behalten bei einer Punktabfrage dasselbe physische Polygon, auch wenn seine Nummer wechselt. Normal gespeicherter Desktop- und Handy-Export sind identisch; unverändertes ScummVM bestätigt die Abfrage und beide Spielenden. Zwei gemeinsam entfernte Polygone lassen sich als Gruppe wiederherstellen und erneut entfernen; derselbe verbleibende Abfragebereich wurde mit identischem Desktop-/Handy-Export in ScummVM belegt.",
+      "export": "Im Leuchtturm bleiben beide vollständigen Dateivarianten nach Speichern und Wiederöffnen bytegleich, bei Original-BOXD inklusive reservierter Box 0 und Blockreihenfolge. Der native ScummVM-Export behält Laufgrenze, Perspektive und die bisherigen Endläufe. Fester Wert und Perspektiv-Slot in Chrome gespeichert und mit unveränderten Routen und SCAL in ScummVM verglichen. Chrome stellte eine gelöschte verbundene Seitenbox samt Flags wieder her; das erneute Entfernen wurde nativ geprüft. UTF-8-Boxname blieb nach Wiederöffnen und Download erhalten; die verlinkten ScummVM-Spieldateien änderten sich nicht. Die drei einzelnen Leuchtturm-Ressourcen kamen nach Wiederöffnen exakt zusammengeführt zurück und verlinkten bytegleich zum bereits gespielten Original-BOXD-Spiel. Der Leuchtturm-Export erhält die Routenmatrix; unverändertes ScummVM belegt den verschobenen verbundenen Korridor sowie den Abschluss mit und ohne Laden. Station 7: Rückgängig und Wiederholen behalten bei einer Punktabfrage dasselbe physische Polygon, auch wenn seine Nummer wechselt. Normal gespeicherter Desktop- und Handy-Export sind identisch; unverändertes ScummVM bestätigt die Abfrage und beide Spielenden. Zwei gemeinsam entfernte Polygone lassen sich als Gruppe wiederherstellen und erneut entfernen; derselbe verbleibende Abfragebereich wurde mit identischem Desktop-/Handy-Export in ScummVM belegt. Die kombinierte Raumübernahme erhält die Laufbereiche, Routen und Perspektive des nativen Studio-Exports bytegleich.",
       "offen": "Weitere Original-Mehrfachaktionen und restliche Flag-Laufzeittests bleiben eigene Abnahmen. Dateien ohne die nötigen Begleitblöcke werden nicht still ergänzt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/boxedit.xml",
       "belege": [
@@ -837,14 +839,15 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821",
         "https://github.com/nauen/adventure_studio/actions/runs/48951356887/artifacts/16606937833",
         "https://github.com/nauen/adventure_studio/actions/runs/49018238030/artifacts/16636141072",
-        "https://github.com/nauen/adventure_studio/actions/runs/49021317945/artifacts/16636424412"
+        "https://github.com/nauen/adventure_studio/actions/runs/49021317945/artifacts/16636424412",
+        "https://github.com/nauen/adventure_studio/actions/runs/49655437204/artifacts/16933479029"
       ]
     },
     "tool:cost": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "PNGs importieren, Sprechpose zuweisen und COST-Folgen bearbeiten. Das ausgewählte klassische Kostüm mit Originalpalette und optionalen Animationsnamen samt Präfix herunterladen. Eine zusätzliche geordnete Kostümebene anlegen und für dieselbe Animation unabhängig bearbeiten oder leeren. In der visuellen Animationsfolge Bilder der gewählten Kostümebene anklicken, verschieben, anhängen oder entfernen. Eine Tonmarke in die normale Animationsfolge einfügen und beim Actor mit einem vorhandenen Ton verbinden. Im vorhandenen COST-Viewer lassen sich unterstützte klassische Kostüme mit gewählter Raumpalette als neue, bearbeitbare Kopie in den normalen Editor übernehmen. Gültige klassische Animationsgruppen behalten beim Übernehmen ihre Nummer und Richtungen. In der normalen Bildposition bleiben West-Spiegelung, Anker und Versatz folgender Ebenen editierbar.",
-      "export": "Native Sprechpose, Animationswechsel und Rückkehr zur Standpose wurden geprüft. Station-7-Downloads am Handy und Desktop sind bytegleich und zeigen die Originalpose. Das gespeicherte Projekt bleibt unverändert. Der neu geöffnete Station-7-Export zeigt eine eigene animierte Signalarmebene während der Körperbewegung und legt sie beim Stehen ab; beide bisherigen Endläufe bestanden. Station-7-Signalarm: umgekehrte Reihenfolge mobil und am Desktop erhalten und im bytegleichen nativen Export gespielt. Verlinkte klassische COST-Tonmarken 1 und 8 sind im Original-ScummVM als zwei unterschiedliche hörbare Töne gemessen. Station 7: Kopie im Browser gespeichert, mobil wieder geöffnet und bytegleich exportiert. Unverändertes ScummVM: bearbeiteter Ost-Gang, unveränderter West-Gang und Geste, beide Enden und Kontrollspielstand. Station 7: Klassische Laufgruppe 2 bearbeitet, Gruppe 11 unverändert; Projekt gespeichert und mobil bytegleich exportiert. Unverändertes ScummVM bestätigt beide Enden und Kontrollspielstand. Ein originales Kostüm mit beiden Eigenschaften übernommen, vorderen X-Anker geändert, Desktop und Handy bytegleich exportiert. Unverändertes ScummVM zeigt die gespiegelte gestapelte Pose; beide Station-7-Enden und Kontrollspielstand bleiben erhalten.",
+      "studio": "PNGs importieren, Sprechpose zuweisen und COST-Folgen bearbeiten. Das ausgewählte klassische Kostüm mit Originalpalette und optionalen Animationsnamen samt Präfix herunterladen. Eine zusätzliche geordnete Kostümebene anlegen und für dieselbe Animation unabhängig bearbeiten oder leeren. In der visuellen Animationsfolge Bilder der gewählten Kostümebene anklicken, verschieben, anhängen oder entfernen. Eine Tonmarke in die normale Animationsfolge einfügen und beim Actor mit einem vorhandenen Ton verbinden. Im vorhandenen COST-Viewer lassen sich unterstützte klassische Kostüme mit gewählter Raumpalette als neue, bearbeitbare Kopie in den normalen Editor übernehmen. Gültige klassische Animationsgruppen behalten beim Übernehmen ihre Nummer und Richtungen. In der normalen Bildposition bleiben West-Spiegelung, Anker und Versatz folgender Ebenen editierbar. Alternativ Spielpaket direkt in Figuren und Kostüme öffnen, Kostüm und Einsatzraum wählen und die Vorschau als bearbeitbare Kopie übernehmen.",
+      "export": "Native Sprechpose, Animationswechsel und Rückkehr zur Standpose wurden geprüft. Station-7-Downloads am Handy und Desktop sind bytegleich und zeigen die Originalpose. Das gespeicherte Projekt bleibt unverändert. Der neu geöffnete Station-7-Export zeigt eine eigene animierte Signalarmebene während der Körperbewegung und legt sie beim Stehen ab; beide bisherigen Endläufe bestanden. Station-7-Signalarm: umgekehrte Reihenfolge mobil und am Desktop erhalten und im bytegleichen nativen Export gespielt. Verlinkte klassische COST-Tonmarken 1 und 8 sind im Original-ScummVM als zwei unterschiedliche hörbare Töne gemessen. Station 7: Kopie im Browser gespeichert, mobil wieder geöffnet und bytegleich exportiert. Unverändertes ScummVM: bearbeiteter Ost-Gang, unveränderter West-Gang und Geste, beide Enden und Kontrollspielstand. Station 7: Klassische Laufgruppe 2 bearbeitet, Gruppe 11 unverändert; Projekt gespeichert und mobil bytegleich exportiert. Unverändertes ScummVM bestätigt beide Enden und Kontrollspielstand. Ein originales Kostüm mit beiden Eigenschaften übernommen, vorderen X-Anker geändert, Desktop und Handy bytegleich exportiert. Unverändertes ScummVM zeigt die gespiegelte gestapelte Pose; beide Station-7-Enden und Kontrollspielstand bleiben erhalten. Station 7: Das direkt übernommene Kostüm der Pilotin hat den bearbeiteten Ost-Gang, unveränderte West- und Signalbewegungen und bytegleiche Desktop-/Handy-Exporte.",
       "offen": "Noch fehlende v6-Kostümoptionen einzeln gegen das Werkzeug abgleichen. AKOS/v7 gehört nicht zum Ziel. Zugehörige Rollen eines fremden Skripts sowie die separaten Spielfigur-/Dialogzuordnungen sind nicht nachgewiesen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/cost.xml",
       "belege": [
@@ -858,7 +861,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48813293535/artifacts/16539825058",
         "https://github.com/nauen/adventure_studio/actions/runs/48829976327/artifacts/16547576169",
         "https://github.com/nauen/adventure_studio/actions/runs/48873659414/artifacts/16568762642",
-        "https://github.com/nauen/adventure_studio/actions/runs/48876217245/artifacts/16568804666"
+        "https://github.com/nauen/adventure_studio/actions/runs/48876217245/artifacts/16568804666",
+        "https://github.com/nauen/adventure_studio/actions/runs/49666188689/artifacts/16938968409"
       ]
     },
     "tool:scc": {
@@ -1392,25 +1396,27 @@
     "builtin:setActorIgnoreBoxes": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Actor Größe festlegen setzt für die einzelne Figur den festen Modus.",
-      "export": "Die Hafenmeisterin erhält eine feste kleinere Größe statt der bisherigen Walkbox-Größe.",
-      "offen": "Freies Laufen außerhalb der Walkboxen bei ignorierten Boxen separat belegen.",
+      "studio": "Interaktionen → „Figur frei außerhalb der Laufbereiche bewegen“: Figur wählen, danach gewöhnlichen Laufbefehl einsetzen. Eine feste Figurengröße ist nicht nötig.",
+      "export": "Station 7: Mit demselben Laufziel erreicht die Technikerin sichtbar eine Position außerhalb des Laufbereichs. Bytegleicher Export von Desktop und Handy; beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Eigene Verdeckung und Übergänge zwischen Räumen separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L473-L475",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47269816878/artifacts/15811316386",
-        "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L2108-L2122"
+        "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L2108-L2122",
+        "https://github.com/nauen/adventure_studio/actions/runs/49599709280/artifacts/16909317352"
       ]
     },
     "builtin:setActorFollowBoxes": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Actor Walkbox-Perspektive stellt den normalen Raummaßstab wieder her.",
-      "export": "Die unveränderte Raum-Perspektive gilt im Leuchtturm wieder, auch nach Escape.",
-      "offen": "Rückkehr von einer Position außerhalb der Walkbox sowie gezielte Z-Verdeckung separat prüfen.",
+      "studio": "Interaktionen → „Figur wieder an Laufbereiche binden“: Figur wählen, ohne eine Figurengröße vorzugeben.",
+      "export": "Station 7: Nach dem freien Weg ist dasselbe Ziel wieder durch den Laufbereich begrenzt. Bytegleicher Export von Desktop und Handy; beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Eigene Verdeckung und Ablauf beim Verlassen des Raums separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L476-L478",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47269816878/artifacts/15811316386",
-        "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L2108-L2122"
+        "https://github.com/scummvm/scummvm/blob/v2.8.0/engines/scumm/script_v6.cpp#L2108-L2122",
+        "https://github.com/nauen/adventure_studio/actions/runs/49599709280/artifacts/16909317352"
       ]
     },
     "tool:zpnn2bmp": {
@@ -1580,14 +1586,15 @@
     "builtin:findInventory": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Der native Export ordnet eingesammelte Gegenstände automatisch den klickbaren Inventarplätzen zu. Gegenstände → Inventarraster im Spiel: die gewählte Seitengröße gilt für Anzeige und Klickziele.",
-      "export": "Nach dem Blättern wählt das Spiel tatsächlich das neunte Objekt; es öffnet die native Sperre. Keine alten Symbole auf Seite 2. Mit geändertem Raster auf Seite 3 spricht der Klick auf das neunte Symbol exakt dessen Objektregel an.",
-      "offen": "Der Lookup nach Position wirkt bisher im Inventar; als frei nutzbare Abfrage im Rätsel-Editor und für andere Träger nicht belegt.",
+      "studio": "Der native Export ordnet eingesammelte Gegenstände automatisch den klickbaren Inventarplätzen zu. Gegenstände → Inventarraster im Spiel: die gewählte Seitengröße gilt für Anzeige und Klickziele. Im normalen Rätsel-Bedingungseditor „Inventarplatz“ wählen und auf Gegenstand oder leeren Platz prüfen. Die Position zählt ab 1 im gewählten Trägerinventar und ist unabhängig vom sichtbaren Raster.",
+      "export": "Nach dem Blättern wählt das Spiel tatsächlich das neunte Objekt; es öffnet die native Sperre. Keine alten Symbole auf Seite 2. Mit geändertem Raster auf Seite 3 spricht der Klick auf das neunte Symbol exakt dessen Objektregel an. Leuchtturm: Bei derselben Interaktion wechselt der Marker vor, während und nach der tatsächlichen Verwendung von Draht an Position 3 von Violett zu Gold und zurück. Desktop und Handy exportieren bytegleich; beide ursprünglichen Enden bleiben erreichbar.",
+      "offen": "Native Abnahme für den benannten Gegenstand bei der aktiven Spielfigur belegt. Weitere Träger und leerer Platz sind als Modell und Quelltext geprüft; separater Spielnachweis offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L290-L294",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/46645794173/artifacts/15487563158",
         "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
-        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116"
+        "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116",
+        "https://github.com/nauen/adventure_studio/actions/runs/49695549799/artifacts/16951794166"
       ]
     },
     "builtin:getActorCostume": {
@@ -1812,9 +1819,9 @@
     "builtin:startScript0": {
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Native Interaktionsabläufe → Hintergrundablauf starten. Spielweiter Hintergrundablauf → Beim Spielstart. Spielweiter Hintergrundablauf → Beim Verlassen. Im vorhandenen Hintergrundablauf kann eine spätere Aktion einen Spielwert vom Startzeitpunkt übernehmen.",
-      "export": "In Chrome den benannten raumlokalen Ablauf verknüpfen, speichern, frisch öffnen und nativ exportieren. In ScummVM folgt dem parallelen Warnsignal der sichtbare natürliche Abschluss. Ein separater Test belegt Doppelstart und Neustart nach Abschluss. In Station 7 startet derselbe spielweite Ablauf aus zwei Räumen. Der regulär gespeicherte Spielstart-Export ruft den globalen Ablauf einmal vor der ersten Bedienaktion auf; Raumwechsel und Laden lösen ihn nicht erneut aus. Station 7 ruft den spielweiten Ablauf über EXCD an beiden Ausgängen des Technikgangs auf; die Rückwege und Laden lösen ihn nicht aus. Derselbe regulär bearbeitete, bei 430 px geöffnete Station-7-Export gibt 7 aus, obwohl die laufende Quelle auf 41 wechselt. Erst der nächste Aufruf übernimmt 41; Original-Enden und Kontrollspielstand bleiben erhalten.",
-      "offen": "Freie Wertezuordnung je Aufruf, weitere Ausdrucks- und Aufrufformen und die flagbasierte Funktion startScript separat prüfen. Ausführung mit gemerkten Werten in automatischen Startarten nicht nativ abgenommen; Kompilierbarkeit separat bestätigt.",
+      "studio": "Native Interaktionsabläufe → Hintergrundablauf starten. Spielweiter Hintergrundablauf → Beim Spielstart. Spielweiter Hintergrundablauf → Beim Verlassen. Im vorhandenen Hintergrundablauf kann eine spätere Aktion einen Spielwert vom Startzeitpunkt übernehmen. In einem Hintergrundablauf einen benannten Zielablauf als nächsten Schritt starten. Der Schritt kann einen temporären Wert des Aufrufers einer benannten Eingabe des Ziels zuordnen.",
+      "export": "In Chrome den benannten raumlokalen Ablauf verknüpfen, speichern, frisch öffnen und nativ exportieren. In ScummVM folgt dem parallelen Warnsignal der sichtbare natürliche Abschluss. Ein separater Test belegt Doppelstart und Neustart nach Abschluss. In Station 7 startet derselbe spielweite Ablauf aus zwei Räumen. Der regulär gespeicherte Spielstart-Export ruft den globalen Ablauf einmal vor der ersten Bedienaktion auf; Raumwechsel und Laden lösen ihn nicht erneut aus. Station 7 ruft den spielweiten Ablauf über EXCD an beiden Ausgängen des Technikgangs auf; die Rückwege und Laden lösen ihn nicht aus. Derselbe regulär bearbeitete, bei 430 px geöffnete Station-7-Export gibt 7 aus, obwohl die laufende Quelle auf 41 wechselt. Erst der nächste Aufruf übernimmt 41; Original-Enden und Kontrollspielstand bleiben erhalten. Station 7: Ein regulär gespeicherter Hintergrundablauf übergibt seinen temporären Wert 41 an den gestarteten Zielablauf. Desktop- und Handy-Export sind bytegleich; beide ursprünglichen Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Automatische Startarten mit gemerkten Werten sind hier nicht nativ belegt; weitere freie Ausdrücke sind nicht Bestandteil dieses Nachweises.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1699-L1732",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47604754437/artifacts/15969120502",
@@ -1826,14 +1833,16 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47829223976/artifacts/16064177044",
         "https://github.com/nauen/adventure_studio/actions/runs/47834810451/artifacts/16065388415",
         "https://github.com/nauen/adventure_studio/actions/runs/47840627992/artifacts/16068283846",
-        "https://github.com/nauen/adventure_studio/actions/runs/48100156366/artifacts/16187705037"
+        "https://github.com/nauen/adventure_studio/actions/runs/48100156366/artifacts/16187705037",
+        "https://github.com/nauen/adventure_studio/actions/runs/49686495390/artifacts/16948939626",
+        "https://github.com/nauen/adventure_studio/actions/runs/49690862305/artifacts/16951850732"
       ]
     },
     "builtin:stopScript": {
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Native Interaktionsabläufe → Hintergrundablauf stoppen; Aktionen unter „Beim Stoppen“.",
-      "export": "Die in Chrome gespeicherte Stopp-Aktion beendet dieselbe laufende Routine im exakt exportierten ScummVM-Spiel und räumt Ton und Licht beim Stoppen oder Verlassen des Raums auf. In einem getrennten Lauf lässt sich ein aktives Skript nach Laden abbrechen. Station 7 beendet den spielweiten Ablauf im anderen Raum und setzt den sichtbaren Abbruchzustand.",
+      "studio": "Native Interaktionsabläufe → Hintergrundablauf stoppen; Aktionen unter „Beim Stoppen“. Auch ein benannter Hintergrundablauf kann einen anderen verfügbaren Ablauf gezielt stoppen.",
+      "export": "Die in Chrome gespeicherte Stopp-Aktion beendet dieselbe laufende Routine im exakt exportierten ScummVM-Spiel und räumt Ton und Licht beim Stoppen oder Verlassen des Raums auf. In einem getrennten Lauf lässt sich ein aktives Skript nach Laden abbrechen. Station 7 beendet den spielweiten Ablauf im anderen Raum und setzt den sichtbaren Abbruchzustand. Station 7: Der Aufrufer setzt den eigenen Ablauf nach dem Stopp fort; der gestoppte Zielablauf überschreibt den Wert 7 auch nach Ablauf seiner ursprünglichen Wartezeit nicht.",
       "offen": "Cutscene-Override-Stack und Speichern/Laden eines laufenden spielweiten Ablaufs separat prüfen; die lokale PCM-Sirene startet beim Laden nicht neu.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L239",
       "belege": [
@@ -1841,14 +1850,16 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47609809598/artifacts/15970987076",
         "https://github.com/nauen/adventure_studio/actions/runs/47575965706/artifacts/15956332699",
         "https://github.com/nauen/adventure_studio/actions/runs/47808498181/artifacts/16055162056",
-        "https://github.com/nauen/adventure_studio/actions/runs/47818189039/artifacts/16059177365"
+        "https://github.com/nauen/adventure_studio/actions/runs/47818189039/artifacts/16059177365",
+        "https://github.com/nauen/adventure_studio/actions/runs/49686495390/artifacts/16948939626",
+        "https://github.com/nauen/adventure_studio/actions/runs/49690862305/artifacts/16951850732"
       ]
     },
     "builtin:isScriptRunning": {
       "status": "Teilbelegt",
       "bereich": "Spielablauf",
-      "studio": "Native Interaktionsabläufe → Zustandsbedingung „Hintergrundablauf läuft“ oder „läuft nicht“. Im normalen Studio gibt es außerdem „Auf Hintergrundablauf warten“ mit gewähltem Raumablauf und Frist. Das normale Testspiel misst ausgewählte Raum- und spielweite Abläufe.",
-      "export": "Natives Testspiel belegt getrennte Varianten am selben Statusfeld während eines nachweisbar aktiven lokalen Scripts und nach dessen vollständigem Ablauf. Der exakte Chrome-Export setzt die Szene fort, sobald das ausgewählte Warnsignal endet, während das unabhängige Relais weiterläuft. Der spielweite Start lehnt nach einem Raumwechsel einen Doppelstart derselben laufenden Instanz ab. Station 7 bestätigt: Das Schließen stoppt nur den Raumablauf, während der spielweite Ablauf aktiv bleibt.",
+      "studio": "Native Interaktionsabläufe → Zustandsbedingung „Hintergrundablauf läuft“ oder „läuft nicht“. Im normalen Studio gibt es außerdem „Auf Hintergrundablauf warten“ mit gewähltem Raumablauf und Frist. Das normale Testspiel misst ausgewählte Raum- und spielweite Abläufe. Ein Hintergrundablauf kann einen anderen verfügbaren Ablauf mit einer Frist abwarten.",
+      "export": "Natives Testspiel belegt getrennte Varianten am selben Statusfeld während eines nachweisbar aktiven lokalen Scripts und nach dessen vollständigem Ablauf. Der exakte Chrome-Export setzt die Szene fort, sobald das ausgewählte Warnsignal endet, während das unabhängige Relais weiterläuft. Der spielweite Start lehnt nach einem Raumwechsel einen Doppelstart derselben laufenden Instanz ab. Station 7 bestätigt: Das Schließen stoppt nur den Raumablauf, während der spielweite Ablauf aktiv bleibt. Station 7: Der Aufrufer wartet rund 3,10 s auf das tatsächliche Ende des raumlokalen Ziels und läuft danach weiter.",
       "offen": "Das Anlegen der Laufbedingung in Chrome und das Warten auf einen spielweiten Ablauf bleiben separat; isRoomScriptRunning ist eine eigene Zeile.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L270",
       "belege": [
@@ -1857,7 +1868,9 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47654966015/artifacts/15990009414",
         "https://github.com/nauen/adventure_studio/actions/runs/47808498181/artifacts/16055162056",
         "https://github.com/nauen/adventure_studio/actions/runs/47818189039/artifacts/16059177365",
-        "https://github.com/nauen/adventure_studio/actions/runs/48795667899/artifacts/16528506574"
+        "https://github.com/nauen/adventure_studio/actions/runs/48795667899/artifacts/16528506574",
+        "https://github.com/nauen/adventure_studio/actions/runs/49686495390/artifacts/16948939626",
+        "https://github.com/nauen/adventure_studio/actions/runs/49690862305/artifacts/16951850732"
       ]
     },
     "builtin:setVerbName": {
@@ -2166,15 +2179,16 @@
     "tool:costview": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Actors und Costumes → Vorhandenes SCUMM-Kostüm ansehen; COST und PALS oder indiziertes BMP wählen. Vorhandene Animation und Blickrichtung wählen und durch die Bilder gehen. Abspielen, pausieren und vom Vorschau-Schritt weiterlaufen lassen. Beim Animationswechsel läuft verdeckte Vordergrundebene weiter; Vorschau kann zurückgesetzt werden.",
-      "export": "Unveränderte COST- und PALS-Ressourcen aus einem regulären Studio-Export dienen als Quelle. Originalfarben, Transparenz, Bildmaße und Anker sind für das Station-7-Einzelbild belegt. Der Pilot aus Station 7 zeigt im Browser die native Laufreihenfolge und die stehenbleibende Geste pixelgenau. Die Schleife pausiert und setzt fort; die Geste stoppt in ihrer letzten Pose. Ein nativer Zweiebenen-Test zeigt die richtige erhaltene Pose nach SHOW/HIDE in zwei Browsergrößen.",
+      "studio": "Actors und Costumes → Vorhandenes SCUMM-Kostüm ansehen; COST und PALS oder indiziertes BMP wählen. Vorhandene Animation und Blickrichtung wählen und durch die Bilder gehen. Abspielen, pausieren und vom Vorschau-Schritt weiterlaufen lassen. Beim Animationswechsel läuft verdeckte Vordergrundebene weiter; Vorschau kann zurückgesetzt werden. Alternativ Spielpaket direkt in Figuren und Kostüme öffnen, Kostüm und Einsatzraum wählen und die Vorschau als bearbeitbare Kopie übernehmen.",
+      "export": "Unveränderte COST- und PALS-Ressourcen aus einem regulären Studio-Export dienen als Quelle. Originalfarben, Transparenz, Bildmaße und Anker sind für das Station-7-Einzelbild belegt. Der Pilot aus Station 7 zeigt im Browser die native Laufreihenfolge und die stehenbleibende Geste pixelgenau. Die Schleife pausiert und setzt fort; die Geste stoppt in ihrer letzten Pose. Ein nativer Zweiebenen-Test zeigt die richtige erhaltene Pose nach SHOW/HIDE in zwei Browsergrößen. Station 7: Das direkt übernommene Kostüm der Pilotin hat den bearbeiteten Ost-Gang, unveränderte West- und Signalbewegungen und bytegleiche Desktop-/Handy-Exporte.",
       "offen": "Weitere mehrschichtige Zustandswechsel, Spiegelung im Browser, Vorschau von Ton und weitere klassische Kostümformate.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/man/tools/costview.xml",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47689660190/artifacts/16004068591",
         "https://github.com/nauen/adventure_studio/actions/runs/47691223570/artifacts/16005126385",
         "https://github.com/nauen/adventure_studio/actions/runs/47691720388/artifacts/16005900157",
-        "https://github.com/nauen/adventure_studio/actions/runs/47692466772/artifacts/16006145430"
+        "https://github.com/nauen/adventure_studio/actions/runs/47692466772/artifacts/16006145430",
+        "https://github.com/nauen/adventure_studio/actions/runs/49666188689/artifacts/16938968409"
       ]
     },
     "builtin:verbDim": {
@@ -2417,8 +2431,8 @@
     "tool:rd": {
       "status": "Teilbelegt",
       "bereich": "Werkzeugkette",
-      "studio": "Normaler Exportbereich → Ressourcen im Spielpaket → gebautes oder hochgeladenes ZIP prüfen, nach Raum und Typ filtern und Originalressource einzeln oder als ZIP entnehmen. Bei SOUN eine belegte Musik- oder Tonquelle separat als wiederverwendbare Datei herunterladen. Wenn das geladene Paket RNAM-Namen enthält, stehen sie neben den unveränderten Raum-IDs in Raum- und Ressourcenwahl. Der Export-Inspektor lädt einen ausgewählten Raum als originalen LFLF-Block oder seinen Hintergrund als indiziertes PNG herunter. Aus einem klassischen undurchsichtigen OBIM lassen sich einzelne Bildzustände als indizierte PNGs übernehmen. Liegt im selben Zustand eine Bildschirm-Einblendung vor, kann ihr transparentes PNG getrennt von der Raumgrafik entnommen werden.",
-      "export": "Desktop und Handy lesen fünf Räume und 144 Professor-Ressourcen. Fünf extrahierte Kostüme sind bytegleich mit Upstream-rd; ein fehlender Index wird benannt. Das nicht geänderte Paket wurde exakt so in ScummVM gespielt. Desktop und Handy entnehmen bytegleich beide Spielgerätevarianten, Raummusik und zwei VOC-Dateien. Standard-MIDI und VOC wurden unverändert wieder im Studio gespeichert. Beim Öffnen eines alten Pakets verschwinden die eingebetteten Namen aus der Auswahl; der heruntergeladene SOUN-Block bleibt original. Alle fünf Station-7-Blöcke entsprechen sld -rooms; Desktop und Handy liefern Service und ResRoom bytegleich. Ein entnommener vollständiger SOUN-Block wird als eine neue Sound-ID einschließlich beider Gerätevarianten wiederverwendet. Schleuse und Serviceraum liefern bytegleiche indizierte PNGs auf Desktop und Handy. Der wieder zugewiesene Schleusen-Hintergrund exportiert beide unveränderten nativen Spieldateien. Zwei Zustände des Fensterpults sind desktop-/handygleich; nach Wiederimport von IM02 bleiben beide bereits gespielten nativen Dateien bytegleich. Im Leuchtturm getrennte SMAP-/BOMP-Bilder heruntergeladen. Das transparente PNG war auf Desktop und Handy bytegleich; nach Wiederverwendung blieb das bereits in stock ScummVM gespielte ZIP exakt gleich.",
+      "studio": "Normaler Exportbereich → Ressourcen im Spielpaket → gebautes oder hochgeladenes ZIP prüfen, nach Raum und Typ filtern und Originalressource einzeln oder als ZIP entnehmen. Bei SOUN eine belegte Musik- oder Tonquelle separat als wiederverwendbare Datei herunterladen. Wenn das geladene Paket RNAM-Namen enthält, stehen sie neben den unveränderten Raum-IDs in Raum- und Ressourcenwahl. Der Export-Inspektor lädt einen ausgewählten Raum als originalen LFLF-Block oder seinen Hintergrund als indiziertes PNG herunter. Aus einem klassischen undurchsichtigen OBIM lassen sich einzelne Bildzustände als indizierte PNGs übernehmen. Liegt im selben Zustand eine Bildschirm-Einblendung vor, kann ihr transparentes PNG getrennt von der Raumgrafik entnommen werden. Die vollständige Raum-Bildfolge kann alternativ direkt aus dem Spielpaket geprüft und gemeinsam übernommen werden.",
+      "export": "Desktop und Handy lesen fünf Räume und 144 Professor-Ressourcen. Fünf extrahierte Kostüme sind bytegleich mit Upstream-rd; ein fehlender Index wird benannt. Das nicht geänderte Paket wurde exakt so in ScummVM gespielt. Desktop und Handy entnehmen bytegleich beide Spielgerätevarianten, Raummusik und zwei VOC-Dateien. Standard-MIDI und VOC wurden unverändert wieder im Studio gespeichert. Beim Öffnen eines alten Pakets verschwinden die eingebetteten Namen aus der Auswahl; der heruntergeladene SOUN-Block bleibt original. Alle fünf Station-7-Blöcke entsprechen sld -rooms; Desktop und Handy liefern Service und ResRoom bytegleich. Ein entnommener vollständiger SOUN-Block wird als eine neue Sound-ID einschließlich beider Gerätevarianten wiederverwendet. Schleuse und Serviceraum liefern bytegleiche indizierte PNGs auf Desktop und Handy. Der wieder zugewiesene Schleusen-Hintergrund exportiert beide unveränderten nativen Spieldateien. Zwei Zustände des Fensterpults sind desktop-/handygleich; nach Wiederimport von IM02 bleiben beide bereits gespielten nativen Dateien bytegleich. Im Leuchtturm getrennte SMAP-/BOMP-Bilder heruntergeladen. Das transparente PNG war auf Desktop und Handy bytegleich; nach Wiederverwendung blieb das bereits in stock ScummVM gespielte ZIP exakt gleich. Der Spielpaket-Inspektor entnimmt eine Raumumgebung als ZIP; der visuelle Raumeditor übernimmt die belegten Grafik- und Laufbereichsblöcke gemeinsam. Station 7: vier wiederhergestellte Bilder mit zwei unterschiedlichen Anlaufpunkten, bytegleiche Desktop-/Handy-Exporte, beide Enden und unveränderter Kontrollspielstand. Masken je Bild zusätzlich im Modelltest.",
       "offen": "Unbekannte Audio-Unterformate bleiben als Originalblock zugänglich. Weitere Paketprofile, andere transparente Objektkodierungen und alternative Paletten getrennt prüfen; nicht der interaktive scvm-Debugger.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/read.c#L1468-L1608",
       "belege": [
@@ -2433,7 +2447,9 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48688348947/artifacts/16476492056",
         "https://github.com/nauen/adventure_studio/actions/runs/48748058488/artifacts/16501642259",
         "https://github.com/nauen/adventure_studio/actions/runs/48806078012/artifacts/16532923236",
-        "https://github.com/nauen/adventure_studio/actions/runs/48873927372/artifacts/16569935972"
+        "https://github.com/nauen/adventure_studio/actions/runs/48873927372/artifacts/16569935972",
+        "https://github.com/nauen/adventure_studio/actions/runs/49655437204/artifacts/16933479029",
+        "https://github.com/nauen/adventure_studio/actions/runs/49666768659/artifacts/16939832980"
       ]
     },
     "builtin:abs": {
@@ -2884,71 +2900,81 @@
       ]
     },
     "builtin:imPlayerSetOnOff": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Ton und Musik",
-      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
-      "export": "Schaltet einen existierenden MIDI-Part ein oder aus, nicht die gesamte Wiedergabe.",
-      "offen": "Zwei unterscheidbare Instrumente; nur die gewählte Spur ändert sich, der Takt läuft weiter.",
+      "studio": "Interaktionen → „MIDI-Kanal stummschalten“ oder „MIDI-Kanal wieder einschalten“: vorhandenes Musikstück mit Kanal wählen.",
+      "export": "Station 7: Ein Kanal verstummt und erklingt wieder, der zweite bleibt hörbar. Bytegleicher Desktop-/Handy-Export im unveränderten ScummVM.",
+      "offen": "Andere Geräteprofile und der Erhalt der Schaltereinstellung nach Laden im Spiel nicht belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L716-L717",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L984-L987"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L984-L987",
+        "https://github.com/nauen/adventure_studio/actions/runs/49511205872/artifacts/16864288554",
+        "https://github.com/nauen/adventure_studio/actions/runs/49511294709/artifacts/16866981229"
       ]
     },
     "builtin:imPlayerSetPan": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Ton und Musik",
-      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
-      "export": "Im DOTT-Profil ändert der Befehl die Stereoposition eines Stücks; Sam & Max nutzt dieselbe Nummer als Geschwindigkeitszweig.",
-      "offen": "Links, Mitte und rechts unter einem Stereo-Geräteprofil belegen; unbearbeitetes Kontrollsignal vergleichen.",
+      "studio": "Interaktionen → „Musikstück nach links oder rechts verschieben“ → laufendes Stück und Stereo-Versatz wählen. 0 nimmt die Verschiebung zurück.",
+      "export": "Station 7 im klassischen v6-Profil: Im identischen Desktop-/Handy-Export schlägt der Zielton im unveränderten ScummVM erst links, dann rechts aus und kehrt in die Mitte zurück. Beide Spielenden und Kontrollspielstand unverändert.",
+      "offen": "Weitere MIDI-Geräte, bereits unterschiedliche Panoramen einzelner Kanäle und Speicherung der Stereoänderung im Spiel nicht belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L691-L692",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L940-L945"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L940-L945",
+        "https://github.com/nauen/adventure_studio/actions/runs/49548494766/artifacts/16885460555"
       ]
     },
     "builtin:imPlayerSetPartVolume": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Ton und Musik",
-      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
-      "export": "Setzt den Pegel eines einzelnen vorhandenen MIDI-Parts.",
-      "offen": "Zwei unterscheidbare Spuren aufnehmen; nur die gewählte ändert ihren Pegel.",
+      "studio": "Interaktionen → „MIDI-Kanal leiser oder lauter stellen“: vorhandenes Musikstück mit Kanal und Prozentwert wählen.",
+      "export": "Station 7: Der Zielkanal wird bei 39 % messbar leiser, der zweite bleibt hörbar. Bytegleicher Desktop-/Handy-Export im unveränderten ScummVM.",
+      "offen": "Weitere MIDI-Geräteprofile und der Erhalt des Kanalpegels nach Laden im Spiel nicht belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L738-L739",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1004-L1007"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1004-L1007",
+        "https://github.com/nauen/adventure_studio/actions/runs/49511205872/artifacts/16864288554",
+        "https://github.com/nauen/adventure_studio/actions/runs/49511294709/artifacts/16866981229"
       ]
     },
     "builtin:imPlayerSetPriority": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Ton und Musik",
-      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
-      "export": "Im DOTT-Profil steuert der Wert die Zuteilung von MIDI-Ressourcen; Sam & Max verwendet die gleiche Nummer zum Springen.",
-      "offen": "In einem kontrollierten Konkurrenzfall zeigen, welches Stück hörbar bleibt.",
+      "studio": "Interaktionen → „Vorrang eines Musikstücks ändern“ → laufendes Stück und Vorrang wählen.",
+      "export": "Station 7 im klassischen v6-Profil: Bei vollen Wiedergabeplätzen verdrängt der neunte Start im unveränderten ScummVM das niedriger priorisierte Stück, nicht das höher priorisierte. Desktop und Handy exportieren bytegleich; beide Spielenden und Kontrollspielstand bleiben erhalten.",
+      "offen": "Weitere Geräteprofile, Gleichstände und Speicherung des Vorrangs im Spiel nicht belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L685-L686",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L907-L937"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L907-L937",
+        "https://github.com/nauen/adventure_studio/actions/runs/49554849483/artifacts/16886828494"
       ]
     },
     "builtin:imPlayerSetSpeed": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Ton und Musik",
-      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
-      "export": "Ändert die Wiedergabegeschwindigkeit; im alten DOTT-System ist 128 normal, 0 pausiert.",
-      "offen": "Demselben Stück ohne Neustart schneller folgen, mit 0 pausieren und fortsetzen; Skip und Spiellogik dürfen nicht auf einem nie kommenden Marker hängen.",
+      "studio": "Interaktionen → „Tempo eines Musikstücks ändern“: laufendes MIDI-Stück und Prozentwert wählen.",
+      "export": "Station 7: 150 % Tempo, Pausieren der MIDI-Ereignisse bei 0 % und Fortsetzen bei 100 % ohne Tonhöhenreset; bytegleicher Studio-Export in ScummVM.",
+      "offen": "Andere Geräteprofile und Erhalt des Tempos nach Laden im Spiel nicht belegt. Bei 0 % kann eine aktive Note stehen bleiben.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L700-L701",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L956-L974",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse_player.cpp#L263-L275"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse_player.cpp#L263-L275",
+        "https://github.com/nauen/adventure_studio/actions/runs/49527402300/artifacts/16871443270",
+        "https://github.com/nauen/adventure_studio/actions/runs/49527477568/artifacts/16873442162"
       ]
     },
     "builtin:imPlayerSetTranspose": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Ton und Musik",
-      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
-      "export": "Transponiert absolut oder relativ. Der DOTT-Spieler begrenzt die effektive Tonlage; zulässiger Eingabewert und hörbare Ausgabe sind getrennt.",
-      "offen": "Einen aktiven Melodieton ändern, Grundtempo erhalten und Werkzeuggrenzen hörbar prüfen.",
+      "studio": "Interaktionen → „Tonhöhe eines Musikstücks ändern“: laufendes MIDI-Stück und Verschiebung in Halbtönen gegenüber dem Original wählen.",
+      "export": "Station 7: fünf Halbtöne höher bei unverändertem Tempo. Nach dem Fortsetzen bleibt diese Tonhöhe erhalten; bytegleicher Studio-Export in ScummVM.",
+      "offen": "Relative native Änderung, andere Geräteprofile und Erhalt nach Laden eines Spielstands bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L694-L695",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L946-L947",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse_player.cpp#L614-L629"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse_player.cpp#L614-L629",
+        "https://github.com/nauen/adventure_studio/actions/runs/49527402300/artifacts/16871443270",
+        "https://github.com/nauen/adventure_studio/actions/runs/49527477568/artifacts/16873442162"
       ]
     },
     "builtin:imPlayerSetVolume": {
@@ -3003,14 +3029,16 @@
       ]
     },
     "builtin:imSetChannelVolume": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Ton und Musik",
-      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
-      "export": "DOTT verwendet den Kanalpegel; Sam & Max verarbeitet dieselbe Nummer als Trigger.",
-      "offen": "Im DOTT-Profil nur die ausgewählte Lautstärkegruppe ändern; Varianten nicht vermischen.",
+      "studio": "Interaktionen → „Lautstärke einer Musikgruppe ändern“: vorhandene Gruppe und Prozentwert wählen.",
+      "export": "Station 7: DOTT-Pegel schaltet Grundthema stumm und stellt es wieder her; Alarmmusik bleibt hörbar. Bytegleicher Desktop-/Handy-Export in ScummVM geprüft.",
+      "offen": "Weitere Audioausgaben und Wechselwirkungen mit Speichern/Laden im Spiel nicht belegt. Sam & Max verwendet diese Nummer für Trigger.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L673-L674",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L829-L842"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L829-L842",
+        "https://github.com/nauen/adventure_studio/actions/runs/49490635626/artifacts/16855721498",
+        "https://github.com/nauen/adventure_studio/actions/runs/49490681670/artifacts/16856353425"
       ]
     },
     "builtin:imSetMasterVolume": {
@@ -3027,26 +3055,30 @@
       ]
     },
     "builtin:imSetVolchan": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Ton und Musik",
-      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
-      "export": "Ordnet ein aktives Stück einer Lautstärkegruppe zu. Bei belegtem Gruppenlimit kann die bisherige Wiedergabe mit niedrigerer Priorität verdrängt werden.",
-      "offen": "Mindestens zwei hörbar getrennte Gruppen und Wiederherstellung im normalen Tonwerkzeug nachweisen.",
+      "studio": "Interaktionen → „Musikstück einer Gruppe zuordnen“: laufendes MIDI-Stück und vorhandene Gruppe wählen.",
+      "export": "Station 7: Zwei aktive Stücke zunächst getrennt zugeordnet, dann Alarmstück testweise in die andere Gruppe verschoben. Bytegleicher Studio-Export in ScummVM geprüft.",
+      "offen": "Weitere Audioausgaben und Erhalt der Zuordnung nach Laden eines Spielstands nicht belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L670-L671",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L826-L833",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1104-L1143"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L1104-L1143",
+        "https://github.com/nauen/adventure_studio/actions/runs/49490635626/artifacts/16855721498",
+        "https://github.com/nauen/adventure_studio/actions/runs/49490681670/artifacts/16856353425"
       ]
     },
     "builtin:imSetVolchanEntry": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Ton und Musik",
-      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
-      "export": "Im DOTT-Profil steuert der Eintrag die Lautstärkegruppen; Sam & Max liest hier Trigger.",
-      "offen": "Gruppenbelegung und Verhalten beim Wechsel des Stücks mit zwei aktiven Wiedergaben prüfen.",
+      "studio": "Interaktionen → „Gleichzeitige Stücke einer Musikgruppe begrenzen“: vorhandene Gruppe und Höchstzahl wählen.",
+      "export": "Station 7: Beim Zuordnen des zweiten Stücks in eine auf ein Stück begrenzte Gruppe wird die bisherige Wiedergabe verdrängt. Bytegleicher Studio-Export in ScummVM geprüft.",
+      "offen": "Andere Grenzen, Prioritätskonstellationen und Geräteprofile sind offen. Sam & Max verwendet diese Nummer für Trigger.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L676-L677",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L844-L860"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L844-L860",
+        "https://github.com/nauen/adventure_studio/actions/runs/49490635626/artifacts/16855721498",
+        "https://github.com/nauen/adventure_studio/actions/runs/49490681670/artifacts/16856353425"
       ]
     },
     "builtin:imStartSound": {
@@ -3135,13 +3167,14 @@
     "builtin:clearCharsetMask": {
       "status": "Prüfbedarf",
       "bereich": "Text und Ton",
-      "studio": "Nicht mit „Laufenden Dialog oder Meldung beenden“ oder „Bildtext zeichnen“ gleichsetzen. Ein eigener beobachtbarer Autorenfall für das Zurücksetzen der nativen Textmaske ist noch nicht geprüft.",
+      "studio": "Nicht mit „Laufenden Dialog oder Meldung beenden“ oder „Bildtext zeichnen“ gleichsetzen. Im normalen Station-7-Raum bleiben aktive Glyphen beim Löschen der nativen Maske vollständig sichtbar.",
       "export": "ScummC kodiert Kernel-Unterbefehl 110. In ScummVM löscht der Befehl nur den Maskenpuffer, nicht die separat gespeicherten Textpixel oder die Stimme.",
-      "offen": "Neuzeichnen im selben Raum mit unverändertem Text und laufender Ansage beobachten. Erst danach entscheiden, wie diese eigenständige Wirkung ohne Rohbefehl im Studio bedienbar wird.",
+      "offen": "Unverändertes ScummVM: Paletten-Neuzeichnen bestätigt (5.376 geänderte Bildpunkte), 6.852 Textpixel vor und nach dem Aufruf pixelgleich; Meldung endet wie die Kontrolle regulär. Das belegt nur den Standardraum, keine Maskenebene 0 mit belegten Bildressourcen. Zuerst eine sichtbare Wirkung dieser Ebene nachweisen; keine eigene Bedienung oder Abnahme behauptet.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L1011-L1012",
       "belege": [
         "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3226-L3228",
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/gfx.cpp#L1321-L1331"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/gfx.cpp#L1321-L1331",
+        "https://github.com/nauen/adventure_studio/actions/runs/49537567102/artifacts/16879216710"
       ]
     },
     "builtin:actorNeverZClip": {
@@ -4082,7 +4115,7 @@
       "bereich": "Text und Dialog",
       "studio": "Interaktionen → Gesprochene Zeile oder Gedanke → „Spielfigur“ statt einer benannten Figur auswählen.",
       "export": "Station 7: Projekt mobil neu geöffnet und bytegleich exportiert. Unverändertes ScummVM: Die Zeile erscheint zentriert am gewählten Punkt. Export nutzt nach der Sprecherauswahl die gemeinsamen Textbefehle; nicht jede Alias-Schreibweise ist separat getestet.",
-      "offen": "Aufgenommene Stimme nach Spielfigurenwechsel, rechte Textgrenze, Farbe und dauerhafte Vorgaben separat belegen.",
+      "offen": "Aufgenommene Stimme nach Spielfigurenwechsel, Farbe und dauerhafte Vorgaben separat belegen. Rechte Textgrenze ist mit Linksausrichtung getrennt belegt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L60-L120",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48817401579/artifacts/16538129740"
@@ -4193,6 +4226,134 @@
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/49238223716/artifacts/16728522216"
       ]
+    },
+    "builtin:egoPrintLeft": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Interaktionen → „Gesprochene Zeile“ → „Spielfigur“ → „Fest, linksbündig“ → Position und optionalen rechten Rand eingeben.",
+      "export": "Station 7: Mobil wieder geöffnet und bytegleich exportiert. Nach Wechsel zur Pilotin beginnt der Text in unverändertem ScummVM am linken Ansatz und bricht an der gesetzten rechten Kante um. B9 FE wählt die Spielfigur, B8 47 und B8 43 setzen die gemeinsamen Textparameter. Beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Belegt für die lokal gesetzte feste unvertonte Zeile. Keine getrennte Alias-Schreibweise, Dauerstandard oder VOC nach Figurenwechsel geprüft.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L60-L120",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49411804458/artifacts/16819920514"
+      ]
+    },
+    "builtin:egoPrintClipped": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Interaktionen → „Gesprochene Zeile“ → „Spielfigur“ → „Fest, linksbündig“ → Position und optionalen rechten Rand eingeben.",
+      "export": "Station 7: Mobil wieder geöffnet und bytegleich exportiert. Nach Wechsel zur Pilotin beginnt der Text in unverändertem ScummVM am linken Ansatz und bricht an der gesetzten rechten Kante um. B9 FE wählt die Spielfigur, B8 47 und B8 43 setzen die gemeinsamen Textparameter. Beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Belegt für die lokal gesetzte feste unvertonte Zeile. Keine getrennte Alias-Schreibweise, Dauerstandard oder VOC nach Figurenwechsel geprüft.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L60-L120",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49411804458/artifacts/16819920514"
+      ]
+    },
+    "builtin:printMumble": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "„Raummeldung anzeigen“ ist der vorhandene sprecherlose Textweg. Keine eigene Option für Mundbewegung oder Position über einer Figur.",
+      "export": "Drei ScummC-Exporte in unverändertem ScummVM: dieselben 1.796 Textpixel mit und ohne das gesetzte Register. Bei einer sprecherlosen Meldung gibt es keine Figur, auf die es wirken kann.",
+      "offen": "Belegt ist die unveränderte Anzeige bei einer normalen sprecherlosen Meldung. Die Gegenprobe ändert nur Testquelltext; Registerübernahme in andere Kanäle wird nicht mit abgenommen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L40-L49",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3681-L3725",
+        "https://github.com/nauen/adventure_studio/actions/runs/49417497432/artifacts/16821426091"
+      ]
+    },
+    "builtin:printOverhead": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "„Raummeldung anzeigen“ ist der vorhandene sprecherlose Textweg. Keine eigene Option für Mundbewegung oder Position über einer Figur.",
+      "export": "Drei ScummC-Exporte in unverändertem ScummVM: dieselben 1.796 Textpixel mit und ohne das gesetzte Register. Bei einer sprecherlosen Meldung gibt es keine Figur, auf die es wirken kann.",
+      "offen": "Belegt ist die unveränderte Anzeige bei einer normalen sprecherlosen Meldung. Die Gegenprobe ändert nur Testquelltext; Registerübernahme in andere Kanäle wird nicht mit abgenommen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L40-L49",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3681-L3725",
+        "https://github.com/nauen/adventure_studio/actions/runs/49417497432/artifacts/16821426091"
+      ]
+    },
+    "builtin:cursorPrintOverhead": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "„Bildtext zeichnen“ → „Text im Raumbild behalten“. Der Bildtext ist nicht an eine Figur gebunden.",
+      "export": "Der normale Autorenweg exportiert an beiden Breiten bytegleich. Native Gegenprobe mit Mumble gefolgt von Overhead: Nach Neuzeichnen bleibt die erste Beschriftung mit 400 Pixeln erhalten; von der zweiten bleiben wie im normalen Export null Pixel.",
+      "offen": "Die explizite Rücksetzung des Flags ist nativ nachgewiesen; der reguläre Editor nutzt dafür die Voreinstellung statt eines zweiten Schalters. Andere Rasterprofile und dauerhafte Kanalvorgaben nicht geprüft.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L40-L49",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3681-L3725",
+        "https://github.com/nauen/adventure_studio/actions/runs/48507167753/artifacts/16384298508",
+        "https://github.com/nauen/adventure_studio/actions/runs/49417497432/artifacts/16821426091"
+      ]
+    },
+    "builtin:actorPrintColor": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Interaktionen → „Actor Sprechfarbe“ setzt die Farbe der gewählten Figur; danach spricht diese Figur namentlich oder als aktuelle „Spielfigur“. Keine zweite Farbe am Textslot nötig.",
+      "export": "Station 7: Derselbe Text erscheint im bytegleichen Desktop-/Handy-Export in ScummVM mit 940 grünen bzw. 940 magentafarbenen Bildpunkten. Bei wirklicher Figur liest der Interpreter laut Quellcode die Figurfarbe. Beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Belegt ist der vorhandene normale Farbweg über die Figur, nicht die getrennte Ausführung der rohen B8-Farbaliase oder die Farbe einer sprecherlosen Meldung.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L60-L120",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L3498-L3511",
+        "https://github.com/nauen/adventure_studio/actions/runs/49422493604/artifacts/16824334555"
+      ]
+    },
+    "builtin:egoPrintColor": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Interaktionen → „Actor Sprechfarbe“ setzt die Farbe der gewählten Figur; danach spricht diese Figur namentlich oder als aktuelle „Spielfigur“. Keine zweite Farbe am Textslot nötig.",
+      "export": "Station 7: Derselbe Text erscheint im bytegleichen Desktop-/Handy-Export in ScummVM mit 940 grünen bzw. 940 magentafarbenen Bildpunkten. Bei wirklicher Figur liest der Interpreter laut Quellcode die Figurfarbe. Beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Belegt ist der vorhandene normale Farbweg über die Figur, nicht die getrennte Ausführung der rohen B8-Farbaliase oder die Farbe einer sprecherlosen Meldung.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L60-L120",
+      "belege": [
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/actor.cpp#L3498-L3511",
+        "https://github.com/nauen/adventure_studio/actions/runs/49422493604/artifacts/16824334555"
+      ]
+    },
+    "builtin:initCharset": {
+      "status": "Teilbelegt",
+      "bereich": "Text und Ton",
+      "studio": "Interaktionen → „Alternative Spielschrift verwenden“ oder „Standard-Spielschrift verwenden“. Im Bereich Spielschrift kann eine eigene .char als Alternative übernommen werden.",
+      "export": "Station 7: normal gespeichert, erneut geöffnet und mit bytegleichen Desktop-/Handy-Exporten nativ gespielt. Derselbe Text zeichnet 1464 Bildpunkte mit der Standardschrift, 340 mit der mitgelieferten und 280 mit der eigenen Alternative. Beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Laufzeitwechsel für den sprecherlosen Text bestätigt. Speichern der aktiven Auswahl im Spielstand, Escape und weitere Textkanäle nicht separat geprüft.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L190-L192",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49433859087/artifacts/16831510750",
+        "https://github.com/nauen/adventure_studio/actions/runs/49440817473/artifacts/16834351665"
+      ]
+    },
+    "builtin:setCharsetColors": {
+      "status": "Prüfbedarf",
+      "bereich": "Text und Ton",
+      "studio": "Keine reguläre Farbzuordnung für die einzelnen Zeichenfarben der Schrift belegt.",
+      "export": "Quellprobe: unverändertes ScummVM zeichnet dieselben 432 Pixel der zweiten Zeichenfarbe grün bzw. magenta, wenn sie den Raumfarben 4 bzw. 7 zugeordnet wird.",
+      "offen": "Eingabe im normalen Studio und Verhalten in anderen Textkanälen separat nachweisen; Quellprobe ist kein Autorenexport.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L193-L195",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49440813571/artifacts/16833845454"
+      ]
+    },
+    "builtin:loadCharset": {
+      "status": "Prüfbedarf",
+      "bereich": "Text und Ton",
+      "studio": "Keine getrennte Ressourcenaktion im normalen Studio belegt.",
+      "export": "Quellprobe: Beide Schriften lassen sich bei Nutzung dieses Befehls auswählen. Das Bild belegt nicht den Speicherzustand.",
+      "offen": "Gezieltes Vorladen ohne Schriftwechsel noch nicht als Autorenweg belegt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L363-L365",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49427335003/artifacts/16826963215"
+      ]
+    },
+    "builtin:nukeCharset": {
+      "status": "Prüfbedarf",
+      "bereich": "Text und Ton",
+      "studio": "Keine getrennte Ressourcenaktion im normalen Studio belegt.",
+      "export": "Quellprobe: Beide Schriften lassen sich bei Nutzung dieses Befehls auswählen. Das Bild belegt nicht den Speicherzustand.",
+      "offen": "Gezieltes Freigeben und sein Effekt unter Speicherdruck noch nicht belegt.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L366-L368",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49427335003/artifacts/16826963215"
+      ]
     }
   },
   "ressourcen": {
@@ -4258,10 +4419,11 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Visueller Raumeditor → eigenes indiziertes BMP/PNG übernehmen.",
-      "export": "Farbplätze und Pixelindizes bleiben im Hafenexport erhalten; originaler Spielablauf bestätigt.",
+      "export": "Farbplätze und Pixelindizes bleiben im Hafenexport erhalten; originaler Spielablauf bestätigt. Die Pixelindizes und Farbtabelle bleiben auch bei Übernahme der gesamten Raumumgebung bytegleich (RMIM/PALS).",
       "offen": "Weitere vom Compiler gelesene Formate und automatisch erzeugte Raumgrafiken separat prüfen.",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/47245640455/artifacts/15793644857"
+        "https://github.com/nauen/adventure_studio/actions/runs/47245640455/artifacts/15793644857",
+        "https://github.com/nauen/adventure_studio/actions/runs/49655437204/artifacts/16933479029"
       ]
     },
     "room-boxd": {
@@ -4273,12 +4435,13 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Walkbox-Editor → Fläche bearbeiten oder separaten BOXD-Block übernehmen.",
-      "export": "Dateiaustausch und echtes Spiel mit gespeicherter Laufkante im Leuchtturm; ursprüngliche Raumgeometrie zusätzlich aus dem Spielpaket heruntergeladen und erneut importiert.",
+      "export": "Dateiaustausch und echtes Spiel mit gespeicherter Laufkante im Leuchtturm; ursprüngliche Raumgeometrie zusätzlich aus dem Spielpaket heruntergeladen und erneut importiert. Im Umgebungspaket wird eine andere Zielgeometrie gemeinsam mit der Grafik durch die ursprüngliche BOXD-Geometrie ersetzt.",
       "offen": "Weitere original verfügbare Box-Formate und Zielprofilgrenzen getrennt prüfen.",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47189143414/artifacts/15768525500",
         "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821",
-        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618"
+        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618",
+        "https://github.com/nauen/adventure_studio/actions/runs/49655437204/artifacts/16933479029"
       ]
     },
     "room-boxm": {
@@ -4290,11 +4453,12 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Walkbox-Editor → Verbindungen bearbeiten oder separaten BOXM-Block übernehmen.",
-      "export": "Der gespeicherte Begleitblock bleibt bytegleich; verlinktes Spiel mit ursprünglichen Wegen; Routen aus dem Spielpaket im selben Bündel übernommen.",
+      "export": "Der gespeicherte Begleitblock bleibt bytegleich; verlinktes Spiel mit ursprünglichen Wegen; Routen aus dem Spielpaket im selben Bündel übernommen. Das Umgebungspaket übernimmt auch BOXM bytegleich aus dem nativen Spiel.",
       "offen": "Alle Upstream-Importvarianten und die verlustfreie Übernahme fremder Matrizen prüfen.",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821",
-        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618"
+        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618",
+        "https://github.com/nauen/adventure_studio/actions/runs/49655437204/artifacts/16933479029"
       ]
     },
     "room-scal": {
@@ -4306,12 +4470,13 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Walkbox-Editor → Perspektiv-Slot bearbeiten oder separaten SCAL-Block übernehmen.",
-      "export": "Vier Kurvenwerte werden gespeichert; Vorder-/Hintergrundgröße bei gleichem Actor nativ gemessen; originale Perspektivtabelle im Laufbereichsbündel erhalten.",
+      "export": "Vier Kurvenwerte werden gespeichert; Vorder-/Hintergrundgröße bei gleichem Actor nativ gemessen; originale Perspektivtabelle im Laufbereichsbündel erhalten. Das Umgebungspaket übernimmt auch SCAL bytegleich aus dem nativen Spiel.",
       "offen": "Weitere Kurvenprofile und original verfügbare Konfigurationen getrennt vergleichen.",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47189143414/artifacts/15768525500",
         "https://github.com/nauen/adventure_studio/actions/runs/47205114742/artifacts/15772689821",
-        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618"
+        "https://github.com/nauen/adventure_studio/actions/runs/48908530035/artifacts/16588066618",
+        "https://github.com/nauen/adventure_studio/actions/runs/49655437204/artifacts/16933479029"
       ]
     },
     "room-zplane": {
@@ -4323,10 +4488,11 @@
       "status": "Teilbelegt",
       "bereich": "Räume und Grafik",
       "studio": "Raummasken im visuellen Studio importieren und bearbeiten.",
-      "export": "Die gespeicherte Maske verdeckt im unveränderten ScummVM einen Actor trotz Kameraschwenk.",
+      "export": "Die gespeicherte Maske verdeckt im unveränderten ScummVM einen Actor trotz Kameraschwenk. Die Paketübernahme erhält die vorhandene ZP01-Maske aus dem nativen RMIM bytegleich.",
       "offen": "ScummC-Import höherer Maskenebenen vom tatsächlich nutzbaren v6-Zielprofil trennen.",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/43861497378/artifacts/14222939675"
+        "https://github.com/nauen/adventure_studio/actions/runs/43861497378/artifacts/14222939675",
+        "https://github.com/nauen/adventure_studio/actions/runs/49655437204/artifacts/16933479029"
       ]
     },
     "room-cycle": {
@@ -4432,6 +4598,24 @@
         "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L906-L916"
       ]
     },
+    "object-graphics-package": {
+      "anzeige": "Objektbild und seine Tiefenmasken gemeinsam übernehmen",
+      "regeln": [
+        "roomobjdecl",
+        "imgdecl",
+        "zbufs"
+      ],
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L859-L896",
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Spielpaket prüfen → vorhandenes Objektbild mit Tiefenmasken als ZIP laden → im Objektbildeditor prüfen und für den ausgewählten Zustand gemeinsam übernehmen. Einzelbild-Import behält Masken. Die vollständige Raum-Bildfolge kann alternativ direkt aus dem Spielpaket geprüft und gemeinsam übernommen werden.",
+      "export": "R07-Hafenraum: Das offene Vorhangbild und seine 64 × 48 Pixel große ZP01 wurden im normalen Studio zurückübernommen. Desktop und Handy liefern dasselbe Spiel; beide Spieldateien entsprechen dem Original bytegenau. Stock ScummVM nimmt den Schlüssel auf und erreicht den Keller. Station 7: vier wiederhergestellte Bilder mit zwei unterschiedlichen Anlaufpunkten, bytegleiche Desktop-/Handy-Exporte, beide Enden und unveränderter Kontrollspielstand. Masken je Bild zusätzlich im Modelltest.",
+      "offen": "Weitere Bildzustände und Maskenebenen im Spiel sowie sichtbare Verdeckung gesondert nachweisen. Keine zusätzliche Spielabnahme.",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49588464046/artifacts/16902777620",
+        "https://github.com/nauen/adventure_studio/actions/runs/49666768659/artifacts/16939832980"
+      ]
+    },
     "object-starting-inventory": {
       "anzeige": "Inventargegenstände beim Start besitzen",
       "regeln": [
@@ -4478,8 +4662,8 @@
       ],
       "bereich": "Figuren und Animation",
       "status": "Teilbelegt",
-      "studio": "Vorhandene Figur im Interaktionseditor mit einem vorhandenen Kostüm verkleiden und den Wechsel speichern. Eine zusätzliche geordnete Kostümebene anlegen und für dieselbe Animation unabhängig bearbeiten oder leeren. Im vorhandenen COST-Viewer lassen sich unterstützte klassische Kostüme mit gewählter Raumpalette als neue, bearbeitbare Kopie in den normalen Editor übernehmen. Gültige klassische Animationsgruppen behalten beim Übernehmen ihre Nummer und Richtungen. In der normalen Bildposition bleiben West-Spiegelung, Anker und Versatz folgender Ebenen editierbar.",
-      "export": "Station 7 linkt die benötigten nativen Kostenressourcen; die Figur trägt sichtbar das gewählte Kostüm und kann das vorherige wieder anziehen. Der neu geöffnete Station-7-Export zeigt eine eigene animierte Signalarmebene während der Körperbewegung und legt sie beim Stehen ab; beide bisherigen Endläufe bestanden. Station 7: Kopie im Browser gespeichert, mobil wieder geöffnet und bytegleich exportiert. Unverändertes ScummVM: bearbeiteter Ost-Gang, unveränderter West-Gang und Geste, beide Enden und Kontrollspielstand. Station 7: Klassische Laufgruppe 2 bearbeitet, Gruppe 11 unverändert; Projekt gespeichert und mobil bytegleich exportiert. Unverändertes ScummVM bestätigt beide Enden und Kontrollspielstand. Ein originales Kostüm mit beiden Eigenschaften übernommen, vorderen X-Anker geändert, Desktop und Handy bytegleich exportiert. Unverändertes ScummVM zeigt die gespiegelte gestapelte Pose; beide Station-7-Enden und Kontrollspielstand bleiben erhalten.",
+      "studio": "Vorhandene Figur im Interaktionseditor mit einem vorhandenen Kostüm verkleiden und den Wechsel speichern. Eine zusätzliche geordnete Kostümebene anlegen und für dieselbe Animation unabhängig bearbeiten oder leeren. Im vorhandenen COST-Viewer lassen sich unterstützte klassische Kostüme mit gewählter Raumpalette als neue, bearbeitbare Kopie in den normalen Editor übernehmen. Gültige klassische Animationsgruppen behalten beim Übernehmen ihre Nummer und Richtungen. In der normalen Bildposition bleiben West-Spiegelung, Anker und Versatz folgender Ebenen editierbar. Alternativ Spielpaket direkt in Figuren und Kostüme öffnen, Kostüm und Einsatzraum wählen und die Vorschau als bearbeitbare Kopie übernehmen.",
+      "export": "Station 7 linkt die benötigten nativen Kostenressourcen; die Figur trägt sichtbar das gewählte Kostüm und kann das vorherige wieder anziehen. Der neu geöffnete Station-7-Export zeigt eine eigene animierte Signalarmebene während der Körperbewegung und legt sie beim Stehen ab; beide bisherigen Endläufe bestanden. Station 7: Kopie im Browser gespeichert, mobil wieder geöffnet und bytegleich exportiert. Unverändertes ScummVM: bearbeiteter Ost-Gang, unveränderter West-Gang und Geste, beide Enden und Kontrollspielstand. Station 7: Klassische Laufgruppe 2 bearbeitet, Gruppe 11 unverändert; Projekt gespeichert und mobil bytegleich exportiert. Unverändertes ScummVM bestätigt beide Enden und Kontrollspielstand. Ein originales Kostüm mit beiden Eigenschaften übernommen, vorderen X-Anker geändert, Desktop und Handy bytegleich exportiert. Unverändertes ScummVM zeigt die gespiegelte gestapelte Pose; beide Station-7-Enden und Kontrollspielstand bleiben erhalten. Station 7: Das direkt übernommene Kostüm der Pilotin hat den bearbeiteten Ost-Gang, unveränderte West- und Signalbewegungen und bytegleiche Desktop-/Handy-Exporte.",
       "offen": "Eigenständigen Import aller COST-/SCOST-Formen und Deklarationsvarianten getrennt prüfen. Zugehörige Rollen eines fremden Skripts sowie die separaten Spielfigur-/Dialogzuordnungen sind nicht nachgewiesen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L711-L756",
       "belege": [
@@ -4490,7 +4674,8 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48813293535/artifacts/16539825058",
         "https://github.com/nauen/adventure_studio/actions/runs/48829976327/artifacts/16547576169",
         "https://github.com/nauen/adventure_studio/actions/runs/48873659414/artifacts/16568762642",
-        "https://github.com/nauen/adventure_studio/actions/runs/48876217245/artifacts/16568804666"
+        "https://github.com/nauen/adventure_studio/actions/runs/48876217245/artifacts/16568804666",
+        "https://github.com/nauen/adventure_studio/actions/runs/49666188689/artifacts/16938968409"
       ]
     },
     "room-midi-resource": {
@@ -4916,6 +5101,22 @@
         "https://github.com/nauen/adventure_studio/actions/runs/48568776818/artifacts/16415729039"
       ]
     },
+    "object-starting-image": {
+      "anzeige": "Sichtbares Startbild eines Raumobjekts (DOBJ)",
+      "regeln": [
+        "roomobjdecl",
+        "objectparam"
+      ],
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L789-L806",
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Normaler Objektbildeditor → beim Spielstart sichtbares vorhandenes Bild wählen. Automatik und bewusst unsichtbarer Start sind getrennt.",
+      "export": "Station 7: DOBJ startet mit Bild 4. In unverändertem ScummVM bleibt das auf Bild 1 umgeschaltete Objekt beim Raumwechsel unverändert. Nach erneutem Umschalten stellt Laden Bild 1 wieder her. Desktop und Handy exportieren bytegleich; beide Enden und Kontrollspielstand bleiben erhalten.",
+      "offen": "Automatik und unsichtbarer Start im Modell geprüft, nicht separat in diesem Spieltest. Weitere Objekte und Startbilder nicht geprüft.",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49560844504/artifacts/16893280767"
+      ]
+    },
     "object-image-state-list": {
       "anzeige": "Mehrere sichtbare Bildzustände eines Raumobjekts",
       "regeln": [
@@ -4979,12 +5180,30 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Hintergrundablauf → Starten → Beim Betreten oder Verlassen einer Laufzone; normal benannte Zone und Figur wählen.",
-      "export": "Station 7 am Desktop und Handy nach Wiederöffnen bytegleich. Stock ScummVM meldet 0 → 1 → 1 → 11 → 12 beim Stillstand und drei echten Wechseln; beide Enden und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Start mit der gerade gesteuerten statt der benannten Figur sowie erneute Raumkehr bei noch laufender Aktion separat im Spiel nachweisen.",
+      "studio": "Hintergrundablauf → Starten → Beim Betreten oder Verlassen einer Laufzone; benannte Zone und eine feste oder die aktuelle Spielfigur wählen.",
+      "export": "Station 7 am Desktop/Handy nach Wiederöffnen bytegleich. Stock ScummVM zeigt Betreten, Verlassen, Betreten beim tatsächlichen Laufen der aktuellen Spielfigur, ohne Meldung beim bloßen Figurenwechsel. Benannte Figur separat geprüft; beide Enden und Kontrollspielstand bleiben erhalten.",
+      "offen": "Erneute Raumkehr bei noch laufender Aktion separat im Spiel nachweisen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/49193636344/artifacts/16709981796"
+        "https://github.com/nauen/adventure_studio/actions/runs/49193636344/artifacts/16709981796",
+        "https://github.com/nauen/adventure_studio/actions/runs/49624628886/artifacts/16921825951"
+      ]
+    },
+    "object-image-walk-point": {
+      "anzeige": "Laufziel je sichtbarem Objektbild (IMHD)",
+      "regeln": [
+        "roomobjdecl",
+        "imgdecl"
+      ],
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_roobj.c#L1249-L1259",
+      "status": "Teilbelegt",
+      "bereich": "Räume und Grafik",
+      "studio": "Raum → Objektbilder: Bild wählen, Laufziel direkt im Raumbild setzen oder einzeln zurücksetzen. Der Punkt bleibt vom Bild und seinen Tiefenmasken getrennt.",
+      "export": "Station 7: Zwei Bilder desselben Objekts exportieren unterschiedliche IMHD-Punkte. In unverändertem ScummVM läuft dieselbe Figur beim Anklicken zum jeweils aktiven Punkt. Desktop- und Handy-Export sind bytegleich; beide Enden und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Für zwei sichtbare Bilder und gesetzte positive und negative Abstände belegt. Zurücksetzen und Grenzwerte sind im kleinen Test geprüft, nicht separat im Spiel.",
+      "belege": [
+        "https://github.com/nauen/adventure_studio/actions/runs/49594478265/artifacts/16906653658",
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/object.cpp#L442-L484"
       ]
     }
   }

@@ -7,6 +7,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from adventure_studio.studio_project import parse_studio_project
+from st06_alternate_audio import SIGNAL
 
 
 TARGET = ("Airlock", "EvacuationPanel", "Push")
@@ -17,6 +18,8 @@ EDITS = (
     ({"type": "delay_seconds", "seconds": 3}, "seconds", 2),
     ({"type": "pan_camera", "x": 480}, "x", 472),
     ({"type": "delay_seconds", "seconds": 6}, "seconds", 4),
+    ({"type": "sound_effect", "operation": "start", "sound_id": "EvacuationSignal"}, "sound_id", SIGNAL),
+    ({"type": "sound_effect", "operation": "stop", "sound_id": "EvacuationSignal"}, "sound_id", SIGNAL),
 )
 
 
@@ -29,7 +32,7 @@ def _evacuation(document):
 
 
 def check_station_timeline(before, reopened, exported=None):
-    """Ensure the four timeline edits are the only persisted native changes."""
+    """Ensure the six timeline edits are the only persisted native changes."""
     expected = deepcopy(before)
     steps = _evacuation(expected)["steps"]
     for original, field, value in EDITS:

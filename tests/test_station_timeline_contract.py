@@ -7,7 +7,7 @@ from zipfile import ZipFile
 
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from check_station_timeline_contract import EDITS, _evacuation, check_browser_exports
-from examples.build_station import EXAMPLE, author_project
+from st06_alternate_audio import author_timeline_fixture
 
 
 class TimelineEvidenceContract(unittest.TestCase):
@@ -16,7 +16,7 @@ class TimelineEvidenceContract(unittest.TestCase):
         scratch = TemporaryDirectory()
         cls.addClassCleanup(scratch.cleanup)
         cls.work = Path(scratch.name)
-        cls.original = author_project(EXAMPLE.read_text(), cls.work / "assets")
+        cls.original = author_timeline_fixture(cls.work / "assets")
         cls.story, native = parse_studio_project(cls.original)
         edited = json.loads(native)
         steps = _evacuation(edited)["steps"]

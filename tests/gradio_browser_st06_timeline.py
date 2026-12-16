@@ -7,7 +7,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from check_station_timeline_contract import TARGET, check_browser_exports, check_station_timeline
-from examples.build_station import EXAMPLE, author_project
+from st06_alternate_audio import SIGNAL, author_timeline_fixture
 from gradio_browser_v6_costume_preload import download, open_project, select
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import sequence_choices
@@ -27,7 +27,7 @@ def run(output, *, export=True):
     seed, saved, desktop, mobile = (output / name for name in
                                     ("start.studio.json", "schnitt.studio.json", "1440.zip", "430.zip"))
     with TemporaryDirectory() as work:
-        seed.write_text(author_project(EXAMPLE.read_text(), Path(work)))
+        seed.write_text(author_timeline_fixture(Path(work)))
     _, source_native = parse_studio_project(seed.read_text())
     prefix = "|".join(TARGET)
     [label] = [label for label, identity in sequence_choices(source_native)
@@ -69,6 +69,14 @@ def run(output, *, export=True):
                         control.fill(updated)
                         page.locator("#native-action-replace").click()
                     expect(card(index)).to_contain_text(witness)
+                for index in (1, 5):
+                    pick(index)
+                    sound = page.locator("#native-action-target").get_by_role("combobox")
+                    expect(sound).to_have_value("Sound: " + ("EvacuationSignal" if width == 1440 else SIGNAL))
+                    if width == 1440:
+                        select(page, "native-action-target", "Sound: " + SIGNAL)
+                        page.locator("#native-action-replace").click()
+                    expect(card(index)).to_contain_text(SIGNAL)
                 expect(card(6)).to_contain_text("Wartet auf die Figur")
                 expect(card(8)).to_contain_text("Wartet auf die Kamera")
                 if width == 1440:

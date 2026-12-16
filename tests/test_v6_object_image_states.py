@@ -77,6 +77,80 @@ class ObjectImageStatesTest(unittest.TestCase):
             self.assertEqual(door.image_state(4).masks, ())
             self.assertEqual(door.image_state(1), self.base.image_state(1))
 
+    def test_start_image_uses_existing_states_and_keeps_old_exports_unchanged(self):
+        from adventure_studio.studio_object_initial_image import set_object_initial_image
+
+        door = replace(self.base, extra_image_states=(self.extra,))
+        raw = canonical_json(self.document(door))
+        self.assertNotIn('"initial_image_state"', raw)
+        for choice, expected in (("4", 4), ("0", 0), ("auto", None)):
+            raw = set_object_initial_image(raw, self.room.name, "Door", choice)
+            doc = parse_document(raw)
+            actual = next(item for item in doc.rooms[0].hotspots if item.id == "Door")
+            self.assertEqual(actual, replace(door, initial_image_state=expected))
+            with TemporaryDirectory() as work:
+                _, source = write_room_sources(doc.rooms[0], Path(work))
+                body = source.read_text().split("    object Door {", 1)[1].split("        verb(", 1)[0]
+                self.assertIn(f"        state = {1 if expected is None else expected};", body)
+        self.assertEqual(raw, canonical_json(self.document(door)))
+        for bad in (-1, 5, True, "4"):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "vorhandenes Objektbild"):
+                parse_document(canonical_json(self.document(replace(door, initial_image_state=bad))))
+        with self.assertRaisesRegex(ValueError, "vorhandenes Startbild"):
+            set_object_initial_image(raw, self.room.name, "Door", "5")
+
+    def test_generated_dialog_rewards_keep_their_automatic_hidden_state(self):
+        from adventure_studio.studio_object_initial_image import _choices
+        from adventure_studio.scumm_assets import initially_hidden_objects
+
+        doc = self.document(self.door)
+        room = doc.rooms[0]
+        other = next(h for h in room.hotspots if h.id != self.door.id)
+        room = replace(room, hotspots=tuple(replace(h, talk_rewards=(self.door.id,))
+                                          if h.id == other.id else h for h in room.hotspots))
+        self.assertIn(self.door.id, initially_hidden_objects(room))
+        self.assertEqual(_choices(room, self.door), ())
+
+    def test_image_walk_points_persist_independently_and_export_signed_offsets(self):
+        from adventure_studio.studio_object_image_walk_point import set_object_image_walk_point
+        door = replace(self.base, extra_image_states=(self.extra,))
+        base = canonical_json(self.document(door))
+        self.assertNotIn('"image_walk_points"', base)
+        raw = set_object_image_walk_point(base, self.room.name, "Door", 1, (door.x - 8, door.y + 20))
+        raw = set_object_image_walk_point(raw, self.room.name, "Door", 4, (door.x + 8, door.y + 32))
+        stored = parse_document(raw)
+        saved_door = next(o for o in stored.rooms[0].hotspots if o.id == "Door")
+        self.assertEqual(saved_door.image_walk_points, ((1, -8, 20), (4, 8, 32)))
+        self.assertEqual(saved_door.image_state(4).masks, (self.mask,))
+        self.assertEqual(saved_door.image_walk_offset(3), (0, 0))
+        with TemporaryDirectory() as work:
+            _, script = write_room_sources(stored.rooms[0], Path(work))
+            body = script.read_text()
+            self.assertIn('{ -8, 20, "Door.bmp" }', body)
+            self.assertIn('{ 8, 32, "Door.state04.bmp", { "Door.state04Z01.bmp" } }', body)
+        raw = set_object_image_walk_point(raw, self.room.name, "Door", 4, None)
+        self.assertIn('"image_walk_points"', raw)
+        raw = set_object_image_walk_point(raw, self.room.name, "Door", 1, None)
+        self.assertEqual(raw, base)
+        with self.assertRaisesRegex(ValueError, "vorhandenes Objektbild"):
+            set_object_image_walk_point(base, self.room.name, "Door", 5, (20, 20))
+        with self.assertRaisesRegex(ValueError, "Raumgrafik"):
+            set_object_image_walk_point(base, self.room.name, "Door", 4, (-1, 20))
+
+    def test_image_walk_points_are_retained_when_story_rooms_are_refreshed(self):
+        from examples.build_station import EXAMPLE, author_project
+        from adventure_studio.studio_object_image_walk_point import set_object_image_walk_point
+        from adventure_studio.studio_project import parse_studio_project
+        from adventure_studio.studio_sequences import compose_story_project
+
+        with TemporaryDirectory() as work:
+            story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+        updated = set_object_image_walk_point(raw, "Service", "StatusPanel", 1, (48, 100))
+        doc = parse_document(compose_story_project(story, updated))
+        room = next(room for room in doc.rooms if room.name == "Service")
+        obj = next(h for h in room.hotspots if h.id == "StatusPanel")
+        self.assertEqual(obj.image_walk_points, ((1, -8, 60),))
+
     def test_existing_interaction_can_set_and_check_image_four(self):
         from adventure_studio.studio_sequences import append_sequence_step
         from adventure_studio.scumm_project import ObjectStateStep

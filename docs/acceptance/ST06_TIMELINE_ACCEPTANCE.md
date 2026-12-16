@@ -227,3 +227,16 @@ ST06-Abnahme sind damit erfolgt.
 Im unveränderten ScummVM: Kamera X472 und Pilotin X495,75; Gestenhalt 3,988 s normal, 1,544 s nach Escape, gegenüber 6,070 s im Kontrollschnitt. Kamera kehrt in beiden Läufen auf X160 zurück. Beide bestehenden Enden und der Kontrollspielstand bleiben erhalten. Nur Vorbereitungszweig, keine Integration in `main` und keine formale ST06-Abnahme.
 
 [Wiederholung nach #983](https://github.com/nauen/adventure_studio/actions/runs/49388699536/artifacts/16808277459): Die gleiche reguläre Timeline-Bearbeitung am Desktop und bei 430 px erzeugt weiterhin denselben spielbaren Export `dc84e4de3d5c70699a4bacf92afd418fc1b6cf2eff595706ed637bd019825a69`. Unverändertes ScummVM misst die neue Kamera bei 472, die Figur bei x≈496 und die Rückkehr der Kamera auf 160, jeweils mit normalem Ablauf und Escape. Beide Enden und der Kontrollspielstand bleiben erhalten. Entwicklungsnachweis auf separatem Zweig; 2-V6 bleibt Voraussetzung für Phase 3.
+
+## Tonspur: eigener Austausch als zusätzlicher Pflichtnachweis
+
+Die vorigen Läufe haben bereits bestätigt, dass die ursprüngliche Tonspur
+während des Schnitts hörbar bleibt. Sie haben sie jedoch nicht bearbeitet.
+Der erweiterte Abnahmeschnitt bietet zwei benannte Geräusche im Projektraum
+an. In der regulären Schrittansicht wird das Signal beim Start **und** Stopp
+durch das andere ersetzt. Nach Wiederöffnen müssen beide Zuordnungen erhalten
+bleiben; die Kombination aus Kamera, Figur, Wartepunkten und geändertem Ton
+muss am Desktop und bei 430 px bytegleich exportieren.
+Das Spiel misst in beiden Läufen (normal/Escape) den neuen Ton im getrennten
+VOC-Abschnitt vor der MIDI-Musik und verwirft den ursprünglichen.
+Dieser zusätzliche Ende-zu-Ende-Nachweis steht noch aus.

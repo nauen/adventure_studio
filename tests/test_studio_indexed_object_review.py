@@ -94,3 +94,64 @@ class IndexedObjectReviewTest(unittest.TestCase):
                 document = require_lossless_object_roundtrip(story,native,apply_indexed_object,png=png)
                 note=next(h for r in document.rooms if r.name==ROOM for h in r.hotspots if h.id==OBJECT)
                 self.assertEqual(note.indexed_sprite_states,(1,))
+
+    def test_graphics_package_changes_only_one_image_and_review_binds_all_masks(self):
+        from adventure_studio.scumm_project import parse_document
+        from adventure_studio.studio_indexed_object_review import apply_indexed_object
+
+        selected = lambda doc: next(h for r in doc.rooms if r.name == ROOM for h in r.hotspots if h.id == OBJECT)
+        before = parse_document(self.raw)
+        existing = selected(before)
+        masks = bytes([255] * 16 + [0] * 240)
+        source = self.package(("ZP01.png", self.mask(masks)))
+        review = review_indexed_object(self.raw, source, ROOM, OBJECT, 1)
+        self.assertEqual(review.masks, (bytes([1] * 16 + [0] * 240),))
+        changed = parse_document(apply_indexed_object(self.raw, source, ROOM, OBJECT, 1, review.ticket))
+        updated = selected(changed)
+        self.assertEqual(updated.image_state(1).pixels, self.f.note_a.indices)
+        self.assertEqual(updated.image_state(1).masks, review.masks)
+        self.assertEqual(updated, replace(existing.with_image_state(1, updated.image_state(1)),
+                                          authored_sprite=True, indexed_sprite_states=(1,)))
+        self.assertEqual(replace(changed, rooms=tuple(
+            replace(r, hotspots=tuple(existing if h.id == OBJECT else h for h in r.hotspots))
+            if r.name == ROOM else r for r in changed.rooms)), before)
+        other = self.package(("ZP01.png", self.mask(bytes([255] * 256))))
+        with self.assertRaisesRegex(ValueError, "erneut prüfen"):
+            apply_indexed_object(self.raw, other, ROOM, OBJECT, 1, review.ticket)
+        png = exact_png(self.f.note_b)
+        current = apply_indexed_object(self.raw, source, ROOM, OBJECT, 1, review.ticket)
+        checked = review_indexed_object(current, png, ROOM, OBJECT, 1)
+        plain = apply_indexed_object(current, png, ROOM, OBJECT, 1, checked.ticket)
+        self.assertEqual(selected(parse_document(plain)).image_state(1).masks, review.masks)
+
+    def test_graphics_package_rejects_masks_it_cannot_import_exactly(self):
+        valid = self.mask(bytes(256))
+        for names, message in (
+            ((("ZP02.png", valid),), "lückenlose"),
+            ((("nested/ZP01.png", valid),), "lückenlose"),
+            ((("ZP01.png", self.mask(bytes(64), (8, 8))),), "exakter Objektgröße"),
+            ((("ZP01.png", self.mask(bytes([127] * 256))),), "schwarze oder weiße"),
+            (tuple((f"ZP{i:02}.png", valid) for i in range(1, 6)), "vier Tiefenmasken"),
+        ):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                review_indexed_object(self.raw, self.package(*names), ROOM, OBJECT, 1)
+
+    @staticmethod
+    def mask(pixels, size=(16, 16)):
+        from io import BytesIO
+        from PIL import Image
+
+        out = BytesIO()
+        Image.frombytes("L", size, pixels).save(out, format="PNG")
+        return out.getvalue()
+
+    def package(self, *masks):
+        from io import BytesIO
+        from zipfile import ZipFile
+
+        out = BytesIO()
+        with ZipFile(out, "w") as archive:
+            archive.writestr("objektbild.png", exact_png(self.f.note_a))
+            for name, pixels in masks:
+                archive.writestr(name, pixels)
+        return out.getvalue()

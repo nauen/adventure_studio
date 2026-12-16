@@ -171,6 +171,29 @@ def add_inventory_recipe(raw: str, recipe_id: str, title: str, first_id: str, se
     return _commit_many(story, (PutEntity("item", result), PutEntity("recipe", recipe)))
 
 
+def add_named_inventory_recipe(raw: str, title: str, first_id: str | None, second_id: str | None,
+                               result_id: str | None, name: str, description: str,
+                               scene_id: str | None) -> StudioEdit:
+    """Supply stable internal IDs for the ordinary recipe editor."""
+    from itertools import count
+
+    story = parse_story_document(raw)
+
+    def fresh(prefix, entities):
+        used = {entity.id.lower() for entity in entities}
+        return next(key for i in count(1) if (key := f"{prefix}{i}").lower() not in used)
+
+    recipe_id = fresh("Recipe", story.recipes)
+    if result_id:
+        if result_id not in {item.id for item in story.items if item.role == "crafted"}:
+            raise ValueError("Ein vorhandenes herstellbares Ergebnis wählen.")
+        return add_inventory_recipe(raw, recipe_id, title, first_id, second_id, result_id, "", "", None)
+    if not name.strip() or not description.strip():
+        raise ValueError("Name und Beschreibung für das neue Ergebnis eintragen.")
+    return add_inventory_recipe(raw, recipe_id, title, first_id, second_id,
+                                fresh("CraftedItem", story.items), name, description, scene_id)
+
+
 def change_inventory_recipe(raw: str, recipe_id: str, title: str,
                             first_id: str, second_id: str) -> StudioEdit:
     """Edit a recipe without replacing its result item or stable identity."""

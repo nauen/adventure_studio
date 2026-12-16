@@ -17,6 +17,13 @@ _ACTOR_READERS = {
 }
 
 
+def _recipe_observation(source):
+    if isinstance(source, str):
+        match = re.fullmatch(r"recipe-owner:((?:[A-Za-z][A-Za-z0-9_]*::)?[A-Za-z][A-Za-z0-9_]*)", source)
+        return match[1] if match else None
+    return None
+
+
 def _actor_observation(source):
     if isinstance(source, str):
         kind, _, actor = source.partition(":")
@@ -51,6 +58,7 @@ class NativeInspectionPoint:
             re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", self.variable)
             or game_state_expression(self.variable) is not None
             or _observed_cue(self.variable) is not None
+            or _recipe_observation(self.variable) is not None
             or _actor_observation(self.variable) is not None
         ):
             raise ValueError("Für den Test einen vorhandenen Messwert wählen.")
@@ -65,11 +73,14 @@ class NativeInspectionPoint:
 
     @property
     def uses_scratch(self) -> bool:
-        return (_observed_cue(self.variable) is not None
+        return (_recipe_observation(self.variable) is not None
+                or _observed_cue(self.variable) is not None
                 or _actor_observation(self.variable) is not None
                 or game_state_expression(self.variable) is not None)
 
     def expression(self, cue_symbols=None) -> str | None:
+        if item := _recipe_observation(self.variable):
+            return f"(getObjectOwner({item}) == VAR_EGO)"
         if cue_id := _observed_cue(self.variable):
             symbol = (cue_symbols or {}).get(cue_id)
             if symbol is None:
@@ -82,7 +93,8 @@ class NativeInspectionPoint:
         return game_state_expression(self.variable)
 
     def display_value(self, value: int) -> str:
-        boolean = _observed_cue(self.variable) or self.variable.startswith("inspection-actor-moving:")
+        boolean = (_recipe_observation(self.variable) or _observed_cue(self.variable)
+                   or self.variable.startswith("inspection-actor-moving:"))
         if self.reads_actor_room:
             if value == 0:
                 return "in keinem Raum"

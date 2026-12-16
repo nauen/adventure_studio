@@ -115,6 +115,18 @@ def download_room_walkboxes(resources, room_number):
     return str(target)
 
 
+
+def download_room_environment(resources, room_number):
+    from .scumm_room_graphics import room_graphics_archive
+
+    number = int(room_number)
+    boxes = linked_room_walkboxes(resources, number)
+    data = room_graphics_archive(resources, number, walkboxes=boxes)
+    target = Path(tempfile.mkdtemp(prefix="studio-v6-room-environment-")) / f"raum-{number:03}-umgebung.zip"
+    target.write_bytes(data)
+    return str(target)
+
+
 def object_image_choices(resources, selected):
     room_states = object_frame_states(resources, selected)
     overlay_states = object_screen_frame_states(resources, selected)
@@ -133,6 +145,21 @@ def download_object_frame(resources, selected, image_choice):
     variant = "einblendung" if screen else "bild"
     target = Path(tempfile.mkdtemp(prefix="studio-v6-object-image-")) / f"{stem}-{variant}-{state:02}.png"
     image.save(target)
+    return str(target)
+
+
+def download_object_graphics(resources, selected, image_choice):
+    from .scumm_room_graphics import object_graphics_archive
+
+    if not isinstance(image_choice, str) or not image_choice.startswith("room:"):
+        raise ValueError("Bitte einen Objektbildzustand für die Raumgrafik auswählen.")
+    if not selected or image_choice not in {value for _, value in object_image_choices(resources, selected)}:
+        raise ValueError("Bitte ein Objektbild und einen verfügbaren Bildzustand auswählen.")
+    state = int(image_choice.removeprefix("room:"))
+    data = object_graphics_archive(resources, selected, state)
+    stem = selected.replace("/", "-")
+    target = Path(tempfile.mkdtemp(prefix="studio-v6-object-graphics-")) / f"{stem}-grafik-{state:02}.zip"
+    target.write_bytes(data)
     return str(target)
 
 
@@ -187,6 +214,11 @@ def build_export_inspection_controls(gr, generated):
         walks_file = gr.File(label="Laufbereiche, Routen und Perspektive", interactive=False,
                              elem_id="native-export-room-box-file")
     walks_note = gr.Markdown(visible=False, elem_id="native-export-room-box-note")
+    with gr.Row():
+        environment_save = gr.Button("Raumumgebung als ZIP herunterladen", interactive=False,
+                                     elem_id="native-export-room-environment-save")
+        environment_file = gr.File(label="Hintergrund, Tiefenmasken und Laufbereiche", interactive=False,
+                                   elem_id="native-export-room-environment-file")
     table = gr.Dataframe(headers=["Raum", "Typ", "ID / Position", "Bytes"],
                          datatype=["number", "str", "str", "number"], interactive=False,
                          elem_id="native-export-inspect-table")
@@ -208,23 +240,26 @@ def build_export_inspection_controls(gr, generated):
         gr.Markdown("**Bild aus diesem Objekt verwenden**")
         object_state = gr.Dropdown(label="Bildzustand", elem_id="native-export-object-state")
         object_save = gr.Button("Objektbild als PNG herunterladen", elem_id="native-export-object-save")
+        object_graphics_save = gr.Button("Objektbild mit vorhandenen Tiefenmasken als ZIP herunterladen",
+                                         interactive=False, elem_id="native-export-object-graphics-save")
         object_note = gr.Markdown(visible=False)
-        object_file = gr.File(label="Indiziertes Objektbild", interactive=False, elem_id="native-export-object-file")
+        object_file = gr.File(label="Objektbild oder Grafikpaket", interactive=False, elem_id="native-export-object-file")
 
     def object_view(resources, selected):
         if not any(row.key == selected and row.tag == "OBIM" for row in resources):
             return (gr.update(visible=False), gr.update(choices=[], value=None),
-                    gr.update(interactive=False), gr.update(visible=False), None)
+                    gr.update(interactive=False), gr.update(interactive=False), gr.update(visible=False), None)
         try:
             choices = object_image_choices(resources, selected)
             return (gr.update(visible=True), gr.update(choices=choices, value=choices[0][1] if choices else None),
                     gr.update(interactive=bool(choices)),
+                    gr.update(interactive=bool(choices and choices[0][1].startswith("room:"))),
                     gr.update(visible=not choices,
                               value="Dieses Objektbild kann nur als Originalressource heruntergeladen werden."),
                     None)
         except ValueError:
             return (gr.update(visible=True), gr.update(choices=[], value=None),
-                    gr.update(interactive=False),
+                    gr.update(interactive=False), gr.update(interactive=False),
                     gr.update(visible=True, value="Dieses Objektbild kann nur als Originalressource heruntergeladen werden."),
                     None)
 
@@ -262,7 +297,8 @@ def build_export_inspection_controls(gr, generated):
                 gr.update(interactive={"RMHD", "RMIM", "PALS"} <= room_tags), None,
                 gr.update(interactive={"RMHD", "RMIM", "PALS"} <= room_tags), None,
                 gr.update(interactive=walks_ready), None,
-                gr.update(value=walks_status, visible=bool(walks_status)))
+                gr.update(value=walks_status, visible=bool(walks_status)),
+                gr.update(interactive=walks_ready and {"RMHD", "RMIM", "PALS"} <= room_tags), None)
 
     def load(archive, latest_export):
         path = archive or latest_export
@@ -287,12 +323,12 @@ def build_export_inspection_controls(gr, generated):
 
     fields = [records, room, tag]
     sound_fields = [sound_panel, sound_kind, sound_save, sound_note, sound_download]
-    object_fields = [object_panel, object_state, object_save, object_note, object_file]
+    object_fields = [object_panel, object_state, object_save, object_graphics_save, object_note, object_file]
     shown = [table, entry, download, *sound_fields, *object_fields, room_save, room_file, image_save, image_file,
-             graphics_save, graphics_file, walks_save, walks_file, walks_note]
+             graphics_save, graphics_file, walks_save, walks_file, walks_note, environment_save, environment_file]
     inspect.click(load, [source, generated], [records, checked_archive, report, report_file, room, tag, *shown],
                   concurrency_id="export-inspector", concurrency_limit=1)
-    gr.on([source.change, generated.change], lambda: (None, None), [], [report_file, graphics_file],
+    gr.on([source.change, generated.change], lambda: (None, None, None), [], [report_file, graphics_file, environment_file],
           concurrency_id="export-inspector", concurrency_limit=1)
     for control in (room, tag):
         control.input(show, fields, shown, concurrency_id="export-inspector", concurrency_limit=1)
@@ -305,21 +341,26 @@ def build_export_inspection_controls(gr, generated):
                 concurrency_id="export-inspector", concurrency_limit=1)
     sound_kind.input(lambda: None, [], [sound_download],
                      concurrency_id="export-inspector", concurrency_limit=1)
-    object_state.input(lambda: None, [], [object_file],
+    object_state.input(lambda state: (gr.update(interactive=bool(state and state.startswith("room:"))), None),
+                       [object_state], [object_graphics_save, object_file],
                        concurrency_id="export-inspector", concurrency_limit=1)
 
-    def download_object(resources, room_number, kind, selected, state):
+    def download_object(resources, room_number, kind, selected, state, *, graphics=False):
         resources = resources or ()
         visible = matching_resources(resources, room_number or None, kind or None)
         try:
             if not any(row.key == selected and row.tag == "OBIM" for row in visible):
                 raise ValueError("Das gewählte Objektbild gehört nicht zum aktuellen Filter.")
-            return download_object_frame(resources, selected, state)
+            return (download_object_graphics if graphics else download_object_frame)(resources, selected, state)
         except (ValueError, OSError) as exc:
             raise gr.Error(str(exc)) from exc
 
     object_save.click(download_object, [*fields, entry, object_state], [object_file],
                       concurrency_id="export-inspector", concurrency_limit=1)
+
+    object_graphics_save.click(lambda *args: download_object(*args, graphics=True),
+                               [*fields, entry, object_state], [object_file],
+                               concurrency_id="export-inspector", concurrency_limit=1)
 
     def selected_room_block(archive, room_number):
         try:
@@ -347,6 +388,15 @@ def build_export_inspection_controls(gr, generated):
 
     graphics_save.click(selected_room_graphics, [records, room], [graphics_file],
                         concurrency_id="export-inspector", concurrency_limit=1)
+
+    def selected_room_environment(resources, room_number):
+        try:
+            return download_room_environment(resources, room_number)
+        except (ValueError, OSError) as exc:
+            raise gr.Error(str(exc)) from exc
+
+    environment_save.click(selected_room_environment, [records, room], [environment_file],
+                           concurrency_id="export-inspector", concurrency_limit=1)
 
     def selected_room_walkboxes(resources, room_number):
         try:

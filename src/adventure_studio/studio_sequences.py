@@ -19,6 +19,11 @@ from .scumm_music_loop import (
     ClearMusicLoopStep, MusicLoopStep, MusicPositionStep,
 )
 from .scumm_music_stop_all import STOP_ALL_MUSIC_KIND, StopAllMusicStep
+from .scumm_music_playback import MUSIC_PLAYBACK_ACTIONS, MusicPlaybackStep
+from .scumm_music_parts import MUSIC_PART_ACTIONS, MusicPartStep, part_label, part_target
+from .scumm_music_groups import (ASSIGN_MUSIC_GROUP, MUSIC_GROUP_ACTIONS, SET_MUSIC_GROUP_CAPACITY,
+                                 SET_MUSIC_GROUP_LEVEL, AssignMusicGroupStep, SetMusicGroupCapacityStep,
+                                 SetMusicGroupLevelStep, add_music_group, group_target, target_group)
 from .scumm_music_master_level import (MASTER_MUSIC_LEVEL_READ, MASTER_MUSIC_LEVEL_SET,
                                      ReadMasterMusicLevelStep, SetMasterMusicLevelStep)
 from .scumm_speech_placement import SpeechPlacement
@@ -69,6 +74,7 @@ from .scumm_walk_target import (
     WALK_TARGET_KINDS, WALK_TO_ACTOR_KIND, WALK_TO_OBJECT_KIND, WalkActorTargetStep,
 )
 
+from .scumm_charset_switch import TextCharsetStep, TEXT_CHARSET_LABELS
 from .scumm_project import REMOVE_PLACED_PROP_KIND, RemovePlacedPropStep, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, COSTUME_EVICTION_HINT_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitAnimationMarkerStep, WaitRoomObjectStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep, GameDocument,
@@ -95,15 +101,17 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_
                                      ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorCurrentAnimationPredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
                                      OBJECT_CLASS, UNTOUCHABLE_CLASS, ObjectClassPredicate,
-                                     INVENTORY_COUNT_TARGET, INVENTORY_OWNER_SUFFIX, is_inventory_condition, RoomPositionPredicate, InventoryCountPredicate, NativePredicate,
+                                     INVENTORY_COUNT_TARGET, INVENTORY_POSITION_PREFIX, EMPTY_INVENTORY_POSITION, INVENTORY_OWNER_SUFFIX, is_inventory_condition, RoomPositionPredicate, InventoryCountPredicate, InventoryPositionPredicate, NativePredicate,
                                      RuntimePredicate, native_predicate_target)
 from .scumm_actor_movement_animation import (ActorMovementAnimationStep, MOVEMENT_ANIMATION_KINDS,
                                                movement_animation_choices)
 from .scumm_actor_cadence import ActorAnimationCadenceStep, ActorWalkPaceStep
+from .scumm_actor_leave import ACTOR_LEAVE_KIND, ActorLeaveStep
 from .scumm_actor_reset import ACTOR_RESET_KIND, ACTOR_RESET_MODES, ActorResetStep
 from .scumm_queued_actor_turn import (HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND, TURN_FIGURE_KIND,
                                       ActorTurnPolicyStep, QueuedActorTurnStep)
 from .scumm_actor_scale import ActorScaleStep
+from .scumm_actor_paths import ACTOR_FOLLOW_PATH_KIND, ACTOR_PATH_KINDS, ActorPathPolicyStep
 from .scumm_actor_palette_mapping import ActorPaletteStep, CLASSIC_ACTOR_SHADOW_COLOR
 from .scumm_palette_transition import ROOM_PALETTE_TRANSITION_KIND, RoomPaletteTransition, palette_transition_frames
 from .scumm_frame_wait import DIALOGUE_STOP_KIND, DIALOGUE_WAIT_KIND, FRAME_WAIT_KIND, StopActiveMessage, WaitForActiveMessage, WaitScriptUpdates
@@ -288,6 +296,7 @@ RESTART_GAME_KIND = "Neues Spiel starten"
 PLAY_MENU_KINDS = (PAUSE_GAME_KIND, RESTART_GAME_KIND)
 REMAP_SHARED_ROOM_ROUTE_KIND = "Gemeinsames Raumziel umschalten"
 DRAW_SCREEN_RECTANGLE_KIND = "Farbfläche im Spiel zeichnen"
+RESTORE_SCREEN_RECTANGLE_KIND = "Hintergrund im Bildausschnitt wiederherstellen"
 CHECKPOINT_LABELS = {"save": "Zwischenstand sichern", "load": "Zwischenstand laden"}
 CHECKPOINT_MUSIC_CHOICES = (
     ("Bisheriger Standard", "default"),
@@ -4349,6 +4358,10 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             raise ValueError(f"Story removed authored exit: {room.name}/{removed.id}")
         if removed.authored_hotspot_position or removed.approach_direction is not None:
             raise ValueError(f"Story removed positioned or oriented native hotspot: {room.name}/{removed.id}")
+        if removed.image_walk_points:
+            raise ValueError(f"Story removed object with image walk points: {room.name}/{removed.id}")
+        if removed.initial_image_state is not None:
+            raise ValueError(f"Story removed object with an authored starting image: {room.name}/{removed.id}")
         if removed.initial_object_classes:
             raise ValueError(f"Story removed object with initial properties: {room.name}/{removed.id}")
         if removed.authored_sprite:
@@ -4531,6 +4544,10 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 except KeyError as error:
                     raise ValueError(f"Story removed native object image palette color: {room.name}/{hotspot.id}") from error
                 hotspot = replace(hotspot, extra_image_states=extras)
+            if old_hotspot.image_walk_points:
+                hotspot = replace(hotspot, image_walk_points=old_hotspot.image_walk_points)
+            if old_hotspot.initial_image_state is not None:
+                hotspot = replace(hotspot, initial_image_state=old_hotspot.initial_image_state)
             authored_hotspots.append(hotspot)
         for removed in native_hotspots.values():
             reject_removed_hotspot(previous, removed)
@@ -4608,6 +4625,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     composed = replace(project, rooms=tuple(rooms),
                        costumes=native.costumes, actors=native.actors,
                        ego_costume=native.ego_costume, custom_charset=native.custom_charset,
+                       alternate_charset=native.alternate_charset,
                        animation_rules=native.animation_rules,
                        animation_input_rules=native.animation_input_rules,
                        animation_triggers=native.animation_triggers,
@@ -4625,7 +4643,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        shared_room_routes=native.shared_room_routes,
                        state_lists=native.state_lists, state_grids=native.state_grids,
                        object_classes=native.object_classes, named_calculations=native.named_calculations,
-                       checkpoint_music_modes=native.checkpoint_music_modes,
+                       checkpoint_music_modes=native.checkpoint_music_modes, music_groups=native.music_groups,
                        default_voice_language=native.default_voice_language,
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
@@ -4954,6 +4972,11 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
         raise ValueError("Wähle, wann die Aktionen ausgeführt werden.")
     cue = document.room_cues[index]
     def cue_form_step(previous=None):
+        if kind in (ROOM_CUE_START, ROOM_CUE_WAIT, ROOM_CUE_STOP):
+            step = _build_step(kind, None, None, target_id, amount, x, y, None, subtitle)
+            if isinstance(previous, RoomCueStep) and (step.cue_id, step.operation) == (previous.cue_id, previous.operation):
+                step = replace(step, argument_bindings=previous.argument_bindings)
+            return step
         if kind in CUE_REPEAT_ACTIONS:
             return CueRepeatAction(CUE_REPEAT_ACTIONS[kind])
         if kind == CALCULATE_GAME_VALUE_KIND:
@@ -5058,6 +5081,10 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
         end = predicate.right
         target = end.resource if end.resource is not None else f"Raumpunkt {end.point}"
         return f"Abstand: {predicate.subject} zu {target} {predicate.operator} {predicate.value}"
+    if isinstance(predicate, InventoryPositionPredicate):
+        owner = predicate.owner or "Spielfigur"
+        item = "leer" if predicate.subject == EMPTY_INVENTORY_POSITION else predicate.subject
+        return f"Inventar von {owner}: Platz {predicate.value} {predicate.operator} {item}"
     if isinstance(predicate, InventoryCountPredicate):
         label = "Inventaranzahl" if predicate.owner is None else f"Inventaranzahl von {predicate.owner}"
         return f"{label} {predicate.operator} {predicate.value}"
@@ -5200,7 +5227,7 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
     if sequence is None:
         return (None, 0, "==", None, 0, "==", "and")
     operator = sequence.condition_operator
-    if isinstance(sequence.condition_native, (InventoryCountPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate, DistancePredicate)):
+    if isinstance(sequence.condition_native, (InventoryCountPredicate, InventoryPositionPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate, DistancePredicate)):
         target, state, operator = (native_predicate_target(sequence.condition_native),
                                    sequence.condition_native.value, sequence.condition_native.operator)
     elif isinstance(sequence.condition_native, ObjectClassPredicate):
@@ -5435,6 +5462,9 @@ def _primary_condition(target: str | None, state, operator: str = "==", *, objec
             raise ValueError("Für die Inventarbedingung eine vorhandene Figur wählen.")
         if base == INVENTORY_COUNT_TARGET:
             predicate = InventoryCountPredicate(operator, int(state), owner or None)
+        elif base.startswith(INVENTORY_POSITION_PREFIX):
+            predicate = InventoryPositionPredicate(base.removeprefix(INVENTORY_POSITION_PREFIX),
+                                                   operator, int(state), owner or None)
         else:
             if state not in (0, 1) or operator != "==":
                 raise ValueError("Die Besitzprüfung benötigt 0 (nein) oder 1 (ja).")
@@ -5551,7 +5581,7 @@ def _base_identity(sequence: InteractionSequence) -> str:
         base += f"|item:{sequence.use_item_id}"
     if sequence.condition_native is not None:
         predicate = sequence.condition_native
-        if isinstance(predicate, (InventoryCountPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate, DistancePredicate)):
+        if isinstance(predicate, (InventoryCountPredicate, InventoryPositionPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate, DistancePredicate)):
             base += f"|{native_predicate_target(predicate)}|{predicate.value}|{predicate.operator}"
         elif isinstance(predicate, ObjectClassPredicate):
             base += f"|{native_predicate_target(predicate)}|{predicate.class_id}"
@@ -5578,6 +5608,9 @@ WAIT_ROOM_OBJECT_KIND = "Auf Objektablauf warten"
 
 
 def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | AnimateActorStep | DelayStep | ObjectStateStep | SetGameVariableStep | ObjectClassStep | MoveObjectStep | RenameObjectStep | MoveActorStep | WalkActorStep | WalkActorTargetStep | FaceActorTargetStep | PlaceActorAtObjectStep | WaitActorStep | WaitAnimationMarkerStep | FaceActorStep | ActorResetStep | QueuedActorTurnStep | ActorTurnPolicyStep | ActorScaleStep | ActorWalkPaceStep | ActorAnimationCadenceStep | ActorPaletteStep | ActorDrawLayerStep | ActorTalkColorStep | ActorTalkPositionStep | ActorZClipStep | RoomColor | RoomLight | RoomCycleSpeed | RoomPaletteSwitch, list_labels=None, verb_labels=None, route_labels=None) -> str:
+    if isinstance(step, RoomCueStep):
+        wait = f" · höchstens {step.timeout_seconds} s" if step.operation == "wait" else ""
+        return f"{ROOM_CUE_NAMES[step.operation]}: {(list_labels or {}).get(step.cue_id, step.cue_id)}{wait}"
     if isinstance(step, AnimateActorStep):
         return f"Actor {step.actor_id}: {step.animation}"
     if isinstance(step, DelayStep):
@@ -5610,9 +5643,13 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{step.actor_id} · {next(label for label, mode in ACTOR_RESET_MODES if mode == step.mode)}"
     if isinstance(step, QueuedActorTurnStep):
         return f"{step.actor_id} · {TURN_FIGURE_KIND} ({step.direction})"
+    if isinstance(step, ActorPathPolicyStep):
+        return f"{step.kind}: {step.actor_id}"
     if isinstance(step, ActorTurnPolicyStep):
         kind = RELEASE_FIGURE_FACING_KIND if step.enabled else HOLD_FIGURE_FACING_KIND
         return f"{step.actor_id} · {kind}"
+    if isinstance(step, ActorLeaveStep):
+        return f"Figur {step.actor_id} aus der Szene nehmen"
     if isinstance(step, StopActorStep):
         return f"Figur {step.actor_id} anhalten"
     if isinstance(step, WaitActorStep):
@@ -5699,6 +5736,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return DIALOGUE_STOP_KIND
     if isinstance(step, QueuedGameActionStep):
         return step.label
+    if isinstance(step, TextCharsetStep):
+        return TEXT_CHARSET_LABELS[step.choice]
     if isinstance(step, GameplayControlStep):
         return GAMEPLAY_CONTROL_LABELS[step.operation]
     if isinstance(step, PauseGameStep):
@@ -5714,6 +5753,8 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, PlayfieldCursorStep):
         return f"{CAPTURE_PLAYFIELD_CURSOR}: {step.first} – {step.second}, Klickpunkt {step.hotspot}"
     if isinstance(step, DrawScreenRectangleStep):
+        if step.palette_index is None:
+            return f"{RESTORE_SCREEN_RECTANGLE_KIND}: {step.first} – {step.second}"
         return f"{DRAW_SCREEN_RECTANGLE_KIND}: {step.first} – {step.second}, Farbe {step.palette_index}"
     if isinstance(step, ScriptedCheckpointStep):
         return f"{CHECKPOINT_LABELS[step.operation]}: {step.slot}"
@@ -5757,6 +5798,18 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         return f"{MUSIC_QUEUE_VALUE_KIND}: {MUSIC_QUEUE_QUERIES[step.query][0]} → {step.name}"
     if isinstance(step, ReadMasterMusicLevelStep):
         return f"{MASTER_MUSIC_LEVEL_READ}: {step.name}"
+    if isinstance(step, MusicPlaybackStep):
+        unit = {"tempo": " %", "pitch": " Halbtöne", "pan": "", "priority": ""}[step.operation]
+        return f"{MUSIC_PLAYBACK_ACTIONS[step.operation]}: {step.music_id} · {step.value}{unit}"
+    if isinstance(step, MusicPartStep):
+        level = f" · {step.percent} %" if step.percent is not None else ""
+        return f"{MUSIC_PART_ACTIONS[step.operation]}: {part_label(step.music_id, step.channel)}{level}"
+    if isinstance(step, AssignMusicGroupStep):
+        return f"{ASSIGN_MUSIC_GROUP}: {step.music_id}"
+    if isinstance(step, SetMusicGroupLevelStep):
+        return f"{SET_MUSIC_GROUP_LEVEL}: {step.percent} %"
+    if isinstance(step, SetMusicGroupCapacityStep):
+        return f"{SET_MUSIC_GROUP_CAPACITY}: {step.capacity or 8}"
     if isinstance(step, SetMasterMusicLevelStep):
         return f"{MASTER_MUSIC_LEVEL_SET}: {step.value}"
     if isinstance(step, SampleMusicStatusStep):
@@ -6076,11 +6129,15 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
             raise ValueError("Für Bildecken, Klickpunkt und Transparenzfarbe ganze Zahlen eingeben.")
         return PlayfieldCursorStep(tuple(map(int, corners[:2])), tuple(map(int, corners[2:])),
                                    tuple(map(int, hotspot)), int(color))
-    if kind == DRAW_SCREEN_RECTANGLE_KIND:
+    if kind in (DRAW_SCREEN_RECTANGLE_KIND, RESTORE_SCREEN_RECTANGLE_KIND):
         corners = (x, y, *(rectangle_corner or (None, None)))
         if any(type(value) not in (int, float) or not isfinite(value) or int(value) != value
-               for value in (*corners, amount)):
-            raise ValueError("Für beide Bildecken und den Farbindex ganze Zahlen eingeben.")
+               for value in corners):
+            raise ValueError("Für beide Bildecken ganze Koordinaten eingeben.")
+        if kind == RESTORE_SCREEN_RECTANGLE_KIND:
+            return DrawScreenRectangleStep(tuple(map(int, corners[:2])), tuple(map(int, corners[2:])), None)
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Einen ganzen Farbindex eingeben.")
         return DrawScreenRectangleStep(tuple(map(int, corners[:2])), tuple(map(int, corners[2:])), int(amount))
     if kind in ROOM_CUE_KINDS:
         if not isinstance(target_id, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", target_id):
@@ -6158,6 +6215,35 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if not isinstance(target_id, str) or not target_id.startswith("var:"):
             raise ValueError("Bitte einen Spielwert zum Speichern des Musik-Gesamtpegels wählen.")
         step = ReadMasterMusicLevelStep(target_id[4:])
+    elif kind in MUSIC_PLAYBACK_ACTIONS.values():
+        if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Bitte einen ganzen Wert eingeben.")
+        operation = next(key for key, label in MUSIC_PLAYBACK_ACTIONS.items() if label == kind)
+        step = MusicPlaybackStep(target_id, operation, int(amount))
+    elif kind in MUSIC_PART_ACTIONS.values():
+        channel, sep, music = (target_id or "").partition(":")
+        if not sep or channel not in {str(n) for n in range(16)} or not music:
+            raise ValueError("Bitte einen vorhandenen MIDI-Kanal wählen.")
+        operation = next(key for key, label in MUSIC_PART_ACTIONS.items() if label == kind)
+        if operation == "level":
+            if type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+                raise ValueError("Bitte die Lautstärke als ganze Prozentzahl eingeben.")
+            amount = int(amount)
+        else:
+            amount = None
+        step = MusicPartStep(music, int(channel), operation, amount)
+    elif kind in MUSIC_GROUP_ACTIONS:
+        group = target_group(target_id)
+        if kind == ASSIGN_MUSIC_GROUP:
+            if not actor_id:
+                raise ValueError("Bitte ein vorhandenes MIDI-Musikstück wählen.")
+            step = AssignMusicGroupStep(group, actor_id)
+        elif type(amount) not in (int, float) or not isfinite(amount) or int(amount) != amount:
+            raise ValueError("Bitte eine ganze Zahl eingeben.")
+        elif kind == SET_MUSIC_GROUP_LEVEL:
+            step = SetMusicGroupLevelStep(group, int(amount))
+        else:
+            step = SetMusicGroupCapacityStep(group, int(amount))
     elif kind == MASTER_MUSIC_LEVEL_SET:
         if isinstance(target_id, str) and target_id.startswith("var:"):
             step = SetMasterMusicLevelStep(target_id[4:])
@@ -6352,6 +6438,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         raise ValueError("Auf Dialog wartet nur ein Schritt im laufenden Hintergrundablauf.")
     elif kind in (label for label, _ in QUEUED_GAME_ACTIONS.values()):
         step = QueuedGameActionStep(next(op for op, (label, _) in QUEUED_GAME_ACTIONS.items() if label == kind))
+    elif kind in TEXT_CHARSET_LABELS.values():
+        step = TextCharsetStep(next(choice for choice, label in TEXT_CHARSET_LABELS.items() if label == kind))
     elif kind in GAMEPLAY_CONTROL_LABELS.values():
         step = GameplayControlStep(next(op for op, label in GAMEPLAY_CONTROL_LABELS.items() if label == kind))
     elif kind in PLAY_MENU_KINDS:
@@ -6498,12 +6586,16 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = FaceActorTargetStep(actor_id, "actor" if kind == FACE_ACTOR_KIND else "object", target_id)
     elif kind == PLACE_OBJECT_KIND:
         step = PlaceActorAtObjectStep(actor_id, target_id)
+    elif kind == ACTOR_LEAVE_KIND:
+        step = ActorLeaveStep(actor_id)
     elif kind == STOP_ACTOR_KIND:
         step = StopActorStep(actor_id)
     elif kind == ACTOR_RESET_KIND:
         step = ActorResetStep(actor_id, target_id if target_id is not None else "keep_heading")
     elif kind == TURN_FIGURE_KIND:
         step = QueuedActorTurnStep(actor_id, direction)
+    elif kind in ACTOR_PATH_KINDS:
+        step = ActorPathPolicyStep(actor_id, kind == ACTOR_FOLLOW_PATH_KIND)
     elif kind in (HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND):
         step = ActorTurnPolicyStep(actor_id, kind == RELEASE_FIGURE_FACING_KIND)
     elif kind in ("Auf Actor warten", WAIT_ACTOR_REDRAW_KIND):
@@ -6609,6 +6701,11 @@ def _resolve_action_box(document, room, kind, choice):
         if candidate == choice:
             return int(candidate.split(":")[1])
     raise ValueError("Bitte den Laufbereich im aktuellen Raum erneut auswählen.")
+
+
+def create_music_group(raw: str, label: str) -> str:
+    document = parse_document(raw)
+    return _checked(replace(document, music_groups=add_music_group(document.music_groups, label)))
 
 
 def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
@@ -6892,9 +6989,13 @@ def _step_fields(step):
         return (ACTOR_RESET_KIND, step.actor_id, None, step.mode, None, None, None, "S")
     if isinstance(step, QueuedActorTurnStep):
         return (TURN_FIGURE_KIND, step.actor_id, None, None, None, None, None, step.direction)
+    if isinstance(step, ActorPathPolicyStep):
+        return (step.kind, step.actor_id, None, None, None, None, None, "S")
     if isinstance(step, ActorTurnPolicyStep):
         kind = RELEASE_FIGURE_FACING_KIND if step.enabled else HOLD_FIGURE_FACING_KIND
         return (kind, step.actor_id, None, None, None, None, None, "S")
+    if isinstance(step, ActorLeaveStep):
+        return (ACTOR_LEAVE_KIND, step.actor_id, None, None, None, None, None, "S")
     if isinstance(step, StopActorStep):
         return (STOP_ACTOR_KIND, step.actor_id, None, None, 1, 320, 100, "S")
     if isinstance(step, WaitActorStep):
@@ -7001,11 +7102,11 @@ def _step_fields(step):
         return (CAPTURE_PLAYFIELD_CURSOR, None, None, None, step.transparent,
                 *step.first, "S", "", *step.second, *step.hotspot)
     if isinstance(step, DrawScreenRectangleStep):
-        return (DRAW_SCREEN_RECTANGLE_KIND, None, None, None, step.palette_index,
-                *step.first, "S", "", *step.second)
+        kind = RESTORE_SCREEN_RECTANGLE_KIND if step.palette_index is None else DRAW_SCREEN_RECTANGLE_KIND
+        return (kind, None, None, None, step.palette_index, *step.first, "S", "", *step.second)
     if isinstance(step, ScriptedCheckpointStep):
         return (CHECKPOINT_LABELS[step.operation], None, None, None, step.slot, None, None, "S")
-    if isinstance(step, (PauseGameStep, RestartGameStep, GameplayControlStep)):
+    if isinstance(step, (PauseGameStep, RestartGameStep, GameplayControlStep, TextCharsetStep)):
         return (_describe(step), None, None, None, None, None, None, "S")
     if isinstance(step, EndGameStep):
         return ("Spiel beenden", None, None, None, 1, 320, 100, "S")
@@ -7101,6 +7202,18 @@ def _step_fields(step):
         return (MUSIC_QUEUE_VALUE_KIND, MUSIC_QUEUE_QUERIES[step.query][0], None, "var:" + step.name, None, None, None, "S")
     if isinstance(step, ReadMasterMusicLevelStep):
         return (MASTER_MUSIC_LEVEL_READ, None, None, "var:" + step.name, None, None, None, "S")
+    if isinstance(step, MusicPlaybackStep):
+        return (MUSIC_PLAYBACK_ACTIONS[step.operation], None, None, step.music_id,
+                step.value, None, None, "S")
+    if isinstance(step, MusicPartStep):
+        return (MUSIC_PART_ACTIONS[step.operation], None, None, part_target(step.music_id, step.channel),
+                step.percent, None, None, "S")
+    if isinstance(step, AssignMusicGroupStep):
+        return (ASSIGN_MUSIC_GROUP, step.music_id, None, group_target(step.group), None, None, None, "S")
+    if isinstance(step, SetMusicGroupLevelStep):
+        return (SET_MUSIC_GROUP_LEVEL, None, None, group_target(step.group), step.percent, None, None, "S")
+    if isinstance(step, SetMusicGroupCapacityStep):
+        return (SET_MUSIC_GROUP_CAPACITY, None, None, group_target(step.group), step.capacity or 8, None, None, "S")
     if isinstance(step, SetMasterMusicLevelStep):
         target, amount = (("var:" + step.value, None) if isinstance(step.value, str) else ("fixed", step.value))
         return (MASTER_MUSIC_LEVEL_SET, None, None, target, amount, None, None, "S")

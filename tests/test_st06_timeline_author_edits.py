@@ -11,13 +11,13 @@ from adventure_studio.studio_sequences import (
     _identity, modify_sequence_step, replace_sequence_step, sequence_step_fields,
 )
 from check_station_timeline_contract import EDITS, TARGET, _evacuation, check_station_timeline
-from examples.build_station import EXAMPLE, author_project
+from st06_alternate_audio import author_timeline_fixture
 
 
 class CutsceneAuthorEdits(unittest.TestCase):
     def test_existing_edit_functions_preserve_triggers_and_recompute_only_fixed_times(self):
         with TemporaryDirectory() as work:
-            story, source = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
+            story, source = parse_studio_project(author_timeline_fixture(Path(work)))
         doc = parse_document(source)
         identity = _identity(next(q for q in doc.interaction_sequences
                                   if (q.room, q.hotspot_id, q.verb) == TARGET))
@@ -27,7 +27,7 @@ class CutsceneAuthorEdits(unittest.TestCase):
         for original, field, value in EDITS:
             index, = (i for i, step in enumerate(_evacuation(baseline)["steps"]) if step == original)
             values = list(sequence_step_fields(edited, identity, index))
-            values[4 if field == "seconds" else 5] = value
+            values[{"seconds": 4, "x": 5, "sound_id": 3}[field]] = value
             edited = replace_sequence_step(edited, identity, index, *values)
             locations[(original["type"], original[field])] = index
         story_after, reopened = parse_studio_project(canonical_studio_project(story, edited))
