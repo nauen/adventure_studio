@@ -143,7 +143,12 @@ class RoomNoticeFormTest(unittest.TestCase):
         fields = {"native-action-kind": ROOM_NOTICE_KIND, "native-notice-text": ""}
         args = [fields.get(widget.elem_id) for widget in replace.inputs]
         args[:5] = [None, raw, key, 0, snapshot]
-        args[-1] = parts
+        # The composer publishes its draft and selection immediately before its preview.
+        # Do not assume the draft is the action form's last input: MIDI has its own field.
+        preview = next(i for i, widget in enumerate(load.outputs)
+                       if widget.elem_id == "room-notice-part-preview")
+        draft = load.outputs[preview - 2]
+        args[replace.inputs.index(draft)] = parts
         edited = replace.fn(*args)[replace.outputs[0]]
         restored = self.form(edited, key, 0)
         self.assertEqual(sequence_step_fields(edited, key, 0)[9], parts)
