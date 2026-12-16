@@ -5262,6 +5262,36 @@ def sequence_condition_fields(raw: str, identity: str | None) -> tuple[str | Non
     return sequence_condition_form(parse_document(raw), identity)[:2]
 
 
+def interaction_fallback_context(raw, identity):
+    from .scumm_project import allows_unmatched_interaction_fallback
+
+    if not raw or not identity:
+        return None
+    document = parse_document(raw)
+    selected = next((item for item in document.interaction_sequences
+                     if not item.story_generated and _identity(item) == identity), None)
+    if selected is None or not allows_unmatched_interaction_fallback(selected.verb):
+        return None
+    key = selected.room, selected.hotspot_id, selected.verb
+    group = tuple(item for item in document.interaction_sequences if not item.story_generated
+                  and (item.room, item.hotspot_id, item.verb) == key)
+    if not all(item.has_condition for item in group):
+        return None  # An explicit Sonst/Immer already handles all remaining cases.
+    return key, tuple(_identity(item) for item in group), any(item.fallback_when_unmatched for item in group)
+
+
+def set_interaction_fallback(raw, identity, enabled, loaded):
+    current = interaction_fallback_context(raw, identity)
+    if current is None or current != loaded or type(enabled) is not bool:
+        raise ValueError("Die Zustandsvarianten haben sich geändert. Bitte erneut auswählen.")
+    document = parse_document(raw)
+    selected = frozenset(current[1])
+    sequences = tuple(replace(item, fallback_when_unmatched=enabled)
+                      if not item.story_generated and _identity(item) in selected else item
+                      for item in document.interaction_sequences)
+    return _checked(replace(document, interaction_sequences=sequences))
+
+
 def sequence_skip_enabled(raw: str, identity: str | None) -> bool:
     sequence = next((item for item in parse_document(raw).interaction_sequences
                      if _identity(item) == identity), None)

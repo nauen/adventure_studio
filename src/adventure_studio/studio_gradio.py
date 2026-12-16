@@ -83,7 +83,7 @@ from .studio_sequences import (actor_animations, append_sequence_step, append_se
                                set_sequence_condition,
                                 sequence_inventory_requirements, set_sequence_inventory_requirements,
                                duplicate_sequence_variant, sequence_skip_enabled,
-                               set_sequence_skippable,
+                               set_sequence_skippable, interaction_fallback_context, set_interaction_fallback,
                                sequence_scene_input_context, set_sequence_scene_input, sequence_playfield_context, set_sequence_playfield,
                                project_choices, sequence_choices, sequence_steps, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND,
                                compose_story_project, author_exit_position, author_exit_connection, native_hotspot_geometry, native_hotspot_click_position, author_hotspot_position, render_native_hotspot_preview, exit_arrival_info, exit_arrival_objects, exit_arrival_click_position, render_exit_arrival_preview, actor_placement_click_position, render_actor_placement_preview, import_room_music,
@@ -2297,6 +2297,12 @@ def make_app():
             with gr.Row():
                 native_condition_save = gr.Button("Bedingung speichern", elem_id="native-condition-save")
                 native_variant_add = gr.Button("Alternative Zustandsvariante duplizieren", elem_id="native-variant-add")
+            with gr.Row(visible=False) as native_fallback_row:
+                native_fallback = gr.Checkbox(label="Wenn keine Variante passt: normale Ersatzreaktion",
+                    info="Gilt für alle Varianten dieser Aktion. Eine ausdrücklich angelegte Sonst-Variante hat Vorrang.",
+                    elem_id="native-unmatched-fallback")
+                native_fallback_save = gr.Button("Ersatzreaktion speichern", elem_id="native-unmatched-fallback-save")
+            native_fallback_loaded = gr.Textbox(visible=False, elem_id="native-unmatched-fallback-context")
             gr.Markdown("Bei TalkTo, Use und WalkTo sind mehrere eindeutige Varianten möglich, auch mit UND/ODER. Wenn zwei Varianten gleichzeitig passen könnten, lehnt das Studio die Änderung ab.")
             with gr.Row():
                 native_exit_inventory = gr.Dropdown(label="WalkTo: zusätzlich benötigtes Inventar", multiselect=True, choices=[])
@@ -6588,6 +6594,47 @@ def make_app():
                                [native_state, *native_outputs, native_report],
                                concurrency_id="native-step-editor", concurrency_limit=1,
                                show_progress="hidden")
+        fallback_outputs = [native_fallback_row, native_fallback, native_fallback_loaded]
+
+        def fallback_token(raw, context):
+            if context is None:
+                return ""
+            return sha256(json.dumps((parse_document(raw).id, context)).encode()).hexdigest()
+
+        def fallback_view(raw, context):
+            label = "Normale Ersatzreaktion"
+            if context is not None:
+                from .scumm_verb_presentation import FALLBACK_GAME_VERBS
+                room, hotspot, verb = context[0]
+                document = parse_document(raw)
+                action = next((item.label for item in document.custom_verbs if item.id == verb),
+                              FALLBACK_GAME_VERBS.get(verb, verb))
+                label = f"Normale Ersatzreaktion für {action}: {hotspot} ({room})"
+            return (gr.update(visible=context is not None),
+                    gr.update(label=label, value=bool(context and context[-1])),
+                    fallback_token(raw, context))
+
+        def refresh_interaction_fallback(raw, identity, loaded):
+            context = interaction_fallback_context(raw, identity)
+            return (gr.skip(),) * len(fallback_outputs) if fallback_token(raw, context) == loaded else fallback_view(raw, context)
+
+        def save_interaction_fallback(raw, identity, enabled, loaded):
+            context = interaction_fallback_context(raw, identity)
+            if context is None or fallback_token(raw, context) != loaded:
+                raise gr.Error("Die Zustandsvarianten haben sich geändert. Bitte erneut auswählen.")
+            result = native_edit(set_interaction_fallback, raw, identity, enabled, context)
+            return (*result, *fallback_view(result[0], interaction_fallback_context(result[0], identity)))
+
+        # The returned token travels with the browser form instead of a
+        # server-side Gradio State update on a separate event queue.
+        gr.on([native_state.change, native_sequence.change], refresh_interaction_fallback,
+              [native_state, native_sequence, native_fallback_loaded], fallback_outputs,
+              queue=False, trigger_mode="always_last", show_progress="hidden")
+        native_fallback_save.click(save_interaction_fallback,
+            [native_state, native_sequence, native_fallback, native_fallback_loaded],
+            [native_state, *native_outputs, native_report, *fallback_outputs],
+            concurrency_id="native-step-editor", concurrency_limit=1, show_progress="hidden")
+
         scene_input_outputs = [native_scene_block, native_scene_hide, native_scene_pause,
                                native_scene_input_save, native_scene_input_loaded]
 
