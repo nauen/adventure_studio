@@ -12,6 +12,7 @@ from .localization import canonical_catalog_json, parse_catalog
 from .scumm_project import GameDocument, canonical_json, parse_document
 from .story_document import canonical_story_json, parse_story_document
 from .studio_sequences import compose_story_project, validate_background_width
+from .studio_language_expansion import LanguageExpansion, decode_language_expansion, encode_language_expansion
 
 
 NATIVE_FIELDS = frozenset(("costumes", "actors", "animation_rules",
@@ -35,7 +36,8 @@ def _require_embedded_music(document: GameDocument) -> None:
 
 
 def canonical_studio_project(story_raw: str, native_raw: str | None = None,
-                             language_catalog_raw: str | None = None) -> str:
+                             language_catalog_raw: str | None = None, *,
+                             language_expansion: LanguageExpansion | None = None) -> str:
     """Store the current validated Story plus native authoring data in one file."""
     story = canonical_story_json(parse_story_document(story_raw))
     native = compose_story_project(story, native_raw)
@@ -60,8 +62,14 @@ def canonical_studio_project(story_raw: str, native_raw: str | None = None,
         layer["room_overrides"] = overrides
     data = {"format_version": 1, "story": json.loads(story), "native": layer}
     if language_catalog_raw is not None:
+        catalog = parse_catalog(language_catalog_raw)
         data["format_version"] = 2
-        data["language_catalog"] = json.loads(canonical_catalog_json(parse_catalog(language_catalog_raw)))
+        data["language_catalog"] = json.loads(canonical_catalog_json(catalog))
+        if language_expansion is not None:
+            data["format_version"] = 3
+            data["language_expansion"] = encode_language_expansion(catalog, language_expansion)
+    elif language_expansion is not None:
+        raise ValueError("Ein Sprachentwurf braucht einen vorhandenen Katalog.")
     return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=True) + "\n"
 
 
@@ -72,21 +80,32 @@ def parse_studio_project(raw: str) -> tuple[str, str]:
 
 
 def parse_studio_project_with_catalog(raw: str) -> tuple[str, str, str | None]:
-    """Restore the shared Story, native authoring layer and optional translation catalog."""
+    """Legacy loads must not turn a pending language into a playable project."""
+    story, native, catalog, expansion = parse_studio_project_with_language_expansion(raw)
+    if expansion is not None:
+        raise ValueError("Dieses Projekt enthält eine noch nicht aktivierte Zielsprache. Bitte im normalen Studio öffnen.")
+    return story, native, catalog
+
+
+def parse_studio_project_with_language_expansion(raw: str) -> tuple[str, str, str | None, LanguageExpansion | None]:
+    """Restore all Studio authoring data, keeping work in progress outside the catalog."""
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid Studio project JSON") from error
     fields = {"format_version", "story", "native"}
     version = data.get("format_version") if isinstance(data, dict) else None
-    if type(version) is not int or (version != 1 and version != 2):
+    if type(version) is not int or version not in (1, 2, 3):
         raise ValueError("Unsupported Studio project document")
-    if version == 2:
+    if version >= 2:
         fields.add("language_catalog")
+    if version == 3:
+        fields.add("language_expansion")
     if set(data) != fields:
         raise ValueError("Unsupported Studio project document")
-    catalog = (canonical_catalog_json(parse_catalog(json.dumps(data["language_catalog"], ensure_ascii=False, separators=(",", ":"))))
-               if version == 2 else None)
+    catalog = (parse_catalog(json.dumps(data["language_catalog"], ensure_ascii=False, separators=(",", ":")))
+               if version >= 2 else None)
+    expansion = decode_language_expansion(catalog, data["language_expansion"]) if version == 3 else None
     layer = data["native"]
     if not isinstance(layer, dict) or set(layer) - (NATIVE_FIELDS | {"room_overrides"}):
         raise ValueError("Unknown native Studio authoring field")
@@ -122,4 +141,4 @@ def parse_studio_project_with_catalog(raw: str) -> tuple[str, str, str | None]:
         generated["interaction_sequences"] = sequences
     document = parse_document(json.dumps(generated))
     _require_embedded_music(document)
-    return story, canonical_json(document), catalog
+    return story, canonical_json(document), canonical_catalog_json(catalog) if catalog else None, expansion

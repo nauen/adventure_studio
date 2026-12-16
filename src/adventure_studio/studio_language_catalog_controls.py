@@ -10,6 +10,7 @@ from .studio_language_catalog import (
     LANGUAGE_PAGE_SIZE, stage_translation_page, translation_page,
 )
 from .studio_sequences import compose_story_project
+from .studio_language_expansion_controls import build_language_expansion_controls
 
 COMMON_LANGUAGES = (
     ("Deutsch", "de"), ("Englisch", "en"), ("Französisch", "fr"), ("Italienisch", "it"),
@@ -54,6 +55,7 @@ def build_language_catalog_controls(gr):
                                    elem_id="studio-language-remove")
         report = gr.Textbox(label="Katalogstatus", interactive=False, elem_id="studio-language-report")
         selected = gr.State(None)
+        bind_expansion = build_language_expansion_controls(gr, COMMON_LANGUAGES)
 
     def inputs(story_raw, native_raw, linked, path):
         if linked:
@@ -123,11 +125,15 @@ def build_language_catalog_controls(gr):
         path.write_text(canonical_catalog_json(catalog), encoding="utf-8")
         return str(path)
 
-    def bind(story, native, linked, catalog_file):
+    def bind(story, native, linked, catalog_file, expansion, owner):
         shared = [story, native, linked, catalog_file]
+        open_expansion, expansion_outputs = bind_expansion(
+            *shared, expansion, owner, inputs, write_catalog)
         form_outputs = [original, selected, save, remove, language_page, *translations]
 
-        def refresh(story_raw, native_raw, linked_raw, path, mode):
+        def refresh(story_raw, native_raw, linked_raw, path, draft, mode):
+            if draft is not None:
+                return gr.update(visible=False), gr.update(visible=False), "", gr.update(choices=[], value=None)
             if not path:
                 return gr.update(visible=True), gr.update(visible=False), "", gr.update(choices=[], value=None)
             try:
@@ -137,8 +143,8 @@ def build_language_catalog_controls(gr):
             except (OSError, ValueError):
                 return gr.update(visible=False), gr.update(visible=False), "", gr.update(choices=[], value=None)
 
-        gr.on([story.change, native.change, linked.change, catalog_file.change],
-              refresh, [*shared, status_filter], [setup, edit, summary, pick],
+        gr.on([story.change, native.change, linked.change, catalog_file.change, expansion.change],
+              refresh, [*shared, expansion, status_filter], [setup, edit, summary, pick],
               trigger_mode="always_last", show_progress="hidden")
 
         def filter_rows(story_raw, native_raw, linked_raw, path, mode):
@@ -197,8 +203,10 @@ def build_language_catalog_controls(gr):
         create.click(start, [*shared, source, targets], [catalog_file, report],
                      concurrency_id="language-editor", concurrency_limit=1)
 
-        def edit_entry(story_raw, native_raw, linked_raw, path, mode, key, snapshot, *texts, delete=False):
+        def edit_entry(story_raw, native_raw, linked_raw, path, draft_expansion, mode, key, snapshot, *texts, delete=False):
             try:
+                if draft_expansion is not None:
+                    raise ValueError("Bitte zuerst den offenen Entwurf der neuen Sprache abschließen.")
                 document, current, catalog = inputs(story_raw, native_raw, linked_raw, path)
                 row = selected_catalog_row(document, current, catalog, path, key, snapshot)
                 key = row.key
@@ -219,15 +227,15 @@ def build_language_catalog_controls(gr):
                 raise gr.Error(str(error)) from error
 
         outputs = [catalog_file, summary, pick, *form_outputs, report]
-        save.click(edit_entry, [*shared, status_filter, pick, selected, *translations], outputs,
+        save.click(edit_entry, [*shared, expansion, status_filter, pick, selected, *translations], outputs,
                    concurrency_id="language-editor", concurrency_limit=1)
-        remove.click(lambda *args: edit_entry(*args, delete=True), [*shared, status_filter, pick, selected], outputs,
+        remove.click(lambda *args: edit_entry(*args, delete=True), [*shared, expansion, status_filter, pick, selected], outputs,
                      concurrency_id="language-editor", concurrency_limit=1)
 
-        def on_project_load(story_raw, native_raw, path):
-            return (*refresh(story_raw, native_raw, True, path, "all"),
-                    gr.update(value="all"), *field_view(None))
+        def on_project_load(story_raw, native_raw, path, draft, origin):
+            return (*refresh(story_raw, native_raw, True, path, draft, "all"),
+                    gr.update(value="all"), *field_view(None), *open_expansion(story_raw, native_raw, path, draft, origin))
 
-        return on_project_load, [setup, edit, summary, pick, status_filter, *form_outputs]
+        return on_project_load, [setup, edit, summary, pick, status_filter, *form_outputs, *expansion_outputs]
 
     return bind
