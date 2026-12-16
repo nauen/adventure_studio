@@ -25,7 +25,7 @@ from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
 from .scumm_player_switch import SwitchPlayerStep
-from .scumm_game_state_sample import SampleGameStateStep, game_state_expression, object_state_subject
+from .scumm_game_state_sample import SampleGameStateStep, actor_state_subject, game_state_expression, object_state_subject
 from .scumm_room_box_queries import SampleRoomBoxStep
 from .scumm_held_key import HeldKeySample
 from .scumm_actor_local_value import ActorLocalReadStep, ActorLocalWriteStep
@@ -2037,8 +2037,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def tracks_named_motion(sequence):
         # A stop observes the current point, not the previous walk destination.
         # Escape must preserve action order instead of teleporting to that destination.
-        return sequence.skippable and (tracks_ordered_camera(sequence) or
-            any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep,
+        return sequence.skippable and (tracks_ordered_camera(sequence)
+            or (any(actor_state_subject(source) for source in decision_sources(sequence.steps))
+                and any(isinstance(step, (MoveActorStep, WalkActorStep, TransferActorZClipStep))
+                        for step in sequence.steps))
+            or any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep,
                                   StopActorStep, ActorLeaveStep, ActorResetStep, QueuedActorTurnStep, ActorTurnPolicyStep, ActorPathPolicyStep,
                                   SampleRoomPositionStep, SavedActorPositionStep, RemovePlacedPropStep))
                 for step in sequence.steps))
