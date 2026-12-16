@@ -151,7 +151,7 @@ def inspection_value_choices(document, identity):
     )
     return (
         *((value, value) for value in game_variable_names(document)),
-        *game_state_source_choices(document, room_name),
+        *game_state_source_choices(document, room_name, actor_motion=False),
         *((f"{label}: {actor.display_name or actor.id}", f"{kind}:{actor.id}")
           for actor in document.actors for kind, (label, _) in _ACTOR_READERS.items()),
         *cue_choices,

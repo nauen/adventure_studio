@@ -25,7 +25,7 @@ from .scumm_room_routes import remap_room_route
 from .scumm_stamp_room_object import StampRoomObjectStep
 from .scumm_room_shadow import ActorShadowStep, RoomShadowStep
 from .scumm_player_switch import SwitchPlayerStep
-from .scumm_game_state_sample import SampleGameStateStep, game_state_expression, object_state_subject
+from .scumm_game_state_sample import SampleGameStateStep, actor_state_subject, game_state_expression, object_state_subject
 from .scumm_room_box_queries import SampleRoomBoxStep
 from .scumm_held_key import HeldKeySample
 from .scumm_actor_local_value import ActorLocalReadStep, ActorLocalWriteStep
@@ -160,6 +160,25 @@ def inject_object_fallback(source: str, header: str) -> tuple[str, str]:
               "            do breakScript() until(cursorOn);\n"
               "        } else {\n            //otherwise use our default:\n")
     return source.replace(marker, branch, 1), header + f"\nverb {OBJECT_FALLBACK_VERB};\n"
+
+
+def inject_guarded_verb_fallback(source, header, *, object_fallback):
+    # ScummC reserves the lower-case resource keyword "actor".
+    signature = "script ASGuardFallback(int vrb, int objA, int objB, int targetActor)"
+    marker = "    script keyboardHandler(int key) {"
+    room = "room ResRoom {"
+    if source.count(marker) != 1 or header.count(room) != 1:
+        raise ValueError("Unexpected ScummC fallback interface")
+    object_path = ""
+    if object_fallback:
+        from .scumm_project import OBJECT_FALLBACK_VERB
+        object_path = (f"        if (getObjectVerbEntrypoint(objA,{OBJECT_FALLBACK_VERB})) {{\n"
+                       f"            startObject(2,objA,{OBJECT_FALLBACK_VERB},[vrb,objA,objB]);\n"
+                       "            return;\n        }\n")
+    definition = (f"    {signature} {{\n" + object_path
+                  + "        defaultAction(vrb, targetActor ? targetActor : objA, objB);\n    }\n\n")
+    return (source.replace(marker, definition + marker, 1),
+            header.replace(room, f"{room}\n    {signature};", 1))
 
 
 def inject_unhandled_action_cues(source: str, cues, *, filtered_cues=()) -> str:
@@ -2037,8 +2056,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
     def tracks_named_motion(sequence):
         # A stop observes the current point, not the previous walk destination.
         # Escape must preserve action order instead of teleporting to that destination.
-        return sequence.skippable and (tracks_ordered_camera(sequence) or
-            any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep,
+        return sequence.skippable and (tracks_ordered_camera(sequence)
+            or (any(actor_state_subject(source) for source in decision_sources(sequence.steps))
+                and any(isinstance(step, (MoveActorStep, WalkActorStep, TransferActorZClipStep))
+                        for step in sequence.steps))
+            or any(isinstance(step, (WalkActorTargetStep, FaceActorTargetStep, PlaceActorAtObjectStep,
                                   StopActorStep, ActorLeaveStep, ActorResetStep, QueuedActorTurnStep, ActorTurnPolicyStep, ActorPathPolicyStep,
                                   SampleRoomPositionStep, SavedActorPositionStep, RemovePlacedPropStep))
                 for step in sequence.steps))
@@ -3127,6 +3149,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         if sequence.verb == "TalkTo" and (not extend_talk or any(
                 not item.has_condition for item in group)):
             raise ValueError("TalkTo alternative requires existing dialogue and explicit condition")
+        fallback_code = ""
+        if all(item.has_condition for item in group) and any(item.fallback_when_unmatched for item in group):
+            fallback_actor = next((actor.id for actor in actors if actor.room == room_name
+                                   and actor.talk_hotspot == sequence.hotspot_id), "0")
+            fallback_code = f"ResRoom::ASGuardFallback(vrb, objA, objB, {fallback_actor}); "
         if sequence.verb == "WalkTo":
             target = next((h for h in room_asset.hotspots if h.id == sequence.hotspot_id), None) if room_asset else None
             if (not extend_walk or target is None or target.exit_destination is None
@@ -3180,9 +3207,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             if (sequence.condition_native is not None or sequence.condition_second_target is not None
                     or isinstance(sequence.condition_state, (str, tuple))
                     or valid_list_index(sequence.condition_variable) is not None):
-                guard = f"            if(!({full_condition(sequence)})) return;\n"
+                missed = "{ " + fallback_code + "return; }" if fallback_code else "return;"
+                guard = f"            if(!({full_condition(sequence)})) {missed}\n"
             else:
-                guard = (f"            if({expression} {inverse[sequence.condition_operator]} {sequence.condition_state}) return;\n"
+                missed = "{ " + fallback_code + "return; }" if fallback_code else "return;"
+                guard = (f"            if({expression} {inverse[sequence.condition_operator]} {sequence.condition_state}) {missed}\n"
                          if expression is not None else "")
             native = (f"        case {sequence.verb}:\n" + guard
                       + playable_sequence(sequence) + "            return;\n")
@@ -3195,6 +3224,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             fallback = next((item for item in group if not item.has_condition), None)
             if fallback is not None:
                 native += playable_sequence(fallback)
+            elif fallback_code:
+                native += f"            {fallback_code.rstrip()}\n"
             native += "            return;\n"
         # ScummC declares verb-local variables before the case labels.
         # Insert the snapshots once per object, even with several verbs.
