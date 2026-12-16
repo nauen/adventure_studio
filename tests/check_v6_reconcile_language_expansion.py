@@ -19,7 +19,7 @@ def run(folder):
     folder.mkdir(parents=True, exist_ok=True)
     source, _, _, _ = prepare(folder)
     story, raw = parse_studio_project(source.read_text())
-    raw = author_use_rule(raw, "Harbor", "HarborNote", "WorkshopKey", OLD)
+    raw = author_use_rule(raw, "LanternRoom", "LightSwitch", "WorkshopKey", OLD)
     document = parse_document(raw)
     inventory = story_text_inventory(document)
     key = next(k for k, value in inventory.items() if value == OLD)
@@ -39,12 +39,14 @@ def run(folder):
             expect(page.locator("#studio-language-expansion-summary textarea")).to_have_value(re.compile(r"^fr · 0 übersetzt ·"))
             store_line(page, FIRST, inventory[FIRST], "Carnet du port", 1)
             store_line(page, key, OLD, "La cle ouvrait la remise.", 2)
-            for element, label in (("native-room", "Harbor"), ("native-hotspot", "HarborNote")):
+            for element, label in (("native-room", "LanternRoom"), ("native-hotspot", "LightSwitch")):
                 picker = page.locator(f"#{element} input")
                 if picker.input_value() != label:
                     pick_option(page, element, label)
                 expect(picker).to_have_value(label)
             answer = page.locator("#native-use-response textarea")
+            if answer.input_value() != OLD:
+                pick_option(page, "native-use-source", re.compile(r"WorkshopKey$"))
             expect(answer).to_have_value(OLD)
             answer.click()
             answer.press("Control+A")
