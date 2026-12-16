@@ -1206,7 +1206,7 @@ def authored_value_references(document: GameDocument) -> set[str]:
     names = set()
     for step in chain(steps, from_cues):
         if isinstance(step, RoomCueStep):
-            names.update(value[4:] for _, value in step.argument_bindings if isinstance(value, str))
+            names.update(value[4:] for _, value in step.argument_bindings if isinstance(value, str) and value.startswith("var:"))
         elif isinstance(step, SetGameVariableStep):
             names.add(step.name)
             if isinstance(step.value, str):

@@ -202,8 +202,12 @@ def build_room_cue_controls(gr):
             down = gr.Button("Schritt nach unten")
         status = gr.Textbox(label="Hintergrundablauf-Status", interactive=False, elem_id="room-cue-status")
         snapshot = gr.State(None)
+        from .studio_nested_cue_input_controls import build_nested_cue_input_controls
+        bind_call_inputs = build_nested_cue_input_controls(gr)
 
     def bind(native, room):
+        bind_call_inputs(native, room, cue, section, step, branch, status, _branch_at)
+
         def view(raw, selected_room, selected_cue, selected_section, selected_step, loaded, selected_branch=ROOT_BRANCH,
                  *, activate=False, user_selection=False):
             # A queued native refresh can still carry the empty picker from

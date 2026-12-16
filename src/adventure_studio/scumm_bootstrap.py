@@ -1505,7 +1505,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
         if isinstance(step, RoomCueStep):
             if step.operation == "start":
-                return start_cue(step.cue_id, indent, step.argument_bindings)
+                return start_cue(step.cue_id, indent, step.argument_bindings, temporaries=temporaries)
             if step.operation == "stop":
                 return cancel_cue(step.cue_id, indent)
             target = cue_symbols[step.cue_id]
@@ -1565,12 +1565,14 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 f"{indent}    breakScript();\n"
                 f"{indent}    ASCueWaitLeft -= VAR_TIMER;\n{indent}}}\n")
 
-    def start_cue(cue_id, indent, bindings=()):
+    def start_cue(cue_id, indent, bindings=(), *, temporaries=None):
         name = cue_symbols[cue_id]
         cue = cues[cue_id]
-        values = cue_call_values(room_cue_inputs(cue), bindings)
-        arguments = tuple(game_variable_symbol(value[4:]) if isinstance(value, str) else str(value)
-                          for value in values)
+        temporaries = temporaries or {}
+        values = cue_call_values(room_cue_inputs(cue), bindings, locals=temporaries)
+        arguments = tuple(str(value) if type(value) is int else
+                          temporaries[local_cue_value(value)] if local_cue_value(value) is not None
+                          else game_variable_symbol(value[4:]) for value in values)
         return indent + _cue_start(name, arguments, cue.native_start_flags) + "\n"
 
     def cancel_cue(cue_id, indent):
