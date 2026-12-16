@@ -19,7 +19,7 @@ def run(folder):
     folder.mkdir(parents=True, exist_ok=True)
     source, _, _, _ = prepare(folder)
     story, raw = parse_studio_project(source.read_text())
-    raw = author_use_rule(raw, "LanternRoom", "LightSwitch", "WorkshopKey", OLD)
+    raw = author_use_rule(raw, "LanternRoom", "LightSwitch", "Harbor::WorkshopKey", OLD)
     document = parse_document(raw)
     inventory = story_text_inventory(document)
     key = next(k for k, value in inventory.items() if value == OLD)
