@@ -26,9 +26,13 @@ jobs:
           run-id: '49894691749'
           github-token: ${{ github.token }}
           path: /tmp/checked-browser
+          merge-multiple: true
       - run: |
           mkdir /tmp/stock-reconciled
-          cp /tmp/checked-browser/{adventure.zip,adventure-430.zip,browser-localization.json,desktop-final.studio.json} /tmp/stock-reconciled/
+          mapfile -t manifests < <(find /tmp/checked-browser -type f -name browser-localization.json)
+          test "${#manifests[@]}" -eq 1
+          witness_dir=$(dirname "${manifests[0]}")
+          cp "$witness_dir"/{adventure.zip,adventure-430.zip,browser-localization.json,desktop-final.studio.json} /tmp/stock-reconciled/
           sha256sum /tmp/stock-reconciled/adventure*.zip
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/replay_reconciled_language_catalog.py /tmp/stock-reconciled
       - uses: actions/upload-artifact@v4
