@@ -89,9 +89,16 @@ def browser(output):
                     for cue, kind, seconds in ACTIONS:
                         select(page, "room-cue-select", cue)
                         action(kind)
-                        select(page, "room-cue-target", WORKER)
+                        # Wait for the new action form, not the previous target still in the DOM.
                         if seconds:
-                            field("room-cue-value").fill(str(seconds))
+                            deadline = page.get_by_role("spinbutton", name="Höchstens Sekunden warten")
+                            expect(deadline).to_be_visible()
+                            deadline.fill(str(seconds))
+                            expect(deadline).to_have_value(str(seconds))
+                        target = page.get_by_role("combobox", name="Zielablauf")
+                        expect(target).to_be_visible()
+                        select(page, "room-cue-target", WORKER)
+                        expect(target).to_have_value(WORKER)
                         add(2 if seconds else 1)
                     select(page, "room-cue-select", SUPERVISOR)
                     action("Raumfarbe setzen")
