@@ -1,0 +1,59 @@
+name: Object Z-mask upload readiness RED
+on:
+  push:
+    branches:
+      - diagnostics/door-zmask-upload-red-20261216
+permissions:
+  contents: read
+jobs:
+  smoke:
+    name: Chrome – ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [objects]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install optional UI dependencies
+        run: python -m pip install -e '.[studio]'
+      - name: Install Chrome driver
+        run: |
+          python -m pip install 'playwright>=1.55,<2'
+          command -v google-chrome || command -v google-chrome-stable
+      - name: Start Codespaces-style Gradio server and probe HTTP
+        env:
+          CODESPACES: 'true'
+        run: |
+          bash .devcontainer/start-studio.sh
+          for ATTEMPT in $(seq 1 40); do
+            if curl --silent --show-error --fail http://127.0.0.1:7860/config > /dev/null 2>&1; then
+              echo 'Adventure Studio Gradio HTTP endpoint is reachable'
+              exit 0
+            fi
+            sleep 1
+          done
+          sed -n '1,120p' /tmp/adventure-studio/gradio.log
+          exit 1
+      - name: Click through native object-image Z-mask in real Chrome
+        if: ${{ matrix.shard == 'objects' }}
+        env:
+          ADVENTURE_STUDIO_OBJECT_ZMASK_EVIDENCE: /tmp/studio-object-zmask-evidence
+        run: |
+          python tests/gradio_browser_object_zmask.py
+      - name: Retain object-Z-mask browser evidence
+        if: ${{ always() && matrix.shard == 'objects' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-gradio-object-zmask-browser
+          path: |
+            /tmp/studio-object-zmask-evidence/*.png
+            /tmp/studio-object-zmask-evidence/*.json
+            /tmp/adventure-studio/gradio.log
+          if-no-files-found: ignore
