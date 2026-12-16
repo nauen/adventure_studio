@@ -11,7 +11,7 @@ def validate_cue_handoffs(cues):
     """Reject missing targets and native chains that can recurse without yielding."""
     from .scumm_cue_condition import cue_call_values, walk_cue_actions
     from .scumm_cue_repeat import CueRepeatAction
-    from .scumm_project import DelayStep, RoomCueStep, room_cue_inputs
+    from .scumm_project import DelayStep, RoomCueStep, room_cue_inputs, room_cue_temporaries
     from .scumm_frame_wait import WaitScriptUpdates
 
     def waits_before_handoff(steps):
@@ -41,7 +41,7 @@ def validate_cue_handoffs(cues):
                 if target is source:
                     raise ValueError(f"{source.label}: Benutze für denselben Ablauf die Wiederholung oder den normalen Abschluss.")
                 if step.operation == "start":
-                    cue_call_values(room_cue_inputs(target), step.argument_bindings)
+                    cue_call_values(room_cue_inputs(target), step.argument_bindings, locals=room_cue_temporaries(source))
                     if not yielded:
                         edges.add((target.room, target.id))
             if ((isinstance(action, DelayStep) and action.seconds > 0)
