@@ -89,3 +89,49 @@ class LanguageExpansionTest(TestCase):
             parse_studio_project_with_catalog(combo)
         with self.assertRaisesRegex(ValueError, "vorhandenen Katalog"):
             canonical_studio_project(story, language_expansion=part)
+
+    def test_all_playable_studio_export_buttons_block_pending_language(self):
+        import gradio
+        from adventure_studio.studio_gradio import make_app
+
+        draft = begin_language_expansion(self.catalog, self.current, "tr")
+        callbacks = {getattr(entry.fn, "__name__", ""): entry for entry in make_app().fns.values()}
+        for name in ("export_scumm", "native_game", "native_inspection_game"):
+            callback = callbacks[name]
+            args = [None] * (len(callback.inputs) - 1) + [draft]
+            with self.subTest(export=name), self.assertRaisesRegex(gradio.Error, "noch ein Entwurf"):
+                callback.fn(*args)
+
+    def test_draft_remains_bound_to_the_same_project_and_attachment(self):
+        import gradio
+        from tempfile import TemporaryDirectory
+        from adventure_studio.scumm_project import parse_document
+        from adventure_studio.studio_gradio import make_app
+        from adventure_studio.studio_language_catalog import current_source_texts
+        from adventure_studio.studio_project import parse_studio_project_with_language_expansion
+        from adventure_studio.studio_sequences import compose_story_project
+
+        story = (Path(__file__).parents[1] / "examples" / "mini_story.json").read_text()
+        native = compose_story_project(story)
+        doc = parse_document(native)
+        texts = current_source_texts(doc, story)
+        base = new_language_catalog("de", ("en",))
+        for key, source in texts.items():
+            base = put_catalog_entry(base, texts, key, source, {"en": f"Saved {key}"})
+        callbacks = {getattr(entry.fn, "__name__", ""): entry.fn for entry in make_app().fns.values()}
+        with TemporaryDirectory() as work:
+            path = str(Path(work) / "base.json")
+            Path(path).write_text(canonical_catalog_json(base))
+            created = callbacks["begin_expansion"](story, native, True, path, None, None, "tr")
+            draft, owner = created[:2]
+            self.assertEqual(owner, (doc.id, path))
+            key = next(iter(texts))
+            selection = callbacks["choose_expansion_line"](story, native, True, path, draft, owner, key)[-1]
+            saved = callbacks["save_expansion_line"](story, native, True, path, draft, owner, key,
+                                                      selection, "Yeni metin")[0]
+            self.assertEqual(saved.lines[0].text, "Yeni metin")
+            with self.assertRaisesRegex(gradio.Error, "ursprünglichen Katalog"):
+                callbacks["studio_download"](story, native, path, saved, (doc.id, "foreign.json"))
+            project_path = callbacks["studio_download"](story, native, path, saved, owner)
+            _, _, old_catalog, restored = parse_studio_project_with_language_expansion(Path(project_path).read_text())
+            self.assertEqual((old_catalog, restored), (canonical_catalog_json(base), saved))

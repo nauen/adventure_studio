@@ -1263,19 +1263,24 @@ def make_app():
                 saved_catalog = Path(tempfile.mkdtemp(prefix="adventure-studio-language-")) / "language-catalog.json"
                 saved_catalog.write_text(catalog, encoding="utf-8")
                 catalog_path = str(saved_catalog)
+            origin = (parse_document(native_raw).id, catalog_path) if expansion is not None else None
             native_choices = native_selectors(native_raw)
             use_form = native_use_fields(native_raw, native_choices[0]["value"],
                                          native_choices[1]["value"], None, None)
             return (story_raw, None, *selectors(story_raw), "Gemeinsames Studio-Projekt geladen",
                     native_raw, True, *native_choices,
                     "Story, Actors, Costumes und Interaktionen gemeinsam geladen",
-                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None, catalog_path, expansion,
+                    gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None,
+                    gr.update(value=catalog_path, interactive=expansion is None), expansion, origin,
                     *use_form, inventory_handover_summary(native_raw))
         except (ValueError, OSError) as error:
             raise gr.Error(f"Studio-Projekt kann nicht geladen werden: {error}") from error
 
-    def studio_download(story_raw, native_raw, translation_file, language_expansion=None):
+    def studio_download(story_raw, native_raw, translation_file, language_expansion=None, expansion_owner=None):
         try:
+            if language_expansion is not None and (
+                    native_raw is None or expansion_owner != (parse_document(native_raw).id, translation_file)):
+                raise ValueError("Bitte den Sprachentwurf mit seinem ursprünglichen Katalog speichern.")
             catalog = Path(translation_file).read_text(encoding="utf-8") if translation_file else None
             combined = canonical_studio_project(story_raw, native_raw, catalog, language_expansion=language_expansion)
         except (ValueError, OSError) as error:
@@ -1289,6 +1294,7 @@ def make_app():
         state = gr.State(initial)
         pending = gr.State(None)
         language_expansion = gr.State(None)
+        language_expansion_owner = gr.State(None)
         with gr.Row():
             story_file = gr.File(label="Story-JSON öffnen", file_types=[".json"], type="filepath")
             export_button = gr.Button("Geprüfte Story exportieren", variant="primary")
@@ -2987,11 +2993,14 @@ def make_app():
                      recipe_result_scene, dialogue_topic_title, dialogue_topic_opening, dialogue_topic_items,
                      recipe_first, recipe_second, recipe_result_id, recipe_new_result]
         app.load(selectors, inputs=[state], outputs=refreshed)
-        def load_and_clear(file_path):
+        def load_and_clear(file_path, expansion=None):
+            if expansion is not None:
+                raise gr.Error("Bitte den Sprachentwurf zuerst abschließen oder das gemeinsame Projekt speichern und wechseln.")
             raw, *rest = load_file(file_path)
             return (raw, None, *rest)
 
-        story_file.change(load_and_clear, inputs=[story_file], outputs=[state, pending, *refreshed, report])
+        story_file.change(load_and_clear, inputs=[story_file, language_expansion],
+                          outputs=[state, pending, *refreshed, report])
         scene_select.input(scene_fields, inputs=[state, scene_select], outputs=[scene_title, scene_description])
         scene_select.input(safe_render_scene, inputs=[state, scene_select], outputs=[preview])
         def update_room_objects(raw, scene_id):
@@ -3239,7 +3248,7 @@ def make_app():
 
         bind_custom_verbs(native_state, native_verb, native_sequence, native_translation_file)
         load_language_editor, language_editor_outputs = bind_language_editor(
-            state, native_state, native_linked, native_translation_file)
+            state, native_state, native_linked, native_translation_file, language_expansion, language_expansion_owner)
 
         from .scumm_cursor import import_cursor_png, preview_cursor
 
@@ -3357,7 +3366,9 @@ def make_app():
                                native_file_switch_target, native_file_switch_open,
                                native_file_switch_confirm, native_file_switch_cancel]
 
-        def request_native_file_load(path, raw, line, direction, sequence, session, scal_slot):
+        def request_native_file_load(path, raw, line, direction, sequence, session, scal_slot, expansion=None):
+            if path and expansion is not None:
+                raise gr.Error("Bitte den Sprachentwurf zuerst abschließen oder das gemeinsame Projekt speichern und wechseln.")
             if not path:
                 return (gr.skip(),) * len(native_file_outputs)
             entries = (unsaved_dialogue_speaking_draft_entries(
@@ -3382,7 +3393,7 @@ def make_app():
             native_file.change, request_native_file_load,
             [native_file, native_state, native_dialogue_animation_line,
              native_dialogue_direction, native_dialogue_speaking_sequence,
-             native_dialogue_draft_session, native_scal_slot], native_file_outputs, native_state)
+             native_dialogue_draft_session, native_scal_slot, language_expansion], native_file_outputs, native_state)
         walkbox_history.reset_on_load(native_file_switch_confirm.click, native_load_with_drafts,
                                       [native_pending_file, native_scal_slot], native_file_outputs, native_state)
 
@@ -9195,6 +9206,7 @@ def make_app():
         studio_file_outputs = [state, pending, *refreshed, report,
                                native_state, native_linked, *native_outputs, native_report,
                                native_dialogue_template_select, *scal_form_outputs, native_translation_file, language_expansion,
+                               language_expansion_owner,
                                *native_use_form, native_use_consumptions, *condition_outputs, *pointer_outputs,
                                *camera_fields, *language_editor_outputs]
 
@@ -9209,13 +9221,17 @@ def make_app():
             # response. Do not rely on an asynchronous room refresh on open.
             condition = native_condition_update(raw, identity, room, None, None)
             opened = (*result[:index], *scal, *result[index + 1:])
-            catalog_path = opened[studio_file_outputs.index(native_translation_file)]
+            catalog_path = opened[studio_file_outputs.index(native_translation_file)]["value"]
+            draft = opened[studio_file_outputs.index(language_expansion)]
+            origin = opened[studio_file_outputs.index(language_expansion_owner)]
             return (*opened, *condition, *pointer_fields(raw), *native_camera_fields(raw, room),
-                    *load_language_editor(opened[0], raw, catalog_path))
+                    *load_language_editor(opened[0], raw, catalog_path, draft, origin))
 
         walkbox_history.reset_on_load(studio_file.change, studio_load_with_room_forms,
                                       [studio_file, native_scal_slot], studio_file_outputs, native_state)
-        studio_save_button.click(studio_download, [state, native_state, native_translation_file, language_expansion], [studio_download_file])
+        studio_save_button.click(studio_download,
+                                 [state, native_state, native_translation_file, language_expansion, language_expansion_owner],
+                                 [studio_download_file], concurrency_id="language-editor", concurrency_limit=1)
     return app
 
 
