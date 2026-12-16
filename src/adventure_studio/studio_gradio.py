@@ -5308,6 +5308,17 @@ def make_app():
             # reset after the new label appears would discard the typed beat.
             return gr.skip(), gr.skip(), gr.skip()
 
+        def action_position_fields(kind):
+            if kind == ACTION_BAR_POSITION_LABELS["restore_position"]:
+                return gr.update(visible=False), gr.update(visible=False)
+            if kind == ACTION_BAR_POSITION_LABELS["move"]:
+                return (gr.update(visible=True, label="X-Anker in der Spielleiste (0–319)"),
+                        gr.update(visible=True, label="Y-Oberkante in der Spielleiste (144–199)"))
+            return gr.skip(), gr.skip()
+
+        native_kind.input(action_position_fields, [native_kind], [native_move_x, native_move_y],
+                          preprocess=False, queue=False, show_progress="hidden")
+
         native_kind.input(music_action_defaults, [native_kind], [native_amount, native_move_x, native_move_y],
                           trigger_mode="always_last", show_progress="hidden")
 
