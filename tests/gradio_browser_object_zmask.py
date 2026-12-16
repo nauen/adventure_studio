@@ -418,11 +418,15 @@ def main() -> None:
                 expect(selection).to_have_value("Door", timeout=12000)
                 third_png = root / "door-third.png"
                 Image.new("RGB", (16, 16), room.palette[2]).save(third_png)
+                import_image = page.locator("#native-object-third-add")
+                expect(import_image).to_be_disabled(timeout=5000)
                 with page.expect_file_chooser() as chooser:
                     page.locator("#native-object-third-file").click()
                 chooser.value.set_files(str(third_png))
-                page.locator("#native-object-third-add").click()
+                expect(import_image).to_be_enabled(timeout=30000)
+                import_image.click()
                 expect(report).to_have_value(re.compile(r"IM03 für Door gespeichert"), timeout=30000)
+                expect(import_image).to_be_disabled(timeout=30000)
                 # This opens a local dropdown, not a document navigation.
                 # The option and subsequent export assertions remain the gate.
                 selection.click(no_wait_after=True)
