@@ -47,7 +47,7 @@ jobs:
           done
           cat /tmp/actor-decisions/studio.log
           exit 1
-      - name: Reopen the exact authored project at 1440 and 430 pixels
+      - name: Adjust only the measured wait in Studio, reopen at 1440 and 430 pixels
         run: python tests/check_v6_live_actor_decisions.py browser /tmp/actor-decisions /tmp/actor-authored.studio.json
       - name: Replay both movement outcomes and the two original endings
         run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_live_actor_decisions.py native /tmp/actor-decisions

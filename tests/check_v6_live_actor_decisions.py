@@ -8,7 +8,8 @@ import time
 from zipfile import ZipFile
 
 from adventure_studio.scumm_cue_condition import BRANCH_CUE_KIND, BranchCue
-from adventure_studio.scumm_project import parse_document
+from adventure_studio.scumm_frame_wait import FRAME_WAIT_KIND, WaitScriptUpdates
+from adventure_studio.scumm_project import DelayStep, parse_document
 from adventure_studio.scumm_room_notice import DEBUG_CHECKPOINT_KIND
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import (
@@ -38,7 +39,7 @@ def fixture(work):
     for step, kind, fields in (
         (1, "Spielvariable setzen", dict(target_id="var:" + RESULT, amount=0)),
         (2, "Actor laufen lassen", dict(target_id=ROBOT, x=56, y=135)),
-        (3, "Warten", dict(amount=1)),
+        (3, FRAME_WAIT_KIND, dict(amount=4)),
         (4, BRANCH_CUE_KIND, {}),
         (5, "Auf Actor warten", dict(target_id=ROBOT)),
         (6, BRANCH_CUE_KIND, {}),
@@ -69,9 +70,10 @@ def fixture(work):
     return story, raw
 
 
-def verify(raw):
+def verify(raw, *, prior=False):
     cue, = (c for c in parse_document(raw).room_cues if c.label == CUE and c.room == ROOM)
     assert len(cue.steps) == 8
+    assert cue.steps[2] == (DelayStep(1) if prior else WaitScriptUpdates(4))
     for position, kind, _, value, operator, _ in CHANGES:
         branch = cue.steps[position - 1]
         assert isinstance(branch, BranchCue)
@@ -92,7 +94,10 @@ def browser(output):
         seed.write_text(canonical_studio_project(story, raw))
     else:
         story, raw = parse_studio_project(frozen.read_text())
-        verify(raw)
+        verify(raw, prior=True)
+        frozen_cue, = (c for c in parse_document(raw).room_cues if c.label == CUE and c.room == ROOM)
+        expected = edit_room_cue_action(raw, ROOM, frozen_cue.id, "steps", "replace", 2,
+                                        kind=FRAME_WAIT_KIND, amount=4)
         seed.write_bytes(frozen.read_bytes())
     with sync_playwright() as pw:
         app = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
@@ -113,6 +118,22 @@ def browser(output):
                 def pick(number):
                     page.locator("#room-cue-step [role=combobox]").click()
                     page.locator("#room-cue-step").get_by_role("option", name=re.compile(rf"^{number}\. ")).click()
+
+                if frozen is not None:
+                    pick(3)
+                    action = page.locator("#room-cue-action [role=combobox]")
+                    if width == 1440:
+                        expect(action).to_have_value("Warten")
+                        expect(amount).to_have_value("1")
+                        select(page, "room-cue-action", FRAME_WAIT_KIND)
+                        expect(page.locator("#room-cue-value")).to_contain_text("Spielbilder")
+                        amount.fill("4")
+                        amount.press("Tab")
+                        page.locator("#room-cue-replace").click()
+                        expect(page.locator("#room-cue-status textarea")).to_have_value("Aktionen gespeichert: 8 Schritte.")
+                        pick(3)
+                    expect(action).to_have_value(FRAME_WAIT_KIND)
+                    expect(amount).to_have_value("4")
 
                 for index, _, caption, value, _, comparison_label in CHANGES:
                     label = f"{caption}: {DISPLAY}"
@@ -142,6 +163,8 @@ def browser(output):
                     download(page, "studio-project-save", "studio-project-download", destination)
                 saved_story, saved_raw = parse_studio_project(destination.read_text())
                 assert saved_story == story
+                if frozen is not None:
+                    assert parse_document(saved_raw) == parse_document(expected)
                 verify(saved_raw)
                 download(page, "native-game-export-button", "native-game-export-file", output / f"{width}.zip")
             except Exception:
@@ -153,7 +176,7 @@ def browser(output):
         app.close()
     assert saved.read_bytes() == mobile.read_bytes()
     if frozen is not None:
-        assert saved.read_bytes() == frozen.read_bytes()
+        assert saved.read_bytes() != frozen.read_bytes()
     archive = output / "430.zip"
     assert (output / "1440.zip").read_bytes() == archive.read_bytes()
     with ZipFile(archive) as bundle:
