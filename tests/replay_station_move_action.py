@@ -1,7 +1,6 @@
 """Observe the old and new native keys in the exact Studio download."""
 from hashlib import sha256
 import json
-from functools import partial
 import os
 from pathlib import Path
 import subprocess
@@ -15,8 +14,8 @@ from adventure_studio.scumm_station_probe import PANELS, run as play_station
 from replay_station_authored_animation_marker import click
 
 
-VERB_STRIP = (210, 524, 280, 548)
-WITNESS = (428, 287, 692, 320)
+SENTENCE = (388, 473, 641, 497)
+WITNESS = (268, 273, 770, 338)
 
 
 def observe(output, process):
@@ -56,22 +55,41 @@ def observe(output, process):
     def command(label, point, active):
         walk()
         start = shot()
-        act(point)
+        click(point)
+        park()
         if active:
-            seen = wait(label, lambda frame: delta(start, frame, WITNESS) >= 100)
-            wait(label + "-clear", lambda frame: delta(start, frame, WITNESS) < 30)
-            return delta(start, seen, WITNESS)
+            wait(label + "-selected", lambda frame: delta(start, frame, SENTENCE) >= 30)
+        else:
+            time.sleep(.3)
+        before_panel = shot()
+        click(panel)
+        park()
+        if active:
+            observed = 0
+            def response(frame):
+                nonlocal observed
+                observed = max(observed, delta(before_panel, frame, WITNESS))
+                return observed >= 100
+            try:
+                seen = wait(label, response)
+                wait(label + "-clear", lambda frame: delta(before_panel, frame, WITNESS) < 30)
+            except AssertionError:
+                before_panel.save(output / (label + "-before-click.png"))
+                print(f"{label}: response pixel maximum={observed}; panel={panel}; verb={point}", flush=True)
+                raise
+            return delta(before_panel, seen, WITNESS)
         limit = time.monotonic() + 1.8
         peak = 0
         while time.monotonic() < limit:
             peak = max(peak, delta(start, shot(), WITNESS))
             time.sleep(.04)
+        shot().save(output / f"{label}.png")
         assert peak < 45, f"{label} still dispatched the moved action: {peak}"
         return peak
 
     click(panel)
     walk()
-    time.sleep(.6)
+    time.sleep(2)
     initial = wait("initial-action", lambda frame: ink(frame, old_label) >= 75 and ink(frame, new_label) < 35)
     one = command("old-position-before-moving", old_button, True)
     act((399, 552))
