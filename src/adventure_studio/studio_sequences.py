@@ -101,7 +101,7 @@ from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_
                                      ROOM_POSITION_PREFIXES, ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX,
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorCurrentAnimationPredicate, ActorFacingPredicate, INVENTORY_POSSESSED, WALKBOX_PREDICATES,
                                      OBJECT_CLASS, UNTOUCHABLE_CLASS, ObjectClassPredicate,
-                                     INVENTORY_COUNT_TARGET, INVENTORY_OWNER_SUFFIX, is_inventory_condition, RoomPositionPredicate, InventoryCountPredicate, NativePredicate,
+                                     INVENTORY_COUNT_TARGET, INVENTORY_POSITION_PREFIX, EMPTY_INVENTORY_POSITION, INVENTORY_OWNER_SUFFIX, is_inventory_condition, RoomPositionPredicate, InventoryCountPredicate, InventoryPositionPredicate, NativePredicate,
                                      RuntimePredicate, native_predicate_target)
 from .scumm_actor_movement_animation import (ActorMovementAnimationStep, MOVEMENT_ANIMATION_KINDS,
                                                movement_animation_choices)
@@ -5081,6 +5081,10 @@ def _native_condition_label(predicate: RuntimePredicate, room_cue_label: str | N
         end = predicate.right
         target = end.resource if end.resource is not None else f"Raumpunkt {end.point}"
         return f"Abstand: {predicate.subject} zu {target} {predicate.operator} {predicate.value}"
+    if isinstance(predicate, InventoryPositionPredicate):
+        owner = predicate.owner or "Spielfigur"
+        item = "leer" if predicate.subject == EMPTY_INVENTORY_POSITION else predicate.subject
+        return f"Inventar von {owner}: Platz {predicate.value} {predicate.operator} {item}"
     if isinstance(predicate, InventoryCountPredicate):
         label = "Inventaranzahl" if predicate.owner is None else f"Inventaranzahl von {predicate.owner}"
         return f"{label} {predicate.operator} {predicate.value}"
@@ -5223,7 +5227,7 @@ def sequence_condition_form(document: GameDocument, identity: str | None) -> tup
     if sequence is None:
         return (None, 0, "==", None, 0, "==", "and")
     operator = sequence.condition_operator
-    if isinstance(sequence.condition_native, (InventoryCountPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate, DistancePredicate)):
+    if isinstance(sequence.condition_native, (InventoryCountPredicate, InventoryPositionPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate, DistancePredicate)):
         target, state, operator = (native_predicate_target(sequence.condition_native),
                                    sequence.condition_native.value, sequence.condition_native.operator)
     elif isinstance(sequence.condition_native, ObjectClassPredicate):
@@ -5458,6 +5462,9 @@ def _primary_condition(target: str | None, state, operator: str = "==", *, objec
             raise ValueError("Für die Inventarbedingung eine vorhandene Figur wählen.")
         if base == INVENTORY_COUNT_TARGET:
             predicate = InventoryCountPredicate(operator, int(state), owner or None)
+        elif base.startswith(INVENTORY_POSITION_PREFIX):
+            predicate = InventoryPositionPredicate(base.removeprefix(INVENTORY_POSITION_PREFIX),
+                                                   operator, int(state), owner or None)
         else:
             if state not in (0, 1) or operator != "==":
                 raise ValueError("Die Besitzprüfung benötigt 0 (nein) oder 1 (ja).")
@@ -5574,7 +5581,7 @@ def _base_identity(sequence: InteractionSequence) -> str:
         base += f"|item:{sequence.use_item_id}"
     if sequence.condition_native is not None:
         predicate = sequence.condition_native
-        if isinstance(predicate, (InventoryCountPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate, DistancePredicate)):
+        if isinstance(predicate, (InventoryCountPredicate, InventoryPositionPredicate, RoomPositionPredicate, ActorAnimationCountPredicate, ActorLayerPredicate, DistancePredicate)):
             base += f"|{native_predicate_target(predicate)}|{predicate.value}|{predicate.operator}"
         elif isinstance(predicate, ObjectClassPredicate):
             base += f"|{native_predicate_target(predicate)}|{predicate.class_id}"

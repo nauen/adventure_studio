@@ -6087,7 +6087,7 @@ def make_app():
                                        relative_distance_choices, relative_distance_selection)
         from .scumm_actor_movement_animation import movement_animation_choices
         from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT_PREFIX, ACTOR_LAYER_PREFIX, ACTOR_ELEVATION_PREFIX, ACTOR_SCALE_X_PREFIX, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_FACING_LABELS, ACTOR_MOVING, ACTOR_IN_ROOM, ACTIVE_PLAYER,
-                                              ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSSESSED, OBJECT_CLASS,
+                                              ROOM_POSITION_PREFIXES, INVENTORY_COUNT_TARGET, INVENTORY_POSITION_PREFIX, EMPTY_INVENTORY_POSITION, INVENTORY_POSSESSED, OBJECT_CLASS,
                                               INVENTORY_OWNER_SUFFIX, INVENTORY_POSSESSED_PREFIX,
                                               inventory_condition_target, is_inventory_condition,
                                               ROOM_CUE_RUNNING, ROOM_OBJECT_SCRIPT_RUNNING)
@@ -6136,6 +6136,8 @@ def make_app():
         def condition_value_label(target):
             if target == INVENTORY_COUNT_TARGET:
                 return "Anzahl Gegenstände"
+            if isinstance(target, str) and target.startswith(INVENTORY_POSITION_PREFIX):
+                return "Position in der Inventarreihenfolge (ab 1)"
             if isinstance(target, str) and target.startswith(INVENTORY_POSSESSED_PREFIX):
                 return "Gegenstand im Inventar (1 = Ja, 0 = Nein)"
             if is_actor_room_condition(target):
@@ -6242,6 +6244,8 @@ def make_app():
         def operator_choices(target):
             if (isinstance(target, str) and target.startswith("mark:")) or is_animation_condition(target) or (isinstance(target, str) and target.startswith(INVENTORY_POSSESSED_PREFIX)):
                 return ["=="]
+            if isinstance(target, str) and target.startswith(INVENTORY_POSITION_PREFIX):
+                return ["==", "!="]
             return [*numeric_comparisons, membership_label] if variable_value(target) else numeric_comparisons
 
         def operator_control(target, operator, **kwargs):
@@ -6410,6 +6414,9 @@ def make_app():
             boxes = walkbox_condition_choices(document, room, action_room)
             inventory = [(f"Im Inventar: {item.label} ({item.id})", f"native:{INVENTORY_POSSESSED}:{item.id}")
                          for origin in document.rooms for item in origin.hotspots if item.pickup]
+            inventory_slots = [("Inventarplatz ist leer", INVENTORY_POSITION_PREFIX + EMPTY_INVENTORY_POSITION),
+                               *((f"Inventarplatz: {item.label or item.id} ({origin.name})", INVENTORY_POSITION_PREFIX + item.id)
+                                 for origin in document.rooms for item in origin.hotspots if item.pickup)]
             cue_states = [(f"{cue.label} {label}", f"native:{ROOM_CUE_RUNNING}:{cue.id}:{value}")
                           for cue in available_room_cues(document.room_cues, room)
                           for value, label in (("running", "läuft"), ("stopped", "läuft nicht"))]
@@ -6420,7 +6427,7 @@ def make_app():
                 for value, label in (("running", "läuft"), ("stopped", "läuft nicht"))
             ]
             primary_choices = [("Immer ausführen", None), *choices,
-                               ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *sounds,
+                               ("Anzahl im Inventar", INVENTORY_COUNT_TARGET), *inventory, *inventory_slots, *sounds,
                                *player_checks, *actor_rooms, *actor_walkboxes, *actor_regions, *actor_motion, *actor_markers, *actor_positions, *actor_depths, *distances, *object_positions, *object_classes, *room_membership, *actor_facings, *actor_costumes, *actor_animations, *cue_states, *object_scripts]
             secondary_choices = [("Keine", None), *choices]
             extras = sequence_additional_conditions(document, identity)
@@ -6504,7 +6511,8 @@ def make_app():
             fields_visible = not has_named_condition_value(target)
             return (condition_resource_widget(document, walkbox_condition_choices(document, room, action_room),
                                               target, None, room),
-                    gr.update(label=condition_value_label(target)),
+                    gr.update(label=condition_value_label(target), **({"value": 1} if isinstance(target, str)
+                                                                        and target.startswith(INVENTORY_POSITION_PREFIX) else {})),
                     gr.update(visible=fields_visible and not is_object_class_condition(target)
                               and not is_animation_condition(target)),
                      *point_fields(None, None))
@@ -6526,7 +6534,9 @@ def make_app():
 
         def choose_condition_target(target, reference, operator):
             # Leave an in-progress list alone when moving between game values.
-            if operator_choices(target) == ["=="] or (operator == "one_of" and not variable_value(target)):
+            if (operator_choices(target) == ["=="] or (operator == "one_of" and not variable_value(target))
+                    or (isinstance(target, str) and target.startswith(INVENTORY_POSITION_PREFIX)
+                        and operator not in ("==", "!="))):
                 operator = "=="
             return (*operand_visibility(target, reference, operator), operator_control(target, operator))
 

@@ -88,7 +88,7 @@ from .scumm_proximity import DISTANCE_KIND, DistanceEndpoint, DistancePredicate
 from .scumm_native_predicates import (ACTOR_ANIMATION_COUNT, ACTOR_LAYER, ACTOR_ELEVATION, ACTOR_SCALE_X, ACTOR_COSTUME, ACTOR_CURRENT_ANIMATION, ACTOR_FACING, ACTOR_MOVING, ACTOR_IN_ROOM, ACTIVE_PLAYER, ROOM_POSITION,
                                      ASSIGNED_WALKBOX, GEOMETRIC_WALKBOX, INVENTORY_COUNT, INVENTORY_POSSESSED, OBJECT_CLASS,
                                      ActorAnimationCountPredicate, ActorLayerPredicate, ActorElevationPredicate, ActorCurrentScalePredicate, ActorCostumePredicate, ActorCurrentAnimationPredicate, ActorFacingPredicate, ObjectClassPredicate,
-                                     RoomPositionPredicate, InventoryCountPredicate, NativePredicate, RuntimePredicate,
+                                     RoomPositionPredicate, InventoryCountPredicate, InventoryPositionPredicate, INVENTORY_POSITION, EMPTY_INVENTORY_POSITION, NativePredicate, RuntimePredicate,
                                      actor_animation_index, native_predicate_dict, native_predicate_source)
 from .scumm_walk_target import FaceActorTargetStep, PlaceActorAtObjectStep, WalkActorTargetStep, validate_actor_target
 
@@ -3494,6 +3494,10 @@ def _validate_document(document: GameDocument) -> None:
                 left = [{(predicate.kind, predicate.owner): ((lo, hi),)}
                         for lo, hi in comparison_ranges(predicate.operator, predicate.value, 0, 65535)
                         if lo <= hi]
+            elif isinstance(predicate, InventoryPositionPredicate):
+                item_order = tuple(item.id for room in document.rooms for item in room.hotspots if item.pickup)
+                rank = 0 if predicate.subject == EMPTY_INVENTORY_POSITION else item_order.index(predicate.subject) + 1
+                left = regions((predicate.kind, predicate.owner, predicate.value), predicate.operator, rank)
             elif predicate.kind == INVENTORY_POSSESSED:
                 # An item can have one owner. Use distinct symbolic ranks only
                 # to compare authored guards, not as actual native actor IDs.
@@ -4407,6 +4411,11 @@ def parse_document(source: str) -> GameDocument:
                 comparison = _only(native, fields | {"owner"}, fields)
                 condition_native = InventoryCountPredicate(comparison["operator"], comparison["value"],
                                                            comparison.get("owner"))
+            elif isinstance(native, dict) and native.get("kind") == INVENTORY_POSITION:
+                fields = {"kind", "subject", "operator", "value"}
+                condition = _only(native, fields | {"owner"}, fields)
+                condition_native = InventoryPositionPredicate(condition["subject"], condition["operator"],
+                                                              condition["value"], condition.get("owner"))
             elif (isinstance(native, dict) and isinstance(native.get("kind"), str)
                   and native["kind"] in ROOM_POSITION):
                 fields = {"kind", "subject", "operator", "value"}
