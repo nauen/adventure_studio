@@ -3188,14 +3188,12 @@ def _validate_document(document: GameDocument) -> None:
                       or ((room.name, step.cue_id) not in room_cue_keys and step.cue_id not in global_ids)):
                     raise ValueError(f"{room.name}: Wähle einen vorhandenen Hintergrundablauf dieses Raums oder des Spiels.")
                 if step.result_target is not None:
-                    from .scumm_cue_result import validate_immediate_result
-                    if step.await_result:
-                        raise ValueError("Ein wartendes Ergebnis wird im aufrufenden Hintergrundablauf gespeichert.")
+                    from .scumm_cue_result import validate_awaited_result, validate_immediate_result
                     if local_cue_value(step.result_target) is not None or sequence.skippable:
-                        raise ValueError("Ein sofortiges Ergebnis braucht hier einen Spielwert und einen regulären Ablauf ohne Escape.")
+                        raise ValueError("Ein Ablaufergebnis braucht hier einen Spielwert und eine Interaktion ohne Escape.")
                     target = next(cue for cue in available_room_cues(document.room_cues, room.name)
                                   if cue.id == step.cue_id)
-                    validate_immediate_result(target)
+                    (validate_awaited_result if step.await_result else validate_immediate_result)(target)
                 if step.operation == "start" and step.argument_bindings != ():
                     target_cue = next(cue for cue in available_room_cues(document.room_cues, room.name)
                                       if cue.id == step.cue_id)

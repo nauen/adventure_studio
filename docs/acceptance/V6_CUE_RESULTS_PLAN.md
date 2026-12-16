@@ -50,7 +50,22 @@ ursprünglichen Enden und der Kontrollspielstand blieben erhalten.
 Der wartende Aufruf bleibt im lokalen Speicher seines Aufrufers und
 schreibt erst bei Abschluss; er liest nicht den geteilten Rückgabewert.
 Belegt sind Hintergrund-Aufrufer und Zielabläufe mit Werten,
-Entscheidungen und Wartepunkten. Normale Interaktionen als wartende
-Aufrufer, Escape, weitere Abschlussarten des Zielablaufs und
-gezieltes Speichern/Laden während eines noch wartenden Aufrufs sind
-damit nicht abgenommen.
+Entscheidungen und Wartepunkten. Escape, weitere Abschlussarten des Zielablaufs und gezieltes
+Speichern/Laden während eines noch wartenden Aufrufs sind damit nicht
+abgenommen.
+
+## Eine Objektaktion wartet auf das Ergebnis
+
+Bei einer normalen Objektinteraktion ohne Escape-Überspringen den
+gespeicherten Startschritt auswählen. „Auf … warten und Ergebnis
+speichern in“ verwendet denselben bestehenden Ergebniswert. Der nächste
+Schritt der Objektaktion beginnt erst nach dessen Zuweisung.
+
+In Station 7 führten Öffnen, Ziehen und Schließen dieselbe Messroutine
+mit verschiedenen Eingaben aus. Im unveränderten ScummVM wurde die
+darauffolgende sichtbare Aktion je nach Aufruf nach etwa 2,05 Sekunden
+ausgeführt. Die Spielentscheidung danach las 7, 24 oder 41. Beide
+ursprünglichen Enden und der Kontrollspielstand funktionierten weiter.
+Desktop und Handy speicherten und exportierten bytegleich:
+[Autoren- und Spielnachweis](https://github.com/nauen/adventure_studio/actions/runs/49805636983/artifacts/17005250836) (Spiel-ZIP
+SHA-256 `495bee93580211d3fe0929133fe89b7a9d6ef6f62c1f38d64ef8c57d7276226d`).

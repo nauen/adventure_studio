@@ -53,7 +53,7 @@ def validate_cue_handoffs(cues):
             if ((isinstance(action, DelayStep) and action.seconds > 0)
                     or (isinstance(action, WaitScriptUpdates) and action.frames > 0)):
                 yielded = True
-        room_cue_layout(source, awaited=awaited_slot_count(source, targets))
+        room_cue_layout(source, awaited=awaited_slot_count(source.steps, targets))
         if source.handoff_to is not None:
             target = targets.get(source.handoff_to)
             if target is None:

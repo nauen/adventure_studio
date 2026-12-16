@@ -35,11 +35,11 @@ def validate_awaited_result(cue):
                          "und Wartepunkten ohne eigene Wiederholung, Übergabe oder Stoppaktionen wählen.")
 
 
-def awaited_slot_count(cue, targets):
+def awaited_slot_count(steps, targets):
     """Reuse the same local scratch in mutually exclusive or successive calls."""
     from .scumm_cue_condition import walk_cue_actions
     from .scumm_project import RoomCueStep, room_cue_inputs, room_cue_temporaries
 
     return max((len(room_cue_inputs(targets[step.cue_id])) + len(room_cue_temporaries(targets[step.cue_id]))
-                for step in walk_cue_actions(cue.steps) if isinstance(step, RoomCueStep) and step.await_result),
+                for step in walk_cue_actions(steps) if isinstance(step, RoomCueStep) and step.await_result),
                default=0)

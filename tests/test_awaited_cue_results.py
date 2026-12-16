@@ -49,7 +49,7 @@ class AwaitedCueResultsTest(TestCase):
         owner = next(c for c in doc.room_cues if c.id == self.owner)
         worker = next(c for c in doc.room_cues if c.id == self.worker)
         self.assertIn(DelayStep(2), worker.steps)
-        self.assertEqual(awaited_slot_count(owner, {self.worker: worker}), 2)
+        self.assertEqual(awaited_slot_count(owner.steps, {self.worker: worker}), 2)
         room = next(item for item in doc.rooms if item.name == self.room)
         text = inject_interaction_sequences(scummc_room_source(room), room.name, doc.interaction_sequences,
                                             doc.actors, doc.costumes, room, doc.sound_assets,

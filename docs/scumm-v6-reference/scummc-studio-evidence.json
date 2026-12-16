@@ -5096,15 +5096,16 @@
       ],
       "bereich": "Spielablauf",
       "status": "Teilbelegt",
-      "studio": "Interaktionsschritt → Hintergrundablauf starten → Startwerte für diesen Aufruf; nur deklarierte Eingaben, feste Zahl oder vorhandener Spielwert. Standard pro Eingabe wiederherstellbar. Ein abschlussfähiger Ablauf ohne Wartepunkt liefert auf Wunsch seinen Ergebniswert an den gewählten Spielwert des Aufrufers. Beim gespeicherten Startschritt eines Hintergrundablaufs kann der Aufrufer auf das eigene Ergebnis warten und es in einem Spielwert oder temporären Wert speichern.",
-      "export": "Der gleiche lokale Ablauf übernimmt 7, 24 oder den bisherigen Wert 41. Wert 24 bleibt nach Quelländerung 63 erhalten; ursprüngliche Eingabe 41, beide Station-7-Enden und Kontrollspielstand unverändert. Desktop- und Handy-Export bytegleich. Station 7 verwendet den temporären Rückgabewert in einer sichtbaren Entscheidung: 7, 24 und 41 in drei regulären Interaktionen, bei bytegleichen Desktop-/Handy-Exporten. Zwei gleichzeitige Aufrufer bekommen im selben Station-7-Export die Werte 7 und 24; ein vorzeitig gestoppter Aufrufer behält 90. Desktop/Handy exportieren bytegleich.",
-      "offen": "Allgemeine Ausdrücke und weitere Aufrufkontexte separat prüfen. Wartende Ergebnisse aus Interaktionen, Escape und weitere Ablaufabschlüsse sind nicht abgenommen.",
+      "studio": "Interaktionsschritt → Hintergrundablauf starten → Startwerte für diesen Aufruf; nur deklarierte Eingaben, feste Zahl oder vorhandener Spielwert. Standard pro Eingabe wiederherstellbar. Ein abschlussfähiger Ablauf ohne Wartepunkt liefert auf Wunsch seinen Ergebniswert an den gewählten Spielwert des Aufrufers. Beim gespeicherten Startschritt eines Hintergrundablaufs kann der Aufrufer auf das eigene Ergebnis warten und es in einem Spielwert oder temporären Wert speichern. Eine reguläre Objektinteraktion kann ebenfalls auf diesen Ergebniswert warten und danach fortfahren.",
+      "export": "Der gleiche lokale Ablauf übernimmt 7, 24 oder den bisherigen Wert 41. Wert 24 bleibt nach Quelländerung 63 erhalten; ursprüngliche Eingabe 41, beide Station-7-Enden und Kontrollspielstand unverändert. Desktop- und Handy-Export bytegleich. Station 7 verwendet den temporären Rückgabewert in einer sichtbaren Entscheidung: 7, 24 und 41 in drei regulären Interaktionen, bei bytegleichen Desktop-/Handy-Exporten. Zwei gleichzeitige Aufrufer bekommen im selben Station-7-Export die Werte 7 und 24; ein vorzeitig gestoppter Aufrufer behält 90. Desktop/Handy exportieren bytegleich. Drei Objektaktionen lesen nach ihrem Wartepunkt in Station 7 sichtbar 7, 24 oder 41 bei bytegleichen Desktop-/Handy-Exporten.",
+      "offen": "Allgemeine Ausdrücke und weitere Aufrufkontexte separat prüfen. Escape und weitere Ablaufabschlüsse sind nicht abgenommen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_parse.y#L1699-L1732",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/48567421493/artifacts/16415607419",
         "https://github.com/nauen/adventure_studio/actions/runs/48568776818/artifacts/16415729039",
         "https://github.com/nauen/adventure_studio/actions/runs/49778408013/artifacts/16989947224",
-        "https://github.com/nauen/adventure_studio/actions/runs/49799471828/artifacts/17001063965"
+        "https://github.com/nauen/adventure_studio/actions/runs/49799471828/artifacts/17001063965",
+        "https://github.com/nauen/adventure_studio/actions/runs/49805636983/artifacts/17005250836"
       ]
     },
     "object-starting-image": {

@@ -1593,10 +1593,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                      temporaries[local_cue_value(value)] if local_cue_value(value) is not None
                      else game_variable_symbol(value[4:]) for value in values)
 
-    def await_cue_result(step, indent, temporaries):
+    def await_cue_result(step, indent, temporaries=None):
         from .scumm_cue_local_layout import awaited_symbol
         from .scumm_project import room_cue_temporaries
 
+        temporaries = temporaries or {}
         cue = cues[step.cue_id]
         inputs = room_cue_inputs(cue)
         captured = {name: awaited_symbol(index) for index, name in enumerate(inputs)}
@@ -1907,7 +1908,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                             for cue in definitions.values() if cue.scope == "room")
     for cue in definitions.values():
         signature, captured = cue_signature(cue)
-        layout = room_cue_layout(cue, awaited=awaited_slot_count(cue, cues))
+        layout = room_cue_layout(cue, awaited=awaited_slot_count(cue.steps, cues))
         temporaries = layout.temporary_symbols()
         actions = "".join(cue_action(step, "        ", captured, temporaries, cue.repetitions,
                                      cue.repeat_until_stopped) for step in cue.steps)
@@ -2489,7 +2490,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, (MusicLoopStep, ClearMusicLoopStep)):
                 instructions.append(f"            {native_music_loop(step)}\n")
             elif isinstance(step, RoomCueStep):
-                if step.operation in SCRIPT_CACHE_OPCODES:
+                if step.await_result:
+                    instructions.append(await_cue_result(step, "            "))
+                elif step.operation in SCRIPT_CACHE_OPCODES:
                     opcode = SCRIPT_CACHE_OPCODES[step.operation]
                     instructions.append(f"            {opcode}({cue_symbols[step.cue_id]});\n")
                 elif step.operation == "start":
@@ -3304,6 +3307,11 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 declaration = f"            int ASSceneLease{channel};\n"
                 if declaration not in segment:
                     declarations += declaration
+        from .scumm_cue_local_layout import awaited_symbol
+        slots = max((awaited_slot_count(item.steps, cues) for item in active
+                     if item.hotspot_id == sequence.hotspot_id), default=0)
+        declarations += "".join(f"            int {awaited_symbol(index)};\n" for index in range(slots)
+                                if f"int {awaited_symbol(index)};" not in segment)
         if declarations:
             segment = segment.replace(verb_marker, verb_marker + declarations, 1)
         # Keep declarations ahead of every case, including later groups.
@@ -3312,7 +3320,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                   "            int ASUseVariant;",
                                   "            int ASMusicPositionDone;", "            int ASMusicWaitBeat;",
                                   "            int ASMusicPrevious", "            int ASAnimationWaitLeft;",
-                                  "            int ASCommittedSteps;", branch_declaration, "            int ASSceneLease"), insertion):
+                                  "            int ASCommittedSteps;", branch_declaration, "            int ASSceneLease",
+                                  "            int ASAwaitLocal"), insertion):
             insertion = segment.index("\n", insertion) + 1
         if extend_talk or extend_walk or extend_look:
             insertion = segment.index(case_marker) + len(case_marker)
