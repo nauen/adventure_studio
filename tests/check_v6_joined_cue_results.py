@@ -93,6 +93,13 @@ def author(output):
                 expect(page.locator("#room-cue-result-source [role=combobox]")).to_have_value(f"Temporär: {TEMP}")
                 for name, result, _ in CALLS:
                     select(page, "room-cue-select", name)
+                    # The cue picker itself updates immediately; the backend
+                    # then replaces its heading and clears the old step index
+                    # in one update. Do not select from the previous cue's
+                    # still-visible list (the first two share the same label).
+                    expect(page.get_by_role("combobox", name=f"Ergebnis von {name}", exact=True)).to_be_visible()
+                    expect(page.locator("#room-cue-step [role=combobox]")).to_have_value("")
+                    expect(page.locator("#room-cue-call-result-target [role=combobox]")).not_to_be_visible()
                     number = step_index(name) + 1
                     caption = (f"{number}. Hintergrundablauf starten: {TITLE}" if width == 1440
                                else f"{number}. Auf {TITLE} warten · Ergebnis in {result}")
