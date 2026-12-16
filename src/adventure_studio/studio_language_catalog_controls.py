@@ -152,14 +152,25 @@ def build_language_catalog_controls(gr):
             row = next((value for value in catalog_editor_rows(catalog, current) if value.key == key), None)
             return field_view(row, (document.id, path))
 
-        pick.input(choose, [*shared, pick], form_outputs, show_progress="hidden")
+        pick.input(choose, [*shared, pick], form_outputs, show_progress="hidden",
+                   concurrency_id="language-editor", concurrency_limit=1)
+
+        def selected_catalog_row(document, current, catalog, path, key, snapshot):
+            # The rendered form owns the draft. A choices refresh can clear
+            # Gradio's picker value without removing the current row's fields.
+            if snapshot is not None:
+                token, shown = snapshot[:2]
+                if token == (document.id, path) and key in (None, shown.key):
+                    current_row = next((row for row in catalog_editor_rows(catalog, current)
+                                        if row.key == shown.key), None)
+                    if current_row == shown:
+                        return current_row
+            raise ValueError("Der Eintrag hat sich geändert. Bitte den Story-Text erneut auswählen.")
 
         def switch_page(story_raw, native_raw, linked_raw, path, key, snapshot, group, *texts):
             try:
                 document, current, catalog = inputs(story_raw, native_raw, linked_raw, path)
-                row = next((value for value in catalog_editor_rows(catalog, current) if value.key == key), None)
-                if row is None or snapshot is None or snapshot[:2] != ((document.id, path), row):
-                    raise ValueError("Der Eintrag hat sich geändert. Bitte den Story-Text erneut auswählen.")
+                row = selected_catalog_row(document, current, catalog, path, key, snapshot)
                 _, _, page, draft = snapshot
                 destination = int(group)
                 # Repeated input events can still carry the previous page's fields.
@@ -189,9 +200,8 @@ def build_language_catalog_controls(gr):
         def edit_entry(story_raw, native_raw, linked_raw, path, mode, key, snapshot, *texts, delete=False):
             try:
                 document, current, catalog = inputs(story_raw, native_raw, linked_raw, path)
-                row = next((value for value in catalog_editor_rows(catalog, current) if value.key == key), None)
-                if row is None or snapshot is None or snapshot[:2] != ((document.id, path), row):
-                    raise ValueError("Der Eintrag hat sich geändert. Bitte den Story-Text erneut auswählen.")
+                row = selected_catalog_row(document, current, catalog, path, key, snapshot)
+                key = row.key
                 if delete:
                     catalog = remove_obsolete_catalog_entry(catalog, current, key, row.source)
                 else:
