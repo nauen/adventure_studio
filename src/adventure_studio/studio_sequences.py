@@ -4931,6 +4931,17 @@ def save_room_cue(raw: str, room: str, cue_id: str | None, label: str, *,
     return _checked(replace(document, room_cues=tuple(cues))), cue_id
 
 
+def set_room_cue_result(raw, room, cue_id, value):
+    """Change only the named routine's result source; None means no result."""
+    document = parse_document(raw)
+    index = _room_cue_index(document, room, cue_id)
+    if index is None:
+        raise ValueError("Wähle einen vorhandenen Hintergrundablauf in diesem Raum.")
+    cues = list(document.room_cues)
+    cues[index] = replace(cues[index], result_value=value)
+    return _checked(replace(document, room_cues=tuple(cues)))
+
+
 def remove_room_cue(raw: str, room: str, cue_id: str) -> str:
     document = parse_document(raw)
     index = _room_cue_index(document, room, cue_id)
@@ -4975,7 +4986,8 @@ def edit_room_cue_action(raw, room, cue_id, section, operation, position=None, *
         if kind in (ROOM_CUE_START, ROOM_CUE_WAIT, ROOM_CUE_STOP):
             step = _build_step(kind, None, None, target_id, amount, x, y, None, subtitle)
             if isinstance(previous, RoomCueStep) and (step.cue_id, step.operation) == (previous.cue_id, previous.operation):
-                step = replace(step, argument_bindings=previous.argument_bindings)
+                step = replace(step, argument_bindings=previous.argument_bindings,
+                               result_target=previous.result_target)
             return step
         if kind in CUE_REPEAT_ACTIONS:
             return CueRepeatAction(CUE_REPEAT_ACTIONS[kind])
@@ -6880,10 +6892,11 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
                               overlay_path=overlay_path, previous_overlay=steps[selected], capture_hotspot=capture_hotspot,
                               raster_imprint=raster_imprint, text_right=text_right, shadow_source=shadow_source)
     original = steps[selected]
-    if (isinstance(original, RoomCueStep) and original.argument_bindings and
+    if (isinstance(original, RoomCueStep) and
             isinstance(replacement, RoomCueStep) and replacement.operation == original.operation
             and replacement.cue_id == original.cue_id):
-        replacement = replace(replacement, argument_bindings=original.argument_bindings)
+        replacement = replace(replacement, argument_bindings=original.argument_bindings,
+                              result_target=original.result_target)
     if isinstance(steps[selected], VoiceLineStep) and isinstance(replacement, VoiceLineStep):
         original = steps[selected]
         if replacement.thought and original.variants:
@@ -6944,6 +6957,39 @@ def set_cue_start_input(raw, identity, number, name, source, amount):
     steps[int(number)] = replace(step, argument_bindings=tuple((key, bindings[key]) for key in inputs if key in bindings))
     return _checked(replace(document, interaction_sequences=tuple(
         replace(item, steps=tuple(steps)) if item == sequence else item for item in document.interaction_sequences)))
+
+
+def cue_result_form(raw, identity, number):
+    """Offer a destination only when the saved start can return immediately."""
+    from .scumm_cue_result import validate_immediate_result
+
+    if not raw or not identity:
+        return None
+    document = parse_document(raw)
+    selected = _cue_start_selection(document, identity, number)
+    if not selected or selected[0].skippable:
+        return None
+    sequence, step, _ = selected
+    cue = next(item for item in available_room_cues(document.room_cues, sequence.room) if item.id == step.cue_id)
+    try:
+        validate_immediate_result(cue)
+    except ValueError:
+        return None
+    return cue.label, step.result_target, game_variable_names(document)
+
+
+def set_cue_result_target(raw, identity, number, value):
+    """Bind the chosen start step to its existing normal game value."""
+    document = parse_document(raw)
+    selected = _cue_start_selection(document, identity, number)
+    if selected is None or value is not None and value not in game_variable_names(document):
+        raise ValueError("Wähle den vorhandenen Startschritt und einen vorhandenen Spielwert.")
+    sequence, step, _ = selected
+    steps = list(sequence.steps)
+    steps[int(number)] = replace(step, result_target=value)
+    sequences = tuple(replace(item, steps=tuple(steps)) if item == sequence else item
+                      for item in document.interaction_sequences)
+    return _checked(replace(document, interaction_sequences=sequences))
 
 
 def sequence_step_fields(raw: str, identity: str | None, step_number: int | float | None) -> tuple:
