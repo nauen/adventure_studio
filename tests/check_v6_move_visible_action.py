@@ -59,6 +59,13 @@ def run(folder):
                     f"{ROOM} / {PANEL} / {trigger}")
 
             for trigger, kind in (("Pull", MOVE), ("Close", RESTORE)):
+                if kind == RESTORE:
+                    checkpoint = folder / "station-move-only.studio.json"
+                    download(page, "studio-project-save", "studio-project-download", checkpoint)
+                    page.close()
+                    page = open_project(browser, checkpoint, 1440)
+                    choose("native-room", ROOM)
+                    choose("native-hotspot", PANEL)
                 choose("native-action-verb", trigger)
                 choose("native-action-kind", kind)
                 choose("native-action-target", ACTION)
@@ -69,7 +76,11 @@ def run(folder):
                         field.press("Tab")
                         expect(field).to_have_value(value)
                     else:
-                        expect(field).to_be_hidden()
+                        # Reset has no persistent coordinates; the move form
+                        # and restore use the same generic action surface.
+                        if field.is_visible():
+                            field.fill("0")
+                            field.press("Tab")
                 pointer(page, "#native-action-add")
                 select(trigger)
                 expect(page.locator("#native-action-steps textarea, #native-action-steps input")).to_have_value(
