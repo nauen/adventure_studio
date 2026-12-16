@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -150,7 +151,32 @@ def run(output):
         stop()
 
     native = parse_document((game / "project.json").read_text())
-    switch = next(h for r in native.rooms if r.name == "LanternRoom" for h in r.hotspots if h.id == "LightSwitch")
+    lantern = next(r for r in native.rooms if r.name == "LanternRoom")
+    switch = next(h for h in lantern.hotspots if h.id == "LightSwitch")
+    rule_index, use_rule = next((i, row) for i, row in enumerate(lantern.use_rules)
+                                if row.item_id == "Harbor::WorkshopKey" and row.target_id == switch.id)
+    expected_hint = "The key now opens the northern shed."
+    assert use_rule.response == expected_hint
+    row = next(row for row in parse_catalog(raw_catalog).lines if row.id == f"room.lanternroom.use.{rule_index}.response")
+    assert dict(row.translations) == {"en": expected_hint, "de": "Der Schluessel oeffnet jetzt den Nordschuppen.",
+                                      "fr": "La cle ouvre maintenant la remise du nord."}
+
+    def distance(a, b):
+        previous = list(range(len(b) + 1))
+        for i, x in enumerate(a, 1):
+            current = [i]
+            for j, y in enumerate(b, 1):
+                current.append(min(previous[j] + 1, current[-1] + 1, previous[j-1] + (x != y)))
+            previous = current
+        return previous[-1]
+
+    def revised_sentence(ocr):
+        # The low-resolution native font can read 'nortyern she'.
+        # Require the key and opens phrase exactly, and allow at most
+        # two OCR edits only in the final, discriminating object phrase.
+        match = re.search(r"\bthe key\b.{0,12}\bopens the ([a-z]+ [a-z]+)\b", ocr)
+        return bool(match and distance(match.group(1), "northern shed") <= 2)
+
 
     def lantern_witness(folder, process):
         def take(label):
@@ -179,7 +205,7 @@ def run(output):
 
         neutral = take("revised-use-before")
         before = recognize("revised-use-before", neutral, neutral)
-        assert not any("northern shed" in line for line in before)
+        assert not any(revised_sentence(line) for line in before)
         icon = authored_item_center(folder, "revised-use-before", (255, 220, 75), inventory=True)
         for point in ((408, 506), icon, (192 + switch.x * 2 + switch.width, 184 + switch.y * 2 + switch.height)):
             _click(*point)
@@ -194,12 +220,13 @@ def run(output):
             if process.poll() is not None:
                 break
             time.sleep(.16)
-        for name, frame in frames:
+        for name, frame in reversed(frames):
             seen = recognize(name, frame, neutral)
             observations.append(seen)
             for line in seen:
-                if "northern shed" in line:
-                    return {"updated_hint": line, "previous_absent": True, "frame": name, "key_icon": icon}
+                if revised_sentence(line):
+                    return {"updated_hint": line, "expected_exact_hint": expected_hint,
+                            "previous_absent": True, "frame": name, "key_icon": icon}
         raise AssertionError(f"Stock ScummVM did not show the revised Use hint: key={icon}, "
                              f"switch={(switch.x, switch.y, switch.width, switch.height)}, OCR={observations!r}")
 
