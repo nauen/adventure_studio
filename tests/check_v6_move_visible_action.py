@@ -23,10 +23,11 @@ def fixture(folder):
     with TemporaryDirectory() as work:
         story, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
     raw, verb = save_custom_verb(raw, None, ACTION, 10, 192, ord("z"))
-    raw = append_sequence_step(raw, ROOM, PANEL, verb, "Raummeldung anzeigen",
-                               None, None, None, None, 120, 54, subtitle="SCAN COMMAND ACTIVE")
-    raw = append_sequence_step(raw, ROOM, PANEL, "LookAt", "Raummeldung anzeigen",
-                               None, None, None, None, 120, 54, subtitle="NEIGHBOUR COMMAND ACTIVE")
+    # Distinct native acknowledgments make it possible to tell a wrong
+    # click apart from a fallback message or the actor moving in the room.
+    for command, color in ((verb, "#8ab243"), ("LookAt", "#30faf0"), ("Push", "#27313e")):
+        raw = append_sequence_step(raw, ROOM, PANEL, command, "Raumfarbe setzen",
+                                   None, None, None, 9, subtitle=color)
     file = folder / "station-before-moving-action.studio.json"
     file.write_text(canonical_studio_project(story, raw), encoding="utf-8")
     return file, verb

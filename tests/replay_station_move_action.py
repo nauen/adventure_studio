@@ -1,4 +1,4 @@
-"""Observe the old and new native keys in the exact Studio download."""
+"""Verify old and new native click regions in the exact Studio download."""
 from hashlib import sha256
 import json
 import os
@@ -10,12 +10,13 @@ from zipfile import ZipFile
 
 from PIL import ImageChops, ImageGrab
 
-from adventure_studio.scumm_station_probe import PANELS, run as play_station
+from adventure_studio.scumm_station_probe import PANELS, close_rgb, run as play_station
 from replay_station_authored_animation_marker import click
 
 
 SENTENCE = (388, 473, 641, 497)
-WITNESS = (268, 273, 770, 338)
+ROOF = (400, 192)
+NEUTRAL, SCAN, NEIGHBOR = (39, 49, 62), (138, 178, 67), (48, 250, 240)
 
 
 def observe(output, process):
@@ -52,40 +53,33 @@ def observe(output, process):
         time.sleep(.15)
         click(panel)
         park()
-    def command(label, point, active):
+    def command(label, point, expected):
         walk()
-        start = shot()
+        act((410, 534))   # Push on the panel restores the independent color witness.
+        wait(label + "-control", lambda frame: close_rgb(frame.getpixel(ROOF), NEUTRAL, 10))
+        walk()
+        before = shot()
         click(point)
         park()
-        if active:
-            wait(label + "-selected", lambda frame: delta(start, frame, SENTENCE) >= 30)
+        if expected is not None:
+            wait(label + "-selected", lambda frame: delta(before, frame, SENTENCE) >= 30)
         else:
             time.sleep(.3)
-        before_panel = shot()
         click(panel)
         park()
-        if active:
-            observed = 0
-            def response(frame):
-                nonlocal observed
-                observed = max(observed, delta(before_panel, frame, WITNESS))
-                return observed >= 100
-            try:
-                seen = wait(label, response)
-                wait(label + "-clear", lambda frame: delta(before_panel, frame, WITNESS) < 30)
-            except AssertionError:
-                before_panel.save(output / (label + "-before-click.png"))
-                print(f"{label}: response pixel maximum={observed}; panel={panel}; verb={point}", flush=True)
-                raise
-            return delta(before_panel, seen, WITNESS)
+        if expected is not None:
+            frame = wait(label, lambda frame: close_rgb(frame.getpixel(ROOF), expected, 10))
+            return list(frame.getpixel(ROOF))
         limit = time.monotonic() + 1.8
-        peak = 0
         while time.monotonic() < limit:
-            peak = max(peak, delta(start, shot(), WITNESS))
+            frame = shot()
+            rgb = frame.getpixel(ROOF)
+            if not close_rgb(rgb, NEUTRAL, 10):
+                frame.save(output / f"{label}-unexpected.png")
+                raise AssertionError(f"{label}: inactive region changed the control color to {rgb}")
             time.sleep(.04)
-        shot().save(output / f"{label}.png")
-        assert peak < 45, f"{label} still dispatched the moved action: {peak}"
-        return peak
+        frame.save(output / f"{label}.png")
+        return list(frame.getpixel(ROOF))
 
     def neutral_neighbor(label, reference):
         # The puzzle click highlights Pull or Close independently of the
@@ -98,20 +92,21 @@ def observe(output, process):
     walk()
     time.sleep(2)
     initial = wait("initial-action", lambda frame: ink(frame, old_label) >= 75 and ink(frame, new_label) < 35)
-    one = command("old-position-before-moving", old_button, True)
+    one = command("old-position-before-moving", old_button, SCAN)
     act((399, 552))
     moved = wait("moved-action", lambda frame: ink(frame, old_label) < 30 and ink(frame, new_label) >= 75)
     neighbor_moved = neutral_neighbor("moved-neighbor", initial)
-    absent = command("old-position-after-moving", old_button, False)
-    two = command("new-position-after-moving", new_button, True)
-    neighbor = command("neighbor-after-moving", (337, 534), True)
+    absent = command("old-position-after-moving", old_button, None)
+    two = command("new-position-after-moving", new_button, SCAN)
+    neighbor = command("neighbor-after-moving", (337, 534), NEIGHBOR)
     act((232, 565))
     restored = wait("reset-action", lambda frame: ink(frame, old_label) >= 75 and ink(frame, new_label) < 30)
     neighbor_restored = neutral_neighbor("restored-neighbor", initial)
     three = command("old-position-after-reset", old_button, True)
-    gone = command("new-position-after-reset", new_button, False)
+    gone = command("new-position-after-reset", new_button, None)
+    neighbor_reset = command("neighbor-after-reset", (337, 534), NEIGHBOR)
     return {"dispatch_visible": [one, two, three], "dispatch_absent": [absent, gone],
-            "neighbor": neighbor, "neighbor_pixel_deltas": [neighbor_moved, neighbor_restored],
+            "neighbor": [neighbor, neighbor_reset], "neighbor_pixel_deltas": [neighbor_moved, neighbor_restored],
             "ink": [[ink(frame, box) for box in (old_label, new_label)]
                                            for frame in (initial, moved, restored)]}
 
