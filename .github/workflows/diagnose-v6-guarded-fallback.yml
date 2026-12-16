@@ -8,6 +8,8 @@ jobs:
   guarded-fallback:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
+    env:
+      PYTHONPATH: 'tests:.'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
