@@ -98,9 +98,15 @@ def run(evidence: Path, compiler: Path, reference_zip: Path | None = None) -> No
             expect(report).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
                                          timeout=60000)
             room_field = page.locator("#native-room input")
-            if room_field.input_value() != WORKSHOP:
-                room_field.click()
-                page.locator("#native-room").get_by_role("option", name=WORKSHOP, exact=True).click()
+            initial_room = old.rooms[0].name
+            # The upload message can arrive before the first room's walkbox
+            # fields (and their queued updates) have finished loading.
+            expect(room_field).to_have_value(initial_room, timeout=30000)
+            await_walkbox_selection(page, initial_room, 1)
+            if initial_room != WORKSHOP:
+                room_field.click(no_wait_after=True)
+                page.locator("#native-room").get_by_role("option", name=WORKSHOP, exact=True).click(no_wait_after=True)
+            expect(room_field).to_have_value(WORKSHOP, timeout=30000)
             await_walkbox_selection(page, WORKSHOP, 1)
             page.get_by_text("Laufzonen-Dateien austauschen", exact=True).click()
 
