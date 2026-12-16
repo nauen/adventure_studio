@@ -139,3 +139,25 @@ class LanguageExpansionTest(TestCase):
             project_path = callbacks["studio_download"](story, native, str(copied), saved, owner)
             _, _, old_catalog, restored = parse_studio_project_with_language_expansion(Path(project_path).read_text())
             self.assertEqual((old_catalog, restored), (canonical_catalog_json(base), saved))
+
+            duplicate = callbacks["choose_expansion_line"](story, native, True, str(copied), draft, owner,
+                                                          key, selection)
+            self.assertEqual(duplicate, tuple(gradio.skip() for _ in range(5)))
+            old_snapshot = callbacks["choose"](story, native, True, str(copied), key)[1]
+            with self.assertRaisesRegex(gradio.Error, "zuvor geöffneten Katalog"):
+                callbacks["edit_entry"](story, native, True, str(copied), saved, ("foreign", "catalog"),
+                                        "all", key, old_snapshot, "Updated translation")
+            update, new_owner, *_ = callbacks["edit_entry"](
+                story, native, True, str(copied), saved, owner, "all", key, old_snapshot, "Updated translation")
+            self.assertFalse(update["interactive"])
+            revised_path = update["value"]
+            revised = put_catalog_entry(base, texts, key, texts[key], {"en": "Updated translation"})
+            self.assertEqual(new_owner, language_expansion_origin(doc.id, revised))
+            self.assertNotEqual(owner, new_owner)
+            self.assertEqual(Path(revised_path).read_text(), canonical_catalog_json(revised))
+            with self.assertRaisesRegex(gradio.Error, "zuvor geöffneten Katalog"):
+                callbacks["choose_expansion_line"](story, native, True, revised_path, saved, owner, key)
+            revised_project = callbacks["studio_download"](story, native, revised_path, saved, new_owner)
+            _, _, revised_catalog, revised_draft = parse_studio_project_with_language_expansion(
+                Path(revised_project).read_text())
+            self.assertEqual((revised_catalog, revised_draft), (canonical_catalog_json(revised), saved))

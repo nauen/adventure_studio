@@ -1,6 +1,7 @@
 """Controls for completing one new target language without replacing translations."""
 from .studio_language_expansion import (
-    begin_language_expansion, expansion_readiness, finish_language_expansion, language_expansion_origin, update_expansion_line,
+    begin_language_expansion, expansion_base_is_current, expansion_readiness, finish_language_expansion,
+    language_expansion_origin, update_expansion_line,
 )
 
 
@@ -16,7 +17,7 @@ def build_language_expansion_controls(gr, common_languages):
                            elem_id="studio-language-expansion-line")
         original = gr.Textbox(label="Ausgangstext", interactive=False,
                               elem_id="studio-language-expansion-original")
-        text = gr.Textbox(label="Übersetzung für die neue Sprache", lines=2,
+        text = gr.Textbox(label="Übersetzung für die neue Sprache", lines=2, interactive=False,
                           elem_id="studio-language-expansion-text")
         with gr.Row():
             save = gr.Button("Übersetzung im Entwurf speichern", elem_id="studio-language-expansion-save")
@@ -32,9 +33,9 @@ def build_language_expansion_controls(gr, common_languages):
     outputs = [start_bar, panel, summary, line, finish, original, text, save, confirm, snapshot, report]
 
     def empty_selection():
-        return "", "", gr.update(interactive=False), False, None
+        return "", gr.update(value="", interactive=False), gr.update(interactive=False), False, None
 
-    def layout(document, current, draft, path, linked, *, key=None, refresh=False):
+    def layout(current, draft, path, linked, catalog=None, *, key=None, refresh=False):
         if not path or not linked:
             return (gr.update(visible=False), gr.update(visible=False), "",
                     gr.update(choices=[], value=None), gr.update(interactive=False))
@@ -48,16 +49,20 @@ def build_language_expansion_controls(gr, common_languages):
         choices = [(f"{item} · {current[item][:64]} ({tags[states[item]]})", item) for item in sorted(current)]
         caption = (f"{draft.language} · {counts['translated']} übersetzt · {counts['missing']} fehlen · "
                    f"{counts['review']} prüfen · {counts['removed']} entfallen")
+        base_ready = expansion_base_is_current(catalog, current)
+        if not base_ready:
+            caption += " · Bestehende Übersetzungen prüfen"
         selection = {} if refresh else {"value": key}
         return (gr.update(visible=False), gr.update(visible=True), caption,
                 gr.update(choices=choices, **selection),
-                gr.update(interactive=bool(current) and not (counts["missing"] or counts["review"])))
+                gr.update(interactive=base_ready and not (counts["missing"] or counts["review"])))
 
     def position(document, current, draft, origin, key):
         if not draft or key not in current:
             return empty_selection()
         existing = next((row for row in draft.lines if row.key == key), None)
-        return (current[key], existing.text if existing else "", gr.update(interactive=True), False,
+        return (current[key], gr.update(value=existing.text if existing else "", interactive=True),
+                gr.update(interactive=True), False,
                 (origin, document.id, draft.language, key, current[key], existing))
 
     def bind(story, native, linked, catalog_file, state, owner, inputs, write_catalog):
@@ -73,10 +78,10 @@ def build_language_expansion_controls(gr, common_languages):
 
         def update_view(story_raw, native_raw, linked_raw, path, draft, origin):
             try:
-                document, current, _ = context(story_raw, native_raw, linked_raw, path, draft, origin)
-                return layout(document, current, draft, path, linked_raw, refresh=True)
+                _, current, catalog = context(story_raw, native_raw, linked_raw, path, draft, origin)
+                return layout(current, draft, path, linked_raw, catalog, refresh=True)
             except (OSError, ValueError):
-                return layout(None, {}, None, None, False)
+                return layout({}, None, None, False)
 
         gr.on([story.change, native.change, linked.change, catalog_file.change],
               update_view, shared, outputs[:5], show_progress="hidden", trigger_mode="always_last",
@@ -89,15 +94,20 @@ def build_language_expansion_controls(gr, common_languages):
                     raise ValueError("Bitte zuerst den offenen Sprachentwurf abschließen.")
                 draft = begin_language_expansion(catalog, current, language)
                 return (draft, language_expansion_origin(document.id, catalog), gr.update(interactive=False),
-                        *layout(document, current, draft, path, linked_raw), *empty_selection(),
+                        *layout(current, draft, path, linked_raw, catalog), *empty_selection(),
                         "Neue Sprache als Entwurf angelegt. Der Spieleexport bleibt bis zur Aktivierung gesperrt.")
             except (OSError, ValueError) as error:
                 raise gr.Error(str(error)) from error
 
-        def choose_expansion_line(story_raw, native_raw, linked_raw, path, draft, origin, key):
+        def choose_expansion_line(story_raw, native_raw, linked_raw, path, draft, origin, key, shown=None):
             try:
                 document, current, _ = context(story_raw, native_raw, linked_raw, path, draft, origin)
-                return position(document, current, draft, origin, key)
+                selected = position(document, current, draft, origin, key)
+                if shown is not None and shown == selected[-1]:
+                    # A repeat of the same selection must not overwrite text
+                    # which the author may already be typing into its field.
+                    return tuple(gr.skip() for _ in selected)
+                return selected
             except (OSError, ValueError) as error:
                 raise gr.Error(str(error)) from error
 
@@ -110,7 +120,7 @@ def build_language_expansion_controls(gr, common_languages):
                 if shown != actual:
                     raise ValueError("Der Eintrag hat sich geändert. Bitte den Texteintrag neu auswählen.")
                 draft = update_expansion_line(catalog, current, draft, shown[3], shown[4], value)
-                return (draft, *layout(document, current, draft, path, linked_raw),
+                return (draft, *layout(current, draft, path, linked_raw, catalog),
                         *empty_selection(), "Übersetzung im Entwurf gespeichert.")
             except (OSError, ValueError) as error:
                 raise gr.Error(str(error)) from error
@@ -126,7 +136,7 @@ def build_language_expansion_controls(gr, common_languages):
                 status = ("Sprachentwurf verworfen; bestehender Katalog unverändert." if discard_confirmed
                           else "Neue Sprache aktiviert. Der vollständige Katalog ist für den Spieleexport bereit.")
                 return (None, None, gr.update(value=path, interactive=True),
-                        *layout(document, current, None, path, linked_raw), *empty_selection(), status)
+                        *layout(current, None, path, linked_raw), *empty_selection(), status)
             except (OSError, ValueError) as error:
                 raise gr.Error(str(error)) from error
 
@@ -137,7 +147,7 @@ def build_language_expansion_controls(gr, common_languages):
 
         write_outputs = [state, owner, catalog_file, *outputs]
         start.click(begin_expansion, [*shared, target], write_outputs, concurrency_id="language-editor", concurrency_limit=1)
-        line.input(choose_expansion_line, [*shared, line], outputs[5:10], show_progress="hidden",
+        line.input(choose_expansion_line, [*shared, line, snapshot], outputs[5:10], show_progress="hidden",
                    concurrency_id="language-editor", concurrency_limit=1)
         save.click(save_expansion_line, [*shared, line, snapshot, text], [state, *outputs],
                    concurrency_id="language-editor", concurrency_limit=1)
