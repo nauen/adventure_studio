@@ -17,7 +17,7 @@ def build_language_expansion_controls(gr, common_languages):
                            elem_id="studio-language-expansion-line")
         original = gr.Textbox(label="Ausgangstext", interactive=False,
                               elem_id="studio-language-expansion-original")
-        text = gr.Textbox(label="Übersetzung für die neue Sprache", lines=2,
+        text = gr.Textbox(label="Übersetzung für die neue Sprache", lines=2, interactive=False,
                           elem_id="studio-language-expansion-text")
         with gr.Row():
             save = gr.Button("Übersetzung im Entwurf speichern", elem_id="studio-language-expansion-save")
@@ -33,7 +33,7 @@ def build_language_expansion_controls(gr, common_languages):
     outputs = [start_bar, panel, summary, line, finish, original, text, save, confirm, snapshot, report]
 
     def empty_selection():
-        return "", "", gr.update(interactive=False), False, None
+        return "", gr.update(value="", interactive=False), gr.update(interactive=False), False, None
 
     def layout(current, draft, path, linked, catalog=None, *, key=None, refresh=False):
         if not path or not linked:
@@ -61,7 +61,8 @@ def build_language_expansion_controls(gr, common_languages):
         if not draft or key not in current:
             return empty_selection()
         existing = next((row for row in draft.lines if row.key == key), None)
-        return (current[key], existing.text if existing else "", gr.update(interactive=True), False,
+        return (current[key], gr.update(value=existing.text if existing else "", interactive=True),
+                gr.update(interactive=True), False,
                 (origin, document.id, draft.language, key, current[key], existing))
 
     def bind(story, native, linked, catalog_file, state, owner, inputs, write_catalog):
