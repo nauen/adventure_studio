@@ -87,6 +87,13 @@ def observe(output, process):
         assert peak < 45, f"{label} still dispatched the moved action: {peak}"
         return peak
 
+    def neutral_neighbor(label, reference):
+        # The puzzle click highlights Pull or Close independently of the
+        # custom action. Compare both HUDs with Walk selected and no hover.
+        walk()
+        frame = wait(label + "-neutral", lambda frame: delta(reference, frame, neighbor_area) < 30)
+        return delta(reference, frame, neighbor_area)
+
     click(panel)
     walk()
     time.sleep(2)
@@ -94,17 +101,18 @@ def observe(output, process):
     one = command("old-position-before-moving", old_button, True)
     act((399, 552))
     moved = wait("moved-action", lambda frame: ink(frame, old_label) < 30 and ink(frame, new_label) >= 75)
-    assert delta(initial, moved, neighbor_area) < 30
+    neighbor_moved = neutral_neighbor("moved-neighbor", initial)
     absent = command("old-position-after-moving", old_button, False)
     two = command("new-position-after-moving", new_button, True)
     neighbor = command("neighbor-after-moving", (337, 534), True)
     act((232, 565))
     restored = wait("reset-action", lambda frame: ink(frame, old_label) >= 75 and ink(frame, new_label) < 30)
-    assert delta(initial, restored, neighbor_area) < 30
+    neighbor_restored = neutral_neighbor("restored-neighbor", initial)
     three = command("old-position-after-reset", old_button, True)
     gone = command("new-position-after-reset", new_button, False)
     return {"dispatch_visible": [one, two, three], "dispatch_absent": [absent, gone],
-            "neighbor": neighbor, "ink": [[ink(frame, box) for box in (old_label, new_label)]
+            "neighbor": neighbor, "neighbor_pixel_deltas": [neighbor_moved, neighbor_restored],
+            "ink": [[ink(frame, box) for box in (old_label, new_label)]
                                            for frame in (initial, moved, restored)]}
 
 
