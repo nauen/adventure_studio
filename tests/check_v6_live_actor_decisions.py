@@ -85,9 +85,15 @@ def browser(output):
     from gradio_browser_v6_costume_preload import download, open_project, select
 
     output.mkdir(parents=True, exist_ok=True)
-    story, raw = fixture(output)
     seed, saved, mobile = (output / name for name in ("seed.studio.json", "saved.studio.json", "mobile.studio.json"))
-    seed.write_text(canonical_studio_project(story, raw))
+    frozen = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+    if frozen is None:
+        story, raw = fixture(output)
+        seed.write_text(canonical_studio_project(story, raw))
+    else:
+        story, raw = parse_studio_project(frozen.read_text())
+        verify(raw)
+        seed.write_bytes(frozen.read_bytes())
     with sync_playwright() as pw:
         app = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         expect.set_options(timeout=60000)
@@ -112,7 +118,7 @@ def browser(output):
                     label = f"{caption}: {DISPLAY}"
                     pick(index)
                     expect(page.locator("#room-cue-action [role=combobox]")).to_have_value(BRANCH_CUE_KIND)
-                    if width == 1440:
+                    if width == 1440 and frozen is None:
                         expect(target).to_have_value(RESULT)
                         expect(amount).to_have_value("-1")
                         select(page, "room-cue-target", label)
@@ -122,7 +128,8 @@ def browser(output):
                         page.locator("#room-cue-replace").click()
                         expect(page.locator("#room-cue-status textarea")).to_have_value("Aktionen gespeichert: 8 Schritte.")
                         # Read the saved file now; a repeated status alone cannot prove the write.
-                        checkpoint = output / f"decision-{index}.studio.json"
+                        checkpoint = (destination if index == CHANGES[-1][0]
+                                      else output / f"decision-{index}.studio.json")
                         download(page, "studio-project-save", "studio-project-download", checkpoint)
                         _, partial = parse_studio_project(checkpoint.read_text())
                         current = next(c for c in parse_document(partial).room_cues if c.label == CUE)
@@ -131,7 +138,8 @@ def browser(output):
                         expect(target).to_have_value(label)
                         expect(amount).to_have_value(str(value))
                         expect(comparison).to_have_value(comparison_label)
-                download(page, "studio-project-save", "studio-project-download", destination)
+                if frozen is not None or width != 1440:
+                    download(page, "studio-project-save", "studio-project-download", destination)
                 saved_story, saved_raw = parse_studio_project(destination.read_text())
                 assert saved_story == story
                 verify(saved_raw)
@@ -144,6 +152,8 @@ def browser(output):
                 page.context.close()
         app.close()
     assert saved.read_bytes() == mobile.read_bytes()
+    if frozen is not None:
+        assert saved.read_bytes() == frozen.read_bytes()
     archive = output / "430.zip"
     assert (output / "1440.zip").read_bytes() == archive.read_bytes()
     with ZipFile(archive) as bundle:

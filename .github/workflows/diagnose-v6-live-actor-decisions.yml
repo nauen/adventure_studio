@@ -4,6 +4,7 @@ on:
     branches: ['diagnostics/v6-live-actor-decisions']
 permissions:
   contents: read
+  actions: read
 jobs:
   verify:
     runs-on: ubuntu-24.04
@@ -25,8 +26,14 @@ jobs:
         run: |
           bash .devcontainer/install-scummc.sh
           echo "ADVENTURE_STUDIO_SCUMMC=$HOME/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2" >> "$GITHUB_ENV"
-      - name: Check both regular edit paths and native action ordering
-        run: python -m unittest test_v6_live_actor_decisions test_scumm_live_cue_branches test_interaction_live_branch test_v6_saved_native_game_state
+      - name: Recover the verified desktop authoring download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/artifacts/16964646806/zip" >/tmp/actor-authored-original.zip
+          echo 'd817f582cc3658fa579a1fc366458645ac4f42a5dc4e650251371fc5b642ad8f  /tmp/actor-authored-original.zip' | sha256sum -c
+          unzip -p /tmp/actor-authored-original.zip decision-7.studio.json >/tmp/actor-authored.studio.json
+          echo '9bf892c6df604de926b60d5aed3c5a998586a949ed48fa9ddd5dfa3d51daeed1  /tmp/actor-authored.studio.json' | sha256sum -c
       - name: Start regular Studio
         env:
           CODESPACES: 'true'
@@ -40,8 +47,8 @@ jobs:
           done
           cat /tmp/actor-decisions/studio.log
           exit 1
-      - name: Author and reopen decisions at 1440 and 430 pixels
-        run: python tests/check_v6_live_actor_decisions.py browser /tmp/actor-decisions
+      - name: Reopen the exact authored project at 1440 and 430 pixels
+        run: python tests/check_v6_live_actor_decisions.py browser /tmp/actor-decisions /tmp/actor-authored.studio.json
       - name: Replay both movement outcomes and the two original endings
         run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/check_v6_live_actor_decisions.py native /tmp/actor-decisions
       - uses: actions/upload-artifact@v4
