@@ -102,7 +102,7 @@ def observe(output, process):
     act((232, 565))
     restored = wait("reset-action", lambda frame: ink(frame, old_label) >= 75 and ink(frame, new_label) < 30)
     neighbor_restored = neutral_neighbor("restored-neighbor", initial)
-    three = command("old-position-after-reset", old_button, True)
+    three = command("old-position-after-reset", old_button, SCAN)
     gone = command("new-position-after-reset", new_button, None)
     neighbor_reset = command("neighbor-after-reset", (337, 534), NEIGHBOR)
     return {"dispatch_visible": [one, two, three], "dispatch_absent": [absent, gone],
@@ -135,11 +135,12 @@ def play(browser, output):
     assert service["service_check_passed"]
     ends = play_station(game, output / "both-endings", game / "project.json")
     assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
-    (output / "native-verb-layout.json").write_text(json.dumps({
+    result = {
         **report, "source_only": False, "marks": service["service_observation"],
         "both_endings_passed": True, "checkpoint_unchanged": True,
-    }, indent=2) + "\n")
-
+    }
+    (output / "native-verb-layout.json").write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps(result), flush=True)
 
 
 if __name__ == "__main__":
