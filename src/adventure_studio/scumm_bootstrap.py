@@ -1524,7 +1524,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
 
         if isinstance(step, RoomCueStep):
             if step.operation == "start":
-                return start_cue(step.cue_id, indent, step.argument_bindings, temporaries=temporaries)
+                return start_cue(step.cue_id, indent, step.argument_bindings,
+                                 temporaries=temporaries, result_target=step.result_target)
             if step.operation == "stop":
                 return cancel_cue(step.cue_id, indent)
             target = cue_symbols[step.cue_id]
@@ -1584,7 +1585,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 f"{indent}    breakScript();\n"
                 f"{indent}    ASCueWaitLeft -= VAR_TIMER;\n{indent}}}\n")
 
-    def start_cue(cue_id, indent, bindings=(), *, temporaries=None):
+    def start_cue(cue_id, indent, bindings=(), *, temporaries=None, result_target=None):
         name = cue_symbols[cue_id]
         cue = cues[cue_id]
         temporaries = temporaries or {}
@@ -1592,7 +1593,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         arguments = tuple(str(value) if type(value) is int else
                           temporaries[local_cue_value(value)] if local_cue_value(value) is not None
                           else game_variable_symbol(value[4:]) for value in values)
-        return indent + _cue_start(name, arguments, cue.native_start_flags) + "\n"
+        source = indent + _cue_start(name, arguments, cue.native_start_flags) + "\n"
+        if result_target is not None:
+            local = local_cue_value(result_target)
+            target = temporaries[local] if local is not None else game_variable_symbol(result_target)
+            source += f"{indent}{target} = VAR_RETURN;\n"
+        return source
 
     def cancel_cue(cue_id, indent):
         name = cue_symbols[cue_id]
@@ -1881,6 +1887,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             target = cues[cue.handoff_to]
             arguments = tuple(game_variable_symbol(value) for value in room_cue_inputs(target))
             body += emit_cue_handoff(target, cue_symbols[target.id], arguments, "        ")
+        if cue.result_value is not None:
+            value = cue.result_value
+            if isinstance(value, str):
+                local = local_cue_value(value)
+                value = temporaries[local] if local is not None else game_variable_symbol(value)
+            body += f"        return {value};\n"
         declarations.append(f"{signature} {{\n{body}    }}\n")
     from .scumm_zone_trigger import emit_zone_watcher
     zone_symbols = {}
@@ -2454,7 +2466,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     opcode = SCRIPT_CACHE_OPCODES[step.operation]
                     instructions.append(f"            {opcode}({cue_symbols[step.cue_id]});\n")
                 elif step.operation == "start":
-                    instructions.append(start_cue(step.cue_id, "            ", step.argument_bindings))
+                    instructions.append(start_cue(step.cue_id, "            ", step.argument_bindings,
+                                                  result_target=step.result_target))
                 elif step.operation == "wait":
                     instructions.append(native_bounded_wait(step.timeout_seconds, f"isScriptRunning({cue_symbols[step.cue_id]})"))
                 else:
