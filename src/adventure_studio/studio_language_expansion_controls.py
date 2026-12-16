@@ -99,10 +99,15 @@ def build_language_expansion_controls(gr, common_languages):
             except (OSError, ValueError) as error:
                 raise gr.Error(str(error)) from error
 
-        def choose_expansion_line(story_raw, native_raw, linked_raw, path, draft, origin, key):
+        def choose_expansion_line(story_raw, native_raw, linked_raw, path, draft, origin, key, shown=None):
             try:
                 document, current, _ = context(story_raw, native_raw, linked_raw, path, draft, origin)
-                return position(document, current, draft, origin, key)
+                selected = position(document, current, draft, origin, key)
+                if shown is not None and shown == selected[-1]:
+                    # A repeat of the same selection must not overwrite text
+                    # which the author may already be typing into its field.
+                    return tuple(gr.skip() for _ in selected)
+                return selected
             except (OSError, ValueError) as error:
                 raise gr.Error(str(error)) from error
 
@@ -142,7 +147,7 @@ def build_language_expansion_controls(gr, common_languages):
 
         write_outputs = [state, owner, catalog_file, *outputs]
         start.click(begin_expansion, [*shared, target], write_outputs, concurrency_id="language-editor", concurrency_limit=1)
-        line.input(choose_expansion_line, [*shared, line], outputs[5:10], show_progress="hidden",
+        line.input(choose_expansion_line, [*shared, line, snapshot], outputs[5:10], show_progress="hidden",
                    concurrency_id="language-editor", concurrency_limit=1)
         save.click(save_expansion_line, [*shared, line, snapshot, text], [state, *outputs],
                    concurrency_id="language-editor", concurrency_limit=1)
