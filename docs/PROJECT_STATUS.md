@@ -390,18 +390,19 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
-### Aktives Paket: Core-Abnahme nach Vertragsänderungen wiederherstellen
+### Erledigt: Core-Korrektur nach Vertragsänderungen
 
-- **Abnahme:** Die Übergabezyklen mit dem echten Ablaufmodell prüfen; der
-  reguläre Übersetzungskatalog muss Türkisch als 17. Sprache nach dem
-  Speichern/Wiederöffnen behalten und ungültige Einträge weiterhin ablehnen.
-  Die strikte Mengenprüfung muss begründete Grenzen ohne Baseline-Änderung
-  akzeptieren. Keine Phase-2-Abnahme daraus ableiten.
+- [PR #1018](https://github.com/nauen/adventure_studio/pull/1018):
+  [Gezielte Core-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/49828511250) für Kandidat
+  `4eda29790f15ff65fd2a4a34c07f38553731a026`. Die acht betroffenen Tests prüfen Ablaufübergaben
+  am realen Modell und den 17-Sprachen-Katalog nach Wiederöffnen. Zehn
+  Prüfer-Selbsttests und die strikte Mengenprüfung sind grün; die Baseline ist
+  unverändert. Der Diagnosecommit ergänzt nur den isolierten Testauslöser.
+  Keine vollständige Core-/Browser-Regression oder Phase-2-Abnahme.
 
 ### Offen
 
-- Gezielter Core-Nachweis für das Korrekturpaket ausstehend. Die vollständige
-  Pflichtabnahme [2-V6](PRODUCT_ACCEPTANCE.md) bleibt offen. Der
+- Die vollständige Pflichtabnahme [2-V6](PRODUCT_ACCEPTANCE.md) bleibt offen. Der
   [Entwurf #1005](https://github.com/nauen/adventure_studio/pull/1005) zum
   Bearbeiten größerer Kataloge ist ein eigener, noch nicht abgenommener Pfad.
 
@@ -409,13 +410,13 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 - [Daily 49807654231](https://github.com/nauen/adventure_studio/actions/runs/49807654231)
   meldet rote Core-, Chrome-Objekt-, Chrome-Dialog- und Leuchtturm-Jobs.
-  Die Browser-Befunde getrennt vom Core-Paket nachweisen und priorisieren;
-  dieser Lauf gilt nicht als Nachweis auf aktuellem `main`.
+  Die dortigen Core-Ursachen wurden gezielt korrigiert und abgenommen.
+  Die Browser-Befunde sind getrennt am aktuellen Stand zu prüfen; der rote
+  Tageslauf ist kein Nachweis auf aktuellem `main`.
 
 ### Danach
 
-- Nach Core-Abnahme den wiederholt roten Leuchtturm-Autorenpfad gezielt
-  prüfen: Im normalen Studio zur Werkstatt wechseln, deren extrahierte
+- Den wiederholt roten Leuchtturm-Autorenpfad gezielt prüfen: Im normalen Studio zur Werkstatt wechseln, deren extrahierte
   Laufbereiche speichern und erneut öffnen; das unveränderte Spiel muss
   weiterhin das Ende erreichen. Dann 2-V6 entlang des ScummC-Abgleichs
   fortsetzen. Die Station-7-Evakuierung im Timeline-Editor folgt erst nach
