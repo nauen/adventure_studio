@@ -390,6 +390,17 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 [Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
 
+### Erledigt: NPC-Sprechfolgen gezielt nachgeprüft
+
+- [Chrome-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/49842455712/artifacts/17022456096) für
+  `77e6339e5a4ee4c2e800f31374a37b239d229609`: Der unveränderte Editor bestand den vollständigen
+  Dialog-Browsertest. Der Entwurf ließ sich getrennt nach Zeile und Richtung
+  ändern, anwenden und nach Projekt-Wiederöffnen prüfen. Der [frühere rote
+  Lauf](https://github.com/nauen/adventure_studio/actions/runs/49807654231/job/153455965970)
+  meldete nach einem Richtungswechsel einen fälschlich sauberen Entwurf;
+  im gezielten Nachlauf trat dies nicht erneut auf. Keine Produktänderung,
+  keine Behauptung, dass ein Timingfehler dauerhaft beseitigt ist.
+
 ### Erledigt: Objektbilder und Tiefenmasken zuverlässig übernehmen
 
 - [PR #1020](https://github.com/nauen/adventure_studio/pull/1020):
@@ -437,17 +448,20 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 - [Daily 49807654231](https://github.com/nauen/adventure_studio/actions/runs/49807654231)
   meldet rote Core-, Chrome-Objekt-, Chrome-Dialog- und Leuchtturm-Jobs.
   Core, Leuchtturm-Original-BOXD und der Objekt-Z-Masken-Browserpfad sind
-  gezielt nachabgenommen. Der rote Dialog-Browserbefund ist am aktuellen
-  Stand zu prüfen; der alte Tageslauf ist kein Nachweis auf aktuellem `main`.
+  gezielt nachabgenommen. Der alte Dialog-Browserbefund war im gezielten
+  Nachlauf nicht reproduzierbar. Keine vollständige Tagesregression auf
+  aktuellem `main` nachgewiesen.
 
 ### Danach
 
-- Den NPC-Dialog-Browserpfad gezielt prüfen: In der normalen Sprechfolgen-
-  Bearbeitung einen Bildschritt ändern, den ungespeicherten Entwurf als
-  solchen sehen, anwenden und nach dem Wiederöffnen dieselbe Folge prüfen.
-  Andere Sprechfolgen dürfen sich nicht ändern. Falls die Korrektur den
-  Export verändert, dieselbe Folge im unveränderten ScummVM nachweisen.
-  Danach 2-V6 entlang des ScummC-Abgleichs fortsetzen.
+- [#1005](https://github.com/nauen/adventure_studio/pull/1005) abnehmen:
+  Beim Leuchtturm im normalen Editor einen Katalog mit 17 Sprachen
+  bearbeiten, einschließlich der auf der nächsten Seite liegenden
+  Zielsprache. Beim Blättern darf kein Text verloren gehen; eine vollständige
+  Zeile speichern und nach Wiederöffnen am Desktop und bei 430 px prüfen.
+  Den gleichen Export in unverändertem ScummVM mit Türkisch nach
+  Speichern/Laden und den bisherigen Endläufen belegen. Dies schließt eine
+  bestehende Autorenlücke in 2-V6, nicht die gesamte Phase.
 
 **Bisherige Teilnachweise:**
 - **Spielpaket:** [Objektzustände als indizierte PNGs wiederverwenden](acceptance/V6_EXPORT_OBJECT_FRAMES_PLAN.md#nachweis-im-regulären-studio). Zwei Zustände des Fensterpults am Desktop und Handy; Wiederimport erhält beide nativen Spieldateien exakt.
