@@ -50,6 +50,16 @@ def open_project(browser, path, width=1440):
     page = browser.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
     for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
         page.route(f"https://{host}/**", lambda route: route.abort())
+    def trace_language_queue(request):
+        if request.method != "POST" or "/queue/join" not in request.url:
+            return
+        data = request.post_data_json or {}
+        row = data.get("data") or []
+        # Fixture data only; never log entire project or upload metadata.
+        if len(row) in (7, 9) and isinstance(row[6], str) and "." in row[6] and " " not in row[6]:
+            text = row[8] if len(row) == 9 else None
+            print(f"Language queue {data.get('fn_index')} row={row[6]} text={text!r}", flush=True)
+    page.on("request", trace_language_queue)
     page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
     page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
     expect(page.locator("#story-change-report textarea, #story-change-report input")).to_have_value(
@@ -88,9 +98,13 @@ def store_line(page, key, source, words, expected_count):
     # just the button, before typing into the shared textarea.
     expect(page.locator("#studio-language-expansion-original textarea")).to_have_value(source)
     expect(edit).to_have_value("")
-    edit.fill(words)
+    edit.click()
+    edit.press_sequentially(words, delay=8)
     expect(edit).to_have_value(words)
-    page.locator("#studio-language-expansion-save").click()
+    edit.press("Tab")
+    expect(edit).to_have_value(words)
+    print(f"Saving draft row {expected_count}: {key}", flush=True)
+    pointer(page, "#studio-language-expansion-save")
     expect(page.locator("#studio-language-expansion-summary textarea")).to_have_value(
         re.compile(rf"^fr · {expected_count} übersetzt ·"))
     expect(page.locator("#studio-language-expansion-save")).to_be_disabled()
