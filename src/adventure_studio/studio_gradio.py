@@ -6602,7 +6602,17 @@ def make_app():
             return sha256(json.dumps((parse_document(raw).id, context)).encode()).hexdigest()
 
         def fallback_view(raw, context):
-            return gr.update(visible=context is not None), bool(context and context[-1]), fallback_token(raw, context)
+            label = "Normale Ersatzreaktion"
+            if context is not None:
+                from .scumm_verb_presentation import FALLBACK_GAME_VERBS
+                room, hotspot, verb = context[0]
+                document = parse_document(raw)
+                action = next((item.label for item in document.custom_verbs if item.id == verb),
+                              FALLBACK_GAME_VERBS.get(verb, verb))
+                label = f"Normale Ersatzreaktion für {action}: {hotspot} ({room})"
+            return (gr.update(visible=context is not None),
+                    gr.update(label=label, value=bool(context and context[-1])),
+                    fallback_token(raw, context))
 
         def refresh_interaction_fallback(raw, identity, loaded):
             context = interaction_fallback_context(raw, identity)

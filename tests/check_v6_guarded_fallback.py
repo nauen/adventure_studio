@@ -128,8 +128,14 @@ def browser(output):
                 label, _ = guarded_choice(raw)
                 page.locator("#native-condition-sequence").scroll_into_view_if_needed()
                 select(page, "native-condition-sequence", label)
-                toggle = page.get_by_role("checkbox", name="Wenn keine Variante passt: normale Ersatzreaktion", exact=True)
+                # A different guarded action may already have a visible checkbox
+                # while this request is in flight. Its target-specific label is
+                # published with the value and save token in the same response.
+                toggle = page.get_by_role(
+                    "checkbox", name="Normale Ersatzreaktion für Öffnen: StatusPanel (Service)", exact=True)
                 expect(toggle).to_be_visible()
+                rect = toggle.bounding_box()
+                assert rect and rect["x"] >= 0 and rect["x"] + rect["width"] <= width + 1
                 if width == 1440:
                     expect(toggle).not_to_be_checked()
                     toggle.check()
