@@ -20,8 +20,8 @@ bleiben unverändert.
 - Den vorhandenen v2-Projekt-Roundtrip und den normalen Sprachexport
   wiederverwenden. Vorhandene importierte Kataloge und Übersetzungen der
   anderen Story-Texte bleiben beim Speichern einer Zeile erhalten. Das seitenweise Sprachmenü gibt keine pauschale Kataloggrenze vor. Aktive Sprachliste eines vorhandenen Katalogs
-  erweitern bleibt ein eigener Schritt, weil unvollständige Zeilen nicht
-  in das bestehende Katalogformat passen.
+  erweitern erfolgt getrennt als Entwurf. Unvollständige Zeilen gelangen
+  nicht in das bisherige strikte Katalogformat.
 
 ## Nachweis
 
@@ -39,8 +39,8 @@ Zuordnung der englischen und deutschen Sprachaufnahmen blieb erhalten.
 
 Ein neuer, noch unvollständiger Katalog kann im Projekt bleiben. Der
 Modelltest weist nach, dass unübersetzte Zeilen am strengen Export-Check
-nicht vorbeikommen. Das Erweitern der aktiven Sprachliste eines
-bestehenden Katalogs bleibt getrennt.
+nicht vorbeikommen. Einen eigenständigen Nachweis für das Erweitern eines
+bestehenden Katalogs enthält der letzte Abschnitt.
 
 Die Prüfung wurde [nach Übernahme der neuen Live-Raummeldungen erneut durchgeführt](https://github.com/nauen/adventure_studio/actions/runs/49180612844/artifacts/16704531849). Der Studio-Export ist gegenüber dem ersten bestandenen Lauf bytegleich (SHA-256 `e15e0fd74fdf6881c9170b01a1fa2225a58ca85d8db152d015d19cd2ce579642`).
 
@@ -60,3 +60,19 @@ native Projektdaten bleiben unverändert. Projekt und Spiel-ZIP sind bei
 Unverändertes ScummVM wählt Türkisch auf Spielmenüseite fünf, stellt die
 Sprache nach Laden wieder her und erreicht beide bisherigen Enden.
 Die unabhängige Abnahme des Zehn-Sprachen-Ablaufs bleibt erhalten.
+
+## Vorhandenen Spielkatalog um eine Zielsprache erweitern
+
+[Core, Browser und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49883381797/artifacts/17040990827) für [#1024](https://github.com/nauen/adventure_studio/pull/1024):
+Im Leuchtturm wird Französisch zum bestehenden deutschen und englischen
+Katalog hinzugefügt. Ein gemeinsames v3-Projekt hält den unvollständigen
+Entwurf gesondert vom unveränderten Basiskatalog. Bei 430 px öffnet es die
+bereits übersetzte Zeile erneut und lehnt den Spieleexport solange ab.
+Nach Ergänzung aller 36 Zeilen führt die Aktivierung wieder zum üblichen
+v2-Projekt. Alle vorhandenen Übersetzungen bleiben exakt erhalten. Die
+fertigen Projekte und Spiele sind bei 1440 und 430 px jeweils bytegleich.
+Unverändertes ScummVM spielt genau dieses Browser-ZIP; die Beschriftung
+wechselt in Englisch, Deutsch und Französisch. Französisch bleibt nach
+nativem Speichern, Neustart und Laden sichtbar. Beide bisherigen Endläufe
+sind grün. Das belegt keine neuen französischen Sprachaufnahmen und keine
+Nachführung geänderter Ausgangstexte während des offenen Entwurfs.

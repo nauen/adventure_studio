@@ -477,6 +477,20 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
   gewählten Sprache und beide bisherigen Endläufe. 14 gezielte Core-Tests
   waren grün. Der Diagnosecommit ändert nur Testdateien und den Testauslöser.
 
+### Erledigt: Einen vorhandenen Spielkatalog um eine Sprache erweitern
+
+- [PR #1024](https://github.com/nauen/adventure_studio/pull/1024): Eine weitere Sprache getrennt vom vollständigen
+  Katalog als Entwurf speichern und wieder öffnen. Die drei spielbaren
+  Exportwege bleiben bis zur Aktivierung gesperrt. Der [Abnahmelauf](https://github.com/nauen/adventure_studio/actions/runs/49883381797/artifacts/17040990827)
+  speichert die erste französische Zeile am Desktop, ergänzt alle 36 Zeilen
+  im normalen Leuchtturm-Editor bei 430 px und erhält jede vorhandene
+  deutsche und englische Übersetzung. Projekt und Spiel-ZIP sind bei beiden
+  Breiten bytegleich. Unverändertes ScummVM spielt genau dieses ZIP,
+  wechselt zwischen Englisch, Deutsch und Französisch, stellt Französisch
+  nach nativem Laden wieder her und erreicht beide bisherigen Endläufe.
+  22 gezielte Kern- und Callback-Tests sind grün. Keine Aussage über neue
+  Sprachaufnahmen oder die vollständige Phase 2.
+
 ### Offen
 
 - Die vollständige Pflichtabnahme [2-V6](PRODUCT_ACCEPTANCE.md) bleibt offen.
@@ -492,14 +506,14 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 ### Danach
 
-- **Zu einem vorhandenen Spielkatalog eine weitere Sprache hinzufügen.**
-  Im normalen Leuchtturm-Editor eine neue Zielsprache zu einem fertigen
-  Katalog hinzufügen, fehlende Zeilen als Entwurf speichern und bei
-  430 px wieder öffnen. Bestehende Übersetzungen bleiben exakt erhalten;
-  solange in der neuen Sprache Einträge fehlen, muss der vollständige
-  Export-Check sperren. Nach Ergänzung aller Zeilen an beiden Breiten
-  bytegleich exportieren und in unverändertem ScummVM die neue Sprache,
-  die bisherige Sprache, Laden und beide Endläufe nachweisen.
+- **Geänderte Ausgangstexte bei offenem Sprachentwurf nachführen.**
+  Im normalen Leuchtturm-Editor einen Hinweis ändern, nachdem bereits eine
+  neue Zielsprache begonnen wurde. Die betroffene Zeile in den bisherigen
+  Sprachen und im Entwurf prüfen und aktualisieren, ohne unberührte
+  Übersetzungen zu verlieren oder den Entwurf neu anlegen zu müssen.
+  Speichern und Wiederöffnen bei 1440 und 430 px, Export-Sperre bis zur
+  vollständigen Prüfung, bytegleicher Export und der aktualisierte Hinweis
+  in unverändertem ScummVM sind die Abnahme.
 
 **Bisherige Teilnachweise:**
 - **Spielpaket:** [Objektzustände als indizierte PNGs wiederverwenden](acceptance/V6_EXPORT_OBJECT_FRAMES_PLAN.md#nachweis-im-regulären-studio). Zwei Zustände des Fensterpults am Desktop und Handy; Wiederimport erhält beide nativen Spieldateien exakt.
