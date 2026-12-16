@@ -419,6 +419,12 @@ def main() -> None:
                 third_png = root / "door-third.png"
                 Image.new("RGB", (16, 16), room.palette[2]).save(third_png)
                 import_image = page.locator("#native-object-third-add")
+                target_image_state = page.locator("#native-object-extra-state input[role=combobox]")
+                target_option = "Bildzustand 3 hinzufügen"
+                expect(target_image_state).to_be_enabled(timeout=30000)
+                target_image_state.click(no_wait_after=True)
+                page.get_by_role("option", name=target_option, exact=True).click(no_wait_after=True)
+                expect(target_image_state).to_have_value(target_option, timeout=30000)
                 expect(import_image).to_be_disabled(timeout=5000)
                 with page.expect_file_chooser() as chooser:
                     page.locator("#native-object-third-file").click()
