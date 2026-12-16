@@ -2530,7 +2530,7 @@ def _validate_document(document: GameDocument) -> None:
             if not valid_condition_object(room, subject, 0):
                 raise ValueError("Bitte ein vorhandenes Raumobjekt als Zustandsquelle wählen.")
         elif operand.split(":", 1)[1] not in actors_by_id:
-            raise ValueError("Bitte eine vorhandene Figur als Inventarquelle wählen.")
+            raise ValueError("Bitte eine vorhandene Figur als Quelle wählen.")
         return True
 
     def valid_pickup(room, reference):
