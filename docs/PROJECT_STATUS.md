@@ -491,6 +491,20 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
   22 gezielte Kern- und Callback-Tests sind grün. Keine Aussage über neue
   Sprachaufnahmen oder die vollständige Phase 2.
 
+### Erledigt: Geänderte Ausgangstexte im offenen Sprachentwurf nachführen
+
+- [PR #1025](https://github.com/nauen/adventure_studio/pull/1025): Im Leuchtturm eine native Use-Antwort ändern und
+  die betroffene Zeile im vorhandenen Sprachkatalog und im französischen
+  Entwurf korrigieren. Unberührte Alt- und Entwurfszeilen bleiben unverändert.
+  Das Projekt lässt sich bei 430 px wieder öffnen; der Spieleexport bleibt
+  bis zur Aktivierung gesperrt. Fertiges Projekt und [Browser-ZIP](https://github.com/nauen/adventure_studio/actions/runs/49894691749/artifacts/17042224877)
+  sind am Desktop und Handy bytegleich. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49899191123/artifacts/17046077443)
+  zeigt im exakt so verlinkten Spiel den neuen englischen Hinweis beim
+  Einsatz des Werkstattschlüssels am Lichtschalter. Französisch bleibt
+  nach nativem Laden ausgewählt; beide Endläufe sind grün.
+  [22 gezielte Tests](https://github.com/nauen/adventure_studio/actions/runs/49895726802/job/153768348751) belegen auch den kontrollierten Katalogwechsel
+  und den Schutz vor erneutem Überschreiben derselben offenen Zeile.
+
 ### Offen
 
 - Die vollständige Pflichtabnahme [2-V6](PRODUCT_ACCEPTANCE.md) bleibt offen.
@@ -506,14 +520,14 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 ### Danach
 
-- **Geänderte Ausgangstexte bei offenem Sprachentwurf nachführen.**
-  Im normalen Leuchtturm-Editor einen Hinweis ändern, nachdem bereits eine
-  neue Zielsprache begonnen wurde. Die betroffene Zeile in den bisherigen
-  Sprachen und im Entwurf prüfen und aktualisieren, ohne unberührte
-  Übersetzungen zu verlieren oder den Entwurf neu anlegen zu müssen.
-  Speichern und Wiederöffnen bei 1440 und 430 px, Export-Sperre bis zur
-  vollständigen Prüfung, bytegleicher Export und der aktualisierte Hinweis
-  in unverändertem ScummVM sind die Abnahme.
+- **Eine Spielaktion während eines Rätsels sichtbar versetzen und wiederherstellen.**
+  In Station 7 eine vorhandene eigene Spielaktion im normalen
+  Interaktionseditor von ihrer Ausgangsposition an einen neuen Platz
+  verschieben und später zurücksetzen. In unverändertem ScummVM muss
+  nur die jeweils gültige Position reagieren; eine benachbarte Aktion
+  bleibt unverändert. Bei 1440 und 430 px speichern, wieder öffnen und
+  bytegleich exportieren. Beide bisherigen Endläufe bleiben spielbar.
+
 
 **Bisherige Teilnachweise:**
 - **Spielpaket:** [Objektzustände als indizierte PNGs wiederverwenden](acceptance/V6_EXPORT_OBJECT_FRAMES_PLAN.md#nachweis-im-regulären-studio). Zwei Zustände des Fensterpults am Desktop und Handy; Wiederimport erhält beide nativen Spieldateien exakt.

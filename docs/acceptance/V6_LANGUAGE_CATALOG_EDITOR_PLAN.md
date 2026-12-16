@@ -74,5 +74,25 @@ fertigen Projekte und Spiele sind bei 1440 und 430 px jeweils bytegleich.
 Unverändertes ScummVM spielt genau dieses Browser-ZIP; die Beschriftung
 wechselt in Englisch, Deutsch und Französisch. Französisch bleibt nach
 nativem Speichern, Neustart und Laden sichtbar. Beide bisherigen Endläufe
-sind grün. Das belegt keine neuen französischen Sprachaufnahmen und keine
-Nachführung geänderter Ausgangstexte während des offenen Entwurfs.
+sind grün. Das belegt keine neuen französischen Sprachaufnahmen. Änderungen
+an Ausgangstexten während eines offenen Entwurfs sind separat geprüft.
+
+## Geänderte Ausgangstexte im offenen Sprachentwurf
+
+[#1025](https://github.com/nauen/adventure_studio/pull/1025): Mit zwei bereits gespeicherten französischen Zeilen wird
+in der normalen Leuchtturm-Oberfläche die Antwort beim Anwenden eines
+Werkstattschlüssels auf den Lichtschalter geändert. Die veraltete Zeile
+wird im bestehenden Katalog auf Deutsch und nach Projekt-Wiederöffnen bei
+430 px im französischen Entwurf nachgeführt. Unberührte Einträge bleiben
+identisch. Das Projekt behält den Entwurf und verweigert den Spieleexport
+bis zur Aktivierung; beide Bildschirmbreiten liefern anschließend
+[jeweils bytegleiche Projekte und Spiele](https://github.com/nauen/adventure_studio/actions/runs/49894691749/artifacts/17042224877).
+
+[Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49899191123/artifacts/17046077443) prüft genau dieses Browser-ZIP (SHA-256
+`b519f0b041e6cccef1986a1975026606d9d6facb23825d09da5e5361cdeb6985`): erst beim tatsächlichen Einsatz des Werkstattschlüssels
+am Lichtschalter erscheint der aktualisierte englische Hinweis; der
+gespeicherte Katalog enthält die geprüften englischen, deutschen und
+französischen Texte. Auswahl der drei Sprachen, Wiederherstellen von
+Französisch nach Speichern/Neustart/Laden und beide bisherigen Endläufe
+sind nachgewiesen. Keine Aussage über ausgewechselte Tonaufnahmen oder
+eine vollständige Phase-2-Abnahme.
