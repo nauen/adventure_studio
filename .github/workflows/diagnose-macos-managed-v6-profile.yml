@@ -1,0 +1,31 @@
+name: Managed v6 compiler on Apple Silicon
+on:
+  push:
+    branches: ['diagnostics/macos-managed-v6-profile']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build tool dependencies
+        run: brew install bison flex pkgconf glib libxslt
+      - name: Install and verify actual v6 ABI on a clean profile
+        run: |
+          test "$(uname -m)" = arm64
+          mkdir -p "$RUNNER_TEMP/mac-profile-home"
+          HOME="$RUNNER_TEMP/mac-profile-home" bash scripts/install-scummc-macos.sh
+          profile="$RUNNER_TEMP/mac-profile-home/.cache/adventure-studio/scummc-v6-macos-arm64-abi2"
+          test -s "$profile/.adventure-studio-revision"
+          cp "$profile/.adventure-studio-revision" "$RUNNER_TEMP/profile.stamp"
+          HOME="$RUNNER_TEMP/mac-profile-home" bash scripts/install-scummc-macos.sh
+          cmp "$profile/.adventure-studio-revision" "$RUNNER_TEMP/profile.stamp"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-arm64-v6-profile-stamp
+          path: ${{ runner.temp }}/profile.stamp
