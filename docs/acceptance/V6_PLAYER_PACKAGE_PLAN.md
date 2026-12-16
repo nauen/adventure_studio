@@ -33,3 +33,17 @@ Spieler-ZIP SHA-256: `6eb44b370d87665e30ebc799b7caba35d3f637247005e4785536cb57bd
 
 Das Paket ist nicht veröffentlicht. Der Nachweis ersetzt weder die
 endgültige Spielkennung noch einen Distributions- oder Release-Nachweis.
+
+## Ergänzender Startnachweis mit Station 7
+
+Der [verifizierte Studio-Export](https://github.com/nauen/adventure_studio/actions/runs/49751538500/artifacts/16977837224)
+ist auf Desktop und bei 430 px bytegleich, SHA-256
+`dd1a59a808aa6eab1fbf72b163db9f3e3ee8b09662fcd52bb89a1abb07b7dde4`.
+Im [frischen Spielerordner](https://github.com/nauen/adventure_studio/actions/runs/49767262027/artifacts/16983242741)
+lagen ausschließlich die unveränderten Dateien `tentacle.000` und
+`tentacle.001`. Ohne Studio, Compiler, Projektdateien oder vorherigen
+Spielstand startete unverändertes ScummVM Station 7 und zeigte den
+Kontrollraum. Beide ursprünglichen Enden sind für dieselben Spielbytes
+im ersten Nachweis geprüft. Der separate Spielerstart ist keine neue
+Leuchtturm-/Release-Abnahme und kein Beleg für Ton oder ein lokalisiertes
+Spielpaket.
