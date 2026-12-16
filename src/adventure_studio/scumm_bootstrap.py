@@ -1254,8 +1254,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         return sequence.skippable and any(isinstance(step, (VerbSnapshotStep, RoomActionImageStep))
                                           for step in sequence.steps)
 
+    def tracks_awaited_results(sequence):
+        return sequence.skippable and any(isinstance(step, RoomCueStep) and step.await_result
+                                          for step in sequence.steps)
+
     def ordered_value_steps(sequence):
-        return tracks_verb_snapshots(sequence) or any(
+        return tracks_verb_snapshots(sequence) or tracks_awaited_results(sequence) or any(
             isinstance(step, TextCharsetStep) or requires_ordered_value_commit(step) or ordered_control_cue(step)
             for step in sequence.steps)
 
@@ -1593,7 +1597,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                      temporaries[local_cue_value(value)] if local_cue_value(value) is not None
                      else game_variable_symbol(value[4:]) for value in values)
 
-    def await_cue_result(step, indent, temporaries=None):
+    def await_cue_result(step, indent, temporaries=None, *, skippable=False):
         from .scumm_cue_local_layout import awaited_symbol
         from .scumm_project import room_cue_temporaries
 
@@ -1609,8 +1613,30 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
         prelude = [f"{indent}{slot} = {value};\n" for slot, value in
                    zip(captured.values(), cue_arguments(cue, step.argument_bindings, temporaries))]
         prelude.extend(f"{indent}{slot} = 0;\n" for slot in scratch.values())
-        body = "".join(cue_action(child, indent, captured, scratch) for child in cue.steps)
-        return "".join(prelude) + body + f"{indent}{destination} = {cue_result(cue, scratch)};\n"
+        publish = f"{indent}{destination} = {cue_result(cue, scratch)};\n"
+        if not skippable:
+            body = "".join(cue_action(child, indent, captured, scratch) for child in cue.steps)
+            return "".join(prelude) + body + publish
+
+        def operand(value):
+            if native := game_state_expression(value):
+                return native
+            name = local_cue_value(value)
+            return game_value_expression(value) if name is None else scratch[name]
+
+        regular, pending = timed_branch_source(
+            cue.steps, indent, lambda child: child.expression(operand),
+            lambda child, pad: cue_action(child, pad, captured, scratch), interaction_branch_wait,
+            skippable=True, case_symbol=operand, progress="ASAwaitProgress")
+        capture = "".join(prelude) + f"{indent}ASAwaitCaptured = 1;\n"
+        # Escape may happen before this call, or while its own locals still
+        # belong to a live invocation. In the latter case neither recapture
+        # inputs nor repeat value operations already committed by its cursor.
+        fallback = (f"{indent}if (ASAwaitCaptured == 0) {{\n"
+                    + "".join("    " + line for line in capture.splitlines(keepends=True))
+                    + f"{indent}}}\n")
+        complete = publish + f"{indent}ASAwaitCaptured = 0;\n"
+        return capture + regular + complete, fallback + pending + complete
 
     def cue_result(cue, temporaries):
         value = cue.result_value
@@ -2491,7 +2517,10 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 instructions.append(f"            {native_music_loop(step)}\n")
             elif isinstance(step, RoomCueStep):
                 if step.await_result:
-                    instructions.append(await_cue_result(step, "            "))
+                    result = await_cue_result(step, "            ", skippable=sequence.skippable)
+                    if sequence.skippable:
+                        result, branch_override = result
+                    instructions.append(result)
                 elif step.operation in SCRIPT_CACHE_OPCODES:
                     opcode = SCRIPT_CACHE_OPCODES[step.operation]
                     instructions.append(f"            {opcode}({cue_symbols[step.cue_id]});\n")
@@ -2596,6 +2625,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                                      SampleGameStateStep, SampleRoomPositionStep, SampleCalendarValueStep, SampleScreenActionStep, SamplePaletteColorStep, SampleMusicStatusStep, SampleMusicQueueStep, ReadMasterMusicLevelStep,
                                                      SetCaptionValueStep, CopyGlyphCodeStep, ClearCaptionValueStep, ApplyCaptionValueStep, SetActorApproachWidthStep, SampleActorApproachWidthStep)))
                     or (track_variables and (ordered_control_cue(step)
+                        or (isinstance(step, RoomCueStep) and step.await_result)
                         or (isinstance(step, ObjectStateStep) and step.is_remote)
                         or (isinstance(step, RoomCueStep) and step.operation in SCRIPT_CACHE_OPCODES)))
                     or (track_verbs and isinstance(step, (VerbSnapshotStep, VerbPresentationStep, ActionBarSlotStep, RoomActionImageStep)))
@@ -2932,6 +2962,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             # Escape finishes pending mutations in authored order. Re-issuing
             # a completed walk would resample its target; rerolling is similar.
             snapshot += "            ASCommittedSteps = 0;\n"
+            if tracks_awaited_results(sequence):
+                snapshot += "            ASAwaitCaptured = 0;\n            ASAwaitProgress = 0;\n"
             if tracks_timed_branches(sequence):
                 snapshot += f"            {BRANCH_PROGRESS} = 0;\n"
             next_palette = {}
@@ -3307,6 +3339,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                 declaration = f"            int ASSceneLease{channel};\n"
                 if declaration not in segment:
                     declarations += declaration
+        if (any(item.hotspot_id == sequence.hotspot_id and tracks_awaited_results(item) for item in active)
+                and "int ASAwaitCaptured;" not in segment):
+            declarations += "            int ASAwaitCaptured;\n            int ASAwaitProgress;\n"
         from .scumm_cue_local_layout import awaited_symbol
         slots = max((awaited_slot_count(item.steps, cues) for item in active
                      if item.hotspot_id == sequence.hotspot_id), default=0)
@@ -3321,7 +3356,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                   "            int ASMusicPositionDone;", "            int ASMusicWaitBeat;",
                                   "            int ASMusicPrevious", "            int ASAnimationWaitLeft;",
                                   "            int ASCommittedSteps;", branch_declaration, "            int ASSceneLease",
-                                  "            int ASAwaitLocal"), insertion):
+                                  "            int ASAwaitLocal", "            int ASAwaitCaptured;", "            int ASAwaitProgress;"), insertion):
             insertion = segment.index("\n", insertion) + 1
         if extend_talk or extend_walk or extend_look:
             insertion = segment.index(case_marker) + len(case_marker)

@@ -41,15 +41,28 @@ class InteractionAwaitedCueResultTest(unittest.TestCase):
         cleared = set_cue_result_target(raw, self.identity, self.number, None)
         self.assertEqual(cleared, set_cue_result_target(self.raw, self.pull_identity, self.pull_number, "ProbeInput"))
 
-    def test_model_does_not_silently_adopt_awaited_path_when_interaction_skips(self):
+    def test_skippable_interaction_reuses_captured_arguments_and_progress(self):
         raw = set_cue_result_target(self.raw, self.identity, self.number, "ProbeRead")
         document = json.loads(raw)
         row = next(item for item in document["interaction_sequences"]
                    if item["room"] == immediate.ROOM and item["hotspot_id"] == immediate.HOTSPOT
                    and item["verb"] == "Open")
         row["skippable"] = True
-        with self.assertRaisesRegex(ValueError, "ohne Escape"):
-            parse_document(json.dumps(document))
+        doc = parse_document(json.dumps(document))
+        room = next(r for r in doc.rooms if r.name == immediate.ROOM)
+        source = inject_interaction_sequences(scummc_room_source(room), room.name, doc.interaction_sequences,
+                                               doc.actors, doc.costumes, room, doc.sound_assets,
+                                               inventory_rooms=doc.rooms, room_cues=doc.room_cues)
+        self.assertIn("int ASAwaitCaptured;", source)
+        self.assertIn("int ASAwaitProgress;", source)
+        regular, override = source.split(" override {", maxsplit=1)
+        self.assertIn("delaySeconds(2);", regular)
+        self.assertIn("ASAwaitCaptured = 1;", regular)
+        override = override.split("case Pull:", 1)[0]
+        self.assertIn("if (ASAwaitCaptured == 0)", override)
+        self.assertIn("if (ASAwaitProgress < 1)", override)
+        self.assertIn("ASGameVar_ProbeRead = ASAwaitLocal0;", override)
+        self.assertNotIn("delaySeconds(2);", override)
 
     def test_immediate_mode_remains_unserialized_for_instant_routine(self):
         fixture = immediate.RoomCueImmediateResultTest()

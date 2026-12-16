@@ -50,9 +50,8 @@ ursprünglichen Enden und der Kontrollspielstand blieben erhalten.
 Der wartende Aufruf bleibt im lokalen Speicher seines Aufrufers und
 schreibt erst bei Abschluss; er liest nicht den geteilten Rückgabewert.
 Belegt sind Hintergrund-Aufrufer und Zielabläufe mit Werten,
-Entscheidungen und Wartepunkten. Escape, weitere Abschlussarten des Zielablaufs und gezieltes
-Speichern/Laden während eines noch wartenden Aufrufs sind damit nicht
-abgenommen.
+Entscheidungen und Wartepunkten. Andere Ablaufabschlüsse des
+Zielablaufs sind getrennt zu prüfen.
 
 ## Eine Objektaktion wartet auf das Ergebnis
 
@@ -69,3 +68,28 @@ ursprünglichen Enden und der Kontrollspielstand funktionierten weiter.
 Desktop und Handy speicherten und exportierten bytegleich:
 [Autoren- und Spielnachweis](https://github.com/nauen/adventure_studio/actions/runs/49805636983/artifacts/17005250836) (Spiel-ZIP
 SHA-256 `495bee93580211d3fe0929133fe89b7a9d6ef6f62c1f38d64ef8c57d7276226d`).
+
+## Mit Escape dasselbe Ergebnis erreichen
+
+Bei einer Objektaktion, die auf ihr Ergebnis wartet, im normalen Editor
+„Mit Escape überspringbar“ speichern. Escape überspringt nur die
+Wartepunkte. Bereits ausgeführte Spielwertänderungen werden nicht
+wiederholt, und nur der noch offene Teil wird nachgeholt.
+
+Im unveränderten ScummVM wurde dieselbe Station-7-Aktion je nach
+Spielweg vor, während oder nach dem Aufruf übersprungen. Die
+sichtbaren Ergebnisse waren 7, 24 und 41; die zugehörige
+Spielwertänderung lief jeweils genau einmal. Ohne Escape lieferte
+Schließen ebenfalls 41 nach beiden Wartepunkten. Desktop und
+Handy speicherten und exportierten bytegleich. Beide ursprünglichen
+Enden und der Kontrollspielstand funktionierten weiter.
+[Autoren- und Spielnachweis](https://github.com/nauen/adventure_studio/actions/runs/49816949989/artifacts/17010477046).
+
+## Zwei wartende Aufrufe nach einem Spielstand fortsetzen
+
+Mit dem unveränderten Studio-Export aus „Wartende Ergebnisse in
+Station 7“ wurde während zweier offener Aufrufe in ScummVM gespeichert.
+Nach Laden waren beide zunächst noch offen; ohne erneuten Aufruf lieferten
+sie anschließend wieder 7 und 24. [Nativer Spielstand und Nachweis](https://github.com/nauen/adventure_studio/actions/runs/49817231942/artifacts/17010101629).
+Dies belegt zwei wartende Hintergrund-Aufrufer, nicht das Speichern
+während einer überspringbaren Objektaktion.
