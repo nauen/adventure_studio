@@ -161,7 +161,7 @@ from .scumm_project import (assign_starting_inventory, game_variable_names, star
 from .scumm_membership import choice_label, choices_text, membership_text
 from .studio_room_workspace import room_workspace_preview
 from .studio_project import canonical_studio_project, parse_studio_project_with_language_expansion
-from .studio_language_expansion import require_no_language_expansion
+from .studio_language_expansion import language_expansion_origin, require_no_language_expansion
 from .studio_linked_costume import add_linked_costume
 from .studio_actors import (add_actor, add_recovered_costume, actor_summary, costume_names, costume_summary,
                             create_costume, add_costume_frame, add_costume_layer, costume_layer_names, set_costume_animation,
@@ -1263,7 +1263,11 @@ def make_app():
                 saved_catalog = Path(tempfile.mkdtemp(prefix="adventure-studio-language-")) / "language-catalog.json"
                 saved_catalog.write_text(catalog, encoding="utf-8")
                 catalog_path = str(saved_catalog)
-            origin = (parse_document(native_raw).id, catalog_path) if expansion is not None else None
+            origin = None
+            if expansion is not None:
+                from .localization import parse_catalog
+                origin = language_expansion_origin(parse_document(compose_story_project(story_raw, native_raw)).id,
+                                                   parse_catalog(catalog))
             native_choices = native_selectors(native_raw)
             use_form = native_use_fields(native_raw, native_choices[0]["value"],
                                          native_choices[1]["value"], None, None)
@@ -1278,10 +1282,12 @@ def make_app():
 
     def studio_download(story_raw, native_raw, translation_file, language_expansion=None, expansion_owner=None):
         try:
-            if language_expansion is not None and (
-                    native_raw is None or expansion_owner != (parse_document(native_raw).id, translation_file)):
-                raise ValueError("Bitte den Sprachentwurf mit seinem ursprünglichen Katalog speichern.")
             catalog = Path(translation_file).read_text(encoding="utf-8") if translation_file else None
+            if language_expansion is not None:
+                from .localization import parse_catalog
+                if native_raw is None or catalog is None or expansion_owner != language_expansion_origin(
+                        parse_document(compose_story_project(story_raw, native_raw)).id, parse_catalog(catalog)):
+                    raise ValueError("Bitte den Sprachentwurf mit seinem ursprünglichen Katalog speichern.")
             combined = canonical_studio_project(story_raw, native_raw, catalog, language_expansion=language_expansion)
         except (ValueError, OSError) as error:
             raise gr.Error(f"Studio-Projekt kann nicht gespeichert werden: {error}") from error

@@ -1,6 +1,6 @@
 """Controls for completing one new target language without replacing translations."""
 from .studio_language_expansion import (
-    begin_language_expansion, expansion_readiness, finish_language_expansion, update_expansion_line,
+    begin_language_expansion, expansion_readiness, finish_language_expansion, language_expansion_origin, update_expansion_line,
 )
 
 
@@ -53,12 +53,12 @@ def build_language_expansion_controls(gr, common_languages):
                 gr.update(choices=choices, **selection),
                 gr.update(interactive=bool(current) and not (counts["missing"] or counts["review"])))
 
-    def position(document, current, draft, path, key):
+    def position(document, current, draft, origin, key):
         if not draft or key not in current:
             return empty_selection()
         existing = next((row for row in draft.lines if row.key == key), None)
         return (current[key], existing.text if existing else "", gr.update(interactive=True), False,
-                (document.id, path, draft.language, key, current[key], existing))
+                (origin, document.id, draft.language, key, current[key], existing))
 
     def bind(story, native, linked, catalog_file, state, owner, inputs, write_catalog):
         shared = [story, native, linked, catalog_file, state, owner]
@@ -67,7 +67,7 @@ def build_language_expansion_controls(gr, common_languages):
             document, current, catalog = inputs(story_raw, native_raw, linked_raw, path)
             if not linked_raw or not path or catalog is None:
                 raise ValueError("Bitte zuerst ein gemeinsames Studio-Projekt mit einem Sprachkatalog öffnen.")
-            if draft is not None and origin != (document.id, path):
+            if draft is not None and origin != language_expansion_origin(document.id, catalog):
                 raise ValueError("Der Sprachentwurf gehört zum zuvor geöffneten Katalog. Bitte dieses Projekt erneut öffnen.")
             return document, current, catalog
 
@@ -88,7 +88,7 @@ def build_language_expansion_controls(gr, common_languages):
                 if draft is not None:
                     raise ValueError("Bitte zuerst den offenen Sprachentwurf abschließen.")
                 draft = begin_language_expansion(catalog, current, language)
-                return (draft, (document.id, path), gr.update(interactive=False),
+                return (draft, language_expansion_origin(document.id, catalog), gr.update(interactive=False),
                         *layout(document, current, draft, path, linked_raw), *empty_selection(),
                         "Neue Sprache als Entwurf angelegt. Der Spieleexport bleibt bis zur Aktivierung gesperrt.")
             except (OSError, ValueError) as error:
@@ -97,7 +97,7 @@ def build_language_expansion_controls(gr, common_languages):
         def choose_expansion_line(story_raw, native_raw, linked_raw, path, draft, origin, key):
             try:
                 document, current, _ = context(story_raw, native_raw, linked_raw, path, draft, origin)
-                return position(document, current, draft, path, key)
+                return position(document, current, draft, origin, key)
             except (OSError, ValueError) as error:
                 raise gr.Error(str(error)) from error
 
@@ -106,7 +106,7 @@ def build_language_expansion_controls(gr, common_languages):
                 document, current, catalog = context(story_raw, native_raw, linked_raw, path, draft, origin)
                 if draft is None or shown is None or key not in (None, shown[3]):
                     raise ValueError("Bitte den Texteintrag neu auswählen.")
-                actual = position(document, current, draft, path, shown[3])[-1]
+                actual = position(document, current, draft, origin, shown[3])[-1]
                 if shown != actual:
                     raise ValueError("Der Eintrag hat sich geändert. Bitte den Texteintrag neu auswählen.")
                 draft = update_expansion_line(catalog, current, draft, shown[3], shown[4], value)

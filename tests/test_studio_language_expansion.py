@@ -6,7 +6,7 @@ from adventure_studio.localization import canonical_catalog_json
 from adventure_studio.studio_language_catalog import new_language_catalog, put_catalog_entry
 from adventure_studio.studio_language_expansion import (
     begin_language_expansion, decode_language_expansion, encode_language_expansion,
-    expansion_readiness, finish_language_expansion, require_no_language_expansion, update_expansion_line,
+    expansion_readiness, finish_language_expansion, language_expansion_origin, require_no_language_expansion, update_expansion_line,
 )
 
 
@@ -124,14 +124,18 @@ class LanguageExpansionTest(TestCase):
             Path(path).write_text(canonical_catalog_json(base))
             created = callbacks["begin_expansion"](story, native, True, path, None, None, "tr")
             draft, owner = created[:2]
-            self.assertEqual(owner, (doc.id, path))
+            self.assertEqual(owner, language_expansion_origin(doc.id, base))
+            copied = Path(work) / "gradio-cache-copy.json"
+            copied.write_bytes(Path(path).read_bytes())
             key = next(iter(texts))
-            selection = callbacks["choose_expansion_line"](story, native, True, path, draft, owner, key)[-1]
-            saved = callbacks["save_expansion_line"](story, native, True, path, draft, owner, key,
+            selection = callbacks["choose_expansion_line"](story, native, True, str(copied), draft, owner, key)[-1]
+            saved = callbacks["save_expansion_line"](story, native, True, str(copied), draft, owner, key,
                                                       selection, "Yeni metin")[0]
             self.assertEqual(saved.lines[0].text, "Yeni metin")
+            changed = put_catalog_entry(base, texts, key, texts[key], {"en": "Different previous translation"})
+            Path(path).write_text(canonical_catalog_json(changed))
             with self.assertRaisesRegex(gradio.Error, "ursprünglichen Katalog"):
-                callbacks["studio_download"](story, native, path, saved, (doc.id, "foreign.json"))
-            project_path = callbacks["studio_download"](story, native, path, saved, owner)
+                callbacks["studio_download"](story, native, path, saved, owner)
+            project_path = callbacks["studio_download"](story, native, str(copied), saved, owner)
             _, _, old_catalog, restored = parse_studio_project_with_language_expansion(Path(project_path).read_text())
             self.assertEqual((old_catalog, restored), (canonical_catalog_json(base), saved))

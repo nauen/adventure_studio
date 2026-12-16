@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from hashlib import sha256
 import re
 
-from .localization import LanguageCatalog, LocalizedLine, validate_catalog
+from .localization import LanguageCatalog, LocalizedLine, canonical_catalog_json, validate_catalog
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,11 @@ class ExpansionLine:
 class LanguageExpansion:
     language: str
     lines: tuple[ExpansionLine, ...] = ()
+
+
+def language_expansion_origin(project_id, catalog):
+    """Gradio can copy an attachment to a different cache path after opening."""
+    return project_id, sha256(canonical_catalog_json(catalog).encode("utf-8")).hexdigest()
 
 
 def _line_index(catalog: LanguageCatalog) -> dict[str, dict[str, str]]:
