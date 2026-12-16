@@ -71,6 +71,8 @@ def browser(output):
                 box = page.locator("#room-cue-action [role=combobox]")
                 if box.input_value() != kind:
                     box.click()
+                    box.press("ControlOrMeta+a")
+                    box.press("Backspace")
                     box.press_sequentially(kind)
                     page.locator("#room-cue-action").get_by_role("option", name=kind, exact=True).click()
                 expect(box).to_have_value(kind)
