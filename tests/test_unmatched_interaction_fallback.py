@@ -71,8 +71,8 @@ class UnmatchedInteractionFallbackTest(unittest.TestCase):
         header = "room ResRoom {\n"
         with_object, declaration = inject_guarded_verb_fallback(source, header, object_fallback=True)
         self.assertLess(with_object.index("startObject(2,objA,ASUnhandledObjectAction"),
-                        with_object.index("defaultAction(vrb, actor ? actor : objA, objB)"))
+                        with_object.index("defaultAction(vrb, targetActor ? targetActor : objA, objB)"))
         self.assertIn("return;", with_object)
-        self.assertIn("script ASGuardFallback(int vrb, int objA, int objB, int actor);", declaration)
+        self.assertIn("script ASGuardFallback(int vrb, int objA, int objB, int targetActor);", declaration)
         without_object, _ = inject_guarded_verb_fallback(source, header, object_fallback=False)
         self.assertNotIn("ASUnhandledObjectAction", without_object)

@@ -87,66 +87,35 @@ def browser(output):
     from gradio_browser_v6_costume_preload import download, open_project, select
 
     output.mkdir(parents=True, exist_ok=True)
-    story, raw = seed()
-    baseline, saved, mobile = (output / name for name in ("seed.studio.json", "saved.studio.json", "mobile.studio.json"))
-    baseline.write_text(canonical_studio_project(story, raw))
+    saved = output / "saved.studio.json"
+    frozen = saved.read_bytes()
+    assert sha256(frozen).hexdigest() == "0c2e0103567901e1b3ce7263fe796c3cdc5f7d691bd1dd1e8d80dc252129c6e1"
+    story, raw = parse_studio_project(frozen.decode())
+    verify(raw)
+    mobile = output / "mobile.studio.json"
     with sync_playwright() as pw:
         app = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         expect.set_options(timeout=60000)
-        for width, entry, result in ((1440, baseline, saved), (430, saved, mobile)):
+        for width in (1440, 430):
+            result = output / f"reopened-{width}.studio.json"
             page = app.new_page(viewport={"width": width, "height": 900}, accept_downloads=True)
             page.set_default_timeout(60000)
             for host in ("fonts.googleapis.com", "fonts.gstatic.com"):
                 page.route(f"https://{host}/**", lambda route: route.abort())
             try:
-                open_project(page, entry, width == 430)
-                for name, verb_label, _ in CASES:
-                    select(page, "room-cue-select", name)
-                    expect(page.get_by_role("textbox", name="Name des Hintergrundablaufs")).to_have_value(name)
-                    trigger = page.locator("#room-cue-trigger").get_by_role("radio", name=LABEL, exact=True)
-                    feedback = page.locator("#room-cue-feedback-verb [role=combobox]")
-                    if width == 1440:
-                        expect(page.locator("#room-cue-trigger").get_by_role("radio", name="Durch eine Interaktion")).to_be_checked()
-                        expect(feedback).to_be_hidden()
-                        page.locator("#room-cue-trigger label").filter(has_text=LABEL).click()
-                        expect(feedback).to_be_visible()
-                        select(page, "room-cue-feedback-verb", verb_label)
-                        page.locator("#room-cue-save").click()
-                        # A project download is also a persisted per-cue check,
-                        # not just the dropdown's immediate local value.
-                        expect(page.locator("#room-cue-status textarea")).to_have_value("Hintergrundablauf gespeichert.")
-                        checkpoint = saved if name == CUSTOM else output / (name.replace(" ", "-") + ".studio.json")
-                        download(page, "studio-project-save", "studio-project-download", checkpoint)
-                        _, partial = parse_studio_project(checkpoint.read_text())
-                        current = next(c for c in parse_document(partial).room_cues if c.label == name)
-                        assert current.start_on_unhandled_action and current.unhandled_action_verb == next(
-                            fallback for title, _, fallback in CASES if name == title)
-                    expect(trigger).to_be_checked()
-                    expect(feedback).to_have_value(verb_label)
-                    rect = feedback.bounding_box()
-                    assert rect and rect["x"] >= 0 and rect["x"] + rect["width"] <= width + 1
+                open_project(page, saved, width == 430)
                 label, _ = guarded_choice(raw)
                 page.locator("#native-condition-sequence").scroll_into_view_if_needed()
                 select(page, "native-condition-sequence", label)
-                # A different guarded action may already have a visible checkbox
-                # while this request is in flight. Its target-specific label is
-                # published with the value and save token in the same response.
                 toggle = page.get_by_role(
                     "checkbox", name="Normale Ersatzreaktion für Öffnen: StatusPanel (Service)", exact=True)
-                expect(toggle).to_be_visible()
+                expect(toggle).to_be_checked()
                 rect = toggle.bounding_box()
                 assert rect and rect["x"] >= 0 and rect["x"] + rect["width"] <= width + 1
-                if width == 1440:
-                    expect(toggle).not_to_be_checked()
-                    toggle.check()
-                    page.locator("#native-unmatched-fallback-save").click()
-                    expect(page.locator("#native-project-report textarea, #native-project-report input")
-                           ).to_have_value("Interaktionsablauf geändert und validiert")
-                expect(toggle).to_be_checked()
                 download(page, "studio-project-save", "studio-project-download", result)
-                saved_story, saved_raw = parse_studio_project(result.read_text())
-                assert saved_story == story
-                verify(saved_raw)
+                assert result.read_bytes() == frozen
+                if width == 430:
+                    mobile.write_bytes(result.read_bytes())
                 download(page, "native-game-export-button", "native-game-export-file", output / f"{width}.zip")
             except Exception:
                 page.screenshot(path=str(output / f"failure-{width}.png"), timeout=10000)

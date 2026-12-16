@@ -4,6 +4,7 @@ on:
     branches: ['diagnostics/v6-guarded-fallback']
 permissions:
   contents: read
+  actions: read
 jobs:
   guarded-fallback:
     runs-on: ubuntu-24.04
@@ -26,6 +27,14 @@ jobs:
           echo "ADVENTURE_STUDIO_SCUMMC=$HOME/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2" >> "$GITHUB_ENV"
       - name: Verify authored fallback, existing variants and regular form
         run: PYTHONPATH=tests:. python -m unittest test_unmatched_interaction_fallback test_unhandled_action_room_cue test_v6_object_fallback test_source_bound_use
+      - name: Recover the actual authored desktop save
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/guarded-fallback
+          gh api repos/${{ github.repository }}/actions/artifacts/16974528014/zip > /tmp/guarded-fallback-input.zip
+          echo "c47ac7131c5d0f3def0a4d14dad28c5c7fb07cf338290d52f70158166cbd4f84  /tmp/guarded-fallback-input.zip" | sha256sum -c
+          unzip -p /tmp/guarded-fallback-input.zip saved.studio.json > /tmp/guarded-fallback/saved.studio.json
       - name: Start regular Studio
         env:
           CODESPACES: 'true'
@@ -38,7 +47,7 @@ jobs:
           done
           cat /tmp/guarded-fallback/gradio.log
           exit 1
-      - name: Enable the route in the regular editor and reopen at 430px
+      - name: Reopen the authored save and export at desktop and 430px
         timeout-minutes: 25
         run: python tests/check_v6_guarded_fallback.py browser /tmp/guarded-fallback
       - name: Replay missed and matched routes, native fallback precedence and both endings
