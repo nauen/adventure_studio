@@ -6972,11 +6972,14 @@ def cue_result_form(raw, identity, number):
         return None
     document = parse_document(raw)
     selected = _cue_start_selection(document, identity, number)
-    if not selected or selected[0].skippable:
+    if not selected:
         return None
     sequence, step, _ = selected
     cue = next(item for item in available_room_cues(document.room_cues, sequence.room) if item.id == step.cue_id)
     try:
+        if sequence.skippable:
+            validate_awaited_result(cue)
+            return cue.label, step.result_target, game_variable_names(document), True
         validate_immediate_result(cue)
         needs_wait = step.await_result
     except ValueError:

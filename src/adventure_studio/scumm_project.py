@@ -3189,8 +3189,10 @@ def _validate_document(document: GameDocument) -> None:
                     raise ValueError(f"{room.name}: Wähle einen vorhandenen Hintergrundablauf dieses Raums oder des Spiels.")
                 if step.result_target is not None:
                     from .scumm_cue_result import validate_awaited_result, validate_immediate_result
-                    if local_cue_value(step.result_target) is not None or sequence.skippable:
-                        raise ValueError("Ein Ablaufergebnis braucht hier einen Spielwert und eine Interaktion ohne Escape.")
+                    if local_cue_value(step.result_target) is not None:
+                        raise ValueError("Ein Ablaufergebnis braucht hier einen Spielwert.")
+                    if sequence.skippable and not step.await_result:
+                        raise ValueError("Beim Überspringen mit Escape muss das Ablaufergebnis Teil der Interaktion bleiben.")
                     target = next(cue for cue in available_room_cues(document.room_cues, room.name)
                                   if cue.id == step.cue_id)
                     (validate_awaited_result if step.await_result else validate_immediate_result)(target)
@@ -3201,7 +3203,7 @@ def _validate_document(document: GameDocument) -> None:
                         cue_call_values(room_cue_inputs(target_cue), step.argument_bindings)
                     except ValueError as error:
                         raise ValueError(f"{room.name}/{target_cue.label}: {error}") from error
-                if (sequence.skippable and step.operation in ("start", "stop")
+                if (sequence.skippable and step.operation in ("start", "stop") and not step.await_result
                         and not any(cue.id == step.cue_id and cue.controls_gameplay
                                     for cue in available_room_cues(document.room_cues, room.name))):
                     raise ValueError("Hintergrundabläufe können noch nicht aus einem mit Escape überspringbaren Ablauf gesteuert werden.")

@@ -5,7 +5,7 @@ from .scumm_cue_cases import CueCases
 BRANCH_PROGRESS = "ASBranchProgress"
 
 
-def timed_branch_source(root, indent, condition, atomic, wait, *, skippable, case_symbol=None):
+def timed_branch_source(root, indent, condition, atomic, wait, *, skippable, case_symbol=None, progress=BRANCH_PROGRESS):
     """Use one script-local cursor for both arms and their nested branches.
 
     Each arm owns a disjoint interval. An override in a wait can identify
@@ -28,10 +28,10 @@ def timed_branch_source(root, indent, condition, atomic, wait, *, skippable, cas
             if not skippable:
                 return normal, ""
             done = position()
-            return (normal + f"{pad}{BRANCH_PROGRESS} = {done};\n",
-                    f"{pad}if ({BRANCH_PROGRESS} < {done}) {{\n"
+            return (normal + f"{pad}{progress} = {done};\n",
+                    f"{pad}if ({progress} < {done}) {{\n"
                     + atomic(step, pad + "    ")
-                    + f"{pad}    {BRANCH_PROGRESS} = {done};\n{pad}}}\n")
+                    + f"{pad}    {progress} = {done};\n{pad}}}\n")
 
         inner = pad + "    "
         yes_start = position()
@@ -43,18 +43,18 @@ def timed_branch_source(root, indent, condition, atomic, wait, *, skippable, cas
             return branch(test, yes_normal, no_normal, pad), ""
         end = position()
         normal = (f"{pad}if ({test}) {{\n"
-                  f"{inner}{BRANCH_PROGRESS} = {yes_start};\n{yes_normal}"
+                  f"{inner}{progress} = {yes_start};\n{yes_normal}"
                   f"{pad}}} else {{\n"
-                  f"{inner}{BRANCH_PROGRESS} = {no_start};\n{no_normal}{pad}}}\n"
-                  f"{pad}{BRANCH_PROGRESS} = {end};\n")
+                  f"{inner}{progress} = {no_start};\n{no_normal}{pad}}}\n"
+                  f"{pad}{progress} = {end};\n")
         yes_skip = shifted(yes_skip)
         no_skip = shifted(no_skip)
-        skip = (f"{pad}if ({BRANCH_PROGRESS} < {end}) {{\n"
-                f"{inner}if ({BRANCH_PROGRESS} < {yes_start}) {{\n"
-                f"{inner}    if ({test}) {BRANCH_PROGRESS} = {yes_start};\n"
-                f"{inner}    else {BRANCH_PROGRESS} = {no_start};\n{inner}}}\n"
-                + branch(f"{BRANCH_PROGRESS} < {no_start}", yes_skip, no_skip, inner)
-                + f"{inner}{BRANCH_PROGRESS} = {end};\n{pad}}}\n")
+        skip = (f"{pad}if ({progress} < {end}) {{\n"
+                f"{inner}if ({progress} < {yes_start}) {{\n"
+                f"{inner}    if ({test}) {progress} = {yes_start};\n"
+                f"{inner}    else {progress} = {no_start};\n{inner}}}\n"
+                + branch(f"{progress} < {no_start}", yes_skip, no_skip, inner)
+                + f"{inner}{progress} = {end};\n{pad}}}\n")
         return normal, skip
 
     def render_cases(step, pad):
@@ -79,7 +79,7 @@ def timed_branch_source(root, indent, condition, atomic, wait, *, skippable, cas
             return dispatch(pad, [regular for _, regular, _ in arms]), ""
 
         def entered(at, start):
-            return f"{at}{BRANCH_PROGRESS} = {start};\n"
+            return f"{at}{progress} = {start};\n"
 
         end = position()
         normal = dispatch(pad, [entered(pad + "        ", start) + regular
@@ -87,8 +87,8 @@ def timed_branch_source(root, indent, condition, atomic, wait, *, skippable, cas
         # Re-evaluate only if no arm was chosen before Escape. The cursor
         # otherwise identifies the original interval even if it changed the selector.
         inner = pad + "    "
-        skip = (f"{pad}if ({BRANCH_PROGRESS} < {end}) {{\n"
-                f"{inner}if ({BRANCH_PROGRESS} < {arms[0][0]}) {{\n"
+        skip = (f"{pad}if ({progress} < {end}) {{\n"
+                f"{inner}if ({progress} < {arms[0][0]}) {{\n"
                 + dispatch(inner + "    ", [entered(inner + "            ", start) for start, _, _ in arms])
                 + f"{inner}}}\n")
         # ScummC accepts no empty statement blocks. Skip arms with only
@@ -96,7 +96,7 @@ def timed_branch_source(root, indent, condition, atomic, wait, *, skippable, cas
         next_starts = [arm[0] for arm in arms[1:]] + [end]
         for (start, _, pending), stop in zip(arms, next_starts, strict=True):
             if pending:
-                skip += (f"{inner}if ({BRANCH_PROGRESS} >= {start} && {BRANCH_PROGRESS} < {stop}) {{\n"
+                skip += (f"{inner}if ({progress} >= {start} && {progress} < {stop}) {{\n"
                          + pending + f"{inner}}}\n")
         return normal, skip + entered(inner, end) + f"{pad}}}\n"
 
@@ -114,9 +114,9 @@ def timed_branch_source(root, indent, condition, atomic, wait, *, skippable, cas
         return ("".join(ordinary for ordinary, _ in compiled),
                 "".join(override for _, override in compiled))
 
-    normal, skip = render(root, indent)
+    normal, skip = actions(root, indent) if isinstance(root, tuple) else render(root, indent)
     if skippable:
-        reset = f"{indent}{BRANCH_PROGRESS} = 0;\n"
+        reset = f"{indent}{progress} = 0;\n"
         normal += reset
         skip += reset
     return normal, skip
