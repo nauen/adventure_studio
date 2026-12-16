@@ -14,7 +14,7 @@ bleiben unverändert.
 - Fehlende Texte, geänderten Ausgangstext und entfallene Einträge
   unterscheiden. Übersetzungen nicht unbemerkt löschen oder aus der alten
   Story als neu übertragen. Beim Bearbeiten einer Zeile alle aktiven
-  Zielsprachen anzeigen. Nur geänderte, vollständig ausgefüllte Zeilen in
+  Zielsprachen in Gruppen erreichbar machen; Blättern darf keine Eingabe verlieren. Nur geänderte, vollständig ausgefüllte Zeilen in
   den Katalog übernehmen. Unbearbeitete Zeilen dürfen im Projekt fehlen.
   Der Export akzeptiert aber weiterhin nur einen vollständigen Katalog.
 - Den vorhandenen v2-Projekt-Roundtrip und den normalen Sprachexport
@@ -47,3 +47,16 @@ Die Prüfung wurde [nach Übernahme der neuen Live-Raummeldungen erneut durchgef
 Auch [nach der Sonderzeichen-Korrektur #963](https://github.com/nauen/adventure_studio/actions/runs/49183778736/artifacts/16704799068) blieb
 das gesamte Browser-ZIP bytegleich zum zuvor im unveränderten ScummVM
 gespielten Paket (SHA-256 `e15e0fd74fdf6881c9170b01a1fa2225a58ca85d8db152d015d19cd2ce579642`).
+
+## 17 Sprachen im normalen Editor
+
+Der [Abnahmelauf zu #1005](https://github.com/nauen/adventure_studio/actions/runs/49849770059/artifacts/17025570989) prüft beim Leuchtturm
+Tschechisch in der ersten und Türkisch in der zweiten Editorgruppe.
+Zwischen beiden wechseln, ungespeicherte Eingaben zurückholen, auf der
+zweiten Seite speichern und im frisch geöffneten Projekt die Werte an
+beiden Bildschirmbreiten wiederfinden. Andere Katalogzeilen, Story und
+native Projektdaten bleiben unverändert. Projekt und Spiel-ZIP sind bei
+1440 px und 430 px bytegleich. Gespielt wurde exakt dieser Browserexport.
+Unverändertes ScummVM wählt Türkisch auf Spielmenüseite fünf, stellt die
+Sprache nach Laden wieder her und erreicht beide bisherigen Enden.
+Die unabhängige Abnahme des Zehn-Sprachen-Ablaufs bleibt erhalten.
