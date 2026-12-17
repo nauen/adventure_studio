@@ -6,6 +6,7 @@ from .studio_midi_tracks import _read_vlq, read_midi
 MUSIC_PLAYBACK_ACTIONS = {
     "tempo": "Tempo eines Musikstücks ändern",
     "pitch": "Tonhöhe eines Musikstücks ändern",
+    "detune": "Tonhöhe eines Musikstücks fein verstimmen",
     "pan": "Musikstück nach links oder rechts verschieben",
     "priority": "Vorrang eines Musikstücks ändern",
     "branch_hook": "Musik an einer Verzweigungsmarke umleiten",
@@ -57,6 +58,9 @@ class MusicPlaybackStep:
         elif self.operation == "pan":
             if type(self.value) is not int or not -64 <= self.value <= 63:
                 raise ValueError("Die Stereoverschiebung muss zwischen −64 und +63 liegen.")
+        elif self.operation == "detune":
+            if type(self.value) is not int or not -127 <= self.value <= 127:
+                raise ValueError("Die Feinstimmung braucht eine ganze Zahl zwischen −127 und 127.")
         elif self.operation == "branch_hook":
             if type(self.value) is not int or not 1 <= self.value <= 127:
                 raise ValueError("Die Verzweigungsmarke muss eine ganze Zahl von 1 bis 127 sein.")
@@ -76,6 +80,8 @@ def music_playback_command(step: MusicPlaybackStep, resolve_midi) -> str:
         return f"imPlayerSetSpeed({player},{speed});"
     if step.operation == "pan":
         return f"imPlayerSetPan({player},{step.value});"
+    if step.operation == "detune":
+        return f"imPlayerSetDetune({player},{step.value});"
     if step.operation == "branch_hook":
         return f"imPlayerSetHook({player}, 0, {step.value}, 0);"
     if step.operation == "priority":
