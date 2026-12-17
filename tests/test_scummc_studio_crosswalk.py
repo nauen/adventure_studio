@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from scripts.render_scummc_studio_crosswalk import REFERENCE, REVIEWED, markdown_text, render, rows
+from scripts.render_scummc_studio_crosswalk import AUTHOR_TASKS, REFERENCE, markdown_text, render, rows
 
 
 class ScummCStudioCrosswalkTests(unittest.TestCase):
@@ -57,15 +57,15 @@ class ScummCStudioCrosswalkTests(unittest.TestCase):
 
     def test_readable_view_groups_every_mapped_row_once_by_authors_task(self):
         markdown = render()["SCUMMC_ABGLEICH.md"]
-        rooms = markdown.index("### Räume, Grafik und Laufwege")
-        sound = markdown.index("### Dialog, Schrift und Ton")
-        tools = markdown.index("### Kompilieren und Exportieren")
+        rooms = markdown.index("### V6-04 Räume, Grafik und Laufwege")
+        sound = markdown.index("### V6-06 Ton und Musik")
+        tools = markdown.index("### V6-07 Import, Werkzeuge, Export und Diagnose")
         self.assertIn("| [setRoomColor]", markdown[rooms:sound])
         self.assertIn("| [startSound]", markdown[sound:tools])
         self.assertIn("| [sld]", markdown[tools:])
         for row in rows(self.inventory, self.evidence):
             count = markdown.count(f'[{row["ScummC-Name"]}]({row["Quelle"]})')
-            self.assertEqual(count, int(row["Stand"] in REVIEWED))
+            self.assertEqual(count, int(row["Art"] != "Grammatik-Index"))
 
     def test_identical_studio_paths_and_proofs_share_a_row_only_in_the_readable_view(self):
         data = rows(self.inventory, self.evidence)
@@ -88,6 +88,16 @@ class ScummCStudioCrosswalkTests(unittest.TestCase):
         self.evidence["ressourcen"]["room-image"]["regeln"] = ["not_pinned"]
         with self.assertRaisesRegex(ValueError, "Grammatikregel"):
             rows(self.inventory, self.evidence)
+
+    def test_every_function_has_one_of_the_seven_filterable_fields(self):
+        data = rows(self.inventory, self.evidence)
+        functions = [row for row in data if row["Art"] != "Grammatik-Index"]
+        self.assertEqual(len(functions), 387)
+        self.assertEqual({row["2-V6-Prüffeld"] for row in functions}, set(AUTHOR_TASKS))
+        by_id = {row["ID"]: row["2-V6-Prüffeld"] for row in data}
+        self.assertEqual(by_id["builtin:setVerbXY"], AUTHOR_TASKS[0])
+        self.assertEqual(by_id["builtin:dbgPrintAt"], AUTHOR_TASKS[6])
+        self.assertEqual(by_id["builtin:imPlayerSetDetune"], AUTHOR_TASKS[5])
 
     def test_views_are_current(self):
         for name, content in render().items():
