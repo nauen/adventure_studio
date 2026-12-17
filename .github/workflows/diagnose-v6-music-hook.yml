@@ -1,7 +1,7 @@
-name: Station 7 – klassisches iMUSE-Verzweigen
+name: Station 7 – stock iMUSE hook audio smoke
 on:
   push:
-    branches: ['diagnostics/v6-music-hook-red']
+    branches: ['diagnostics/v6-music-hook-audio']
 permissions:
   contents: read
   actions: read
@@ -37,35 +37,10 @@ jobs:
           make -j2
           make -C examples/road
           test -s examples/road/vera-gui.char
-      - name: Start the normal Studio
-        env:
-          CODESPACES: 'true'
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-          GRADIO_ANALYTICS_ENABLED: 'False'
-          PYTHONPATH: src:tests:.
-        run: |
-          mkdir -p /tmp/music-branch
-          nohup python -m adventure_studio.studio_gradio >/tmp/music-branch/gradio.log 2>&1 </dev/null &
-          for attempt in $(seq 1 60); do
-            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
-            sleep 1
-          done
-          cat /tmp/music-branch/gradio.log
-          exit 1
-      - name: Check typed action changes and authored start anchors
-        env:
-          PYTHONPATH: src:tests:.
-        run: python -m unittest -v test_v6_music_branch_contract test_native_music_position test_studio_midi_tracks
-      - name: Author move and reset in Chrome and compare desktop and mobile export
-        env:
-          PYTHONPATH: src:tests:.
-        run: python tests/check_v6_music_branch_browser.py /tmp/music-branch
-      - name: Print Studio log on failure
-        if: failure()
-        run: tail -n 120 /tmp/music-branch/gradio.log
+      - name: Compile three authored Studio routes and listen in stock ScummVM
+        run: xvfb-run -a -s '-screen 0 1024x768x24' env PYTHONPATH=src:tests:. python tests/replay_station_music_branch.py /tmp/music-audio /tmp/scummc-upstream
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v6-station-music-branch-browser
-          path: /tmp/music-branch/
-          if-no-files-found: warn
+          name: station-music-audio-smoke
+          path: /tmp/music-audio/
