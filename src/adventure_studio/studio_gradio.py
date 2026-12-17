@@ -4621,6 +4621,9 @@ def make_app():
             if kind == MUSIC_PLAYBACK_ACTIONS["pitch"]:
                 return gr.update(value="Verschiebt die Tonhöhe gegenüber dem Original. "
                                        "0 Halbtöne stellt die ursprüngliche Tonhöhe wieder her.", visible=True)
+            if kind == MUSIC_PLAYBACK_ACTIONS["detune"]:
+                return gr.update(value="Ändert die Feinstimmung des laufenden Stücks, ohne es neu zu starten. "
+                                       "0 stellt seine bisherige Grundstimmung wieder her.", visible=True)
             if kind == MUSIC_PLAYBACK_ACTIONS["pan"]:
                 return gr.update(value="Verschiebt ein laufendes Stück im Stereo-Klangbild. "
                                        "Negative Werte verschieben nach links, positive nach rechts. "
@@ -5003,6 +5006,7 @@ def make_app():
                 label = {
                     MUSIC_PLAYBACK_ACTIONS["tempo"]: "Tempo (%; 100 = normal)",
                     MUSIC_PLAYBACK_ACTIONS["pitch"]: "Halbtöne (−12 bis +12)",
+                    MUSIC_PLAYBACK_ACTIONS["detune"]: "Feinstimmung (−127 bis +127; 0 = neutral)",
                     MUSIC_PLAYBACK_ACTIONS["pan"]: "Stereo (−64 links bis +63 rechts)",
                     MUSIC_PLAYBACK_ACTIONS["priority"]: "Vorrang (0–255; 128 = normal)",
                     MUSIC_PLAYBACK_ACTIONS["branch_hook"]: "Verzweigungsmarke (1–127)",
