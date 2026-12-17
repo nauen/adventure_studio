@@ -2894,14 +2894,16 @@
       ]
     },
     "builtin:imPlayerSetHook": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Ton und Musik",
-      "studio": "Kein spezifischer Studio-/Spielnachweis für diese Schnittstelle.",
-      "export": "Setzt einen Hook im aktiven MIDI-Spieler. Die zugehörigen Ereignisse müssen im Stück vorhanden sein.",
-      "offen": "Zwei verschiedene eingebettete Verzweigungen und ein falscher Marker als Gegenprobe.",
+      "studio": "Native Interaktionsabläufe → Musik an einer Verzweigungsmarke umleiten: laufendes Stück und Nummer wählen. Die eingebettete Marke steuert die spätere Fortsetzung.",
+      "export": "Station 7: Projekt und ZIP bei 1440 und 430 px bytegleich. Unverändertes ScummVM spielt für 1 und 2 zwei unterschiedliche Fortsetzungen und für die nicht passende 3 den normalen Weg. Alle beginnen nach 2,05 s ohne Neustart. Beide Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Belegt sind bedingte Einmal-Sprünge einer klassischen MIDI-Datei mit einer Spur. Andere Hook-Arten und Speichern bei vorgemerkter Verzweigung bleiben offen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L719-L720",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L988-L989"
+        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/imuse/imuse.cpp#L988-L989",
+        "https://github.com/nauen/adventure_studio/actions/runs/50155896857/artifacts/17165480216",
+        "https://github.com/nauen/adventure_studio/actions/runs/50157794304/job/154672250624"
       ]
     },
     "builtin:imPlayerSetOnOff": {
