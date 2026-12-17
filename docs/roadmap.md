@@ -85,9 +85,11 @@ erfüllte Gesamtdefinition in der Produktvision beendet den Auftrag.
 
 ## Phase 2: Breite vor Tiefe (Nutzerentscheidung 09.12.2026)
 
-Zuerst für jede eigenständige ScummC-v6-Fähigkeit einen vollständigen
-normalen Studio-Weg liefern, speichern, erneut öffnen und mit einem
-kleinen passenden Export- oder Spieltest belegen. Ähnliche ScummC-Einträge
+Zuerst für jede eigenständige ScummC-v6-Grundfunktion einen normalen
+Studio-Weg liefern, speichern, erneut öffnen und mit einem repräsentativen
+Export- oder Spieltest belegen. „Implementiert“ und „Grundfunktion getestet“
+getrennt ausweisen. Varianten und Parameterkombinationen nicht als
+separate Pflichtnachweise behandeln, solange der Grundablauf funktioniert. Ähnliche ScummC-Einträge
 gehören in gemeinsame Autorenwerkzeuge. Pro Paket fehlende Grundfunktionen
 schließen, keine Varianten einer bereits benutzbaren Funktion vertiefen,
 solange anderswo noch grundlegende Funktionen fehlen. Beispielsweise keine

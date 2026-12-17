@@ -3,8 +3,9 @@
 **Erste Messbasis.** Diese Liste konkretisiert die fünf [Produktphasen](roadmap.md).
 Sie liefert einen Zwischenstand je Phase, noch keinen Gesamtprozentsatz.
 Der vollständige [ScummC-v6-Umfang](scumm-v6-reference/SCUMMC_COVERAGE.md)
-bleibt verpflichtend. Nicht zugeordnete Ressourcen, Werkzeugoptionen und
-Funktionsvarianten bleiben offen; der [Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md)
+bleibt auf Ebene der Grundfunktionen verpflichtend. Noch nicht zugeordnete
+Grundfunktionen bleiben offen; weitere Varianten sind keine Pflichtnachweise.
+Der [Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md)
 liefert die getrennten Zahlen für technische Nachweise.
 
 - **Offen:** der vollständige Ablauf ist nicht nachgewiesen. Vorhandene
@@ -24,7 +25,7 @@ liefert die getrennten Zahlen für technische Nachweise.
 | 2-PF | Professor um Dialog und Laborweg erweitern | Im Studio speichern, erneut öffnen und alle drei Wege nativ prüfen | Abgenommen | [Neuer Weg](https://github.com/nauen/adventure_studio/actions/runs/47086010195), [bestehende Enden](https://github.com/nauen/adventure_studio/actions/runs/47087311962) |
 | 2-LH | Raum und Rätselweg im Leuchtturm visuell ändern | Grafik, Hotspot, Laufbereich und Übergang speichern, erneut öffnen und nativ prüfen | Abgenommen | [Browser und Laufzeit](https://github.com/nauen/adventure_studio/actions/runs/47120175207) |
 | 2-EDIT | Interaktionen zuverlässig bearbeiten | Richtige Variante und Aktion bleiben beim Bearbeiten, Speichern und Wiederöffnen erhalten | Abgenommen | [Chrome: zwei Varianten anlegen, bearbeiten, speichern und erneut öffnen](https://github.com/nauen/adventure_studio/actions/runs/47357244950/job/145124947404) |
-| 2-V6 | Vollständigen ScummC-v6-Umfang im regulären Studio nutzen | Abgleich je Autorenaufgabe, Variante und Ressource einschließlich dokumentierter Zielgrenzen | Offen | [Checkliste für den Abschluss](#2v6-checkliste-für-den-abschluss), [V6-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md); Teilnachweise: [Raumumgebung](acceptance/V6_ROOM_ENVIRONMENT_PLAN.md), [bearbeitbare Kostümkopie](acceptance/V6_EDITABLE_COSTUME_RECOVERY_PLAN.md#direkt-aus-dem-spielpaket) und [Objektbildfolge](acceptance/V6_OBJECT_GRAPHICS_PACKAGE.md#vollständige-raum-bildfolge-direkt-übernehmen) aus dem Spielpaket; [Hintergrundabläufe kombinieren und lokale Werte übergeben](acceptance/V6_WAIT_ROOM_CUE.md#hintergrundabläufe-kombinieren-und-eingaben-übergeben); [Rätsel auf Inventarposition prüfen](acceptance/V6_INVENTORY_COUNT_PLAN.md#den-gegenstand-an-einer-bestimmten-inventarposition-prüfen); [Figurenbewegung und Position im laufenden Ablauf](acceptance/V6_LIVE_ACTOR_DECISIONS.md); [Ersatzreaktion bei nicht passender Zustandsvariante](acceptance/V6_ACTION_FALLBACK_BY_VERB_PLAN.md#ersatzreaktion-wenn-keine-zustandsvariante-passt); [sofortige und wartende Ablaufergebnisse](acceptance/V6_CUE_RESULTS_PLAN.md), auch [direkt aus einer Objektaktion mit Escape](acceptance/V6_CUE_RESULTS_PLAN.md#mit-escape-dasselbe-ergebnis-erreichen) und [nach Laden laufender Aufrufe](acceptance/V6_CUE_RESULTS_PLAN.md#zwei-wartende-aufrufe-nach-einem-spielstand-fortsetzen). |
+| 2-V6 | Vollständigen ScummC-v6-Umfang im regulären Studio nutzen | Implementierung und repräsentativer Grundtest pro Autorenfunktion einschließlich dokumentierter Zielgrenzen | Offen | [Checkliste für den Abschluss](#2v6-checkliste-für-den-abschluss), [V6-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md); Teilnachweise: [Raumumgebung](acceptance/V6_ROOM_ENVIRONMENT_PLAN.md), [bearbeitbare Kostümkopie](acceptance/V6_EDITABLE_COSTUME_RECOVERY_PLAN.md#direkt-aus-dem-spielpaket) und [Objektbildfolge](acceptance/V6_OBJECT_GRAPHICS_PACKAGE.md#vollständige-raum-bildfolge-direkt-übernehmen) aus dem Spielpaket; [Hintergrundabläufe kombinieren und lokale Werte übergeben](acceptance/V6_WAIT_ROOM_CUE.md#hintergrundabläufe-kombinieren-und-eingaben-übergeben); [Rätsel auf Inventarposition prüfen](acceptance/V6_INVENTORY_COUNT_PLAN.md#den-gegenstand-an-einer-bestimmten-inventarposition-prüfen); [Figurenbewegung und Position im laufenden Ablauf](acceptance/V6_LIVE_ACTOR_DECISIONS.md); [Ersatzreaktion bei nicht passender Zustandsvariante](acceptance/V6_ACTION_FALLBACK_BY_VERB_PLAN.md#ersatzreaktion-wenn-keine-zustandsvariante-passt); [sofortige und wartende Ablaufergebnisse](acceptance/V6_CUE_RESULTS_PLAN.md), auch [direkt aus einer Objektaktion mit Escape](acceptance/V6_CUE_RESULTS_PLAN.md#mit-escape-dasselbe-ergebnis-erreichen) und [nach Laden laufender Aufrufe](acceptance/V6_CUE_RESULTS_PLAN.md#zwei-wartende-aufrufe-nach-einem-spielstand-fortsetzen). |
 | 3-ST | Evakuierung in Station 7 visuell inszenieren | Kamera, Figur, Ton und Wartepunkte in der Timeline ändern; Normalweg und Escape erreichen dasselbe notwendige Ende | Offen | [Editor und ScummVM auf dem Vorbereitungszweig belegt](https://github.com/nauen/adventure_studio/actions/runs/48959308591/artifacts/16611326079); nicht integriert oder formal abgenommen. 2-V6 bleibt Voraussetzung. |
 | 4-KI | KI-Vorschlag prüfen und gezielt übernehmen | Validierte, nachvollziehbare Änderungen an Logik und Ressourcen bearbeiten, annehmen oder ablehnen | Offen | Durchgehende Abnahme dieses Ablaufs fehlt. |
 | 4-PLAY | Aus KI-unterstützter Arbeit ein spielbares Projekt machen | Übernommene Änderungen speichern, erneut öffnen, ohne Nacharbeit exportieren und spielen | Offen | Nachweis am vollständigen Autorenablauf fehlt. |
@@ -42,9 +43,10 @@ Funktionsumfang. Die ersten drei folgen der [Phase‑2-Priorität](roadmap.md).
 das Fehlen aller Funktionen in dieser Gruppe.
 
 Die [Funktionstabelle](scumm-v6-reference/SCUMMC_ABGLEICH.md#funktionen-nach-autorenaufgabe)
-zeigt die ScummC-Einträge unter genau diesen sieben Prüffeldern. In der
-[CSV](scumm-v6-reference/scummc-studio-abgleich.csv) steht jede Funktion
-einzeln mit Prüffeld, Status, Studio-Zugang, Nachweis und offenem Rest.
+zeigt die ScummC-Einträge unter genau diesen sieben Prüffeldern. Die
+[CSV](scumm-v6-reference/scummc-studio-abgleich.csv) führt jede Funktion
+einzeln mit **Implementiert**, **Grundfunktion getestet**, Studio-Zugang
+und Beleg. Varianten stehen separat und zählen nicht als offene Grundfälle.
 
 | ID | Durchgängiger Autorenablauf | Woran die Abnahme erkennbar ist | Vorhandener Teilbeleg und Rest |
 | --- | --- | --- | --- |
@@ -56,25 +58,25 @@ einzeln mit Prüffeld, Status, Studio-Zugang, Nachweis und offenem Rest.
 | V6‑06 | **Ton und Musik:** Raumton, Musik und hörbare Rätselreaktionen kombinieren. | Ton- und Musikressourcen bleiben nach Wiederöffnen erhalten. Das native Spiel startet, ändert und beendet die vorgesehenen Töne im richtigen Moment; nicht betroffene Spuren oder Effekte bleiben erhalten. | [Adaptive Musik](acceptance/V6_ADAPTIVE_MUSIC_WORKFLOW_PLAN.md), [Musikverzweigung](acceptance/V6_MUSIC_BRANCH_HOOK_PLAN.md). **Offen:** verbleibende Hörfälle und Zielprofilgrenzen zuordnen. Keine weitere Detailvariante vor V6‑01 bis V6‑03 vorziehen. |
 | V6‑07 | **Import, Werkzeuge, Export und Diagnose:** native Quellen/Ressourcen im Studio verwenden, prüfen und als spielbare Ausgabe weitergeben. | Die im vereinbarten Zielprofil relevanten Formate, Konvertierungen, Inspektionsmöglichkeiten und ergebnisrelevanten Build-Optionen sind im normalen Studio nutzbar oder gleichwertig belegt. Verlinkte Spieldaten sind reproduzierbar und ohne Nacharbeit spielbar. | [Linker-Eingaben reproduzieren](acceptance/V6_LINK_BUNDLE_PLAN.md), [Werkzeugabgleich](scumm-v6-reference/SCUMMC_WERKZEUGE.md). **Offen:** restliche Optionen und Ressourcen aus dem festgelegten Quellstand zuordnen. Distribution und sauberer Installationsweg bleiben Phase 5. |
 
-**Schlussregel.** Ausgangspunkt bleibt die [festgelegte ScummC-Quellrevision
-und der vereinbarte v6-Zielumfang](scumm-v6-reference/SCUMMC_COVERAGE.md#bestandsaufnahme-noch-keine-studio-abnahme).
-Jede relevante Fähigkeit, Variante, Ressource und Werkzeugoption wird einer
-Zeile zugeordnet und erhält im [technischen Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md)
-einen von drei Ausgängen: **im regulären Studio nachgewiesen**, **offen mit
-konkretem Blocker**, oder **mit Beleg nicht im vereinbarten Zielprofil**.
-Ein ungeprüfter Eintrag bleibt offen; ein bereits vorhandener gleichwertiger
-Weg wird nicht erneut gebaut. Insbesondere zählen die noch nicht zugeordneten
-Ressourcen und Werkzeugoptionen im festgelegten Quellstand zum Rest, nicht zu
-späteren Ideen. Ein neuer Wunsch außerhalb des vereinbarten Umfangs kommt
-nur als ausdrückliche Umfangsänderung hinzu.
+**Schlussregel (Nutzerentscheidung 17.12.2026).** Ausgangspunkt bleibt die
+[festgelegte ScummC-Quellrevision](scumm-v6-reference/SCUMMC_COVERAGE.md#bestandsaufnahme-noch-keine-studio-abnahme).
+Pro eigenständiger Grundfunktion genügt ein implementierter regulärer
+Studio-Weg und ein repräsentativer Grundtest. Mehrere technische Einträge
+dürfen denselben belegten Autorenweg nutzen. Eine Implementierung ohne
+Test bleibt als solche sichtbar; eine fehlende Zuordnung ist kein
+nachgewiesener Defekt.
 
-Eine Zeile ist geschlossen, wenn kein offener Fall verbleibt, der
-durchgängige Studio-Weg mit Speicher-/Wiederöffnungsnachweis belegt ist
-und der Export oder die passende Werkzeugausgabe geprüft wurde.
-Spielverhalten wird in unverändertem ScummVM nachgewiesen. **2‑V6 ist erst
-abgenommen, wenn alle sieben Zeilen geschlossen und die drei Referenzspiele
-im regulären Studio-Export erneut bestätigt sind.** Diese Liste selbst
-ändert den aktuellen Stand nicht: **6 von 13 Pflichtabnahmen, 2‑V6 offen**.
+Die Parameter eines durch ScummC bereitgestellten und eingebundenen Wegs
+werden nicht einzeln durchgetestet. Varianten werden nur dann zum
+Grundblocker, wenn die vereinbarte Autorenaufgabe ohne sie nicht funktioniert
+oder ein konkret nachgewiesener Fehler sie verhindert. Weitere Varianten und
+neue Wünsche kommen nicht automatisch in die Pflichtabnahme.
+
+**2‑V6 ist abgenommen, wenn in allen sieben Bereichen die vereinbarten
+Grundfunktionen implementiert und repräsentativ getestet sind oder ihre
+Zielgrenze belegt ist, und die drei Referenzspiele aus regulärem Export
+bestehen.** Die geänderte Prüfmethode hebt keine Abnahme automatisch an:
+**6 von 13 Pflichtabnahmen; 2‑V6 weiterhin offen**.
 
 IDs beibehalten, wenn sich der Stand ändert. Bei einem neuen Pflichtfall den
 Umfang ausdrücklich im Diff zeigen. Fortschritt von Änderungen am Umfang

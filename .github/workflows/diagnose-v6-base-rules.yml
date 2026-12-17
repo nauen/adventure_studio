@@ -1,0 +1,14 @@
+name: Verify 2-V6 independent implementation and baseline evidence
+on:
+  push:
+    branches: ['docs/v6-grundfunktion-acceptance']
+permissions:
+  contents: read
+jobs:
+  crosswalk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/render_scummc_studio_crosswalk.py --check
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p test_scummc_studio_crosswalk.py
+      - run: python .github/scripts/check_completion.py --progress

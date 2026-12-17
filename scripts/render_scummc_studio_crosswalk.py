@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "docs" / "scumm-v6-reference"
 COLUMNS = ("ID", "Art", "Bereich", "ScummC-Name", "Tabellenvarianten",
-           "Stand", "Studio-Zugang", "Speichern/Export", "Noch offen", "Quelle", "Nachweise", "2-V6-Prüffeld")
+           "Stand", "Studio-Zugang", "Speichern/Export", "Noch offen", "Quelle", "Nachweise", "2-V6-Prüffeld", "Implementiert", "Grundfunktion getestet")
 OUTSIDE_V6 = "Nicht im v6-Ziel"
 REVIEWED = ("Abgenommen", "Teilbelegt", "Prüfbedarf", OUTSIDE_V6)
 AUTHOR_TASKS = (
@@ -135,6 +135,16 @@ def area(name):
     return "Noch einzuordnen"
 
 
+def baseline_status(kind, state, entry):
+    """Report the documented basic path, not completeness of variants."""
+    if kind == "Grammatik-Index":
+        return "—", "—"
+    if state == OUTSIDE_V6:
+        return "Nicht im Ziel", "Nicht im Ziel"
+    implemented, tested = ("Ja", "Ja") if state in ("Abgenommen", "Teilbelegt") else ("Unklar", "Nicht belegt")
+    return entry.get("implementiert", implemented), entry.get("grundfunktion_getestet", tested)
+
+
 def rows(inventory, evidence):
     if (inventory["schema_version"] != 1 or evidence["schema_version"] != 1
             or evidence["upstream_commit"] != inventory["upstream_commit"]):
@@ -196,6 +206,7 @@ def rows(inventory, evidence):
             key, kinds[kind], entry.get("bereich", default_area), entry.get("anzeige", name), signatures, state,
             studio, export, gap, entry.get("quelle", default_source), " ".join(links),
             acceptance_field(key, kinds[kind], entry.get("bereich", default_area)),
+            *baseline_status(kinds[kind], state, entry),
         ))))
     return result
 
@@ -236,6 +247,7 @@ def markdown_text(all_rows):
         "die behauptete Funktion ist im klassischen v6-Zielinterpreter nicht verfügbar; "
         "der Eintrag bleibt mit Beleg sichtbar und zählt nicht als Studio-Lücke. **Nicht geprüft:** "
         "noch keine Aussage, ob sie fehlt.",
+        "", "**Implementiert** und **Grundfunktion getestet** beziehen sich auf den dokumentierten Grundpfad, nicht auf alle Varianten. Ein vorhandener Studio-Beleg mit Funktionsnachweis zählt auch bei einem alten Detailstand „Teilbelegt“. „Unklar“ oder „Nicht belegt“ ist kein bestätigter Defekt. Ergänzungen sind keine weiteren Abnahmebedingungen.",
         "", "## Funktionen nach Autorenaufgabe",
         "", "Eine Zeile kann mehrere ScummC-Namen bündeln, wenn Studio-Weg, Nachweis und Rest identisch sind. "
         "In der CSV steht jede Funktion einzeln mit filterbarem 2-V6-Prüffeld. Grammatikregeln bleiben dort als Quellenindex getrennt.",
@@ -249,17 +261,17 @@ def markdown_text(all_rows):
             continue
         lines.extend([
             "", f"### {title}",
-            "", "| ScummC | Stand | Studio-Zugang | Speichern/Export und Nachweis | Noch offen |",
-            "| --- | --- | --- | --- | --- |",
+            "", "| ScummC | Implementiert | Grundfunktion getestet | Studio-Zugang | Speichern/Export und Nachweis | Ergänzungen / Detailgrenzen |",
+            "| --- | --- | --- | --- | --- | --- |",
         ])
         summaries = {}
         for row in group:
-            key = tuple(row[field] for field in ("Stand", "Studio-Zugang", "Speichern/Export", "Noch offen", "Nachweise"))
+            key = tuple(row[field] for field in ("Implementiert", "Grundfunktion getestet", "Studio-Zugang", "Speichern/Export", "Noch offen", "Nachweise"))
             summaries.setdefault(key, []).append(f'[{row["ScummC-Name"]}]({row["Quelle"]})')
-        for (status, studio, export, gap, evidence), names in summaries.items():
+        for (implemented, tested, studio, export, gap, evidence), names in summaries.items():
             links = " ".join(f"[{i}]({link})" for i, link in enumerate(evidence.split(), 1))
             outcome = " ".join(x for x in (export, links) if x)
-            lines.append("| " + " | ".join([", ".join(names), status, studio or "—",
+            lines.append("| " + " | ".join([", ".join(names), implemented, tested, studio or "—",
                                             outcome or "—", gap or "—"]) + " |")
     lines.extend([
         "", "## Wie wir damit fertig werden",
