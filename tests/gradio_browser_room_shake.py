@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import traceback
 from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
@@ -12,6 +13,7 @@ from adventure_studio.scumm_project import DelayStep, ScreenShakeStep, parse_doc
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import compose_story_project
 from examples.build_station import EXAMPLE, author_project
+from check_v6_expanded_language_catalog_browser import open_project
 
 
 LABELS = ("Bildschirmwackeln starten", "Warten", "Bildschirmwackeln stoppen")
@@ -49,13 +51,11 @@ def run(evidence, compiler):
             expect(field).to_have_value(label, timeout=30000)
 
         def load(path):
-            page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
-            page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
-            expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
-                                         timeout=60000)
-            page.locator("#native-sync").click(no_wait_after=True)
-            expect(status).to_have_value(re.compile("Story-Räume übernommen"), timeout=60000)
+            nonlocal page, status, steps
+            page.close()
+            page = open_project(browser, path, 1440)
+            status = page.locator("#native-project-report textarea, #native-project-report input")
+            steps = page.locator("#native-action-steps textarea, #native-action-steps input")
 
         def save_download(selector, path, timeout=60000):
             link = page.locator(f"#{selector} a[download]").first
@@ -95,7 +95,10 @@ def run(evidence, compiler):
             expect(page.get_by_role("checkbox", name="Mit Escape überspringbar")).to_be_checked()
             steps.screenshot(path=str(evidence / "authored-sequence.png"))
             page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True).click()
-            page.locator("#studio-scummc-path textarea, #studio-scummc-path input").fill(str(compiler))
+            compiler_path = page.locator("#studio-scummc-path textarea, #studio-scummc-path input")
+            if compiler_path.input_value() != str(compiler):
+                compiler_path.fill(str(compiler))
+                compiler_path.press("Tab")
             page.locator("#native-game-export-button").click()
             archive_path = evidence / "adventure.zip"
             save_download("native-game-export-file", archive_path, timeout=180000)
@@ -111,7 +114,11 @@ def run(evidence, compiler):
             report = {"browser_shake_authored": True, "browser_reopened": True, "sha256": hashes}
             (evidence / "browser-shake.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         except Exception:
-            page.screenshot(path=str(evidence / "browser-failure.png"), full_page=True)
+            traceback.print_exc()
+            try:
+                page.screenshot(path=str(evidence / "browser-failure.png"), timeout=8000)
+            except Exception:
+                pass
             raise
         finally:
             browser.close()
