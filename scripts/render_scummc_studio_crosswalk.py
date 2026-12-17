@@ -11,17 +11,113 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "docs" / "scumm-v6-reference"
 COLUMNS = ("ID", "Art", "Bereich", "ScummC-Name", "Tabellenvarianten",
-           "Stand", "Studio-Zugang", "Speichern/Export", "Noch offen", "Quelle", "Nachweise")
+           "Stand", "Studio-Zugang", "Speichern/Export", "Noch offen", "Quelle", "Nachweise", "2-V6-Prüffeld")
 OUTSIDE_V6 = "Nicht im v6-Ziel"
 REVIEWED = ("Abgenommen", "Teilbelegt", "Prüfbedarf", OUTSIDE_V6)
 AUTHOR_TASKS = (
-    ("Räume, Grafik und Laufwege", ("Räume und Grafik", "Räume und Laufwege", "Grafik und Palette")),
-    ("Figuren, Kamera und Szenen", ("Figuren und Animation", "Kamera und Szenen")),
-    ("Objekte, Rätsel und Spielablauf", ("Objekte und Inventar", "Spielablauf")),
-    ("Dialog, Schrift und Ton", ("Dialog und Sprache", "Text und Schrift", "Text und Ton",
-                                 "Ton und Musik", "Musik und Stimme")),
-    ("Kompilieren und Exportieren", ("Kompilieren und Export", "Werkzeugkette")),
+    "V6-01 Spieloberfläche und Spielmenü",
+    "V6-02 Figuren, Kamera und Szenen",
+    "V6-03 Dialog, Text und Hinweise",
+    "V6-04 Räume, Grafik und Laufwege",
+    "V6-05 Objekte, Inventar und Rätsellogik",
+    "V6-06 Ton und Musik",
+    "V6-07 Import, Werkzeuge, Export und Diagnose",
 )
+AREA_FIELDS = {
+    "Spieloberfläche und Spielmenü": 1,
+    "Spieloberfläche": 1,
+    "Figuren und Animation": 2,
+    "Figuren und Inszenierung": 2,
+    "Figuren": 2,
+    "Kamera und Szenen": 2,
+    "Dialog und Sprache": 3,
+    "Text und Schrift": 3,
+    "Text und Dialog": 3,
+    "Dialog und Ton": 3,
+    "Text und Ton": 3,
+    "Räume und Grafik": 4,
+    "Räume, Grafik und Laufwege": 4,
+    "Räume und Laufwege": 4,
+    "Grafik und Palette": 4,
+    "Figuren, Objekte und Animation": 5,
+    "Objekte und Inventar": 5,
+    "Objekte und Rätsel": 5,
+    "Spielablauf": 5,
+    "Ton und Musik": 6,
+    "Ton, Sprache und Musik": 6,
+    "Musik und Stimme": 6,
+    "Kompilieren und Export": 7,
+    "Werkzeugkette": 7,
+}
+FIELD_OVERRIDES = {
+    "builtin:cursorOff": 1,
+    "builtin:cursorOn": 1,
+    "builtin:dbgPrint": 7,
+    "builtin:dbgPrintAt": 7,
+    "builtin:dbgPrintBegin": 7,
+    "builtin:dbgPrintCenter": 7,
+    "builtin:dbgPrintClipped": 7,
+    "builtin:dbgPrintColor": 7,
+    "builtin:dbgPrintEnd": 7,
+    "builtin:dbgPrintLeft": 7,
+    "builtin:dbgPrintMumble": 7,
+    "builtin:dbgPrintOverhead": 7,
+    "builtin:fadeIn": 4,
+    "builtin:fadeOut": 4,
+    "builtin:getKeyState": 1,
+    "builtin:getVerbAt": 1,
+    "builtin:getVerbX": 1,
+    "builtin:getVerbY": 1,
+    "builtin:grabCursor": 1,
+    "builtin:initVerb": 1,
+    "builtin:killVerb": 1,
+    "builtin:redrawVerb": 1,
+    "builtin:roomPalManipulate": 4,
+    "builtin:saveSound": 6,
+    "builtin:screenEffect": 4,
+    "builtin:setCurrentVerb": 1,
+    "builtin:setRoomScroll": 4,
+    "builtin:setScreen": 4,
+    "builtin:setShakeOff": 4,
+    "builtin:setShakeOn": 4,
+    "builtin:setVerbBackColor": 1,
+    "builtin:setVerbColor": 1,
+    "builtin:setVerbDimColor": 1,
+    "builtin:setVerbHiColor": 1,
+    "builtin:setVerbImage": 1,
+    "builtin:setVerbKey": 1,
+    "builtin:setVerbName": 1,
+    "builtin:setVerbNameString": 1,
+    "builtin:setVerbObject": 1,
+    "builtin:setVerbOff": 1,
+    "builtin:setVerbOn": 1,
+    "builtin:setVerbXY": 1,
+    "builtin:shutdown": 1,
+    "builtin:softCursorOff": 1,
+    "builtin:softCursorOn": 1,
+    "builtin:softUserPutOff": 1,
+    "builtin:softUserPutOn": 1,
+    "builtin:startMusic": 6,
+    "builtin:startSound": 6,
+    "builtin:stopMusic": 6,
+    "builtin:trace": 7,
+    "builtin:userPutOff": 1,
+    "builtin:userPutOn": 1,
+    "builtin:verbCenter": 1,
+    "builtin:verbDim": 1,
+    "resource:gamewide-action-feedback": 1,
+}
+
+
+def acceptance_field(identifier, kind, area):
+    if kind == "Grammatik-Index":
+        return "Quellenindex"
+    if kind == "Werkzeug":
+        return AUTHOR_TASKS[6]
+    number = FIELD_OVERRIDES.get(identifier, AREA_FIELDS.get(area))
+    if number is None:
+        raise ValueError(f"V6-Prüffeld fehlt: {identifier} ({area})")
+    return AUTHOR_TASKS[number - 1]
 
 
 def area(name):
@@ -99,6 +195,7 @@ def rows(inventory, evidence):
         result.append(dict(zip(COLUMNS, (
             key, kinds[kind], entry.get("bereich", default_area), entry.get("anzeige", name), signatures, state,
             studio, export, gap, entry.get("quelle", default_source), " ".join(links),
+            acceptance_field(key, kinds[kind], entry.get("bereich", default_area)),
         ))))
     return result
 
@@ -141,13 +238,12 @@ def markdown_text(all_rows):
         "noch keine Aussage, ob sie fehlt.",
         "", "## Funktionen nach Autorenaufgabe",
         "", "Eine Zeile kann mehrere ScummC-Namen bündeln, wenn Studio-Weg, Nachweis und Rest identisch sind. "
-        "Die vollständige CSV enthält weiterhin jeden Eintrag einzeln, auch die noch nicht geprüften.",
+        "In der CSV steht jede Funktion einzeln mit filterbarem 2-V6-Prüffeld. Grammatikregeln bleiben dort als Quellenindex getrennt.",
     ])
-    tasks = {area: title for title, areas in AUTHOR_TASKS for area in areas}
-    groups = {title: [] for title, _ in AUTHOR_TASKS}
+    groups = {title: [] for title in AUTHOR_TASKS}
     for row in all_rows:
-        if row["Stand"] in REVIEWED:
-            groups.setdefault(tasks.get(row["Bereich"], "Weitere Funktionen"), []).append(row)
+        if row["Art"] != "Grammatik-Index":
+            groups[row["2-V6-Prüffeld"]].append(row)
     for title, group in groups.items():
         if not group:
             continue
