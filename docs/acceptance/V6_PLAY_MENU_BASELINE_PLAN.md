@@ -1,11 +1,9 @@
 # Spielmenü: Pause und neues Spiel als normale Autorenaktionen
 
-**Grundlücke, nicht eine weitere Menüvariante.** Das Studio kann Spielverben
-bereits anzeigen bzw. beschriften. Im regulären Editor fehlt dagegen ein
-Pfad, die native Pause oder einen Spielneustart als Aktion eines vorhandenen
-Verbs bzw. eines Raumobjekts anzulegen. In den Produktquellen existiert
-kein entsprechender Emitter. Zuerst diese Grundaktionen mit dem bestehenden
-Werkzeug liefern, nicht Menüfarben oder spezielle Verb-Slot-Varianten.
+**Grundfunktionen umgesetzt und im regulären Studio abgenommen.** Pause
+und Neustart lassen sich als Aktionen an ein vorhandenes Verb bzw. ein
+Raumobjekt hängen. Der Nachweis unten belegt beide Pfade in unverändertem
+ScummVM. Weitere Menüvarianten sind kein Grund, diese Funktionen neu zu bauen.
 
 | Autorenabsicht | Funktion | Was das Spiel sichtbar belegen soll |
 | --- | --- | --- |
@@ -29,10 +27,9 @@ Voraussetzung für diese Grundfunktionen.
 
 **Abgrenzung:** `saveLoadThing` ist gemäß
 [SCUMM-v6-Code](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2134-L2140)
-ein temporärer Save/Load-Auftrag mit eigenen Argumenten. Nicht als bereits
-abgedeckt zählen, nur weil das allgemeine ScummVM-Speichermenü und Standard-
-Spielstände funktionieren. Separat zuerst Bedeutung, Spielprofil und
-gewollten Autorenweg prüfen. Verb-Gruppen, Audio beim Pausieren und weitere
+ein temporärer Save/Load-Auftrag mit eigenen Argumenten. Der reguläre Studio-Weg und die getrennten Speicherdateien sind im
+[Zwischenstands-Nachweis](V6_SCRIPTED_CHECKPOINT_PLAN.md) belegt. Das
+allgemeine ScummVM-Speichermenü allein wäre dafür kein Nachweis. Verb-Gruppen, Audio beim Pausieren und weitere
 Menüvarianten nicht vor die ersten fehlenden Grundfunktionen ziehen.
 
 [Chrome und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/48263876225/artifacts/16265620570): Push pausiert, Leertaste
