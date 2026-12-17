@@ -552,7 +552,7 @@ def make_app():
     from .studio_screen_overlay import SCREEN_OVERLAY_KIND
     from .scumm_music_stop_all import STOP_ALL_MUSIC_KIND
     from .scumm_music_master_level import MASTER_MUSIC_LEVEL_READ, MASTER_MUSIC_LEVEL_SET
-    from .scumm_music_playback import MUSIC_PLAYBACK_ACTIONS
+    from .scumm_music_playback import MUSIC_PLAYBACK_ACTIONS, music_jump_hook_ids
     from .scumm_music_parts import MUSIC_PART_ACTIONS, part_choices
     from .scumm_music_groups import (ASSIGN_MUSIC_GROUP, MUSIC_GROUP_ACTIONS, SET_MUSIC_GROUP_CAPACITY,
                                      SET_MUSIC_GROUP_LEVEL, group_target)
@@ -626,6 +626,9 @@ def make_app():
             return list(ACTOR_RESET_MODES)
         if kind == MASTER_MUSIC_LEVEL_SET:
             return [("Fester Pegel", "fixed"), *live_value_choices(document)]
+        if kind == MUSIC_PLAYBACK_ACTIONS["branch_hook"]:
+            return [(f"{asset.id} (Marken {', '.join(map(str, hooks))})", asset.id)
+                    for asset in document.music_assets if (hooks := music_jump_hook_ids(asset.midi))]
         if kind in MUSIC_PLAYBACK_ACTIONS.values():
             return [(asset.id, asset.id) for asset in document.music_assets]
         if kind in MUSIC_PART_ACTIONS.values():
@@ -4616,6 +4619,10 @@ def make_app():
                 return gr.update(value="Verschiebt ein laufendes Stück im Stereo-Klangbild. "
                                        "Negative Werte verschieben nach links, positive nach rechts. "
                                        "0 stellt die Verteilung aus der MIDI-Datei wieder her.", visible=True)
+            if kind == MUSIC_PLAYBACK_ACTIONS["branch_hook"]:
+                return gr.update(value="Die Musik läuft bis zur passenden eingebetteten Marke weiter "
+                                       "und folgt dann der dort festgelegten Fortsetzung. "
+                                       "Ohne passende Marke läuft sie unverändert weiter.", visible=True)
             if kind == MUSIC_PLAYBACK_ACTIONS["priority"]:
                 return gr.update(value="Bei knappen Wiedergabeplätzen hat das laufende Stück mit dem "
                                        "höheren Wert Vorrang. Unveränderte Stücke starten normalerweise "
@@ -4992,6 +4999,7 @@ def make_app():
                     MUSIC_PLAYBACK_ACTIONS["pitch"]: "Halbtöne (−12 bis +12)",
                     MUSIC_PLAYBACK_ACTIONS["pan"]: "Stereo (−64 links bis +63 rechts)",
                     MUSIC_PLAYBACK_ACTIONS["priority"]: "Vorrang (0–255; 128 = normal)",
+                    MUSIC_PLAYBACK_ACTIONS["branch_hook"]: "Verzweigungsmarke (1–127)",
                 }[kind]
                 return (gr.update(label=label, visible=True, precision=0),
                         *[gr.update(visible=False) for _ in range(4)],

@@ -1,12 +1,42 @@
 """Classic v6 playback changes for a named, already running MIDI piece."""
 from dataclasses import dataclass
 
+from .studio_midi_tracks import _read_vlq, read_midi
+
 MUSIC_PLAYBACK_ACTIONS = {
     "tempo": "Tempo eines Musikstücks ändern",
     "pitch": "Tonhöhe eines Musikstücks ändern",
     "pan": "Musikstück nach links oder rechts verschieben",
     "priority": "Vorrang eines Musikstücks ändern",
+    "branch_hook": "Musik an einer Verzweigungsmarke umleiten",
 }
+
+
+def music_jump_hook_ids(raw: bytes) -> tuple[int, ...]:
+    """One-shot classic jump events on a single standard MIDI track."""
+    try:
+        midi = read_midi(raw)
+    except ValueError:
+        return ()
+    if midi.kind != 0 or midi.division & 0x8000:
+        return ()
+    ids = set()
+    for event in midi.tracks[0].events:
+        msg = event.message
+        if not msg.startswith(b"\xf0"):
+            continue
+        _, start = _read_vlq(msg, 1)
+        payload = msg[start:]
+        if len(payload) != 18 or payload[:2] != b"\x7d\x30" or payload[-1] != 0xf7:
+            continue
+        encoded = payload[3:-1]
+        if any(nibble > 15 for nibble in encoded):
+            continue
+        values = bytes(high * 16 + low for high, low in zip(encoded[::2], encoded[1::2]))
+        ident = values[0]
+        if 1 <= ident <= 127 and values[1:3] == b"\x00\x00" and int.from_bytes(values[3:5], "big") >= 1:
+            ids.add(ident)
+    return tuple(sorted(ids))
 
 
 @dataclass(frozen=True)
@@ -27,6 +57,9 @@ class MusicPlaybackStep:
         elif self.operation == "pan":
             if type(self.value) is not int or not -64 <= self.value <= 63:
                 raise ValueError("Die Stereoverschiebung muss zwischen −64 und +63 liegen.")
+        elif self.operation == "branch_hook":
+            if type(self.value) is not int or not 1 <= self.value <= 127:
+                raise ValueError("Die Verzweigungsmarke muss eine ganze Zahl von 1 bis 127 sein.")
         elif self.operation == "priority":
             if type(self.value) is not int or not 0 <= self.value <= 255:
                 raise ValueError("Der Musikvorrang muss zwischen 0 und 255 liegen.")
@@ -43,6 +76,8 @@ def music_playback_command(step: MusicPlaybackStep, resolve_midi) -> str:
         return f"imPlayerSetSpeed({player},{speed});"
     if step.operation == "pan":
         return f"imPlayerSetPan({player},{step.value});"
+    if step.operation == "branch_hook":
+        return f"imPlayerSetHook({player}, 0, {step.value}, 0);"
     if step.operation == "priority":
         return f"imPlayerSetPriority({player},{step.value});"
     return f"imPlayerSetTranspose({player},0,{step.value});"

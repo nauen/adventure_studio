@@ -78,7 +78,7 @@ from .scumm_verb_presentation import (FALLBACK_GAME_VERBS, SCREEN_VERBS, VerbIco
 from .scumm_costume_sound import CostumeSoundBinding, costume_sound_table
 from .scumm_music_stop_all import StopAllMusicStep
 from .scumm_music_master_level import ReadMasterMusicLevelStep, SetMasterMusicLevelStep
-from .scumm_music_playback import MusicPlaybackStep
+from .scumm_music_playback import MusicPlaybackStep, music_jump_hook_ids
 from .scumm_music_parts import MusicPartStep
 from .studio_midi_tracks import midi_playing_channels
 from .scumm_music_groups import (AssignMusicGroupStep, MusicGroup, MUSIC_GROUP_STEP_TYPES,
@@ -3139,6 +3139,11 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, MusicPlaybackStep):
                 if step.music_id not in music_by_id:
                     raise ValueError("Bitte ein vorhandenes MIDI-Musikstück auswählen.")
+                if step.operation == "branch_hook":
+                    if not music_jump_hook_ids(music_by_id[step.music_id]):
+                        raise ValueError("Dieses MIDI-Musikstück braucht eine eingebettete Verzweigungsmarke.")
+                    if sequence.skippable:
+                        raise ValueError("Eine Musik-Verzweigungsmarke braucht einen nicht überspringbaren Ablauf.")
             elif isinstance(step, MusicPartStep):
                 asset = music_by_id.get(step.music_id)
                 if asset is None or step.channel not in midi_playing_channels(asset):
