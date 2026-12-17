@@ -243,7 +243,8 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 page.get_by_role("tab", name="Native Interaktionsabläufe").click()
                 expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
                                              timeout=60000)
-                sync_story()
+                expect(page.locator("#story-change-report textarea, #story-change-report input")).to_have_value(
+                    "Gemeinsames Studio-Projekt geladen", timeout=60000)
 
             def save(path: Path):
                 previous_href = link.get_attribute("href") if link.count() else None
