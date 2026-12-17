@@ -8,6 +8,7 @@ from examples.build_station import EXAMPLE, author_project
 from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_interaction_sequences
 from adventure_studio.scumm_project import canonical_json, parse_document
+from adventure_studio.scumm_music_playback import MusicPlaybackStep, music_jump_hook_ids
 from adventure_studio.studio_midi_tracks import _write_vlq, read_midi
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import append_sequence_step, import_room_music, sequence_step_fields
@@ -55,6 +56,10 @@ class MusicBranchContract(unittest.TestCase):
         hooks = [e for e in track.events if e.message.startswith(b"\xf0")]
         self.assertEqual([e.tick for e in hooks], [1920, 1920])
         self.assertEqual([e.message[6] for e in hooks], [1, 2])
+        self.assertEqual(music_jump_hook_ids(puzzle_midi()), (1, 2))
+        for value in (0, 128, True, 2.5):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "Verzweigungsmarke"):
+                MusicPlaybackStep(MUSIC, "branch_hook", value)
 
     def test_named_score_hook_is_authorable_and_never_seeks_immediately(self):
         with TemporaryDirectory() as work:
@@ -72,7 +77,7 @@ class MusicBranchContract(unittest.TestCase):
         exported = inject_interaction_sequences(scummc_room_source(room), room.name,
                     doc.interaction_sequences, doc.actors, doc.costumes, room,
                     inventory_rooms=doc.rooms, music_assets=doc.music_assets)
-        self.assertIn("imPlayerSetHook(PuzzleBranch, 0, 2, 0);", exported)
+        self.assertIn("imPlayerSetHook(ResRoom::ASMusic_PuzzleBranch, 0, 2, 0);", exported)
         self.assertNotIn("imPlayerJump(PuzzleBranch,", exported)
 
 

@@ -1,15 +1,24 @@
-"""Reach the normal Station 7 interaction editor with a real hooked score."""
+"""Author three classic music branches from one normal Studio project."""
+from hashlib import sha256
+import json
 from pathlib import Path
+import re
 import sys
 from tempfile import TemporaryDirectory
+from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
+from adventure_studio.scumm_music_playback import MusicPlaybackStep
+from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import import_room_music
+from adventure_studio.studio_sequences import append_sequence_step, import_room_music
 from examples.build_station import EXAMPLE, author_project
-from check_v6_expanded_language_catalog_browser import open_project, pick_option
+from check_v6_expanded_language_catalog_browser import download, open_project, pick_option, pointer
 from test_v6_music_branch_contract import KIND, MUSIC, ROUTE, puzzle_midi
+
+MODES = (("Pull", 1), ("Push", 2), ("Close", 3))
+TRACK = MUSIC + " (Marken 1, 2)"
 
 
 def run(output):
@@ -19,23 +28,79 @@ def run(output):
         midi = output / "puzzle-music.mid"
         midi.write_bytes(puzzle_midi())
         raw = import_room_music(raw, ROUTE[0], MUSIC, str(midi), assign=False)
+        raw = append_sequence_step(raw, ROUTE[0], ROUTE[1], "Open", "Musik starten",
+                                   None, None, MUSIC, None)
         fixture = output / "station-music-hook.studio.json"
         fixture.write_text(canonical_studio_project(story, raw), encoding="utf-8")
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = open_project(browser, fixture)
+
+        def field(id):
+            return page.locator(f"#{id} :is(input,textarea)").first
+
+        def choose(id, label, filter_input=False):
+            control = field(id)
+            if control.input_value() != label:
+                if filter_input:
+                    control.click()
+                    control.fill(label.split(" (")[0])
+                    page.get_by_role("option", name=label, exact=True).click()
+                else:
+                    pick_option(page, id, label)
+            expect(control).to_have_value(label, timeout=30000)
         try:
-            for control, label in zip(("native-room", "native-hotspot", "native-action-verb"), ROUTE):
-                field = page.locator(f"#{control} input")
-                if field.input_value() != label:
-                    pick_option(page, control, label)
-                expect(field).to_have_value(label, timeout=30000)
-            menu = page.locator("#native-action-kind")
-            menu.get_by_role("combobox").click()
-            (output / "action-menu.txt").write_text(menu.aria_snapshot(), encoding="utf-8")
-            expect(menu.get_by_role("option", name=KIND, exact=True)).to_be_visible(timeout=5000)
+            choose("native-room", ROUTE[0])
+            choose("native-hotspot", ROUTE[1])
+            for trigger, value in MODES:
+                choose("native-action-verb", trigger)
+                choose("native-action-kind", KIND, filter_input=True)
+                choose("native-action-target", TRACK, filter_input=True)
+                amount = field("native-action-amount")
+                amount.fill(str(value))
+                amount.press("Tab")
+                expect(amount).to_have_value(str(value))
+                pointer(page, "#native-action-add")
+                choose("native-condition-sequence", f"{ROUTE[0]} / {ROUTE[1]} / {trigger} [sonst/immer]", filter_input=True)
+                expect(field("native-condition-selection")).to_have_value(f"{ROUTE[0]} / {ROUTE[1]} / {trigger}")
+                expect(field("native-action-steps")).to_have_value(re.compile(rf"{KIND}: {MUSIC} · {value}"))
+            saved = output / "station-branches.studio.json"
+            download(page, "studio-project-save", "studio-project-download", saved)
+            final_story, final_native = parse_studio_project(saved.read_text())
+            final = parse_document(final_native)
+            assert final_story == story
+            scores = {asset.id: asset.midi for asset in final.music_assets}
+            assert scores[MUSIC] == puzzle_midi()
+            modes = {seq.verb: tuple(step for step in seq.steps if isinstance(step, MusicPlaybackStep))
+                     for seq in final.interaction_sequences if (seq.room, seq.hotspot_id) == ROUTE[:2]}
+            for trigger, value in MODES:
+                assert modes[trigger] == (MusicPlaybackStep(MUSIC, "branch_hook", value),)
+            desk = output / "adventure.zip"
+            download(page, "native-game-export-button", "native-game-export-file", desk, timeout=240000)
+            page.close()
+            page = open_project(browser, saved, 430)
+            choose("native-room", ROUTE[0])
+            choose("native-hotspot", ROUTE[1])
+            for trigger, value in MODES:
+                choose("native-condition-sequence", f"{ROUTE[0]} / {ROUTE[1]} / {trigger} [sonst/immer]", filter_input=True)
+                expect(field("native-action-steps")).to_have_value(re.compile(rf"{KIND}: {MUSIC} · {value}"))
+                expect(field("native-action-amount")).to_have_value(str(value))
+            reopened = output / "station-branches-mobile.studio.json"
+            download(page, "studio-project-save", "studio-project-download", reopened)
+            assert reopened.read_bytes() == saved.read_bytes()
+            mobile = output / "mobile.zip"
+            download(page, "native-game-export-button", "native-game-export-file", mobile, timeout=240000)
+            assert desk.read_bytes() == mobile.read_bytes()
+            with ZipFile(desk) as exported:
+                names = ("project.json", "tentacle.000", "tentacle.001")
+                linked = {name: sha256(exported.read(name)).hexdigest() for name in names}
+            report = {"passed": True, "reopen_width": 430, "linked_sha256": linked,
+                      "saved_sha256": sha256(saved.read_bytes()).hexdigest(),
+                      "archive_sha256": sha256(desk.read_bytes()).hexdigest()}
+            (output / "browser-music-branch.json").write_text(json.dumps(report) + "\n")
         except Exception:
             page.screenshot(path=str(output / "chrome-at-failure.png"), timeout=10000)
+            (output / "action-menu.txt").write_text(page.locator("#native-action-kind").aria_snapshot(), encoding="utf-8")
             raise
         finally:
             browser.close()
