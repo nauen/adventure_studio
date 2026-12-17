@@ -6,6 +6,7 @@ import unittest
 from examples.build_station import EXAMPLE, author_project
 from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_bootstrap import inject_interaction_sequences
+from adventure_studio.scumm_music_playback import MusicPlaybackStep, music_playback_command
 from adventure_studio.scumm_project import canonical_json, parse_document
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import append_sequence_step, import_room_music, sequence_step_fields
@@ -34,6 +35,14 @@ class FineDetuneTest(unittest.TestCase):
         self.assertIn("imPlayerSetDetune(ResRoom::ASMusic_FineTune,96);", exported)
         self.assertNotIn("imPlayerSetTranspose(ResRoom::ASMusic_FineTune", exported)
         self.assertNotIn("startMusic(ResRoom::ASMusic_FineTune", exported)
+
+
+    def test_neutral_resets_only_fine_detune_and_noninteger_values_are_rejected(self):
+        step = MusicPlaybackStep(TITLE, "detune", 0)
+        self.assertEqual(music_playback_command(step, lambda value: value), "imPlayerSetDetune(FineTune,0);")
+        for value in (True, 1.5, 128, -128):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "Feinstimmung"):
+                MusicPlaybackStep(TITLE, "detune", value)
 
 
 if __name__ == "__main__":
