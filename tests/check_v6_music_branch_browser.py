@@ -35,6 +35,11 @@ def run(output):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = open_project(browser, fixture)
+        config = page.request.get("http://127.0.0.1:7860/config").json()
+        kind_config, = [c["props"]["choices"] for c in config["components"]
+                        if c["props"].get("elem_id") == "native-action-kind"]
+        assert [KIND, KIND] in kind_config, [pair for pair in kind_config if "Musik" in str(pair)]
+        print("Configured native music actions:", [pair for pair in kind_config if "Musik" in str(pair)], flush=True)
 
         def field(id):
             return page.locator(f"#{id} :is(input,textarea)").first
@@ -43,9 +48,16 @@ def run(output):
             control = field(id)
             if control.input_value() != label:
                 if filter_input:
+                    def candidates():
+                        return page.locator("#" + id).get_by_role("option")
                     control.click()
-                    control.fill(label.split(" (")[0])
-                    page.get_by_role("option", name=label, exact=True).click()
+                    expect(control).to_have_attribute("aria-expanded", "true", timeout=7000)
+                    target = candidates().filter(has_text=label)
+                    if target.count() == 0:
+                        control.press("Control+a")
+                        control.press_sequentially(label.split(" (")[0], delay=12)
+                        expect(target).to_be_visible(timeout=7000)
+                    target.click(timeout=10000)
                 else:
                     pick_option(page, id, label)
             expect(control).to_have_value(label, timeout=30000)
@@ -100,7 +112,11 @@ def run(output):
             (output / "browser-music-branch.json").write_text(json.dumps(report) + "\n")
         except Exception:
             page.screenshot(path=str(output / "chrome-at-failure.png"), timeout=10000)
-            (output / "action-menu.txt").write_text(page.locator("#native-action-kind").aria_snapshot(), encoding="utf-8")
+            for id in ("native-action-kind", "native-action-target", "native-condition-sequence"):
+                menu = page.locator("#" + id)
+                snapshot = menu.aria_snapshot()
+                print(id, snapshot[-12000:], flush=True)
+                (output / (id + ".txt")).write_text(snapshot, encoding="utf-8")
             raise
         finally:
             browser.close()
