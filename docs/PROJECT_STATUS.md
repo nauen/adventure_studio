@@ -529,6 +529,13 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
   [Desktop- und Handy-Export, Ressourcen-Log und beide Endläufe](https://github.com/nauen/adventure_studio/actions/runs/50162989959/artifacts/17167183739).
   [Umfang und Abnahme](acceptance/V6_CHARSET_PRELOAD_PLAN.md).
 
+- **Eine nicht mehr benötigte Dialogschrift gezielt freigeben.**
+  Nach einer festen Meldung in der wieder gewählten Standardschrift
+  gibt Station 7 die alternative Ressource frei, ohne den Standardtext
+  zu verändern. Die nächste Auswahl lädt die Alternative sichtbar neu.
+  [Bytegleicher Desktop-/Handy-Export, Ressourcen-Log und beide Endläufe](https://github.com/nauen/adventure_studio/actions/runs/50171531738/artifacts/17171749214).
+  [Umfang und Abnahme](acceptance/V6_CHARSET_RELEASE_PLAN.md).
+
 ### Offen
 
 - Die vollständige Pflichtabnahme [2-V6](PRODUCT_ACCEPTANCE.md) bleibt offen.
@@ -544,12 +551,12 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 ### Danach
 
-- **Eine nicht mehr benötigte Dialogschrift nach einem Szenenwechsel gezielt freigeben.**
-  Im regulären Editor die nicht mehr sichtbare alternative Schrift
-  freigeben. Die aktuelle Standard-Schrift muss unverändert bleiben.
-  Bei erneuter Auswahl der Alternative muss Stock ScummVM genau diese
-  Ressource erneut laden und die richtigen Zeichen zeigen. Speichern,
-  bei 430 px wieder öffnen und denselben Export nativ prüfen.
+- **Eine laufende Rätselmusik um weniger als einen Halbton verstimmen und wieder stimmen.**
+  Im normalen Editor die Tonhöhe eines laufenden MIDI-Stücks fein ändern
+  und auf seine ursprüngliche Stimmung zurückstellen, ohne das Stück
+  neu zu starten. Einen hörbaren Frequenzunterschied kleiner als einen
+  Halbton und eine unveränderte Vergleichsspur im klassischen Zielprofil
+  messen; bei 1440 und 430 px speichern, öffnen und gleich exportieren.
 
 
 **Bisherige Teilnachweise:**
