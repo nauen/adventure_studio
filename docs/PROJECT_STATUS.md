@@ -551,12 +551,15 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 ### Danach
 
-- **Eine laufende Rätselmusik um weniger als einen Halbton verstimmen und wieder stimmen.**
-  Im normalen Editor die Tonhöhe eines laufenden MIDI-Stücks fein ändern
-  und auf seine ursprüngliche Stimmung zurückstellen, ohne das Stück
-  neu zu starten. Einen hörbaren Frequenzunterschied kleiner als einen
-  Halbton und eine unveränderte Vergleichsspur im klassischen Zielprofil
-  messen; bei 1440 und 430 px speichern, öffnen und gleich exportieren.
+- **Falsch priorisiert und zurückgestellt:** Feinstimmung im Entwurf
+  [#1030](https://github.com/nauen/adventure_studio/pull/1030).
+  Solche Vertiefungen sind keine nächste Phase-2-Arbeit.
+- **Nächstes Grundpaket noch nicht belegt.** Vor dem nächsten Produkt-PR
+  im bestehenden normalen Studio den ersten fehlenden durchgängigen Weg
+  zur Pflichtabnahme 2-V6 in der [Roadmap-Reihenfolge](roadmap.md) prüfen:
+  Spieloberfläche/Spielmenü, Figurenverhalten sowie Text/Hinweise. Nur einen
+  nachgewiesenen Grundblocker mit beobachtbarer Abnahme als nächstes
+  Paket eintragen. Das ist eine Auswahlentscheidung, kein Produktfortschritt.
 
 
 **Bisherige Teilnachweise:**

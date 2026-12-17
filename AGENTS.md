@@ -68,6 +68,20 @@ Widersprüchen: Produktreihenfolge aus der Roadmap, Arbeitsstand aus dem
 Projektstatus plus tatsächlichem GitHub-Zustand, technische Evidenz aus der
 Matrix und den aktuellen Nachweisen. Keine neue Paketauswahl aus alten Chats.
 
+**Prioritätsprüfung vor jedem neuen Produktpaket und bei jeder Übergabe:**
+Ein „Danach“ im Projektstatus, ein Audit-Eintrag, ein offener PR oder ein
+gespeicherter Arbeitsauftrag ist kein Vorrang vor der Roadmap. Bevor ein
+neues Paket begonnen wird, den fehlenden normalen Autorenweg und seinen
+Bezug zur ersten offenen Pflichtabnahme belegen. Konkret festhalten, was
+Autoren heute nicht durchgehend bearbeiten, speichern, erneut öffnen und
+spielbar exportieren können, und warum vorhandene Funktionen dafür nicht
+reichen. Ist nur ein weiterer Parameter, eine Spezialvariante oder eine
+zusätzliche Probe eines bereits nutzbaren Wegs offen, bleibt sie zurückgestellt,
+solange grundlegende Wege fehlen. Bei Widerspruch das alte „Danach“ und
+betroffene Übergaben ausdrücklich ersetzen, statt den Detail-PR weiterzuführen.
+Die Begründung zur Paketauswahl gehört in den bestehenden Projektstatus;
+sie ist kein separates Produktpaket und keine zusätzliche Releaseprüfung.
+
 Vor Änderungen außerdem `git status`, aktuelle PRs und betroffene
 Testverträge prüfen; die tägliche CI nicht als Wartebedingung verwenden. Vorhandene Änderungen respektieren; keinen fremden
 Worktree-Zustand zurücksetzen.
