@@ -1,0 +1,16 @@
+name: Classic iMUSE hook authoring RED
+on:
+  push:
+    branches: ['diagnostics/v6-music-hook-red']
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e .
+      - run: PYTHONPATH=src:tests:. python -m unittest -v test_v6_music_branch_contract
