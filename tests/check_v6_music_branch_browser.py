@@ -95,10 +95,22 @@ def run(output):
             page = open_project(browser, saved, 430)
             choose("native-room", ROUTE[0])
             choose("native-hotspot", ROUTE[1])
+            def open_trigger(trigger):
+                identity = f"{ROUTE[0]} / {ROUTE[1]} / {trigger}"
+                label = identity + " [sonst/immer]"
+                choose("native-action-verb", trigger)
+                # Select in the document's sequence picker and wait for
+                # its separate loaded-identity acknowledgment, not the
+                # optimistic dropdown label after changing the room.
+                choose("native-condition-sequence", label, filter_input=True)
+                expect(field("native-condition-selection")).to_have_value(identity, timeout=30000)
+            open_trigger("Open")
+            expect(field("native-action-steps")).to_have_value(re.compile("Musik.*PuzzleBranch"), timeout=30000)
             for trigger, value in MODES:
-                choose("native-condition-sequence", f"{ROUTE[0]} / {ROUTE[1]} / {trigger} [sonst/immer]", filter_input=True)
-                expect(field("native-action-steps")).to_have_value(re.compile(rf"{KIND}: {MUSIC} · {value}"))
-                expect(field("native-action-amount")).to_have_value(str(value))
+                open_trigger(trigger)
+                expect(field("native-action-steps")).to_have_value(re.compile(rf"{KIND}: {MUSIC} · {value}"), timeout=30000)
+                expect(field("native-action-kind")).to_have_value(KIND, timeout=30000)
+                expect(field("native-action-amount")).to_have_value(str(value), timeout=30000)
             reopened = output / "station-branches-mobile.studio.json"
             download(page, "studio-project-save", "studio-project-download", reopened)
             assert reopened.read_bytes() == saved.read_bytes()
@@ -114,7 +126,7 @@ def run(output):
             (output / "browser-music-branch.json").write_text(json.dumps(report) + "\n")
         except Exception:
             page.screenshot(path=str(output / "chrome-at-failure.png"), timeout=10000)
-            for id in ("native-action-kind", "native-action-target", "native-condition-sequence"):
+            for id in ("native-action-kind", "native-action-target", "native-condition-sequence", "native-condition-selection", "native-action-steps"):
                 menu = page.locator("#" + id)
                 snapshot = menu.aria_snapshot()
                 print(id, snapshot[-12000:], flush=True)
