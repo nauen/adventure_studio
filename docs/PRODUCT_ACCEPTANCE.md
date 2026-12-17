@@ -41,6 +41,11 @@ Funktionsumfang. Die ersten drei folgen der [Phase‑2-Priorität](roadmap.md).
 „Offen“ bezeichnet eine noch nicht vollständig abgenommene Gruppe, nicht
 das Fehlen aller Funktionen in dieser Gruppe.
 
+Die [Funktionstabelle](scumm-v6-reference/SCUMMC_ABGLEICH.md#funktionen-nach-autorenaufgabe)
+zeigt die ScummC-Einträge unter genau diesen sieben Prüffeldern. In der
+[CSV](scumm-v6-reference/scummc-studio-abgleich.csv) steht jede Funktion
+einzeln mit Prüffeld, Status, Studio-Zugang, Nachweis und offenem Rest.
+
 | ID | Durchgängiger Autorenablauf | Woran die Abnahme erkennbar ist | Vorhandener Teilbeleg und Rest |
 | --- | --- | --- | --- |
 | V6‑01 | **Spieloberfläche und Spielmenü:** Eine Spielaktion anlegen und ins Bedienkonzept einbinden. | Eigene und bestehende Aktionen, Spielmenü, Eingabe- und Anzeigezustände bearbeiten und wieder öffnen. Im exportierten Spiel führen sichtbare Klickflächen und die vereinbarten Eingabewege zur richtigen Aktion; verdeckte oder gesperrte Aktionen lösen nicht aus. | [Eigene Spielaktionen](acceptance/V6_CUSTOM_GAME_VERBS.md), [Spielmenü](acceptance/V6_PLAY_MENU_BASELINE_PLAN.md), [Aktionsplätze](acceptance/V6_MOVE_VISIBLE_ACTION_PLAN.md). **Offen:** Rest des vereinbarten Menü-/Eingabeumfangs gegen diese belegten Wege zuordnen. |
