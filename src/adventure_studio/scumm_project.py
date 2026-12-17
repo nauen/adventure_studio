@@ -1517,7 +1517,7 @@ def _step_dict(step) -> dict:
         else {"type": "scripted_checkpoint", "operation": step.operation, "slot": step.slot} if isinstance(step, ScriptedCheckpointStep)
         else {"type": "text_charset_colors", "palette_indices": list(step.palette_indices)} if isinstance(step, TextCharsetColorsStep)
         else {"type": "text_charset", "choice": step.choice,
-              **({"operation": "preload"} if step.operation == "preload" else {})} if isinstance(step, TextCharsetStep)
+              **({"operation": step.operation} if step.operation != "select" else {})} if isinstance(step, TextCharsetStep)
         else {"type": "draw_screen_rectangle", "first": list(step.first), "second": list(step.second),
               "palette_index": step.palette_index} if isinstance(step, DrawScreenRectangleStep)
         else {"type": "playfield_cursor", "first": list(step.first), "second": list(step.second),
@@ -3512,6 +3512,19 @@ def _validate_document(document: GameDocument) -> None:
             elif isinstance(step, TextCharsetStep):
                 if step.operation == "preload" and sequence.skippable:
                     raise ValueError("Die Schrift nur in einem nicht überspringbaren Ablauf vorladen.")
+                if step.operation == "release":
+                    if sequence.skippable:
+                        raise ValueError("Die Schrift nur in einem nicht überspringbaren Ablauf freigeben.")
+                    earlier = sequence.steps[max(0, step_index - 2):step_index]
+                    # Merely selecting a default does not repoint the native
+                    # renderer. A completed literal notice actually draws it
+                    # before releasing the previously used alternate resource.
+                    if (len(earlier) != 2 or earlier[0] != TextCharsetStep("standard")
+                            or not isinstance(earlier[1], RoomNoticeStep)
+                            or earlier[1].presentation != "notice" or not earlier[1].text.strip()
+                            or earlier[1].parts or earlier[1].value_name is not None
+                            or earlier[1].caption_name is not None or earlier[1].response_name is not None):
+                        raise ValueError("Vor der Freigabe zuerst die Standardschrift wählen und direkt danach eine feste Raummeldung anzeigen.")
             elif not isinstance(step, (DelayStep, WaitScriptUpdates, PauseGameStep, GameplayControlStep, StopOtherScriptsStep, ScreenOverlayStep, TextCharsetColorsStep)):
                 raise ValueError("Unsupported interaction sequence step")
     def comparison_ranges(operator, value, low=-32768, high=32767):
