@@ -5,6 +5,7 @@ TEXT_CHARSET_LABELS = {
     "alternate": "Alternative Spielschrift verwenden",
     "standard": "Standard-Spielschrift verwenden",
 }
+TEXT_CHARSET_PRELOAD_KIND = "Alternative Spielschrift vorladen"
 TEXT_CHARSET_COLORS_KIND = "Farben der Spielschrift zuordnen"
 _SYMBOLS = {"standard": "chtest", "alternate": "ASAlternateCharset"}
 
@@ -12,13 +13,17 @@ _SYMBOLS = {"standard": "chtest", "alternate": "ASAlternateCharset"}
 @dataclass(frozen=True)
 class TextCharsetStep:
     choice: str
+    operation: str = "select"
 
     def __post_init__(self):
         if self.choice not in _SYMBOLS:
             raise ValueError("Eine bekannte Spielschrift wählen.")
+        if self.operation not in ("select", "preload") or (self.operation == "preload" and self.choice != "alternate"):
+            raise ValueError("Nur die alternative Spielschrift kann vorab geladen werden.")
 
     def scummc(self):
-        return f"initCharset(ResRoom::{_SYMBOLS[self.choice]});"
+        command = "loadCharset" if self.operation == "preload" else "initCharset"
+        return f"{command}(ResRoom::{_SYMBOLS[self.choice]});"
 
 
 @dataclass(frozen=True)
