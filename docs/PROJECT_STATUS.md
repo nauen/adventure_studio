@@ -513,6 +513,15 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
   falschen Klickbereiche, die unveränderte Nachbaraktion und beide Endläufe.
   [Abnahme und Grenzen](acceptance/V6_MOVE_VISIBLE_ACTION_PLAN.md).
 
+- **Laufende Rätselmusik an einer eingebetteten Marke verzweigen.**
+  Im normalen Interaktionseditor das laufende Stück und eine Marke wählen.
+  Station 7 spielt in unverändertem ScummVM zwei hörbare Fortsetzungen;
+  eine unpassende Marke lässt das Stück normal weiterlaufen. Alle drei
+  Aufnahmen wechseln am selben Zeitpunkt, ohne das Intro zu wiederholen.
+  [Desktop- und Handy-Export, Audio und beide Endläufe](https://github.com/nauen/adventure_studio/actions/runs/50155896857/artifacts/17165480216).
+  [15 gezielte Tests](https://github.com/nauen/adventure_studio/actions/runs/50157794304/job/154672250624) prüfen unter anderem zwei Zustandsvarianten
+  derselben Interaktion. [Umfang und Abnahme](acceptance/V6_MUSIC_BRANCH_HOOK_PLAN.md).
+
 ### Offen
 
 - Die vollständige Pflichtabnahme [2-V6](PRODUCT_ACCEPTANCE.md) bleibt offen.
@@ -528,12 +537,12 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 ### Danach
 
-- **Laufende Rätselmusik an einer Musikmarke abhängig vom Spielzustand verzweigen.**
-  Im normalen Studio zwei hörbar unterscheidbare Fortsetzungen für einen
-  bereits laufenden Track wählen. Ein Rätselzustand bestimmt, welchen Zweig
-  das Stück an seiner eingebetteten Marke nimmt, ohne neu zu starten.
-  Eine falsche Marke bleibt ohne Wirkung. Desktop-/Handy-Export und
-  beide gewählten Pfade im unveränderten ScummVM nachweisen.
+- **Eine Spielschrift für einen späteren Dialog vorladen, ohne die aktuelle Schrift umzuschalten.**
+  Im regulären Editor eine vorhandene Schrift für eine spätere Szene
+  bereitstellen, getrennt von der sichtbaren Schriftwahl. Unverändertes
+  ScummVM muss das Vorladen an der Ressource zeigen, ohne die aktuelle
+  Meldung zu ändern. Beim späteren Umschalten muss die andere Schrift
+  sichtbar sein. Desktop-/Handy-Export erneut vergleichen.
 
 
 **Bisherige Teilnachweise:**

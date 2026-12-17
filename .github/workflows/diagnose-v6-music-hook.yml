@@ -1,16 +1,12 @@
-name: Conditional puzzle state and embedded music marks
+name: Verify the native music hook crosswalk
 on:
   push:
     branches: ['diagnostics/v6-music-hook-audio']
 permissions:
   contents: read
 jobs:
-  state:
+  crosswalk:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: python -m pip install -e . Pillow
-      - run: PYTHONPATH=src:tests:. python -m unittest -v test_v6_music_branch_contract test_native_music_position test_studio_midi_tracks
+      - run: python scripts/render_scummc_studio_crosswalk.py --check
