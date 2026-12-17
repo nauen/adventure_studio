@@ -4353,14 +4353,15 @@
       ]
     },
     "builtin:nukeCharset": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Text und Ton",
-      "studio": "Keine getrennte Ressourcenaktion im normalen Studio belegt.",
-      "export": "Quellprobe: Beide Schriften lassen sich bei Nutzung dieses Befehls auswählen. Das Bild belegt nicht den Speicherzustand.",
-      "offen": "Gezieltes Freigeben und sein Effekt unter Speicherdruck noch nicht belegt.",
+      "studio": "Normaler Interaktionseditor → Nicht mehr benötigte Alternativschrift freigeben. Zuvor Standardschrift wählen und direkt danach eine feste Raummeldung anzeigen.",
+      "export": "Station 7: Projekt und ZIP bei 1440 und 430 px bytegleich. Stock ScummVM gibt die alternative Ressource frei und lädt sie erst bei der nächsten Wahl erneut. Ohne Freigabe verursacht der Schriftwechsel kein erneutes Laden. Die Standardzeichen bleiben pixelgleich. Beide Endläufe und Kontrollspielstand bleiben erhalten.",
+      "offen": "Belegt ist die Freigabe der nicht mehr sichtbaren alternativen Projektschrift. Andere Schrift- und Speicherdruckprofile bleiben getrennt.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L366-L368",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/49427335003/artifacts/16826963215"
+        "https://github.com/nauen/adventure_studio/actions/runs/49427335003/artifacts/16826963215",
+        "https://github.com/nauen/adventure_studio/actions/runs/50171531738/artifacts/17171749214"
       ]
     }
   },
