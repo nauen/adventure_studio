@@ -3140,12 +3140,33 @@
     "builtin:waitForAnimation": {
       "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Interaktionen → Begrenzt auf freien Zeichenstatus warten: Figur, Frist und Ergebnis-Spielwert.",
-      "export": "Station 7: Projekt und Export bei 1440 und 430 px bytegleich. Zweimal freier Zeichenstatus mit Ergebnis 1, zweimal Frist bei weiter animierender Figur mit Ergebnis 0. Beide Endläufe und Kontrollspielstand bleiben erhalten.",
-      "offen": "Kein allgemeines Animationsende; nicht für Escape, Hintergrundpause oder Raumablauf abgenommen.",
+      "studio": "Interaktionen → „Begrenzt auf freien Zeichenstatus warten“ → Figur, Frist und Ergebnis-Spielwert wählen. „Auf sichtbare Änderung der Figur warten“ bleibt der getrennte nächste Zeichenpass.",
+      "export": "[Chrome](https://github.com/nauen/adventure_studio/actions/runs/49867237469/artifacts/17032957063) speichert und öffnet beide Fälle bei 1440/430 px; Projekt und Export sind bytegleich. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49872213431/artifacts/17036061834) bestätigt zweimal freien Zeichenstatus mit Ergebnis 1 und zweimal Ergebnis 0 bei weiterhin sichtbarer Daueranimation. Beide Endläufe und Kontrollspielstand bleiben. [Rohvergleich](https://github.com/nauen/adventure_studio/actions/runs/49862879375/artifacts/17029989069) erklärt die Frist.",
+      "offen": "Kein allgemeines Animationsende; eine langsamere Folge kann bereits zwischen Posen freigeben. Überspringbare Interaktionen, Hintergrundpause und Raumabläufe sind für diesen neuen Wartepunkt nicht abgenommen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L634",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/49872213431/artifacts/17036061834"
+        "https://github.com/nauen/adventure_studio/actions/runs/49867237469/artifacts/17032957063",
+        "https://github.com/nauen/adventure_studio/actions/runs/49872213431/artifacts/17036061834",
+        "https://github.com/nauen/adventure_studio/actions/runs/49862879375/artifacts/17029989069"
+      ]
+    },
+    "tool:scvm": {
+      "status": "Teilbelegt",
+      "bereich": "Werkzeugkette",
+      "studio": "Native Interaktionsabläufe → gewählten Ablauf und einen oder mehrere Spielwerte, Raumobjektzustände, Inventaranzahlen, Figurenpositionen und laufende Bewegungen oder Hintergrundabläufe als separates Testspiel exportieren, danach sein Protokoll im normalen Studio auswerten. Das separate Testspiel kann beim Start einen vorhandenen Spielwert vorbelegen. Im Testspiel vor oder nach der ausgewählten Aktion anhalten. Kein nativer Objekt- oder Variablencode nötig.",
+      "export": "Station 7 hält im unveränderten ScummVM am gewählten Testpunkt an. Im normalen Studio zeigt das echte Protokoll vorher 0 und nachher 32767; andere Aktionen halten nicht an. Fortsetzen per Enter. Der separate normale Spiel-Export enthält keine Testmarken, ist auf Desktop und Mobil identisch und besteht beide Enden samt Kontrollspielstand. Gemeinsam am selben Testpunkt vor und nach der Aktion beobachtet: Relais 1 → 0 und Inventar beim Wartungsroboter 0 → 1; beide Messungen erscheinen zusammen nach Protokollimport. Ein Raumablauf wechselt beim Stopp auf nein, ein spielweiter Ablauf bleibt auf ja. Dasselbe Testpaket misst mit Startargument −17 → −16 und ohne Argument 0 → 1. Der Testpunkt meldet X und Y der Technikerin, ihre laufende oder beendete Bewegung und die unveränderte X-Position des Roboters. Bei Halt vor der Rätselaktion bleibt der Nachher-Messwert bis Enter aus, dann erscheint der reale Wert 1 statt 0. Der reguläre Export bleibt unverändert.",
+      "offen": "Die Nachweise gelten für benannte Interaktionsabläufe und ausgewählte Zustandswerte im normalen Testexport, nicht für den kompletten ScummC-VM-Prototyp. Weitere Zustandsansichten (etwa Animationsstatus oder Figuren außerhalb des aktiven Raums) und der Leuchtturm-Autorenfall bleiben offen.",
+      "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scvm.c#L1160-L1184",
+      "belege": [
+        "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/README.md#L28-L36",
+        "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scvm_dbg.c#L596-L661",
+        "https://github.com/nauen/adventure_studio/actions/runs/48482527407/artifacts/16371232144",
+        "https://github.com/nauen/adventure_studio/actions/runs/48622496841/artifacts/16444160712",
+        "https://github.com/nauen/adventure_studio/actions/runs/48734812535/artifacts/16496442726",
+        "https://github.com/nauen/adventure_studio/actions/runs/48795667899/artifacts/16528506574",
+        "https://github.com/nauen/adventure_studio/actions/runs/48963262317/artifacts/16612581101",
+        "https://github.com/nauen/adventure_studio/actions/runs/48938019233/artifacts/16601676679",
+        "https://github.com/nauen/adventure_studio/actions/runs/49024343192/artifacts/16638496592"
       ]
     },
     "builtin:clearCharsetMask": {
@@ -4309,9 +4330,9 @@
     "builtin:setCharsetColors": {
       "status": "Teilbelegt",
       "bereich": "Text und Ton",
-      "studio": "Interaktionen → Farben der Spielschrift zuordnen; 16 Schriftfarbplätze auf die aktuelle Raumpalette legen.",
-      "export": "Station 7: normales Studio speichert und öffnet beide Varianten bei 1440 und 430 px bytegleich. Im selben Export wechselt nur der gewählte Farbplatz; beide Endläufe und der Kontrollspielstand bleiben erhalten.",
-      "offen": "Raummeldungen belegt; andere Textkanäle und späterer Schriftwechsel separat.",
+      "studio": "Interaktionen → „Farben der Spielschrift zuordnen“. Die 16 Schriftfarbplätze der aktiv gewählten Schrift auf Plätze der aktuellen Raumpalette legen.",
+      "export": "Station 7: normales Studio öffnet beide gespeicherten Varianten bei 1440 und 430 px; Projekt und Export sind bytegleich. Unverändertes ScummVM zeigt wiederholte pixelgleiche Schriftflächen, die sich zwischen den Varianten nur am umgefärbten Farbplatz unterscheiden. Beide Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Raummeldungen sind belegt. Andere Textkanäle und ein Schriftwechsel nach der Zuordnung bleiben separat.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L193-L195",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/49857585781/artifacts/17029162951"
