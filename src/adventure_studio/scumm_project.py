@@ -1516,7 +1516,8 @@ def _step_dict(step) -> dict:
         else {"type": "restart_game"} if isinstance(step, RestartGameStep)
         else {"type": "scripted_checkpoint", "operation": step.operation, "slot": step.slot} if isinstance(step, ScriptedCheckpointStep)
         else {"type": "text_charset_colors", "palette_indices": list(step.palette_indices)} if isinstance(step, TextCharsetColorsStep)
-        else {"type": "text_charset", "choice": step.choice} if isinstance(step, TextCharsetStep)
+        else {"type": "text_charset", "choice": step.choice,
+              **({"operation": "preload"} if step.operation == "preload" else {})} if isinstance(step, TextCharsetStep)
         else {"type": "draw_screen_rectangle", "first": list(step.first), "second": list(step.second),
               "palette_index": step.palette_index} if isinstance(step, DrawScreenRectangleStep)
         else {"type": "playfield_cursor", "first": list(step.first), "second": list(step.second),
@@ -3508,7 +3509,10 @@ def _validate_document(document: GameDocument) -> None:
                 check_notice_names(room, step)
                 if any(name not in declared_captions for name in step.caption_references()):
                     raise ValueError("Wähle einen im Projekt vorhandenen Textwert.")
-            elif not isinstance(step, (DelayStep, WaitScriptUpdates, PauseGameStep, GameplayControlStep, StopOtherScriptsStep, ScreenOverlayStep, TextCharsetStep, TextCharsetColorsStep)):
+            elif isinstance(step, TextCharsetStep):
+                if step.operation == "preload" and sequence.skippable:
+                    raise ValueError("Die Schrift nur in einem nicht überspringbaren Ablauf vorladen.")
+            elif not isinstance(step, (DelayStep, WaitScriptUpdates, PauseGameStep, GameplayControlStep, StopOtherScriptsStep, ScreenOverlayStep, TextCharsetColorsStep)):
                 raise ValueError("Unsupported interaction sequence step")
     def comparison_ranges(operator, value, low=-32768, high=32767):
         if operator == "one_of":
@@ -4205,8 +4209,8 @@ def _parse_steps(raw_steps) -> tuple:
                 raise ValueError("Die Schriftfarbzuordnung muss 16 Raumfarbnummern enthalten.")
             steps.append(TextCharsetColorsStep(tuple(step["palette_indices"])))
         elif kind == "text_charset":
-            step = _only(raw_step, {"type", "choice"}, {"type", "choice"})
-            steps.append(TextCharsetStep(step["choice"]))
+            step = _only(raw_step, {"type", "choice", "operation"}, {"type", "choice"})
+            steps.append(TextCharsetStep(step["choice"], step.get("operation", "select")))
         elif kind == "draw_screen_rectangle":
             keys = {"type", "first", "second", "palette_index"}
             step = _only(raw_step, keys, keys)

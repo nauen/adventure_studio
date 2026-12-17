@@ -74,7 +74,7 @@ from .scumm_walk_target import (
     WALK_TARGET_KINDS, WALK_TO_ACTOR_KIND, WALK_TO_OBJECT_KIND, WalkActorTargetStep,
 )
 
-from .scumm_charset_switch import TextCharsetColorsStep, TextCharsetStep, TEXT_CHARSET_COLORS_KIND, TEXT_CHARSET_LABELS
+from .scumm_charset_switch import TextCharsetColorsStep, TextCharsetStep, TEXT_CHARSET_COLORS_KIND, TEXT_CHARSET_LABELS, TEXT_CHARSET_PRELOAD_KIND
 from .scumm_project import REMOVE_PLACED_PROP_KIND, RemovePlacedPropStep, ACTOR_COSTUME_CHANGE_KIND, COSTUME_PRELOAD_KIND, COSTUME_PROTECTION_LABELS, COSTUME_EVICTION_HINT_KIND, INTERACTION_SEQUENCE_VERBS, ActorCostumeStep, CostumePreloadStep, CostumeProtectionStep, CostumeEvictionHintStep
 from .scumm_project import (AnimateActorStep, DelayStep, TimedObjectStateStep, MoveActorStep, TransferActorZClipStep, WalkActorStep, StopActorStep, WaitActorStep, WaitActorDrawIdleStep, WaitAnimationMarkerStep, WaitRoomObjectStep,
                             FaceActorStep, ActorDrawLayerStep, ACTOR_DRAW_LAYER_KIND, ActorElevationStep, ACTOR_ELEVATION_KIND, ActorTalkColorStep, ActorTalkPositionStep, ActorZClipStep, FollowActorCameraStep, PanCameraStep, SetCameraStep, CameraScrollRangeStep, WaitCameraStep, GameDocument,
@@ -5791,7 +5791,7 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
     if isinstance(step, TextCharsetColorsStep):
         return TEXT_CHARSET_COLORS_KIND
     if isinstance(step, TextCharsetStep):
-        return TEXT_CHARSET_LABELS[step.choice]
+        return TEXT_CHARSET_PRELOAD_KIND if step.operation == "preload" else TEXT_CHARSET_LABELS[step.choice]
     if isinstance(step, GameplayControlStep):
         return GAMEPLAY_CONTROL_LABELS[step.operation]
     if isinstance(step, PauseGameStep):
@@ -6498,6 +6498,8 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         step = QueuedGameActionStep(next(op for op, (label, _) in QUEUED_GAME_ACTIONS.items() if label == kind))
     elif kind == TEXT_CHARSET_COLORS_KIND:
         step = TextCharsetColorsStep.from_text(subtitle)
+    elif kind == TEXT_CHARSET_PRELOAD_KIND:
+        step = TextCharsetStep("alternate", "preload")
     elif kind in TEXT_CHARSET_LABELS.values():
         step = TextCharsetStep(next(choice for choice, label in TEXT_CHARSET_LABELS.items() if label == kind))
     elif kind in GAMEPLAY_CONTROL_LABELS.values():
