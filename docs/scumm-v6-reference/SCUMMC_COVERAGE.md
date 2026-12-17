@@ -31,6 +31,17 @@ Werkzeugs als Voraussetzung.
   Reproduktionsnachweis dokumentieren. „In keinem Referenzspiel verwendet“
   ist **kein** Grund, etwas aus der Pflichtabdeckung zu streichen.
 
+## Grundfunktion statt Varianten-Matrix
+
+**Nutzerentscheidung 17.12.2026:** Jede eigenständige Grundfunktion erhält
+einen regulären Studio-Weg und einen repräsentativen Funktions- bzw.
+Werkzeugtest. „Implementiert“ und „Grundfunktion getestet“ werden getrennt
+erfasst. Für einen implementierten ScummC-Weg wird nicht jede Variante
+oder Parameterkombination nochmals einzeln belegt. Ein weiterer Fall
+blockiert nur, wenn er für den vereinbarten Grundablauf notwendig ist oder
+ein konkreter Fehler vorliegt. Die Quellinventur bleibt vollständig als
+Referenz, ist aber keine Liste eigenständiger Abnahmetests.
+
 ## Praktischer Abgleich
 
 In der [Übersicht](SCUMMC_ABGLEICH.md) stehen die Prüfstufen und bisherigen
@@ -52,11 +63,10 @@ automatisch fehlend.
 | **Text, Sprache und Speichern** | Der [generierte Abgleich](SCUMMC_ABGLEICH.md) führt offene Textkanäle, Schriftressourcen und den getrennten Maskenpuffer auf. Eine offene Prüfung ist kein fehlendes Bedienelement. | Vor neuer UI vorhandene Autorenwege testen und native Alias-/Zielgrenzen belegen. `clearCharsetMask` leert nur den [Maskenpuffer](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/gfx.cpp#L1321-L1324); daraus weder „laufende Meldung beenden“ noch „Bildtext löschen“ ableiten. `saveSound` separat als [Spielstandsverhalten](https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L3273-L3282) prüfen, nicht als Tonexport. |
 | **Laufzeitgrenzen und Musiksteuerung** | Den aktuellen Prüfbedarf und belegte Teilwege nach Autorenaufgabe im [generierten Abgleich](SCUMMC_ABGLEICH.md) nachsehen. | Erst gemeinsam nach Autorenaufgabe und Zielprofil entscheiden; nur funktionsgleiche vorhandene Wege zusammenfassen. Grundfunktionen nicht hinter Schlag-, Spur- oder Klangvarianten einzelner Abläufe zurückstellen. |
 
-Eine Arbeitsgruppe ist erst geschlossen, wenn jeder belegte Quellenfall
-entweder einem nachgewiesenen normalen Autorenweg oder einer belegten
-Grenze zugeordnet ist. Ein echter fehlender Weg bleibt ausdrücklich
-offen. Eine bloße Zuordnung ändert weder die Produktabnahmen noch den
-Umfang von 2-V6.
+Eine Arbeitsgruppe ist geschlossen, wenn ihre eigenständigen Grundfunktionen
+implementiert und repräsentativ getestet sind oder eine belegte Zielgrenze
+haben. Ein vorhandener gleichwertiger Autorenweg zählt; weitere Varianten
+sind kein Blocker. Eine bloße Zuordnung ändert keine Produktabnahme.
 
 ### Textausgabe: sechs Wege statt 60 Bedienelemente
 
@@ -121,7 +131,7 @@ festgelegt. Sie unterscheidet:
 
 | Ebene | Was bereits erfasst ist | Was noch zuzuordnen ist |
 | --- | --- | --- |
-| Compiler-Builtins | 328 v6-Tabelleneinträge (325 unterschiedliche Namen), einschließlich expandierter Text-Befehlsfamilien. | Jeder Eintrag: konkrete Funktion und Varianten, Studio-Zugang, Export bzw. Laufzeitnachweis. Ein Name ist keine Schaltfläche und keine vollständige Semantik. |
+| Compiler-Builtins | 328 v6-Tabelleneinträge (325 unterschiedliche Namen), einschließlich expandierter Text-Befehlsfamilien. | Jeder Eintrag: auf eigenständige Grundfunktion oder vorhandenen gleichwertigen Studio-Weg abbilden; Implementierung und Grundtest getrennt bewerten. Varianten nur als Referenz, nicht als einzelne Pflichtnachweise. |
 | Sprache und Ressourcen | 74 benannte Parserregeln als Quellenindex. | Syntax und Verhalten einzeln ableiten: Variablen, Verben und Scripts, Räume, Bilder/Masken, Costumes, Schriften, Stimmen und Audio. Eine Parserregel ist noch keine Produktfunktion. |
 | Werkzeuge | 9 Programme und 6 Dienstprogramme im Upstream-Build erfasst. | Optionen, Formate, Build-Konfiguration sowie Konvertierungs-, Vorschau- und Debug-Fähigkeiten pro Werkzeug gegen den regulären Studio-Workflow prüfen. Build- und Plattformbedingungen trennen. |
 | SCUMM v7 | Die v7-Tabelle bleibt zum Quellenvergleich erfasst. | **Außerhalb des Zielprofils** (Nutzerentscheidung 03.12.2026). V7-spezifische Einträge zählen weder zum Pflichtumfang noch als offene Studio-Lücken. Gemeinsame, für v6 verfügbare Einträge bleiben verpflichtend. |

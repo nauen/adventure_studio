@@ -86,6 +86,15 @@ Vor Änderungen außerdem `git status`, aktuelle PRs und betroffene
 Testverträge prüfen; die tägliche CI nicht als Wartebedingung verwenden. Vorhandene Änderungen respektieren; keinen fremden
 Worktree-Zustand zurücksetzen.
 
+**2-V6-Abnahme (Nutzerentscheidung 17.12.2026):** Pro Grundfunktion
+getrennt festhalten, ob ein regulärer Studio-Weg implementiert ist und
+ob ein repräsentativer Test für die Grundfunktion bestanden ist. Bei
+einer implementierten ScummC-Funktion wird nicht jede Parameterkombination,
+Ausprägung oder Variante separat nachgewiesen. Varianten zurückstellen;
+nur ein konkreter Fehler oder eine fehlende Variante, ohne die der
+vereinbarte Grundablauf nicht funktioniert, bleibt ein Blocker. Bestehende
+gültige Grundbelege weiterverwenden.
+
 ## Verbindliches Gesamtziel und technische Produktgrenze
 
 **Nutzerpräzisierung 02.12.2026:** Der dauerhafte Entwicklungsauftrag ist

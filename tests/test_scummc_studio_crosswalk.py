@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from scripts.render_scummc_studio_crosswalk import AUTHOR_TASKS, REFERENCE, markdown_text, render, rows
+from scripts.render_scummc_studio_crosswalk import AUTHOR_TASKS, REFERENCE, baseline_status, markdown_text, render, rows
 
 
 class ScummCStudioCrosswalkTests(unittest.TestCase):
@@ -45,7 +45,7 @@ class ScummCStudioCrosswalkTests(unittest.TestCase):
         data = rows(self.inventory, self.evidence)
         row = next(item for item in data if item["ID"] == "builtin:fadeOut")
         self.assertEqual(row["Stand"], "Nicht im v6-Ziel")
-        self.assertIn("| Nicht im v6-Ziel |", markdown_text(data))
+        self.assertIn("| Nicht im Ziel | Nicht im Ziel |", markdown_text(data))
         entry["studio"] = "Falscher Nachweis"
         with self.assertRaisesRegex(ValueError, "keinen Studio-Nachweis"):
             rows(self.inventory, self.evidence)
@@ -98,6 +98,12 @@ class ScummCStudioCrosswalkTests(unittest.TestCase):
         self.assertEqual(by_id["builtin:setVerbXY"], AUTHOR_TASKS[0])
         self.assertEqual(by_id["builtin:dbgPrintAt"], AUTHOR_TASKS[6])
         self.assertEqual(by_id["builtin:imPlayerSetDetune"], AUTHOR_TASKS[5])
+
+    def test_baseline_states_are_separate_from_open_variants(self):
+        self.assertEqual(baseline_status("Compiler-Builtin", "Teilbelegt", {"offen": "Ungeprüfte Variante"}), ("Ja", "Ja"))
+        self.assertEqual(baseline_status("Compiler-Builtin", "Prüfbedarf", {}), ("Unklar", "Nicht belegt"))
+        self.assertEqual(baseline_status("Compiler-Builtin", "Prüfbedarf", {"implementiert": "Ja"}), ("Ja", "Nicht belegt"))
+        self.assertEqual(baseline_status("Grammatik-Index", "Quellenindex", {}), ("—", "—"))
 
     def test_views_are_current(self):
         for name, content in render().items():
