@@ -522,6 +522,13 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
   [15 gezielte Tests](https://github.com/nauen/adventure_studio/actions/runs/50157794304/job/154672250624) prüfen unter anderem zwei Zustandsvarianten
   derselben Interaktion. [Umfang und Abnahme](acceptance/V6_MUSIC_BRANCH_HOOK_PLAN.md).
 
+- **Alternative Spielschrift vorladen, ohne die sichtbare Schrift zu wechseln.**
+  Station 7 lädt die alternative Ressource beim Vorladeschritt, zeigt
+  aber weiter die bisherige Schrift. Erst die spätere Auswahl macht
+  die anderen Zeichen sichtbar und löst kein zweites Laden aus.
+  [Desktop- und Handy-Export, Ressourcen-Log und beide Endläufe](https://github.com/nauen/adventure_studio/actions/runs/50162989959/artifacts/17167183739).
+  [Umfang und Abnahme](acceptance/V6_CHARSET_PRELOAD_PLAN.md).
+
 ### Offen
 
 - Die vollständige Pflichtabnahme [2-V6](PRODUCT_ACCEPTANCE.md) bleibt offen.
@@ -537,12 +544,12 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 ### Danach
 
-- **Eine Spielschrift für einen späteren Dialog vorladen, ohne die aktuelle Schrift umzuschalten.**
-  Im regulären Editor eine vorhandene Schrift für eine spätere Szene
-  bereitstellen, getrennt von der sichtbaren Schriftwahl. Unverändertes
-  ScummVM muss das Vorladen an der Ressource zeigen, ohne die aktuelle
-  Meldung zu ändern. Beim späteren Umschalten muss die andere Schrift
-  sichtbar sein. Desktop-/Handy-Export erneut vergleichen.
+- **Eine nicht mehr benötigte Dialogschrift nach einem Szenenwechsel gezielt freigeben.**
+  Im regulären Editor die nicht mehr sichtbare alternative Schrift
+  freigeben. Die aktuelle Standard-Schrift muss unverändert bleiben.
+  Bei erneuter Auswahl der Alternative muss Stock ScummVM genau diese
+  Ressource erneut laden und die richtigen Zeichen zeigen. Speichern,
+  bei 430 px wieder öffnen und denselben Export nativ prüfen.
 
 
 **Bisherige Teilnachweise:**
