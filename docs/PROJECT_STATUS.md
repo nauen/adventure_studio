@@ -536,6 +536,14 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
   [Bytegleicher Desktop-/Handy-Export, Ressourcen-Log und beide Endläufe](https://github.com/nauen/adventure_studio/actions/runs/50171531738/artifacts/17171749214).
   [Umfang und Abnahme](acceptance/V6_CHARSET_RELEASE_PLAN.md).
 
+- **Laufende Rätselmusik fein verstimmen und zurückstellen.**
+  Im normalen Interaktionseditor fein verstimmen, ohne das Stück neu
+  zu starten. Station 7 misst 440 → 459,08 → 440 Hz, während das
+  unabhängige Vergleichsstück gleich bleibt. Der späte Akzent spielt
+  zur ursprünglichen Zeit. [Bytegleicher Desktop-/Handy-Export,
+  Audio und beide Endläufe](https://github.com/nauen/adventure_studio/actions/runs/50178291500/artifacts/17175206225).
+  [Umfang und Abnahme](acceptance/V6_MUSIC_FINE_DETUNE_PLAN.md).
+
 ### Offen
 
 - Die vollständige Pflichtabnahme [2-V6](PRODUCT_ACCEPTANCE.md) bleibt offen.
@@ -551,12 +559,14 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 ### Danach
 
-- **Eine laufende Rätselmusik um weniger als einen Halbton verstimmen und wieder stimmen.**
-  Im normalen Editor die Tonhöhe eines laufenden MIDI-Stücks fein ändern
-  und auf seine ursprüngliche Stimmung zurückstellen, ohne das Stück
-  neu zu starten. Einen hörbaren Frequenzunterschied kleiner als einen
-  Halbton und eine unveränderte Vergleichsspur im klassischen Zielprofil
-  messen; bei 1440 und 430 px speichern, öffnen und gleich exportieren.
+- **Eine einzelne Musikvormerkung zurücknehmen, ohne andere Vormerkungen zu löschen.**
+  Zwei Musikstarts für spätere Ereignisse desselben laufenden Stücks
+  vormerken und nur einen zurücknehmen. Im unveränderten ScummVM bleibt
+  der zurückgenommene Start stumm, der andere folgt seiner bisherigen
+  Marke. Das laufende Stück darf nicht abbrechen oder neu starten.
+  Im normalen Editor speichern, bei 430 px öffnen und bytegleich
+  exportieren. Zuerst den tatsächlich verfügbaren klassischen Pfad
+  prüfen; den Sam-&-Max-Trigger nicht mit der klassischen Queue verwechseln.
 
 
 **Bisherige Teilnachweise:**
