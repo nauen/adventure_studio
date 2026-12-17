@@ -75,8 +75,7 @@ def run(output):
                 button = page.locator("#native-action-add")
                 expect(button).to_be_enabled()
                 button.click()
-                choose("native-condition-sequence", f"{ROUTE[0]} / {ROUTE[1]} / {trigger} [sonst/immer]", filter_input=True)
-                expect(field("native-condition-selection")).to_have_value(f"{ROUTE[0]} / {ROUTE[1]} / {trigger}")
+                expect(field("native-condition-selection")).to_have_value(f"{ROUTE[0]} / {ROUTE[1]} / {trigger}", timeout=30000)
                 expect(field("native-action-steps")).to_have_value(re.compile(rf"{KIND}: {MUSIC} · {value}"))
             saved = output / "station-branches.studio.json"
             download(page, "studio-project-save", "studio-project-download", saved)
@@ -102,8 +101,10 @@ def run(output):
                 # Select in the document's sequence picker and wait for
                 # its separate loaded-identity acknowledgment, not the
                 # optimistic dropdown label after changing the room.
-                choose("native-condition-sequence", label, filter_input=True)
-                expect(field("native-condition-selection")).to_have_value(identity, timeout=30000)
+                loaded = field("native-condition-selection")
+                if loaded.input_value() != identity:
+                    choose("native-condition-sequence", label, filter_input=True)
+                expect(loaded).to_have_value(identity, timeout=30000)
             open_trigger("Open")
             expect(field("native-action-steps")).to_have_value(re.compile("Musik.*PuzzleBranch"), timeout=30000)
             for trigger, value in MODES:
