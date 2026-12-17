@@ -1899,9 +1899,9 @@
     "builtin:setVerbXY": {
       "status": "Teilbelegt",
       "bereich": "Objekte und Inventar",
-      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export. Im normalen Gegenstände-Tab lässt sich außerdem das klassische Inventarraster mit Vorschau ändern. Eigene Aktionsleiste: Zielposition in der Projektübersicht mit Vorschau setzen.",
-      "export": "Die sichtbaren Sprachplätze sind im nativen Spiel an berechneten Positionen anklickbar, auch hinter der ersten Seitengrenze. Das browserseitig gewählte 2×2-Raster wird mit passenden Positionen benutzt und trennt drei Seiten korrekt. Bildaktionen liegen auf den ausgerichteten nativen Klickstreifen. Die neue Aktion „Scannen“ wird an der gespeicherten Position (10,192) sichtbar und ist dort anklickbar.",
-      "offen": "Weitere Leistenlayouts und dynamisches Verschieben während des Spiels separat prüfen.",
+      "studio": "Sprachkatalog im regulären Studio anhängen, gemeinsam speichern und im nativen Export die sichtbare Sprachauswahl nutzen. Die Bedienelemente der Leiste erzeugt der Export. Im normalen Gegenstände-Tab lässt sich außerdem das klassische Inventarraster mit Vorschau ändern. Eigene Aktionsleiste: Zielposition in der Projektübersicht mit Vorschau setzen. In einer Interaktion eine vorhandene eigene Spielaktion versetzen und auf ihren Startplatz zurücksetzen.",
+      "export": "Die sichtbaren Sprachplätze sind im nativen Spiel an berechneten Positionen anklickbar, auch hinter der ersten Seitengrenze. Das browserseitig gewählte 2×2-Raster wird mit passenden Positionen benutzt und trennt drei Seiten korrekt. Bildaktionen liegen auf den ausgerichteten nativen Klickstreifen. Die neue Aktion „Scannen“ wird an der gespeicherten Position (10,192) sichtbar und ist dort anklickbar. Station 7 verschiebt „Scannen“ von X10 auf X100 und zurück. Nur der jeweils sichtbare Platz reagiert. Der Nachbar bleibt unverändert.",
+      "offen": "Weitere Leistenarten und Laden während einer versetzten Position separat prüfen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L545",
       "belege": [
         "https://github.com/nauen/adventure_studio/actions/runs/47619464510/artifacts/15974787131",
@@ -1910,7 +1910,9 @@
         "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16023527246",
         "https://github.com/nauen/adventure_studio/actions/runs/47734888456/artifacts/16022619116",
         "https://github.com/nauen/adventure_studio/actions/runs/48033775341/artifacts/16156501238",
-        "https://github.com/nauen/adventure_studio/actions/runs/48105439476/artifacts/16187633528"
+        "https://github.com/nauen/adventure_studio/actions/runs/48105439476/artifacts/16187633528",
+        "https://github.com/nauen/adventure_studio/actions/runs/49913123347/artifacts/17051728887",
+        "https://github.com/nauen/adventure_studio/actions/runs/49915840762/artifacts/17054606034"
       ]
     },
     "builtin:setVerbOn": {
@@ -3136,16 +3138,16 @@
       ]
     },
     "builtin:waitForAnimation": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Figuren und Animation",
-      "studio": "Interaktionen oder Raumablauf → „Auf sichtbare Änderung der Figur warten“ → Figur auswählen. Dieser Studio-Wartepunkt wartet auf die nächste Zeichnung, nicht auf das Ende der Animation.",
-      "export": "Desktop und Handy exportieren Station 7 bytegleich. Unverändertes ScummVM liest nach dem Wartepunkt das neue Figurenbild und führt die Folgeaktion auch während einer Animationsschleife aus. Der rohe ScummC-Befehl blockierte im Gegenversuch die Folgeaktion, obwohl die Figur sichtbar weiter animierte.",
-      "offen": "Der Studio-Wartepunkt gibt eine Zeichnungsrunde an die Engine ab und exportiert nicht waitForAnimation. Die direkte Variante, die einen inaktiven Zeichenstatus voraussetzt, bleibt getrennt und nicht abgenommen.",
+      "studio": "Interaktionen → „Begrenzt auf freien Zeichenstatus warten“ → Figur, Frist und Ergebnis-Spielwert wählen. „Auf sichtbare Änderung der Figur warten“ bleibt der getrennte nächste Zeichenpass.",
+      "export": "[Chrome](https://github.com/nauen/adventure_studio/actions/runs/49867237469/artifacts/17032957063) speichert und öffnet beide Fälle bei 1440/430 px; Projekt und Export sind bytegleich. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49872213431/artifacts/17036061834) bestätigt zweimal freien Zeichenstatus mit Ergebnis 1 und zweimal Ergebnis 0 bei weiterhin sichtbarer Daueranimation. Beide Endläufe und Kontrollspielstand bleiben. [Rohvergleich](https://github.com/nauen/adventure_studio/actions/runs/49862879375/artifacts/17029989069) erklärt die Frist.",
+      "offen": "Kein allgemeines Animationsende; eine langsamere Folge kann bereits zwischen Posen freigeben. Überspringbare Interaktionen, Hintergrundpause und Raumabläufe sind für diesen neuen Wartepunkt nicht abgenommen.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L634",
       "belege": [
-        "https://github.com/scummvm/scummvm/blob/v2.9.0/engines/scumm/script_v6.cpp#L2676-L2681",
-        "https://github.com/nauen/adventure_studio/actions/runs/49338885228/artifacts/16782837396",
-        "https://github.com/nauen/adventure_studio/actions/runs/49345194723/artifacts/16786053960"
+        "https://github.com/nauen/adventure_studio/actions/runs/49867237469/artifacts/17032957063",
+        "https://github.com/nauen/adventure_studio/actions/runs/49872213431/artifacts/17036061834",
+        "https://github.com/nauen/adventure_studio/actions/runs/49862879375/artifacts/17029989069"
       ]
     },
     "tool:scvm": {
@@ -4326,14 +4328,14 @@
       ]
     },
     "builtin:setCharsetColors": {
-      "status": "Prüfbedarf",
+      "status": "Teilbelegt",
       "bereich": "Text und Ton",
-      "studio": "Keine reguläre Farbzuordnung für die einzelnen Zeichenfarben der Schrift belegt.",
-      "export": "Quellprobe: unverändertes ScummVM zeichnet dieselben 432 Pixel der zweiten Zeichenfarbe grün bzw. magenta, wenn sie den Raumfarben 4 bzw. 7 zugeordnet wird.",
-      "offen": "Eingabe im normalen Studio und Verhalten in anderen Textkanälen separat nachweisen; Quellprobe ist kein Autorenexport.",
+      "studio": "Interaktionen → „Farben der Spielschrift zuordnen“. Die 16 Schriftfarbplätze der aktiv gewählten Schrift auf Plätze der aktuellen Raumpalette legen.",
+      "export": "Station 7: normales Studio öffnet beide gespeicherten Varianten bei 1440 und 430 px; Projekt und Export sind bytegleich. Unverändertes ScummVM zeigt wiederholte pixelgleiche Schriftflächen, die sich zwischen den Varianten nur am umgefärbten Farbplatz unterscheiden. Beide Endläufe und der Kontrollspielstand bleiben erhalten.",
+      "offen": "Raummeldungen sind belegt. Andere Textkanäle und ein Schriftwechsel nach der Zuordnung bleiben separat.",
       "quelle": "https://github.com/AlbanBedel/scummc/blob/2f61ce0f7b5051e920876dc4b71935dc99f38fff/scc_func.h#L193-L195",
       "belege": [
-        "https://github.com/nauen/adventure_studio/actions/runs/49440813571/artifacts/16833845454"
+        "https://github.com/nauen/adventure_studio/actions/runs/49857585781/artifacts/17029162951"
       ]
     },
     "builtin:loadCharset": {

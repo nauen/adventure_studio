@@ -505,6 +505,14 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
   [22 gezielte Tests](https://github.com/nauen/adventure_studio/actions/runs/49895726802/job/153768348751) belegen auch den kontrollierten Katalogwechsel
   und den Schutz vor erneutem Überschreiben derselben offenen Zeile.
 
+- **Spielaktion während eines Rätsels versetzen und zurückstellen.**
+  In Station 7 verschiebt „Ziehen“ die sichtbare Aktion „Scannen“;
+  „Schließen“ stellt ihren gespeicherten Startplatz wieder her.
+  [Chrome am Desktop und Handy](https://github.com/nauen/adventure_studio/actions/runs/49913123347/artifacts/17051728887) exportiert bytegleich.
+  [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/49915840762/artifacts/17054606034) bestätigt beide richtigen und beide
+  falschen Klickbereiche, die unveränderte Nachbaraktion und beide Endläufe.
+  [Abnahme und Grenzen](acceptance/V6_MOVE_VISIBLE_ACTION_PLAN.md).
+
 ### Offen
 
 - Die vollständige Pflichtabnahme [2-V6](PRODUCT_ACCEPTANCE.md) bleibt offen.
@@ -520,13 +528,12 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 
 ### Danach
 
-- **Eine Spielaktion während eines Rätsels sichtbar versetzen und wiederherstellen.**
-  In Station 7 eine vorhandene eigene Spielaktion im normalen
-  Interaktionseditor von ihrer Ausgangsposition an einen neuen Platz
-  verschieben und später zurücksetzen. In unverändertem ScummVM muss
-  nur die jeweils gültige Position reagieren; eine benachbarte Aktion
-  bleibt unverändert. Bei 1440 und 430 px speichern, wieder öffnen und
-  bytegleich exportieren. Beide bisherigen Endläufe bleiben spielbar.
+- **Laufende Rätselmusik an einer Musikmarke abhängig vom Spielzustand verzweigen.**
+  Im normalen Studio zwei hörbar unterscheidbare Fortsetzungen für einen
+  bereits laufenden Track wählen. Ein Rätselzustand bestimmt, welchen Zweig
+  das Stück an seiner eingebetteten Marke nimmt, ohne neu zu starten.
+  Eine falsche Marke bleibt ohne Wirkung. Desktop-/Handy-Export und
+  beide gewählten Pfade im unveränderten ScummVM nachweisen.
 
 
 **Bisherige Teilnachweise:**

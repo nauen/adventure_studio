@@ -63,7 +63,7 @@ from .scumm_cursor import (CAPTURE_PLAYFIELD_CURSOR, OBJECT_IMAGE_CURSOR, RESTOR
 from .scumm_room_object_start import (START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND,
                                      StartRoomObjectStep, StopRoomObjectStep)
 from .scumm_state_lists import SHUFFLE_STATE_LIST_KIND, ShuffleStateListStep
-from .scumm_custom_verbs import ACTION_BAR_SLOT_LABELS, ActionBarSlotStep
+from .scumm_custom_verbs import ACTION_BAR_POSITION_LABELS, ACTION_BAR_SLOT_LABELS, ActionBarPositionStep, ActionBarSlotStep
 from .scumm_action_room_image import ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, RoomActionImageStep
 from .scumm_action_position import ACTION_POSITION_AXES, ACTION_POSITION_KIND, SampleActionPositionStep
 from .scumm_verb_presentation import (SCREEN_VERBS, VERB_AVAILABILITY_LABELS, VERB_PRESENTATION_KIND, VerbPresentationStep, VERB_SNAPSHOT_LABELS, VerbSnapshotStep,
@@ -4750,7 +4750,7 @@ def remove_custom_verb(raw, identifier):
     document = parse_document(raw)
     if identifier not in {verb.id for verb in document.custom_verbs}:
         raise ValueError("Bitte eine vorhandene eigene Spielaktion wählen.")
-    if any(seq.verb == identifier or any(isinstance(step, (ActionBarSlotStep, RoomActionImageStep, SampleActionPositionStep, ApplyCaptionValueStep)) and step.verb == identifier
+    if any(seq.verb == identifier or any(isinstance(step, (ActionBarPositionStep, ActionBarSlotStep, RoomActionImageStep, SampleActionPositionStep, ApplyCaptionValueStep)) and step.verb == identifier
                                          for step in seq.steps)
            for seq in document.interaction_sequences):
         raise ValueError("Entferne zuerst die Interaktionen dieser Spielaktion.")
@@ -5891,6 +5891,10 @@ def _describe(step: ScreenFadeStep | ScreenTransitionStep | ScreenShakeStep | An
         name = (verb_labels or {}).get(step.verb, step.verb)
         return (f"{ACTION_ROOM_IMAGE_KIND}: {step.object_id} → {name}" if step.object_id is not None
                 else f"{RESTORE_ACTION_LABEL_KIND}: {name}")
+    if isinstance(step, ActionBarPositionStep):
+        name = (verb_labels or {}).get(step.verb, step.verb)
+        position = f" (X {step.x}, Y {step.y})" if step.operation == "move" else ""
+        return f"{ACTION_BAR_POSITION_LABELS[step.operation]}: {name}{position}"
     if isinstance(step, ActionBarSlotStep):
         return f"{ACTION_BAR_SLOT_LABELS[step.operation]}: {(verb_labels or {}).get(step.verb, step.verb)}"
     if isinstance(step, CopyGlyphCodeStep):
@@ -6552,6 +6556,16 @@ def _build_step(kind: str, actor_id: str | None, animation: str | None,
         if kind == ACTION_ROOM_IMAGE_KIND and not actor_id:
             raise ValueError("Bitte ein vorhandenes Objektbild wählen.")
         step = RoomActionImageStep(target_id[5:], actor_id if kind == ACTION_ROOM_IMAGE_KIND else None)
+    elif kind in ACTION_BAR_POSITION_LABELS.values():
+        if not isinstance(target_id, str) or not target_id.startswith("verb:"):
+            raise ValueError("Bitte eine eigene Spielaktion in der Aktionsleiste wählen.")
+        operation = next(op for op, label in ACTION_BAR_POSITION_LABELS.items() if label == kind)
+        if operation == "move":
+            if any(type(value) not in (int, float) or not isfinite(value) or int(value) != value for value in (x, y)):
+                raise ValueError("Bitte X und Y als ganze Zahlen eingeben.")
+            step = ActionBarPositionStep(operation, target_id[5:], int(x), int(y))
+        else:
+            step = ActionBarPositionStep(operation, target_id[5:])
     elif kind in ACTION_BAR_SLOT_LABELS.values():
         if not isinstance(target_id, str) or not target_id.startswith("verb:"):
             raise ValueError("Bitte eine eigene Spielaktion in der Aktionsleiste wählen.")
@@ -7266,6 +7280,9 @@ def _step_fields(step):
     if isinstance(step, RoomActionImageStep):
         return (ACTION_ROOM_IMAGE_KIND if step.object_id is not None else RESTORE_ACTION_LABEL_KIND,
                 step.object_id, None, "verb:" + step.verb, None, None, None, "S")
+    if isinstance(step, ActionBarPositionStep):
+        return (ACTION_BAR_POSITION_LABELS[step.operation], None, None, "verb:" + step.verb,
+                None, step.x, step.y, "S")
     if isinstance(step, ActionBarSlotStep):
         return (ACTION_BAR_SLOT_LABELS[step.operation], None, None, "verb:" + step.verb,
                 None, None, None, "S")

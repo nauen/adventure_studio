@@ -100,3 +100,47 @@ class CustomGameVerbsTest(unittest.TestCase):
         self.assertEqual(fields["studio-custom-verb-status"], "Spielaktion gespeichert: Scannen.")
         self.assertEqual(parse_document(result[0]).custom_verbs[0].id, A)
         self.assertTrue(parse_document(result[0]).custom_verbs[0].centered)
+
+    def test_move_and_restore_action_position_are_typed_and_keep_the_start_anchor(self):
+        from adventure_studio.scumm_custom_verbs import (
+            ACTION_BAR_POSITION_LABELS, ActionBarPositionStep, install_custom_verbs,
+        )
+        from adventure_studio.studio_sequences import remove_custom_verb, save_custom_verb
+
+        raw, verb = save_custom_verb(self.original, None, "Scannen", 10, 192, ord("z"))
+        raw = append_sequence_step(raw, "Service", "StatusPanel", "Pull",
+                                   ACTION_BAR_POSITION_LABELS["move"], None, None,
+                                   "verb:" + verb, None, 100, 192)
+        raw = append_sequence_step(raw, "Service", "StatusPanel", "Close",
+                                   ACTION_BAR_POSITION_LABELS["restore_position"], None, None,
+                                   "verb:" + verb, None)
+        story, saved = parse_studio_project(canonical_studio_project(self.story, raw))
+        doc = parse_document(compose_story_project(story, saved))
+        self.assertEqual((doc.custom_verbs[0].x, doc.custom_verbs[0].y), (10, 192))
+        actions = [step for seq in doc.interaction_sequences for step in seq.steps
+                   if isinstance(step, ActionBarPositionStep)]
+        self.assertCountEqual(actions, [ActionBarPositionStep("move", verb, 100, 192),
+                                        ActionBarPositionStep("restore_position", verb)])
+        room = next(room for room in doc.rooms if room.name == "Service")
+        output = inject_interaction_sequences(scummc_room_source(room), room.name,
+                                              doc.interaction_sequences, doc.actors, doc.costumes,
+                                              room, doc.sound_assets, inventory_rooms=doc.rooms)
+        for step in actions:
+            self.assertIn(step.scummc(), output)
+        start = ("        setCurrentVerb(invUp);\n"
+                 "        undim(vrb);\n"
+                 "        if(isAnyOf(cmd,[Close, TalkTo, Pull ])) {\n"
+                 "        dimInt(invObj,8);\n"
+                 "    script defaultAction(int vrb, int objA, int objB) {")
+        source, header = install_custom_verbs(start, "room ResRoom {", doc.custom_verbs, position_verbs={verb})
+        self.assertIn(f"if(action == {verb}) {{ x = 10; y = 192; }}", source)
+        self.assertIn("if(ASRemovedActionSlot[action]) return;", source)
+        self.assertIn("setVerbXY(x,y);\n        redrawVerb();", source)
+        self.assertIn("ASMoveActionPosition(int action, int x, int y);", header)
+        for args in (("move", verb, 320, 192), ("move", verb, 0, 143),
+                     ("move", verb, 10.5, 192), ("move", "Open", 10, 192),
+                     ("restore_position", verb, 10, 192)):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                ActionBarPositionStep(*args)
+        with self.assertRaisesRegex(ValueError, "Entferne zuerst"):
+            remove_custom_verb(saved, verb)
