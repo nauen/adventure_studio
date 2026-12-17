@@ -11,7 +11,9 @@ from adventure_studio.scumm_project import canonical_json, parse_document
 from adventure_studio.scumm_music_playback import MusicPlaybackStep, music_jump_hook_ids
 from adventure_studio.studio_midi_tracks import _write_vlq, read_midi
 from adventure_studio.studio_project import parse_studio_project
-from adventure_studio.studio_sequences import append_sequence_step, import_room_music, sequence_step_fields
+from adventure_studio.studio_sequences import (
+    append_sequence_step, import_room_music, sequence_step_fields, set_sequence_condition,
+)
 
 KIND = "Musik an einer Verzweigungsmarke umleiten"
 ROUTE = ("Control", "Tool", "Pull")
@@ -79,6 +81,31 @@ class MusicBranchContract(unittest.TestCase):
                     inventory_rooms=doc.rooms, music_assets=doc.music_assets)
         self.assertIn("imPlayerSetHook(ResRoom::ASMusic_PuzzleBranch, 0, 2, 0);", exported)
         self.assertNotIn("imPlayerJump(PuzzleBranch,", exported)
+
+
+    def test_the_same_interaction_uses_a_different_hook_when_the_puzzle_state_changes(self):
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            _, original = parse_studio_project(author_project(EXAMPLE.read_text(), folder))
+            music = folder / "branches.mid"
+            music.write_bytes(puzzle_midi())
+            raw = import_room_music(original, "Control", MUSIC, str(music), assign=False)
+            raw = append_sequence_step(raw, "Control", "Tool", "Push", "Spielvariable setzen",
+                                       None, None, "var:PuzzleMusicMode", 2)
+            raw = append_sequence_step(raw, *ROUTE, KIND, None, None, MUSIC, 2)
+            raw = set_sequence_condition(raw, "|".join(ROUTE), "var:PuzzleMusicMode", 2)
+            raw = append_sequence_step(raw, *ROUTE, KIND, None, None, MUSIC, 1)
+        doc = parse_document(raw)
+        self.assertEqual(raw, canonical_json(doc))
+        room = next(r for r in doc.rooms if r.name == "Control")
+        exported = inject_interaction_sequences(scummc_room_source(room), room.name,
+                    doc.interaction_sequences, doc.actors, doc.costumes, room,
+                    inventory_rooms=doc.rooms, music_assets=doc.music_assets)
+        begin = exported.index("case Pull:")
+        on = exported.index("imPlayerSetHook(ResRoom::ASMusic_PuzzleBranch, 0, 2, 0);", begin)
+        otherwise = exported.index("imPlayerSetHook(ResRoom::ASMusic_PuzzleBranch, 0, 1, 0);", on)
+        self.assertIn("ASGameVar_PuzzleMusicMode", exported[begin:on])
+        self.assertIn("return;", exported[on:otherwise])
 
 
 if __name__ == "__main__":
