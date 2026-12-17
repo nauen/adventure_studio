@@ -27,8 +27,13 @@ REFERENCE = "StableReference"
 def held_score(note):
     # GM square lead, sustained for 12 seconds.
     data = b"\x00\xff\x51\x03\x07\xa1\x20\x00\xc0\x50"
-    data += bytes((0, 0x90, note, 85)) + _write_vlq(11520)
-    data += bytes((0x80, note, 0, 0, 0xff, 0x2f, 0))
+    data += bytes((0, 0x90, note, 85)) + _write_vlq(9120 if note == 69 else 11520)
+    data += bytes((0x80, note, 0))
+    if note == 69:
+        # A late accent on its original score clock must not be delayed
+        # by a hidden restart at the detune or restore input.
+        data += bytes((0, 0x90, 76, 80)) + _write_vlq(1440) + bytes((0x80, 76, 0))
+    data += b"\x00\xff\x2f\x00"
     return b"MThd" + pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + pack(">I", len(data)) + data
 
 
@@ -122,7 +127,7 @@ def run(output):
                     choose("native-condition-sequence", label, filter_input=True)
                 expect(loaded).to_have_value(identity, timeout=30000)
             open_trigger("Open")
-            expect(field("native-action-steps")).to_have_value(re.compile("Musik.*PuzzleBranch"), timeout=30000)
+            expect(field("native-action-steps")).to_have_value(re.compile(rf"Musik.*{MUSIC}"), timeout=30000)
             for trigger, value in MODES:
                 open_trigger(trigger)
                 expect(field("native-action-steps")).to_have_value(re.compile(rf"{KIND}: {MUSIC} · {value}"), timeout=30000)

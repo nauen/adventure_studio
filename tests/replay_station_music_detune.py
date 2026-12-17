@@ -54,14 +54,17 @@ def record(game, folder, font):
         try:
             wait(lambda: close_rgb(frame().getpixel((208, 224))[:3], (65, 88, 120), 8), "Control room")
             time.sleep(.5)
-            before = act((236, 534))
+            before = recorded()
+            subprocess.run(["xdotool", "key", "o"], check=True, timeout=5)
+            time.sleep(.2)
+            _click(304, 400)
             start = wait(lambda: first_tone(capture(raw), TARGET, before - .15) if recorded() >= before + .35 else None,
                          "first audible target")
             wait(lambda: recorded() >= start + 2.45, "unshifted note")
             shift = act((399, 552))
             wait(lambda: recorded() >= shift + 2.2, "shifted note")
             reset = act((232, 565))
-            wait(lambda: recorded() >= reset + 2.2, "restored note")
+            wait(lambda: recorded() >= start + 11.15, "restored note and intended late accent")
         finally:
             if proc.poll() is None:
                 proc.terminate()
@@ -107,10 +110,13 @@ def play(archive, output, report=None):
     hz = {str(note): [frequency(audio, clip + .65, clip + 1.75, note) for clip in times] for note in (TARGET, CONTROL)}
     first, shifted, restored = hz[str(TARGET)]
     cents = 1200 * log2(shifted / first)
-    info = {"hz": hz, "shift_cents": cents, "playback_times": times}
+    accent = first_tone(audio, 659.255114, times[0] + 8.5, times[0] + 11)
+    info = {"hz": hz, "shift_cents": cents, "playback_times": times,
+            "late_accent": None if accent is None else accent - times[0]}
     print(json.dumps(info), flush=True)
     assert 4 < cents < 99 and abs(restored - first) < 1., info
     assert max(hz[str(CONTROL)]) - min(hz[str(CONTROL)]) < .85, info
+    assert accent is not None and 9.1 < accent - times[0] < 9.9, info
     if report:
         ends = play_station(game, output / "both-endings", game / "project.json")
         assert ends["passed"] and ends["native_both_endings_same_visible_consequence"] and ends["native_checkpoint_unchanged"]
