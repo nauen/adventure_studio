@@ -1,0 +1,16 @@
+name: Classic iMUSE fine detune contract
+on:
+  push:
+    branches: ['diagnostics/v6-music-detune']
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e . Pillow
+      - run: PYTHONPATH=src:tests:. python -m unittest -v test_v6_fine_detune_contract test_native_music_position
