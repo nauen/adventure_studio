@@ -14,7 +14,7 @@ from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
 from adventure_studio.studio_sequences import append_sequence_step, import_room_music
 from examples.build_station import EXAMPLE, author_project
-from check_v6_expanded_language_catalog_browser import download, open_project, pick_option, pointer
+from check_v6_expanded_language_catalog_browser import download, open_project, pick_option
 from test_v6_music_branch_contract import KIND, MUSIC, ROUTE, puzzle_midi
 
 MODES = (("Pull", 1), ("Push", 2), ("Close", 3))
@@ -72,7 +72,9 @@ def run(output):
                 amount.fill(str(value))
                 amount.press("Tab")
                 expect(amount).to_have_value(str(value))
-                pointer(page, "#native-action-add")
+                button = page.locator("#native-action-add")
+                expect(button).to_be_enabled()
+                button.click()
                 choose("native-condition-sequence", f"{ROUTE[0]} / {ROUTE[1]} / {trigger} [sonst/immer]", filter_input=True)
                 expect(field("native-condition-selection")).to_have_value(f"{ROUTE[0]} / {ROUTE[1]} / {trigger}")
                 expect(field("native-action-steps")).to_have_value(re.compile(rf"{KIND}: {MUSIC} · {value}"))

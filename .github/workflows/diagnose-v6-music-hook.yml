@@ -52,14 +52,16 @@ jobs:
           done
           cat /tmp/music-branch/gradio.log
           exit 1
-      - name: Check typed action changes and authored start anchors
+      - name: Check typed music hooks and MIDI regressions
         env:
           PYTHONPATH: src:tests:.
         run: python -m unittest -v test_v6_music_branch_contract test_native_music_position test_studio_midi_tracks
-      - name: Author move and reset in Chrome and compare desktop and mobile export
+      - name: Author classic music branches in Chrome and compare desktop and mobile export
         env:
           PYTHONPATH: src:tests:.
         run: python tests/check_v6_music_branch_browser.py /tmp/music-branch
+      - name: Replay exact browser export in stock ScummVM and verify both endings
+        run: xvfb-run -a -s '-screen 0 1024x768x24' env PYTHONPATH=src:tests:. python tests/replay_station_music_branch.py /tmp/music-branch
       - name: Print Studio log on failure
         if: failure()
         run: tail -n 120 /tmp/music-branch/gradio.log
