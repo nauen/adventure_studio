@@ -17,9 +17,10 @@ from adventure_studio.studio_sequences import append_sequence_step, replace_sequ
 from examples.build_station import EXAMPLE, author_project
 from PIL import ImageChops, ImageGrab
 from adventure_studio.scumm_station_probe import PANELS
-from replay_station_cue_capture import VERBS
+from replay_station_cue_capture import VERBS as REFERENCE_VERBS
 
 ROOM, PANEL = "Service", "StatusPanel"
+VERBS = {**REFERENCE_VERBS, "Push": (410, 534)}
 LABELS = TEXT_CHARSET_LABELS
 MODES = (("Open", "alternate"), ("Pull", "standard"), ("LookAt", "alternate"), ("Close", "standard"), ("Push", "alternate"))
 
