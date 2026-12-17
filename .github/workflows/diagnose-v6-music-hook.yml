@@ -12,5 +12,30 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -e .
+      - run: python -m pip install -e . Pillow
       - run: PYTHONPATH=src:tests:. python -m unittest -v test_v6_music_branch_contract
+  chrome:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+      - name: Launch normal Studio
+        env:
+          CODESPACES: 'true'
+          GRADIO_ANALYTICS_ENABLED: 'False'
+        run: |
+          mkdir -p /tmp/music-red
+          nohup python -m adventure_studio.studio_gradio >/tmp/music-red/studio.log 2>&1 </dev/null &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:7860/config >/dev/null && exit 0; sleep 1; done
+          tail /tmp/music-red/studio.log
+          exit 1
+      - name: Locate the music branch action in the real Studio
+        run: PYTHONPATH=src:tests:. python tests/check_v6_music_branch_browser.py /tmp/music-red
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: station-music-branch-red
+          path: /tmp/music-red/
