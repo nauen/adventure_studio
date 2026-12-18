@@ -1,0 +1,14 @@
+name: Verify the V6 baseline evidence table
+on:
+  push:
+    branches: ['docs/v6-baseline-four-evidence']
+permissions:
+  contents: read
+jobs:
+  crosswalk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python scripts/render_scummc_studio_crosswalk.py --check
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p test_scummc_studio_crosswalk.py
+      - run: python .github/scripts/check_completion.py --progress

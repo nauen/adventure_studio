@@ -75,7 +75,8 @@ neue Wünsche kommen nicht automatisch in die Pflichtabnahme.
 **2‑V6 ist abgenommen, wenn in allen sieben Bereichen die vereinbarten
 Grundfunktionen implementiert und repräsentativ getestet sind oder ihre
 Zielgrenze belegt ist, und die drei Referenzspiele aus regulärem Export
-bestehen.** Die geänderte Prüfmethode hebt keine Abnahme automatisch an:
+bestehen.** Die vier ursprünglich unklaren Einträge sind im technischen Abgleich zugeordnet: Pixelabfrage als Alias, Feinstimmung als Variante, Maskenpflege als interner Schritt im belegten Zielpfad und Sam-&-Max-Trigger getrennt von der klassischen Queue.
+Die geänderte Prüfmethode hebt keine Abnahme automatisch an:
 **6 von 13 Pflichtabnahmen; 2‑V6 weiterhin offen**.
 
 IDs beibehalten, wenn sich der Stand ändert. Bei einem neuen Pflichtfall den
