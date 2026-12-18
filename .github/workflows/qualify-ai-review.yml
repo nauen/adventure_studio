@@ -43,12 +43,12 @@ jobs:
           PYTHONPATH: src:tests:.
         run: |
           mkdir -p /tmp/ki-review
-          nohup python -m adventure_studio.studio_gradio >/tmp/st06-timeline-current/gradio.log 2>&1 </dev/null &
+          nohup python -m adventure_studio.studio_gradio >/tmp/ki-review/gradio.log 2>&1 </dev/null &
           for attempt in $(seq 1 60); do
             if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
             sleep 1
           done
-          cat /tmp/st06-timeline-current/gradio.log
+          cat /tmp/ki-review/gradio.log
           exit 1
       - name: Check strict proposal and selection contracts
         env:
