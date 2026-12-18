@@ -1,0 +1,36 @@
+name: Inspect captured Lighthouse gameplay frames
+on:
+  push:
+    branches: [qualification/lighthouse-first-native-frames]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - name: Read hash-verified stock frames from the first gameplay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/artifacts/17223953789/zip" >/tmp/evidence.zip
+          echo 'a89d78648b21aa0ad502afbdf96bbbb7f230b9857eb6e2afa46e857fe97f3d68  /tmp/evidence.zip' | sha256sum -c
+          python - <<'PY'
+          import base64, io, zipfile
+          from PIL import Image
+          with zipfile.ZipFile('/tmp/evidence.zip') as archive:
+              print(archive.namelist())
+              canvas = Image.new("RGB",(640,400))
+              for idx, f in enumerate(["01-harbor","03-workshop","05-power","06-machine"]):
+                  a=Image.open(io.BytesIO(archive.read("native/scummvm-"+f+".png")))
+                  canvas.paste(a.crop((192,184,832,584)).resize((320,200),Image.Resampling.NEAREST), (idx%2*320,idx//2*200))
+              stream=io.BytesIO()
+              canvas.quantize(colors=48).save(stream,format="PNG",optimize=True)
+              b=base64.b64encode(stream.getvalue()).decode()
+              for start in range(0,len(b),500):
+                  print("NATIVE_FRAME_"+b[start:start+500])
+          PY
