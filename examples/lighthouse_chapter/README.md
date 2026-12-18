@@ -21,16 +21,16 @@ Ordner entpacken und in unverändertem ScummVM hinzufügen.
 
 ## Spiel herunterladen
 
-[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50351036683/artifacts/17251257368).
-Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50351036683/job/155328047526) spielt exakt den regulären Studio-Export in ScummVM.
-[Spielbilder](https://github.com/nauen/adventure_studio/actions/runs/50351036683/artifacts/17252455102).
+[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50379831136/artifacts/17262494744).
+Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50379831136/job/155429128312) spielt exakt den regulären Studio-Export in ScummVM.
+[Spielbilder](https://github.com/nauen/adventure_studio/actions/runs/50379831136/artifacts/17264530865).
 
-Fennas Antworten entwickeln die Figuren und den angekündigten Fährnotfall.
-Die Dienstkarte in der Werkstatt, die Bremse im Maschinenraum und das Schild
-am Messinghebel machen die Reihenfolge im Spiel nachvollziehbar. Das Drehwerk
-hat eine sichtbare und hörbare Rückmeldung; ein zu früh betätigter Hebel
-verbraucht nichts. Die Inszenierung endet mit einer gezeichneten Einstellung
-auf die Fähre. Partitur und Geräusche sind in `score.py` reproduzierbar.
+Mara muss die Technik wieder in Gang bringen und herausfinden, wie sie
+der Fähre den Weg weist. Es gibt keine Echtzeituhr und ein falsches
+Signal verbraucht nichts. Die gefahrvolle Annäherung und die Fahrt
+durch die sichere Rinne zeigen denselben Küstenabschnitt in zwei
+eigens für das Kapitel illustrierten Einstellungen (`am-riff.png` und
+`rote-rinne.png`). Partitur und Geräusche sind in `score.py` reproduzierbar.
 
 Das Kapitel ist eine eigenständige spielbare Geschichte; die technischen
-Referenzpakete und die ältere erste Spielfassung sind nicht dieser Download.
+Referenzpakete und die älteren zwei Fassungen sind nicht dieser Download.

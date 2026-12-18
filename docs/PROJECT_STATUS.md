@@ -386,28 +386,26 @@ Sie ersetzen nicht die gestalterische Abnahme eines Spiels. Die bisherigen
 Leuchtturm-, Professor- und Station-7-Downloads bleiben technische
 Referenzpakete und werden nicht als fertige Adventures angeboten.
 
-**Paket LH-KAPITEL, zweite Fassung.** Die Rettung der Fähre ein zweites Mal
-ausgestaltet: Fenna hat auswählbare Antworten; die Werkstatt und der
-Maschinenraum erzählen über Gegenstände von Maras Vater. Das Drehwerk
-hat eine sichtbare und hörbare Freigabe. Die Schluss-Einstellung wird
-bildfüllend mit eigener Musik und dem Signal der Fähre inszeniert.
+**Paket LH-KAPITEL, dritte Fassung.** Mara bringt das Leuchtfeuer in
+Gang und lenkt die Fähre selbst. Fenna beobachtet, welche Fahrrinne frei
+ist. Die Karte am Hafen zeigt die Signale für beide Wege. Die optische
+Blende macht die Eingabe am Licht und am Ton lesbar. Ein falsches Signal
+ist gefahrlos korrigierbar; kein Echtzeitlimit. Vorher und nachher zeigen
+zwei eigens illustrierte Einstellungen denselben Küstenabschnitt.
 
-[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50351036683/artifacts/17251257368) · [Spielbilder](https://github.com/nauen/adventure_studio/actions/runs/50351036683/artifacts/17252455102).
-[Abnahme](https://github.com/nauen/adventure_studio/actions/runs/50351036683/job/155328047526): regulär speichern, bei 430 px wieder öffnen, bytegleich
-exportieren. Genau dieser Export läuft bis zum Ende in unverändertem
-ScummVM. Zustandswechsel, Bildstreifen in allen vier Räumen und der vom
-Interpreter ausgegebene Ton sind separat geprüft.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50379831136/artifacts/17262494744) · [Spielbilder](https://github.com/nauen/adventure_studio/actions/runs/50379831136/artifacts/17264530865).
+[Nachweis](https://github.com/nauen/adventure_studio/actions/runs/50379831136/job/155429128312): regulärer Studio-Roundtrip und bytegleiche Exporte,
+danach am selben ZIP Karte, falschen Versuch und den durch die richtige
+Eingabe ausgelösten Schluss in unverändertem ScummVM überprüft.
 
 ### Offen
 
-- Gestalterische Wirkung beim eigenen Spielen beurteilen. Die technische
-  Abnahme bescheinigt keinen Gleichstand mit einem kommerziellen Vollspiel.
-
-### Danach
-
-- Wenn die Geschichte oder die Inszenierung noch nicht tragen, die
-  betreffende Szene desselben Kapitels weiterentwickeln statt neue
-  technische Referenzspiele auszubauen.
+- Kreatives Ziel: die Adventure-Klassiker Monkey Island und Indiana Jones 4
+  an Spielgestaltung und Inszenierung übertreffen. Eine grüne technische
+  Abnahme und ein geprobter Lösungsweg belegen das nicht.
+- Ohne Hilfestellung spielen lassen und beobachten, ob Gefahr, Hinweis
+  und Konsequenz aus dem Spiel heraus verständlich sind. Die technischen
+  Pflichtabnahmen werden dafür nicht erneut geöffnet.
 
 ## Historische 5-BUILD-Abnahme
 
