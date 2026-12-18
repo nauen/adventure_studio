@@ -33,10 +33,36 @@ def play(archive, output):
     def close(a, b):
         return max(abs(x-y) for x,y in zip(a,b)) <= 9
 
-    def room_is(im, name):
-        room=room_data[name]; w=room.geometry.room_width
-        points=[(x,y) for x in (8,30,68,109,184,223,277,309) for y in (16,29,59,80)]
-        return sum(close(im.getpixel(at(x,y)), room.palette[room.pixels[y*w+x]]) for x,y in points)>=22
+    def room_rgb(room,x,y):
+        return room.palette[room.pixels[y*room.geometry.room_width+x]]
+
+    sites = {}
+    for name, room in room_data.items():
+        others = [other for other in room_data.values() if other.name != name]
+        sites[name] = [(x,y) for x in range(10,310,7) for y in range(17,78,6)
+                       if all(not close(room_rgb(room,x,y),room_rgb(other,x,y)) for other in others)]
+        assert len(sites[name])>25, name
+
+    def room_is(im,name):
+        points=sites[name]
+        return sum(close(im.getpixel(at(x,y)),room_rgb(room_data[name],x,y))
+                   for x,y in points) >= .78*len(points)
+
+    def passage(label,source,target,position):
+        print(f"Native passage {source} -> {target}",flush=True)
+        for attempt in range(2):
+            _walk_click(*position)
+            end=time.monotonic()+9
+            while time.monotonic()<end:
+                im=frame(label)
+                if room_is(im,target):
+                    time.sleep(2.4)
+                    if room_is(frame(label),target):
+                        return
+                time.sleep(.28)
+            if not room_is(frame(label),source):
+                break
+        await_frame(label,lambda im:room_is(im,target))
 
     def different(a,b,region):
         return sum(1 for c in ImageChops.difference(a.crop(region),b.crop(region)).getdata() if max(c)>15)
@@ -112,15 +138,15 @@ def play(archive, output):
             _walk_click(*at(77,124))
             subprocess.run(['xdotool','mousemove','205','196'],check=True)
             await_frame('05-power',lambda im:box_matches(im,2,different_only=True))
-            _walk_click(*at(288,108))
-            await_frame('06-machine',lambda im:room_is(im,'MachineRoom'))
-            _walk_click(*at(288,108))
-            lantern=await_frame('07-lantern',lambda im:room_is(im,'LanternRoom'))
+            passage('06-machine','Workshop','MachineRoom',at(288,108))
+            passage('07-lantern','MachineRoom','LanternRoom',at(288,108))
+            time.sleep(4)
+            lantern=frame('07-lantern')
             _push_terminal(*at(232,108))
             await_frame('08-light',lambda im:different(lantern,im,(512,312,544,344))>85)
-            for name in ('MachineRoom','Workshop','Harbor'):
-                _walk_click(*at(128,108))
-                await_frame('return-'+name,lambda im:room_is(im,name))
+            time.sleep(4)
+            for source, target in (('LanternRoom','MachineRoom'),('MachineRoom','Workshop'),('Workshop','Harbor')):
+                passage('return-'+target,source,target,at(128,108))
             talk()
             assert process.wait(timeout=45)==0
         except BaseException:
