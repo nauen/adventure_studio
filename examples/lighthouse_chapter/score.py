@@ -53,7 +53,7 @@ def score(resolved=False):
 
 
 def foley(kind):
-    seconds = {"Sea": 5.0, "Brake": 0.9, "Ignition": 2.3, "Reply": 3.2}[kind]
+    seconds = {"Sea": 5.0, "Brake": 0.9, "Ignition": 2.3, "Reply": 3.2, "LongFlash": 1.65, "ShortFlash": .38}[kind]
     rng = Random(134)
     noise = 0.0
     samples = bytearray()
@@ -70,6 +70,9 @@ def foley(kind):
         elif kind == "Ignition":
             signal = exp(-5*t)*noise + .35*sin(pi*t/seconds)**2*(
                 sin(2*pi*(45*t+12*t*t)) + .15*sin(834*t))
+        elif kind in ("LongFlash","ShortFlash"):
+            signal = .52 * min(t*95,1) * min((seconds-t)*22,1) * (
+                .75*sin(2*pi*302*t) + .22*sin(2*pi*453*t) + noise*.2)
         else:
             local = t if t < 1.12 else t - 1.12
             envelope = min(local*12, 1) * exp(-2.3 * local)

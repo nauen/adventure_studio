@@ -108,6 +108,21 @@ def play(archive, output):
     choices = [h for h in room_data['Harbor'].hotspots if h.id.startswith('AnswerHarborMaster')]
     assert len(choices)==3
     brake=next(h for h in room_data['MachineRoom'].hotspots if h.id=='StormBrake')
+    signal=next(h for h in room_data['LanternRoom'].hotspots if h.id=='SignalLever')
+    chart=next(h for h in room_data['Harbor'].hotspots if h.id=='ChannelChart')
+    ferry=next(h for h in room_data['Harbor'].hotspots if h.id=='FerryLookout')
+
+    def look(obj):
+        click((335,534))
+        click(at(obj.x+8,obj.y+8))
+
+    def pull(obj):
+        click((416,562))
+        click(at(obj.x+8,obj.y+8))
+
+    def still_running():
+        assert process.poll() is None, "A single or wrong signal ended the game"
+
 
     def object_matches(im, room, obj, state, *, changed=False):
         bitmap=obj.image_state(state).pixels
@@ -135,17 +150,30 @@ def play(archive, output):
     pcm=output/'scummvm-audio.pcm'
     audio_env={**os.environ,"SDL_AUDIODRIVER":"disk","SDL_DISKAUDIOFILE":str(pcm.resolve())}
     with (output/'scummvm.log').open('w') as log:
-        process=subprocess.Popen(['scummvm','--subtitles','--no-aspect-ratio','--scale-factor=2', '--path='+str(data.resolve()),'tentacle'],
-                                 stdout=log, stderr=subprocess.STDOUT,env=audio_env)
+        command=['scummvm','--subtitles','--no-aspect-ratio','--scale-factor=2',
+                 '--config='+str(output.resolve()/'scummvm.ini'), '--path='+str(data.resolve())]
+        if renderer:=os.environ.get("LH_SCUMM_RENDERER"):
+            command.append('--gfx-mode='+renderer)
+        process=subprocess.Popen([*command,'tentacle'],stdout=log,stderr=subprocess.STDOUT,env=audio_env)
         try:
             harbor=await_frame('01-harbor',lambda im:room_is(im,'Harbor'),40)
             time.sleep(2)
             harbor=frame('01-harbor')
             undamaged_strips(harbor,'Harbor')
             assert different(harbor,Image.new('RGB',harbor.size,(0,0,0)),(192,184,832,450))>30000
+            look(ferry)
+            await_frame('01a-faehre-am-riff',lambda im:different(harbor,im,(210,225,805,378))>50000
+                        and not room_is(im,'Harbor'),22)
+            await_frame('01b-zurueck-von-der-klippe',lambda im:room_is(im,'Harbor'),20)
+            time.sleep(2.4)
+            look(chart)
+            await_frame('01c-hafenkarte',lambda im:different(harbor,im,(330,230,690,400))>28000,25)
+            time.sleep(6)
+            await_frame('01d-hafenkarte-gelesen',lambda im:room_is(im,'Harbor'),20)
+            time.sleep(2.4)
             talk()
             await_frame('02-fennas-fragen',lambda im:sum(
-                object_matches(im,room_data['Harbor'],h,1) for h in choices)>=2,30)
+                object_matches(im,room_data['Harbor'],h,1) for h in choices)>=2,46)
             click((330,560))
             first=choices[0]
             click(at(first.x+8,first.y+6))
@@ -190,7 +218,7 @@ def play(archive, output):
             time.sleep(3)
             passage('return-to-brake','LanternRoom','MachineRoom',at(128,108))
             # Release the red brake with the normal Pull verb.
-            click((416,562)); click(at(brake.x+8,brake.y+8))
+            pull(brake)
             time.sleep(3)
             _walk_click(*at(111,128))
             subprocess.run(['xdotool','mousemove','205','196'],check=True)
@@ -200,15 +228,31 @@ def play(archive, output):
             _push_terminal(*at(232,108))
             await_frame('08-light',lambda im:different(lantern,im,(512,312,544,344))>85)
             time.sleep(4)
-            for source, target in (('LanternRoom','MachineRoom'),('MachineRoom','Workshop'),('Workshop','Harbor')):
-                passage('return-'+target,source,target,at(128,108))
-            ending_harbor=frame('09-harbor-return')
-            talk()
-            await_frame('10-final-shot',lambda im:different(ending_harbor,im,(210,225,805,378))>52000
-                        and not room_is(im,'Harbor'),40)
+            # A brief signal alone should not be enough, even with working light.
+            _push_terminal(*at(signal.x+8,signal.y+8))
+            time.sleep(8)
+            still_running()
+            _walk_click(*at(295,132))
+            time.sleep(2.5)
+            parked=frame('09a-kurzes-signal-abgewiesen')
+            assert room_is(parked,'LanternRoom')
+            assert object_matches(parked,room_data['LanternRoom'],signal,1,changed=True)
+            pull(signal)
+            await_frame('09b-lichtblitz',lambda im:different(parked,im,(560,210,825,298))>9000,22)
+            time.sleep(3)
+            _walk_click(*at(295,132))
+            time.sleep(2.5)
+            await_frame('09c-langes-signal',lambda im:object_matches(
+                im,room_data['LanternRoom'],signal,2,changed=True),22)
+            still_running()
+            _push_terminal(*at(signal.x+8,signal.y+8))
+            await_frame('10-final-shot',lambda im:different(parked,im,(210,225,805,378))>52000
+                        and not room_is(im,'LanternRoom'),40)
             assert process.wait(timeout=45)==0
         except BaseException:
-            if process.poll() is None: frame('failure')
+            if process.poll() is None:
+                frame('failure')
+            print((output/'scummvm.log').read_text(errors='replace')[-3500:],flush=True)
             raise
         finally:
             if process.poll() is None:
@@ -226,7 +270,7 @@ def play(archive, output):
         assert audible(f,max(0,end-1400000),end), "No native sound in the finale"
     pcm.unlink()
     (output/'completed.json').write_text(json.dumps({'passed':True,'ending':'ferry answers',
-        'tested_locked_brake':True,'opening_and_finale_audible':True,'engine':'stock ScummVM'}))
+        'tested_locked_brake':True,'tested_wrong_signal':True,'opening_and_finale_audible':True,'engine':'stock ScummVM'}))
 
 
 if __name__=='__main__':

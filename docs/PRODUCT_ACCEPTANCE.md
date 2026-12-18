@@ -44,13 +44,13 @@ Objekte statt Diagnosemarkern, Motiv und Dialog, ein zusammenhängendes Rätsel
 und ein erreichbares Ende. Das reguläre Studio-Projekt und der unveränderte
 Stock-ScummVM-Export müssen vorliegen. Die Wirkung wird am Spiel beurteilt.
 
-**LH-KAPITEL, zweite Fassung:** [Studio-Save/Reopen, bytegleicher Export
-und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50351036683/job/155328047526).
-[Spiel mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50351036683/artifacts/17251257368). Der Lauf prüft Dialogwahl, die Sperre
-vor dem Lösen der Sturmbremse, Freigabe, Leuchtfeuer und den Schluss. Die
-Bildkontrolle erfasst Fehler, die eine bloße Raumerkennung nicht sieht;
-der Ton wird aus der tatsächlichen Laufzeitausgabe geprüft. Die Wirkung
-des Kapitels ist weiterhin eine gestalterische, keine CI-Entscheidung.
+**LH-KAPITEL, dritte Fassung:** [Studio-Save/Reopen, bytegleicher Export
+und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50379831136/job/155429128312).
+[Spiel mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50379831136/artifacts/17262494744). Der bekannte Lösungspfad prüft
+Gefahreneinstellung, Hafenkarte, blockiertes Drehwerk, den falschen
+Signalversuch und die Antwort der Fähre auf die richtige Eingabe.
+Er belegt nicht, dass die Spielerin den Hinweis beim ersten Durchlauf
+selbst entdeckt oder die Wirkung das kreative Qualitätsziel erreicht.
 
 ## Release-Abnahme
 
