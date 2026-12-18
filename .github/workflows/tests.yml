@@ -13,8 +13,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install image dependency used by native authoring guards
-        run: python -m pip install 'Pillow>=10,<13'
+      - name: Install Studio dependencies used by core UI contracts
+        run: python -m pip install -e '.[studio]' 'Pillow>=10,<13'
       - name: Run deterministic unit tests
         env:
           PYTHONPATH: src

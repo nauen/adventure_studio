@@ -112,6 +112,7 @@ def encode_language_expansion(catalog, draft):
 
 
 def decode_language_expansion(catalog, data):
+    # limit: resource: reject oversized input before allocating rows, matching the existing catalog bound.
     if (not isinstance(data, dict) or set(data) != {"language", "lines"}
             or not isinstance(data["lines"], list) or len(data["lines"]) > 2048
             or any(not isinstance(line, dict) or set(line) != {"id", "source", "text"}
