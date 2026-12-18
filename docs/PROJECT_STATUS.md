@@ -369,7 +369,7 @@ unten. Nur nach tatsächlich belegter Phasenabnahme auf `abgenommen` setzen.
 | 2 | abgenommen | Grundfunktionen gemäß [ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md); Referenzspiele: [Professor](https://github.com/nauen/adventure_studio/actions/runs/50186212960/job/154771493502), [Station 7](https://github.com/nauen/adventure_studio/actions/runs/50191110161/job/154788392039), [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/50192637967/job/154793631599). |
 | 3 | abgenommen | [Station-7-Timeline im regulären Studio und in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/50191114197/job/154788406340); [Exporte und Laufzeitbelege](https://github.com/nauen/adventure_studio/actions/runs/50191114197/artifacts/17180372401). |
 | 4 | abgenommen | [KI-Vorschlag im normalen Studio prüfen, gezielt übernehmen und spielen](https://github.com/nauen/adventure_studio/actions/runs/50201621815/job/154824130181); [Browser-ZIP und Stock-ScummVM-Belege](https://github.com/nauen/adventure_studio/actions/runs/50201621815/artifacts/17184396580). |
-| 5 | in Arbeit | Sauberer Paketstart und reproduzierbare Distribution auf dem aktuellen Produktstand nachzuweisen. |
+| 5 | in Arbeit | [5-SETUP abgenommen](https://github.com/nauen/adventure_studio/actions/runs/50203049169/job/154828790665); unabhängige Reproduktion, Fehlerdiagnose und Release stehen aus. |
 
 **4 von 5 Produktphasen vollständig abgenommen.**
 Für die detaillierte Zählung gilt die [Liste der Pflichtabnahmen](PRODUCT_ACCEPTANCE.md).
@@ -379,30 +379,35 @@ oder der Kalenderzeit bis zur Fertigstellung.
 
 Der [ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) trennt implementierte und getestete Grundfunktionen von Varianten und Zielgrenzen. Technische Einträge und PRs sind kein Maß für die Produktfertigstellung.
 
-## Jetzt – Phase 5: Studio ohne Entwickler-Checkout starten
+## Jetzt – Phase 5: Spiel reproduzierbar exportieren und verteilen
 
-**Paket 5-SETUP.** Das aktuelle Studio als Wheel in einer frischen Umgebung
-installieren und außerhalb des Entwickler-Checkouts starten. Den dokumentierten
-Weg für die passende ScummC-Toolchain verwenden, ein vorhandenes Spiel im
-normalen Studio öffnen und exportieren. Den vorhandenen
-[Linux-/macOS-Nachweis](acceptance/CLEAN_WHEEL_START_PLAN.md) als Ausgangspunkt
-nutzen, nicht erneut eine Distribution erfinden.
+**Paket 5-BUILD.** Das [verifizierte Wheel](https://github.com/nauen/adventure_studio/actions/runs/50203049169/artifacts/17185268659) in einer zweiten
+sauberen Umgebung installieren. Dasselbe gespeicherte Projekt mit
+derselben Compiler-Revision exportieren, ZIPs vergleichen und unverändert
+spielen. Einen falschen Compilerpfad im Studio nachvollziehbar diagnostizieren
+und danach mit dem korrigierten Pfad regulär exportieren.
 
 ### Offen
 
-- Dokumentierten Installationsweg und Browser-Export anhand des aktuellen Pakets
-  ohne PYTHONPATH oder impliziten Entwickler-Checkout prüfen.
+- Unabhängige Reproduktion, verständliche Fehlerdiagnose und erneuter
+  Spielnachweis für das exportierte Paket.
 
 ### Blocker
 
-- Für den aktuellen Produktstand fehlt der zusammenhängende Abnahmenachweis
-  für den dokumentierten Installationsweg.
+- Kein neuer Produktblocker bekannt; unabhängige Paketprüfung läuft.
 
 ### Danach
 
-- **5-BUILD:** Dasselbe Spiel zweimal aus sauberen Umgebungen exportieren,
-  die Pakete vergleichen, das Ergebnis unabhängig spielen und einen typischen
-  Exportfehler verständlich diagnostizieren. Danach **5-RELEASE**.
+- **5-RELEASE:** Auf dem endgültigen Stand Rückwärtskompatibilität und
+  alle drei Pflichtspiele bestätigen und die dokumentierte Freigabe prüfen.
+
+## Historische 5-SETUP-Abnahme
+
+[Vollständiger Durchlauf](https://github.com/nauen/adventure_studio/actions/runs/50203049169/job/154828790665) auf Ubuntu 24.04 mit Python 3.12:
+aktuelles Wheel in leerer Umgebung, dokumentierter managed ScummC-Compiler,
+Studio außerhalb des Checkouts ohne PYTHONPATH. Station 7 ließ sich im
+regulären Studio öffnen und bei 1440/430 Pixeln bytegleich exportieren.
+[Beide Enden und Kontrollspielstand](https://github.com/nauen/adventure_studio/actions/runs/50203049169/artifacts/17185982552) sind in unverändertem ScummVM belegt.
 
 ## Historische Phase-4-Abnahme
 
