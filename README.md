@@ -239,10 +239,12 @@ Im Reiter **KI-Story-Regie** lassen sich Änderungswünsche frei formulieren.
 Optional kann das Studio daraus über die OpenAI Responses API strukturierte
 Story-Operationen erzeugen. Die KI schreibt **keinen** SCUMM-/Python-Code und
 verändert die Story nicht direkt: Ein typisierter JSON-Parser, der Story-Solver,
-die Konsolidierung und der SCUMM-Adapter prüfen den *gesamten* Vorschlag.
-Der Änderungsbericht zeigt alle hinzugefügten, entfernten und geänderten
-Elemente. Erst die ausdrückliche Bestätigung übernimmt ihn. Gegen einen
-inzwischen geänderten Story-Stand lässt sich eine alte Vorschau nicht anwenden.
+die Konsolidierung und der SCUMM-Adapter prüfen den Vorschlag. Die Vorschau
+zeigt alte und neue Werte. Wähle die gewünschten Punkte aus, korrigiere bei
+Bedarf einen Feldwert und klicke **Auswahl prüfen**. Erst **Geprüfte Auswahl
+übernehmen** ändert das Projekt. Nicht gewählte Punkte bleiben unverändert;
+**KI-Entwurf verwerfen** lässt die Story unverändert. Nach einer Änderung am
+Projekt oder an der Auswahl ist eine alte Prüfung nicht mehr anwendbar.
 
 KI-Zugriff ist opt-in und kann API-Kosten verursachen. Für diese Funktion:
 
