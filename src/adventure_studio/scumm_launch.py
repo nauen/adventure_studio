@@ -413,7 +413,10 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
                  native_two_actor_defer_preview: bool = False,
                  native_two_actor_defer_seconds: float = 6,
                  scene_ready_rgb: tuple[int, int, int] | None = None,
-                 consume_chain_second_item: bool = False) -> None:
+                 consume_chain_second_item: bool = False,
+                 use_authored_chain_pickup: bool = False) -> None:
+    if use_authored_chain_pickup and (not verify_chain or verify_recipe):
+        raise ValueError("An authored first pickup needs the two-gate chain probe")
     if consume_chain_second_item and not verify_chain:
         raise ValueError("Inventory handover requires the real two-room chain")
     if (native_actor_zclip_dynamic_probe or native_actor_zclip_profile_restore_probe or native_transferred_actor_walk_probe or native_transferred_actor_animation_probe or native_transferred_actor_facing_probe or native_transferred_actor_camera_probe or native_transferred_actor_position_probe) and not native_actor_zclip_transfer_probe:
@@ -529,6 +532,8 @@ def launch_smoke(game_directory: Path, output_directory: Path, seconds: float = 
     recipe_plan = plan_recipes(combinations, route[0]["item_id"]) if auto_recipe else ()
     initial_ingredient = recipe_plan[0]["ingredients"][0] if auto_recipe else None
     initial_rgb = tuple(initial_ingredient["rgb"]) if initial_ingredient is not None else None
+    if use_authored_chain_pickup:
+        initial_rgb = tuple(route[0]["rgb"])
     if not os.environ.get("DISPLAY"):
         raise RuntimeError("A virtual X display is required")
 
