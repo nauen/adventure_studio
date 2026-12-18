@@ -180,7 +180,7 @@ python -m pip install '/pfad/adventure_studio-0.1.0-py3-none-any.whl[studio]'
 ADVENTURE_STUDIO_SCUMMC=/pfad/zu/scummc python -m adventure_studio.studio_gradio
 ```
 
-[Nachweis unter Ubuntu mit Python 3.12](docs/acceptance/CLEAN_WHEEL_START_PLAN.md):
+[Aktueller Nachweis unter Ubuntu 24.04 mit Python 3.12](docs/acceptance/CLEAN_WHEEL_START_PLAN.md#aktueller-5-setup-abnahmenachweis):
 Projekt normal öffnen, am Desktop und Handy identisch exportieren,
 Spiel in unverändertem ScummVM starten. Dies ist kein veröffentlichtes
 Installationspaket und ersetzt nicht den Codespaces-Weg.

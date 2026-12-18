@@ -1,5 +1,19 @@
 # Studio ohne Entwickler-Checkout starten
 
+## Aktueller 5-SETUP-Abnahmenachweis
+
+[Ubuntu 24.04 / Python 3.12](https://github.com/nauen/adventure_studio/actions/runs/50203049169/job/154828790665): Das [aktuelle Wheel](https://github.com/nauen/adventure_studio/actions/runs/50203049169/artifacts/17185268659) wurde in
+einer frischen Umgebung installiert. Das dokumentierte Linux-Profil
+(`.devcontainer/install-scummc.sh`) wurde separat mit leerem Home erstellt.
+Der Server startete außerhalb des Checkouts und ohne `PYTHONPATH`.
+Das vorhandene Station-7-Projekt ließ sich regulär am Desktop und Handy
+öffnen und bytegleich exportieren. Der [exakte Download](https://github.com/nauen/adventure_studio/actions/runs/50203049169/artifacts/17185982552) bestand
+in unverändertem ScummVM inklusive beider Enden und Kontrollspielstand.
+Der Nachweis gilt für die Wheel-Distribution plus separaten Compiler.
+Kein Beleg für einen veröffentlichten Installer oder eine Offline-Installation.
+
+## Frühere Plattformnachweise
+
 **Linux-Paketstart, regulärer Export und Spielnachweis geprüft.**
 Das installierte Python-Paket enthält jetzt dieselbe Startgeschichte
 wie das Beispiel im Repository. Es braucht keinen Checkout zur Laufzeit.
