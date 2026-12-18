@@ -368,10 +368,10 @@ unten. Nur nach tatsächlich belegter Phasenabnahme auf `abgenommen` setzen.
 | 1 | abgenommen | [LH/PF/Vollregression](https://github.com/nauen/adventure_studio/actions/runs/46968475873), [ST/Core-Recheck](https://github.com/nauen/adventure_studio/actions/runs/46970766153), [Integration](https://github.com/nauen/adventure_studio/commit/7b1f448769056c8244dafe96bb0d2371fc12ddf5). |
 | 2 | abgenommen | Grundfunktionen gemäß [ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md); Referenzspiele: [Professor](https://github.com/nauen/adventure_studio/actions/runs/50186212960/job/154771493502), [Station 7](https://github.com/nauen/adventure_studio/actions/runs/50191110161/job/154788392039), [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/50192637967/job/154793631599). |
 | 3 | abgenommen | [Station-7-Timeline im regulären Studio und in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/50191114197/job/154788406340); [Exporte und Laufzeitbelege](https://github.com/nauen/adventure_studio/actions/runs/50191114197/artifacts/17180372401). |
-| 4 | offen | KI-gestützter Gesamtworkflow nicht abgenommen. |
-| 5 | offen | Produktreife, Distribution und Release-Abnahme offen. |
+| 4 | abgenommen | [KI-Vorschlag im normalen Studio prüfen, gezielt übernehmen und spielen](https://github.com/nauen/adventure_studio/actions/runs/50201621815/job/154824130181); [Browser-ZIP und Stock-ScummVM-Belege](https://github.com/nauen/adventure_studio/actions/runs/50201621815/artifacts/17184396580). |
+| 5 | in Arbeit | Sauberer Paketstart und reproduzierbare Distribution auf dem aktuellen Produktstand nachzuweisen. |
 
-**3 von 5 Produktphasen vollständig abgenommen.**
+**4 von 5 Produktphasen vollständig abgenommen.**
 Für die detaillierte Zählung gilt die [Liste der Pflichtabnahmen](PRODUCT_ACCEPTANCE.md).
 `python .github/scripts/check_completion.py --progress` zählt die abgenommenen
 Abläufe je Phase. Beide Zählungen sind keine Schätzung des verbleibenden Aufwands
@@ -379,21 +379,39 @@ oder der Kalenderzeit bis zur Fertigstellung.
 
 Der [ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) trennt implementierte und getestete Grundfunktionen von Varianten und Zielgrenzen. Technische Einträge und PRs sind kein Maß für die Produktfertigstellung.
 
-## Jetzt – Phase 4: KI-Vorschlag prüfen und als spielbare Änderung übernehmen
+## Jetzt – Phase 5: Studio ohne Entwickler-Checkout starten
 
-**Paket 4-KI / 4-PLAY.** Im normalen Studio einen nachvollziehbaren KI-Vorschlag für Spiellogik und Ressourcen prüfen und bearbeiten. Nur ausdrücklich gewählte Änderungen übernehmen; abgelehnte Änderungen bleiben aus dem Projekt. Anschließend speichern, erneut öffnen, ohne manuelle Nacharbeit exportieren und in unverändertem ScummVM spielen. Vorhandene Studio-Funktionen und Referenzprojekte dafür wiederverwenden.
+**Paket 5-SETUP.** Das aktuelle Studio als Wheel in einer frischen Umgebung
+installieren und außerhalb des Entwickler-Checkouts starten. Den dokumentierten
+Weg für die passende ScummC-Toolchain verwenden, ein vorhandenes Spiel im
+normalen Studio öffnen und exportieren. Den vorhandenen
+[Linux-/macOS-Nachweis](acceptance/CLEAN_WHEEL_START_PLAN.md) als Ausgangspunkt
+nutzen, nicht erneut eine Distribution erfinden.
 
 ### Offen
 
-- Den vollständigen Pfad zuerst am vorhandenen Studio prüfen und nur die nachgewiesenen Lücken für diesen Autorenablauf schließen.
+- Dokumentierten Installationsweg und Browser-Export anhand des aktuellen Pakets
+  ohne PYTHONPATH oder impliziten Entwickler-Checkout prüfen.
 
 ### Blocker
 
-- Noch kein durchgehender Abnahmenachweis für Prüfung, gezielte Übernahme und spielbaren Export.
+- Für den aktuellen Produktstand fehlt der zusammenhängende Abnahmenachweis
+  für den dokumentierten Installationsweg.
 
 ### Danach
 
-- **5-SETUP:** Das Studio in einer sauberen Umgebung anhand der dokumentierten Schritte starten und ein vorhandenes Projekt regulär öffnen und exportieren.
+- **5-BUILD:** Dasselbe Spiel zweimal aus sauberen Umgebungen exportieren,
+  die Pakete vergleichen, das Ergebnis unabhängig spielen und einen typischen
+  Exportfehler verständlich diagnostizieren. Danach **5-RELEASE**.
+
+## Historische Phase-4-Abnahme
+
+[Vorschau, Auswahl, Feldkorrektur, Speichern und Wiederöffnen](https://github.com/nauen/adventure_studio/actions/runs/50201621815/job/154824130181) ließen
+die nicht gewählte Szenenänderung aus. Ein vorhandener Inventargegenstand wurde
+versetzt und die Bedingungen für beide Türen wurden getauscht. Genau der
+[Browser-Download](https://github.com/nauen/adventure_studio/actions/runs/50201621815/artifacts/17184396580) erreichte in unverändertem ScummVM das Archiv.
+Der reproduzierbare Nachweis verwendet den normalen Vorschlagsimport,
+keinen kostenpflichtigen Liveanbieter.
 
 ## Historische Phase-3-Abnahme
 
