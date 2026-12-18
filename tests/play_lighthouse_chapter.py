@@ -61,7 +61,21 @@ def play(archive, output):
         click((408,506))
         for xy in coords: click(xy)
 
-    inv=(528,500,830,581)
+    inv=(536,505,830,580)
+    second_slot=(617,505,654,537)
+    third_slot=(697,505,734,537)
+    workshop_model=room_data['Workshop']
+    fusebox=next(h for h in workshop_model.hotspots if h.id=='DoorLocalRestorePower')
+
+    def box_matches(im, state):
+        bitmap=fusebox.image_state(state).pixels
+        correct=0
+        for i,col in enumerate(bitmap):
+            x,y=i%fusebox.width,i//fusebox.width
+            left,top=at(fusebox.x+x,fusebox.y+y)
+            if close(im.getpixel((left+1,top+1)),workshop_model.palette[col]):
+                correct+=1
+        return correct >= len(bitmap)*.82
     with (output/'scummvm.log').open('w') as log:
         process=subprocess.Popen(['scummvm','--subtitles','--path='+str(data.resolve()),'tentacle'],
                                  stdout=log, stderr=subprocess.STDOUT)
@@ -79,15 +93,16 @@ def play(archive, output):
                 click((328,506)); click(at(*point))
                 await_frame(label,lambda im:different(before,im,inv)>65)
             before=frame('recipe-before')
+            assert box_matches(before,1), "Closed fuse box initially expected"
             use((632,520),(712,520))
-            # The stock inventory has two columns: if the three icons occupy
-            # two rows, slots two and three are the second column and next row.
-            if different(before,frame('recipe-probe'), inv)<65:
-                use((632,520),(552,552))
-            await_frame('04-fuse-repaired',lambda im:different(before,im,inv)>120)
-            before=frame('power-before')
+            await_frame('04-fuse-repaired',lambda im:different(before,im,second_slot)>65
+                        and different(before,im,third_slot)>95)
+            # Combining displays a full authored line while Ego is busy.
+            # Do not let this line turn the next native Use into a dismissal.
+            time.sleep(8)
             use((632,520),at(32,108))
-            await_frame('05-power',lambda im:different(before,im,inv)>65)
+            await_frame('05-power',lambda im:box_matches(im,2))
+            time.sleep(3)
             _walk_click(*at(288,108))
             await_frame('06-machine',lambda im:room_is(im,'MachineRoom'))
             _walk_click(*at(288,108))
