@@ -12,6 +12,20 @@ in unverändertem ScummVM inklusive beider Enden und Kontrollspielstand.
 Der Nachweis gilt für die Wheel-Distribution plus separaten Compiler.
 Kein Beleg für einen veröffentlichten Installer oder eine Offline-Installation.
 
+## Aktueller 5-BUILD-Abnahmenachweis
+
+Der [zweite unabhängige Ubuntu-Runner](https://github.com/nauen/adventure_studio/actions/runs/50206794888/job/154841146195) installierte exakt dasselbe
+Wheel, verifizierte den Compiler neu und exportierte dieselbe Station 7.
+Beide GitHub-Runner und der erfolgreiche Wiederholungsexport nach einem
+absichtlich falschen Compilerpfad lieferten exakt dasselbe ZIP:
+
+`b62be5e1307e7b5c420b0e34edf2881702a105712ed355fc6cabc2fc3a10ae2f`
+
+Beim falschen Pfad benannte der Editor die fehlende ScummC-Toolchain,
+ohne ein Teil-ZIP auszugeben. Die [Export- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/50206794888/artifacts/17187337496)
+enthalten den reparierten Export sowie die beiden Enden und den
+unveränderten Kontrollspielstand in Stock ScummVM.
+
 ## Frühere Plattformnachweise
 
 **Linux-Paketstart, regulärer Export und Spielnachweis geprüft.**
