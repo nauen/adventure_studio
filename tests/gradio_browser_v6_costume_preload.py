@@ -9,6 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+from studio_browser_tabs import select_studio_tab
 from playwright.sync_api import Error as BrowserError, expect, sync_playwright
 
 from adventure_studio.scumm_project import ACTOR_COSTUME_CHANGE_KIND, parse_document
@@ -39,13 +40,7 @@ def open_project(page, path, mobile):
     page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
     page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
     expect(page.locator("#story-change-report textarea")).to_have_value("Gemeinsames Studio-Projekt geladen")
-    native = page.get_by_role("tab", name="Native Interaktionsabläufe", exact=True)
-    if mobile:
-        page.get_by_role("button", name="More tabs", exact=True).click()
-        page.get_by_role("button", name="Native Interaktionsabläufe", exact=True).click()
-    else:
-        native.click()
-    expect(native).to_have_attribute("aria-selected", "true")
+    select_studio_tab(page, "Native Interaktionsabläufe")
     expect(page.locator("#native-project-report textarea, #native-project-report input")).to_have_value(
         re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"))
     select(page, "native-room", ROOM)

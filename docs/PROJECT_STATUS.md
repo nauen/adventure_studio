@@ -367,11 +367,11 @@ unten. Nur nach tatsächlich belegter Phasenabnahme auf `abgenommen` setzen.
 | --- | --- | --- |
 | 1 | abgenommen | [LH/PF/Vollregression](https://github.com/nauen/adventure_studio/actions/runs/46968475873), [ST/Core-Recheck](https://github.com/nauen/adventure_studio/actions/runs/46970766153), [Integration](https://github.com/nauen/adventure_studio/commit/7b1f448769056c8244dafe96bb0d2371fc12ddf5). |
 | 2 | abgenommen | Grundfunktionen gemäß [ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md); Referenzspiele: [Professor](https://github.com/nauen/adventure_studio/actions/runs/50186212960/job/154771493502), [Station 7](https://github.com/nauen/adventure_studio/actions/runs/50191110161/job/154788392039), [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/50192637967/job/154793631599). |
-| 3 | in Arbeit | 3-ST: Station-7-Timeline ist auf dem Vorbereitungszweig geprüft; Integration und formale Abnahme stehen aus. |
+| 3 | abgenommen | [Station-7-Timeline im regulären Studio und in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/50191114197/job/154788406340); [Exporte und Laufzeitbelege](https://github.com/nauen/adventure_studio/actions/runs/50191114197/artifacts/17180372401). |
 | 4 | offen | KI-gestützter Gesamtworkflow nicht abgenommen. |
 | 5 | offen | Produktreife, Distribution und Release-Abnahme offen. |
 
-**2 von 5 Produktphasen vollständig abgenommen.**
+**3 von 5 Produktphasen vollständig abgenommen.**
 Für die detaillierte Zählung gilt die [Liste der Pflichtabnahmen](PRODUCT_ACCEPTANCE.md).
 `python .github/scripts/check_completion.py --progress` zählt die abgenommenen
 Abläufe je Phase. Beide Zählungen sind keine Schätzung des verbleibenden Aufwands
@@ -379,21 +379,25 @@ oder der Kalenderzeit bis zur Fertigstellung.
 
 Der [ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) trennt implementierte und getestete Grundfunktionen von Varianten und Zielgrenzen. Technische Einträge und PRs sind kein Maß für die Produktfertigstellung.
 
-## Jetzt – Phase 3: Evakuierung in Station 7 mit der Timeline inszenieren
+## Jetzt – Phase 4: KI-Vorschlag prüfen und als spielbare Änderung übernehmen
 
-**Paket 3-ST.** Kamera, Figur, Ton und Wartepunkte im regulären Timeline-Editor bearbeiten, speichern, erneut öffnen und exportieren. Unverändertes ScummVM muss auf Normalweg und mit Escape denselben notwendigen Endzustand erreichen. [Editor- und Spielnachweis](https://github.com/nauen/adventure_studio/actions/runs/50191114197/job/154788406340), [Integrations-PR #1038](https://github.com/nauen/adventure_studio/pull/1038).
+**Paket 4-KI / 4-PLAY.** Im normalen Studio einen nachvollziehbaren KI-Vorschlag für Spiellogik und Ressourcen prüfen und bearbeiten. Nur ausdrücklich gewählte Änderungen übernehmen; abgelehnte Änderungen bleiben aus dem Projekt. Anschließend speichern, erneut öffnen, ohne manuelle Nacharbeit exportieren und in unverändertem ScummVM spielen. Vorhandene Studio-Funktionen und Referenzprojekte dafür wiederverwenden.
 
 ### Offen
 
-- #1038 gegen den aktuellen Hauptzweig verifizieren, integrieren und 3-ST formal abnehmen.
+- Den vollständigen Pfad zuerst am vorhandenen Studio prüfen und nur die nachgewiesenen Lücken für diesen Autorenablauf schließen.
 
 ### Blocker
 
-- Kein Produktblocker für die Integration bekannt. Die Abnahme von 2-V6 ist in der Phasentabelle belegt.
+- Noch kein durchgehender Abnahmenachweis für Prüfung, gezielte Übernahme und spielbaren Export.
 
 ### Danach
 
-- **4-KI und 4-PLAY:** Einen KI-Vorschlag für Logik und Ressourcen nachvollziehbar prüfen, gezielt übernehmen oder verwerfen und das Ergebnis regulär speichern, wieder öffnen, exportieren und spielen.
+- **5-SETUP:** Das Studio in einer sauberen Umgebung anhand der dokumentierten Schritte starten und ein vorhandenes Projekt regulär öffnen und exportieren.
+
+## Historische Phase-3-Abnahme
+
+Die Station-7-Evakuierung wurde im normalen Timeline-Editor bearbeitet und erneut geöffnet. Desktop und Handy exportierten bytegleich. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/50191114197/job/154788406340) erreichte den notwendigen Endzustand auf Normalweg und mit Escape; die [Messung](https://github.com/nauen/adventure_studio/actions/runs/50191114197/artifacts/17180372401) unterscheidet den bearbeiteten Schnitt von der unveränderten Kontrolle.
 
 ## Historische Phase-2-Teilpakete
 
