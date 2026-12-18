@@ -369,7 +369,7 @@ unten. Nur nach tatsächlich belegter Phasenabnahme auf `abgenommen` setzen.
 | 2 | abgenommen | Grundfunktionen gemäß [ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md); Referenzspiele: [Professor](https://github.com/nauen/adventure_studio/actions/runs/50186212960/job/154771493502), [Station 7](https://github.com/nauen/adventure_studio/actions/runs/50191110161/job/154788392039), [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/50192637967/job/154793631599). |
 | 3 | abgenommen | [Station-7-Timeline im regulären Studio und in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/50191114197/job/154788406340); [Exporte und Laufzeitbelege](https://github.com/nauen/adventure_studio/actions/runs/50191114197/artifacts/17180372401). |
 | 4 | abgenommen | [KI-Vorschlag im normalen Studio prüfen, gezielt übernehmen und spielen](https://github.com/nauen/adventure_studio/actions/runs/50201621815/job/154824130181); [Browser-ZIP und Stock-ScummVM-Belege](https://github.com/nauen/adventure_studio/actions/runs/50201621815/artifacts/17184396580). |
-| 5 | in Arbeit | [5-SETUP abgenommen](https://github.com/nauen/adventure_studio/actions/runs/50203049169/job/154828790665); unabhängige Reproduktion, Fehlerdiagnose und Release stehen aus. |
+| 5 | in Arbeit | [5-SETUP abgenommen](https://github.com/nauen/adventure_studio/actions/runs/50203049169/job/154828790665); [5-BUILD abgenommen](https://github.com/nauen/adventure_studio/actions/runs/50206794888/job/154841146195); Release-Gesamtprüfung steht aus. |
 
 **4 von 5 Produktphasen vollständig abgenommen.**
 Für die detaillierte Zählung gilt die [Liste der Pflichtabnahmen](PRODUCT_ACCEPTANCE.md).
@@ -379,27 +379,34 @@ oder der Kalenderzeit bis zur Fertigstellung.
 
 Der [ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) trennt implementierte und getestete Grundfunktionen von Varianten und Zielgrenzen. Technische Einträge und PRs sind kein Maß für die Produktfertigstellung.
 
-## Jetzt – Phase 5: Spiel reproduzierbar exportieren und verteilen
+## Jetzt – Phase 5: Release-Abnahme abschließen
 
-**Paket 5-BUILD.** Das [verifizierte Wheel](https://github.com/nauen/adventure_studio/actions/runs/50203049169/artifacts/17185268659) in einer zweiten
-sauberen Umgebung installieren. Dasselbe gespeicherte Projekt mit
-derselben Compiler-Revision exportieren, ZIPs vergleichen und unverändert
-spielen. Einen falschen Compilerpfad im Studio nachvollziehbar diagnostizieren
-und danach mit dem korrigierten Pfad regulär exportieren.
+**Paket 5-RELEASE.** Auf dem geprüften Produktstand die Pflichtspiele
+Leuchtturm, Professor und Station 7 und die Rückwärtskompatibilität
+zusammenführen. Erst bei grünen Produkt- und Release-Gates den formalen
+Abnahmestand ändern. Das getestete Wheel und die separat dokumentierte
+ScummC-Toolchain sind die Distributionsbasis.
 
 ### Offen
 
-- Unabhängige Reproduktion, verständliche Fehlerdiagnose und erneuter
-  Spielnachweis für das exportierte Paket.
+- Abschluss des Kern-/Kompatibilitätslaufs und dokumentierte Release-Prüfung.
 
 ### Blocker
 
-- Kein neuer Produktblocker bekannt; unabhängige Paketprüfung läuft.
+- Kein neuer Produktblocker bekannt; vollständigen Prüfstand abwarten.
 
 ### Danach
 
-- **5-RELEASE:** Auf dem endgültigen Stand Rückwärtskompatibilität und
-  alle drei Pflichtspiele bestätigen und die dokumentierte Freigabe prüfen.
+- Kein weiteres Pflichtpaket nach bestandener Release-Abnahme. Nur
+  ausdrücklich vereinbarte neue Anforderungen oder konkrete Produktfehler.
+
+## Historische 5-BUILD-Abnahme
+
+[Unabhängiger zweiter Lauf](https://github.com/nauen/adventure_studio/actions/runs/50206794888/job/154841146195): Dasselbe Wheel und
+Compilerprofil erzeugten dasselbe ZIP wie der erste saubere Runner.
+Ein nicht installierter Compilerpfad lieferte eine verständliche Meldung
+und keinen Download. Nach Korrektur entstand erneut das bytegleiche ZIP;
+[unverändertes ScummVM bestätigte das Spiel](https://github.com/nauen/adventure_studio/actions/runs/50206794888/artifacts/17187337496).
 
 ## Historische 5-SETUP-Abnahme
 
