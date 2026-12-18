@@ -67,15 +67,18 @@ def play(archive, output):
     workshop_model=room_data['Workshop']
     fusebox=next(h for h in workshop_model.hotspots if h.id=='DoorLocalRestorePower')
 
-    def box_matches(im, state):
+    def box_matches(im, state, *, different_only=False):
         bitmap=fusebox.image_state(state).pixels
         correct=0
-        for i,col in enumerate(bitmap):
+        candidates = tuple(i for i, pixel in enumerate(bitmap) if not different_only
+                           or pixel != fusebox.image_state(3-state).pixels[i])
+        for i in candidates:
+            col=bitmap[i]
             x,y=i%fusebox.width,i//fusebox.width
             left,top=at(fusebox.x+x,fusebox.y+y)
             if close(im.getpixel((left+1,top+1)),workshop_model.palette[col]):
                 correct+=1
-        return correct >= len(bitmap)*.82
+        return bool(candidates) and correct >= len(candidates)*.70
     with (output/'scummvm.log').open('w') as log:
         process=subprocess.Popen(['scummvm','--subtitles','--path='+str(data.resolve()),'tentacle'],
                                  stdout=log, stderr=subprocess.STDOUT)
@@ -100,9 +103,15 @@ def play(archive, output):
             # Combining displays a full authored line while Ego is busy.
             # Do not let this line turn the next native Use into a dismissal.
             time.sleep(8)
+            carried = frame('power-before')
             use((632,520),at(32,108))
-            await_frame('05-power',lambda im:box_matches(im,2))
+            await_frame('05-fuse-consumed', lambda im: different(carried,im,second_slot)>100)
+            # After installing it, Ego and the pointing cursor cover part of
+            # the LED. Walk back and observe only changed box pixels.
             time.sleep(3)
+            _walk_click(*at(77,124))
+            subprocess.run(['xdotool','mousemove','205','196'],check=True)
+            await_frame('05-power',lambda im:box_matches(im,2,different_only=True))
             _walk_click(*at(288,108))
             await_frame('06-machine',lambda im:room_is(im,'MachineRoom'))
             _walk_click(*at(288,108))
