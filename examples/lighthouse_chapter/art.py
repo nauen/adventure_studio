@@ -234,6 +234,15 @@ def object_image(background, hotspot, tag, opened=False):
         d.line(handle,fill=RUST,width=4)
         d.line(handle,fill='#dc8f6e',width=1)
         d.ellipse((7,7,10,10),fill=GOLD)
+    elif tag=='ChannelChart':
+        poly(d,[(1,1),(14,2),(13,14),(0,13)],WOOD,INK)
+        poly(d,[(3,3),(12,4),(12,12),(2,11)],CREAM)
+        d.line((4,9,7,8,7,6,10,5),fill=TEAL)
+        d.point((9,9),fill=RUST)
+    elif tag=='SignalLever':
+        d.rectangle((1,1,14,14),fill=TEAL,outline=INK,width=2)
+        d.rectangle((3,4,11,7),fill=GOLD if opened else DARK)
+        d.line((7,10,11,13) if opened else (6,12,10,8),fill=CREAM,width=2)
     elif tag=='MaintenanceCard':
         poly(d,[(2,3),(12,1),(14,11),(3,14)],CREAM,INK)
         d.line((5,5,10,4),fill=RUST)
@@ -380,6 +389,8 @@ def dress(im, room):
             d.line((x,y,x+18,y-12),fill='#68817f')
             d.line((x+9,y+10,x+22,y+3),fill='#80958a')
         _boat(d,254,77,.26,True)
+        d.line((230,111,270,111,270,100),fill=WARM,width=2)
+        d.rectangle((264,99,283,121),fill=WOOD,outline=INK,width=2)
         for points in [[(141,118),(151,96),(183,97),(194,119),(181,129),(145,129)],
                        [(147,115),(153,105),(181,105),(186,115),(180,121),(152,121)]]:
             poly(d,points,PLANK,INK)

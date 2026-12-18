@@ -23,8 +23,9 @@ from adventure_studio.studio_sequences import (
     sequence_playfield_context, sequence_scene_input_context, set_sequence_condition,
     set_sequence_playfield, set_sequence_scene_input,
 )
-from examples.lighthouse_chapter.art import character, dress, finale, frame_lighting, harbor, interior, object_image
+from examples.lighthouse_chapter.art import character, dress, frame_lighting, harbor, interior, object_image
 from examples.lighthouse_chapter.score import RATE, foley, score
+from examples.lighthouse_chapter.rescue import chart, signal_flash
 
 
 def chapter_story():
@@ -39,23 +40,24 @@ def chapter_story():
         return {"id": id, "dialogue_id": "HarborTalk", "speaker_id": "HarborMaster",
                 "text": text, "next_node_id": next_id, "face_direction": "W"}
     story["dialogue_nodes"].extend([
-        line("FennaStakes", "Die letzte Faehre. Tobias ist an Bord."),
-        line("Fog", "Das Nebelhorn ist seit Martini kaputt. Der Gemeinderat nennt es jetzt ein Denkmal.", "Work"),
-        line("Father", "Sein Oelzeug haengt noch da. Ich wollte es wegraeumen. Nach der letzten Faehre, dachte ich.", "Work"),
-        line("Work", "Die Werkstatt ist offen, sobald du den Schluessel hast. Such auf der Bank nach Vaters Ersatzteilen.", "Key"),
+        line("FennaStakes", "Tobias ist an Bord. Sie sucht die weissen Tonnen. Seit dem Sturm liegt da das Riff.", "FennaPlan"),
+        line("FennaPlan", "Ich halte die rote Rinne im Blick. Du gehst zum Feuer. Vaters alte Hafenkarte haengt hier."),
+        line("Fog", "Das Horn ist ein Denkmal, sagt der Rat. Aber die Kapitaenin kennt noch Vaters Lichtzeichen.", "Work"),
+        line("Father", "Sein Oelzeug haengt noch da. Ich dachte, wenn es haengen bleibt, kommt einer von euch zurueck.", "Work"),
+        line("Work", "Der alte Sicherungskasten hat vorhin gespuckt wie eine Katze. Du kennst Vaters Werkstatt besser als ich.", "Key"),
         line("Key", "Hier. Mein Junge hat mir versprochen, erst morgen wieder Aerger zu machen."),
     ])
     story["dialogue_choices"] = [
-        {"id":"AskFog","node_id":"FennaStakes","text":"Warum hoert man kein Nebelhorn?","next_node_id":"Fog"},
-        {"id":"AskFather","node_id":"FennaStakes","text":"Hat jemand Vaters Sachen abgeholt?","next_node_id":"Father"},
-        {"id":"AskKey","node_id":"FennaStakes","text":"Gib mir den Schluessel. Ich kuemmere mich darum.","next_node_id":"Key"},
+        {"id":"AskFog","node_id":"FennaPlan","text":"Warum hoert man kein Nebelhorn?","next_node_id":"Fog"},
+        {"id":"AskFather","node_id":"FennaPlan","text":"Hat jemand Vaters Sachen abgeholt?","next_node_id":"Father"},
+        {"id":"AskKey","node_id":"FennaPlan","text":"Gib mir den Schluessel. Ich kuemmere mich darum.","next_node_id":"Key"},
     ]
     item_text = {
         "HarborNote": ("Faehrenzettel", "Tobias: Bitte weck mich nicht, wenn du frueh rausmusst. Ich fahr heute mit der letzten Faehre."),
         "BrokenFuse": ("Verkohlte Sicherung", "Das Glas ist heil. Der Draht sieht aus wie die letzte Seite von Vaters Steuererklaerung."),
         "Wire": ("Kupferspule", "Ein Stueck davon passt genau zwischen die Kontakte. Vater hat sogar die Laenge markiert."),
         "LampCover": ("Blinde Linse", "Im Glas ist nur mein eigenes Gesicht. Ein ganz schlechter Ersatz fuer ein Leuchtfeuer."),
-        "LightSwitch": ("Messinghebel", "Ein Stempel: Erst Betriebsstrom. Dann Sturmbremse loesen. Dann Feuer."),
+        "LightSwitch": ("Messinghebel", "Unter dem Hebel sind zwei Kontrollfenster: ein Blitz und ein Zahnrad."),
     }
     for item in story["items"]:
         if item["id"] in item_text:
@@ -65,19 +67,29 @@ def chapter_story():
         {"id":"StormBrake","name":"Sturmbremse","scene_id":"MachineRoom","role":"decoration",
          "description":"Die rote Klinke sperrt das Drehwerk. Ohne Strom loesen waere wie eine Handbremse am Hang."},
         {"id":"MaintenanceCard","name":"Vaters Dienstkarte","scene_id":"Workshop","role":"decoration",
-         "description":"Bei Sturm: Strom wiederherstellen, unten die rote Bremse ziehen, oben das Feuer an. In dieser Reihenfolge, Mara!"},
+         "description":"Vaters Schrift: Ich habe das Ersatzteil beschriftet. Ich weiss, du findest es auch ohne. Lass mir doch den Spass."},
+        {"id":"ChannelChart","name":"Hafenkarte","scene_id":"Harbor","role":"decoration",
+         "description":"Vaters Karte mit den Lichtzeichen fuer beide Fahrrinnen."},
+        {"id":"FerryLookout","name":"Faehre hinter der Mole","scene_id":"Harbor","role":"decoration",
+         "description":"Ein kaum sichtbares Schiffslicht auf der falschen Seite des Riffs."},
+        {"id":"SignalLever","name":"Feder der Signalblende","scene_id":"LanternRoom","role":"decoration",
+         "description":"Ziehen haelt die Blende lange offen. Druecken gibt nur einen kurzen Blitz. Daneben sitzt die Signalanzeige."},
     ])
     story["placements"].extend([
         {"item_id":"StormBrake","x":72,"y":88},
         {"item_id":"MaintenanceCard","x":205,"y":101},
+        {"item_id":"ChannelChart","x":191,"y":91},
+        {"item_id":"FerryLookout","x":128,"y":73},
+        {"item_id":"SignalLever","x":265,"y":102},
     ])
     return json.dumps(document,ensure_ascii=False)
 
 
-def _direction(raw, final_shot):
+def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
     sounds = [("Harbor","Sea",foley("Sea")),("MachineRoom","Brake",foley("Brake")),
-              ("LanternRoom","Ignition",foley("Ignition")),("Harbor","Reply",foley("Reply")),
-              ("Harbor","FennasWache",score()),("Harbor","AntwortDerFaehre",score(resolved=True))]
+              ("LanternRoom","Ignition",foley("Ignition")),("LanternRoom","Reply",foley("Reply")),
+              ("Harbor","FennasWache",score()),("LanternRoom","AntwortDerFaehre",score(resolved=True)),
+              ("LanternRoom","LongFlash",foley("LongFlash")),("LanternRoom","ShortFlash",foley("ShortFlash"))]
     for room,name,data in sounds:
         raw=apply_raw_room_sound(raw,room,name,data,RATE,preview_raw_room_sound(raw,room,name,data,RATE))
 
@@ -115,22 +127,56 @@ def _direction(raw, final_shot):
               text="Unten haelt die rote Sturmbremse das Drehwerk fest.")
     raw=set_sequence_condition(raw,switch,"MachineRoom::StormBrake",1)
 
-    end="Harbor|HarborMaster|TalkTo|LanternRoom::LampCover|0"
-    raw=append_sequence_step(raw,"Harbor","HarborMaster","TalkTo","Gesprochene Zeile",
-                             "SpeakerHarborMaster",None,None,None,
-                             subtitle="Da! Ein langes Signal und ein kurzes. Genau wie damals, als du noch mitgefahren bist.",
-                             condition_target="LanternRoom::LampCover",condition_state=0)
-    def closing(raw, kind, target=None, amount=None, **options):
-        return append_selected_sequence_step(raw,end,kind,None,None,target,amount,**options)
-    raw=closing(raw,"Sound stoppen","FennasWache")
-    raw=closing(raw,"Sound stoppen","Sea")
-    raw=closing(raw,"Sound starten","AntwortDerFaehre")
-    raw=closing(raw,"Sound starten","Reply")
-    raw=closing(raw,SCREEN_OVERLAY_KIND,amount=6,x=0,y=0,overlay_path=str(final_shot))
-    raw=closing(raw,"Gesprochene Zeile",subtitle="Na los, Tobias. Komm nach Hause.")
-    raw=closing(raw,"Spiel beenden")
-    raw=set_sequence_playfield(raw,end,0,200,sequence_playfield_context(raw,end))
-    return set_sequence_scene_input(raw,end,True,True,sequence_scene_input_context(raw,end))
+    def image(raw, room, target, verb, path, seconds, x=0, y=0):
+        return append_sequence_step(raw,room,target,verb,SCREEN_OVERLAY_KIND,
+                                    None,None,None,seconds,x=x,y=y,overlay_path=str(path))
+
+    def movie(raw, identity, top=0, bottom=200):
+        raw=set_sequence_playfield(raw,identity,top,bottom,sequence_playfield_context(raw,identity))
+        return set_sequence_scene_input(raw,identity,True,True,sequence_scene_input_context(raw,identity))
+
+    raw=image(raw,"Harbor","FerryLookout","LookAt",danger_shot,4)
+    raw=movie(raw,"Harbor|FerryLookout|LookAt")
+    raw=image(raw,"Harbor","ChannelChart","LookAt",chart_shot,7,x=64,y=15)
+    raw=set_sequence_scene_input(raw,"Harbor|ChannelChart|LookAt",True,True,
+                                 sequence_scene_input_context(raw,"Harbor|ChannelChart|LookAt"))
+
+    def signal(raw, verb, kind, value=None, *, target=None, text=None):
+        return start(raw,"LanternRoom","SignalLever",verb,kind,value,sound=target,text=text)
+
+    def guard(raw, verb, lamp, lever=None):
+        return set_sequence_condition(raw,f"LanternRoom|SignalLever|{verb}",
+                                      "LightSwitch",lamp,second_target="SignalLever" if lever else None,
+                                      second_value=lever or 0)
+
+    raw=signal(raw,"Pull","Sound starten",target="LongFlash")
+    raw=image(raw,"LanternRoom","SignalLever","Pull",flash_shot,2,x=168,y=5)
+    raw=signal(raw,"Pull","Objektzustand setzen",2,target="SignalLever")
+    raw=guard(raw,"Pull",2,1)
+    raw=signal(raw,"Pull","Sound starten",target="LongFlash")
+    raw=image(raw,"LanternRoom","SignalLever","Pull",flash_shot,2,x=168,y=5)
+    raw=signal(raw,"Pull","Objektzustand setzen",1,target="SignalLever")
+    raw=signal(raw,"Pull","Gesprochene Zeile",text="Zweimal lang. Kein Licht antwortet. Ich fange noch einmal an.")
+    raw=guard(raw,"Pull",2,2)
+
+    raw=signal(raw,"Push","Sound starten",target="ShortFlash")
+    raw=image(raw,"LanternRoom","SignalLever","Push",flash_shot,1,x=168,y=5)
+    raw=signal(raw,"Push","Gesprochene Zeile",text="Ein kurzer Blitz allein. Die Faehre dreht nicht bei.")
+    raw=guard(raw,"Push",2,1)
+    for verb in ("Pull","Push"):
+        raw=signal(raw,verb,"Gesprochene Zeile",text="Ohne Feuer bleibt die Blende dunkel.")
+        raw=guard(raw,verb,1)
+
+    end="LanternRoom|SignalLever|Push"
+    raw=signal(raw,"Push","Sound starten",target="ShortFlash")
+    raw=image(raw,"LanternRoom","SignalLever","Push",flash_shot,1,x=168,y=5)
+    raw=signal(raw,"Push","Sound starten",target="AntwortDerFaehre")
+    raw=signal(raw,"Push","Sound starten",target="Reply")
+    raw=image(raw,"LanternRoom","SignalLever","Push",final_shot,8)
+    raw=signal(raw,"Push","Gesprochene Zeile",text="Da bist du ja. Fenna, sie kommt durch die rote Rinne.")
+    raw=signal(raw,"Push","Spiel beenden")
+    raw=movie(raw,end)
+    return guard(raw,"Push",2,2)
 
 
 def _costume(raw, directory, name, keeper=False):
@@ -185,14 +231,24 @@ def build_chapter(directory: Path) -> Path:
             for room in rooms}
         sprites = {(room.name, obj.id, state): object_image(backgrounds[room.name], obj, obj.id, opened=state == 2)
                    for room in rooms for obj in room.hotspots
-                   for state in (tuple(n for n, _ in obj.image_states()) + ((2,) if obj.id in {"StormBrake","LightSwitch"} else ()))}
-        shot=finale()
-        shot_path=work/"die-faehre-antwortet.png"
-        shot.save(shot_path)
+                   for state in (tuple(n for n, _ in obj.image_states()) + ((2,) if obj.id in {"StormBrake","LightSwitch","SignalLever"} else ()))}
+        assets=Path(__file__).with_name("lighthouse_chapter")
+        shot_path=assets/"rote-rinne.png"
+        danger_path=assets/"am-riff.png"
+        with Image.open(shot_path) as source:
+            shot=source.convert("RGB")
+        with Image.open(danger_path) as source:
+            danger=source.convert("RGB")
+        chart_image=chart()
+        flash_image=signal_flash()
+        chart_path=work/"hafenzeichen.png"
+        flash_path=work/"signalblitz.png"
+        chart_image.save(chart_path)
+        flash_image.save(flash_path)
         # One shared chapter palette retains native COST slots 16–47 and
         # keeps inventory colors consistent in every room.
         first_art_slot = max(48, max(len(room.palette) for room in rooms))
-        art_images=(*backgrounds.values(), *sprites.values(), shot)
+        art_images=(*backgrounds.values(), *sprites.values(), shot, danger, chart_image.convert('RGB'), flash_image.convert('RGB'))
         atlas=Image.new("RGB",(640,sum(im.height for im in art_images)))
         offset=0
         for im in art_images:
@@ -217,7 +273,7 @@ def build_chapter(directory: Path) -> Path:
                     data=png.read_bytes()
                     review=review_indexed_object(raw,data,room_name,obj.id,state)
                     raw=apply_indexed_object(raw,data,room_name,obj.id,state,review.ticket)
-                if obj.id in {"StormBrake","LightSwitch"}:
+                if obj.id in {"StormBrake","LightSwitch","SignalLever"}:
                     _indexed_image(sprites[room_name,obj.id,2],palette,png,first_art_slot)
                     with Image.open(png) as indexed:
                         rgb=indexed.convert("RGB")
@@ -244,7 +300,7 @@ def build_chapter(directory: Path) -> Path:
                                              arrival_position=(obj.arrival_position[0],130))
             right=room.geometry.room_width-24
             raw=author_room_walkbox(raw,room.name,1,f"24,118; {right},118; {right},145; 24,145")
-        raw=_direction(raw,shot_path)
+        raw=_direction(raw,shot_path,danger_path,chart_path,flash_path)
         save=canonical_studio_project(story,raw)
         final_story, final_native=parse_studio_project(save)
         assert canonical_studio_project(final_story,final_native)==save
