@@ -18,7 +18,7 @@ def payload():
         {"op": "put", "kind": "item", "entity": {**badge, "scene_id": "Harbor"}},
         {"op": "put", "kind": "puzzle", "entity": {**first, "requires": ["Badge"]}},
         {"op": "put", "kind": "puzzle", "entity": {**second, "requires": ["Key"]}},
-        {"op": "put", "kind": "placement", "entity": {"item_id": "Badge", "x": 112, "y": 108}},
+        {"op": "put", "kind": "placement", "entity": {"item_id": "Badge", "x": 374, "y": 108}},
         {"op": "put", "kind": "scene", "entity": {**model["scenes"][2], "title": "NICHT übernehmen"}},
     ]}
 
@@ -36,7 +36,7 @@ class AIReviewTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_selection(SAMPLE, draft, ["0"])
         original = check_selection(SAMPLE, draft, list("01234"))
-        revised = change_field(draft, "4", "x", "124")
+        revised = change_field(draft, "4", "x", "386")
         with self.assertRaises(ValueError):
             checked_proposal(SAMPLE, revised, list("01234"), original)
         checked = check_selection(SAMPLE, revised, list("01234"))
@@ -44,7 +44,7 @@ class AIReviewTest(unittest.TestCase):
             checked_proposal(SAMPLE, revised, list("012345"), checked)
         final = accept_proposal(SAMPLE, checked_proposal(SAMPLE, revised, list("01234"), checked))
         story = json.loads(final)["story"]
-        self.assertEqual(next(p for p in story["placements"] if p["item_id"] == "Badge")["x"], 124)
+        self.assertEqual(next(p for p in story["placements"] if p["item_id"] == "Badge")["x"], 386)
         self.assertEqual(next(s for s in story["scenes"] if s["id"] == "Archive")["title"], "Archiv")
         self.assertEqual(next(p for p in story["puzzles"] if p["id"] == "OpenCellar")["requires"], ["Badge"])
         with self.assertRaises(ValueError):

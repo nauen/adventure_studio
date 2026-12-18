@@ -51,15 +51,16 @@ def run(output):
             from gradio_browser_v6_costume_preload import select
             select(page, "story-ai-entry", "Anlegen/Ändern: placement · Badge")
             select(page, "story-ai-field", "x")
+            # Keep the new pickup within the authored wide Harbor camera view.
             editor = page.locator("#story-ai-value textarea, #story-ai-value input")
-            expect(editor).to_have_value("112")
-            editor.fill("124")
+            expect(editor).to_have_value("374")
+            editor.fill("386")
             editor.press("Tab")
-            expect(editor).to_have_value("124")
+            expect(editor).to_have_value("386")
             page.get_by_role("button", name="Feldwert im Entwurf ändern").click()
             expect(result).to_have_value(re.compile("Entwurf geändert"))
             page.get_by_role("button", name="Auswahl prüfen", exact=True).click()
-            expect(result).to_have_value(re.compile(r"NOCH NICHT ÜBERNOMMEN[\s\S]*x: — → 124"))
+            expect(result).to_have_value(re.compile(r"NOCH NICHT ÜBERNOMMEN[\s\S]*x: — → 386"))
             page.get_by_role("button", name="Geprüfte Auswahl übernehmen").click()
             expect(result).to_have_value("Auswahl übernommen.")
             download(page, "studio-project-save", "studio-project-download", after)
@@ -99,7 +100,7 @@ def run(output):
     assert [items[name]["scene_id"] for name in ("Badge", "Key")] == ["Harbor", "Cellar"]
     assert [puzzles[name]["requires"] for name in ("OpenCellar", "OpenArchive")] == [["Badge"], ["Key"]]
     badge = next(p for p in story["placements"] if p["item_id"] == "Badge")
-    assert [badge["x"], badge["y"]] == [124, 108]
+    assert [badge["x"], badge["y"]] == [386, 108]
     # The replay metadata is generated from the exact Story inside the archive.
     # No second link/build and no modification to the browser's executable files.
     staging = output / "replay-metadata"
@@ -109,7 +110,7 @@ def run(output):
     assert [step["item_id"] for step in json.loads(goal.read_text())["fixture_route"]] == ["Badge", "Key"]
     (output / "browser-review.json").write_text(json.dumps({
         "passed": True, "selected_route": ["Badge", "Key"],
-        "badge_xy": [124, 108],
+        "badge_xy": [386, 108],
         "linked_sha256": {name: sha256((game / name).read_bytes()).hexdigest() for name in names},
     }, indent=2) + "\n")
 
