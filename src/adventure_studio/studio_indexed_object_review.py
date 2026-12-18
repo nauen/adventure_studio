@@ -78,7 +78,7 @@ def review_indexed_object(raw: str, source: bytes, room_id: str, object_id: str,
         raise ValueError("IM03 benötigt ein Objekt mit Grundbild und offenem Bild.")
     if state > 3 and hotspot.image_state(state - 1) is None:
         raise ValueError(f"Zuerst Bildzustand {state - 1} hinzufügen.")
-    if state == 2 and (hotspot.pickup or hotspot.exit_destination is not None
+    if state == 2 and hotspot.open_sprite_pixels is None and (hotspot.pickup or hotspot.exit_destination is not None
                        or hotspot.talk_lines or any(r.speaker_id == hotspot.id for r in room.talk_rules)
                        or any(r.target_id == hotspot.id for r in room.use_rules)):
         raise ValueError("Eigenes IM02 benötigt ein Dekorationsobjekt ohne Use-Regel oder Ausgang.")

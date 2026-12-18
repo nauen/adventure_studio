@@ -379,30 +379,33 @@ oder der Kalenderzeit bis zur Fertigstellung.
 
 Der [ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) trennt implementierte und getestete Grundfunktionen von Varianten und Zielgrenzen. Technische Einträge und PRs sind kein Maß für die Produktfertigstellung.
 
-## Jetzt – Release im vereinbarten Umfang abgenommen
+## Jetzt – Leuchtturm: ein gestaltetes Adventure-Kapitel
 
-**Paket 5-RELEASE abgeschlossen.** [Alle fünf Phasen und 13 Pflichtabnahmen](PRODUCT_ACCEPTANCE.md#release-abnahme) sind belegt. Die dokumentierte Abnahme ist kein Versprechen über zusätzliche
-Plattformen, neue Zielinterpreter oder nicht vereinbarte Varianten.
+Die bisherigen CI-Abnahmen belegen den technischen Autoren- und Exportpfad.
+Sie ersetzen nicht die gestalterische Abnahme eines Spiels. Die bisherigen
+Leuchtturm-, Professor- und Station-7-Downloads bleiben technische
+Referenzpakete und werden nicht als fertige Adventures angeboten.
 
-[Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/50205706197/job/154837573591), [Professor](https://github.com/nauen/adventure_studio/actions/runs/50205706266/job/154837573015) und [Station 7](https://github.com/nauen/adventure_studio/actions/runs/50206794888/job/154841146195) bestehen im
-unveränderten ScummVM. [Rückwärtskompatibilität und Kern-Gates](https://github.com/nauen/adventure_studio/actions/runs/50210620865/job/154853924835)
-wurden auf dem funktionsgleichen Produktstand geprüft. Das
-[geprüfte Wheel](https://github.com/nauen/adventure_studio/actions/runs/50203049169/artifacts/17185268659) ist als GitHub-Actions-Artefakt verfügbar, kein
-öffentlicher Registry-Release. Der dokumentierte Installationsweg verwendet
-einen separaten ScummC-Compiler.
+**Paket LH-KAPITEL.** Ein zusammenhängendes Leuchtturm-Kapitel mit eigenen
+Hintergründen, einer selbst gestalteten und animierten Spielfigur, gezeichneten
+Objektzuständen, Fenna als handelnder Nebenfigur und einem Rätsel, das sich
+aus der Rettung der Fähre ergibt. Reguläres Studio-Projekt öffnen, speichern,
+erneut öffnen und genau den unveränderten Export in ScummVM durchspielen.
+
+[Formaler Chrome-Roundtrip](https://github.com/nauen/adventure_studio/actions/runs/50291723624/job/155123264166): gespeichertes Projekt am Handy
+wieder geöffnet und bytegleich exportiert. [Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/50296029470/job/155137881298)
+spielte den unveränderten Export von Fenna über die Werkstatt bis zum
+Leuchtfeuer und zurück zum tatsächlichen Ende.
+[Spiel und Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50296029470/artifacts/17226429434) und [Spielbilder](https://github.com/nauen/adventure_studio/actions/runs/50296029470/artifacts/17226926278) sind verfügbar.
 
 ### Offen
 
-- Keine offene Pflichtabnahme im vereinbarten Umfang.
-
-### Blocker
-
-- Kein bekannter Produktblocker für die abgenommene Distribution.
+- Gestalterische Rückmeldung zum spielbaren Kapitel; CI ersetzt dieses Urteil nicht.
 
 ### Danach
 
-- Kein Folgepaket innerhalb dieses Auftrags. Neue Produktziele oder konkret
-  reproduzierte Produktfehler separat priorisieren.
+- Das Feedback zu diesem Kapitel in die Gestaltung und Bedienung einarbeiten,
+  bevor weitere technische Referenzspiele künstlerisch ausgebaut werden.
 
 ## Historische 5-BUILD-Abnahme
 
