@@ -1,0 +1,125 @@
+"""Author review of untrusted, declarative story proposals."""
+
+from dataclasses import asdict, dataclass
+import json
+
+from .story_ai import preview_ai_response, proposal_messages
+from .story_document import canonical_story_json, parse_story_document
+from .story_protocol import parse_operations
+from .studio_service import StudioProposal, report_text
+
+
+@dataclass(frozen=True)
+class AIReview:
+    base_json: str
+    operations_json: str
+
+    def entries(self):
+        return json.loads(self.operations_json)["operations"]
+
+
+@dataclass(frozen=True)
+class CheckedSelection:
+    review: AIReview
+    indices: tuple[int, ...]
+    proposal: StudioProposal
+
+
+def _canonical(raw):
+    return canonical_story_json(parse_story_document(raw))
+
+
+def start_review(raw, response):
+    if not isinstance(response, str):
+        raise ValueError("KI-Antwort ist kein JSON-Text.")
+    proposal = preview_ai_response(raw, response)
+    return AIReview(proposal.base_json, response), describe_changes(proposal)
+
+
+def generate_review(raw, request, provider):
+    return start_review(raw, provider(*proposal_messages(raw, request)))
+
+
+def _identity(entry):
+    entity = entry.get("entity", {})
+    return entry["kind"], entry.get("id", entity.get("id", entity.get("item_id")))
+
+
+def choices(review):
+    return [(f"{'Entfernen' if entry['op'] == 'delete' else 'Anlegen/Ändern'}: "
+             f"{_identity(entry)[0]} · {_identity(entry)[1]}", str(index))
+            for index, entry in enumerate(review.entries())]
+
+
+def editable_fields(review, index):
+    entry = review.entries()[int(index)]
+    return sorted(set(entry.get("entity", {})) - {"item_id" if entry["kind"] == "placement" else "id"})
+
+
+def field_value(review, index, field):
+    if field not in editable_fields(review, index):
+        raise ValueError("Wähle ein bearbeitbares Feld.")
+    value = review.entries()[int(index)]["entity"][field]
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+
+
+def change_field(review, index, field, value):
+    if field not in editable_fields(review, index):
+        raise ValueError("Wähle ein bearbeitbares Feld.")
+    entries = review.entries()
+    entity = entries[int(index)]["entity"]
+    if isinstance(entity[field], str):
+        entity[field] = value
+    else:
+        try:
+            entity[field] = json.loads(value)
+        except (ValueError, TypeError) as error:
+            raise ValueError("Ungültiger Wert für dieses Feld.") from error
+    response = json.dumps({"operations": entries}, ensure_ascii=False)
+    parse_operations(response)
+    return AIReview(review.base_json, response)
+
+
+def _indices(selected, length):
+    allowed = {str(index): index for index in range(length)}
+    if not selected or len(set(selected)) != len(selected) or any(x not in allowed for x in selected):
+        raise ValueError("Wähle mindestens eine vorgeschlagene Änderung.")
+    return tuple(sorted(allowed[x] for x in selected))
+
+
+def check_selection(raw, review, selected):
+    if review is None or _canonical(raw) != review.base_json:
+        raise ValueError("Die Story hat sich geändert. Erstelle einen neuen Vorschlag.")
+    entries = review.entries()
+    indices = _indices(selected, len(entries))
+    operations = [entries[index] for index in indices]
+    proposal = preview_ai_response(raw, json.dumps({"operations": operations}, ensure_ascii=False))
+    allowed = {_identity(entry) for entry in operations}
+    if any((change.kind, change.id) not in allowed for change in proposal.edit.report.changes):
+        raise ValueError("Die Auswahl verändert weitere Einträge. Prüfe die zusammengehörigen Änderungen.")
+    if not proposal.edit.report.changes:
+        raise ValueError("Die Auswahl ändert nichts an der Story.")
+    return CheckedSelection(review, indices, proposal)
+
+
+def checked_proposal(raw, review, selected, checked):
+    if (checked is None or review != checked.review or review is None
+            or _indices(selected, len(review.entries())) != checked.indices
+            or _canonical(raw) != review.base_json):
+        raise ValueError("Prüfe die aktuelle Auswahl vor dem Übernehmen erneut.")
+    return checked.proposal
+
+
+def describe_changes(proposal):
+    details = []
+    for change in proposal.edit.report.changes:
+        before = asdict(change.before) if change.before is not None else {}
+        after = asdict(change.after) if change.after is not None else {}
+        details.append(f"{change.kind} · {change.id}")
+        for field in sorted(before.keys() | after.keys()):
+            old, new = before.get(field), after.get(field)
+            if old != new:
+                left = json.dumps(old, ensure_ascii=False) if field in before else "—"
+                right = json.dumps(new, ensure_ascii=False) if field in after else "—"
+                details.append(f"  {field}: {left} → {right}")
+    return "\n".join([*details, "", report_text(proposal.edit.report)])
