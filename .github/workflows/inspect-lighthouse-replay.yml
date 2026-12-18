@@ -30,9 +30,9 @@ jobs:
               print("WORKSHOP_USE_RULES",workshop.get("use_rules"))
               target=next(h for h in workshop["hotspots"] if h["id"]=="DoorLocalRestorePower")
               print("POWER_TARGET", {k:v for k,v in target.items() if "pixel" not in k})
-              print("BOX_SAMPLE", {f: list(Image.open(io.BytesIO(archive.read("scummvm-"+f+".png"))).convert("RGB").crop((240,384,272,416)).getcolors())[:20] for f in ("power-before","05-power")})
+              print("BOX_SAMPLE", {f: list(Image.open(io.BytesIO(archive.read("scummvm-"+f+".png"))).convert("RGB").crop((240,384,272,416)).getcolors())[:20] for f in ("recipe-before","05-power")})
               canvas = Image.new("RGB",(640,400))
-              for idx, f in enumerate(["04-fuse-repaired","power-before","05-power","failure"]):
+              for idx, f in enumerate(["04-fuse-repaired","recipe-before","05-power","failure"]):
                   a=Image.open(io.BytesIO(archive.read("scummvm-"+f+".png")))
                   canvas.paste(a.crop((192,184,832,584)).resize((320,200),Image.Resampling.NEAREST), (idx%2*320,idx//2*200))
               stream=io.BytesIO()
