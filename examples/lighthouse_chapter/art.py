@@ -404,13 +404,16 @@ def frame_lighting(image, room):
         'Finale': ((102,61,155,.15),),
     }[room]
     rng = Random(image.width)
+    # A shallow horizontal brush grain gives flat-painted walls and sea
+    # a shared texture without coloring the animated sprite layers.
+    rows=tuple(rng.choice((-7,-4,-1,1,4,7)) for _ in range(image.height))
     def shade():
         for i,(r,g,b) in enumerate(image.getdata()):
             x,y=i%image.width,i//image.width
             light=sum(max(0, 1-((x-px)**2+(y-py)**2)/(radius*radius))**1.5*amount
                       for px,py,radius,amount in pools)
             edge = ((x/image.width-.5)**2+.48*(y/image.height-.54)**2)
-            grain = rng.choice((-2,-1,0,0,0,1,2))
+            grain = rows[y] + rng.choice((-1,0,0,1))
             yield tuple(min(255,max(0,round(c*(.81+.4*light-.26*edge)+gain*light+grain)))
                         for c,gain in ((r,71),(g,40),(b,3)))
     result=Image.new("RGB",image.size)

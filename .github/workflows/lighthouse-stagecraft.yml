@@ -2,6 +2,11 @@ name: Leuchtturm Spielabnahme
 on:
   push:
     branches: [plan/lighthouse-stagecraft]
+    paths:
+      - 'examples/build_lighthouse*.py'
+      - 'examples/lighthouse_chapter/*.py'
+      - 'tests/*lighthouse_chapter.py'
+      - '.github/workflows/lighthouse-stagecraft.yml'
   workflow_dispatch:
 permissions:
   contents: read

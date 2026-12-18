@@ -50,6 +50,18 @@ def play(archive, output):
         return sum(close(im.getpixel(at(x,y)),room_rgb(room_data[name],x,y))
                    for x,y in points) >= .78*len(points)
 
+    def undamaged_strips(im,name):
+        room=room_data[name]
+        # Exclude bottom-of-screen hotspots, actors and cursor. A whole
+        # standing room was visually torn by just a few vertical SMAP strips;
+        # a room-identification percentage alone would accept that export.
+        bad=[]
+        for left in range(0,320,8):
+            points=[(x,y) for x in range(left,left+8,2) for y in range(18,51,3)]
+            if sum(close(im.getpixel(at(x,y)),room_rgb(room,x,y)) for x,y in points) < .75*len(points):
+                bad.append(left)
+        assert not bad, f"{name}: beschädigte Bildstreifen bei X={bad}"
+
     def passage(label,source,target,position):
         print(f"Native passage {source} -> {target}",flush=True)
         for attempt in range(2):
@@ -127,6 +139,9 @@ def play(archive, output):
                                  stdout=log, stderr=subprocess.STDOUT,env=audio_env)
         try:
             harbor=await_frame('01-harbor',lambda im:room_is(im,'Harbor'),40)
+            time.sleep(2)
+            harbor=frame('01-harbor')
+            undamaged_strips(harbor,'Harbor')
             assert different(harbor,Image.new('RGB',harbor.size,(0,0,0)),(192,184,832,450))>30000
             talk()
             await_frame('02-fennas-fragen',lambda im:sum(
@@ -139,6 +154,8 @@ def play(archive, output):
             time.sleep(2.5)
             _walk_click(*at(248,108))
             workshop=await_frame('03-workshop',lambda im:room_is(im,'Workshop'))
+            time.sleep(2)
+            undamaged_strips(frame('03-workshop'),'Workshop')
             for label,point in [('wire',(93,108)),('fuse',(198,108))]:
                 before=frame(label+'-before')
                 click((328,506)); click(at(*point))
@@ -161,8 +178,10 @@ def play(archive, output):
             subprocess.run(['xdotool','mousemove','205','196'],check=True)
             await_frame('05-power',lambda im:box_matches(im,2,different_only=True))
             passage('06-machine','Workshop','MachineRoom',at(288,108))
+            undamaged_strips(frame('06-machine'),'MachineRoom')
             passage('07-lantern','MachineRoom','LanternRoom',at(288,108))
             lantern=frame('07-lantern')
+            undamaged_strips(lantern,'LanternRoom')
             _push_terminal(*at(232,108))
             time.sleep(4)
             # Powered, but not safe to light until the brake is released.
