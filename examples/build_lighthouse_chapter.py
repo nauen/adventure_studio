@@ -6,14 +6,14 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image
 
-from adventure_studio.scumm_project import parse_document
+from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.studio_actors import (
     add_costume_frame, create_costume, set_actor_costume, set_costume_animation,
     set_ego_costume,
 )
 from adventure_studio.studio_indexed_object_review import apply_indexed_object, review_indexed_object
 from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
-from adventure_studio.studio_sequences import import_room_background
+from adventure_studio.studio_indexed_room_background import apply_indexed_background, prepare_indexed_background
 from examples.build_lighthouse import EXAMPLE, author_project as author_reference
 from examples.lighthouse_chapter.art import character, harbor, interior, object_image
 
@@ -66,7 +66,7 @@ def _costume(raw, directory, name, keeper=False):
     return raw
 
 
-def _indexed_image(im, palette, destination):
+def _indexed_image(im, palette, destination, first_art_slot):
     # The normal indexed-state importer requires the exact native palette.
     colors=palette+((0,0,0),)*(256-len(palette))
     flat=[value for rgb in colors for value in rgb]
@@ -74,7 +74,7 @@ def _indexed_image(im, palette, destination):
     lookup={}
     for rgb in im.getdata():
         if rgb not in lookup:
-            lookup[rgb]=min(range(len(palette)), key=lambda i: sum((a-b)**2 for a,b in zip(rgb,palette[i])))
+            lookup[rgb]=min(range(first_art_slot,len(palette)), key=lambda i, rgb=rgb: sum((a-b)**2 for a,b in zip(rgb,palette[i])))
         pixels.append(lookup[rgb])
     tile=Image.new("P",im.size)
     tile.putpalette(flat)
@@ -88,19 +88,29 @@ def build_chapter(directory: Path) -> Path:
     with TemporaryDirectory() as work:
         work=Path(work)
         _,raw=parse_studio_project(author_reference(story,work/"fixture", include_foreground_mask=False))
-        for room_name in ("Harbor","Workshop","MachineRoom","LanternRoom"):
-            im=harbor() if room_name=="Harbor" else interior(room_name)
-            # Original mask belongs to the old artwork; redraw over the new turbine.
-            png=work/(room_name+".png")
-            im.save(png)
-            raw=import_room_background(raw,room_name,str(png))
-            room=next(r for r in parse_document(raw).rooms if r.name==room_name)
+        rooms = parse_document(raw).rooms
+        backgrounds = {room.name: (harbor() if room.name == "Harbor" else interior(room.name))
+                       for room in rooms}
+        sprites = {(room.name, obj.id, state): object_image(backgrounds[room.name], obj, obj.id, opened=state == 2)
+                   for room in rooms for obj in room.hotspots for state, _ in obj.image_states()}
+        # ScummC COSTs refer to room palette slots 16..47. Keep those
+        # slots free and put the illustration colors at the same indices
+        # in every room so inventory icons need no export-only remapping.
+        first_art_slot = max(48, max(len(room.palette) for room in rooms))
+        art_colors = tuple(sorted({rgb for art in (*backgrounds.values(), *sprites.values()) for rgb in art.getdata()}))
+        for room in rooms:
+            room_name = room.name
+            im = backgrounds[room_name]
+            palette = room.palette + ((0,0,0),) * (first_art_slot - len(room.palette)) + art_colors
+            png = work / (room_name + ".png")
+            _indexed_image(im, palette, png, first_art_slot)
+            data = png.read_bytes()
+            review = prepare_indexed_background(raw, room_name, data)
+            raw = apply_indexed_background(raw, room_name, data, False, review.ticket)
             for obj in room.hotspots:
-                if obj.sprite_pixels is None:
-                    continue
-                for state,_ in obj.image_states():
-                    sprite=object_image(im,obj,obj.id,opened=state==2)
-                    _indexed_image(sprite,room.palette,png)
+                for state, _ in obj.image_states():
+                    sprite = sprites[room_name, obj.id, state]
+                    _indexed_image(sprite, palette, png, first_art_slot)
                     data=png.read_bytes()
                     review=review_indexed_object(raw,data,room_name,obj.id,state)
                     raw=apply_indexed_object(raw,data,room_name,obj.id,state,review.ticket)
@@ -121,6 +131,7 @@ def build_chapter(directory: Path) -> Path:
         save=canonical_studio_project(story,raw)
         final_story, final_native=parse_studio_project(save)
         assert canonical_studio_project(final_story,final_native)==save
+        export_document(parse_document(final_native), work / 'preflight-native')
         target=directory/"das-geheimnis-des-leuchtturms.studio.json"
         target.write_text(save,encoding="utf-8")
         return target
