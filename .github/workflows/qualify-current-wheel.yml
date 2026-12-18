@@ -80,7 +80,7 @@ jobs:
           PYTHONPATH="$GITHUB_WORKSPACE" /tmp/wheel-venv/bin/python tests/check_clean_studio_wheel.py /tmp/wheel-station-seed/station.studio.json /tmp/wheel-witness
       - name: Compare original and independently rebuilt exports; verify compiler failure recovery
         env:
-          PYTHONPATH: tests
+          PYTHONPATH: tests:.
         run: |
           cmp /tmp/witness1/desktop.zip /tmp/wheel-witness/desktop.zip
           /tmp/wheel-venv/bin/python -m unittest discover -s tests -p test_studio_export_compiler_error.py
