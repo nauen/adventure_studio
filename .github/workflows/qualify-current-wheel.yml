@@ -1,0 +1,122 @@
+name: Fresh Studio installation and game export
+on:
+  push:
+    branches: ['qualification/independent-release-build']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  calculate:
+    name: Install a wheel outside the checkout; export and play Station 7
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Studio, ScummC build tools and stock ScummVM
+        timeout-minutes: 18
+        run: |
+          command -v google-chrome || command -v google-chrome-stable
+          bash .github/scripts/prepare-native-apt.sh
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends -o Acquire::Retries=3 -o Acquire::http::Timeout=45 -o Acquire::https::Timeout=45 install build-essential bison flex xsltproc pkg-config libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth xdotool imagemagick fonts-dejavu-core
+      - name: Install exactly the qualified wheel in a separate clean runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/studio-wheel /tmp/wheel-witness /tmp/outside-checkout /tmp/wheel-home
+          gh api "repos/${{ github.repository }}/actions/artifacts/17185268659/zip" >/tmp/wheel1.zip
+          echo '5fbf38d66c8749d7cbc19117cfb3fe6dba5e325de36c75be6e8b6a80cbac03f1  /tmp/wheel1.zip' | sha256sum -c
+          unzip -q /tmp/wheel1.zip -d /tmp/studio-wheel
+          gh api "repos/${{ github.repository }}/actions/artifacts/17185982552/zip" >/tmp/witness1.zip
+          echo '0572e7da29bbcfdb1492172d5ef6fb50cb97adc1624b72429b4db34edbbffa5d  /tmp/witness1.zip' | sha256sum -c
+          mkdir /tmp/witness1
+          unzip -q /tmp/witness1.zip -d /tmp/witness1
+          sha256sum -c /tmp/witness1/wheel-sha256.txt
+          wheel=/tmp/studio-wheel/adventure_studio-0.1.0-py3-none-any.whl
+          python -m venv /tmp/wheel-venv
+          /tmp/wheel-venv/bin/python -m pip install "$wheel[studio]" 'playwright>=1.55,<2'
+          /tmp/wheel-venv/bin/python -m pip check
+          sha256sum "$wheel" >/tmp/wheel-witness/wheel-sha256.txt
+          printf '%s\n' "$GITHUB_SHA" >/tmp/wheel-witness/source-snapshot.txt
+      - name: Use the documented managed ScummC install with a clean home
+        run: |
+          HOME=/tmp/wheel-home PATH="/tmp/wheel-venv/bin:$PATH" env -u PYTHONPATH bash .devcontainer/install-scummc.sh
+          cp /tmp/wheel-home/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2/.adventure-studio-revision /tmp/wheel-witness/toolchain-profile.txt
+      - name: Start the installed Studio outside the checkout
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /tmp/wheel-home/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
+          GRADIO_ANALYTICS_ENABLED: 'False'
+        run: |
+          cd /tmp/outside-checkout
+          env -u PYTHONPATH /tmp/wheel-venv/bin/python -c '
+          from pathlib import Path
+          import sys
+          import adventure_studio.studio_gradio as studio
+          assert Path(studio.__file__).is_relative_to(Path(sys.prefix).resolve())
+          assert studio.EXAMPLE.is_file()
+          print(studio.EXAMPLE)
+          ' >/tmp/wheel-witness/startup-source.txt
+          nohup env -u PYTHONPATH /tmp/wheel-venv/bin/python -m adventure_studio.studio_gradio >/tmp/wheel-witness/studio.log 2>&1 </dev/null &
+          for attempt in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:7860/config >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/wheel-witness/studio.log
+          exit 1
+      - name: Open the same saved project at desktop and mobile widths and export
+        run: |
+          env -u PYTHONPATH /tmp/wheel-venv/bin/python -m examples.build_station /tmp/wheel-station-seed
+          # Only the test process needs repository fixture imports. The server
+          # above has no PYTHONPATH and the checkout is not on its module path.
+          PYTHONPATH="$GITHUB_WORKSPACE" /tmp/wheel-venv/bin/python -c '
+          from pathlib import Path
+          import sys
+          import adventure_studio
+          assert Path(adventure_studio.__file__).is_relative_to(Path(sys.prefix).resolve())
+          import examples.build_station
+          '
+          PYTHONPATH="$GITHUB_WORKSPACE" /tmp/wheel-venv/bin/python tests/check_clean_studio_wheel.py /tmp/wheel-station-seed/station.studio.json /tmp/wheel-witness
+      - name: Compare original and independently rebuilt exports; verify compiler failure recovery
+        env:
+          PYTHONPATH: tests
+        run: |
+          cmp /tmp/witness1/desktop.zip /tmp/wheel-witness/desktop.zip
+          /tmp/wheel-venv/bin/python -m unittest discover -s tests -p test_studio_export_compiler_error.py
+          /tmp/wheel-venv/bin/python tests/check_packaged_export_diagnostic.py /tmp/wheel-station-seed/station.studio.json /tmp/wheel-witness
+          cmp /tmp/wheel-witness/desktop.zip /tmp/wheel-witness/recovered.zip
+          sha256sum /tmp/witness1/desktop.zip /tmp/wheel-witness/{desktop,recovered}.zip
+      - name: Play the exported game with stock ScummVM
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python - <<'PYTHON'
+          from adventure_studio.scumm_station_probe import run
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          root = Path('/tmp/wheel-witness')
+          target = root / 'game'
+          target.mkdir()
+          with ZipFile(root / 'desktop.zip') as archive:
+              for name in ('tentacle.000', 'tentacle.001', 'project.json', 'story.json', 'game-goal.json'):
+                  (target / name).write_bytes(archive.read(name))
+          import hashlib, json
+          witness = json.loads((root / 'browser-wheel-export.json').read_text())
+          links = lambda: {p: hashlib.sha256((target / p).read_bytes()).hexdigest() for p in witness['linked_sha256']}
+          assert links() == witness['linked_sha256']
+          report = run(target, root / 'native', target / 'project.json')
+          assert links() == witness['linked_sha256']
+          assert report['passed'] and report['native_both_endings_same_visible_consequence']
+          assert report['native_checkpoint_unchanged']
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: independent-release-build-evidence
+          path: /tmp/wheel-witness/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adventure-studio-qualified-wheel
+          path: /tmp/studio-wheel/*.whl
+          if-no-files-found: error
