@@ -228,13 +228,19 @@ def play(archive, output):
             time.sleep(4)
             # A brief signal alone should not be enough, even with working light.
             _push_terminal(*at(signal.x+8,signal.y+8))
-            time.sleep(6)
+            time.sleep(8)
             still_running()
+            _walk_click(*at(295,132))
+            time.sleep(2.5)
             parked=frame('09a-kurzes-signal-abgewiesen')
             assert room_is(parked,'LanternRoom')
             assert object_matches(parked,room_data['LanternRoom'],signal,1,changed=True)
             pull(signal)
-            await_frame('09b-langes-signal',lambda im:object_matches(
+            await_frame('09b-lichtblitz',lambda im:different(parked,im,(560,210,825,298))>9000,22)
+            time.sleep(3)
+            _walk_click(*at(295,132))
+            time.sleep(2.5)
+            await_frame('09c-langes-signal',lambda im:object_matches(
                 im,room_data['LanternRoom'],signal,2,changed=True),22)
             still_running()
             _push_terminal(*at(signal.x+8,signal.y+8))
