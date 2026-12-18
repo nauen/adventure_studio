@@ -31,8 +31,28 @@ liefert die getrennten Zahlen für technische Nachweise.
 | 4-PLAY | Aus KI-unterstützter Arbeit ein spielbares Projekt machen | Übernommene Änderungen speichern, erneut öffnen, ohne Nacharbeit exportieren und spielen | Abgenommen | [Browser- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/50201621815/artifacts/17184396580): Projekt speichern, auf 430 px öffnen, regulär exportieren und genau die verlinkten Dateien in unverändertem ScummVM durchspielen. |
 | 5-SETUP | Studio in sauberer Umgebung starten | Dokumentierter Start ohne Entwickler-Workarounds; vorhandenes Projekt öffnen und exportieren | Abgenommen | [Frisches Wheel unter Ubuntu, dokumentierter Compiler, normaler Browser-Export und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/50203049169/job/154828790665); [Wheel](https://github.com/nauen/adventure_studio/actions/runs/50203049169/artifacts/17185268659) und [Belege](https://github.com/nauen/adventure_studio/actions/runs/50203049169/artifacts/17185982552). |
 | 5-BUILD | Spiel reproduzierbar exportieren und verteilen | Dasselbe Projekt und Profil reproduzierbar exportieren; Paket unabhängig spielen und typische Fehler verständlich diagnostizieren | Abgenommen | [Zweiter sauberer Runner: unabhängige ZIP-Gleichheit, falschen Compilerpfad erkennen, kein Teil-ZIP, nach Korrektur neu exportieren und in Stock ScummVM spielen](https://github.com/nauen/adventure_studio/actions/runs/50206794888/job/154841146195); [Belege](https://github.com/nauen/adventure_studio/actions/runs/50206794888/artifacts/17187337496). |
-| 5-RELEASE | Gesamtprodukt freigeben | Alle fünf Phasen, Rückwärtskompatibilität und Pflichtspiele bestanden; keine Produktblocker | Offen | Formale Release-Abnahme noch nicht erfolgt. |
+| 5-RELEASE | Gesamtprodukt freigeben | Alle fünf Phasen, Rückwärtskompatibilität und Pflichtspiele bestanden; keine Produktblocker | Abgenommen | [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/50205706197/job/154837573591), [Professor](https://github.com/nauen/adventure_studio/actions/runs/50205706266/job/154837573015), [Station 7](https://github.com/nauen/adventure_studio/actions/runs/50206794888/job/154841146195); [Rückwärtskompatibilität und korrigierte Kern-Gates](https://github.com/nauen/adventure_studio/actions/runs/50210620865/job/154853924835). [Umfang der Freigabe](#release-abnahme). |
 
+
+## Release-Abnahme
+
+- **Reguläre Pflichtspiele:** [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/50205706197/job/154837573591), [Professor](https://github.com/nauen/adventure_studio/actions/runs/50205706266/job/154837573015) und
+  [Station 7](https://github.com/nauen/adventure_studio/actions/runs/50206794888/job/154841146195) bestanden in unverändertem ScummVM. Die Browser-ZIPs
+  wurden ohne manuelle Änderung der verlinkten Spieldaten verwendet.
+- **Rückwärtskompatibilität:** Der [vollständige Core-Durchlauf](https://github.com/nauen/adventure_studio/actions/runs/50205706157/job/154837572840)
+  fand zwei von einer fehlenden Gradio-Installation verursachte Testfehler.
+  [Der Recheck mit den deklarierten Studio-Abhängigkeiten](https://github.com/nauen/adventure_studio/actions/runs/50210620865/job/154853924835) bestätigte
+  beide Fälle, die Projekt-Persistenz, KI-Auswahl sowie den strikten
+  Kontinuitäts- und Limitprüfer. Der vorhandene Entwurfs-Parser-Schutz wurde
+  nur klassifiziert, nicht verändert. Seit der Spielqualifikation gab es
+  keine Änderung an Editor-, Compiler- oder Exportverhalten.
+- **Distribution:** [Qualifiziertes Python-Wheel](https://github.com/nauen/adventure_studio/actions/runs/50203049169/artifacts/17185268659) und separat
+  [dokumentierte ScummC-Toolchain](acceptance/CLEAN_WHEEL_START_PLAN.md).
+  Frische Ubuntu-Installation, unabhängige bytegleiche Exporte,
+  Fehlerdiagnose und Spielprüfung sind belegt. Keine Veröffentlichung
+  in einer Paket-Registry, kein zusätzlicher Installer oder aktueller
+  plattformweiter Nachweis. [KI-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/50201621815/job/154824130181) mit reproduzierbar
+  importierter Anbieterantwort, kein kostenpflichtiger Live-Aufruf.
 
 ## Phase 4: Umfang des Nachweises
 
