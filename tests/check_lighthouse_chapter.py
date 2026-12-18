@@ -38,7 +38,7 @@ def verify(source,output):
     assert model.ego_costume=='MaraVoss'
     assert all(r.authored_background and all(h.authored_sprite for h in r.hotspots if h.sprite_pixels)
                for r in model.rooms)
-    assert len(next(c for c in model.costumes if c.name=='MaraVoss').frames)==20
+    assert len(next(c for c in model.costumes if c.name=='MaraVoss').frames)==24
 
 
 if __name__=='__main__':

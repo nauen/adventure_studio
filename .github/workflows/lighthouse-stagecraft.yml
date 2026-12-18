@@ -1,0 +1,69 @@
+name: Leuchtturm Spielabnahme
+on:
+  push:
+    branches: [plan/lighthouse-stagecraft]
+    paths:
+      - 'examples/build_lighthouse*.py'
+      - 'examples/lighthouse_chapter/*.py'
+      - 'tests/*lighthouse_chapter.py'
+      - '.github/workflows/lighthouse-stagecraft.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chapter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install authoring and stock interpreter dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install bison flex xsltproc libglib2.0-dev scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - name: Build compiler
+        run: |
+          git clone https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git checkout 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+      - name: Save and export the chapter in the ordinary Studio editor
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          python -m unittest discover -s tests -p test_lighthouse_story.py
+          python examples/build_lighthouse_chapter.py /tmp/lighthouse-project
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/check_lighthouse_chapter.py /tmp/lighthouse-project/das-geheimnis-des-leuchtturms.studio.json /tmp/lighthouse-export
+      - name: Play the exact Studio ZIP in stock ScummVM
+        env:
+          SDL_AUDIODRIVER: dummy
+          PYTHONPATH: src:.
+        run: xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_lighthouse_chapter.py /tmp/lighthouse-export/das-geheimnis-des-leuchtturms.zip /tmp/lighthouse-play
+      - name: Upload chapter
+        uses: actions/upload-artifact@v4
+        with:
+          name: Das Geheimnis des Leuchtturms
+          path: |
+            /tmp/lighthouse-export/das-geheimnis-des-leuchtturms.zip
+            /tmp/lighthouse-export/das-geheimnis-des-leuchtturms.studio.json
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Leuchtturm Studio und ScummVM
+          path: |
+            /tmp/lighthouse-export/*.png
+            /tmp/lighthouse-play/*.png
+            /tmp/lighthouse-play/*.log
+            /tmp/lighthouse-play/completed.json
+            /tmp/studio.log

@@ -23,7 +23,7 @@ from adventure_studio.studio_sequences import (
 EXAMPLE = Path(__file__).with_name("lighthouse_story.json")
 
 
-def author_project(story: str, directory: Path, *, include_foreground_mask: bool = True) -> str:
+def author_project(story: str, directory: Path, *, include_foreground_mask: bool = True, include_native_ending: bool = True) -> str:
     directory.mkdir(parents=True, exist_ok=True)
     raw = compose_story_project(story)
     # Original small pixel-art backgrounds, with a clear foreground for
@@ -148,7 +148,7 @@ def author_project(story: str, directory: Path, *, include_foreground_mask: bool
            for rule in room.use_rules):
         raw = author_use_consumption(raw, "Workshop", "DoorLocalRestorePower", True)
     lantern_room = next((r for r in parse_document(raw).rooms if r.name == "LanternRoom"), None)
-    if lantern_room and {"LampCover", "LightSwitch"} <= {h.id for h in lantern_room.hotspots}:
+    if include_native_ending and lantern_room and {"LampCover", "LightSwitch"} <= {h.id for h in lantern_room.hotspots}:
         raw = append_sequence_step(raw, "LanternRoom", "LightSwitch", "Push",
                                    "Objektzustand setzen", None, None, "LampCover", 0)
         raw = set_sequence_condition(raw, "LanternRoom|LightSwitch|Push",

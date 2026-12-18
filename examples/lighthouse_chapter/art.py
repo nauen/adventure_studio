@@ -170,7 +170,7 @@ def interior(kind):
     return im
 
 
-def character(phase=0, facing='E', keeper=False):
+def character(phase=0, facing='E', keeper=False, speaking=False):
     im=Image.new("RGBA",(30,44),(0,0,0,0)); d=ImageDraw.Draw(im)
     coat,shade,light = (RUST,'#682e38','#c36a5b') if keeper else (GOLD,'#9b6845','#eed197')
     n=phase
@@ -188,13 +188,22 @@ def character(phase=0, facing='E', keeper=False):
     poly(d,[(12,5),(21,5),(24,9),(22,10),(21,14),(15,15),(11,12),(10,9)],'#d79669',INK)
     poly(d,[(9,3),(12,1),(18,1),(22,3),(24,6),(26,7),(13,7),(12,10),(9,10)],TEAL if not keeper else BLUE,INK)
     d.line((12,4,19,3),fill=GLINT); d.point((21,8),fill=INK)
+    if keeper:
+        poly(d,[(7,6),(7,4),(12,2),(22,2),(24,5),(21,8),(15,8),(10,9)],BLUE,INK)
+        d.line((9,4,16,3),fill=MIST)
+        d.line((8,21,10,27),fill=GOLD,width=2)
+        d.line((18,20,20,28),fill=CREAM)
+        d.line((15,10,19,14),fill=MIST)
+    if speaking and facing!='N':
+        d.rectangle((19,11,21,12),fill=INK)
+        d.point((20,11),fill=CREAM)
     if facing=='W': return im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     if facing=='N':
         d.rectangle((12,7,22,12),fill=INK)
         d.line((12,15,20,16),fill=shade,width=2)
     if facing=='S':
         d.point((15,9),fill=INK)
-        d.line((16,12,20,12),fill='#9d6151')
+        d.line((16,12,20,13 if speaking else 12),fill=INK if speaking else '#9d6151')
     return im
 
 
@@ -217,8 +226,18 @@ def object_image(background, hotspot, tag, opened=False):
         if tag=='RepairedFuse': d.line((5,8,12,8),fill=WARM)
     elif tag=='LightSwitch':
         d.ellipse((1,1,14,14),fill=WOOD,outline=INK,width=2)
-        d.line((7,8,10,3),fill=CREAM,width=3)
-        d.point((7,11),fill=RUST)
+        d.line((7,8,11,11) if opened else (7,8,10,3),fill=CREAM,width=3)
+        d.ellipse((2,3,5,6),fill=GOLD if opened else RUST)
+    elif tag=='StormBrake':
+        d.ellipse((1,3,14,13),fill=DARK,outline=INK,width=2)
+        handle=[(9,8),(3,12)] if opened else [(9,8),(10,2)]
+        d.line(handle,fill=RUST,width=4)
+        d.line(handle,fill='#dc8f6e',width=1)
+        d.ellipse((7,7,10,10),fill=GOLD)
+    elif tag=='MaintenanceCard':
+        poly(d,[(2,3),(12,1),(14,11),(3,14)],CREAM,INK)
+        d.line((5,5,10,4),fill=RUST)
+        for yy in (7,9,11): d.line((5,yy,11,yy-1),fill=PLANK)
     elif tag=='LampCover':
         d.ellipse((0,0,w-1,h-1),fill=BLUE,outline=WOOD)
         for yy in (4,7,10): d.line((2,yy,w-3,yy),fill='#4e635f')
@@ -226,6 +245,20 @@ def object_image(background, hotspot, tag, opened=False):
         d.rectangle((1,1,w-2,h-2),fill=TEAL,outline=INK)
         d.line((4,5,w-5,5),fill=MIST); d.line((3,h-4,w-4,h-4),fill=WOOD)
         d.ellipse((w-7,7,w-4,10),fill=GOLD if opened else RUST)
+    elif tag.startswith("AnswerHarborMaster"):
+        # Three small, recognizable speech emblems. Hovering names the
+        # exact reply in the normal SCUMM action line.
+        d.ellipse((0,0,15,12),fill=DARK,outline=CREAM)
+        poly(d,[(5,11),(4,15),(9,11)],CREAM)
+        if tag.endswith("1"):
+            poly(d,[(3,6),(7,6),(12,3),(12,10),(7,8),(3,8)],GOLD)
+            d.line((6,8,7,10),fill=GOLD)
+        elif tag.endswith("2"):
+            poly(d,[(3,8),(5,4),(10,4),(13,8),(10,7),(10,10),(6,10),(6,7)],RUST)
+            d.point((8,5),fill=CREAM)
+        else:
+            d.ellipse((3,4,8,8),outline=GOLD,width=2)
+            d.line((7,7,12,9,13,7),fill=GOLD,width=2)
     elif tag.startswith(('Door','Back')):
         if opened:
             poly(d, [(0,0),(w-1,1),(w-1,h-1),(0,h-1)], INK)
@@ -233,3 +266,196 @@ def object_image(background, hotspot, tag, opened=False):
             d.line((w-2,2,w-2,h-2),fill=WARM)
         # Closed and always-open thresholds continue the painted room.
     return im
+
+
+def _water(d, rng, width, top, bottom):
+    """Foam catches the harbor lights in unequal wave bands."""
+    for y in range(top, bottom):
+        depth = (y-top) / (bottom-top)
+        for _ in range(round(10 + 12*depth)):
+            x = rng.randrange(width)
+            end = x + rng.randrange(2, round(7+30*depth))
+            color = rng.choice(('#253843', '#47656c', '#59777c', '#2d4c55', '#304850'))
+            poly(d, [(x,y),(end-4,y),(end,y+1),(x+3,y+1)], color)
+            if depth > .35 and rng.randrange(5)==0:
+                d.line((x+4, y, (x+end)//2+2, y), fill='#78918c')
+
+
+def _boat(d, x, y, scale=1, lamp=False):
+    """Raised wheelhouse, spray across bow, uneven stanchions and rivets."""
+    def shape(points, color, outline=None):
+        poly(d, [(x+round(px*scale),y+round(py*scale)) for px,py in points], color, outline)
+    shape([(0,2),(22,7),(71,9),(107,-2),(97,21),(13,20)], '#202e3a', INK)
+    shape([(3,7),(25,12),(69,14),(101,5),(95,12),(71,19),(15,17)], '#9d4c43')
+    shape([(20,5),(28,-11),(67,-12),(76,8)], '#bbb190', INK)
+    shape([(28,-11),(31,-16),(65,-17),(70,-12)], '#41474c', INK)
+    for dx in (32,45,58):
+        shape([(dx,-10),(dx+8,-10),(dx+10,-2),(dx,-1)], GOLD if lamp else '#496066', INK)
+    shape([(50,-17),(49,-36),(51,-36),(53,-16)], INK)
+    shape([(51,-35),(70,-32),(54,-30)], RUST)
+    for yy,l,r in ((10,7,28),(22,6,36),(24,-3,14),(20,90,116),(13,101,110)):
+        shape([(l,yy),(r-3,yy),(r,yy+1),(l+2,yy+1)], '#8aa5a0')
+
+
+def dress(im, room):
+    """Room-specific set dressing, painted light and a shared indexed grade."""
+    d = ImageDraw.Draw(im)
+    rng = Random(271 + len(room))
+    w,h = im.size
+    if room == 'Harbor':
+        # Repaint the distance, then composite the near building back on
+        # top so sea spray cannot erase parts of its wall and threshold.
+        building=im.copy()
+        silhouette=Image.new("L",im.size)
+        ImageDraw.Draw(silhouette).polygon([(185,66),(221,42),(269,42),(309,66),(298,67),
+                                            (298,114),(261,114),(261,121),(229,121),
+                                            (229,114),(197,114),(197,66)],fill=255)
+        poly(d, [(0,44),(15,41),(46,62),(61,56),(73,68),(105,64),(157,79),(0,86)], '#2a3948')
+        poly(d, [(88,75),(114,64),(140,65),(158,56),(175,61),(197,48),(215,53),(222,73),
+                 (283,81),(312,75),(373,63),(390,64),(418,76),(0+w,74),(0+w,81),(0,86)], '#405a61')
+        _water(d,rng,w,84,108)
+        _boat(d,8,98,.85)
+        _boat(d,119,82,.29,True)
+        im.paste(building,mask=silhouette)
+        poly(d,[(118,113),(133,108),(146,111),(146,122),(120,125)],WOOD,INK)
+        d.line((119,113,144,111),fill=WARM)
+        d.line((13,108,5,129),fill='#af936c',width=2)
+        d.line((62,109,91,123),fill='#af936c')
+        for x,y in [(15,132),(113,122),(178,126),(293,128),(317,122)]:
+            d.arc((x-10,y-4,x+28,y+3),20,330,fill='#86715b',width=2)
+            d.line((x+4,y,x+29,y+2), fill=PLANK)
+        for x in (213,271,285):
+            d.line((x,67,x,112),fill='#9d7860',width=2)
+        d.line((192,66,302,66),fill='#b49b77',width=2)
+        for x,y in ((198,135),(250,127),(273,131)):
+            for j in range(13):
+                yy=y+j//2
+                d.line((x-j*2,yy,x+4+j*2,yy),fill=rng.choice((STONE, '#817464', '#8e785b')))
+    elif room == 'Workshop':
+        poly(d, [(16,39),(85,31),(97,47),(86,97),(14,98)], '#433842', INK)
+        poly(d, [(24,45),(86,38),(91,57),(77,86),(27,91),(22,75)], '#b39165', INK)
+        poly(d, [(27,47),(58,45),(63,56),(52,59),(58,70),(41,86),(30,77)], '#816955')
+        d.line([(39,73),(54,74),(54,67),(70,60),(81,52)], fill='#d7bd85',width=2)
+        d.ellipse((66,56,71,61), outline=RUST)
+        d.line((20,95,88,95),fill=GOLD)
+        poly(d,[(68,111),(101,108),(104,113),(71,118)],WOOD,INK)
+        d.line((71,114,101,110),fill=WARM)
+        for x,y in [(23,95),(42,94),(65,92),(76,91)]:
+            d.line((x,y,x+3,y+12),fill=WARM,width=2)
+            d.ellipse((x+2,y+7,x+7,y+11),outline=INK)
+        d.line((165,17,168,53),fill=INK,width=2)
+        poly(d, [(158,55),(176,54),(179,60),(155,60)], '#ac825d', INK)
+        for x,y in ((179,106),(209,106),(235,107)):
+            d.line((x,y,x+12,y),fill=GOLD)
+            d.line((x+3,y+8,x+13,y+8),fill=INK)
+        for x in (181, 244):
+            d.line((x,116,x-1,132),fill=PLANK)
+        d.rectangle((224,36,258,74),fill='#5c4d48',outline=INK,width=3)
+        d.rectangle((230,41,252,67),fill='#456168',outline=WARM)
+        for x,y in ((232,61),(234,49),(246,58)):
+            d.line((x,y,x+4,y-8),fill=MIST)
+        d.line((243,42,243,67),fill=DARK,width=2)
+    elif room == 'MachineRoom':
+        # Tall boiler ribs occlude Mara, as does the imported Studio mask.
+        poly(d,[(151,58),(160,44),(199,44),(215,54),(215,127),(202,141),(152,141)],
+             '#24353e',INK)
+        for x,c in [(154,'#364c54'),(160,'#527272'),(167,'#486164'),(177,'#3e515c'),
+                    (188,'#364a56'),(196,'#2d3e4b'),(204,'#576568'),(211,'#756152')]:
+            d.line((x,55+(x<160)*7,x,132-(x>202)*5),fill=c,width=3)
+            for y in (58,75,92,109,126):
+                d.point((x,y),fill=GOLD if x in (160,204) else INK)
+        poly(d,[(158,53),(173,48),(201,48),(206,52),(198,55),(161,57)],WARM,INK)
+        for x,y in ((86,49),(83,76),(222,58),(219,91),(256,98)):
+            d.ellipse((x-5,y-5,x+5,y+5), fill=WOOD,outline=INK,width=2)
+            d.ellipse((x-2,y-2,x+2,y+2), fill=MIST)
+        d.line((8,128,100,128,141,148),fill='#758183',width=2)
+        for x in range(12,104,8):
+            d.line((x,128,x-3,134), fill=INK)
+    else:
+        d.line((0,91,320,86),fill='#927356',width=2)
+        d.line((0,100,320,94),fill=INK,width=3)
+        for x in (10,78,112,210,265,300):
+            d.line((x,93,x,119),fill=DARK,width=2)
+        for x,y in ((25,53),(91,48),(195,53),(272,45)):
+            d.line((x,y,x+18,y-12),fill='#68817f')
+            d.line((x+9,y+10,x+22,y+3),fill='#80958a')
+        _boat(d,254,77,.26,True)
+        for points in [[(141,118),(151,96),(183,97),(194,119),(181,129),(145,129)],
+                       [(147,115),(153,105),(181,105),(186,115),(180,121),(152,121)]]:
+            poly(d,points,PLANK,INK)
+        d.ellipse((140,43,188,88),fill='#69574e',outline=INK,width=3)
+        d.ellipse((144,46,184,85),fill='#253c49',outline='#be9a6f',width=2)
+        for y in range(51,82,4):
+            inset = round(abs(y-66)**1.35/6)
+            d.line((147+inset,y,181-inset,y),fill=GLINT if y%8==3 else MIST)
+        # Warm core is exposed by the switch, not decorative light in a dead optic.
+        poly(d,[(160,72),(160,66),(165,64),(174,64),(175,70),(172,76),(164,78)],GOLD)
+        d.line((161,69,174,69),fill=CREAM,width=2)
+    return im
+
+
+def frame_lighting(image, room):
+    """Vignette and pools of storm/lamplight, then chapter-wide palette reduction."""
+    pools = {
+        'Harbor': ((234,87,105,.17),(65,79,80,.11)),
+        'Workshop': ((167,64,126,.36),(249,106,82,.12)),
+        'MachineRoom': ((66,86,94,.20),(233,94,83,.13)),
+        'LanternRoom': ((169,61,97,.20),(267,47,83,.14)),
+        'Finale': ((102,61,155,.15),),
+    }[room]
+    rng = Random(image.width)
+    # A shallow horizontal brush grain gives flat-painted walls and sea
+    # a shared texture without coloring the animated sprite layers.
+    rows=tuple(rng.choice((-7,-4,-1,1,4,7)) for _ in range(image.height))
+    def shade():
+        for i,(r,g,b) in enumerate(image.getdata()):
+            x,y=i%image.width,i//image.width
+            light=sum(max(0, 1-((x-px)**2+(y-py)**2)/(radius*radius))**1.5*amount
+                      for px,py,radius,amount in pools)
+            edge = ((x/image.width-.5)**2+.48*(y/image.height-.54)**2)
+            grain = rows[y] + rng.choice((-1,0,0,1))
+            yield tuple(min(255,max(0,round(c*(.81+.4*light-.26*edge)+gain*light+grain)))
+                        for c,gain in ((r,71),(g,40),(b,3)))
+    result=Image.new("RGB",image.size)
+    result.putdata(list(shade()))
+    return result
+
+
+def finale():
+    """Different scale from the playable harbor, for the ferry's answer."""
+    rng=Random(1701)
+    im=Image.new('RGB',(320,200)); d=ImageDraw.Draw(im)
+    for y in range(90):
+        d.line((0,y,319,y),fill=(22+y//3,34+y//3,48+y//3))
+    for _ in range(220):
+        x,y=rng.randrange(320),rng.randrange(4,86); a=rng.randrange(5,70)
+        d.line((x,y,x+a,y),fill=rng.choice((NIGHT,BLUE,'#344e5b','#3e5965')))
+    d.rectangle((0,88,319,199),fill=SEA)
+    _water(d,rng,320,91,199)
+    poly(d,[(0,143),(0,93),(23,81),(50,84),(66,73),(104,79),(120,97),
+            (97,112),(63,127),(36,143)], '#162a35', INK)
+    poly(d,[(10,113),(35,90),(63,79),(90,84),(75,96),(45,107)], STONE)
+    poly(d,[(53,84),(59,34),(74,34),(80,85)], MIST, INK)
+    poly(d,[(58,45),(75,45),(77,52),(57,52)], RUST)
+    poly(d,[(55,68),(77,66),(79,74),(54,77)], RUST)
+    poly(d,[(55,33),(66,21),(78,33)], DARK, INK)
+    d.rectangle((58,33,76,41),fill=GOLD,outline=INK)
+    # Separate atmospheric layers rather than a solid flashlight triangle.
+    beam=Image.new("RGB",im.size)
+    bd=ImageDraw.Draw(beam)
+    poly(bd,[(68,37),(319,50),(319,99)],'#715439')
+    poly(bd,[(68,37),(319,61),(319,87)],'#97784a')
+    poly(bd,[(68,37),(319,68),(319,77)],'#bf9e62')
+    from PIL import ImageChops
+    im=ImageChops.screen(im,beam)
+    d=ImageDraw.Draw(im)
+    d.line((61,38,73,38),fill=CREAM,width=2)
+    for x,y in ((217,108),(241,102),(267,111),(275,108)):
+        d.line((x,y,x+13,y),fill='#c5a770')
+    _boat(d,200,101,.76,True)
+    for y in range(148,200):
+        fade=(y-148)/51
+        for x in range(320):
+            color=im.getpixel((x,y))
+            d.point((x,y),fill=tuple(round(c*(1-fade*.84)) for c in color))
+    return frame_lighting(im,'Finale')
