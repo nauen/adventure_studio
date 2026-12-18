@@ -91,6 +91,19 @@ def play(archive, output):
     second_slot=(617,505,654,537)
     third_slot=(697,505,734,537)
     workshop_model=room_data['Workshop']
+    choices = [h for h in room_data['Harbor'].hotspots if h.id.startswith('AnswerHarborMaster')]
+    assert len(choices)==3
+    brake=next(h for h in room_data['MachineRoom'].hotspots if h.id=='StormBrake')
+
+    def object_matches(im, room, obj, state, *, changed=False):
+        bitmap=obj.image_state(state).pixels
+        indices=range(len(bitmap))
+        if changed:
+            before=obj.image_state(3-state).pixels
+            indices=[i for i in indices if before[i]!=bitmap[i]]
+        samples=[close(im.getpixel(at(obj.x+i%obj.width,obj.y+i//obj.width)),room.palette[bitmap[i]])
+                 for i in indices]
+        return bool(samples) and sum(samples) >= len(samples)*.67
     fusebox=next(h for h in workshop_model.hotspots if h.id=='DoorLocalRestorePower')
 
     def box_matches(im, state, *, different_only=False):
@@ -112,7 +125,12 @@ def play(archive, output):
             harbor=await_frame('01-harbor',lambda im:room_is(im,'Harbor'),40)
             assert different(harbor,Image.new('RGB',harbor.size,(0,0,0)),(192,184,832,450))>30000
             talk()
-            await_frame('02-fenna',lambda im:different(harbor,im,inv)>70,40)
+            await_frame('02-fennas-fragen',lambda im:sum(
+                object_matches(im,room_data['Harbor'],h,1) for h in choices)>=2,30)
+            click((330,560))
+            first=choices[0]
+            click(at(first.x+8,first.y+6))
+            await_frame('02-fenna',lambda im:different(harbor,im,inv)>70,45)
             use((552,520),at(248,108))
             time.sleep(2.5)
             _walk_click(*at(248,108))
@@ -140,14 +158,31 @@ def play(archive, output):
             await_frame('05-power',lambda im:box_matches(im,2,different_only=True))
             passage('06-machine','Workshop','MachineRoom',at(288,108))
             passage('07-lantern','MachineRoom','LanternRoom',at(288,108))
-            time.sleep(4)
             lantern=frame('07-lantern')
+            _push_terminal(*at(232,108))
+            time.sleep(4)
+            # Powered, but not safe to light until the brake is released.
+            blocked=frame('07-brake-blocked')
+            assert different(lantern,blocked,(514,314,542,340))<40
+            time.sleep(3)
+            passage('return-to-brake','LanternRoom','MachineRoom',at(128,108))
+            # Release the red brake with the normal Pull verb.
+            click((416,562)); click(at(brake.x+8,brake.y+8))
+            time.sleep(3)
+            _walk_click(*at(111,128))
+            subprocess.run(['xdotool','mousemove','205','196'],check=True)
+            await_frame('07-brake-released',lambda im:object_matches(im,room_data['MachineRoom'],brake,2,changed=True))
+            passage('07-lantern-ready','MachineRoom','LanternRoom',at(288,108))
+            lantern=frame('07-lantern-ready')
             _push_terminal(*at(232,108))
             await_frame('08-light',lambda im:different(lantern,im,(512,312,544,344))>85)
             time.sleep(4)
             for source, target in (('LanternRoom','MachineRoom'),('MachineRoom','Workshop'),('Workshop','Harbor')):
                 passage('return-'+target,source,target,at(128,108))
+            ending_harbor=frame('09-harbor-return')
             talk()
+            await_frame('10-final-shot',lambda im:different(ending_harbor,im,(210,225,805,378))>52000
+                        and not room_is(im,'Harbor'),40)
             assert process.wait(timeout=45)==0
         except BaseException:
             if process.poll() is None: frame('failure')
@@ -156,7 +191,7 @@ def play(archive, output):
             if process.poll() is None:
                 process.terminate()
                 process.wait(timeout=6)
-    (output/'completed.json').write_text(json.dumps({'passed':True,'ending':'Fenna','engine':'stock ScummVM'}))
+    (output/'completed.json').write_text(json.dumps({'passed':True,'ending':'ferry answers','tested_locked_brake':True,'engine':'stock ScummVM'}))
 
 
 if __name__=='__main__':

@@ -23,3 +23,16 @@ Ordner entpacken und in unverändertem ScummVM hinzufügen.
 
 [Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50296029470/artifacts/17226429434).
 Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50296029470/job/155137881298) verwendet exakt den [regulären Browser-Export](https://github.com/nauen/adventure_studio/actions/runs/50291723624/job/155123264166).
+
+## Überarbeitete Fassung
+
+Fennas Antworten entwickeln die Figuren und den angekündigten Fährnotfall.
+Die Dienstkarte in der Werkstatt, die Bremse im Maschinenraum und das Schild
+am Messinghebel machen die Reihenfolge im Spiel nachvollziehbar. Das Drehwerk
+hat eine sichtbare und hörbare Rückmeldung; ein zu früh betätigter Hebel
+verbraucht nichts. Die Inszenierung endet mit einer gezeichneten Einstellung
+auf die Fähre. Partitur und Geräusche sind in `score.py` reproduzierbar.
+
+Der obige Download ist die vorherige Fassung. Der Spieltest für die
+überarbeitete Fassung prüft Dialogwahl, blockiertes und freigegebenes
+Drehwerk, Leuchtfeuer und die Schlusssequenz am tatsächlich exportierten ZIP.
