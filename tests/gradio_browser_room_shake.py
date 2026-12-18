@@ -13,7 +13,7 @@ from adventure_studio.scumm_project import DelayStep, ScreenShakeStep, parse_doc
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_sequences import compose_story_project
 from examples.build_station import EXAMPLE, author_project
-from check_v6_expanded_language_catalog_browser import open_project
+from studio_browser_tabs import select_studio_tab
 
 
 LABELS = ("Bildschirmwackeln starten", "Warten", "Bildschirmwackeln stoppen")
@@ -53,7 +53,12 @@ def run(evidence, compiler):
         def load(path):
             nonlocal page, status, steps
             page.close()
-            page = open_project(browser, path, 1440)
+            page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded")
+            page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
+            expect(page.locator("#story-change-report textarea, #story-change-report input")).to_have_value(
+                "Gemeinsames Studio-Projekt geladen", timeout=60000)
+            select_studio_tab(page, "Native Interaktionsabläufe")
             status = page.locator("#native-project-report textarea, #native-project-report input")
             steps = page.locator("#native-action-steps textarea, #native-action-steps input")
 

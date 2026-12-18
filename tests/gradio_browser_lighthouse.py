@@ -57,7 +57,8 @@ def screen_image_point(rect, natural_size, point):
 
 def visible_preview(page, element_id):
     """Bring the Gradio image block into view before waiting for its lazy image."""
-    from playwright.sync_api import expect
+    from studio_browser_tabs import select_studio_tab
+from playwright.sync_api import expect
 
     block = page.locator(f"#{element_id}")
     block.scroll_into_view_if_needed(timeout=30000)
@@ -240,7 +241,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             def load(path: Path):
                 page.goto("http://127.0.0.1:7860/", wait_until="domcontentloaded", timeout=30000)
                 page.locator("#studio-project-file input[type=file]").set_input_files(str(path))
-                page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+                select_studio_tab(page, "Native Interaktionsabläufe")
                 expect(status).to_have_value(re.compile("Story, Actors, Costumes und Interaktionen gemeinsam geladen"),
                                              timeout=60000)
                 expect(page.locator("#story-change-report textarea, #story-change-report input")).to_have_value(
@@ -257,7 +258,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
                 download.value.save_as(str(path))
 
             load(fixture)
-            page.get_by_role("tab", name="Rätsel", exact=True).click()
+            select_studio_tab(page, "Rätsel")
             recipe_title = page.locator("#story-recipe-title textarea, #story-recipe-title input")
             recipe_first = page.locator("#story-recipe-first textarea, #story-recipe-first input")
             recipe_second = page.locator("#story-recipe-second textarea, #story-recipe-second input")
@@ -277,7 +278,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             page.get_by_role("button", name="Geprüfte Änderung jetzt übernehmen", exact=True).click()
             expect(story_report).to_have_value(re.compile("ÜBERNOMMEN:.*recipe RepairFuse", re.S), timeout=30000)
             expect(recipe_result).to_have_value("Reparierte Sicherung", timeout=30000)
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+            select_studio_tab(page, "Native Interaktionsabläufe")
             sync_story()
             report["recipe_edited_and_synced"] = True
             # Selecting an unrelated room for interaction editing must not
@@ -964,13 +965,13 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
             report["edited_and_saved"] = True
 
             load(edited)
-            page.get_by_role("tab", name="Rätsel", exact=True).click()
+            select_studio_tab(page, "Rätsel")
             expect(recipe_title).to_have_value("Sicherung erfolgreich repariert.", timeout=30000)
             expect(recipe_first).to_have_value(re.compile("^Defekte Sicherung"), timeout=30000)
             expect(recipe_second).to_have_value(re.compile("^Draht"), timeout=30000)
             expect(recipe_result).to_have_value("Reparierte Sicherung", timeout=30000)
             report["recipe_edited_and_reopened"] = True
-            page.get_by_role("tab", name="Native Interaktionsabläufe").click()
+            select_studio_tab(page, "Native Interaktionsabläufe")
             expect(placement_actor).to_have_value("SpeakerHarborMaster", timeout=30000)
             expect(placement_room).to_have_value("Harbor", timeout=30000)
             expect(placement_x).to_have_value("168", timeout=30000)
