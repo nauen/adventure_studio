@@ -57,8 +57,7 @@ def screen_image_point(rect, natural_size, point):
 
 def visible_preview(page, element_id):
     """Bring the Gradio image block into view before waiting for its lazy image."""
-    from studio_browser_tabs import select_studio_tab
-from playwright.sync_api import expect
+    from playwright.sync_api import expect
 
     block = page.locator(f"#{element_id}")
     block.scroll_into_view_if_needed(timeout=30000)
@@ -177,6 +176,7 @@ def run(fixture: Path, evidence: Path, scummc: Path) -> None:
     if expected_native == original_native:
         raise AssertionError("Browser edit must make an actual project change")
     from playwright.sync_api import expect, sync_playwright
+    from studio_browser_tabs import select_studio_tab
 
     report = {"passed": False, "browser_run_context": run_context()}
     with sync_playwright() as playwright:
