@@ -150,9 +150,11 @@ def play(archive, output):
     pcm=output/'scummvm-audio.pcm'
     audio_env={**os.environ,"SDL_AUDIODRIVER":"disk","SDL_DISKAUDIOFILE":str(pcm.resolve())}
     with (output/'scummvm.log').open('w') as log:
-        process=subprocess.Popen(['scummvm','--subtitles','--gfx-mode=surfacesdl','--no-aspect-ratio','--scale-factor=2',
-                                  '--config='+str(output.resolve()/'scummvm.ini'), '--path='+str(data.resolve()),'tentacle'],
-                                 stdout=log, stderr=subprocess.STDOUT,env=audio_env)
+        command=['scummvm','--subtitles','--no-aspect-ratio','--scale-factor=2',
+                 '--config='+str(output.resolve()/'scummvm.ini'), '--path='+str(data.resolve())]
+        if renderer:=os.environ.get("LH_SCUMM_RENDERER"):
+            command.append('--gfx-mode='+renderer)
+        process=subprocess.Popen([*command,'tentacle'],stdout=log,stderr=subprocess.STDOUT,env=audio_env)
         try:
             harbor=await_frame('01-harbor',lambda im:room_is(im,'Harbor'),40)
             time.sleep(2)
@@ -248,7 +250,9 @@ def play(archive, output):
                         and not room_is(im,'LanternRoom'),40)
             assert process.wait(timeout=45)==0
         except BaseException:
-            if process.poll() is None: frame('failure')
+            if process.poll() is None:
+                frame('failure')
+            print((output/'scummvm.log').read_text(errors='replace')[-3500:],flush=True)
             raise
         finally:
             if process.poll() is None:
