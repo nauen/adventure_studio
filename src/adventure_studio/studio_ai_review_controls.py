@@ -14,7 +14,7 @@ def build_ai_review_controls(gr, ai_button, ai_request, import_button, imported_
     with gr.Accordion("Ein vorgeschlagenes Feld bearbeiten", open=False):
         entry = gr.Dropdown(label="Vorgeschlagene Änderung", choices=[], elem_id="story-ai-entry")
         field = gr.Dropdown(label="Feld ändern", choices=[], elem_id="story-ai-field")
-        value = gr.Textbox(label="Neuer Feldwert", elem_id="story-ai-value")
+        value = gr.Textbox(label="Neuer Feldwert", interactive=False, elem_id="story-ai-value")
         change = gr.Button("Feldwert im Entwurf ändern")
     with gr.Row():
         verify = gr.Button("Auswahl prüfen")
@@ -24,12 +24,12 @@ def build_ai_review_controls(gr, ai_button, ai_request, import_button, imported_
 
     def cleared(message):
         return (None, None, "", gr.update(choices=[], value=[]),
-                gr.update(choices=[], value=None), gr.update(choices=[], value=None), "", message)
+                gr.update(choices=[], value=None), gr.update(choices=[], value=None), gr.update(value="", interactive=False), message)
 
     def shown(draft, details):
         options = choices(draft)
         return (draft, None, details, gr.update(choices=options, value=[]),
-                gr.update(choices=options, value=None), gr.update(choices=[], value=None), "",
+                gr.update(choices=options, value=None), gr.update(choices=[], value=None), gr.update(value="", interactive=False),
                 "Noch nichts übernommen. Wähle die gewünschten Änderungen aus.")
 
     def from_provider(raw, request):
@@ -47,10 +47,12 @@ def build_ai_review_controls(gr, ai_button, ai_request, import_button, imported_
 
     def fields(draft, index):
         options = editable_fields(draft, index) if draft is not None and index is not None else []
-        return gr.update(choices=options, value=None), ""
+        return gr.update(choices=options, value=None), gr.update(value="", interactive=False)
 
     def read_field(draft, index, key):
-        return field_value(draft, index, key) if draft is not None and index is not None and key else ""
+        if draft is not None and index is not None and key:
+            return gr.update(value=field_value(draft, index, key), interactive=True)
+        return gr.update(value="", interactive=False)
 
     def edit(draft, index, key, new_value, old_details):
         if draft is None or index is None or not key:

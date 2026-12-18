@@ -51,7 +51,11 @@ def run(output):
             from gradio_browser_v6_costume_preload import select
             select(page, "story-ai-entry", "Anlegen/Ändern: placement · Badge")
             select(page, "story-ai-field", "x")
-            page.locator("#story-ai-value textarea, #story-ai-value input").fill("124")
+            editor = page.locator("#story-ai-value textarea, #story-ai-value input")
+            expect(editor).to_have_value("112")
+            editor.fill("124")
+            editor.press("Tab")
+            expect(editor).to_have_value("124")
             page.get_by_role("button", name="Feldwert im Entwurf ändern").click()
             expect(result).to_have_value(re.compile("Entwurf geändert"))
             page.get_by_role("button", name="Auswahl prüfen", exact=True).click()
