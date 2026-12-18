@@ -17,8 +17,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/${{ github.repository }}/actions/artifacts/17223114839/zip" >/tmp/evidence.zip
-          echo '9d3cfb18742f78550c97171e7fb9bfd717b4e98bb80d45a5e608922c7c49b95d  /tmp/evidence.zip' | sha256sum -c
+          gh api "repos/${{ github.repository }}/actions/artifacts/17226875243/zip" >/tmp/evidence.zip
+          echo 'aa315c4f49f35da161d5256829d10fac885a0e3ef34a0c22876f3a1fffc35af2  /tmp/evidence.zip' | sha256sum -c
           python - <<'PY'
           import base64, io, zipfile
           from PIL import Image
@@ -30,9 +30,8 @@ jobs:
               print("WORKSHOP_USE_RULES",workshop.get("use_rules"))
               target=next(h for h in workshop["hotspots"] if h["id"]=="DoorLocalRestorePower")
               print("POWER_TARGET", {k:v for k,v in target.items() if "pixel" not in k})
-              print("BOX_SAMPLE", {f: list(Image.open(io.BytesIO(archive.read("scummvm-"+f+".png"))).convert("RGB").crop((240,384,272,416)).getcolors())[:20] for f in ("recipe-before","05-power")})
               canvas = Image.new("RGB",(640,400))
-              for idx, f in enumerate(["04-fuse-repaired","recipe-before","05-power","failure"]):
+              for idx, f in enumerate(["06-machine","07-lantern","08-light","failure"]):
                   a=Image.open(io.BytesIO(archive.read("scummvm-"+f+".png")))
                   canvas.paste(a.crop((192,184,832,584)).resize((320,200),Image.Resampling.NEAREST), (idx%2*320,idx//2*200))
               stream=io.BytesIO()
