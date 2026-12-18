@@ -303,12 +303,22 @@ def dress(im, room):
     rng = Random(271 + len(room))
     w,h = im.size
     if room == 'Harbor':
+        # Repaint the distance, then composite the near building back on
+        # top so sea spray cannot erase parts of its wall and threshold.
+        building=im.copy()
+        silhouette=Image.new("L",im.size)
+        ImageDraw.Draw(silhouette).polygon([(185,66),(221,42),(269,42),(309,66),(298,67),
+                                            (298,114),(261,114),(261,121),(229,121),
+                                            (229,114),(197,114),(197,66)],fill=255)
         poly(d, [(0,44),(15,41),(46,62),(61,56),(73,68),(105,64),(157,79),(0,86)], '#2a3948')
         poly(d, [(88,75),(114,64),(140,65),(158,56),(175,61),(197,48),(215,53),(222,73),
                  (283,81),(312,75),(373,63),(390,64),(418,76),(0+w,74),(0+w,81),(0,86)], '#405a61')
         _water(d,rng,w,84,108)
         _boat(d,8,98,.85)
         _boat(d,119,82,.29,True)
+        im.paste(building,mask=silhouette)
+        poly(d,[(118,113),(133,108),(146,111),(146,122),(120,125)],WOOD,INK)
+        d.line((119,113,144,111),fill=WARM)
         d.line((13,108,5,129),fill='#af936c',width=2)
         d.line((62,109,91,123),fill='#af936c')
         for x,y in [(15,132),(113,122),(178,126),(293,128),(317,122)]:
@@ -328,6 +338,8 @@ def dress(im, room):
         d.line([(39,73),(54,74),(54,67),(70,60),(81,52)], fill='#d7bd85',width=2)
         d.ellipse((66,56,71,61), outline=RUST)
         d.line((20,95,88,95),fill=GOLD)
+        poly(d,[(68,111),(101,108),(104,113),(71,118)],WOOD,INK)
+        d.line((71,114,101,110),fill=WARM)
         for x,y in [(23,95),(42,94),(65,92),(76,91)]:
             d.line((x,y,x+3,y+12),fill=WARM,width=2)
             d.ellipse((x+2,y+7,x+7,y+11),outline=INK)
@@ -409,14 +421,14 @@ def frame_lighting(image, room):
 def finale():
     """Different scale from the playable harbor, for the ferry's answer."""
     rng=Random(1701)
-    im=Image.new('RGB',(320,144)); d=ImageDraw.Draw(im)
+    im=Image.new('RGB',(320,200)); d=ImageDraw.Draw(im)
     for y in range(90):
         d.line((0,y,319,y),fill=(22+y//3,34+y//3,48+y//3))
     for _ in range(220):
         x,y=rng.randrange(320),rng.randrange(4,86); a=rng.randrange(5,70)
         d.line((x,y,x+a,y),fill=rng.choice((NIGHT,BLUE,'#344e5b','#3e5965')))
-    d.rectangle((0,88,319,143),fill=SEA)
-    _water(d,rng,320,91,142)
+    d.rectangle((0,88,319,199),fill=SEA)
+    _water(d,rng,320,91,199)
     poly(d,[(0,143),(0,93),(23,81),(50,84),(66,73),(104,79),(120,97),
             (97,112),(63,127),(36,143)], '#162a35', INK)
     poly(d,[(10,113),(35,90),(63,79),(90,84),(75,96),(45,107)], STONE)
@@ -438,4 +450,9 @@ def finale():
     for x,y in ((217,108),(241,102),(267,111),(275,108)):
         d.line((x,y,x+13,y),fill='#c5a770')
     _boat(d,200,101,.76,True)
+    for y in range(148,200):
+        fade=(y-148)/51
+        for x in range(320):
+            color=im.getpixel((x,y))
+            d.point((x,y),fill=tuple(round(c*(1-fade*.84)) for c in color))
     return frame_lighting(im,'Finale')

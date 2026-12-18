@@ -1,5 +1,7 @@
 """Follow the authored Lighthouse solution using only Stock ScummVM input."""
+from array import array
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -118,9 +120,11 @@ def play(archive, output):
             if close(im.getpixel((left+1,top+1)),workshop_model.palette[col]):
                 correct+=1
         return bool(candidates) and correct >= len(candidates)*.70
+    pcm=output/'scummvm-audio.pcm'
+    audio_env={**os.environ,"SDL_AUDIODRIVER":"disk","SDL_DISKAUDIOFILE":str(pcm.resolve())}
     with (output/'scummvm.log').open('w') as log:
-        process=subprocess.Popen(['scummvm','--subtitles','--path='+str(data.resolve()),'tentacle'],
-                                 stdout=log, stderr=subprocess.STDOUT)
+        process=subprocess.Popen(['scummvm','--subtitles','--no-aspect-ratio','--scale-factor=2', '--path='+str(data.resolve()),'tentacle'],
+                                 stdout=log, stderr=subprocess.STDOUT,env=audio_env)
         try:
             harbor=await_frame('01-harbor',lambda im:room_is(im,'Harbor'),40)
             assert different(harbor,Image.new('RGB',harbor.size,(0,0,0)),(192,184,832,450))>30000
@@ -191,7 +195,19 @@ def play(archive, output):
             if process.poll() is None:
                 process.terminate()
                 process.wait(timeout=6)
-    (output/'completed.json').write_text(json.dumps({'passed':True,'ending':'ferry answers','tested_locked_brake':True,'engine':'stock ScummVM'}))
+    def audible(f, begin, end):
+        f.seek(begin)
+        sample=array('h')
+        sample.frombytes(f.read(end-begin))
+        return len(sample)>4096 and sum(abs(s)>512 for s in sample)>1024
+
+    with pcm.open('rb') as f:
+        end=pcm.stat().st_size
+        assert audible(f,0,min(end,1500000)), "No native sound in the opening"
+        assert audible(f,max(0,end-1400000),end), "No native sound in the finale"
+    pcm.unlink()
+    (output/'completed.json').write_text(json.dumps({'passed':True,'ending':'ferry answers',
+        'tested_locked_brake':True,'opening_and_finale_audible':True,'engine':'stock ScummVM'}))
 
 
 if __name__=='__main__':
