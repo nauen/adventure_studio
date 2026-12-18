@@ -17,16 +17,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/${{ github.repository }}/actions/artifacts/17223953789/zip" >/tmp/evidence.zip
-          echo 'a89d78648b21aa0ad502afbdf96bbbb7f230b9857eb6e2afa46e857fe97f3d68  /tmp/evidence.zip' | sha256sum -c
+          gh api "repos/${{ github.repository }}/actions/artifacts/17223114839/zip" >/tmp/evidence.zip
+          echo '9d3cfb18742f78550c97171e7fb9bfd717b4e98bb80d45a5e608922c7c49b95d  /tmp/evidence.zip' | sha256sum -c
           python - <<'PY'
           import base64, io, zipfile
           from PIL import Image
           with zipfile.ZipFile('/tmp/evidence.zip') as archive:
               print(archive.namelist())
+              import json
+              raw=json.loads(archive.read("game/project.json"))
+              workshop=next(r for r in raw["rooms"] if r["name"]=="Workshop")
+              print("WORKSHOP_USE_RULES",workshop.get("use_rules"))
+              target=next(h for h in workshop["hotspots"] if h["id"]=="DoorLocalRestorePower")
+              print("POWER_TARGET", {k:v for k,v in target.items() if "pixel" not in k})
+              print("BOX_SAMPLE", {f: list(Image.open(io.BytesIO(archive.read("scummvm-"+f+".png"))).convert("RGB").crop((240,384,272,416)).getcolors())[:20] for f in ("power-before","05-power")})
               canvas = Image.new("RGB",(640,400))
-              for idx, f in enumerate(["01-harbor","03-workshop","05-power","06-machine"]):
-                  a=Image.open(io.BytesIO(archive.read("native/scummvm-"+f+".png")))
+              for idx, f in enumerate(["04-fuse-repaired","power-before","05-power","failure"]):
+                  a=Image.open(io.BytesIO(archive.read("scummvm-"+f+".png")))
                   canvas.paste(a.crop((192,184,832,584)).resize((320,200),Image.Resampling.NEAREST), (idx%2*320,idx//2*200))
               stream=io.BytesIO()
               canvas.quantize(colors=48).save(stream,format="PNG",optimize=True)
