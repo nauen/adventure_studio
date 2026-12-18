@@ -1,0 +1,55 @@
+name: Release core regression by deterministic module shards
+on:
+  push:
+    branches: [qualification/release-core-shards]
+permissions:
+  contents: read
+jobs:
+  units:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'Pillow>=10,<13'
+      - name: Discover and execute the exact selected unittest modules
+        env:
+          PYTHONPATH: src:tests
+          SHARD: ${{ matrix.shard }}
+        run: |
+          python -u - <<'PY'
+          import faulthandler
+          import os
+          from pathlib import Path
+          import unittest
+          faulthandler.dump_traceback_later(300, repeat=True)
+          paths = sorted(Path("tests").glob("test*.py"))
+          assert not list(Path("tests").glob("*/__init__.py")), "Nested discovery needs explicit coverage"
+          chosen = paths[int(os.environ["SHARD"])::6]
+          loader = unittest.TestLoader()
+          suite = unittest.TestSuite(loader.loadTestsFromName(p.stem) for p in chosen)
+          print(f"Included {len(chosen)} of {len(paths)} test files; {suite.countTestCases()} cases", flush=True)
+          success = unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
+          raise SystemExit(0 if success else 1)
+          PY
+  continuity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python .github/scripts/check_completion.py --self-test
+          python .github/scripts/check_completion.py --progress
+          python .agents/skills/continuous-development/scripts/check_limits.py --self-test
+          git fetch --no-tags --depth=1 origin 10c9182a8caa46d219212024aadde788467c5a5a
+          python .agents/skills/continuous-development/scripts/check_limits.py --baseline 10c9182a8caa46d219212024aadde788467c5a5a --directory src/adventure_studio --strict
+          python scripts/render_scummc_studio_crosswalk.py --check
