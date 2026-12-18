@@ -16,7 +16,7 @@ jobs:
           python-version: '3.12'
       - name: Install Studio and real Chrome automation
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          python -m pip install -e '.[studio]' 'gradio==6.33.0' 'playwright>=1.55,<2'
           command -v google-chrome || command -v google-chrome-stable
       - name: Restore previously downloaded Ubuntu packages
         uses: actions/cache/restore@v4
@@ -123,7 +123,7 @@ jobs:
       - name: Install Studio and real Chrome for Station authoring
         if: ${{ matrix.reference == 'station' }}
         run: |
-          python -m pip install -e '.[studio]' 'playwright>=1.55,<2'
+          python -m pip install -e '.[studio]' 'gradio==6.33.0' 'playwright>=1.55,<2'
           command -v google-chrome || command -v google-chrome-stable
       - name: Restore previously downloaded Ubuntu packages
         uses: actions/cache/restore@v4
