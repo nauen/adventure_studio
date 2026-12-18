@@ -1945,7 +1945,7 @@ def import_object_state_image(raw: str, room_name: str, hotspot_id: str, png_pat
         raise ValueError(f"Bildzustand muss zwischen 1 und {MAX_OBJECT_IMAGE_STATE} liegen.")
     if state > 2 and hotspot.image_state(state - 1) is None:
         raise ValueError(f"Zuerst Bildzustand {state - 1} hinzufügen.")
-    if state == 2 and (hotspot.pickup or hotspot.exit_destination is not None
+    if state == 2 and hotspot.open_sprite_pixels is None and (hotspot.pickup or hotspot.exit_destination is not None
                        or hotspot.talk_lines or any(r.speaker_id == hotspot.id for r in room.talk_rules)
                        or any(r.target_id == hotspot.id for r in room.use_rules)):
         raise ValueError("Eigenes IM02 benötigt ein Dekorationsobjekt ohne Use-Regel oder Ausgang")
@@ -1974,6 +1974,10 @@ def import_object_state_image(raw: str, room_name: str, hotspot_id: str, png_pat
         updated = replace(updated, indexed_sprite_states=tuple(
             selected for selected in hotspot.indexed_sprite_states if selected != state
         ))
+    if state == 2 and hotspot.open_sprite_pixels is not None and (
+            hotspot.exit_destination is not None or any(r.target_id == hotspot.id for r in room.use_rules)):
+        # An existing native open state is artwork, not a new game action.
+        updated = replace(updated, indexed_sprite_states=tuple(sorted(set(updated.indexed_sprite_states) | {2})))
     rooms = tuple(replace(r, hotspots=tuple(updated if h.id == hotspot_id else h
                                             for h in r.hotspots)) if r.name == room_name else r
                   for r in document.rooms)
@@ -4504,12 +4508,18 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                     hotspot = replace(hotspot, x=old_hotspot.x, y=old_hotspot.y,
                                       authored_exit_position=True)
             if old_hotspot.open_sprite_pixels is not None and (hotspot.open_sprite_pixels is None or 2 in indexed_states):
+                existing_native_state = (hotspot.open_sprite_pixels is not None
+                                         and hotspot.exit_destination == old_hotspot.exit_destination
+                                         and any(r.target_id == hotspot.id for r in room.use_rules)
+                                         == any(r.target_id == old_hotspot.id for r in previous.use_rules))
+                restricted_target = (hotspot.pickup or hotspot.exit_destination is not None
+                                     or hotspot.talk_lines
+                                     or any(r.speaker_id == hotspot.id for r in room.talk_rules)
+                                     or any(r.target_id == hotspot.id for r in room.use_rules)
+                                     or any(r.target_id == old_hotspot.id for r in previous.use_rules)
+                                     or old_hotspot.exit_destination is not None)
                 if ((hotspot.width, hotspot.height) != (old_hotspot.width, old_hotspot.height)
-                        or hotspot.sprite_pixels is None or hotspot.pickup or hotspot.exit_destination is not None
-                        or hotspot.talk_lines or any(r.speaker_id == hotspot.id for r in room.talk_rules)
-                        or any(r.target_id == hotspot.id for r in room.use_rules)
-                        or any(r.target_id == old_hotspot.id for r in previous.use_rules)
-                        or old_hotspot.exit_destination is not None):
+                        or hotspot.sprite_pixels is None or (restricted_target and not existing_native_state)):
                     raise ValueError(f"Story changed native IM02 target: {room.name}/{hotspot.id}")
                 try:
                     opened = saved_sprite_indices(old_hotspot.open_sprite_pixels, 2)
