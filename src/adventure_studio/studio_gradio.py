@@ -64,7 +64,7 @@ from .studio_native_device_sound_controls import build_device_sound_controls
 from .studio_walkbox_exchange_controls import build_walkbox_exchange_controls
 from .studio_walkbox_flag_controls import build_walkbox_flag_controls
 from .studio_walkbox_scaling_controls import build_walkbox_scaling_controls
-from .story_ai import preview_ai_response, propose_story_change
+from .studio_ai_review_controls import build_ai_review_controls
 from .studio_service import (accept_proposal, add_named_inventory_recipe, add_room_item, change_item, change_item_giver,
                              change_dialogue_line, change_dialogue_facing, extend_dialogue_line, save_dialogue_topic,
                              add_dialogue_choice, change_dialogue_choice, extend_dialogue_choice,
@@ -473,20 +473,6 @@ def make_app():
             raise gr.Error("Koordinaten müssen ganze Zahlen sein")
         return propose(change_position, raw, item_id, int(x), int(y))
 
-    def propose_ai(raw, request):
-        from .ai_provider import generate_openai_operations
-        try:
-            proposal = propose_story_change(raw, request, generate_openai_operations)
-            return proposal, "KI-VORSCHAU – noch nicht übernommen:\n" + report_text(proposal.edit.report)
-        except ValueError as error:
-            raise gr.Error(str(error)) from error
-
-    def propose_imported(raw, response_json):
-        try:
-            proposal = preview_ai_response(raw, response_json)
-            return proposal, "IMPORTIERTE VORSCHAU – noch nicht übernommen:\n" + report_text(proposal.edit.report)
-        except (ValueError, TypeError) as error:
-            raise gr.Error(str(error)) from error
 
     def choose_pixel(raw, scene_id, item_id, evt: gr.SelectData):
         if not item_id or item_id not in {id_ for _, id_ in room_items(raw, scene_id)}:
@@ -1305,7 +1291,7 @@ def make_app():
         language_expansion = gr.State(None)
         language_expansion_owner = gr.State(None)
         with gr.Row():
-            story_file = gr.File(label="Story-JSON öffnen", file_types=[".json"], type="filepath")
+            story_file = gr.File(label="Story-JSON öffnen", file_types=[".json"], type="filepath", elem_id="studio-story-file")
             export_button = gr.Button("Geprüfte Story exportieren", variant="primary")
             download = gr.File(label="Story herunterladen")
         with gr.Row():
@@ -1330,8 +1316,8 @@ def make_app():
             scummc_path = gr.Textbox(label="ScummC-Installationsordner (in Codespaces automatisch)",
                                      value=os.environ.get("ADVENTURE_STUDIO_SCUMMC", ""), placeholder="/opt/scummc",
                                      elem_id="studio-scummc-path")
-            game_export_button = gr.Button("SCUMM-ZIP bauen")
-            game_download = gr.File(label="Spielbares Adventure herunterladen")
+            game_export_button = gr.Button("SCUMM-ZIP bauen", elem_id="studio-story-game-export")
+            game_download = gr.File(label="Spielbares Adventure herunterladen", elem_id="studio-story-game-download")
         overview = gr.Markdown()
         with gr.Tab("Projektübersicht"):
             catalog_summary = gr.Markdown()
@@ -1529,13 +1515,14 @@ def make_app():
                 dialogue_new_speaker = gr.Dropdown(label="Sprecher der neuen Zeile (leer: bisheriger Sprecher)")
             dialogue_extend = gr.Button("Antwort mit neuem Knoten fortsetzen: Änderung prüfen")
         with gr.Tab("KI-Story-Regie"):
-            gr.Markdown("Beschreibe die gewünschte Änderung. Die KI erzeugt nur Datenoperationen; Story-Solver und SCUMM-Compiler prüfen sie. **Erst der Button unten übernimmt Änderungen.** Für den kostenpflichtigen API-Aufruf müssen `OPENAI_API_KEY` und `pip install -e '.[studio,ai]'` konfiguriert sein.")
+            gr.Markdown("Beschreibe die gewünschte Änderung. Die KI erzeugt nur Datenoperationen; Story-Solver und SCUMM-Compiler prüfen sie. **Wähle die gewünschten Änderungen aus, prüfe sie und übernimm nur diese Auswahl.** Für den kostenpflichtigen API-Aufruf müssen `OPENAI_API_KEY` und `pip install -e '.[studio,ai]'` konfiguriert sein.")
             ai_request = gr.Textbox(label="Was soll sich in der Story ändern?", lines=5,
                                     placeholder="Im Hafen steht ein kaputter Kühlschrank mit einer verschimmelten Ananas. Stelle ihn links neben die Tür.")
             ai_button = gr.Button("Mit KI Vorschlag erstellen")
             with gr.Accordion("Für andere KI-Anbieter: JSON-Operationen importieren", open=False):
                 imported_json = gr.Textbox(label="Deklarative Operations-JSON", lines=5)
                 import_button = gr.Button("JSON-Vorschlag deterministisch prüfen")
+            bind_ai_review = build_ai_review_controls(gr, ai_button, ai_request, import_button, imported_json)
         with gr.Tab("Native Interaktionsabläufe"):
             gr.Markdown("Objekt-Verben mit Actor-Animationen, Pausen und Objektzuständen verknüpfen. **Story synchronisieren** erzeugt Räume aus deiner aktuellen Story und überträgt ausdrücklich nur Actors, Costumes und native Aktionsregeln aus dem geladenen Projekt. Andere native Raumänderungen werden dabei nicht übernommen. Bei inkompatiblen Referenzen wird abgebrochen.")
             native_state = gr.State(None)
@@ -3011,8 +2998,9 @@ def make_app():
             raw, *rest = load_file(file_path)
             return (raw, None, *rest)
 
+        story_review_queue = "story-review-commit"
         story_file.change(load_and_clear, inputs=[story_file, language_expansion],
-                          outputs=[state, pending, *refreshed, report])
+                          outputs=[state, pending, *refreshed, report], concurrency_id=story_review_queue)
         scene_select.input(scene_fields, inputs=[state, scene_select], outputs=[scene_title, scene_description])
         scene_select.input(safe_render_scene, inputs=[state, scene_select], outputs=[preview])
         def update_room_objects(raw, scene_id):
@@ -3141,9 +3129,9 @@ def make_app():
                                dialogue_new_node_text, dialogue_new_speaker], [pending, report])
         save_position.click(propose_position, [state, position_item, position_x, position_y],
                             [pending, report])
-        ai_button.click(propose_ai, [state, ai_request], [pending, report])
-        import_button.click(propose_imported, [state, imported_json], [pending, report])
-        confirm_button.click(confirm, [state, pending], [state, pending, *refreshed, report])
+        bind_ai_review(state, pending, refreshed, report, confirm, story_review_queue)
+        confirm_button.click(confirm, [state, pending], [state, pending, *refreshed, report],
+                             concurrency_id=story_review_queue)
         export_button.click(export_story, inputs=[state], outputs=[download])
         translations_button.click(export_translations, inputs=[state, source_language], outputs=[translations_download])
         translation_validate_button.click(validate_translations, inputs=[state, translation_file],
