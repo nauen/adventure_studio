@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 16.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 18.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -69,7 +69,6 @@ Editor mehrere Text- und Wertebausteine zusammenstellen. Deutschsprachige
 Texte mit Sonderzeichen sind [am Desktop, Handy und im unveränderten
 ScummVM belegt](acceptance/V6_COMPOSED_ROOM_NOTICE_PLAN.md#deutsche-sonderzeichen).
 Beide Station-7-Enden und der Kontrollspielstand bleiben erhalten.
-Die Pflichtabnahme 2-V6 ist weiterhin offen (6 von 13 Pflichtabnahmen).
 
 **Objekte können eigene benannte Eigenschaften haben:** Im normalen
 Objekteditor „Prüfpflichtig“ oder eine andere Starteigenschaft zuweisen.
@@ -94,7 +93,6 @@ belegt beide Zweige und den gemeinsamen Folgeschritt.
 setzen, zurücksetzen und direkt als Ja/Nein-Bedingung nutzen. [Station 7
 am Desktop, Handy und in unverändertem ScummVM](acceptance/V6_NAMED_PUZZLE_FLAGS_PLAN.md#nachweis-im-regulären-studio)
 belegt zwei unabhängige Marken und den erhaltenen Zustand nach Laden.
-2-V6 bleibt offen.
 
 **Unbelegte Spielaktionen können je Verb anders reagieren:**
 Ein spielweiter Hintergrundablauf kann ein vorhandenes klassisches oder
@@ -368,27 +366,40 @@ unten. Nur nach tatsächlich belegter Phasenabnahme auf `abgenommen` setzen.
 | Phase | Status | Nachweis bzw. offenes Ziel |
 | --- | --- | --- |
 | 1 | abgenommen | [LH/PF/Vollregression](https://github.com/nauen/adventure_studio/actions/runs/46968475873), [ST/Core-Recheck](https://github.com/nauen/adventure_studio/actions/runs/46970766153), [Integration](https://github.com/nauen/adventure_studio/commit/7b1f448769056c8244dafe96bb0d2371fc12ddf5). |
-| 2 | in Arbeit | Die erfassten visuellen Autorenabläufe sind abgenommen; vollständige ScummC-v6-Abdeckung bleibt offen. |
-| 3 | offen | Cineastischer Editor als Gesamtphase nicht abgenommen. |
+| 2 | abgenommen | Grundfunktionen gemäß [ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md); Referenzspiele: [Professor](https://github.com/nauen/adventure_studio/actions/runs/50186212960/job/154771493502), [Station 7](https://github.com/nauen/adventure_studio/actions/runs/50191110161/job/154788392039), [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/50192637967/job/154793631599). |
+| 3 | abgenommen | [Station-7-Timeline im regulären Studio und in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/50191114197/job/154788406340); [Exporte und Laufzeitbelege](https://github.com/nauen/adventure_studio/actions/runs/50191114197/artifacts/17180372401). |
 | 4 | offen | KI-gestützter Gesamtworkflow nicht abgenommen. |
 | 5 | offen | Produktreife, Distribution und Release-Abnahme offen. |
 
-**1 von 5 Produktphasen vollständig abgenommen.**
+**3 von 5 Produktphasen vollständig abgenommen.**
 Für die detaillierte Zählung gilt die [Liste der Pflichtabnahmen](PRODUCT_ACCEPTANCE.md).
 `python .github/scripts/check_completion.py --progress` zählt die abgenommenen
 Abläufe je Phase. Beide Zählungen sind keine Schätzung des verbleibenden Aufwands
 oder der Kalenderzeit bis zur Fertigstellung.
 
-Für die **technische ScummC-v6-Abdeckung** gibt es noch keinen belastbaren
-Prozentwert. Die [Quellinventur](scumm-v6-reference/SCUMMC_COVERAGE.md)
-ist die Grundlage, enthält aber noch keine vollständige Zuordnung von
-Autorenschritten und Nachweisen. Erst danach gilt: belegte und im Studio
-nutzbare Pflichtfähigkeiten geteilt durch alle Pflichtfähigkeiten des
-v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
+Der [ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) trennt implementierte und getestete Grundfunktionen von Varianten und Zielgrenzen. Technische Einträge und PRs sind kein Maß für die Produktfertigstellung.
 
-## Jetzt – Phase 2: ScummC-v6-Lücken entlang von Autorenabläufen schließen
+## Jetzt – Phase 4: KI-Vorschlag prüfen und als spielbare Änderung übernehmen
 
-[Der ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) ordnet die Quellinventur konkreten Studiopfaden und ihren Nachweisen zu. Offene oder nur teilweise belegte Fähigkeiten in sinnvollen Autorenabläufen bearbeiten. Station 7 für Phase 3 konfliktfrei vorbereiten; die Phase-2-Abnahme bleibt Voraussetzung für den Phasenwechsel.
+**Paket 4-KI / 4-PLAY.** Im normalen Studio einen nachvollziehbaren KI-Vorschlag für Spiellogik und Ressourcen prüfen und bearbeiten. Nur ausdrücklich gewählte Änderungen übernehmen; abgelehnte Änderungen bleiben aus dem Projekt. Anschließend speichern, erneut öffnen, ohne manuelle Nacharbeit exportieren und in unverändertem ScummVM spielen. Vorhandene Studio-Funktionen und Referenzprojekte dafür wiederverwenden.
+
+### Offen
+
+- Den vollständigen Pfad zuerst am vorhandenen Studio prüfen und nur die nachgewiesenen Lücken für diesen Autorenablauf schließen.
+
+### Blocker
+
+- Noch kein durchgehender Abnahmenachweis für Prüfung, gezielte Übernahme und spielbaren Export.
+
+### Danach
+
+- **5-SETUP:** Das Studio in einer sauberen Umgebung anhand der dokumentierten Schritte starten und ein vorhandenes Projekt regulär öffnen und exportieren.
+
+## Historische Phase-3-Abnahme
+
+Die Station-7-Evakuierung wurde im normalen Timeline-Editor bearbeitet und erneut geöffnet. Desktop und Handy exportierten bytegleich. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/50191114197/job/154788406340) erreichte den notwendigen Endzustand auf Normalweg und mit Escape; die [Messung](https://github.com/nauen/adventure_studio/actions/runs/50191114197/artifacts/17180372401) unterscheidet den bearbeiteten Schnitt von der unveränderten Kontrolle.
+
+## Historische Phase-2-Teilpakete
 
 ### Erledigt: NPC-Sprechfolgen gezielt nachgeprüft
 
@@ -535,31 +546,6 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
   zu verändern. Die nächste Auswahl lädt die Alternative sichtbar neu.
   [Bytegleicher Desktop-/Handy-Export, Ressourcen-Log und beide Endläufe](https://github.com/nauen/adventure_studio/actions/runs/50171531738/artifacts/17171749214).
   [Umfang und Abnahme](acceptance/V6_CHARSET_RELEASE_PLAN.md).
-
-### Offen
-
-- Die vollständige Pflichtabnahme [2-V6](PRODUCT_ACCEPTANCE.md) bleibt offen.
-
-### Blocker
-
-- [Daily 49807654231](https://github.com/nauen/adventure_studio/actions/runs/49807654231)
-  meldet rote Core-, Chrome-Objekt-, Chrome-Dialog- und Leuchtturm-Jobs.
-  Core, Leuchtturm-Original-BOXD und der Objekt-Z-Masken-Browserpfad sind
-  gezielt nachabgenommen. Der alte Dialog-Browserbefund war im gezielten
-  Nachlauf nicht reproduzierbar. Keine vollständige Tagesregression auf
-  aktuellem `main` nachgewiesen.
-
-### Danach
-
-- **Falsch priorisiert und zurückgestellt:** Feinstimmung im Entwurf
-  [#1030](https://github.com/nauen/adventure_studio/pull/1030).
-  Solche Vertiefungen sind keine nächste Phase-2-Arbeit.
-- **Nächstes Grundpaket noch nicht belegt.** Vor dem nächsten Produkt-PR
-  im bestehenden normalen Studio den ersten fehlenden durchgängigen Weg
-  zur Pflichtabnahme 2-V6 in der [Roadmap-Reihenfolge](roadmap.md) prüfen:
-  Spieloberfläche/Spielmenü, Figurenverhalten sowie Text/Hinweise. Nur einen
-  nachgewiesenen Grundblocker mit beobachtbarer Abnahme als nächstes
-  Paket eintragen. Das ist eine Auswahlentscheidung, kein Produktfortschritt.
 
 
 **Bisherige Teilnachweise:**
@@ -760,7 +746,7 @@ v6-Zielprofils. Nicht anhand der Zahl von Compiler-Namen oder PRs rechnen.
 - **Station 7:** [Laufende Musik zu einem Schlag springen oder mit gehaltenen Noten fortsetzen](acceptance/V6_INTERACTIVE_MUSIC_POSITION_PLAN.md). Im normalen Editor gespeichert und neu geöffnet. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/47524100034/artifacts/15935985130) unterscheidet hörbar beide Modi und bestätigt frühen und späten Escape sowie beide bisherigen Endläufe.
 - **Station 7:** [Laufende Musikphrase wiederholen und freigeben](acceptance/V6_INTERACTIVE_MUSIC_LOOP_PLAN.md). Im normalen Editor ganze Schläge samt Wiederholungszahl speichern und wieder öffnen. [Der exakt verlinkte Export](https://github.com/nauen/adventure_studio/actions/runs/47511408202/artifacts/15929428591) spielt zwei zusätzliche Wiederholungen; Escape beendet sie ohne Neustart. Beide bisherigen Endläufe bestanden.
 - **Station 7:** [Laufende Musik für Funk absenken und wieder anheben](acceptance/V6_INTERACTIVE_MUSIC_PLAN.md). Im normalen Editor speichern und wieder öffnen. [Der exakt verlinkte Export](https://github.com/nauen/adventure_studio/actions/runs/47508500054/artifacts/15928595073) spielt den späteren Ton ohne Neustart, stellt den Pegel auch nach Escape wieder her und erhält beide bisherigen Endläufe. Nächster Teilfall: Musikphrase wiederholen und freigeben.
-- **Leuchtturm:** [Rätsel reagieren auf tatsächlichen Inventarbesitz](acceptance/V6_INVENTORY_POSSESSION.md). Regulär angelegt, gespeichert, wieder geöffnet und exportiert; unverändertes ScummVM bestätigt die Reaktion vor Aufnahme, mit Draht und nach Verbrauch. [Inventaranzahl als Bedingung](acceptance/V6_INVENTORY_COUNT_PLAN.md) ist ebenfalls abgenommen: dieselbe Aktion reagiert in unverändertem ScummVM auf 2 → 4 → 3 Gegenstände. [Übergabe und Rückgabe durch eine Figur](acceptance/V6_INVENTORY_HANDOFF_PLAN.md) sind jetzt ebenfalls abgenommen, einschließlich nativem Laden, ausbleibendem Duplikat und ursprünglichem Rezept. Die Pflichtabnahme 2-V6 bleibt offen.
+- **Leuchtturm:** [Rätsel reagieren auf tatsächlichen Inventarbesitz](acceptance/V6_INVENTORY_POSSESSION.md). Regulär angelegt, gespeichert, wieder geöffnet und exportiert; unverändertes ScummVM bestätigt die Reaktion vor Aufnahme, mit Draht und nach Verbrauch. [Inventaranzahl als Bedingung](acceptance/V6_INVENTORY_COUNT_PLAN.md) ist ebenfalls abgenommen: dieselbe Aktion reagiert in unverändertem ScummVM auf 2 → 4 → 3 Gegenstände. [Übergabe und Rückgabe durch eine Figur](acceptance/V6_INVENTORY_HANDOFF_PLAN.md) sind jetzt ebenfalls abgenommen, einschließlich nativem Laden, ausbleibendem Duplikat und ursprünglichem Rezept.
 - **Station 7:** [Kostüm wechseln und Verkleidung als Rätselbedingung](acceptance/V6_RUNTIME_COSTUME_DISGUISE_PLAN.md) im regulären Editor abgenommen; Original → Verkleidung → stabil → Original in Stock ScummVM, beide Endläufe unverändert. [Bewegung als native Rätselbedingung](acceptance/V6_ACTOR_MOVEMENT_CONDITION_PLAN.md) ist ebenfalls nachgewiesen: Das Statuspanel reagiert auf denselben Roboter am Start, mitten auf dem Weg und am Ziel. Beide Endläufe bestanden. [Rätselbedingungen anhand tatsächlicher X/Y-Raumpositionen](acceptance/V6_ACTOR_POSITION_CONDITION_PLAN.md) sind jetzt im regulären Editor und in Stock ScummVM nachgewiesen, auch genau an beiden Grenzen. Beide Endläufe bestanden. [Rätselbedingungen anhand der tatsächlichen Blickrichtung](acceptance/V6_ACTOR_FACING_CONDITION_PLAN.md) sind ebenfalls abgenommen: West und Ost lösen getrennte Reaktionen aus, Nord keine. Die Position und die beiden ursprünglichen Endläufe bleiben unverändert. [Tatsächliche Anlaufposition verschobener Raumobjekte](acceptance/V6_OBJECT_POSITION_CONDITION_PLAN.md) im regulären Editor ergänzt und in Leuchtturm nativ geprüft.
 - **Leuchtturm:** [Rätselbedingungen anhand tatsächlicher Objektklassen](acceptance/V6_OBJECT_CLASS_CONDITION_PLAN.md) sind für die Anklickbarkeit nativ abgenommen. Vor der Sperre und nach Freigabe bewegt der Lichtschalter die Lampe, während der Sperre nicht; die passende Variante ist jeweils sichtbar. Beide Endläufe bestanden.
 - **Leuchtturm:** [Kameraschnitt und Schwenk im laufenden Spiel](acceptance/V6_CAMERA_CUT_PLAN.md) sind im regulären Editor abgenommen. Unverändertes ScummVM bestätigt direkte Bildwechsel, 29 unterscheidbare Zwischenpositionen beim Schwenk und denselben Endausschnitt nach Escape. Beide Endläufe bestanden. Weiter: Kamera und Figurenführung für zusammenhängende Szenen belegen; vollständige ScummC-v6-Abdeckung bleibt offen.
@@ -3052,7 +3038,7 @@ L07.1 integriert, kumulative Nachabnahme 20/20 GREEN. L07.2 #541 Core, Hub, Zykl
 
 ### Historischer Ausblick auf Phase 3
 
-PF06 und LH06 sind abgenommen. Die nächste eigenständige Produktphase ist Station 7 (ST06): die Evakuierung mit Kamera, Figur, Ton und Wartepunkten im normalen Timeline-Editor bearbeiten. Den bestehenden Vorbereitungszweig für die Abnahme nutzen; die vollständige Pflichtabnahme 2-V6 bleibt Voraussetzung für den Phasenwechsel.
+PF06 und LH06 waren bereits abgenommen. Station 7 (ST06) wurde parallel vorbereitet; Integration und formale Abnahme wurden bis zum Abschluss von 2-V6 zurückgestellt.
 
 ## Zuletzt integrierte Teilnachweise
 

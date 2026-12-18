@@ -72,7 +72,7 @@ Vier lokale Tests prüfen den Helfer mit dem echten Station-Ausgangsprojekt
 und synthetischen ZIP-Inhalten, darunter ein verlorener Timeline-Wert und
 abweichende Exportbytes. Das ist noch kein Timeline-Browser- oder Spielnachweis.
 
-### Vorbereitet: Zeitskala aus dem tatsächlichen Ablauf
+### Historische Vorbereitung: Zeitskala aus dem tatsächlichen Ablauf
 
 Die vorhandenen Kostüm- und Sprech-Timelines zeigen Bildfolgen; sie
 ersetzen noch keine Ton-, Figuren- und Kameraspuren für die Evakuierung.
@@ -182,8 +182,7 @@ des Stations-Replays: Nur bei einer ausdrücklich angegebenen
 geänderten Zielposition werden andere Messwerte erwartet.
 
 Der Browser wählt die gespeicherte Evakuierung anhand ihrer echten
-Bedingungsvariante. Exportgleichheit und der Durchlauf im
-unveränderten ScummVM sind für diesen aufgesetzten Stand offen.
+Bedingungsvariante. Der abschließende GitHub-Lauf bestätigte bytegleiche Desktop-/Handy-Exporte und prüfte genau diese Spieldaten in unverändertem ScummVM gegen den ursprünglichen Schnitt.
 
 Lokaler Chromium-Lauf bei 1440 und 430 Pixeln: vier vorhandene Schritte
 geändert, eine Verschiebung rückgängig gemacht und den zurückgesetzten
