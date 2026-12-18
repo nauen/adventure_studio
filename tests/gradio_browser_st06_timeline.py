@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import traceback
 import re
 import sys
 from tempfile import TemporaryDirectory
@@ -98,7 +99,11 @@ def run(output, *, export=True):
                 if export:
                     download(page, "native-game-export-button", "native-game-export-file", archive)
             except Exception:
-                page.screenshot(path=str(output / f"st06-{width}-failure.png"), timeout=10000)
+                traceback.print_exc()
+                try:
+                    page.screenshot(path=str(output / f"st06-{width}-failure.png"), timeout=8000)
+                except Exception:
+                    pass
                 (output / f"st06-{width}-aria.txt").write_text(page.locator("body").aria_snapshot())
                 raise
             finally:
