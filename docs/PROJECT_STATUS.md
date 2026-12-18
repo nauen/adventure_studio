@@ -386,26 +386,28 @@ Sie ersetzen nicht die gestalterische Abnahme eines Spiels. Die bisherigen
 Leuchtturm-, Professor- und Station-7-Downloads bleiben technische
 Referenzpakete und werden nicht als fertige Adventures angeboten.
 
-**Paket LH-KAPITEL.** Ein zusammenhängendes Leuchtturm-Kapitel mit eigenen
-Hintergründen, einer selbst gestalteten und animierten Spielfigur, gezeichneten
-Objektzuständen, Fenna als handelnder Nebenfigur und einem Rätsel, das sich
-aus der Rettung der Fähre ergibt. Reguläres Studio-Projekt öffnen, speichern,
-erneut öffnen und genau den unveränderten Export in ScummVM durchspielen.
+**Paket LH-KAPITEL, zweite Fassung.** Die Rettung der Fähre ein zweites Mal
+ausgestaltet: Fenna hat auswählbare Antworten; die Werkstatt und der
+Maschinenraum erzählen über Gegenstände von Maras Vater. Das Drehwerk
+hat eine sichtbare und hörbare Freigabe. Die Schluss-Einstellung wird
+bildfüllend mit eigener Musik und dem Signal der Fähre inszeniert.
 
-[Formaler Chrome-Roundtrip](https://github.com/nauen/adventure_studio/actions/runs/50291723624/job/155123264166): gespeichertes Projekt am Handy
-wieder geöffnet und bytegleich exportiert. [Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/50296029470/job/155137881298)
-spielte den unveränderten Export von Fenna über die Werkstatt bis zum
-Leuchtfeuer und zurück zum tatsächlichen Ende.
-[Spiel und Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50296029470/artifacts/17226429434) und [Spielbilder](https://github.com/nauen/adventure_studio/actions/runs/50296029470/artifacts/17226926278) sind verfügbar.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50351036683/artifacts/17251257368) · [Spielbilder](https://github.com/nauen/adventure_studio/actions/runs/50351036683/artifacts/17252455102).
+[Abnahme](https://github.com/nauen/adventure_studio/actions/runs/50351036683/job/155328047526): regulär speichern, bei 430 px wieder öffnen, bytegleich
+exportieren. Genau dieser Export läuft bis zum Ende in unverändertem
+ScummVM. Zustandswechsel, Bildstreifen in allen vier Räumen und der vom
+Interpreter ausgegebene Ton sind separat geprüft.
 
 ### Offen
 
-- Gestalterische Rückmeldung zum spielbaren Kapitel; CI ersetzt dieses Urteil nicht.
+- Gestalterische Wirkung beim eigenen Spielen beurteilen. Die technische
+  Abnahme bescheinigt keinen Gleichstand mit einem kommerziellen Vollspiel.
 
 ### Danach
 
-- Das Feedback zu diesem Kapitel in die Gestaltung und Bedienung einarbeiten,
-  bevor weitere technische Referenzspiele künstlerisch ausgebaut werden.
+- Wenn die Geschichte oder die Inszenierung noch nicht tragen, die
+  betreffende Szene desselben Kapitels weiterentwickeln statt neue
+  technische Referenzspiele auszubauen.
 
 ## Historische 5-BUILD-Abnahme
 
