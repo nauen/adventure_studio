@@ -1,0 +1,16 @@
+name: "Qualification: BUILD documentation"
+on:
+  push:
+    branches: [qualification/clean-build-docs]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python .github/scripts/check_completion.py --self-test
+          python .github/scripts/check_completion.py --progress | tee "$RUNNER_TEMP/progress.txt"
+          grep -F '12/13 abgenommen' "$RUNNER_TEMP/progress.txt"
+          python scripts/render_scummc_studio_crosswalk.py --check
