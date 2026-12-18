@@ -1,10 +1,12 @@
 """Check missing compiler guidance and successful retry in the installed Studio."""
 import json
+import re
 from pathlib import Path
 import sys
 
 from playwright.sync_api import expect, sync_playwright
-from gradio_browser_v6_costume_preload import download, open_project
+from gradio_browser_v6_costume_preload import download
+from studio_browser_tabs import select_studio_tab
 
 
 def run(source, output):
@@ -12,7 +14,12 @@ def run(source, output):
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--no-sandbox"])
         page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
         page.set_default_timeout(60000)
-        open_project(page, source, False)
+        page.goto('http://127.0.0.1:7860/', wait_until='domcontentloaded')
+        page.locator('#studio-project-file input[type=file]').set_input_files(str(source))
+        expect(page.locator('#story-change-report textarea')).to_have_value('Gemeinsames Studio-Projekt geladen', timeout=60000)
+        select_studio_tab(page, 'Native Interaktionsabläufe')
+        expect(page.locator('#native-project-report textarea, #native-project-report input')).to_have_value(
+            re.compile('Story, Actors, Costumes und Interaktionen gemeinsam geladen'), timeout=60000)
         accordion = page.get_by_text("Spielbares SCUMM-ZIP erzeugen (experimentell)", exact=True)
         field = page.locator("#studio-scummc-path textarea, #studio-scummc-path input")
         accordion.click()
