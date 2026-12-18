@@ -18,3 +18,8 @@ Die erzeugte `das-geheimnis-des-leuchtturms.studio.json` im normalen Studio
 als **Gemeinsames Studio-Projekt** öffnen. Unter **Native Interaktionsabläufe**
 mit **Natives SCUMM-ZIP bauen** exportieren. Das Spiel-ZIP in einen eigenen
 Ordner entpacken und in unverändertem ScummVM hinzufügen.
+
+## Geprüften Spielstand herunterladen
+
+[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50296029470/artifacts/17226429434).
+Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50296029470/job/155137881298) verwendet exakt den [regulären Browser-Export](https://github.com/nauen/adventure_studio/actions/runs/50291723624/job/155123264166).

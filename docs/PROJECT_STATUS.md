@@ -392,10 +392,15 @@ Objektzuständen, Fenna als handelnder Nebenfigur und einem Rätsel, das sich
 aus der Rettung der Fähre ergibt. Reguläres Studio-Projekt öffnen, speichern,
 erneut öffnen und genau den unveränderten Export in ScummVM durchspielen.
 
+[Formaler Chrome-Roundtrip](https://github.com/nauen/adventure_studio/actions/runs/50291723624/job/155123264166): gespeichertes Projekt am Handy
+wieder geöffnet und bytegleich exportiert. [Stock ScummVM](https://github.com/nauen/adventure_studio/actions/runs/50296029470/job/155137881298)
+spielte den unveränderten Export von Fenna über die Werkstatt bis zum
+Leuchtfeuer und zurück zum tatsächlichen Ende.
+[Spiel und Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50296029470/artifacts/17226429434) und [Spielbilder](https://github.com/nauen/adventure_studio/actions/runs/50296029470/artifacts/17226926278) sind verfügbar.
+
 ### Offen
 
-- Den gestalteten Export bis zum Ende prüfen und als Spiel und Studio-Projekt
-  vorlegen. Den Eindruck des spielbaren Kapitels gesondert beurteilen.
+- Gestalterische Rückmeldung zum spielbaren Kapitel; CI ersetzt dieses Urteil nicht.
 
 ### Danach
 

@@ -44,6 +44,11 @@ Objekte statt Diagnosemarkern, Motiv und Dialog, ein zusammenhängendes Rätsel
 und ein erreichbares Ende. Das reguläre Studio-Projekt und der unveränderte
 Stock-ScummVM-Export müssen vorliegen. Die Wirkung wird am Spiel beurteilt.
 
+**LH-KAPITEL:** [Studio-Save/Reopen und bytegleicher Export](https://github.com/nauen/adventure_studio/actions/runs/50291723624/job/155123264166),
+[unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50296029470/job/155137881298); [spielbarer Download mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50296029470/artifacts/17226429434).
+Der technische Durchlauf bestätigt dieses gestaltete Kapitel, nicht die
+Qualitätsabnahme eines vollständigen Adventure-Spiels durch den Nutzer.
+
 ## Release-Abnahme
 
 - **Reguläre Pflichtspiele:** [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/50205706197/job/154837573591), [Professor](https://github.com/nauen/adventure_studio/actions/runs/50205706266/job/154837573015) und
