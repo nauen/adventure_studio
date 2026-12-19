@@ -171,7 +171,7 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
         raw=signal(raw,verb,"Objektzustand setzen",3,target="SignalLever")
         raw=signal(raw,verb,FRAME_WAIT_KIND,4)
         raw=signal(raw,verb,"Sound starten",target="LongFlash" if length==2 else "ShortFlash")
-        raw=image(raw,"LanternRoom","SignalLever",verb,flash_shot,length,x=168,y=5)
+        raw=image(raw,"LanternRoom","SignalLever",verb,flash_shot,length,x=160,y=0)
         return signal(raw,verb,"Objektzustand setzen",next_state,target="SignalLever")
 
     def guard(raw, verb, lamp, lever=None):
@@ -316,7 +316,7 @@ def build_chapter(directory: Path) -> Path:
         with Image.open(danger_path) as source:
             danger=source.convert("RGB")
         chart_image=chart()
-        flash_image=signal_flash()
+        flash_image=signal_flash(backgrounds["LanternRoom"])
         chart_path=work/"hafenzeichen.png"
         flash_path=work/"signalblitz.png"
         chart_image.save(chart_path)

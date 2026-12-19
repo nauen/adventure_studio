@@ -270,7 +270,7 @@ def play(archive, output):
             assert room_is(parked,'LanternRoom')
             assert object_matches(parked,room_data['LanternRoom'],signal,1,changed=True)
             pull(signal)
-            await_frame('09b-lichtblitz',lambda im:different(parked,im,(560,210,825,298))>9000,22)
+            await_frame('09b-lichtblitz',lambda im:different(parked,im,(540,210,829,324))>4800,22)
             time.sleep(3)
             _walk_click(*at(295,132))
             time.sleep(2.5)
