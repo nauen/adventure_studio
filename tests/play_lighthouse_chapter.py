@@ -129,6 +129,26 @@ def play(archive, output):
     chart=next(h for h in room_data['Harbor'].hotspots if h.id=='ChannelChart')
     ferry=next(h for h in room_data['Harbor'].hotspots if h.id=='FerryLookout')
 
+    actress=next(a for a in model.actors if a.id=='SpeakerHarborMaster')
+    costume=next(c for c in model.costumes if c.name==actress.costume)
+    fenna_frames={f.id:f for f in costume.frames}
+
+    def fenna_pose(im,name,against='W0'):
+        desired, plain=fenna_frames[name],fenna_frames[against]
+        samples=[]
+        for i,col in enumerate(desired.pixels):
+            if not col:
+                continue
+            rgb=costume.palette[costume.palette_first+col]
+            other=plain.pixels[i]
+            if other and close(rgb,costume.palette[costume.palette_first+other]):
+                continue
+            x=actress.x+desired.offset_x+i%desired.width
+            y=actress.y+desired.offset_y+i//desired.width
+            samples.append((x,y,rgb))
+        assert len(samples)>10,name
+        return sum(close(im.getpixel(at(x,y)),rgb) for x,y,rgb in samples)>=len(samples)*.65
+
     def look(obj):
         click((335,534))
         click(at(obj.x+8,obj.y+8))
@@ -166,9 +186,12 @@ def play(archive, output):
         return bool(candidates) and correct >= len(candidates)*.70
     pcm=output/'scummvm-audio.pcm'
     audio_env={**os.environ,"SDL_AUDIODRIVER":"disk","SDL_DISKAUDIOFILE":str(pcm.resolve())}
+    muted=os.environ.get("LH_MUTE")== "1"
     with (output/'scummvm.log').open('w') as log:
         command=['scummvm','--subtitles','--no-aspect-ratio','--scale-factor=2',
                  '--config='+str(output.resolve()/'scummvm.ini'), '--path='+str(data.resolve())]
+        if muted:
+            command.extend(("--music-volume=0","--sfx-volume=0","--speech-volume=0"))
         if renderer:=os.environ.get("LH_SCUMM_RENDERER"):
             command.append('--gfx-mode='+renderer)
         process=subprocess.Popen([*command,'tentacle'],stdout=log,stderr=subprocess.STDOUT,env=audio_env)
@@ -197,12 +220,14 @@ def play(archive, output):
             await_frame('01d-hafenkarte-gelesen',lambda im:room_is(im,'Harbor'),20)
             time.sleep(2.4)
             talk()
+            await_frame('02a-fenna-haelt-den-zettel',lambda im:fenna_pose(im,'note1'),34)
             await_frame('02-fennas-fragen',lambda im:sum(
                 object_matches(im,room_data['Harbor'],h,1) for h in choices)>=2,46)
             click((330,560))
             first=choices[0]
             click(at(first.x+8,first.y+6))
-            await_frame('02-fenna',lambda im:different(harbor,im,inv)>70,45)
+            await_frame('02b-fenna-reicht-den-schluessel',lambda im:fenna_pose(im,'key2'),45)
+            await_frame('02-fenna',lambda im:different(harbor,im,inv)>70,30)
             use((552,520),at(248,108))
             time.sleep(2.5)
             _walk_click(*at(248,108))
@@ -280,6 +305,8 @@ def play(archive, output):
             _push_terminal(*at(signal.x+8,signal.y+8))
             await_frame('10-final-shot',lambda im:different(parked,im,(210,225,805,378))>52000
                         and not room_is(im,'LanternRoom'),40)
+            await_frame('11-fenna-atmet-auf',lambda im:room_is(im,'Harbor')
+                        and fenna_pose(im,'release2'),30)
             assert process.wait(timeout=45)==0
         except BaseException:
             if process.poll() is None:
@@ -298,13 +325,17 @@ def play(archive, output):
 
     with pcm.open('rb') as f:
         end=pcm.stat().st_size
-        assert audible(f,0,min(end,1500000)), "No native sound in the opening"
-        assert audible(f,max(0,end-1400000),end), "No native sound in the finale"
+        if muted:
+            assert not audible(f,0,min(end,1500000)), "The silent replay was not silent"
+        else:
+            assert audible(f,0,min(end,1500000)), "No native sound in the opening"
+            assert audible(f,max(0,end-1400000),end), "No native sound in the finale"
     pcm.unlink()
     (output/'completed.json').write_text(json.dumps({'passed':True,'ending':'ferry answers',
         'tested_locked_brake':True,'tested_wrong_signal':True,
         'animated_surf_pixels':wave_motion,'moving_rotor_frames':dynamic_patches,
-        'opening_and_finale_audible':True,'engine':'stock ScummVM'}))
+        'opening_and_finale_audible':not muted,'muted':muted,
+        'fenna_note_handoff_and_reaction':True,'engine':'stock ScummVM'}))
 
 
 if __name__=='__main__':
