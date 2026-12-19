@@ -46,9 +46,9 @@ def chapter_story():
     story["dialogue_nodes"][0].update(
         text="Da. Sie haelt auf Weiss zu.",
         next_node_id="FennaStakes")
-    def line(id, text, next_id=None):
+    def line(id, text, next_id=None, facing="W"):
         return {"id": id, "dialogue_id": "HarborTalk", "speaker_id": "HarborMaster",
-                "text": text, "next_node_id": next_id, "face_direction": "W"}
+                "text": text, "next_node_id": next_id, "face_direction": facing}
     story["dialogue_nodes"].extend([
         line("FennaStakes", "Tobias ist an Bord.", "FennaPromise"),
         line("FennaPromise", "Ich hab ihm Licht versprochen.", "FennaPlan"),
@@ -58,7 +58,7 @@ def chapter_story():
         line("FogSignal", "Sie kennt noch Vaters Lichtzeichen.", "Work"),
         line("Father", "Sein Oelzeug haengt noch da.", "Work"),
         line("Work", "Der Sicherungskasten spuckt Funken.", "Key"),
-        line("Key", "Nimm Vaters Schluessel."),
+        line("Key", "Nimm Vaters Schluessel.",facing="E"),
     ])
     story["dialogue_choices"] = [
         {"id":"AskFog","node_id":"FennaChart","text":"Warum hoert man kein Nebelhorn?","next_node_id":"Fog"},
@@ -189,6 +189,8 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
     raw=shore(raw,"Spielvariable setzen",2,target="var:RescueArrival")
     raw=shore(raw,"Sound stoppen",target="FennasWache")
     raw=shore(raw,"Sound starten",target="DreiTassen")
+    raw=append_sequence_step(raw,"Harbor","ChannelChart","LookAt","Actor drehen",
+                             "SpeakerHarborMaster",None,None,None,direction="W")
     raw=animate(raw,"Harbor","ChannelChart","LookAt","SpeakerHarborMaster","Listen")
     raw=shore(raw,FRAME_WAIT_KIND,21)
     raw=animate(raw,"Harbor","ChannelChart","LookAt","SpeakerHarborMaster","Release")
@@ -286,16 +288,23 @@ def _fenna_direction(raw, directory):
                 path=directory/(clip+".png")
                 fenna(beat,phase,talking).save(path)
                 raw=add_costume_frame(raw,"Fenna",str(path),clip)
+                if beat=="key":
+                    path=directory/("E"+clip+".png")
+                    fenna(beat,phase,talking).transpose(Image.Transpose.FLIP_LEFT_RIGHT).save(path)
+                    raw=add_costume_frame(raw,"Fenna",str(path),"E"+clip)
     directions={
         "WatchTalk":(28,"watch0,watch0M,watch1,watch1M",True),
         "NoteTalk":(32,"note0,note0,note0M,note1,note1M,note1",True),
-        "KeyTalk":(36,"key0,key1,key1,key2,key2,key2M,key2,key2,key2,key2",True),
+        "KeyTalk":(36,"key0,key1,key1,key2,key2,key2M,key2,key2,key2,key2",False),
         "Listen":(44,"watch0,watch0,watch0,watch1,watch1,watch1,note0",False),
         "Release":(48,"release0,release0,release1,release1,release2,release2,release2",False),
         "Watch":(52,"watch0,watch0,watch0,watch0,watch1,watch1,watch0,watch0",True),
     }
     for name,(index,frames,loop) in directions.items():
         raw=set_costume_animation(raw,"Fenna",name,index,"W",frames,loop)
+    index,frames,loop=directions["KeyTalk"]
+    raw=set_costume_animation(raw,"Fenna","KeyTalk",index,"E",",".join(
+        "E"+frame for frame in frames.split(",")),loop)
     raw=set_actor_initial_animation(raw,"SpeakerHarborMaster","Watch")
     lines=dialogue_animation_lines(raw)
     for phrase,clip in (("Da. Sie haelt","WatchTalk"),("Tobias ist an Bord.","NoteTalk"),

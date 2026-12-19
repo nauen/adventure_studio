@@ -226,7 +226,7 @@ def play(archive, output):
             click((330,560))
             first=choices[0]
             click(at(first.x+8,first.y+6))
-            await_frame('02b-fenna-reicht-den-schluessel',lambda im:fenna_pose(im,'key2'),45)
+            await_frame('02b-fenna-reicht-den-schluessel',lambda im:fenna_pose(im,'Ekey2',against='Pose0'),45)
             await_frame('02-fenna',lambda im:different(harbor,im,inv)>70,30)
             use((552,520),at(248,108))
             time.sleep(2.5)
