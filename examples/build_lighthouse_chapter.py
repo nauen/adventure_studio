@@ -139,6 +139,8 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
     raw=start(raw,"LanternRoom","LightSwitch","Push","Sound starten",sound="Ignition")
     raw=append_sequence_step(raw,"LanternRoom","LightSwitch","Push",
                              "Actor Animationsrhythmus","OpticalCore",None,None,2)
+    raw=append_sequence_step(raw,"LanternRoom","LightSwitch","Push",
+                             "Actor Größe festlegen","OpticalCore",None,None,255)
     raw=animate(raw,"LanternRoom","LightSwitch","Push","OpticalCore","Ignite")
     raw=start(raw,"LanternRoom","LightSwitch","Push","Objektzustand setzen",0,sound="LampCover")
     raw=start(raw,"LanternRoom","LightSwitch","Push","Objektzustand setzen",2,sound="LightSwitch")
