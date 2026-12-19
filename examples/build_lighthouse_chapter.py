@@ -8,7 +8,8 @@ from PIL import Image
 
 from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.studio_actors import (
-    add_costume_frame, create_costume, set_actor_costume, set_costume_animation,
+    add_actor, add_costume_frame, create_costume, costume_layout_context, move_actor, set_actor_costume, set_costume_animation,
+    set_costume_layout,
     set_ego_costume,
 )
 from adventure_studio.studio_indexed_object_review import apply_indexed_object, review_indexed_object
@@ -19,13 +20,18 @@ from adventure_studio.studio_raw_pcm_sound import apply_raw_room_sound, preview_
 from adventure_studio.studio_screen_overlay import SCREEN_OVERLAY_KIND
 from adventure_studio.studio_sequences import (
     append_selected_sequence_step, append_sequence_step, author_room_camera_plan, author_exit_position, author_room_walkbox, edit_room_cue_action,
-    import_object_open_image, save_room_cue,
+    import_object_state_image, save_room_cue,
     sequence_playfield_context, sequence_scene_input_context, set_sequence_condition,
     set_sequence_playfield, set_sequence_scene_input,
 )
-from examples.lighthouse_chapter.art import character, dress, frame_lighting, harbor, interior, object_image
+from examples.lighthouse_chapter.art import character, object_image
 from examples.lighthouse_chapter.score import RATE, foley, score
 from examples.lighthouse_chapter.rescue import chart, signal_flash
+from examples.lighthouse_chapter.motion import (
+    SURF_COLORS, SURF_CYCLE, SURF_FIRST, extended_lever, flywheel, native_brush_rows, optic, surf_indices,
+)
+from adventure_studio.studio_room_palette_cycles import author_palette_cycle
+from adventure_studio.scumm_frame_wait import FRAME_WAIT_KIND
 
 
 def chapter_story():
@@ -63,6 +69,9 @@ def chapter_story():
         if item["id"] in item_text:
             item["name"],item["description"]=item_text[item["id"]]
     story["recipes"][0]["title"]="Haelt. In Vaters Kiste waere das schon eine Werksgarantie."
+    for puzzle in story["puzzles"]:
+        if puzzle["id"]=="EnterLanternRoom":
+            puzzle["title"]="Zum Laternenraum"
     story["items"].extend([
         {"id":"StormBrake","name":"Sturmbremse","scene_id":"MachineRoom","role":"decoration",
          "description":"Die rote Klinke sperrt das Drehwerk. Ohne Strom loesen waere wie eine Handbremse am Hang."},
@@ -78,7 +87,7 @@ def chapter_story():
     story["placements"].extend([
         {"item_id":"StormBrake","x":72,"y":88},
         {"item_id":"MaintenanceCard","x":205,"y":101},
-        {"item_id":"ChannelChart","x":191,"y":91},
+        {"item_id":"ChannelChart","x":159,"y":94},
         {"item_id":"FerryLookout","x":128,"y":73},
         {"item_id":"SignalLever","x":265,"y":102},
     ])
@@ -108,9 +117,18 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
         return append_sequence_step(raw,room,target,verb,kind,
                                     None,None,sound,value,subtitle=text)
 
+    def animate(raw, room, target, verb, actor, clip):
+        return append_sequence_step(raw,room,target,verb,"Actor animieren",actor,clip,None,None)
+
     brake="MachineRoom|StormBrake|Pull"
     raw=start(raw,"MachineRoom","StormBrake","Pull","Objektzustand setzen",2,sound="StormBrake")
     raw=start(raw,"MachineRoom","StormBrake","Pull","Sound starten",sound="Brake")
+    raw=append_sequence_step(raw,"MachineRoom","StormBrake","Pull",
+                             "Actor Animationsrhythmus","Flywheel",None,None,5)
+    raw=animate(raw,"MachineRoom","StormBrake","Pull","Flywheel","Turn")
+    raw=start(raw,"MachineRoom","StormBrake","Pull",FRAME_WAIT_KIND,16)
+    raw=append_sequence_step(raw,"MachineRoom","StormBrake","Pull",
+                             "Actor Animationsrhythmus","Flywheel",None,None,2)
     raw=set_sequence_condition(raw,brake,"Workshop::DoorLocalRestorePower",2,
                                second_target="StormBrake",second_value=1)
     raw=start(raw,"MachineRoom","StormBrake","Pull","Gesprochene Zeile",
@@ -119,6 +137,11 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
 
     switch="LanternRoom|LightSwitch|Push"
     raw=start(raw,"LanternRoom","LightSwitch","Push","Sound starten",sound="Ignition")
+    raw=append_sequence_step(raw,"LanternRoom","LightSwitch","Push",
+                             "Actor Animationsrhythmus","OpticalCore",None,None,2)
+    raw=append_sequence_step(raw,"LanternRoom","LightSwitch","Push",
+                             "Actor Größe festlegen","OpticalCore",None,None,255)
+    raw=animate(raw,"LanternRoom","LightSwitch","Push","OpticalCore","Ignite")
     raw=start(raw,"LanternRoom","LightSwitch","Push","Objektzustand setzen",0,sound="LampCover")
     raw=start(raw,"LanternRoom","LightSwitch","Push","Objektzustand setzen",2,sound="LightSwitch")
     raw=set_sequence_condition(raw,switch,"MachineRoom::StormBrake",2,
@@ -144,23 +167,27 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
     def signal(raw, verb, kind, value=None, *, target=None, text=None):
         return start(raw,"LanternRoom","SignalLever",verb,kind,value,sound=target,text=text)
 
+    def pulse(raw, verb, length, next_state):
+        raw=signal(raw,verb,"Objektzustand setzen",3,target="SignalLever")
+        raw=signal(raw,verb,FRAME_WAIT_KIND,4)
+        raw=signal(raw,verb,"Sound starten",target="LongFlash" if length==2 else "ShortFlash")
+        raw=image(raw,"LanternRoom","SignalLever",verb,flash_shot,length,x=160,y=0)
+        return signal(raw,verb,"Objektzustand setzen",next_state,target="SignalLever")
+
     def guard(raw, verb, lamp, lever=None):
+        identity=f"LanternRoom|SignalLever|{verb}"
+        raw=set_sequence_scene_input(raw,identity,True,True,sequence_scene_input_context(raw,identity))
         return set_sequence_condition(raw,f"LanternRoom|SignalLever|{verb}",
                                       "LightSwitch",lamp,second_target="SignalLever" if lever else None,
                                       second_value=lever or 0)
 
-    raw=signal(raw,"Pull","Sound starten",target="LongFlash")
-    raw=image(raw,"LanternRoom","SignalLever","Pull",flash_shot,2,x=168,y=5)
-    raw=signal(raw,"Pull","Objektzustand setzen",2,target="SignalLever")
+    raw=pulse(raw,"Pull",2,2)
     raw=guard(raw,"Pull",2,1)
-    raw=signal(raw,"Pull","Sound starten",target="LongFlash")
-    raw=image(raw,"LanternRoom","SignalLever","Pull",flash_shot,2,x=168,y=5)
-    raw=signal(raw,"Pull","Objektzustand setzen",1,target="SignalLever")
+    raw=pulse(raw,"Pull",2,1)
     raw=signal(raw,"Pull","Gesprochene Zeile",text="Zweimal lang. Kein Licht antwortet. Ich fange noch einmal an.")
     raw=guard(raw,"Pull",2,2)
 
-    raw=signal(raw,"Push","Sound starten",target="ShortFlash")
-    raw=image(raw,"LanternRoom","SignalLever","Push",flash_shot,1,x=168,y=5)
+    raw=pulse(raw,"Push",1,1)
     raw=signal(raw,"Push","Gesprochene Zeile",text="Ein kurzer Blitz allein. Die Faehre dreht nicht bei.")
     raw=guard(raw,"Push",2,1)
     for verb in ("Pull","Push"):
@@ -168,8 +195,7 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
         raw=guard(raw,verb,1)
 
     end="LanternRoom|SignalLever|Push"
-    raw=signal(raw,"Push","Sound starten",target="ShortFlash")
-    raw=image(raw,"LanternRoom","SignalLever","Push",flash_shot,1,x=168,y=5)
+    raw=pulse(raw,"Push",1,2)
     raw=signal(raw,"Push","Sound starten",target="AntwortDerFaehre")
     raw=signal(raw,"Push","Sound starten",target="Reply")
     raw=image(raw,"LanternRoom","SignalLever","Push",final_shot,8)
@@ -181,7 +207,7 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
 
 def _costume(raw, directory, name, keeper=False):
     for direction in ("E","W","N","S"):
-        for phase in range(1 if keeper else 5):
+        for phase in range(1 if keeper else 9):
             frame = f"{direction}{phase}"
             png = directory / (frame + ".png")
             character(phase,direction,keeper=keeper).save(png)
@@ -191,7 +217,7 @@ def _costume(raw, directory, name, keeper=False):
                 raw=add_costume_frame(raw,name,str(png),frame)
         if not keeper:
             raw=set_costume_animation(raw,name,"init",4,direction, "Pose0" if direction=="E" else f"{direction}0",True)
-            raw=set_costume_animation(raw,name,"walk",8,direction, ",".join(f"{direction}{i}" for i in range(1,5)),True)
+            raw=set_costume_animation(raw,name,"walk",8,direction, ",".join(f"{direction}{i}" for i in range(1,9)),True)
         stand="Pose0" if direction=="E" else f"{direction}0"
         mouth=f"{direction}Talk"
         png=directory/(mouth + ".png")
@@ -203,19 +229,67 @@ def _costume(raw, directory, name, keeper=False):
     return raw
 
 
-def _indexed_image(im, palette, destination, first_art_slot):
+def _pin_mechanism(raw, costume, frames, screen_top):
+    # The actor's foot stands on the nearest walk box. Offset the picture
+    # to the mount, rather than putting the actor outside that walk box.
+    for frame in frames:
+        _, current=costume_layout_context(raw,costume,frame)
+        _,_,x,_,dx,dy,mirror=current
+        raw=set_costume_layout(raw,costume,frame,x,screen_top-118,dx,dy,mirror,current)
+    return raw
+
+
+def _wheel_costume(raw, directory):
+    path=directory/"Rotor.png"
+    flywheel(0).save(path)
+    raw=create_costume(raw,str(path),"Rotor")
+    frames=["Pose0"]
+    for phase in range(1,12):
+        name=f"Turn{phase}"
+        path=directory/(name+".png")
+        flywheel(phase).save(path)
+        raw=add_costume_frame(raw,"Rotor",str(path),name)
+        frames.append(name)
+    raw=set_costume_animation(raw,"Rotor","Turn",28,"S",",".join(frames),True)
+    raw=_pin_mechanism(raw,"Rotor",frames,67)
+    return add_actor(raw,"Flywheel","Rotor","MachineRoom",56,118,"S","Drehwerk")
+
+
+def _optic_costume(raw, directory):
+    path=directory/"Lichtkern.png"
+    optic(0).save(path)
+    raw=create_costume(raw,str(path),"Lichtkern")
+    frames=[]
+    for phase in range(1,6):
+        name=f"Warm{phase}"
+        path=directory/(name+".png")
+        optic(phase).save(path)
+        raw=add_costume_frame(raw,"Lichtkern",str(path),name)
+        frames.append(name)
+    # The last COST frame remains visible, including after walking away.
+    raw=set_costume_animation(raw,"Lichtkern","Ignite",28,"S",",".join(
+        name for name in frames for _ in range(4)),False)
+    raw=_pin_mechanism(raw,"Lichtkern",["Pose0",*frames],46)
+    return add_actor(raw,"OpticalCore","Lichtkern","LanternRoom",162,118,"S","Glut im Linsenkern")
+
+
+def _indexed_image(im, palette, destination, first_art_slot, *, surf=None):
     # The normal indexed-state importer requires the exact native palette.
     colors=palette+((0,0,0),)*(256-len(palette))
     flat=[value for rgb in colors for value in rgb]
     pixels=[]
     lookup={}
+    art_end=min(SURF_FIRST,len(palette))
     for rgb in im.getdata():
         if rgb not in lookup:
-            lookup[rgb]=min(range(first_art_slot,len(palette)), key=lambda i, rgb=rgb: sum((a-b)**2 for a,b in zip(rgb,palette[i])))
+            lookup[rgb]=min(range(first_art_slot,art_end), key=lambda i, rgb=rgb: sum((a-b)**2 for a,b in zip(rgb,palette[i])))
         pixels.append(lookup[rgb])
     tile=Image.new("P",im.size)
     tile.putpalette(flat)
     tile.putdata(pixels)
+    if surf is not None:
+        mask=surf.tobytes()
+        tile.putdata([phase or pixel for phase,pixel in zip(mask,pixels)])
     tile.save(destination)
 
 
@@ -226,13 +300,15 @@ def build_chapter(directory: Path) -> Path:
         work=Path(work)
         _,raw=parse_studio_project(author_reference(story,work/"fixture", include_foreground_mask=False, include_native_ending=False))
         rooms = parse_document(raw).rooms
-        backgrounds = {room.name: frame_lighting(
-            dress(harbor() if room.name == "Harbor" else interior(room.name),room.name),room.name)
-            for room in rooms}
+        assets=Path(__file__).with_name("lighthouse_chapter")
+        backgrounds={}
+        for room_name, filename in (("Harbor","hafen.png"),("Workshop","werkstatt.png"),
+                                    ("MachineRoom","maschinenraum.png"),("LanternRoom","laternenraum.png")):
+            with Image.open(assets/filename) as art:
+                backgrounds[room_name]=native_brush_rows(art.convert("RGB"))
         sprites = {(room.name, obj.id, state): object_image(backgrounds[room.name], obj, obj.id, opened=state == 2)
                    for room in rooms for obj in room.hotspots
                    for state in (tuple(n for n, _ in obj.image_states()) + ((2,) if obj.id in {"StormBrake","LightSwitch","SignalLever"} else ()))}
-        assets=Path(__file__).with_name("lighthouse_chapter")
         shot_path=assets/"rote-rinne.png"
         danger_path=assets/"am-riff.png"
         with Image.open(shot_path) as source:
@@ -240,7 +316,7 @@ def build_chapter(directory: Path) -> Path:
         with Image.open(danger_path) as source:
             danger=source.convert("RGB")
         chart_image=chart()
-        flash_image=signal_flash()
+        flash_image=signal_flash(backgrounds["LanternRoom"])
         chart_path=work/"hafenzeichen.png"
         flash_path=work/"signalblitz.png"
         chart_image.save(chart_path)
@@ -248,21 +324,32 @@ def build_chapter(directory: Path) -> Path:
         # One shared chapter palette retains native COST slots 16–47 and
         # keeps inventory colors consistent in every room.
         first_art_slot = max(48, max(len(room.palette) for room in rooms))
+        chart_prop=next(obj for room in rooms for obj in room.hotspots if obj.id=="ChannelChart")
+        sprites["Harbor","ChannelChart",1]=backgrounds["Harbor"].crop(
+            (chart_prop.x,chart_prop.y,chart_prop.x+chart_prop.width,chart_prop.y+chart_prop.height))
+        lever=next(obj for room in rooms for obj in room.hotspots if obj.id=="SignalLever")
+        lantern=backgrounds["LanternRoom"]
+        sprites["LanternRoom","SignalLever",3]=extended_lever(lantern.crop(
+            (lever.x,lever.y,lever.x+lever.width,lever.y+lever.height)))
         art_images=(*backgrounds.values(), *sprites.values(), shot, danger, chart_image.convert('RGB'), flash_image.convert('RGB'))
         atlas=Image.new("RGB",(640,sum(im.height for im in art_images)))
         offset=0
         for im in art_images:
             atlas.paste(im,(0,offset))
             offset+=im.height
-        used=atlas.quantize(colors=255-first_art_slot,method=Image.Quantize.MEDIANCUT)
+        used=atlas.quantize(colors=SURF_FIRST-first_art_slot,method=Image.Quantize.MEDIANCUT)
         values=used.getpalette()
         art_colors=tuple(tuple(values[3*i:3*i+3]) for i in sorted(set(used.getdata())))
         for room in rooms:
             room_name = room.name
             im = backgrounds[room_name]
             palette = room.palette + ((0,0,0),) * (first_art_slot - len(room.palette)) + art_colors
+            palette += ((0,0,0),) * (SURF_FIRST-len(palette))
+            if room_name=="Harbor":
+                palette += SURF_COLORS
             png = work / (room_name + ".png")
-            _indexed_image(im, palette, png, first_art_slot)
+            surf=surf_indices(im) if room_name=="Harbor" else None
+            _indexed_image(im,palette,png,first_art_slot,surf=surf)
             data = png.read_bytes()
             review = prepare_indexed_background(raw, room_name, data)
             raw = apply_indexed_background(raw, room_name, data, False, review.ticket)
@@ -273,12 +360,16 @@ def build_chapter(directory: Path) -> Path:
                     data=png.read_bytes()
                     review=review_indexed_object(raw,data,room_name,obj.id,state)
                     raw=apply_indexed_object(raw,data,room_name,obj.id,state,review.ticket)
-                if obj.id in {"StormBrake","LightSwitch","SignalLever"}:
-                    _indexed_image(sprites[room_name,obj.id,2],palette,png,first_art_slot)
+                extra=(2,3) if obj.id=="SignalLever" else (2,) if obj.id in {"StormBrake","LightSwitch"} else ()
+                for state in extra:
+                    _indexed_image(sprites[room_name,obj.id,state],palette,png,first_art_slot)
                     with Image.open(png) as indexed:
                         rgb=indexed.convert("RGB")
                     rgb.save(png)
-                    raw=import_object_open_image(raw,room_name,obj.id,str(png))
+                    raw=import_object_state_image(raw,room_name,obj.id,str(png),state)
+            if room_name=="Harbor":
+                raw=author_palette_cycle(raw,room_name,None,SURF_CYCLE,SURF_FIRST,
+                                         SURF_FIRST+len(SURF_COLORS)-1,7,False)
             if room_name=="MachineRoom":
                 from PIL import ImageDraw
                 from adventure_studio.studio_sequences import import_room_zplane,author_room_walkbox_zplane
@@ -287,10 +378,13 @@ def build_chapter(directory: Path) -> Path:
                 mask.save(png)
                 raw=import_room_zplane(raw,room_name,1,str(png))
                 raw=author_room_walkbox_zplane(raw,room_name,1,1)
+        raw=_wheel_costume(raw,work)
+        raw=_optic_costume(raw,work)
         raw=_costume(raw, work, "MaraVoss")
         raw=set_ego_costume(raw, "MaraVoss")
         raw=_costume(raw, work, "Fenna",keeper=True)
         raw=set_actor_costume(raw,"SpeakerHarborMaster","Fenna")
+        raw=move_actor(raw,"SpeakerHarborMaster","Harbor",211,134,"W")
 
         raw=author_room_camera_plan(raw,"Harbor",60,132,"follow_ego",True)
         for room in rooms:

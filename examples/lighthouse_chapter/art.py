@@ -170,19 +170,68 @@ def interior(kind):
     return im
 
 
+# Contact, drop, passing and rise, once on each foot. Standing is index 0.
+_STRIDE=((0,0),(-4,4),(-2,3),(0,1),(2,-2),(4,-4),(3,-2),(1,0),(-2,2))
+_LIFT=((0,0),(0,1),(0,2),(0,3),(0,1),(1,0),(2,0),(3,0),(1,0))
+_BOB=(0,0,1,1,-1,0,1,1,-1)
+
+
+def _frontal_actor(phase, back, keeper, speaking):
+    im=Image.new("RGBA",(30,44),(0,0,0,0)); d=ImageDraw.Draw(im)
+    coat,shadow,highlight=(RUST,'#682e38','#c36a5b') if keeper else (GOLD,'#9b6845','#eed197')
+    offset=_BOB[phase]
+    for i,x in enumerate((10,20)):
+        rise=_LIFT[phase][i]
+        inset=1 if _STRIDE[phase][i] > 0 else 0
+        poly(d,[(x-3,26),(x+3,26),(x+3,39-rise),(x+4,42-rise),
+                (x-4,42-rise),(x-4,39-rise+inset)], BLUE if i==1 else NIGHT,INK)
+        d.line((x-2,40-rise,x+2,40-rise),fill=PLANK)
+    def shape(points,fill,edge=None):
+        poly(d,[(x,y+offset) for x,y in points],fill,edge)
+    shape([(7,16),(12,13),(19,13),(24,17),(25,24),(23,33),(15,34),(7,32),(5,23)],coat,INK)
+    shape([(6,18),(9,17),(10,32),(7,32),(5,24)],shadow)
+    shape([(20,17),(23,18),(24,24),(21,31),(20,28)],highlight)
+    for i,x in enumerate((5,24)):
+        arm=max(-2,min(3,_STRIDE[phase][i]//2))+(1 if speaking and i==1 else 0)
+        shape([(x-2,19),(x+1,19),(x+2,26+arm),(x,29+arm),(x-3,28+arm)],shadow,INK)
+        d.point((x,27+arm+offset),fill='#d79669')
+    scarf=CREAM if keeper else RUST
+    shape([(10,14),(20,14),(21,17),(11,18)],scarf,INK)
+    if back:
+        length=6+(_STRIDE[phase][0]>0)
+        d.line((13,16+offset,18,19+offset,19+length//2,20+length+offset),fill=scarf,width=2)
+        d.line((15,18+offset,16,30+offset),fill=shadow)
+    else:
+        d.line((15,18+offset,15,32+offset),fill=shadow)
+        for y in (22,26,30):
+            d.point((16,y+offset),fill=INK)
+    shape([(9,7),(20,7),(21,11),(18,15),(13,15),(9,12)],
+          '#80594e' if back else '#d79669',INK)
+    shape([(7,6),(9,2),(20,2),(23,5),(23,8),(8,8)], BLUE if keeper else TEAL,INK)
+    d.line((10,4+offset,18,4+offset),fill=MIST if keeper else GLINT)
+    if not back:
+        d.point((12,10+offset),fill=INK); d.point((18,10+offset),fill=INK)
+        d.rectangle((14,12+offset,17,12+offset+int(speaking)),fill=INK if speaking else '#9d6151')
+    return im
+
+
 def character(phase=0, facing='E', keeper=False, speaking=False):
+    if facing in ('N','S'):
+        return _frontal_actor(phase,facing=='N',keeper,speaking)
     im=Image.new("RGBA",(30,44),(0,0,0,0)); d=ImageDraw.Draw(im)
     coat,shade,light = (RUST,'#682e38','#c36a5b') if keeper else (GOLD,'#9b6845','#eed197')
     n=phase
-    shifts=[(0,0),(-3,4),(-1,2),(4,-3),(2,-1)][n]
-    for x,dx,dark in ((11,shifts[0],True),(17,shifts[1],False)):
-        poly(d, [(x-3,27),(x+4,27),(x+dx+3,39),(x+dx+3,42),(x+dx-5,42),(x+dx-5,39)], NIGHT if dark else BLUE, INK)
-        d.line((x+dx-3,40,x+dx+2,40),fill=PLANK)
+    shifts=_STRIDE[n]
+    for i,(x,dx,dark) in enumerate(((11,shifts[0],True),(17,shifts[1],False))):
+        rise=_LIFT[n][i]
+        poly(d, [(x-3,27),(x+4,27),(x+dx+3,39-rise),(x+dx+3,42-rise),
+                 (x+dx-5,42-rise),(x+dx-5,39-rise)], NIGHT if dark else BLUE, INK)
+        d.line((x+dx-3,40-rise,x+dx+2,40-rise),fill=PLANK)
     poly(d,[(8,14),(18,13),(23,19),(23,29),(18,33),(8,31),(6,25),(5,20)],coat,INK)
     poly(d,[(8,17),(12,17),(10,28),(12,31),(8,31),(6,24)],shade)
     d.line((16,18,17,29),fill=light,width=2); d.point((18,24),fill=INK); d.point((18,27),fill=INK)
     poly(d,[(8,15),(12,13),(21,15),(19,18),(13,17),(9,20)],RUST if not keeper else CREAM,INK)
-    x=4 + [-0,-1,0,3,1][n]
+    x=4 + _STRIDE[n][1]//2 + int(speaking)
     poly(d,[(x+5,17),(x+8,20),(x+5,27),(x+3,28),(x+1,26),(x+2,21)],shade,INK)
     d.line((x+2,26,x+3,27),fill='#d79669')
     poly(d,[(12,5),(21,5),(24,9),(22,10),(21,14),(15,15),(11,12),(10,9)],'#d79669',INK)
@@ -198,12 +247,6 @@ def character(phase=0, facing='E', keeper=False, speaking=False):
         d.rectangle((19,11,21,12),fill=INK)
         d.point((20,11),fill=CREAM)
     if facing=='W': return im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    if facing=='N':
-        d.rectangle((12,7,22,12),fill=INK)
-        d.line((12,15,20,16),fill=shade,width=2)
-    if facing=='S':
-        d.point((15,9),fill=INK)
-        d.line((16,12,20,13 if speaking else 12),fill=INK if speaking else '#9d6151')
     return im
 
 

@@ -46,12 +46,19 @@ def chart():
     return im
 
 
-def signal_flash():
-    """Light visibly crosses the upper landing as the painted shutter moves."""
-    im=Image.new("RGBA",(152,65))
-    d=ImageDraw.Draw(im)
-    poly(d,[(4,55),(151,8),(151,57),(4,60)],(188,129,73,255))
-    poly(d,[(4,55),(151,17),(151,46),(4,59)],(224,171,105,255))
-    poly(d,[(4,55),(151,26),(151,35),(4,58)],(244,215,164,255))
-    d.ellipse((0,48,13,63),fill=(251,224,175,255))
-    return im
+def signal_flash(plate):
+    """Light scatters into the room while preserving painted glass and ribs."""
+    source=plate.crop((160,0,320,78))
+    beam=Image.new("RGBA",source.size)
+    for y in range(source.height):
+        for x in range(source.width):
+            center=66-x*.263
+            spread=2.5+x*.093
+            falloff=max(0.,1-abs(y-center)/spread)
+            strength=falloff**.80*(.92-x*.0027)
+            if strength < .07:
+                continue
+            rgb=source.getpixel((x,y))
+            lit=tuple(round(base+(light-base)*strength) for base,light in zip(rgb,(255,212,138)))
+            beam.putpixel((x,y),(*lit,255))
+    return beam

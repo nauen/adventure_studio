@@ -81,6 +81,23 @@ def play(archive, output):
     def different(a,b,region):
         return sum(1 for c in ImageChops.difference(a.crop(region),b.crop(region)).getdata() if max(c)>15)
 
+    def exact_crop(before, after, bounds):
+        return before.crop(bounds).tobytes()==after.crop(bounds).tobytes()
+
+    def clip(label, bounds, count=9):
+        """Keep a small animated record of actual consecutive native images."""
+        seen=[]
+        for i in range(count):
+            shot=frame(label+"-phase")
+            seen.append(shot.crop(bounds))
+            time.sleep(.075+(i%3)*.033)
+        seen[0].save(output/(label+".gif"),save_all=True,append_images=seen[1:],
+                     duration=145,loop=0,disposal=2)
+        return seen
+
+    def moving_color_count(clips,point):
+        return len({im.getpixel(point) for im in clips})
+
     def await_frame(label, predicate, seconds=24):
         until=time.monotonic()+seconds
         while time.monotonic()<until:
@@ -95,7 +112,7 @@ def play(archive, output):
         _click(*xy);time.sleep(delay)
 
     def talk():
-        click((330,560)); click(at(160,105))
+        click((330,560)); click(at(211,109))
 
     def use(*coords):
         click((408,506))
@@ -161,6 +178,14 @@ def play(archive, output):
             harbor=frame('01-harbor')
             undamaged_strips(harbor,'Harbor')
             assert different(harbor,Image.new('RGB',harbor.size,(0,0,0)),(192,184,832,450))>30000
+            waves=clip("Bewegung-Brandung",(*at(80,85),*at(187,112)))
+            model_harbor=room_data['Harbor']
+            bank=next(c for c in model_harbor.palette_cycles if c.name=='Brandung')
+            water=[(x,y) for x in range(97,123) for y in range(89,109)
+                   if bank.first<=model_harbor.pixels[y*model_harbor.geometry.room_width+x]<=bank.last]
+            assert len(water)>28
+            wave_motion=sum(moving_color_count(waves,(2*(x-80),2*(y-85)))>2 for x,y in water)
+            assert wave_motion>=int(len(water)*.7), f"Brandung blieb stehen: {wave_motion}/{len(water)}"
             look(ferry)
             await_frame('01a-faehre-am-riff',lambda im:different(harbor,im,(210,225,805,378))>50000
                         and not room_is(im,'Harbor'),22)
@@ -217,12 +242,19 @@ def play(archive, output):
             assert different(lantern,blocked,(514,314,542,340))<40
             time.sleep(3)
             passage('return-to-brake','LanternRoom','MachineRoom',at(128,108))
+            rotor_bounds=(*at(40,70),*at(73,98))
+            locked=frame('07-drehwerk-steht')
+            time.sleep(.38)
+            assert exact_crop(locked, frame('07-drehwerk-steht'), rotor_bounds)
             # Release the red brake with the normal Pull verb.
             pull(brake)
             time.sleep(3)
             _walk_click(*at(111,128))
             subprocess.run(['xdotool','mousemove','205','196'],check=True)
             await_frame('07-brake-released',lambda im:object_matches(im,room_data['MachineRoom'],brake,2,changed=True))
+            spins=clip("Bewegung-Drehwerk",(*at(27,58),*at(88,117)))
+            dynamic_patches=sum(different(spins[0],phase,(25,25,97,96))>175 for phase in spins[1:])
+            assert dynamic_patches>=4, f"Drehwerk laeuft nicht sichtbar: {dynamic_patches}"
             passage('07-lantern-ready','MachineRoom','LanternRoom',at(288,108))
             lantern=frame('07-lantern-ready')
             _push_terminal(*at(232,108))
@@ -238,7 +270,7 @@ def play(archive, output):
             assert room_is(parked,'LanternRoom')
             assert object_matches(parked,room_data['LanternRoom'],signal,1,changed=True)
             pull(signal)
-            await_frame('09b-lichtblitz',lambda im:different(parked,im,(560,210,825,298))>9000,22)
+            await_frame('09b-lichtblitz',lambda im:different(parked,im,(540,210,829,324))>4800,22)
             time.sleep(3)
             _walk_click(*at(295,132))
             time.sleep(2.5)
@@ -270,7 +302,9 @@ def play(archive, output):
         assert audible(f,max(0,end-1400000),end), "No native sound in the finale"
     pcm.unlink()
     (output/'completed.json').write_text(json.dumps({'passed':True,'ending':'ferry answers',
-        'tested_locked_brake':True,'tested_wrong_signal':True,'opening_and_finale_audible':True,'engine':'stock ScummVM'}))
+        'tested_locked_brake':True,'tested_wrong_signal':True,
+        'animated_surf_pixels':wave_motion,'moving_rotor_frames':dynamic_patches,
+        'opening_and_finale_audible':True,'engine':'stock ScummVM'}))
 
 
 if __name__=='__main__':

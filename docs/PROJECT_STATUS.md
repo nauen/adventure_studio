@@ -386,26 +386,28 @@ Sie ersetzen nicht die gestalterische Abnahme eines Spiels. Die bisherigen
 Leuchtturm-, Professor- und Station-7-Downloads bleiben technische
 Referenzpakete und werden nicht als fertige Adventures angeboten.
 
-**Paket LH-KAPITEL, dritte Fassung.** Mara bringt das Leuchtfeuer in
-Gang und lenkt die Fähre selbst. Fenna beobachtet, welche Fahrrinne frei
-ist. Die Karte am Hafen zeigt die Signale für beide Wege. Die optische
-Blende macht die Eingabe am Licht und am Ton lesbar. Ein falsches Signal
-ist gefahrlos korrigierbar; kein Echtzeitlimit. Vorher und nachher zeigen
-zwei eigens illustrierte Einstellungen denselben Küstenabschnitt.
+**Paket LH-KAPITEL, vierte Fassung.** Hafen, Werkstatt, Maschinenraum
+und Laternenraum teilen jetzt die Sturm- und Lichtstimmung der beiden
+Fährenszenen. Die Native Palette bewegt die Brandung im tatsächlichen
+Spielbild. Das Drehwerk steht vor dem Lösen der Bremse still und
+beschleunigt danach; die Linse heizt sichtbar auf und die Signalblende
+bewegt sich bei kurzer und langer Eingabe unterschiedlich lange.
+Mara hat ein überarbeitetes achtphasiges Schrittbild in vier Richtungen.
 
-[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50379831136/artifacts/17262494744) · [Spielbilder](https://github.com/nauen/adventure_studio/actions/runs/50379831136/artifacts/17264530865).
-[Nachweis](https://github.com/nauen/adventure_studio/actions/runs/50379831136/job/155429128312): regulärer Studio-Roundtrip und bytegleiche Exporte,
-danach am selben ZIP Karte, falschen Versuch und den durch die richtige
-Eingabe ausgelösten Schluss in unverändertem ScummVM überprüft.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50417201419/artifacts/17279642778) · [Bilder und Bewegungsbelege](https://github.com/nauen/adventure_studio/actions/runs/50417201419/artifacts/17280630333).
+[Nachweis](https://github.com/nauen/adventure_studio/actions/runs/50417201419/job/155558161041): regulärer Studio-Roundtrip und bytegleiche Exporte,
+danach am selben ZIP gemessene Farbphasen im Hafen, Stillstand und
+Animation des Drehwerks und der vollständige Rettungsweg in unverändertem
+ScummVM. Die GIFs sind aufgezeichnete Spielbilder, keine Vorlagen.
 
 ### Offen
 
 - Kreatives Ziel: die Adventure-Klassiker Monkey Island und Indiana Jones 4
-  an Spielgestaltung und Inszenierung übertreffen. Eine grüne technische
-  Abnahme und ein geprobter Lösungsweg belegen das nicht.
-- Ohne Hilfestellung spielen lassen und beobachten, ob Gefahr, Hinweis
-  und Konsequenz aus dem Spiel heraus verständlich sind. Die technischen
-  Pflichtabnahmen werden dafür nicht erneut geöffnet.
+  an Spielgestaltung, Grafik, Animation und Inszenierung übertreffen.
+  Ein technischer Lauf und ein geprobter Lösungsweg belegen das nicht.
+- Ohne Hilfestellung spielen lassen und beobachten, ob Gefahr, Hinweis,
+  Bewegungsrückmeldung und Konsequenz aus dem Spiel heraus verständlich sind.
+  Die technischen Pflichtabnahmen werden dafür nicht erneut geöffnet.
 
 ## Historische 5-BUILD-Abnahme
 
