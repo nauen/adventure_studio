@@ -112,7 +112,7 @@ def play(archive, output):
         _click(*xy);time.sleep(delay)
 
     def talk():
-        click((330,560)); click(at(181,109))
+        click((330,560)); click(at(211,109))
 
     def use(*coords):
         click((408,506))

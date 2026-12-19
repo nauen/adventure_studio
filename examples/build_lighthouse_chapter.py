@@ -8,7 +8,8 @@ from PIL import Image
 
 from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.studio_actors import (
-    add_actor, add_costume_frame, create_costume, move_actor, set_actor_costume, set_costume_animation,
+    add_actor, add_costume_frame, create_costume, costume_layout_context, move_actor, set_actor_costume, set_costume_animation,
+    set_costume_layout,
     set_ego_costume,
 )
 from adventure_studio.studio_indexed_object_review import apply_indexed_object, review_indexed_object
@@ -68,6 +69,9 @@ def chapter_story():
         if item["id"] in item_text:
             item["name"],item["description"]=item_text[item["id"]]
     story["recipes"][0]["title"]="Haelt. In Vaters Kiste waere das schon eine Werksgarantie."
+    for puzzle in story["puzzles"]:
+        if puzzle["id"]=="EnterLanternRoom":
+            puzzle["title"]="Zum Laternenraum"
     story["items"].extend([
         {"id":"StormBrake","name":"Sturmbremse","scene_id":"MachineRoom","role":"decoration",
          "description":"Die rote Klinke sperrt das Drehwerk. Ohne Strom loesen waere wie eine Handbremse am Hang."},
@@ -223,6 +227,16 @@ def _costume(raw, directory, name, keeper=False):
     return raw
 
 
+def _pin_mechanism(raw, costume, frames, screen_top):
+    # The actor's foot stands on the nearest walk box. Offset the picture
+    # to the mount, rather than putting the actor outside that walk box.
+    for frame in frames:
+        _, current=costume_layout_context(raw,costume,frame)
+        _,_,x,_,dx,dy,mirror=current
+        raw=set_costume_layout(raw,costume,frame,x,screen_top-118,dx,dy,mirror,current)
+    return raw
+
+
 def _wheel_costume(raw, directory):
     path=directory/"Rotor.png"
     flywheel(0).save(path)
@@ -235,7 +249,8 @@ def _wheel_costume(raw, directory):
         raw=add_costume_frame(raw,"Rotor",str(path),name)
         frames.append(name)
     raw=set_costume_animation(raw,"Rotor","Turn",28,"S",",".join(frames),True)
-    return add_actor(raw,"Flywheel","Rotor","MachineRoom",56,109,"S","Drehwerk")
+    raw=_pin_mechanism(raw,"Rotor",frames,67)
+    return add_actor(raw,"Flywheel","Rotor","MachineRoom",56,118,"S","Drehwerk")
 
 
 def _optic_costume(raw, directory):
@@ -252,7 +267,8 @@ def _optic_costume(raw, directory):
     # The last COST frame remains visible, including after walking away.
     raw=set_costume_animation(raw,"Lichtkern","Ignite",28,"S",",".join(
         name for name in frames for _ in range(4)),False)
-    return add_actor(raw,"OpticalCore","Lichtkern","LanternRoom",162,84,"S","Glut im Linsenkern")
+    raw=_pin_mechanism(raw,"Lichtkern",["Pose0",*frames],46)
+    return add_actor(raw,"OpticalCore","Lichtkern","LanternRoom",162,118,"S","Glut im Linsenkern")
 
 
 def _indexed_image(im, palette, destination, first_art_slot, *, surf=None):
@@ -366,7 +382,7 @@ def build_chapter(directory: Path) -> Path:
         raw=set_ego_costume(raw, "MaraVoss")
         raw=_costume(raw, work, "Fenna",keeper=True)
         raw=set_actor_costume(raw,"SpeakerHarborMaster","Fenna")
-        raw=move_actor(raw,"SpeakerHarborMaster","Harbor",181,134,"W")
+        raw=move_actor(raw,"SpeakerHarborMaster","Harbor",211,134,"W")
 
         raw=author_room_camera_plan(raw,"Harbor",60,132,"follow_ego",True)
         for room in rooms:
