@@ -386,19 +386,17 @@ Sie ersetzen nicht die gestalterische Abnahme eines Spiels. Die bisherigen
 Leuchtturm-, Professor- und Station-7-Downloads bleiben technische
 Referenzpakete und werden nicht als fertige Adventures angeboten.
 
-**Paket LH-KAPITEL, vierte Fassung.** Hafen, Werkstatt, Maschinenraum
-und Laternenraum teilen jetzt die Sturm- und Lichtstimmung der beiden
-Fährenszenen. Die Native Palette bewegt die Brandung im tatsächlichen
-Spielbild. Das Drehwerk steht vor dem Lösen der Bremse still und
-beschleunigt danach; die Linse heizt sichtbar auf und die Signalblende
-bewegt sich bei kurzer und langer Eingabe unterschiedlich lange.
-Mara hat ein überarbeitetes achtphasiges Schrittbild in vier Richtungen.
+**Paket LH-KAPITEL, fünfte Fassung.** Auftakt und Schluss verbinden
+Mara und Fenna mit der Rettung. Fenna hält Tobias’ Nachricht fest und
+reicht Mara den Schlüssel sichtbar. Nach dem eigenen Lichtsignal folgt
+ihre Reaktion am selben Kai ohne zusätzlichen Klick zum Beenden.
+Die vier Räume, die native Brandung, Bremse, Linse, Signalblende und
+fehlertolerante Signalfolge aus der vierten Fassung bleiben erhalten.
 
-[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50417201419/artifacts/17279642778) · [Bilder und Bewegungsbelege](https://github.com/nauen/adventure_studio/actions/runs/50417201419/artifacts/17280630333).
-[Nachweis](https://github.com/nauen/adventure_studio/actions/runs/50417201419/job/155558161041): regulärer Studio-Roundtrip und bytegleiche Exporte,
-danach am selben ZIP gemessene Farbphasen im Hafen, Stillstand und
-Animation des Drehwerks und der vollständige Rettungsweg in unverändertem
-ScummVM. Die GIFs sind aufgezeichnete Spielbilder, keine Vorlagen.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50534441337/artifacts/17328357894) · [Szenenbilder und Bewegungsbelege](https://github.com/nauen/adventure_studio/actions/runs/50534441337/artifacts/17328657736).
+[Nachweis](https://github.com/nauen/adventure_studio/actions/runs/50534441337/job/155928023634): regulärer Studio-Roundtrip und bytegleiche Exporte,
+danach am selben ZIP Zettel, Schlüsselübergabe und Fennas Reaktion nach
+der vollständig gespielten Rettung in unverändertem ScummVM beobachtet.
 
 ### Offen
 

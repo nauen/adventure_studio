@@ -9,7 +9,7 @@ from PIL import Image
 from adventure_studio.scumm_project import export_document, parse_document
 from adventure_studio.studio_actors import (
     add_actor, add_costume_frame, create_costume, costume_layout_context, move_actor, set_actor_costume, set_costume_animation,
-    set_costume_layout,
+    set_costume_layout, set_actor_initial_animation,
     set_ego_costume,
 )
 from adventure_studio.studio_indexed_object_review import apply_indexed_object, review_indexed_object
@@ -20,6 +20,7 @@ from adventure_studio.studio_raw_pcm_sound import apply_raw_room_sound, preview_
 from adventure_studio.studio_screen_overlay import SCREEN_OVERLAY_KIND
 from adventure_studio.studio_sequences import (
     append_selected_sequence_step, append_sequence_step, author_room_camera_plan, author_exit_position, author_room_walkbox, edit_room_cue_action,
+    dialogue_animation_lines, edit_dialogue_animation,
     import_object_state_image, save_room_cue,
     sequence_playfield_context, sequence_scene_input_context, set_sequence_condition,
     set_sequence_playfield, set_sequence_scene_input,
@@ -32,6 +33,9 @@ from examples.lighthouse_chapter.motion import (
 )
 from adventure_studio.studio_room_palette_cycles import author_palette_cycle
 from adventure_studio.scumm_frame_wait import FRAME_WAIT_KIND
+from adventure_studio.scumm_cue_condition import CONTINUE_CUE_KIND
+from adventure_studio.scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND
+from examples.lighthouse_chapter.acting import fenna
 
 
 def chapter_story():
@@ -40,23 +44,26 @@ def chapter_story():
     story["chapters"][0]["synopsis"] = "Die letzte Faehre treibt vor den Klippen. Mara Voss kehrt an den Ort zurueck, den sie seit Jahren meidet."
     story["characters"][0].update(name="Fenna", description="Hafenmeisterin und Maras aelteste Komplizin; kennt den Sturm besser als Mara.")
     story["dialogue_nodes"][0].update(
-        text="Mara? Siehst du den Punkt hinter der Mole?",
+        text="Da. Sie haelt auf Weiss zu.",
         next_node_id="FennaStakes")
-    def line(id, text, next_id=None):
+    def line(id, text, next_id=None, facing="W"):
         return {"id": id, "dialogue_id": "HarborTalk", "speaker_id": "HarborMaster",
-                "text": text, "next_node_id": next_id, "face_direction": "W"}
+                "text": text, "next_node_id": next_id, "face_direction": facing}
     story["dialogue_nodes"].extend([
-        line("FennaStakes", "Tobias ist an Bord. Sie sucht die weissen Tonnen. Seit dem Sturm liegt da das Riff.", "FennaPlan"),
-        line("FennaPlan", "Ich halte die rote Rinne im Blick. Du gehst zum Feuer. Vaters alte Hafenkarte haengt hier."),
-        line("Fog", "Das Horn ist ein Denkmal, sagt der Rat. Aber die Kapitaenin kennt noch Vaters Lichtzeichen.", "Work"),
-        line("Father", "Sein Oelzeug haengt noch da. Ich dachte, wenn es haengen bleibt, kommt einer von euch zurueck.", "Work"),
-        line("Work", "Der alte Sicherungskasten hat vorhin gespuckt wie eine Katze. Du kennst Vaters Werkstatt besser als ich.", "Key"),
-        line("Key", "Hier. Mein Junge hat mir versprochen, erst morgen wieder Aerger zu machen."),
+        line("FennaStakes", "Tobias ist an Bord.", "FennaPromise"),
+        line("FennaPromise", "Ich hab ihm Licht versprochen.", "FennaPlan"),
+        line("FennaPlan", "Bei Weiss liegt das Riff. Rot ist frei.", "FennaChart"),
+        line("FennaChart", "Die Karte haengt am Kai."),
+        line("Fog", "Das Horn ist jetzt ein Denkmal.", "FogSignal"),
+        line("FogSignal", "Sie kennt noch Vaters Lichtzeichen.", "Work"),
+        line("Father", "Sein Oelzeug haengt noch da.", "Work"),
+        line("Work", "Der Sicherungskasten spuckt Funken.", "Key"),
+        line("Key", "Nimm Vaters Schluessel.",facing="E"),
     ])
     story["dialogue_choices"] = [
-        {"id":"AskFog","node_id":"FennaPlan","text":"Warum hoert man kein Nebelhorn?","next_node_id":"Fog"},
-        {"id":"AskFather","node_id":"FennaPlan","text":"Hat jemand Vaters Sachen abgeholt?","next_node_id":"Father"},
-        {"id":"AskKey","node_id":"FennaPlan","text":"Gib mir den Schluessel. Ich kuemmere mich darum.","next_node_id":"Key"},
+        {"id":"AskFog","node_id":"FennaChart","text":"Warum hoert man kein Nebelhorn?","next_node_id":"Fog"},
+        {"id":"AskFather","node_id":"FennaChart","text":"Hat jemand Vaters Sachen abgeholt?","next_node_id":"Father"},
+        {"id":"AskKey","node_id":"FennaChart","text":"Gib mir den Schluessel. Ich kuemmere mich darum.","next_node_id":"Key"},
     ]
     item_text = {
         "HarborNote": ("Faehrenzettel", "Tobias: Bitte weck mich nicht, wenn du frueh rausmusst. Ich fahr heute mit der letzten Faehre."),
@@ -98,6 +105,7 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
     sounds = [("Harbor","Sea",foley("Sea")),("MachineRoom","Brake",foley("Brake")),
               ("LanternRoom","Ignition",foley("Ignition")),("LanternRoom","Reply",foley("Reply")),
               ("Harbor","FennasWache",score()),("LanternRoom","AntwortDerFaehre",score(resolved=True)),
+              ("Harbor","DreiTassen",score(resolved=True)),
               ("LanternRoom","LongFlash",foley("LongFlash")),("LanternRoom","ShortFlash",foley("ShortFlash"))]
     for room,name,data in sounds:
         raw=apply_raw_room_sound(raw,room,name,data,RATE,preview_raw_room_sound(raw,room,name,data,RATE))
@@ -163,6 +171,46 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
     raw=image(raw,"Harbor","ChannelChart","LookAt",chart_shot,7,x=64,y=15)
     raw=set_sequence_scene_input(raw,"Harbor|ChannelChart|LookAt",True,True,
                                  sequence_scene_input_context(raw,"Harbor|ChannelChart|LookAt"))
+    raw=set_sequence_condition(raw,"Harbor|ChannelChart|LookAt","var:RescueArrival",0)
+
+    # After the successful signal we land on the same quay, not a new
+    # cinematic room. Entry schedules a native look action once to stage
+    # Fenna's reaction without asking for an extra click.
+    farewell="Harbor|ChannelChart|LookAt"
+
+    def shore(raw, kind, value=None, *, target=None, text=None):
+        return start(raw,"Harbor","ChannelChart","LookAt",kind,value,sound=target,text=text)
+
+    def fennas_line(raw,text):
+        return append_sequence_step(raw,"Harbor","ChannelChart","LookAt","Gesprochene Zeile",
+                                    "SpeakerHarborMaster",None,None,None,x=160,y=33,
+                                    direction="center",text_right=306,subtitle=text)
+
+    raw=shore(raw,"Spielvariable setzen",2,target="var:RescueArrival")
+    raw=shore(raw,"Sound stoppen",target="FennasWache")
+    raw=shore(raw,"Sound starten",target="DreiTassen")
+    raw=append_sequence_step(raw,"Harbor","ChannelChart","LookAt","Actor drehen",
+                             "SpeakerHarborMaster",None,None,None,direction="W")
+    raw=animate(raw,"Harbor","ChannelChart","LookAt","SpeakerHarborMaster","Listen")
+    raw=shore(raw,FRAME_WAIT_KIND,21)
+    raw=animate(raw,"Harbor","ChannelChart","LookAt","SpeakerHarborMaster","Release")
+    raw=shore(raw,FRAME_WAIT_KIND,26)
+    raw=fennas_line(raw,"Da. Er ist an Deck.")
+    raw=append_sequence_step(raw,"Harbor","ChannelChart","LookAt","Gesprochene Zeile",
+                             None,None,None,None,x=160,y=33,direction="center",text_right=306,
+                             subtitle="Du wolltest mit dem Tee warten.")
+    raw=fennas_line(raw,"Fuer drei, wenn du bleibst.")
+    raw=shore(raw,FRAME_WAIT_KIND,18)
+    raw=shore(raw,"Spiel beenden")
+    raw=movie(raw,farewell)
+    raw=set_sequence_condition(raw,farewell,"var:RescueArrival",1)
+    raw,land=save_room_cue(raw,"Harbor",None,"Nach der Rettung",start_on_entry=True)
+    raw=edit_room_cue_action(raw,"Harbor",land,"steps","append",
+                             kind=CONTINUE_CUE_KIND,target_id="var:RescueArrival",amount=1)
+    raw=edit_room_cue_action(raw,"Harbor",land,"steps","append",kind=FRAME_WAIT_KIND,amount=10)
+    raw=edit_room_cue_action(raw,"Harbor",land,"steps","append",
+                             kind=AUTHORED_PLAYER_COMMAND_KIND,source="LookAt",target_id="ChannelChart")
+
 
     def signal(raw, verb, kind, value=None, *, target=None, text=None):
         return start(raw,"LanternRoom","SignalLever",verb,kind,value,sound=target,text=text)
@@ -198,9 +246,10 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
     raw=pulse(raw,"Push",1,2)
     raw=signal(raw,"Push","Sound starten",target="AntwortDerFaehre")
     raw=signal(raw,"Push","Sound starten",target="Reply")
-    raw=image(raw,"LanternRoom","SignalLever","Push",final_shot,8)
-    raw=signal(raw,"Push","Gesprochene Zeile",text="Da bist du ja. Fenna, sie kommt durch die rote Rinne.")
-    raw=signal(raw,"Push","Spiel beenden")
+    raw=image(raw,"LanternRoom","SignalLever","Push",final_shot,6)
+    raw=signal(raw,"Push","Sound stoppen",target="AntwortDerFaehre")
+    raw=signal(raw,"Push","Spielvariable setzen",1,target="var:RescueArrival")
+    raw=signal(raw,"Push","Raum wechseln",target="Harbor")
     raw=movie(raw,end)
     return guard(raw,"Push",2,2)
 
@@ -226,6 +275,46 @@ def _costume(raw, directory, name, keeper=False):
         raw=set_costume_animation(raw,name,"stand",12,direction,stand,True)
         raw=set_costume_animation(raw,name,"talk_start",16,direction,f"{mouth},{stand}",True)
         raw=set_costume_animation(raw,name,"talk_stop",20,direction,stand,True)
+    return raw
+
+
+def _fenna_direction(raw, directory):
+    # Holds, reaches and changes of silhouette are more legible than
+    # a constantly moving idle. The author can edit these named COST clips.
+    for beat, phases in (("watch",2),("note",2),("key",3),("release",3)):
+        for phase in range(phases):
+            for talking in (False,True):
+                clip=f"{beat}{phase}"+("M" if talking else "")
+                path=directory/(clip+".png")
+                fenna(beat,phase,talking).save(path)
+                raw=add_costume_frame(raw,"Fenna",str(path),clip)
+                if beat=="key":
+                    path=directory/("E"+clip+".png")
+                    fenna(beat,phase,talking).transpose(Image.Transpose.FLIP_LEFT_RIGHT).save(path)
+                    raw=add_costume_frame(raw,"Fenna",str(path),"E"+clip)
+    directions={
+        "WatchTalk":(28,"watch0,watch0M,watch1,watch1M",True),
+        "NoteTalk":(32,"note0,note0,note0M,note1,note1M,note1",True),
+        "KeyTalk":(36,"key0,key1,key1,key2,key2,key2M,key2,key2,key2,key2",False),
+        "Listen":(44,"watch0,watch0,watch0,watch1,watch1,watch1,note0",False),
+        "Release":(48,"release0,release0,release1,release1,release2,release2,release2",False),
+        "Watch":(52,"watch0,watch0,watch0,watch0,watch1,watch1,watch0,watch0",True),
+    }
+    for name,(index,frames,loop) in directions.items():
+        raw=set_costume_animation(raw,"Fenna",name,index,"W",frames,loop)
+    index,frames,loop=directions["KeyTalk"]
+    raw=set_costume_animation(raw,"Fenna","KeyTalk",index,"E",",".join(
+        "E"+frame for frame in frames.split(",")),loop)
+    raw=set_actor_initial_animation(raw,"SpeakerHarborMaster","Watch")
+    lines=dialogue_animation_lines(raw)
+    for phrase,clip in (("Da. Sie haelt","WatchTalk"),("Tobias ist an Bord.","NoteTalk"),
+                        ("Ich hab ihm Licht versprochen.","NoteTalk"),("Nimm Vaters Schluessel.","KeyTalk")):
+        selected=[line_id for display,line_id in lines if phrase in display]
+        if not selected:
+            raise ValueError(f"Missing authored Fenna line: {phrase}")
+        for line_id in selected:
+            raw=edit_dialogue_animation(raw,line_id,clip)
+
     return raw
 
 
@@ -385,6 +474,7 @@ def build_chapter(directory: Path) -> Path:
         raw=_costume(raw, work, "Fenna",keeper=True)
         raw=set_actor_costume(raw,"SpeakerHarborMaster","Fenna")
         raw=move_actor(raw,"SpeakerHarborMaster","Harbor",211,134,"W")
+        raw=_fenna_direction(raw,work)
 
         raw=author_room_camera_plan(raw,"Harbor",60,132,"follow_ego",True)
         for room in rooms:
