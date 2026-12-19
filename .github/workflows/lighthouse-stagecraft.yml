@@ -1,7 +1,7 @@
 name: Leuchtturm Spielabnahme
 on:
   push:
-    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue]
+    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion]
     paths:
       - 'examples/build_lighthouse*.py'
       - 'examples/lighthouse_chapter/*.py'
@@ -65,6 +65,7 @@ jobs:
           path: |
             /tmp/lighthouse-export/*.png
             /tmp/lighthouse-play/*.png
+            /tmp/lighthouse-play/*.gif
             /tmp/lighthouse-play/*.log
             /tmp/lighthouse-play/completed.json
             /tmp/studio.log
