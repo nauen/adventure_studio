@@ -44,13 +44,14 @@ Objekte statt Diagnosemarkern, Motiv und Dialog, ein zusammenhängendes Rätsel
 und ein erreichbares Ende. Das reguläre Studio-Projekt und der unveränderte
 Stock-ScummVM-Export müssen vorliegen. Die Wirkung wird am Spiel beurteilt.
 
-**LH-KAPITEL, dritte Fassung:** [Studio-Save/Reopen, bytegleicher Export
-und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50379831136/job/155429128312).
-[Spiel mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50379831136/artifacts/17262494744). Der bekannte Lösungspfad prüft
-Gefahreneinstellung, Hafenkarte, blockiertes Drehwerk, den falschen
-Signalversuch und die Antwort der Fähre auf die richtige Eingabe.
-Er belegt nicht, dass die Spielerin den Hinweis beim ersten Durchlauf
-selbst entdeckt oder die Wirkung das kreative Qualitätsziel erreicht.
+**LH-KAPITEL, vierte Fassung:** [Studio-Save/Reopen, bytegleicher Export
+und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50417201419/job/155558161041).
+[Spiel mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50417201419/artifacts/17279642778) · [Bewegung aus dem laufenden Spiel](https://github.com/nauen/adventure_studio/actions/runs/50417201419/artifacts/17280630333).
+Der Lauf erfasst die Farbphasen des Wassers, das stillstehende und
+anlaufende Drehwerk, die aufleuchtende Linse und den Signalablauf
+bis zur Antwort der Fähre. Ein geprobter Weg belegt nicht, dass
+Hinweise bei einem ersten Durchlauf tragen oder die Gesamtwirkung die
+Adventure-Klassiker übertrifft.
 
 ## Release-Abnahme
 
