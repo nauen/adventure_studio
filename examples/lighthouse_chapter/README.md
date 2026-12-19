@@ -24,16 +24,17 @@ Ordner entpacken und in unverändertem ScummVM hinzufügen.
 
 ## Spiel herunterladen
 
-[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50417201419/artifacts/17279642778).
-Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50417201419/job/155558161041) spielt exakt den regulären Studio-Export in ScummVM.
-[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/50417201419/artifacts/17280630333).
+[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50534441337/artifacts/17328357894).
+Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50534441337/job/155928023634) spielt exakt den regulären Studio-Export in ScummVM.
+[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/50534441337/artifacts/17328657736).
 
 Mara muss die Technik wieder in Gang bringen und herausfinden, wie sie
 der Fähre den Weg weist. Es gibt keine Echtzeituhr und ein falsches
-Signal verbraucht nichts. Die gefahrvolle Annäherung und die Fahrt
-durch die sichere Rinne zeigen denselben Küstenabschnitt in zwei
-eigens für das Kapitel illustrierten Einstellungen (`am-riff.png` und
-`rote-rinne.png`). Partitur und Geräusche sind in `score.py` reproduzierbar.
+Signal verbraucht nichts. Fenna beobachtet draußen die Fahrrinnen,
+übergibt Mara den Schlüssel und bekommt nach der Rettung eine Szene am
+selben Kai. Die Animationen dafür sind in `acting.py` reproduzierbar.
 
-Das Kapitel ist eine eigenständige spielbare Geschichte; die technischen
-Referenzpakete und die älteren Fassungen sind nicht dieser Download.
+Die Annäherung ans Riff und die Fahrt durch die sichere Rinne zeigen
+denselben Küstenabschnitt in zwei eigens illustrierten Einstellungen.
+Partitur und Geräusche sind in `score.py` reproduzierbar. Dieses Kapitel
+ist nicht eines der technischen Referenzpakete.
