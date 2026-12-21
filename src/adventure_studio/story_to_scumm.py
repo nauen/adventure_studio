@@ -195,11 +195,16 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                         # choices use the available rows rather than a demo cap.
                         answer_x, answer_y = dialogue_answer_position(
                             choice_index, 120 if node_id == entry_choice_node else 100)
+                        width = 16
+                        if dialogue.answer_list:
+                            if choice_index >= 8:
+                                raise ValueError("Native answer list fits eight choices per stage")
+                            answer_x, answer_y, width = 8, 8 + 16 * choice_index, 304
                         if not _ID.fullmatch(answer_id):
                             raise ValueError("Dialogue answer hotspot exceeds room exporter limits")
                         result.append(RoomHotspot(answer_id, _text(choice.text), _text(choice.text),
-                                                  answer_x, answer_y, 16, 16,
-                                                  sprite_pixels=_sprite(7, 3)))
+                                                  answer_x, answer_y, width, 16,
+                                                  sprite_pixels=_sprite(7, 3) if width == 16 else bytes([7])*width*16))
                         stage_choices.append(TalkChoice(answer_id, _text(choice.text), response,
                                                         "Entry" if target == entry_choice_node else
                                                         f"Stage{target}" if target is not None else None,
@@ -216,7 +221,7 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                         bind(f"{base}.stage.{len(stages) - 1}.opening.0",
                              nodes[node_id].speaker_id, nodes[node_id].face_direction)
                 rules.append(TalkRule(actor.id, tuple(lines), root_choices, tuple(stages),
-                                      tuple(actor_lines), tuple(actor_directions), legacy_opening))
+                                      tuple(actor_lines), tuple(actor_directions), legacy_opening, dialogue.answer_list))
             else:
                 if multi:
                     linear_actor_ids = tuple(f"Speaker{speaker}" for speaker, _ in line_speakers)

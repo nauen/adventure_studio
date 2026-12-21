@@ -1,11 +1,14 @@
 name: Leuchtturm Spielabnahme
 on:
   push:
-    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting]
+    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest]
     paths:
       - 'examples/build_lighthouse*.py'
       - 'examples/lighthouse_chapter/*.py'
       - 'examples/lighthouse_chapter/*.png'
+      - 'examples/lighthouse_chapter/*.gz'
+      - 'src/adventure_studio/scumm_assets.py'
+      - 'src/adventure_studio/story_to_scumm.py'
       - 'tests/*lighthouse_chapter.py'
       - '.github/workflows/lighthouse-stagecraft.yml'
   workflow_dispatch:
@@ -57,6 +60,7 @@ jobs:
           path: |
             /tmp/lighthouse-export/das-geheimnis-des-leuchtturms.zip
             /tmp/lighthouse-export/das-geheimnis-des-leuchtturms.studio.json
+            examples/lighthouse_chapter/STIMMEN.md
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4

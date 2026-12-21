@@ -58,9 +58,10 @@ def parse_operations(raw: str) -> tuple[PutEntity | DeleteEntity, ...]:
                       or (cls is Dialogue and name == "topic_title")
                       or (cls is Item and name == "given_by")) and value is None:
                     continue
-                elif cls is Item and name == "keep_unreferenced":
+                elif ((cls is Item and name == "keep_unreferenced")
+                      or (cls is Dialogue and name == "answer_list")):
                     if type(value) is not bool:
-                        raise ValueError("Invalid optional pickup flag")
+                        raise ValueError("Invalid optional entity flag")
                 elif cls is Placement and name in ("x", "y"):
                     if type(value) is not int:
                         raise ValueError("Invalid placement coordinate")

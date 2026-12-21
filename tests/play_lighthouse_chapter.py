@@ -21,6 +21,9 @@ def play(archive, output):
     with ZipFile(archive) as source:
         for name in ('tentacle.000', 'tentacle.001', 'project.json'):
             (data / name).write_bytes(source.read(name))
+        for name in ('monster.sou','tentacle.sou'):
+            if name in source.namelist():
+                (data / name).write_bytes(source.read(name))
     model = parse_document((data / 'project.json').read_text())
     assert model.ego_costume == 'MaraVoss'
     room_data = {room.name: room for room in model.rooms}
@@ -204,11 +207,17 @@ def play(archive, output):
             waves=clip("Bewegung-Brandung",(*at(80,85),*at(187,112)))
             model_harbor=room_data['Harbor']
             bank=next(c for c in model_harbor.palette_cycles if c.name=='Brandung')
-            water=[(x,y) for x in range(97,123) for y in range(89,109)
+            water=[(x,y) for x in range(80,187) for y in range(85,112)
                    if bank.first<=model_harbor.pixels[y*model_harbor.geometry.room_width+x]<=bank.last]
             assert len(water)>28
             wave_motion=sum(moving_color_count(waves,(2*(x-80),2*(y-85)))>2 for x,y in water)
             assert wave_motion>=int(len(water)*.7), f"Brandung blieb stehen: {wave_motion}/{len(water)}"
+            # The original one-shot score and finite surf foley both finish
+            # before this window. Stay idle to hear the repeating music alone.
+            time.sleep(19)
+            late_music_start=pcm.stat().st_size
+            time.sleep(15)
+            late_music_end=pcm.stat().st_size
             look(ferry)
             await_frame('01a-faehre-am-riff',lambda im:different(harbor,im,(210,225,805,378))>50000
                         and not room_is(im,'Harbor'),22)
@@ -221,13 +230,14 @@ def play(archive, output):
             time.sleep(2.4)
             talk()
             await_frame('02a-fenna-haelt-den-zettel',lambda im:fenna_pose(im,'note1'),34)
-            await_frame('02-fennas-fragen',lambda im:sum(
-                object_matches(im,room_data['Harbor'],h,1) for h in choices)>=2,46)
-            click((330,560))
-            first=choices[0]
-            click(at(first.x+8,first.y+6))
+            await_frame('02-fennas-fragen',lambda im:all(
+                object_matches(im,room_data['Harbor'],h,1) for h in choices),46)
+            answer=choices[2]
+            # Do not select Talk To again: the entire answer row is its target.
+            _walk_click(*at(answer.x+180,answer.y+10))
             await_frame('02b-fenna-reicht-den-schluessel',lambda im:fenna_pose(im,'Ekey2',against='Pose0'),45)
             await_frame('02-fenna',lambda im:different(harbor,im,inv)>70,30)
+            time.sleep(4)
             use((552,520),at(248,108))
             time.sleep(2.5)
             _walk_click(*at(248,108))
@@ -328,11 +338,15 @@ def play(archive, output):
         if muted:
             assert not audible(f,0,min(end,1500000)), "The silent replay was not silent"
         else:
+            # Check every half-second, not just for some non-silent samples:
+            # a theme that stops and restarts many seconds later must fail.
+            for start in range(late_music_start, late_music_end - 88200, 88200):
+                assert audible(f,start,start+88200), "The music fell silent while waiting on the quay"
             assert audible(f,0,min(end,1500000)), "No native sound in the opening"
             assert audible(f,max(0,end-1400000),end), "No native sound in the finale"
     pcm.unlink()
     (output/'completed.json').write_text(json.dumps({'passed':True,'ending':'ferry answers',
-        'tested_locked_brake':True,'tested_wrong_signal':True,
+        'classic_direct_dialogue_choice':True,'music_after_wait':not muted,'tested_locked_brake':True,'tested_wrong_signal':True,
         'animated_surf_pixels':wave_motion,'moving_rotor_frames':dynamic_patches,
         'opening_and_finale_audible':not muted,'muted':muted,
         'fenna_note_handoff_and_reaction':True,'engine':'stock ScummVM'}))

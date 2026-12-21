@@ -33,9 +33,11 @@ from examples.lighthouse_chapter.motion import (
 )
 from adventure_studio.studio_room_palette_cycles import author_palette_cycle
 from adventure_studio.scumm_frame_wait import FRAME_WAIT_KIND
-from adventure_studio.scumm_cue_condition import CONTINUE_CUE_KIND
+from adventure_studio.scumm_cue_condition import BRANCH_CUE_KIND, CONTINUE_CUE_KIND
 from adventure_studio.scumm_queued_game_actions import AUTHORED_PLAYER_COMMAND_KIND
 from examples.lighthouse_chapter.acting import fenna
+from examples.lighthouse_chapter.dialogue import answer_image
+from examples.lighthouse_chapter.voices import author_voices
 
 
 def chapter_story():
@@ -43,6 +45,7 @@ def chapter_story():
     story = document["story"]
     story["chapters"][0]["synopsis"] = "Die letzte Faehre treibt vor den Klippen. Mara Voss kehrt an den Ort zurueck, den sie seit Jahren meidet."
     story["characters"][0].update(name="Fenna", description="Hafenmeisterin und Maras aelteste Komplizin; kennt den Sturm besser als Mara.")
+    story["dialogues"][0]["answer_list"] = True
     story["dialogue_nodes"][0].update(
         text="Da. Sie haelt auf Weiss zu.",
         next_node_id="FennaStakes")
@@ -63,7 +66,7 @@ def chapter_story():
     story["dialogue_choices"] = [
         {"id":"AskFog","node_id":"FennaChart","text":"Warum hoert man kein Nebelhorn?","next_node_id":"Fog"},
         {"id":"AskFather","node_id":"FennaChart","text":"Hat jemand Vaters Sachen abgeholt?","next_node_id":"Father"},
-        {"id":"AskKey","node_id":"FennaChart","text":"Gib mir den Schluessel. Ich kuemmere mich darum.","next_node_id":"Key"},
+        {"id":"AskKey","node_id":"FennaChart","text":"Gib mir Vaters Schluessel. Ich bringe das Leuchtfeuer wieder in Gang, bevor die Faehre das Riff erreicht.","next_node_id":"Key"},
     ]
     item_text = {
         "HarborNote": ("Faehrenzettel", "Tobias: Bitte weck mich nicht, wenn du frueh rausmusst. Ich fahr heute mit der letzten Faehre."),
@@ -104,9 +107,15 @@ def chapter_story():
 def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
     sounds = [("Harbor","Sea",foley("Sea")),("MachineRoom","Brake",foley("Brake")),
               ("LanternRoom","Ignition",foley("Ignition")),("LanternRoom","Reply",foley("Reply")),
-              ("Harbor","FennasWache",score()),("LanternRoom","AntwortDerFaehre",score(resolved=True)),
+              ("LanternRoom","AntwortDerFaehre",score(resolved=True)),
               ("Harbor","DreiTassen",score(resolved=True)),
               ("LanternRoom","LongFlash",foley("LongFlash")),("LanternRoom","ShortFlash",foley("ShortFlash"))]
+    rooms = ("Harbor","Workshop","MachineRoom","LanternRoom")
+    for room in rooms:
+        theme = score(loop=True)
+        if room != "Harbor":
+            theme = bytes(128 + (value-128)*3//5 for value in theme)
+        sounds.append((room,room+"Wache",theme))
     for room,name,data in sounds:
         raw=apply_raw_room_sound(raw,room,name,data,RATE,preview_raw_room_sound(raw,room,name,data,RATE))
 
@@ -115,8 +124,20 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
         for index,color in ((0,"#202a33"),(6,"#d1bf96"),(7,"#938776"),(11,"#ffe2a6"),(15,"#f3dbb7")):
             raw=edit_room_cue_action(raw,room,trim,"steps","append",
                                      kind="Raumfarbe setzen",amount=index,subtitle=color)
-    raw,theme=save_room_cue(raw,"Harbor",None,"Fennas Wache",start_on_entry=True)
-    raw=edit_room_cue_action(raw,"Harbor",theme,"steps","append",kind="Sound starten",target_id="FennasWache")
+    for room in rooms:
+        track=room+"Wache"
+        raw,theme=save_room_cue(raw,room,None,"Nachtwache",start_on_entry=True,
+                                repeat_until_stopped=True,continue_during_scene=True)
+        if room in ("Harbor", "LanternRoom"):
+            raw=edit_room_cue_action(raw,room,theme,"steps","append",
+                                     kind=CONTINUE_CUE_KIND,target_id="var:RescueArrival",amount=0)
+        raw=edit_room_cue_action(raw,room,theme,"steps","append",kind=BRANCH_CUE_KIND,
+                                 target_id="sound-active:"+track,amount=0)
+        raw=edit_room_cue_action(raw,room,theme,"steps","append",kind="Sound starten",target_id=track,
+                                 branch_path=((int(room in ("Harbor","LanternRoom")), "when_true"),))
+        raw=edit_room_cue_action(raw,room,theme,"steps","append",kind=FRAME_WAIT_KIND,amount=2)
+        raw,depart=save_room_cue(raw,room,None,"Nachtwache beim Verlassen aus",start_on_exit=True)
+        raw=edit_room_cue_action(raw,room,depart,"steps","append",kind="Sound stoppen",target_id=track)
     raw,cue=save_room_cue(raw,"Harbor",None,"Brandung an der Mole",start_on_entry=True,repetitions=3)
     raw=edit_room_cue_action(raw,"Harbor",cue,"steps","append",kind="Sound starten",target_id="Sea")
     raw=edit_room_cue_action(raw,"Harbor",cue,"steps","append",kind="Warten",amount=6)
@@ -187,7 +208,7 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
                                     direction="center",text_right=306,subtitle=text)
 
     raw=shore(raw,"Spielvariable setzen",2,target="var:RescueArrival")
-    raw=shore(raw,"Sound stoppen",target="FennasWache")
+    raw=shore(raw,"Sound stoppen",target="HarborWache")
     raw=shore(raw,"Sound starten",target="DreiTassen")
     raw=append_sequence_step(raw,"Harbor","ChannelChart","LookAt","Actor drehen",
                              "SpeakerHarborMaster",None,None,None,direction="W")
@@ -244,11 +265,12 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
 
     end="LanternRoom|SignalLever|Push"
     raw=pulse(raw,"Push",1,2)
+    raw=signal(raw,"Push","Spielvariable setzen",1,target="var:RescueArrival")
+    raw=signal(raw,"Push","Sound stoppen",target="LanternRoomWache")
     raw=signal(raw,"Push","Sound starten",target="AntwortDerFaehre")
     raw=signal(raw,"Push","Sound starten",target="Reply")
     raw=image(raw,"LanternRoom","SignalLever","Push",final_shot,6)
     raw=signal(raw,"Push","Sound stoppen",target="AntwortDerFaehre")
-    raw=signal(raw,"Push","Spielvariable setzen",1,target="var:RescueArrival")
     raw=signal(raw,"Push","Raum wechseln",target="Harbor")
     raw=movie(raw,end)
     return guard(raw,"Push",2,2)
@@ -398,6 +420,10 @@ def build_chapter(directory: Path) -> Path:
         sprites = {(room.name, obj.id, state): object_image(backgrounds[room.name], obj, obj.id, opened=state == 2)
                    for room in rooms for obj in room.hotspots
                    for state in (tuple(n for n, _ in obj.image_states()) + ((2,) if obj.id in {"StormBrake","LightSwitch","SignalLever"} else ()))}
+        harbor = next(room for room in rooms if room.name == "Harbor")
+        for choice in harbor.talk_rules[0].choices:
+            obj = next(obj for obj in harbor.hotspots if obj.id == choice.object_id)
+            sprites["Harbor",obj.id,1] = answer_image(choice.caption,obj.width,obj.height)
         shot_path=assets/"rote-rinne.png"
         danger_path=assets/"am-riff.png"
         with Image.open(shot_path) as source:
@@ -485,6 +511,7 @@ def build_chapter(directory: Path) -> Path:
             right=room.geometry.room_width-24
             raw=author_room_walkbox(raw,room.name,1,f"24,118; {right},118; {right},145; 24,145")
         raw=_direction(raw,shot_path,danger_path,chart_path,flash_path)
+        raw=author_voices(raw)
         save=canonical_studio_project(story,raw)
         final_story, final_native=parse_studio_project(save)
         assert canonical_studio_project(final_story,final_native)==save

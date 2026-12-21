@@ -26,6 +26,8 @@ def actor_state_subject(source):
 
 
 def game_state_description(source):
+    if subject := sound_state_subject(source):
+        return f"Laufender Ton: {subject}"
     if subject := object_state_subject(source):
         return f"Objektzustand {subject}"
     if actor := actor_state_subject(source):
@@ -42,7 +44,16 @@ def object_state_subject(source):
     return subject if kind == "object-state" and _OBJECT.fullmatch(subject) else None
 
 
+def sound_state_subject(source):
+    if not isinstance(source, str):
+        return None
+    kind, _, subject = source.partition(":")
+    return subject if kind == "sound-active" and _RESOURCE.fullmatch(subject) else None
+
+
 def game_state_expression(source):
+    if subject := sound_state_subject(source):
+        return f"(isSoundRunning({subject}) != 0)"
     if subject := object_state_subject(source):
         return f"getObjectState({subject})"
     if actor := actor_state_subject(source):
@@ -60,6 +71,8 @@ def game_state_source_choices(document, room_name, *, actor_motion=True):
     local = next((room for room in document.rooms if room.name == room_name), None)
     others = (room for room in document.rooms if room.name != room_name and _RESOURCE.fullmatch(room.name))
     return (
+        *((f"Laufender Ton: {sound.id}", f"sound-active:{sound.id}")
+          for sound in document.sound_assets if sound.room == room_name),
         *((f"Objektzustand: {item.label or item.id}", "object-state:" + item.id)
           for item in (() if local is None else local.hotspots) if _RESOURCE.fullmatch(item.id)),
         *((f"Inventaranzahl: {actor.display_name or actor.id}", "inventory-count:" + actor.id)

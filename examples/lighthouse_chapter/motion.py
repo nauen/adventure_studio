@@ -9,28 +9,32 @@ from .art import CREAM, DARK, GLINT, GOLD, INK, NIGHT, PLANK, WOOD, poly
 # Shared artwork stops before these indices. In the Harbor these colors
 # belong only to the reflection ribbons, never to costumes or object art.
 SURF_FIRST = 247
-SURF_COLORS = ((28,49,74),(34,58,87),(42,70,102),(59,91,122),
-               (112,142,163),(84,114,141),(51,82,117),(37,64,96))
+SURF_COLORS = ((45,63,92),(48,68,101),(55,76,108),(65,86,118),
+               (78,100,130),(69,91,123),(58,81,113),(50,70,101))
 SURF_CYCLE = "Brandung"
 
 
 def surf_indices(image):
-    """Mark the leading crests of advancing waves on the native pixel grid."""
-    rng = Random(506)
-    width, height = image.size
-    result = Image.new("L", (width,height))
-    d = ImageDraw.Draw(result)
-    # Concentrate on open water and avoid the boat, chart, props and doorway.
-    spans = ((96, 123, 106), (149, 181, 96), (315, 339, 105), (348, 617, 105))
-    for left,right,bottom in spans:
-        for index in range((right-left)//2):
-            x = rng.randrange(left,right-6)
-            y = rng.randrange(88,bottom)
-            length = min(right-x,rng.randrange(4,17))
-            shift = rng.randrange(8)
-            for dx in range(length):
-                phase = (shift + dx//3 + (y//3)) % len(SURF_COLORS)
-                d.point((x+dx,y+(dx>length*2//3)),fill=SURF_FIRST+phase)
+    """Cycle only existing blue foam brushstrokes, not new painted shapes."""
+    from PIL import ImageFilter
+
+    result = Image.new("L", image.size)
+    water = Image.new("L", image.size)
+    ImageDraw.Draw(water).polygon(
+        [(0,80),(117,76),(121,81),(155,78),(178,81),(188,78),
+         (187,94),(179,94),(149,101),(103,106),(105,94),
+         (72,93),(55,85),(33,86),(27,94),(0,100)], fill=1)
+    local = image.filter(ImageFilter.BoxBlur(2))
+    bounds = water.getbbox()
+    for y in range(bounds[1], bounds[3]):
+        for x in range(bounds[0], bounds[2]):
+            if not water.getpixel((x,y)):
+                continue
+            r,g,b = image.getpixel((x,y))
+            if b < 72 or b-g < 12 or g-r < 3 or b-local.getpixel((x,y))[2] < 9:
+                continue
+            phase = (x//6 + y//2 + (x//25)*2) % len(SURF_COLORS)
+            result.putpixel((x,y), SURF_FIRST+phase)
     return result
 
 

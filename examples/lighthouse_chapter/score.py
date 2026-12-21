@@ -5,14 +5,14 @@ from random import Random
 RATE = 11025
 
 
-def score(resolved=False):
+def score(resolved=False, loop=False):
     """Fenna's descending call, answered in the major in the final shot.
 
     Render the music to Studio PCM so the original orchestration plays on
     unmodified ScummVM even on a machine without a configured MIDI synth.
     """
-    beat = .77
-    length = round((16*beat + .65)*RATE)
+    beat = .75
+    length = round((16*beat + (0 if loop else .65))*RATE)
     track = [0.] * length
     chords = ((45, 52, 57, 60), (41, 48, 53, 57), (43, 50, 55, 59),
               (45, 52, 57, 61 if resolved else 60))
@@ -49,6 +49,11 @@ def score(resolved=False):
     # Gentle hall reflection, with no external samples or plug-ins.
     for i in range(length-1, 1450, -1):
         track[i] += .19*track[i-1450] + .10*track[i-999]
+    if loop:
+        for i in range(round(.035*RATE)):
+            gain = i/(.035*RATE)
+            track[i] *= gain
+            track[-1-i] *= gain
     return bytes(max(0,min(255,round(value+128))) for value in track)
 
 
