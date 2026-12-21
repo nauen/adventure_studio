@@ -266,7 +266,11 @@ def play(archive, output):
             use((552,520),at(248,108))
             harbor_model=room_data['Harbor']
             door=next(h for h in harbor_model.hotspots if h.id=='Door')
-            await_frame('02c-werkstatt-offen',lambda im:object_matches(im,harbor_model,door,2,changed=True))
+            # Mara stands in the opening, so look just at the exposed jamb.
+            opened=door.image_state(2).pixels
+            await_frame('02c-werkstatt-offen',lambda im:sum(
+                close(im.getpixel(at(door.x+x,door.y+y)),harbor_model.palette[opened[y*door.width+x]])
+                for x in (13,14,15) for y in range(3,14))>=20)
             time.sleep(2.5)
             _walk_click(*at(248,108))
             workshop=await_frame('03-workshop',lambda im:room_is(im,'Workshop'))

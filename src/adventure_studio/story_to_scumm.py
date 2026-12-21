@@ -199,7 +199,7 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                         if dialogue.answer_list:
                             if choice_index >= 5:
                                 raise ValueError("Native answer list fits five choices per stage")
-                            answer_x, answer_y, width, height = 8, 8 + 24 * choice_index, 304, 24
+                            answer_x, answer_y, width, height = 8, 24 * choice_index, 304, 24
                         if not _ID.fullmatch(answer_id):
                             raise ValueError("Dialogue answer hotspot exceeds room exporter limits")
                         label = f"Antwort {choice_index + 1}" if dialogue.answer_list else _text(choice.text)
