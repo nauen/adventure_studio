@@ -24,9 +24,9 @@ Ordner entpacken und in unverändertem ScummVM hinzufügen.
 
 ## Spiel herunterladen
 
-[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50534441337/artifacts/17328357894).
-Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50534441337/job/155928023634) spielt exakt den regulären Studio-Export in ScummVM.
-[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/50534441337/artifacts/17328657736).
+[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50818222144/artifacts/17445007327).
+Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50818222144/job/156833670908) spielt exakt den regulären Studio-Export in ScummVM.
+[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/50818222144/artifacts/17445751258).
 
 Mara muss die Technik wieder in Gang bringen und herausfinden, wie sie
 der Fähre den Weg weist. Es gibt keine Echtzeituhr und ein falsches
@@ -38,3 +38,9 @@ Die Annäherung ans Riff und die Fahrt durch die sichere Rinne zeigen
 denselben Küstenabschnitt in zwei eigens illustrierten Einstellungen.
 Partitur und Geräusche sind in `score.py` reproduzierbar. Dieses Kapitel
 ist nicht eines der technischen Referenzpakete.
+
+In dieser Fassung schimmern die gemalten Schaumkanten selbst; es liegt
+keine rechteckige Effektgrafik über dem Wasser. Dialogantworten wechseln
+in eine Textliste mit Umbruch und reagieren ohne Laufbefehl. Die Nachtwache
+wiederholt sich nach dem tatsächlichen Clipende. Die deutschen Stimmen von
+Fenna und Mara sind lokal synthetisiert; siehe [Credits](STIMMEN.md).
