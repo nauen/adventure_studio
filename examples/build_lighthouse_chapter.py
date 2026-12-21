@@ -22,7 +22,7 @@ from examples.build_lighthouse import EXAMPLE, author_project as author_referenc
 from adventure_studio.studio_raw_pcm_sound import apply_raw_room_sound, preview_raw_room_sound
 from adventure_studio.studio_screen_overlay import SCREEN_OVERLAY_KIND
 from adventure_studio.studio_sequences import (
-    THOUGHT_KIND, append_selected_sequence_step, append_sequence_step, author_room_camera_plan, author_exit_position, author_room_walkbox, edit_room_cue_action,
+    append_selected_sequence_step, append_sequence_step, author_room_camera_plan, author_exit_position, author_room_walkbox, edit_room_cue_action,
     dialogue_animation_lines, edit_dialogue_animation,
     import_object_state_image, save_room_cue,
     sequence_playfield_context, sequence_scene_input_context, set_sequence_condition,
@@ -151,7 +151,7 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
         return append_sequence_step(raw,room,target,verb,kind,
                                     None,None,sound,value,subtitle=text,
                                     **({"x":160,"y":18,"direction":"center","text_right":304}
-                                       if kind in (ROOM_NOTICE_KIND,THOUGHT_KIND,"Gesprochene Zeile") else {}))
+                                       if kind in (ROOM_NOTICE_KIND,"Gesprochene Zeile") else {}))
 
     def animate(raw, room, target, verb, actor, clip):
         return append_sequence_step(raw,room,target,verb,"Actor animieren",actor,clip,None,None)
@@ -272,7 +272,6 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
                                       second_value=lever or 0)
 
     raw=pulse(raw,"Pull",2,2)
-    raw=signal(raw,"Pull",THOUGHT_KIND,text="Ein langes Zeichen. Die Faehre wartet.")
     raw=guard(raw,"Pull",2,1)
     raw=pulse(raw,"Pull",2,1)
     raw=signal(raw,"Pull","Gesprochene Zeile",text="Zweimal lang. Kein Licht antwortet. Ich fange noch einmal an.")
