@@ -1,0 +1,31 @@
+"""Lighthouse feedback remains in the editable project and native story export."""
+from dataclasses import replace
+import unittest
+
+from examples.build_lighthouse_chapter import chapter_story
+from adventure_studio.scumm_assets import scummc_room_source
+from adventure_studio.scumm_project import canonical_json, parse_document
+from adventure_studio.scumm_speech_placement import SpeechPlacement
+from adventure_studio.studio_project import canonical_studio_project, parse_studio_project
+from adventure_studio.studio_sequences import compose_story_project
+
+
+class LighthouseChapterTextTest(unittest.TestCase):
+    def test_story_inspection_and_pickup_share_the_fixed_safe_screen_area(self):
+        story = chapter_story()
+        native = parse_document(compose_story_project(story))
+        old = native.rooms[0]
+        self.assertIn("egoSay(", scummc_room_source(old))
+        room = replace(old, story_subtitles=SpeechPlacement(160,18,"center",304),
+                       hotspots=tuple(replace(h, pickup_text="Tobias' Zettel.")
+                                      if h.id=="HarborNote" else h for h in old.hotspots))
+        raw = canonical_json(replace(native, rooms=(room,*native.rooms[1:])))
+        _, restored = parse_studio_project(canonical_studio_project(story,raw))
+        result = parse_document(restored).rooms[0]
+        self.assertEqual(result.story_subtitles, room.story_subtitles)
+        source = scummc_room_source(result)
+        note = source.split("object HarborNote {",1)[1]
+        self.assertIn("actorPrintAt(160,18);", note)
+        self.assertIn("actorPrintClipped(304);", note)
+        acquire = note.split("case PickUp:",1)[1].split("return;",1)[0]
+        self.assertLess(acquire.index("pickupObject"), acquire.index('actorPrint("Tobias'))

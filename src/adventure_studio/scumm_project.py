@@ -1895,6 +1895,8 @@ def document_dict(document: GameDocument) -> dict:
                              if h.open_object_zplane4_pixels is not None else {}),
                           **({"talk_rewards": list(h.talk_rewards)} if h.talk_rewards else {}),
                           **({"talk_lines": list(h.talk_lines)} if h.talk_lines else {}),
+                          **({"pickup_text": h.pickup_text} if h.pickup_text is not None else {}),
+                          **({"use_miss_text": h.use_miss_text} if h.use_miss_text is not None else {}),
                           **({"talk_actor_lines": list(h.talk_actor_lines)}
                              if h.talk_actor_lines else {}),
                           **({"talk_face_directions": list(h.talk_face_directions)}
@@ -1921,6 +1923,7 @@ def document_dict(document: GameDocument) -> dict:
                 {"index": index, "rgb": list(color)} for index, color in variant.changes]}
                 for variant in room.palette_sets]} if room.palette_sets else {}),
             **({"room_trns_index": room.room_trns_index} if room.room_trns_index is not None else {}),
+            **({"story_subtitles": asdict(room.story_subtitles)} if room.story_subtitles is not None else {}),
             **({"music_id": room.music_id} if room.music_id is not None else {}),
             **({"talk_rules": [{"speaker_id": rule.speaker_id,
                                  "opening_lines": list(rule.opening_lines),
@@ -4612,7 +4615,7 @@ def parse_document(source: str) -> GameDocument:
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "palette_sets", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",
-                           "demo_walk_to_x", "demo_walk_to_y", "ego_start_x", "ego_start_y", "goal_text", "authored_background", "room_trns_index"},
+                           "demo_walk_to_x", "demo_walk_to_y", "ego_start_x", "ego_start_y", "goal_text", "authored_background", "room_trns_index", "story_subtitles"},
                      {"name", "geometry", "pixels", "palette", "hotspots", "use_rules",
                       "demo_walk_to_x", "goal_text"})
         g = _only(room["geometry"], {"width", "height", "viewport_width", "viewport_height"},
@@ -4785,7 +4788,7 @@ def parse_document(source: str) -> GameDocument:
                              "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite", "return_of",
                              "authored_hotspot_position", "object_background_key", "indexed_sprite_states",
                              "parent_id", "parent_state", "arrival_object", "approach_direction", "shared_room_route",
-                             "initial_object_classes", "extra_image_states", "initial_image_state", "image_walk_points"},
+                             "initial_object_classes", "extra_image_states", "initial_image_state", "image_walk_points", "pickup_text", "use_miss_text"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
                        "sprite_pixels", "open_sprite_pixels", "exit_destination"})
             if "arrival_position" in h and not isinstance(h["arrival_position"], list):
@@ -4861,7 +4864,7 @@ def parse_document(source: str) -> GameDocument:
                 h.get("approach_direction"),
                 h.get("shared_room_route"),
                 tuple(initial_classes), tuple(extra_images), h.get("initial_image_state"),
-                tuple(tuple(point) for point in walk_points),
+                tuple(tuple(point) for point in walk_points), h.get("pickup_text"), h.get("use_miss_text"),
             ))
         rules = []
         for item in room["use_rules"]:
@@ -4906,6 +4909,8 @@ def parse_document(source: str) -> GameDocument:
             _decode_pixels(room["box_matrix_bytes"]) if "box_matrix_bytes" in room else None,
             native_boxedit,
             tuple(palette_sets), room.get("room_trns_index"),
+            SpeechPlacement(**_only(room["story_subtitles"], {"x", "y", "alignment", "clip_right"},
+                                    {"x", "y", "alignment"})) if "story_subtitles" in room else None,
         ))
         if "box_matrix_bytes" in room and _room_matrix_bytes(rooms[-1]) is None:
             raise ValueError("Compressed BOXM bytes disagree with the saved room routes")

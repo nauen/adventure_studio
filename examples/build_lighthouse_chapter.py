@@ -1,4 +1,5 @@
 """Build the authored Lighthouse chapter, distinct from the engineering fixture."""
+from dataclasses import replace
 import json
 from pathlib import Path
 import sys
@@ -6,7 +7,9 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image
 
-from adventure_studio.scumm_project import export_document, parse_document
+from adventure_studio.scumm_project import canonical_json, export_document, parse_document
+from adventure_studio.scumm_room_notice import ROOM_NOTICE_KIND
+from adventure_studio.scumm_speech_placement import SpeechPlacement
 from adventure_studio.studio_actors import (
     add_actor, add_costume_frame, create_costume, costume_layout_context, move_actor, set_actor_costume, set_costume_animation,
     set_costume_layout, set_actor_initial_animation,
@@ -70,7 +73,7 @@ def chapter_story():
     ]
     item_text = {
         "HarborNote": ("Faehrenzettel", "Tobias: Bitte weck mich nicht, wenn du frueh rausmusst. Ich fahr heute mit der letzten Faehre."),
-        "BrokenFuse": ("Verkohlte Sicherung", "Das Glas ist heil. Der Draht sieht aus wie die letzte Seite von Vaters Steuererklaerung."),
+        "BrokenFuse": ("Alte Sicherung", "Das Glas ist heil. Der Draht sieht aus wie die letzte Seite von Vaters Steuererklaerung."),
         "Wire": ("Kupferspule", "Ein Stueck davon passt genau zwischen die Kontakte. Vater hat sogar die Laenge markiert."),
         "LampCover": ("Blinde Linse", "Im Glas ist nur mein eigenes Gesicht. Ein ganz schlechter Ersatz fuer ein Leuchtfeuer."),
         "LightSwitch": ("Messinghebel", "Unter dem Hebel sind zwei Kontrollfenster: ein Blitz und ein Zahnrad."),
@@ -85,13 +88,13 @@ def chapter_story():
     story["items"].extend([
         {"id":"StormBrake","name":"Sturmbremse","scene_id":"MachineRoom","role":"decoration",
          "description":"Die rote Klinke sperrt das Drehwerk. Ohne Strom loesen waere wie eine Handbremse am Hang."},
-        {"id":"MaintenanceCard","name":"Vaters Dienstkarte","scene_id":"Workshop","role":"decoration",
+        {"id":"MaintenanceCard","name":"Dienstkarte","scene_id":"Workshop","role":"decoration",
          "description":"Vaters Schrift: Ich habe das Ersatzteil beschriftet. Ich weiss, du findest es auch ohne. Lass mir doch den Spass."},
         {"id":"ChannelChart","name":"Hafenkarte","scene_id":"Harbor","role":"decoration",
          "description":"Vaters Karte mit den Lichtzeichen fuer beide Fahrrinnen."},
-        {"id":"FerryLookout","name":"Faehre hinter der Mole","scene_id":"Harbor","role":"decoration",
+        {"id":"FerryLookout","name":"Faehre","scene_id":"Harbor","role":"decoration",
          "description":"Ein kaum sichtbares Schiffslicht auf der falschen Seite des Riffs."},
-        {"id":"SignalLever","name":"Feder der Signalblende","scene_id":"LanternRoom","role":"decoration",
+        {"id":"SignalLever","name":"Signalblende","scene_id":"LanternRoom","role":"decoration",
          "description":"Ziehen haelt die Blende lange offen. Druecken gibt nur einen kurzen Blitz. Daneben sitzt die Signalanzeige."},
     ])
     story["placements"].extend([
@@ -144,7 +147,9 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
 
     def start(raw, room, target, verb, kind, value=None, *, sound=None, text=None):
         return append_sequence_step(raw,room,target,verb,kind,
-                                    None,None,sound,value,subtitle=text)
+                                    None,None,sound,value,subtitle=text,
+                                    **({"x":160,"y":18,"direction":"center","text_right":304}
+                                       if kind in (ROOM_NOTICE_KIND,"Gesprochene Zeile") else {}))
 
     def animate(raw, room, target, verb, actor, clip):
         return append_sequence_step(raw,room,target,verb,"Actor animieren",actor,clip,None,None)
@@ -158,11 +163,16 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
     raw=start(raw,"MachineRoom","StormBrake","Pull",FRAME_WAIT_KIND,16)
     raw=append_sequence_step(raw,"MachineRoom","StormBrake","Pull",
                              "Actor Animationsrhythmus","Flywheel",None,None,2)
+    raw=start(raw,"MachineRoom","StormBrake","Pull",ROOM_NOTICE_KIND,
+              text="Bremse geloest. Das Drehwerk laeuft.")
     raw=set_sequence_condition(raw,brake,"Workshop::DoorLocalRestorePower",2,
                                second_target="StormBrake",second_value=1)
     raw=start(raw,"MachineRoom","StormBrake","Pull","Gesprochene Zeile",
               text="Der Motor ist tot. Erst die Sicherung in der Werkstatt.")
     raw=set_sequence_condition(raw,brake,"Workshop::DoorLocalRestorePower",1)
+    raw=start(raw,"MachineRoom","StormBrake","Pull",ROOM_NOTICE_KIND,
+              text="Die Bremse ist schon geloest.")
+    raw=set_sequence_condition(raw,brake,"Workshop::DoorLocalRestorePower",2,second_target="StormBrake",second_value=2)
 
     switch="LanternRoom|LightSwitch|Push"
     raw=start(raw,"LanternRoom","LightSwitch","Push","Sound starten",sound="Ignition")
@@ -173,11 +183,16 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
     raw=animate(raw,"LanternRoom","LightSwitch","Push","OpticalCore","Ignite")
     raw=start(raw,"LanternRoom","LightSwitch","Push","Objektzustand setzen",0,sound="LampCover")
     raw=start(raw,"LanternRoom","LightSwitch","Push","Objektzustand setzen",2,sound="LightSwitch")
+    raw=start(raw,"LanternRoom","LightSwitch","Push",ROOM_NOTICE_KIND,
+              text="Das Leuchtfeuer brennt. Jetzt fehlt das Zeichen.")
     raw=set_sequence_condition(raw,switch,"MachineRoom::StormBrake",2,
                                second_target="LightSwitch",second_value=1)
     raw=start(raw,"LanternRoom","LightSwitch","Push","Gesprochene Zeile",
               text="Unten haelt die rote Sturmbremse das Drehwerk fest.")
     raw=set_sequence_condition(raw,switch,"MachineRoom::StormBrake",1)
+    raw=start(raw,"LanternRoom","LightSwitch","Push",ROOM_NOTICE_KIND,
+              text="Das Leuchtfeuer brennt schon.")
+    raw=set_sequence_condition(raw,switch,"MachineRoom::StormBrake",2,second_target="LightSwitch",second_value=2)
 
     def image(raw, room, target, verb, path, seconds, x=0, y=0):
         return append_sequence_step(raw,room,target,verb,SCREEN_OVERLAY_KIND,
@@ -187,8 +202,12 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
         raw=set_sequence_playfield(raw,identity,top,bottom,sequence_playfield_context(raw,identity))
         return set_sequence_scene_input(raw,identity,True,True,sequence_scene_input_context(raw,identity))
 
+    raw=start(raw,"Harbor","FerryLookout","LookAt",ROOM_NOTICE_KIND,
+              text="Das Licht der Faehre treibt direkt aufs Riff zu.")
     raw=image(raw,"Harbor","FerryLookout","LookAt",danger_shot,4)
     raw=movie(raw,"Harbor|FerryLookout|LookAt")
+    raw=start(raw,"Harbor","ChannelChart","LookAt",ROOM_NOTICE_KIND,
+              text="Vaters Hafenkarte zeigt die Zeichen fuer beide Fahrrinnen.")
     raw=image(raw,"Harbor","ChannelChart","LookAt",chart_shot,7,x=64,y=15)
     raw=set_sequence_scene_input(raw,"Harbor|ChannelChart|LookAt",True,True,
                                  sequence_scene_input_context(raw,"Harbor|ChannelChart|LookAt"))
@@ -251,6 +270,7 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
                                       second_value=lever or 0)
 
     raw=pulse(raw,"Pull",2,2)
+    raw=signal(raw,"Pull",ROOM_NOTICE_KIND,text="Ein langes Zeichen. Die Faehre wartet.")
     raw=guard(raw,"Pull",2,1)
     raw=pulse(raw,"Pull",2,1)
     raw=signal(raw,"Pull","Gesprochene Zeile",text="Zweimal lang. Kein Licht antwortet. Ich fange noch einmal an.")
@@ -512,6 +532,24 @@ def build_chapter(directory: Path) -> Path:
             raw=author_room_walkbox(raw,room.name,1,f"24,118; {right},118; {right},145; 24,145")
         raw=_direction(raw,shot_path,danger_path,chart_path,flash_path)
         raw=author_voices(raw)
+        native = parse_document(raw)
+        pickups = {
+            "HarborNote": "Tobias' Zettel. Den nehme ich mit.",
+            "Wire": "Kupferdraht. Den kann ich fuer die Sicherung brauchen.",
+            "BrokenFuse": "Die Sicherung ist durch. Ich brauche einen neuen Draht.",
+        }
+        use_misses = {
+            "Door": "Das Schloss braucht Vaters Schluessel.",
+            "DoorLocalRestorePower": "So bekomme ich keinen Strom. Die Sicherung muss heil sein.",
+            "BrokenFuse": "Ich brauche Kupferdraht fuer die kaputte Sicherung.",
+            "Wire": "Der Draht hilft mir bei der kaputten Sicherung.",
+        }
+        raw = canonical_json(replace(native, rooms=tuple(
+            replace(room, story_subtitles=SpeechPlacement(160,18,"center",304),
+                    hotspots=tuple(replace(obj, pickup_text=pickups.get(obj.id),
+                                           use_miss_text=use_misses.get(obj.id))
+                                   for obj in room.hotspots))
+            for room in native.rooms)))
         save=canonical_studio_project(story,raw)
         final_story, final_native=parse_studio_project(save)
         assert canonical_studio_project(final_story,final_native)==save

@@ -4389,7 +4389,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 room.walkboxes or room.zplanes or room.box_routes
                 or room.scale_slots is not None or room.scale_curves
                 or room.camera_cues or room.palette_cycles or room.palette_sets
-                or room.room_trns_index is not None or (room.ego_start_x, room.ego_start_y) != (60, 100)):
+                or room.room_trns_index is not None or room.story_subtitles is not None or (room.ego_start_x, room.ego_start_y) != (60, 100)):
             raise ValueError(f"Story removed room with authored layout: {room.name}")
         if room.name not in room_names:
             for removed in room.hotspots:
@@ -4427,6 +4427,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             room = replace(room, palette_sets=previous.palette_sets)
         if previous is not None and previous.room_trns_index is not None:
             room = replace(room,room_trns_index=previous.room_trns_index)
+        if previous is not None and previous.story_subtitles is not None:
+            room = replace(room, story_subtitles=previous.story_subtitles)
         zplanes = previous.zplanes if previous is not None else ()
         if previous is not None and (zplanes or previous.walkboxes) and (
                 room.geometry.room_width != previous.geometry.room_width or
@@ -4442,6 +4444,13 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             if old_hotspot is None:
                 authored_hotspots.append(hotspot)
                 continue
+            if old_hotspot.pickup_text is not None:
+                if not hotspot.pickup:
+                    raise ValueError(f"{room.name}/{hotspot.id}: Aufheben-Text braucht einen aufnehmbaren Gegenstand.")
+                hotspot = replace(hotspot, pickup_text=old_hotspot.pickup_text)
+            if old_hotspot.use_miss_text is not None:
+                hotspot = replace(hotspot, use_miss_text=old_hotspot.use_miss_text)
+
             key = old_hotspot.object_background_key
             if key is not None:
                 if (hotspot.sprite_pixels is None
