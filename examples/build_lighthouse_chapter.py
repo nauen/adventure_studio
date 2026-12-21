@@ -72,6 +72,8 @@ def chapter_story():
         {"id":"AskKey","node_id":"FennaChart","text":"Gib mir Vaters Schluessel. Ich bringe das Leuchtfeuer wieder in Gang, bevor die Faehre das Riff erreicht.","next_node_id":"Key"},
     ]
     item_text = {
+        "WorkshopKey": ("Schluessel", "Vaters Schluessel passt zur Werkstatt."),
+        "RepairedFuse": ("Neue Sicherung", "Die Sicherung hat wieder einen Draht."),
         "HarborNote": ("Faehrenzettel", "Tobias: Bitte weck mich nicht, wenn du frueh rausmusst. Ich fahr heute mit der letzten Faehre."),
         "BrokenFuse": ("Alte Sicherung", "Das Glas ist heil. Der Draht sieht aus wie die letzte Seite von Vaters Steuererklaerung."),
         "Wire": ("Kupferspule", "Ein Stueck davon passt genau zwischen die Kontakte. Vater hat sogar die Laenge markiert."),
@@ -124,7 +126,7 @@ def _direction(raw, final_shot, danger_shot, chart_shot, flash_shot):
 
     for room in ("Harbor","Workshop","MachineRoom","LanternRoom"):
         raw,trim=save_room_cue(raw,room,None,"Nachtpalette der Bedienleiste",start_on_entry=True)
-        for index,color in ((0,"#202a33"),(6,"#d1bf96"),(7,"#938776"),(11,"#ffe2a6"),(15,"#f3dbb7")):
+        for index,color in ((0,"#202a33"),(6,"#f3dbb7"),(7,"#c5b394"),(11,"#ffe2a6"),(15,"#f3dbb7")):
             raw=edit_room_cue_action(raw,room,trim,"steps","append",
                                      kind="Raumfarbe setzen",amount=index,subtitle=color)
     for room in rooms:

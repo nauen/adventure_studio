@@ -302,6 +302,7 @@ def play(archive, output):
                             and text_bands(before,im)>=1)
             before=frame('recipe-before')
             use((552,520),(712,520))  # key is not a substitute for copper wire
+            subprocess.run(["xdotool","mousemove","205","196"],check=True)
             await_frame('04-falsches-werkzeug',lambda im:text_bands(before,im)>=1
                         and different(before,im,inv)<40)
             time.sleep(3)

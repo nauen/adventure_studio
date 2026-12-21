@@ -1285,6 +1285,12 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             dispatch = dispatch.replace("egoSay(", f"actorSay({actor},")
         return "".join(pad + line + "\n" for line in dispatch.splitlines())
 
+    def story_text_done(indent):
+        if room.story_subtitles is None:
+            return ""
+        pad = " " * indent
+        return f"{pad}waitForMessage();\n{pad}egoPrintBegin();\n"
+
     def spoken(key: str, original: str, indent: int) -> str:
         animation = animation_cues.get(key)
         # The native talk-start (16) and talk-stop (20) COST slots are
@@ -1494,7 +1500,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             parts.append(f"        class = {{ {', '.join(classes)} }};\n")
         parts.extend([
             "        verb(int vrb, int objA, int objB) {\n",
-            "        case LookAt:\n" + say(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.description", hotspot.description, 12) + "            return;\n",
+            "        case LookAt:\n" + say(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.description", hotspot.description, 12) + story_text_done(12) + "            return;\n",
         ])
         if hotspot.talk_lines:
             parts.append("        case TalkTo:\n")
@@ -1599,7 +1605,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                               object_state_code(room, hotspot.id, 0, "            ", reference="objA")])
                 if hotspot.pickup_text is not None:
                     parts.append(say(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.pickup",
-                                     hotspot.pickup_text, 12))
+                                     hotspot.pickup_text, 12) + story_text_done(12))
                 parts.append("            return;\n")
             if hotspot.sprite_pixels is not None:
                 parts.extend(["        case Icon:\n",
@@ -1607,7 +1613,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                               "            return;\n"])
         matching_use = [rule for rule in room.use_rules if rule.target_id == hotspot.id]
         miss = (say(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.use_miss",
-                    hotspot.use_miss_text, 12) if hotspot.use_miss_text is not None else "")
+                    hotspot.use_miss_text, 12) + story_text_done(12)
+                if hotspot.use_miss_text is not None else "")
         if matching_use:
             parts.append("        case Use:\n")
             for rule in matching_use:
