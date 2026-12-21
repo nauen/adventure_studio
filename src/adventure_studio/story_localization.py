@@ -41,6 +41,10 @@ def story_text_inventory(document: GameDocument) -> dict[str, str]:
             base = f"{prefix}.object.{hotspot.id.lower()}"
             add(f"{base}.label", hotspot.label)
             add(f"{base}.description", hotspot.description)
+            if hotspot.pickup_text is not None:
+                add(f"{base}.pickup", hotspot.pickup_text)
+            if hotspot.use_miss_text is not None:
+                add(f"{base}.use_miss", hotspot.use_miss_text)
             if hotspot.exit_destination is not None and hotspot.open_sprite_pixels is not None:
                 add(f"{base}.locked", "The door is locked.")
             for index, line in enumerate(hotspot.talk_lines):

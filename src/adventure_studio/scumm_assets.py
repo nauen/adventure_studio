@@ -15,6 +15,7 @@ from .palette_animation import PaletteCycle, validate_cycles
 from .scumm_boxedit_compiler import NativeBoxeditLayout, native_boxedit_compiler_files
 from .scumm_boxedit_io import BoxEditEntry, BoxEditResource, decode_box_routes, write_boxedit
 from .scumm_direction import actor_facing_angle
+from .scumm_speech_placement import SpeechPlacement, start_positioned_speech
 from .scumm_room_routes import room_route_symbol
 from .targets import RoomGeometry, validate_geometry, validate_project_room_count
 
@@ -99,6 +100,9 @@ class RoomHotspot:
     extra_image_states: tuple[ObjectImageState, ...] = ()  # IM04 onward
     initial_image_state: int | None = None  # None preserves automatic starts
     image_walk_points: tuple[tuple[int, int, int], ...] = ()  # image, relative x, relative y
+
+    pickup_text: str | None = None
+    use_miss_text: str | None = None
 
     def image_walk_offset(self, number: int) -> tuple[int, int]:
         return next(((x, y) for state, x, y in self.image_walk_points if state == number), (0, 0))
@@ -282,6 +286,7 @@ class RoomAsset:
     native_boxedit: NativeBoxeditLayout | None = None
     palette_sets: tuple[RoomPaletteSet, ...] = ()
     room_trns_index: int | None = None
+    story_subtitles: SpeechPlacement | None = None
 
 
 def _scumm_string(value: str) -> str:
@@ -342,6 +347,12 @@ def _validate(room: RoomAsset) -> None:
 
     validate_geometry(room.geometry)
     validate_room_transparent_index(room.room_trns_index)
+    if room.story_subtitles is not None:
+        p = room.story_subtitles
+        if not (isinstance(p, SpeechPlacement) and 0 <= p.x < room.geometry.viewport_width
+                and 0 <= p.y < room.geometry.viewport_height
+                and (p.clip_right is None or p.x < p.clip_right < room.geometry.viewport_width)):
+            raise ValueError("Story-Untertitel müssen innerhalb des sichtbaren Bildes liegen.")
     if type(room.authored_background) is not bool:
         raise ValueError("Authored background flag must be boolean")
     if not _IDENTIFIER.fullmatch(room.name):
@@ -460,6 +471,12 @@ def _validate(room: RoomAsset) -> None:
             pickups.add(hotspot.id)
         _scumm_string(hotspot.label)
         _scumm_string(hotspot.description)
+        if hotspot.pickup_text is not None:
+            if not hotspot.pickup:
+                raise ValueError("Nur aufnehmbare Gegenstände haben eine Aufheben-Meldung.")
+            _scumm_string(hotspot.pickup_text)
+        if hotspot.use_miss_text is not None:
+            _scumm_string(hotspot.use_miss_text)
         if hotspot.talk_actor_lines and (len(hotspot.talk_actor_lines) != len(hotspot.talk_lines)
                 or any(not isinstance(actor, str) or not _IDENTIFIER.fullmatch(actor)
                        for actor in hotspot.talk_actor_lines)):
@@ -1239,18 +1256,40 @@ def scummc_room_source(room: RoomAsset, catalog=None,
 
     def say(key: str, original: str, indent: int) -> str:
         actor = line_actors.get(key)
+        pad = " " * indent
+
+        def speak(literal, padding):
+            if room.story_subtitles is not None:
+                return start_positioned_speech(room.story_subtitles, actor, literal, padding)
+            call = f"actorSay({actor},{literal})" if actor else f"egoSay({literal})"
+            return padding + call + ";\n"
+
         if catalog is None:
-            call = (f"actorSay({actor},{_scumm_string(original)})" if actor else
-                    f"egoSay({_scumm_string(original)})")
-            return " " * indent + call + ";\n"
+            return speak(_scumm_string(original), pad)
         entry = translations.get(key)
         from .story_localization import source_matches_compiled
         if entry is None or not source_matches_compiled(entry.get(catalog.source_language, ""), original):
             raise ValueError(f"Missing or stale SCUMM translation: {key}")
+        if room.story_subtitles is not None:
+            from .localization import charset_plan, encode_scumm_literal
+            plan = charset_plan(catalog)
+            output = []
+            for index, (language, value) in enumerate(entry.items()):
+                code = int.from_bytes(language.encode("ascii"), "big")
+                output.extend((pad + ("if" if index == 0 else "else if") + f"(GameLanguage == {code}) {{\n",
+                               speak(encode_scumm_literal(value, plan), pad + "    "), pad + "}\n"))
+            return "".join(output) + pad + "else {\n" + speak(
+                encode_scumm_literal(entry[catalog.source_language], plan), pad + "    ") + pad + "}\n"
         dispatch = scumm_language_dispatch(catalog, key)
         if actor:
             dispatch = dispatch.replace("egoSay(", f"actorSay({actor},")
-        return "".join(" " * indent + line + "\n" for line in dispatch.splitlines())
+        return "".join(pad + line + "\n" for line in dispatch.splitlines())
+
+    def story_text_done(indent):
+        if room.story_subtitles is None:
+            return ""
+        pad = " " * indent
+        return f"{pad}waitForMessage();\n{pad}egoPrintBegin();\n"
 
     def spoken(key: str, original: str, indent: int) -> str:
         animation = animation_cues.get(key)
@@ -1461,7 +1500,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             parts.append(f"        class = {{ {', '.join(classes)} }};\n")
         parts.extend([
             "        verb(int vrb, int objA, int objB) {\n",
-            "        case LookAt:\n" + say(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.description", hotspot.description, 12) + "            return;\n",
+            "        case LookAt:\n" + say(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.description", hotspot.description, 12) + story_text_done(12) + "            return;\n",
         ])
         if hotspot.talk_lines:
             parts.append("        case TalkTo:\n")
@@ -1563,13 +1602,19 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                               "            return;\n"])
             if hotspot.id not in rewards:
                 parts.extend(["        case PickUp:\n", f"            pickupObject(objA,{asset_room});\n",
-                              object_state_code(room, hotspot.id, 0, "            ", reference="objA"),
-                              "            return;\n"])
+                              object_state_code(room, hotspot.id, 0, "            ", reference="objA")])
+                if hotspot.pickup_text is not None:
+                    parts.append(say(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.pickup",
+                                     hotspot.pickup_text, 12) + story_text_done(12))
+                parts.append("            return;\n")
             if hotspot.sprite_pixels is not None:
                 parts.extend(["        case Icon:\n",
                               f"            startScript2(vrb,[ResRoom::{hotspot.id}Icon,objA,objB]);\n",
                               "            return;\n"])
         matching_use = [rule for rule in room.use_rules if rule.target_id == hotspot.id]
+        miss = (say(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.use_miss",
+                    hotspot.use_miss_text, 12) + story_text_done(12)
+                if hotspot.use_miss_text is not None else "")
         if matching_use:
             parts.append("        case Use:\n")
             for rule in matching_use:
@@ -1601,7 +1646,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 if rule.destination_room:
                     parts.append(f"                startRoom({rule.destination_room});\n")
                 parts.extend(["                return;\n", "            }\n"])
-            parts.append("            return;\n")
+            parts.extend([miss, "            return;\n"])
         combination_cases = [(index, rule) for index, (_, _, rule) in enumerate(bindings)
                              if hotspot.id in (rule.first_id, rule.second_id)]
         if combination_cases:
@@ -1617,7 +1662,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                     "                return;\n",
                     "            }\n",
                 ])
-            parts.append("            return;\n")
+            parts.extend([miss, "            return;\n"])
         parts.append("        }\n    }\n")
     if graphical_language_buttons:
         parts.append(button_room_source(room.name, catalog))

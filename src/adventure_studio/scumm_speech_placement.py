@@ -27,14 +27,20 @@ class SpeechPlacement:
         return cls(*values, alignment, clip_right)
 
 
-def emit_positioned_speech(placement, actor, encoded, indent, *, thought=False):
-    """Use the native speaker channel, including any compiler-owned voice tag."""
+def start_positioned_speech(placement, actor, encoded, indent, *, thought=False):
+    """Start a line without changing the caller's action and animation order."""
     begin = f"actorPrintBegin({actor});" if actor is not None else "egoPrintBegin();"
     commands = [
         begin, f"actorPrintAt({placement.x},{placement.y});",
         "actorPrintCenter();" if placement.alignment == "center" else "actorPrintLeft();",
         *([f"actorPrintClipped({placement.clip_right});"] if placement.clip_right is not None else []),
         *(["actorPrintMumble();"] if thought else []),
-        f"actorPrint({encoded});", "waitForMessage();", "egoPrintBegin();",
+        f"actorPrint({encoded});",
     ]
     return "".join(indent + command + "\n" for command in commands)
+
+
+def emit_positioned_speech(placement, actor, encoded, indent, *, thought=False):
+    """Use the native speaker channel, including any compiler-owned voice tag."""
+    return (start_positioned_speech(placement, actor, encoded, indent, thought=thought)
+            + f"{indent}waitForMessage();\n{indent}egoPrintBegin();\n")

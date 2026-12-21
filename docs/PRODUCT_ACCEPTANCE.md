@@ -44,12 +44,12 @@ Objekte statt Diagnosemarkern, Motiv und Dialog, ein zusammenhängendes Rätsel
 und ein erreichbares Ende. Das reguläre Studio-Projekt und der unveränderte
 Stock-ScummVM-Export müssen vorliegen. Die Wirkung wird am Spiel beurteilt.
 
-**LH-KAPITEL, Fassung nach Spieltest:** [Studio-Save/Reopen, bytegleicher Export
-und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50818222144/job/156833670908).
-[Spiel mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50818222144/artifacts/17445007327) · [Belege aus dem laufenden Spiel](https://github.com/nauen/adventure_studio/actions/runs/50818222144/artifacts/17445751258).
-Die lange Antwort bleibt vollständig und anklickbar, ohne Mara zu bewegen.
-Der Spieldurchlauf prüft fortgesetzte Musik beim Warten sowie die hörbaren
-deutschen Stimmen von Fenna und Mara.
+**LH-KAPITEL, Text und Rückmeldungen:** [Studio-Save/Reopen, bytegleicher Export
+und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547).
+[Spiel mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17452031772) · [Belege aus dem laufenden Spiel](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17450649973).
+Langer Fährenzettel, Aufheben und falsches Werkzeug zeigen ihren Text
+innerhalb des Spielbilds; Dialogauswahl, Brandung und hörbare Stimmen
+bleiben im selben Export erhalten.
 
 ## Release-Abnahme
 

@@ -150,6 +150,7 @@ def play(archive, output):
     signal=next(h for h in room_data['LanternRoom'].hotspots if h.id=='SignalLever')
     chart=next(h for h in room_data['Harbor'].hotspots if h.id=='ChannelChart')
     ferry=next(h for h in room_data['Harbor'].hotspots if h.id=='FerryLookout')
+    note=next(h for h in room_data['Harbor'].hotspots if h.id=='HarborNote')
 
     actress=next(a for a in model.actors if a.id=='SpeakerHarborMaster')
     costume=next(c for c in model.costumes if c.name==actress.costume)
@@ -170,6 +171,21 @@ def play(archive, output):
             samples.append((x,y,rgb))
         assert len(samples)>10,name
         return sum(close(im.getpixel(at(x,y)),rgb) for x,y,rgb in samples)>=len(samples)*.65
+
+    def text_bands(before, after):
+        # The fixed subtitle area is above the actors. Count newly drawn
+        # pale glyph rows, not scenery or the inventory's changed pixels.
+        active = []
+        for y in range(218,313):
+            bright = 0
+            for x in range(192,832):
+                r,g,b = after.getpixel((x,y))
+                old = before.getpixel((x,y))
+                if r > 167 and g > 137 and b > 110 and max(abs(c-d) for c,d in zip((r,g,b),old)) > 25:
+                    bright += 1
+            if bright >= 14:
+                active.append(y)
+        return sum(y-1 not in active and y+1 in active for y in active)
 
     def look(obj):
         click((335,534))
@@ -237,6 +253,9 @@ def play(archive, output):
             late_music_start=pcm.stat().st_size
             time.sleep(15)
             late_music_end=pcm.stat().st_size
+            look(note)
+            await_frame('01-ganzer-faehrzettel',lambda im:text_bands(harbor,im)>=2)
+            time.sleep(4)
             look(ferry)
             await_frame('01a-faehre-am-riff',lambda im:different(harbor,im,(210,225,805,378))>50000
                         and not room_is(im,'Harbor'),22)
@@ -279,7 +298,14 @@ def play(archive, output):
             for label,point in [('wire',(93,108)),('fuse',(198,108))]:
                 before=frame(label+'-before')
                 click((328,506)); click(at(*point))
-                await_frame(label,lambda im:different(before,im,inv)>65)
+                await_frame(label,lambda im:different(before,im,inv)>65
+                            and text_bands(before,im)>=1)
+            before=frame('recipe-before')
+            use((552,520),(712,520))  # key is not a substitute for copper wire
+            subprocess.run(["xdotool","mousemove","205","196"],check=True)
+            await_frame('04-falsches-werkzeug',lambda im:text_bands(before,im)>=1
+                        and different(before,im,inv)<40)
+            time.sleep(3)
             before=frame('recipe-before')
             assert box_matches(before,1), "Closed fuse box initially expected"
             use((632,520),(712,520))
