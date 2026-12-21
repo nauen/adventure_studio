@@ -15,10 +15,10 @@ def answer_image(text, width, height):
             lines.append(word)
     if len(lines) > 2 or any(font.getlength(line) > width - 24 for line in lines):
         raise ValueError(f"Harbor answer is too long for two readable rows: {text}")
-    y = 4 if len(lines) == 1 else 1
+    y = (height - 10*len(lines))//2
     draw.text((6, y), ">", font=font, anchor="lt", fill="#e1ae6b")
     for line in lines:
         draw.text((17, y), line, font=font, anchor="lt", fill="#f3dbb7")
-        y += 8
+        y += 10
     return image
 

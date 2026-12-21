@@ -195,16 +195,17 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                         # choices use the available rows rather than a demo cap.
                         answer_x, answer_y = dialogue_answer_position(
                             choice_index, 120 if node_id == entry_choice_node else 100)
-                        width = 16
+                        width, height = 16, 16
                         if dialogue.answer_list:
-                            if choice_index >= 8:
-                                raise ValueError("Native answer list fits eight choices per stage")
-                            answer_x, answer_y, width = 8, 8 + 16 * choice_index, 304
+                            if choice_index >= 5:
+                                raise ValueError("Native answer list fits five choices per stage")
+                            answer_x, answer_y, width, height = 8, 8 + 24 * choice_index, 304, 24
                         if not _ID.fullmatch(answer_id):
                             raise ValueError("Dialogue answer hotspot exceeds room exporter limits")
-                        result.append(RoomHotspot(answer_id, _text(choice.text), _text(choice.text),
-                                                  answer_x, answer_y, width, 16,
-                                                  sprite_pixels=_sprite(7, 3) if width == 16 else bytes([7])*width*16))
+                        label = f"Antwort {choice_index + 1}" if dialogue.answer_list else _text(choice.text)
+                        result.append(RoomHotspot(answer_id, label, _text(choice.text),
+                                                  answer_x, answer_y, width, height,
+                                                  sprite_pixels=_sprite(7, 3) if width == 16 else bytes([7])*width*height))
                         stage_choices.append(TalkChoice(answer_id, _text(choice.text), response,
                                                         "Entry" if target == entry_choice_node else
                                                         f"Stage{target}" if target is not None else None,

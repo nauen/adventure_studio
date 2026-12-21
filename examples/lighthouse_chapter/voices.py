@@ -18,7 +18,8 @@ def speech_manifest(raw):
         yield room, identity, "Fenna", line
     for number, sequence in enumerate(parse_document(raw).interaction_sequences):
         for index, step in enumerate(sequence.steps):
-            if isinstance(step, VoiceLineStep) and not step.thought and not step.sound_id:
+            if (isinstance(step, VoiceLineStep) and not step.thought
+                    and (not step.sound_id or step.sound_id.startswith("Stimme"))):
                 yield (sequence.room, (number,index),
                        "Fenna" if step.actor_id == "SpeakerHarborMaster" else "Mara", step.text)
 

@@ -14,6 +14,25 @@ from adventure_studio.scumm_dialogue_probe import _capture, _click, _push_termin
 from adventure_studio.scumm_project import parse_document
 
 
+def recorded_voice(voc, data):
+    """Distinguish a known voiced line from music in the actual SDL mix."""
+    import numpy as np
+
+    source = np.frombuffer(voc[32:-1], "u1").astype(float)
+    up = np.interp(np.arange(4*len(source))/4, np.arange(len(source)), source)
+    voice = np.diff(up)
+    i = max(0, int(np.argmax(abs(voice)))-4000)
+    voice = voice[i:i+10000]
+    capture = np.diff(np.frombuffer(data,"<i2").reshape(-1,2).mean(axis=1))
+    if len(capture) < len(voice):
+        return False
+    size = 1 << (len(capture)+len(voice)-2).bit_length()
+    product = np.fft.irfft(np.fft.rfft(capture,size)*np.conj(np.fft.rfft(voice,size)),size)
+    peak = int(np.argmax(product[:len(capture)-len(voice)+1]))
+    window = capture[peak:peak+len(voice)]
+    return product[peak] > .60*np.linalg.norm(voice)*np.linalg.norm(window)
+
+
 def play(archive, output):
     output.mkdir(parents=True, exist_ok=True)
     data = output / 'game'
@@ -228,17 +247,26 @@ def play(archive, output):
             time.sleep(6)
             await_frame('01d-hafenkarte-gelesen',lambda im:room_is(im,'Harbor'),20)
             time.sleep(2.4)
+            fenna_before=pcm.stat().st_size
             talk()
             await_frame('02a-fenna-haelt-den-zettel',lambda im:fenna_pose(im,'note1'),34)
-            await_frame('02-fennas-fragen',lambda im:all(
+            displayed=await_frame('02-fennas-fragen',lambda im:all(
                 object_matches(im,room_data['Harbor'],h,1) for h in choices),46)
             answer=choices[2]
             # Do not select Talk To again: the entire answer row is its target.
             _walk_click(*at(answer.x+180,answer.y+10))
-            await_frame('02b-fenna-reicht-den-schluessel',lambda im:fenna_pose(im,'Ekey2',against='Pose0'),45)
+            key_handoff=await_frame('02b-fenna-reicht-den-schluessel',
+                                    lambda im:fenna_pose(im,'Ekey2',against='Pose0'),45)
+            # Mara's legs remain on the same quay pixels during selection.
+            assert different(displayed,key_handoff,(*at(165,119),*at(187,132))) < 40, (
+                "Selecting a dialogue answer also moved Mara")
             await_frame('02-fenna',lambda im:different(harbor,im,inv)>70,30)
             time.sleep(4)
+            fenna_after=pcm.stat().st_size
             use((552,520),at(248,108))
+            harbor_model=room_data['Harbor']
+            door=next(h for h in harbor_model.hotspots if h.id=='Door')
+            await_frame('02c-werkstatt-offen',lambda im:object_matches(im,harbor_model,door,2,changed=True))
             time.sleep(2.5)
             _walk_click(*at(248,108))
             workshop=await_frame('03-workshop',lambda im:room_is(im,'Workshop'))
@@ -315,6 +343,7 @@ def play(archive, output):
             _push_terminal(*at(signal.x+8,signal.y+8))
             await_frame('10-final-shot',lambda im:different(parked,im,(210,225,805,378))>52000
                         and not room_is(im,'LanternRoom'),40)
+            finale_before=pcm.stat().st_size
             await_frame('11-fenna-atmet-auf',lambda im:room_is(im,'Harbor')
                         and fenna_pose(im,'release2'),30)
             assert process.wait(timeout=45)==0
@@ -342,11 +371,23 @@ def play(archive, output):
             # a theme that stops and restarts many seconds later must fail.
             for start in range(late_music_start, late_music_end - 88200, 88200):
                 assert audible(f,start,start+88200), "The music fell silent while waiting on the quay"
+            f.seek(fenna_before)
+            exchange=f.read(fenna_after-fenna_before)
+            for line in ("Tobias ist an Bord.", "Nimm Vaters Schluessel."):
+                cue=next(cue for cue in model.dialogue_voice_cues if cue.source_text==line)
+                voc=next(sound.voc for sound in model.sound_assets if sound.id==cue.sound_id)
+                assert recorded_voice(voc,exchange), f"Fenna is not heard saying: {line}"
+            f.seek(finale_before)
+            farewell=f.read()
+            speech=next(step for sequence in model.interaction_sequences for step in sequence.steps
+                        if getattr(step,"text","")=="Du wolltest mit dem Tee warten.")
+            voc=next(sound.voc for sound in model.sound_assets if sound.id==speech.sound_id)
+            assert recorded_voice(voc,farewell), "Mara's reply is not heard at the end"
             assert audible(f,0,min(end,1500000)), "No native sound in the opening"
             assert audible(f,max(0,end-1400000),end), "No native sound in the finale"
     pcm.unlink()
     (output/'completed.json').write_text(json.dumps({'passed':True,'ending':'ferry answers',
-        'classic_direct_dialogue_choice':True,'music_after_wait':not muted,'tested_locked_brake':True,'tested_wrong_signal':True,
+        'classic_direct_dialogue_choice':True,'music_after_wait':not muted,'german_voices_heard':not muted,'tested_locked_brake':True,'tested_wrong_signal':True,
         'animated_surf_pixels':wave_motion,'moving_rotor_frames':dynamic_patches,
         'opening_and_finale_audible':not muted,'muted':muted,
         'fenna_note_handoff_and_reaction':True,'engine':'stock ScummVM'}))

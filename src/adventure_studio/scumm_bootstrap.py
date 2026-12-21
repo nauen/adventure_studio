@@ -257,6 +257,31 @@ def inject_authored_scene_control_hooks(source: str) -> str:
     return source
 
 
+def inject_direct_dialogue_input(source: str, header: str, rooms):
+    """Treat visible list rows as dialogue controls before any actor walking."""
+    routes = []
+    for room in rooms:
+        options = [choice.object_id for rule in room.talk_rules if rule.direct_selection
+                   for stage in (rule, *rule.stages) for choice in stage.choices]
+        if not options:
+            continue
+        for declaration in (f"room {room.name};", *(f"object {name};" for name in options)):
+            if declaration not in header.splitlines():
+                header += "\n" + declaration
+        ids = ",".join(options)
+        routes.append(f"        if(VAR_ROOM == {room.name} && isAnyOf(objA,[{ids}])"
+                      " && getObjectState(objA) == 1) {\n"
+                      "            startObject(2,objA,TalkTo,[TalkTo,objA,0]);\n"
+                      "            do breakScript() until(cursorOn);\n"
+                      "            resetSntc(0);\n"
+                      "            return;\n        }\n")
+    if routes:
+        marker = "        // look who own the object\n        owner = getObjectOwner(objA);"
+        if source.count(marker) != 1:
+            raise ValueError("Unexpected upstream direct dialogue input hook")
+        source = source.replace(marker, "".join(routes) + marker, 1)
+    return source, header
+
 
 def retarget_upstream_bootstrap(source: str, room_name: str, *,
                                 game_start_cues: tuple[str, ...] = ()) -> str:

@@ -1484,8 +1484,6 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             parts.append("            return;\n")
         if answer_pair:
             rule, stage, selected = answer_pair
-            if rule.direct_selection:
-                parts.append("        case WalkTo:\n")
             parts.append("        case TalkTo:\n")
             parts.append("            if(getObjectState(objA) != 1) return;\n")
             for item in selected.requires_inventory:
