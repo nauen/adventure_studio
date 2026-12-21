@@ -24,9 +24,9 @@ Ordner entpacken und in unverändertem ScummVM hinzufügen.
 
 ## Spiel herunterladen
 
-[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50818222144/artifacts/17445007327).
-Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50818222144/job/156833670908) spielt exakt den regulären Studio-Export in ScummVM.
-[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/50818222144/artifacts/17445751258).
+[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17452031772).
+Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547) spielt exakt den regulären Studio-Export in ScummVM.
+[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17450649973).
 
 Mara muss die Technik wieder in Gang bringen und herausfinden, wie sie
 der Fähre den Weg weist. Es gibt keine Echtzeituhr und ein falsches
@@ -44,3 +44,8 @@ keine rechteckige Effektgrafik über dem Wasser. Dialogantworten wechseln
 in eine Textliste mit Umbruch und reagieren ohne Laufbefehl. Die Nachtwache
 wiederholt sich nach dem tatsächlichen Clipende. Die deutschen Stimmen von
 Fenna und Mara sind lokal synthetisiert; siehe [Credits](STIMMEN.md).
+
+Längere Dialoge und Objektbeschreibungen stehen jetzt in einem festen
+Bereich im sichtbaren Spielbild. Aufheben, unpassende Kombinationen und
+wichtige Rätselaktionen geben zusätzliche Text-Rückmeldungen. Die
+bereits vertonten Zeilen bleiben hörbar.

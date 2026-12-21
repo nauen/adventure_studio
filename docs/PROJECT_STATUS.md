@@ -405,6 +405,13 @@ Clipende fort. Fenna und Mara sind deutsch und synthetisch vertont.
 [Spiel und Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50818222144/artifacts/17445007327) · [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/50818222144/artifacts/17445751258) ·
 [Regulärer Studio-Roundtrip und ScummVM-Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50818222144/job/156833670908).
 
+**Textkorrekturen nach erneutem Spieltest.** Story-Texte, Untertitel
+und zusätzliche Rückmeldungen nutzen einen festen Bereich im sichtbaren
+Bild. Der lange Fährenzettel, Aufheben und ein unpassendes Werkzeug
+wurden im gespielten Export geprüft.
+[Spiel und Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17452031772) · [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17450649973) ·
+[Regulärer Studio-Roundtrip und ScummVM-Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547).
+
 ### Offen
 
 - Kreatives Ziel: die Adventure-Klassiker Monkey Island und Indiana Jones 4
