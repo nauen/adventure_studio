@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 from typing import Callable
 
-from .scumm_bootstrap import (inject_inventory_declarations, inject_inventory_objects,
+from .scumm_bootstrap import (inject_inventory_declarations, inject_inventory_objects, inject_direct_dialogue_input,
                              install_named_music_resources, named_music_bootstrap_assets,
                               inject_actor_bindings, inject_actor_room_animations, inject_actor_room_zclip,
                               inject_actor_initial_flags, inject_actor_count_rules, inject_actor_input_rules,
@@ -631,6 +631,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     from .scumm_player_switch import SwitchPlayerStep, switchable_inventory, preserve_switch_arrival
     switchable = any(isinstance(step, SwitchPlayerStep) for sequence in document.interaction_sequences
                      for step in sequence.steps)
+    bootstrap = inject_direct_dialogue_input(bootstrap, document.rooms)
     bootstrap = inject_inventory_objects(bootstrap, icon_ids, layout=document.inventory_layout)
     if switchable:
         bootstrap, header = switchable_inventory(bootstrap, header)

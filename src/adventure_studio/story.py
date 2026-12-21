@@ -83,6 +83,7 @@ class Dialogue:
     entry_node_id: str
     topic_title: str | None = None
     requires_inventory: tuple[str, ...] = ()
+    answer_list: bool = False
 
 
 @dataclass(frozen=True)
@@ -216,6 +217,8 @@ def validate_story(story: Story) -> None:
             raise ValueError(f"Invalid dialogue inventory requirements: {choice.id}")
         used.update(choice.requires_inventory)
     for dialogue in dialogues.values():
+        if type(dialogue.answer_list) is not bool:
+            raise ValueError("Invalid dialogue presentation")
         if dialogue.topic_title is not None and (not isinstance(dialogue.topic_title, str)
                                                 or not dialogue.topic_title.strip()):
             raise ValueError(f"Invalid dialogue topic title: {dialogue.id}")

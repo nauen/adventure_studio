@@ -197,6 +197,7 @@ class TalkRule:
     actor_lines: tuple[tuple[str, str], ...] = ()
     actor_directions: tuple[tuple[str, str], ...] = ()
     legacy_opening_keys: bool = False
+    direct_selection: bool = False
 
 
 def talk_opening_line_id(room, speaker, base, index, legacy=False):
@@ -669,7 +670,7 @@ def _validate(room: RoomAsset) -> None:
                        or direction not in ("N", "E", "S", "W")
                        for key, direction in dialogue.actor_directions)):
             raise ValueError("Dialogue facing cues require Actor bindings and cardinal directions")
-        if type(dialogue.legacy_opening_keys) is not bool:
+        if type(dialogue.legacy_opening_keys) is not bool or type(dialogue.direct_selection) is not bool:
             raise ValueError("Invalid dialogue opening-key mode")
         if not dialogue.choices:
             raise ValueError("Branching dialogue requires a choice")

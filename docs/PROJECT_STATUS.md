@@ -398,6 +398,13 @@ fehlertolerante Signalfolge aus der vierten Fassung bleiben erhalten.
 danach am selben ZIP Zettel, Schlüsselübergabe und Fennas Reaktion nach
 der vollständig gespielten Rettung in unverändertem ScummVM beobachtet.
 
+**Leuchtturm nach Spieltest.** Der Farbzyklus bewegt vorhandene gemalte
+Schaumkanten. Dialogantworten stehen in einer direkt anklickbaren Textliste
+mit Umbruch; die Auswahl lässt Mara stehen. Die Musik setzt nach dem
+Clipende fort. Fenna und Mara sind deutsch und synthetisch vertont.
+[Spiel und Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50818222144/artifacts/17445007327) · [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/50818222144/artifacts/17445751258) ·
+[Regulärer Studio-Roundtrip und ScummVM-Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50818222144/job/156833670908).
+
 ### Offen
 
 - Kreatives Ziel: die Adventure-Klassiker Monkey Island und Indiana Jones 4

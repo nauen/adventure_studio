@@ -70,7 +70,7 @@ def parse_story_document(raw: str) -> Story:
                 # Optional v4 extension: old story documents remain byte-compatible.
                 values = _object(entry, expected - {"face_direction"}, entity_type.__name__) if "face_direction" not in entry else _object(entry, expected, entity_type.__name__)
             elif entity_type is Dialogue and isinstance(entry, dict):
-                optional = {"topic_title", "requires_inventory"}
+                optional = {"topic_title", "requires_inventory", "answer_list"}
                 values = _object(entry, expected - (optional - entry.keys()), entity_type.__name__)
             elif entity_type is DialogueChoice and isinstance(entry, dict) and "requires_inventory" not in entry:
                 values = _object(entry, expected - {"requires_inventory"}, entity_type.__name__)
@@ -93,9 +93,10 @@ def parse_story_document(raw: str) -> Story:
                       or (entity_type is Dialogue and field_name == "topic_title")
                       or (entity_type is Item and field_name == "given_by")) and value is None:
                     continue
-                elif entity_type is Item and field_name == "keep_unreferenced":
+                elif ((entity_type is Item and field_name == "keep_unreferenced")
+                      or (entity_type is Dialogue and field_name == "answer_list")):
                     if type(value) is not bool:
-                        raise ValueError("Invalid optional pickup flag")
+                        raise ValueError("Invalid optional entity flag")
                 elif entity_type is Placement and field_name in ("x", "y"):
                     if type(value) is not int or value < 0:
                         raise ValueError("Invalid placement coordinate")
@@ -127,6 +128,8 @@ def canonical_story_json(story: Story) -> str:
         if not item["keep_unreferenced"]:
             del item["keep_unreferenced"]
     for dialogue in data["dialogues"]:
+        if not dialogue["answer_list"]:
+            dialogue.pop("answer_list")
         if dialogue["topic_title"] is None:
             del dialogue["topic_title"]
         if not dialogue["requires_inventory"]:

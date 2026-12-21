@@ -59,7 +59,7 @@ from .scumm_actor_point_query import ANY_ACTOR, SampleActorAtPoint
 from .scumm_playfield_pixel import SamplePlayfieldPixelStep
 from .scumm_palette_lookup import SamplePaletteColorStep
 from .scumm_player_switch import ORIGINAL_PLAYER, SwitchPlayerStep
-from .scumm_game_state_sample import SampleGameStateStep, game_state_expression, game_state_source_choices, object_state_subject
+from .scumm_game_state_sample import SampleGameStateStep, game_state_expression, game_state_source_choices, object_state_subject, sound_state_subject
 from .scumm_room_box_queries import RoomBoxQuery, SampleRoomBoxStep
 from .scumm_held_key import HeldKeySample
 from .scumm_actor_local_value import ActorLocalValue, ActorLocalReadStep, ActorLocalWriteStep
@@ -1925,6 +1925,7 @@ def document_dict(document: GameDocument) -> dict:
             **({"talk_rules": [{"speaker_id": rule.speaker_id,
                                  "opening_lines": list(rule.opening_lines),
                                  **({"legacy_opening_keys": True} if rule.legacy_opening_keys else {}),
+                                 **({"direct_selection": True} if rule.direct_selection else {}),
                                  **({"actor_lines": [{"line_id": key, "actor_id": actor}
                                                      for key, actor in rule.actor_lines]}
                                     if rule.actor_lines else {}),
@@ -2558,6 +2559,10 @@ def _validate_document(document: GameDocument) -> None:
     def validate_decision_source(room, operand):
         if game_state_expression(operand) is None:
             return False
+        if sound := sound_state_subject(operand):
+            if not any(asset.id == sound and asset.room == room.name for asset in document.sound_assets):
+                raise ValueError("Bitte einen vorhandenen Ton dieses Raums als Zustandsquelle wählen.")
+            return True
         subject = object_state_subject(operand)
         if subject is not None:
             if not valid_condition_object(room, subject, 0):
@@ -4670,7 +4675,7 @@ def parse_document(source: str) -> GameDocument:
             raise ValueError("Invalid dialogue rules")
         talk_rules = []
         for raw_talk in raw_talk_rules:
-            talk = _only(raw_talk, {"speaker_id", "opening_lines", "choices", "stages", "actor_lines", "actor_directions", "legacy_opening_keys"},
+            talk = _only(raw_talk, {"speaker_id", "opening_lines", "choices", "stages", "actor_lines", "actor_directions", "legacy_opening_keys", "direct_selection"},
                          {"speaker_id", "opening_lines", "choices"})
             if (not isinstance(talk["speaker_id"], str)
                     or not isinstance(talk["opening_lines"], list)
@@ -4734,7 +4739,8 @@ def parse_document(source: str) -> GameDocument:
                 directions.append((binding["line_id"], binding["direction"]))
             talk_rules.append(TalkRule(talk["speaker_id"], tuple(talk["opening_lines"]),
                                        tuple(choices), tuple(stages), tuple(actor_lines),
-                                       tuple(directions), talk.get("legacy_opening_keys", False)))
+                                       tuple(directions), talk.get("legacy_opening_keys", False),
+                                       talk.get("direct_selection", False)))
         raw_cycles = room.get("palette_cycles", [])
         if not isinstance(raw_cycles, list) or len(raw_cycles) > 16:
             raise ValueError("Invalid palette cycles")
