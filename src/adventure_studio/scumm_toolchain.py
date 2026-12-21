@@ -631,7 +631,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     from .scumm_player_switch import SwitchPlayerStep, switchable_inventory, preserve_switch_arrival
     switchable = any(isinstance(step, SwitchPlayerStep) for sequence in document.interaction_sequences
                      for step in sequence.steps)
-    bootstrap, header = inject_direct_dialogue_input(bootstrap, header, document.rooms)
+    bootstrap = inject_direct_dialogue_input(bootstrap, document.rooms)
     bootstrap = inject_inventory_objects(bootstrap, icon_ids, layout=document.inventory_layout)
     if switchable:
         bootstrap, header = switchable_inventory(bootstrap, header)

@@ -257,18 +257,19 @@ def inject_authored_scene_control_hooks(source: str) -> str:
     return source
 
 
-def inject_direct_dialogue_input(source: str, header: str, rooms):
+def inject_direct_dialogue_input(source: str, rooms):
     """Treat visible list rows as dialogue controls before any actor walking."""
-    routes = []
+    routes, symbols = [], set()
     for room in rooms:
         options = [choice.object_id for rule in room.talk_rules if rule.direct_selection
                    for stage in (rule, *rule.stages) for choice in stage.choices]
         if not options:
             continue
-        for declaration in (f"room {room.name};", *(f"object {name};" for name in options)):
-            if declaration not in header.splitlines():
-                header += "\n" + declaration
-        ids = ",".join(options)
+        references = [f"{room.name}::{name}" for name in options]
+        for declaration in (f"room {room.name};", *(f"object {name};" for name in references)):
+            if declaration not in source.splitlines():
+                symbols.add(declaration)
+        ids = ",".join(references)
         routes.append(f"        if(VAR_ROOM == {room.name} && isAnyOf(objA,[{ids}])"
                       " && getObjectState(objA) == 1) {\n"
                       "            startObject(2,objA,TalkTo,[TalkTo,objA,0]);\n"
@@ -279,8 +280,14 @@ def inject_direct_dialogue_input(source: str, header: str, rooms):
         marker = "        // look who own the object\n        owner = getObjectOwner(objA);"
         if source.count(marker) != 1:
             raise ValueError("Unexpected upstream direct dialogue input hook")
+        # References are private to the bootstrap translation unit. Putting
+        # them in common.sch would redeclare the room at its own definition.
+        scope = "room ResRoom {"
+        if source.count(scope) != 1:
+            raise ValueError("Missing native input script scope")
+        source = source.replace(scope, "\n".join(sorted(symbols)) + "\n" + scope, 1)
         source = source.replace(marker, "".join(routes) + marker, 1)
-    return source, header
+    return source
 
 
 def retarget_upstream_bootstrap(source: str, room_name: str, *,
