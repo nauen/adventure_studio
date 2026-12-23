@@ -263,6 +263,25 @@ Betätigung des KI-Buttons an den Anbieter übertragen; die API-Anfrage setzt
 bleiben alle bisherigen lokalen Editierfunktionen nutzbar. Die Anbindung an
 ComfyUI bleibt weiterhin ausdrücklich aus.
 
+**Ganze Rolle vertonen:** Im Reiter Native Interaktionsabläufe die Rolle und ein
+lokal installiertes Piper-Stimmmodell wählen. Der Editor sammelt die vertonbaren
+Gesprächszeilen und authorierten Sprechschritte, lässt die Aussprache korrigieren
+und spielt alle vorbereiteten Clips ab. Erst *Geprüfte Stimmen zuordnen* bindet
+die Aufnahmen an die Zeilen. Bestehende Stimmen werden standardmäßig nicht
+überschrieben. Piper wird nur für die Aufnahme benötigt, nicht zum Spielen oder
+Exportieren. Die Texte werden nicht an einen Dienst gesendet.
+
+```bash
+python -m pip install -e '.[studio,voice]'
+export ADVENTURE_STUDIO_PIPER_MODELS='/pfad/zu/deinen/piper-modellen'
+python -m adventure_studio.studio_gradio
+```
+
+FFmpeg muss lokal verfügbar sein. Ins Modellverzeichnis gehören die gewählten
+Piper-ONNX-Modelle mitsamt ihrer jeweiligen `.onnx.json`-Konfiguration. Lizenz
+und Eignung der Stimme für das eigene Spiel prüfen. Es werden keine Modelle
+automatisch heruntergeladen.
+
 Unter **Spielbares SCUMM-ZIP erzeugen** kann der Editor außerdem die Story
 mit der **in Codespaces automatisch eingerichteten** oder einer lokal
 vorhandenen ScummC-Toolchain in ein ZIP exportieren. In Codespaces ist der

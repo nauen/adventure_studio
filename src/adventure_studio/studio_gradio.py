@@ -66,7 +66,7 @@ from .studio_walkbox_flag_controls import build_walkbox_flag_controls
 from .studio_walkbox_scaling_controls import build_walkbox_scaling_controls
 from .studio_ai_review_controls import build_ai_review_controls
 from .studio_service import (accept_proposal, add_named_inventory_recipe, add_room_item, change_item, change_item_giver,
-                             change_dialogue_line, change_dialogue_facing, extend_dialogue_line, save_dialogue_topic,
+                             change_dialogue_line, change_dialogue_facing, change_dialogue_answer_list, extend_dialogue_line, save_dialogue_topic,
                              add_dialogue_choice, change_dialogue_choice, extend_dialogue_choice,
                              change_position, change_puzzle, change_scene, change_inventory_recipe,
                              describe_story, item_position, prepare_proposal,
@@ -1480,6 +1480,13 @@ def make_app():
                                                    ("Osten", "E"), ("Süden", "S"),
                                                    ("Westen", "W")], value=None)
             save_dialogue_facing = gr.Button("Blickrichtung prüfen")
+            with gr.Row():
+                dialogue_list = gr.Checkbox(label="Klassische, direkt anklickbare Antwortliste",
+                                            elem_id="story-dialogue-answer-list", value=False)
+                save_dialogue_list = gr.Button("Antwortdarstellung prüfen",
+                                               elem_id="story-dialogue-answer-list-save")
+            gr.Markdown("Längere Antworten werden automatisch umgebrochen. Der Spieltext ist zugleich die "
+                        "sichtbare Antwort; dafür muss kein eigenes Bild angelegt werden.")
             gr.Markdown("**Gesprächsthema:** Wähle eine Zeile des Hauptgesprächs, um ein Thema hinzuzufügen, oder eine Zeile des Themas, um es zu ändern. Mit einer Inventarbedingung erscheint das Thema erst, wenn die Spielfigur die gewählten Gegenstände hat.")
             with gr.Row():
                 dialogue_topic_title = gr.Textbox(label="Thema (als Antwort im Spiel)", elem_id="story-dialogue-topic-title")
@@ -1501,12 +1508,12 @@ def make_app():
             dialogue_answer_items = gr.Dropdown(label="Benötigte Inventargegenstände", multiselect=True)
             dialogue_answer_add = gr.Button("Antwort hinzufügen: Änderung prüfen")
             gr.Markdown("**Bestehende Antwort bearbeiten:** Antworttext und Folgeknoten ändern, ohne die stabile Antwort-ID zu verlieren.")
-            dialogue_edit_choice = gr.Dropdown(label="Antwort auswählen")
+            dialogue_edit_choice = gr.Dropdown(label="Antwort auswählen", elem_id="story-dialogue-answer-select")
             with gr.Row():
-                dialogue_edit_text = gr.Textbox(label="Antworttext bearbeiten")
+                dialogue_edit_text = gr.Textbox(label="Antworttext bearbeiten", elem_id="story-dialogue-answer-text")
                 dialogue_edit_target = gr.Dropdown(label="Weiter zu", choices=[("Gespräch beenden", None)])
             dialogue_edit_items = gr.Dropdown(label="Benötigte Inventargegenstände bearbeiten", multiselect=True)
-            dialogue_edit_save = gr.Button("Antwortänderung prüfen")
+            dialogue_edit_save = gr.Button("Antwortänderung prüfen", elem_id="story-dialogue-answer-save")
             gr.Markdown("**Antwort fortsetzen:** Eine bisher abschließende Antwort erhält eine neue gesprochene Zeile. Anschließend können an diese Zeile weitere Antworten angehängt werden.")
             with gr.Row():
                 dialogue_terminal_choice = gr.Dropdown(label="Abschließende Antwort")
@@ -1702,6 +1709,9 @@ def make_app():
             with gr.Row():
                 native_use_save = gr.Button("Use-Regel speichern", elem_id="native-use-save")
                 native_use_remove = gr.Button("Authorierte Use-Regel entfernen", elem_id="native-use-remove")
+            from .studio_story_feedback_controls import build_object_feedback_controls, build_story_subtitle_controls
+            bind_object_feedback = build_object_feedback_controls(gr)
+            bind_story_subtitles = build_story_subtitle_controls(gr)
             gr.Markdown("**Inventarübergabe:** Ein vorhandenes Use-Ziel im gewählten Raum auswählen. "
                         "Bei erfolgreichem Use kann der verwendete Gegenstand verbraucht werden; "
                         "weitere benötigte Gegenstände bleiben erhalten.")
@@ -2395,6 +2405,8 @@ def make_app():
             with gr.Row():
                 native_voice_add = gr.Button("Sprachvariante hinzufügen / aktualisieren")
                 native_voice_remove = gr.Button("Sprachvariante entfernen")
+            from .studio_role_voice_controls import build_role_voice_controls
+            bind_role_voices = build_role_voice_controls(gr)
             from .studio_classic_voice_controls import build_classic_voice_controls
             bind_classic_voice = build_classic_voice_controls(gr)
             gr.Markdown("**Dialog-Stimmen:** Ordne einer NPC-Gesprächszeile eine zuvor importierte VOC-Aufnahme zu. Zuerst die Standardsprache, danach weitere Sprachen auswählen. Der gesprochene Text stammt aus der Story-Übersetzung.")
@@ -3023,6 +3035,17 @@ def make_app():
         recipe_select.input(recipe_editor, inputs=[state, recipe_select],
                              outputs=[recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result])
         dialogue_node_select.change(dialogue_line_fields, inputs=[state, dialogue_node_select], outputs=[dialogue_text])
+        def dialogue_list_fields(raw, node_id):
+            if not raw or not node_id:
+                return gr.update(value=False, interactive=False)
+            story = parse_story_document(raw)
+            node = next((n for n in story.dialogue_nodes if n.id == node_id), None)
+            dialogue = next((d for d in story.dialogues if node and d.id == node.dialogue_id), None)
+            return gr.update(value=dialogue.answer_list if dialogue else False, interactive=dialogue is not None)
+
+        gr.on([state.change, dialogue_node_select.change], dialogue_list_fields,
+              [state, dialogue_node_select], [dialogue_list], show_progress="hidden",
+              trigger_mode="always_last")
         dialogue_node_select.change(dialogue_facing_fields,
                                     inputs=[state, dialogue_node_select], outputs=[dialogue_facing])
         dialogue_node_select.change(lambda raw, node: gr.update(**dialogue_speaker_fields(raw, node)),
@@ -3052,6 +3075,8 @@ def make_app():
                           [state, recipe_select, recipe_edit_title, recipe_edit_first, recipe_edit_second], [pending, report])
         save_dialogue.click(lambda *args: propose(change_dialogue_line, *args),
                             [state, dialogue_node_select, dialogue_text, dialogue_speaker], [pending, report])
+        save_dialogue_list.click(lambda *args: propose(change_dialogue_answer_list, *args),
+                                 [state, dialogue_node_select, dialogue_list], [pending, report])
         save_dialogue_facing.click(lambda *args: propose(change_dialogue_facing, *args),
                                    [state, dialogue_node_select, dialogue_facing], [pending, report])
         dialogue_linear_add.click(lambda *args: propose(extend_dialogue_line, *args),
@@ -3724,6 +3749,8 @@ def make_app():
         bind_palette_cycles(native_state, native_room)
         bind_palette_sets(native_state, native_room)
         bind_room_trns(native_state,native_room,native_report)
+        bind_object_feedback(native_state, native_room, native_hotspot, native_report)
+        bind_story_subtitles(native_state, native_room, native_report)
         bind_object_visibility(native_state, native_room, native_hotspot, native_report)
         bind_object_classes(native_state, native_room, native_hotspot, native_report)
         bind_object_direction(native_state, native_room, native_hotspot, native_report)
@@ -7251,6 +7278,7 @@ def make_app():
             [native_state, native_default_voice],
             [native_state, *native_outputs, native_report])
         bind_classic_voice(native_state, native_sequence, native_step, native_edit, native_outputs, native_report)
+        bind_role_voices(native_state)
         native_voice_add.click(
             lambda raw, identity, number, language, sound, subtitle:
             native_edit(edit_voice_variant, raw, identity, number, language, sound, subtitle),

@@ -412,6 +412,58 @@ wurden im gespielten Export geprüft.
 [Spiel und Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17452031772) · [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17450649973) ·
 [Regulärer Studio-Roundtrip und ScummVM-Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547).
 
+### Autorenabnahme am realen Leuchtturm (Nutzerpräzisierung 22.12.2026)
+
+Die Abnahme ist nicht nur ein exportierbares oder editierbares Referenzprojekt.
+Die regulären Studio-Werkzeuge sollen sämtliche bisher per Hand/Skript erledigten
+Gestaltungsschritte mindestens gleichwertig und mit weniger Aufwand anbieten.
+Die vier Räume, eigenen Figuren, Rätsel, Rettung, Animationen, Musik und Stimmen
+der Textkorrekturfassung bilden dafür den bestehenden Qualitätsstand. Die
+bisherige 13/13 technische Abnahme und Grundfunktionsbelege bleiben gültig;
+sie belegen nicht den komfortablen Autorenworkflow dieser Fassung.
+Die Skripte und vorhandenen Assets sind Referenz bzw. Eingaben,
+nicht erforderliche Schritte eines normalen Autorenprojekts.
+
+| Autorenaufgabe | Bisherige Leuchtturm-Erstellung | Vorhandene Studio-Werkzeuge | Offener Normalweg / Abnahme |
+| --- | --- | --- | --- |
+| Geschichte, Räume, Gegenstände und Rätsel | Story-JSON, Referenzbuilder, Bedingungen/Sequenzen per API | Story-Editor, geprüfte KI-Story-Operationen, Rätsel-, Raum- und Interaktionseditor | Reale zusammenhängende Szenenanlage/-änderung mit geprüften Vorschlägen; keine manuell bearbeitete JSON oder Spielskripte. |
+| Originalgrafik und Objektzustände | Extern gezeichnete/generierte Bilder; gemeinsames Atlas-Quantisieren, Zuschnitt und Zustandsbilder per Python | RGB-/Index-Import, visueller Raum-/Objekteditor, Bildzustände, Masken | Eingebaute Erstellung/Übernahme von Bildmaterial mit visueller Vorschau, konsistenten Paletten, Zuordnung der Zustände und automatischer Vorbereitung statt externer Bildverarbeitung. |
+| Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | Figuren-/Animationsmaterial im Studio in zusammenhängenden Folgen vorbereiten, positionieren und spielbar zuordnen; Farbzyklus direkt an der vorhandenen Grafik vorbereiten (z. B. Schaumkanten), keine aufgesetzten Effektflächen. |
+| Dialoge und Rückmeldungen | Antwortbilder für klickbare Liste gerendert; Textplatzierung und Aufheben-/Fehlversuchstexte direkt im Modell | Dialogeditor, positionierte Einzelzeile, native Use-Regeln | Antwortlayout mit Umbruch automatisch aus den Dialogdaten, unmittelbare Auswahl ohne Laufaktion; gemeinsame Textplatzierung und Reaktionen im Autoreneditor statt manuell gerenderter Antwortbilder. |
+| Ton, Musik, Stimmen | Musik/Effekte algorithmisch erzeugt, Sprachclips mit Piper erstellt und auf Dialoge/Sequenzen verteilt | MIDI/VOC/PCM-Import und Vorschau, native Sound-Cues, Sprachausgabezuordnung | Medien für Spielszenen bequem erstellen bzw. in einem Workflow übernehmen, ganze Rollen vertonen und Zuordnungen prüfen; Musik hörbar fortsetzen. |
+| Inszenierung und Gesamtexport | Bedingungen, Kameras, Overlays, Lichtsignale/Ende über Studio-API; regulärer Studio-Export | Interaktions-/Timeline-, Kameras-, Cue- und Exporteditor | Zusammenhängende visuelle Inszenierung ohne Hilfsskript bearbeiten, Projekt speichern, erneut öffnen und das tatsächliche Qualitätsniveau im unveränderten ScummVM prüfen. |
+
+Erster konkreter Autorenweg: Eine klassische Antwortliste aus Textdaten
+erzeugen, einen vorhandenen Leuchtturm-Antworttext ändern und ohne manuelles
+Bildrendern mit korrektem Umbruch in der Raumfarbpalette aktualisieren.
+Dazu feste Story-Textlage und Objektreaktionen aus dem normalen Editor
+statt einer Änderung am Spielmodell konfigurieren. Die Abnahme verwendet
+die bereits ausgelieferte Projektdatei, nicht den Python-Builder: Desktop
+bearbeiten, speichern und mobil erneut öffnen, bytegleiche ZIPs erzeugen
+und den gesamten Rettungsablauf in unverändertem ScummVM spielen. Vor der
+gezielten Browser- und nativen Abnahme bleibt dieser Weg offen.
+
+Zweite zusammenhängende Autorenfunktion: Rolle im Studio auswählen, lokal
+installiertes Stimmmodell zuordnen, die gesammelten Sprechtexte bei Bedarf
+für die Aussprache korrigieren, alle erzeugten Aufnahmen anhören und
+anschließend mit einem Schritt den Gesprächszeilen und nativen
+Sprechschritten zuordnen. Vorhandene Aufnahmen bleiben ohne ausdrückliches
+Ersetzen erhalten. Der Export enthält weiterhin nur native VOC-Ressourcen.
+Lokale Funktionsprobe mit der ausgelieferten Leuchtturm-Projektdatei:
+Fennas gesamte Rolle (15 Zeilen, davon wiederkehrende Antworten) mit dem
+gleichen lokalen Piper-Modell erneut vertont, rund 30 Sekunden Sprache,
+über die echten lokalen Studio-Autorenaktionen gesammelt, geprüft, übernommen
+und gespeichert. Die Projektdatei ließ sich unverändert wieder einlesen;
+Mara, Räume, Costumes und Musik sind unverändert. Browser- und ScummVM-Abnahme
+dazu bleiben offen.
+
+Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
+abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge
+nutzen und Lücken in zusammenhängenden Autorenaufgaben schließen. Tatsächlich
+von der Referenz verwendete oder spätere neue Inhalte nicht über Code am
+Spielprojekt vorbei erstellen. Für die visuelle Qualität dient das bestehende
+Spiel als Vergleich, nicht eine technische Testszene.
+
 ### Offen
 
 - Kreatives Ziel: die Adventure-Klassiker Monkey Island und Indiana Jones 4
