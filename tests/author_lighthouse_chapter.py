@@ -60,8 +60,6 @@ def author(source, output):
                 p.locator("#studio-voice-load").click()
                 expect(p.locator("#studio-voice-plan-status")).to_contain_text("15 Zeilen geladen. Vorhandene Stimmen ersetzen.")
                 expect(p.locator("#studio-voice-plan").get_by_text("Tobias ist an Bord.", exact=True).first).to_be_visible()
-                p.locator("#studio-voice-line input").click()
-                p.get_by_role("option", name=re.compile("Da\\. Sie haelt auf Weiss zu\\.")).first.click()
                 spoken = p.locator("#studio-voice-spoken textarea")
                 expect(spoken).to_have_value("Da. Sie haelt auf Weiss zu.")
                 spoken.fill("Da. Sie hält auf Weiß zu.")

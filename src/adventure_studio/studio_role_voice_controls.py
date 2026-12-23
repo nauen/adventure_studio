@@ -44,7 +44,8 @@ def build_role_voice_controls(gr):
         choices = [(f"{i + 1}. {row[1]}: {row[2]}", row[0]) for i, row in enumerate(values)]
         policy = "Vorhandene Stimmen ersetzen." if replace_existing else "Vorhandene Stimmen bleiben erhalten."
         message = f"{len(values)} Zeilen geladen. {policy} Sprechtext bei Bedarf korrigieren." if values else "Keine neuen Sprechzeilen für die Auswahl."
-        return values, (chosen, replace_existing), display(values), gr.update(choices=choices, value=None), "", None, None, message
+        first_key, first_text = (values[0][0], values[0][3]) if values else (None, "")
+        return values, (chosen, replace_existing), display(values), gr.update(choices=choices, value=first_key), first_text, None, None, message
 
     def current_text(values, key):
         return next((row[3] for row in values if row[0] == key), "")
