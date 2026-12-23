@@ -6,7 +6,7 @@ from .studio_role_voices import (apply_role_voice, available_models, local_piper
 def build_role_voice_controls(gr):
     with gr.Accordion("Ganze Rolle vertonen (lokal)", open=False, elem_id="studio-role-voice"):
         gr.Markdown("Wähle die Rolle und ein lokal installiertes Piper-Modell. "
-                    "Die Gesprächszeilen und authorierten Sprechschritte werden automatisch gesammelt; "
+                    "Lade die Sprechzeilen und prüfe sie vor der Aufnahme; "
                     "vorhandene Aufnahmen bleiben ohne ausdrückliches Ersetzen erhalten. "
                     "Nur die Spalte Sprechtext für Aussprachekorrekturen bearbeiten. "
                     "Das Projekt ändert sich erst beim Übernehmen nach dem Anhören.")
@@ -15,17 +15,25 @@ def build_role_voice_controls(gr):
                             elem_id="studio-voice-model")
         overwrite = gr.Checkbox(label="Vorhandene Stimmen dieser Rolle bewusst ersetzen", value=False,
                                elem_id="studio-voice-replace")
+        load = gr.Button("Sprechzeilen laden", elem_id="studio-voice-load")
+        plan_status = gr.Markdown("Bitte Sprechzeilen laden.", elem_id="studio-voice-plan-status")
         rows = gr.Dataframe(headers=["Zeilen-ID", "Raum", "Untertitel", "Sprechtext"],
                             datatype=["str"]*4, type="array", interactive=True,
-                            col_count=(4, "fixed"), elem_id="studio-voice-plan")
-        prepare = gr.Button("Rolle aufnehmen und anhören", elem_id="studio-voice-prepare")
+                            column_count=4, static_columns=[0, 1, 2], wrap=True,
+                            elem_id="studio-voice-plan")
+        prepare = gr.Button("Rolle aufnehmen und anhören", interactive=False, elem_id="studio-voice-prepare")
         audio = gr.Audio(label="Alle vorbereiteten Aufnahmen", interactive=False, elem_id="studio-voice-preview")
         status = gr.Markdown("Bitte Projekt und Rolle auswählen.", elem_id="studio-voice-status")
         adopt = gr.Button("Geprüfte Stimmen zuordnen", interactive=False, elem_id="studio-voice-adopt")
         pending = gr.State(None)
 
+    def clear_plan():
+        return [], None, None, gr.update(interactive=False), gr.update(interactive=False), "Bitte Sprechzeilen laden."
+
     def plan(raw, chosen, replace_existing):
-        return role_plan(raw, chosen, replace_existing), None, None, gr.update(interactive=False)
+        values = role_plan(raw, chosen, replace_existing)
+        message = f"{len(values)} Zeilen geladen. Sprechtext bei Bedarf korrigieren." if values else "Keine neuen Sprechzeilen für die Auswahl."
+        return values, None, None, gr.update(interactive=False), gr.update(interactive=bool(values)), message
 
     def prepare_role(raw, chosen, selected_model, replace_existing, table):
         try:
@@ -49,13 +57,16 @@ def build_role_voice_controls(gr):
             choices = role_choices(raw)
             keys = {key for _,key in choices}
             selected = selected if selected in keys else None
-            return gr.update(choices=list(choices), value=selected), *plan(raw, selected, replace_existing)
+            return gr.update(choices=list(choices), value=selected), *clear_plan()
 
-        native.change(refresh, [native, role, overwrite], [role, rows, pending, audio, adopt],
+        plan_outputs = [rows, pending, audio, adopt, prepare, plan_status]
+        native.change(refresh, [native, role, overwrite], [role, *plan_outputs],
                       show_progress="hidden", trigger_mode="always_last", concurrency_id="role-voice-record")
         for field in (role, overwrite):
-            field.input(plan, [native, role, overwrite], [rows, pending, audio, adopt],
+            field.input(clear_plan, None, plan_outputs,
                         show_progress="hidden", trigger_mode="always_last", concurrency_id="role-voice-record")
+        load.click(plan, [native, role, overwrite], plan_outputs,
+                   show_progress="hidden", concurrency_id="role-voice-record")
         for field in (model, rows):
             field.input(lambda: (None, None, gr.update(interactive=False)), None,
                         [pending, audio, adopt], show_progress="hidden", concurrency_id="role-voice-record")

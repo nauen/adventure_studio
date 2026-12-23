@@ -57,6 +57,8 @@ def author(source, output):
                 select(p, "studio-voice-role", "Fenna (SpeakerHarborMaster)")
                 select(p, "studio-voice-model", "de_DE-eva_k-x_low.onnx")
                 p.locator("#studio-voice-replace input").check()
+                p.locator("#studio-voice-load").click()
+                expect(p.locator("#studio-voice-plan-status")).to_contain_text("15 Zeilen geladen")
                 expect(p.locator("#studio-voice-plan").get_by_text("Tobias ist an Bord.", exact=True).first).to_be_visible()
                 p.locator("#studio-voice-prepare").click()
                 expect(p.locator("#studio-voice-status")).to_contain_text("15 Zeilen vorbereitet", timeout=180000)
