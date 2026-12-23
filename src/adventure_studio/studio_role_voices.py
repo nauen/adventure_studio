@@ -152,8 +152,15 @@ def prepare_role_voice(raw, role, replace_existing, rows, synthesize):
     rows = tuple(tuple(row) for row in rows)
     # The author may correct pronunciation, not silently change the line identity
     # or subtitle. A stale selection or other edited cell is a visible error.
-    if not expected or [list(r[:3]) for r in rows] != [r[:3] for r in expected]:
-        raise ValueError("Bitte die aktuelle Rollenliste laden; nur Sprechtexte bearbeiten.")
+    actual_identities = [list(r[:3]) for r in rows]
+    expected_identities = [r[:3] for r in expected]
+    if not expected or actual_identities != expected_identities:
+        mismatch = next((i + 1 for i, (actual, wanted) in enumerate(zip(actual_identities, expected_identities))
+                         if actual != wanted), None)
+        detail = f"{len(rows)} geladen, {len(expected)} erwartet; Rolle {role}, vorhandene ersetzen: {replace_existing}"
+        if mismatch is not None:
+            detail += f"; erstes abweichendes Zeilenmerkmal in Zeile {mismatch}"
+        raise ValueError(f"Bitte die aktuelle Rollenliste laden; nur Sprechtexte bearbeiten. ({detail})")
     if any(len(row) != 4 or not isinstance(row[3], str) or not row[3].strip() for row in rows):
         raise ValueError("Jede Zeile braucht einen Sprechtext.")
     doc = parse_document(raw)

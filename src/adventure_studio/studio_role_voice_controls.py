@@ -28,6 +28,7 @@ def build_role_voice_controls(gr):
         status = gr.Markdown("Bitte Projekt und Rolle auswählen.", elem_id="studio-voice-status")
         adopt = gr.Button("Geprüfte Stimmen zuordnen", elem_id="studio-voice-adopt")
         rows = gr.State([])
+        selection = gr.State(None)
         pending = gr.State(None)
 
     # Keep line identities and edits in the session, not a browser spreadsheet
@@ -36,19 +37,20 @@ def build_role_voice_controls(gr):
         return [row[1:] for row in values]
 
     def clear_plan():
-        return [], [], gr.update(choices=[], value=None), "", None, None, "Bitte Sprechzeilen laden."
+        return [], None, [], gr.update(choices=[], value=None), "", None, None, "Bitte Sprechzeilen laden."
 
     def plan(raw, chosen, replace_existing):
         values = role_plan(raw, chosen, replace_existing)
         choices = [(f"{i + 1}. {row[1]}: {row[2]}", row[0]) for i, row in enumerate(values)]
-        message = f"{len(values)} Zeilen geladen. Sprechtext bei Bedarf korrigieren." if values else "Keine neuen Sprechzeilen für die Auswahl."
-        return values, display(values), gr.update(choices=choices, value=None), "", None, None, message
+        policy = "Vorhandene Stimmen ersetzen." if replace_existing else "Vorhandene Stimmen bleiben erhalten."
+        message = f"{len(values)} Zeilen geladen. {policy} Sprechtext bei Bedarf korrigieren." if values else "Keine neuen Sprechzeilen für die Auswahl."
+        return values, (chosen, replace_existing), display(values), gr.update(choices=choices, value=None), "", None, None, message
 
     def current_text(values, key):
         return next((row[3] for row in values if row[0] == key), "")
 
-    def verify_saved(values, key, text):
-        if not values:
+    def verify_saved(values, selection, key, text):
+        if not values or not selection:
             raise ValueError("Bitte zuerst die Sprechzeilen laden.")
         if key and text != current_text(values, key):
             raise ValueError("Bitte die Aussprachekorrektur vor der Aufnahme speichern.")
@@ -59,20 +61,22 @@ def build_role_voice_controls(gr):
         updated = [[*row[:3], text] if row[0] == key else row for row in values]
         return updated, display(updated), None, None, f"{len(updated)} Zeilen geladen. Aussprachekorrektur gespeichert."
 
-    def prepare_role(raw, chosen, selected_model, replace_existing, values, key, text):
+    def prepare_role(raw, selected_model, values, selection, key, text):
         try:
-            verify_saved(values, key, text)
+            verify_saved(values, selection, key, text)
+            chosen, replace_existing = selection
             checked = prepare_role_voice(raw, chosen, replace_existing, values, local_piper(selected_model))
             return (selected_model, checked), write_voice_preview(checked), f"{len(checked.rows)} Zeilen vorbereitet. Noch nicht zugeordnet."
         except (ValueError, OSError, RuntimeError) as error:
             return None, None, f"Keine Aufnahme erstellt: {error}"
 
-    def adopt_role(raw, chosen, selected_model, replace_existing, values, key, text, ticket):
+    def adopt_role(raw, selected_model, values, selection, key, text, ticket):
         try:
-            verify_saved(values, key, text)
+            verify_saved(values, selection, key, text)
             if not ticket or ticket[0] != selected_model:
                 raise ValueError("Bitte die aktuelle Rolle vorbereiten und anhören.")
             checked = ticket[1]
+            chosen, replace_existing = selection
             result = apply_role_voice(raw, chosen, replace_existing, values, checked)
             return result, None, f"{len(checked.rows)} Sprachzeilen gespeichert."
         except ValueError as error:
@@ -85,7 +89,7 @@ def build_role_voice_controls(gr):
             selected = selected if selected in keys else None
             return gr.update(choices=list(choices), value=selected), *clear_plan()
 
-        plan_outputs = [rows, table, line, spoken, pending, audio, plan_status]
+        plan_outputs = [rows, selection, table, line, spoken, pending, audio, plan_status]
         native.change(refresh, [native, role], [role, *plan_outputs],
                       show_progress="hidden", trigger_mode="always_last", concurrency_id="role-voice-record")
         for field in (role, overwrite):
@@ -99,7 +103,7 @@ def build_role_voice_controls(gr):
         for field in (model, spoken):
             field.input(lambda: (None, None), None, [pending, audio],
                         show_progress="hidden", concurrency_id="role-voice-record")
-        inputs = [native, role, model, overwrite, rows, line, spoken]
+        inputs = [native, model, rows, selection, line, spoken]
         prepare.click(prepare_role, inputs, [pending, audio, status], concurrency_id="role-voice-record")
         adopt.click(adopt_role, [*inputs, pending], [native, pending, status], concurrency_id="role-voice-record")
     return bind
