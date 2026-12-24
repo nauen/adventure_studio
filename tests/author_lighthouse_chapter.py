@@ -70,7 +70,12 @@ def author(source, output):
                 status = p.locator("#studio-voice-status")
                 expect(status).to_contain_text(re.compile("15 Zeilen vorbereitet|Keine Aufnahme erstellt"), timeout=180000)
                 expect(status).to_contain_text("15 Zeilen vorbereitet", timeout=1000)
-                expect(p.locator("#studio-voice-preview audio")).to_be_visible()
+                # Gradio renders its waveform and a separate hidden native player.
+                waveform = p.get_by_test_id("waveform-Alle vorbereiteten Aufnahmen")
+                expect(waveform).to_be_visible()
+                expect(waveform.locator("audio[src]")).to_have_attribute("src", re.compile("^blob:"))
+                p.wait_for_function("""() => { const audio = document.querySelector(\'#studio-voice-preview audio[src]\');
+                    return audio && audio.readyState >= 1 && Number.isFinite(audio.duration) && audio.duration > 1; }""")
                 p.locator("#studio-role-voice").screenshot(path=str(output / "authors-role-preview.png"))
                 p.locator("#studio-voice-adopt").click()
                 expect(p.locator("#studio-voice-status")).to_contain_text("15 Sprachzeilen gespeichert")
