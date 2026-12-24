@@ -74,8 +74,13 @@ def author(source, output):
                 waveform = p.get_by_test_id("waveform-Alle vorbereiteten Aufnahmen")
                 expect(waveform).to_be_visible()
                 expect(waveform.locator("audio[src]")).to_have_attribute("src", re.compile("^blob:"))
-                p.wait_for_function("""() => { const audio = document.querySelector(\'#studio-voice-preview audio[src]\');
-                    return audio && audio.readyState >= 1 && Number.isFinite(audio.duration) && audio.duration > 1; }""")
+                # WaveSurfer's audio lives in an open shadow root. Its visible
+                # duration is updated only when the actual audio has been decoded.
+                # Use the normal waveform UI instead of document.querySelector,
+                # which cannot reach that player.
+                duration = waveform.locator("time#duration")
+                expect(duration).to_have_text(re.compile(r"^(?!0:0[01]$)\d+:\d{2}(?::\d{2})?$"))
+                expect(waveform.locator("button.play-pause-button")).to_be_enabled()
                 p.locator("#studio-role-voice").screenshot(path=str(output / "authors-role-preview.png"))
                 p.locator("#studio-voice-adopt").click()
                 expect(p.locator("#studio-voice-status")).to_contain_text("15 Sprachzeilen gespeichert")
