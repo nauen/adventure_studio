@@ -1663,6 +1663,11 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                     "            }\n",
                 ])
             parts.extend([miss, "            return;\n"])
+        # Explicitly authored feedback is meaningful even when this object
+        # has no successful Use or combination rule. Keep unconfigured
+        # objects on the existing native/global fallback path.
+        if miss and not matching_use and not combination_cases:
+            parts.extend(["        case Use:\n", miss, "            return;\n"])
         parts.append("        }\n    }\n")
     if graphical_language_buttons:
         parts.append(button_room_source(room.name, catalog))

@@ -24,9 +24,9 @@ Ordner entpacken und in unverändertem ScummVM hinzufügen.
 
 ## Spiel herunterladen
 
-[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17452031772).
-Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547) spielt exakt den regulären Studio-Export in ScummVM.
-[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17450649973).
+[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/51582901905/artifacts/17765839385).
+Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/51582901905/job/159429113634) spielt exakt den regulären Studio-Export in ScummVM.
+[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/51582901905/artifacts/17766937243).
 
 Mara muss die Technik wieder in Gang bringen und herausfinden, wie sie
 der Fähre den Weg weist. Es gibt keine Echtzeituhr und ein falsches

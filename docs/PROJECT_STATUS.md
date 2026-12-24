@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 18.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 24.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -429,33 +429,46 @@ nicht erforderliche Schritte eines normalen Autorenprojekts.
 | Geschichte, Räume, Gegenstände und Rätsel | Story-JSON, Referenzbuilder, Bedingungen/Sequenzen per API | Story-Editor, geprüfte KI-Story-Operationen, Rätsel-, Raum- und Interaktionseditor | Reale zusammenhängende Szenenanlage/-änderung mit geprüften Vorschlägen; keine manuell bearbeitete JSON oder Spielskripte. |
 | Originalgrafik und Objektzustände | Extern gezeichnete/generierte Bilder; gemeinsames Atlas-Quantisieren, Zuschnitt und Zustandsbilder per Python | RGB-/Index-Import, visueller Raum-/Objekteditor, Bildzustände, Masken | Eingebaute Erstellung/Übernahme von Bildmaterial mit visueller Vorschau, konsistenten Paletten, Zuordnung der Zustände und automatischer Vorbereitung statt externer Bildverarbeitung. |
 | Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | Figuren-/Animationsmaterial im Studio in zusammenhängenden Folgen vorbereiten, positionieren und spielbar zuordnen; Farbzyklus direkt an der vorhandenen Grafik vorbereiten (z. B. Schaumkanten), keine aufgesetzten Effektflächen. |
-| Dialoge und Rückmeldungen | Antwortbilder für klickbare Liste gerendert; Textplatzierung und Aufheben-/Fehlversuchstexte direkt im Modell | Dialogeditor, positionierte Einzelzeile, native Use-Regeln | Antwortlayout mit Umbruch automatisch aus den Dialogdaten, unmittelbare Auswahl ohne Laufaktion; gemeinsame Textplatzierung und Reaktionen im Autoreneditor statt manuell gerenderter Antwortbilder. |
-| Ton, Musik, Stimmen | Musik/Effekte algorithmisch erzeugt, Sprachclips mit Piper erstellt und auf Dialoge/Sequenzen verteilt | MIDI/VOC/PCM-Import und Vorschau, native Sound-Cues, Sprachausgabezuordnung | Medien für Spielszenen bequem erstellen bzw. in einem Workflow übernehmen, ganze Rollen vertonen und Zuordnungen prüfen; Musik hörbar fortsetzen. |
+| Dialoge und Rückmeldungen | Antwortbilder für klickbare Liste gerendert; Textplatzierung und Aufheben-/Fehlversuchstexte direkt im Modell | Dialogeditor, automatische Antwortliste mit Umbruch, gemeinsame Story-Textlage und Objektreaktionen | **Praktisch abgenommen:** Antworttext, feste Untertitel und Objektreaktionen im regulären Studio geändert; bytegleicher Desktop-/Handy-Export und vollständiger Rettungsablauf in ScummVM. |
+| Ton, Musik, Stimmen | Musik/Effekte algorithmisch erzeugt, Sprachclips mit Piper erstellt und auf Dialoge/Sequenzen verteilt | MIDI/VOC/PCM-Import und Vorschau, native Sound-Cues, ganze Rollen lokal vertonen und zuordnen | **Rollenvertonung praktisch abgenommen:** 15 Fenna-Zeilen vorbereitet, Aussprache für die aktuelle Aufnahme korrigiert, übernommen und wieder geöffnet; repräsentative Sprachzeilen nativ gehört. Offen: Medien für Spielszenen bequem übernehmen/gestalten; getrennt von bereits funktionierender Musikfortsetzung. |
 | Inszenierung und Gesamtexport | Bedingungen, Kameras, Overlays, Lichtsignale/Ende über Studio-API; regulärer Studio-Export | Interaktions-/Timeline-, Kameras-, Cue- und Exporteditor | Zusammenhängende visuelle Inszenierung ohne Hilfsskript bearbeiten, Projekt speichern, erneut öffnen und das tatsächliche Qualitätsniveau im unveränderten ScummVM prüfen. |
 
-Erster konkreter Autorenweg: Eine klassische Antwortliste aus Textdaten
-erzeugen, einen vorhandenen Leuchtturm-Antworttext ändern und ohne manuelles
-Bildrendern mit korrektem Umbruch in der Raumfarbpalette aktualisieren.
-Dazu feste Story-Textlage und Objektreaktionen aus dem normalen Editor
-statt einer Änderung am Spielmodell konfigurieren. Die Abnahme verwendet
-die bereits ausgelieferte Projektdatei, nicht den Python-Builder: Desktop
-bearbeiten, speichern und mobil erneut öffnen, bytegleiche ZIPs erzeugen
-und den gesamten Rettungsablauf in unverändertem ScummVM spielen. Vor der
-gezielten Browser- und nativen Abnahme bleibt dieser Weg offen.
+**Autorenpaket Dialoge, Rückmeldungen, Stimmen (PR #1052).** Der
+[Nachweis am Commit ce15245](https://github.com/nauen/adventure_studio/actions/runs/51582901905/job/159429113634)
+verwendet die ausgelieferte Projektdatei, nicht den Python-Builder. Im
+regulären Browser-Editor Antworttext mit automatischem Umbruch aktualisiert,
+feste Untertitel und Rückmeldungen für die Werkstatt bearbeitet, Fennas
+gesamte Rolle mit 15 Zeilen lokal vorbereitet, Audio dekodiert und geprüft,
+zugeordnet und gespeichert. Aussprachekorrekturen gelten für den aktuellen
+Aufnahmeplan; die zugeordneten Aufnahmen und Bindungen überstehen
+das Wiederöffnen. Mara, andere Räume, Grafik, Animationen und Musik
+bleiben erhalten. Desktop und Handy erzeugen bytegleiche Exporte; das
+identische ZIP wurde bis zur Rettung im unveränderten ScummVM gespielt
+(einschließlich direkter Antwortauswahl, hörbarer deutscher Stimmen, Musik
+nach Wartezeit, falschem Werkzeug und falschem Signal).
+[Spiel und Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/51582901905/artifacts/17765839385)
+· [Editor- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/51582901905/artifacts/17766937243).
+Die gezielte Abnahme ist für den belegten Autorenweg bestanden; die
+gestalterische Gesamtabnahme bleibt offen. Beim Abschlussreview wurde
+außerdem ein konkreter Fehler entdeckt: Gespeicherte Rückmeldungen für
+unpassende Werkzeuge wurden auf Objekten ohne positive Use-Regel nicht
+ausgegeben. Der korrigierte Export ergänzt genau dort den ausdrücklich
+konfigurierten Rückmeldungspfad; unveränderte Räume und vorhandene
+Kombinationen bleiben erhalten. Lokale RED/GREEN-Probe an der Dienstkarte,
+Browser- und native Spielabnahme dieser Ergänzung noch offen.
 
-Zweite zusammenhängende Autorenfunktion: Rolle im Studio auswählen, lokal
-installiertes Stimmmodell zuordnen, die gesammelten Sprechtexte bei Bedarf
-für die Aussprache korrigieren, alle erzeugten Aufnahmen anhören und
-anschließend mit einem Schritt den Gesprächszeilen und nativen
-Sprechschritten zuordnen. Vorhandene Aufnahmen bleiben ohne ausdrückliches
-Ersetzen erhalten. Der Export enthält weiterhin nur native VOC-Ressourcen.
-Lokale Funktionsprobe mit der ausgelieferten Leuchtturm-Projektdatei:
-Fennas gesamte Rolle (15 Zeilen, davon wiederkehrende Antworten) mit dem
-gleichen lokalen Piper-Modell erneut vertont, rund 30 Sekunden Sprache,
-über die echten lokalen Studio-Autorenaktionen gesammelt, geprüft, übernommen
-und gespeichert. Die Projektdatei ließ sich unverändert wieder einlesen;
-Mara, Räume, Costumes und Musik sind unverändert. Browser- und ScummVM-Abnahme
-dazu bleiben offen.
+**Danach – gemalte Bildbereiche als native Farbzyklen vorbereiten.** Im
+normalen Studio lässt sich zwar ein vorhandener Palettenbereich animieren,
+aber die bestehenden Schaumkanten mussten vorher per Python ausgewählt
+und auf geeignete Farbplätze verteilt werden. Autoren sollen in der
+bereits gemalten Grafik den Bereich und Farbton wählen, die betroffenen
+Pixel und eine Animationsphase prüfen und den Zyklus ohne externes
+Hilfsskript übernehmen können. Abnahme an der bereits ausgelieferten
+Leuchtturm-Projektdatei: nur die tatsächlichen Schaumkanten animieren,
+andere Bildbereiche, Cutaways, Figuren, Rätsel und Stimmen erhalten,
+Desktop speichern, Handy öffnen und bytegleich exportieren; gesamten
+Rettungsablauf im unveränderten ScummVM spielen. Danach erst die
+gemeinsame Farbaufbereitung von Originalräumen und Objektbildern.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge

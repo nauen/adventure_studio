@@ -295,6 +295,17 @@ def play(archive, output):
             workshop=await_frame('03-workshop',lambda im:room_is(im,'Workshop'))
             time.sleep(2)
             undamaged_strips(frame('03-workshop'),'Workshop')
+            card = next((h for h in workshop_model.hotspots
+                         if h.id == "MaintenanceCard" and h.use_miss_text), None)
+            if card is not None:
+                # The key remains carried; the decorative card has no valid
+                # combination. A saved custom response must still run.
+                before=frame('dienstkarte-vorher')
+                use((552,520),at(card.x+card.width//2, card.y+card.height//2))
+                subprocess.run(["xdotool","mousemove","205","196"],check=True)
+                await_frame('03-dienstkarte-falsches-werkzeug',lambda im:text_bands(before,im)>=1
+                            and different(before,im,inv)<40)
+                time.sleep(4)
             for label,point in [('wire',(93,108)),('fuse',(198,108))]:
                 before=frame(label+'-before')
                 click((328,506)); click(at(*point))

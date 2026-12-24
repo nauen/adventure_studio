@@ -12,6 +12,7 @@ from studio_browser_tabs import select_studio_tab
 
 PICKUP = "Die Sicherung ist durch. Mit Draht wird sie heil."
 FAILURE = "Damit nicht. Ich brauche Kupferdraht."
+CARD_FAILURE = "Damit kann ich die Dienstkarte nicht lesen."
 ANSWER = "Gib mir Vaters Schluessel. Ich bringe Tobias sicher nach Hause."
 
 
@@ -100,6 +101,14 @@ def author(source, output):
                 miss.fill(FAILURE)
                 p.locator("#object-feedback-save").click()
                 expect(p.locator("#native-project-report textarea")).to_have_value(re.compile("Objektrückmeldungen gespeichert"))
+                # Custom wrong-item feedback must also work on a decoration
+                # with no positive Use rule.
+                select(p, "native-hotspot", "MaintenanceCard")
+                expect(pickup).to_be_disabled()
+                expect(miss).to_have_value("")
+                miss.fill(CARD_FAILURE)
+                p.locator("#object-feedback-save").click()
+                expect(p.locator("#native-project-report textarea")).to_have_value(re.compile("Objektrückmeldungen gespeichert"))
                 alignment = p.locator("#room-story-subtitle-align input")
                 expect(alignment).to_have_value("Zentriert")
                 p.locator("#room-story-subtitle-y input").fill("20")
@@ -114,6 +123,8 @@ def author(source, output):
             expect(pickup).to_have_value(PICKUP)
             expect(miss).to_have_value(FAILURE)
             expect(p.locator("#room-story-subtitle-y input")).to_have_value("20")
+            select(p, "native-hotspot", "MaintenanceCard")
+            expect(miss).to_have_value(CARD_FAILURE)
             p.screenshot(path=str(output / f"authors-{width}.png"))
             download(p, "native-game-export-button", "native-game-export-file",
                          output / ("das-geheimnis-des-leuchtturms.zip" if width == 1440 else "mobil.zip"))
@@ -137,7 +148,8 @@ def author(source, output):
     assert before.sprite_pixels != after.sprite_pixels and after.description == ANSWER
     expected = replace(expected_sync, rooms=tuple(
         replace(room, story_subtitles=replace(room.story_subtitles, y=20), hotspots=tuple(
-            replace(obj, pickup_text=PICKUP, use_miss_text=FAILURE) if obj.id == "BrokenFuse" else obj
+            replace(obj, pickup_text=PICKUP, use_miss_text=FAILURE) if obj.id == "BrokenFuse"
+            else replace(obj, use_miss_text=CARD_FAILURE) if obj.id == "MaintenanceCard" else obj
             for obj in room.hotspots)) if room.name == "Workshop" else room for room in expected_sync.rooms))
     from adventure_studio.studio_role_voices import voice_targets
     recorded = {t.id:t for t in voice_targets(new_native)}
