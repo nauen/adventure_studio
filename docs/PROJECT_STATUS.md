@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 24.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 25.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -434,7 +434,7 @@ nicht erforderliche Schritte eines normalen Autorenprojekts.
 | Inszenierung und Gesamtexport | Bedingungen, Kameras, Overlays, Lichtsignale/Ende über Studio-API; regulärer Studio-Export | Interaktions-/Timeline-, Kameras-, Cue- und Exporteditor | Zusammenhängende visuelle Inszenierung ohne Hilfsskript bearbeiten, Projekt speichern, erneut öffnen und das tatsächliche Qualitätsniveau im unveränderten ScummVM prüfen. |
 
 **Autorenpaket Dialoge, Rückmeldungen, Stimmen (PR #1052).** Der
-[Nachweis am Commit ce15245](https://github.com/nauen/adventure_studio/actions/runs/51582901905/job/159429113634)
+[Nachweis am Commit 298e1f0](https://github.com/nauen/adventure_studio/actions/runs/51843646806/job/160279984170)
 verwendet die ausgelieferte Projektdatei, nicht den Python-Builder. Im
 regulären Browser-Editor Antworttext mit automatischem Umbruch aktualisiert,
 feste Untertitel und Rückmeldungen für die Werkstatt bearbeitet, Fennas
@@ -446,16 +446,20 @@ bleiben erhalten. Desktop und Handy erzeugen bytegleiche Exporte; das
 identische ZIP wurde bis zur Rettung im unveränderten ScummVM gespielt
 (einschließlich direkter Antwortauswahl, hörbarer deutscher Stimmen, Musik
 nach Wartezeit, falschem Werkzeug und falschem Signal).
-[Spiel und Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/51582901905/artifacts/17765839385)
-· [Editor- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/51582901905/artifacts/17766937243).
+[Spiel und Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/51843646806/artifacts/17870558815)
+· [Editor- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/51843646806/artifacts/17871481284).
 Die gezielte Abnahme ist für den belegten Autorenweg bestanden; die
 gestalterische Gesamtabnahme bleibt offen. Beim Abschlussreview wurde
 außerdem ein konkreter Fehler entdeckt: Gespeicherte Rückmeldungen für
 unpassende Werkzeuge wurden auf Objekten ohne positive Use-Regel nicht
 ausgegeben. Der korrigierte Export ergänzt genau dort den ausdrücklich
 konfigurierten Rückmeldungspfad; unveränderte Räume und vorhandene
-Kombinationen bleiben erhalten. Lokale RED/GREEN-Probe an der Dienstkarte,
-Browser- und native Spielabnahme dieser Ergänzung noch offen.
+Kombinationen bleiben erhalten. Die lokale RED/GREEN-Probe, Browser-Bearbeitung
+und unabhängiges Wiederöffnen sowie der native Spieltest dieser Ergänzung
+sind bestanden. Die eigens eingegebene Rückmeldung „Damit kann ich die
+Dienstkarte nicht lesen.“ ist vollständig im ScummVM-Bildbeleg
+`scummvm-03-dienstkarte-falsches-werkzeug.png` sichtbar; der Schlüssel bleibt
+im Inventar und der anschließende Rettungsablauf ist unverändert erfolgreich.
 
 **Danach – gemalte Bildbereiche als native Farbzyklen vorbereiten.** Im
 normalen Studio lässt sich zwar ein vorhandener Palettenbereich animieren,

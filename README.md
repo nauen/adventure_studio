@@ -1,6 +1,10 @@
-# Adventure Studio – deterministic core (prototype)
+# Adventure Studio
 
 Story-first adventure creation, with a strictly data-driven, testable engine.
+
+**Leuchtturm ausprobieren:** [Spiel und editierbares Studio-Projekt](examples/lighthouse_chapter/README.md)
+· [Studio im Browser starten](#gradio-studio-erste-lokale-vorschau).
+Die Spielabnahme belegt den regulären Studio-Export in unverändertem ScummVM.
 
 **Documentation:** [Start here – thematic documentation index](docs/scumm-v6-reference/DOCUMENTATION_INDEX.md)
 (German). Find source audits, the room/export contract, the canonical
@@ -24,14 +28,14 @@ we can claim a working exporter. See `docs/room-and-export-contract.md`.
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-The current proof of concept supports Boolean state, atomic actions, reachability,
+The early deterministic core supports Boolean state, atomic actions, reachability,
 dead-end detection, typed object/action changes, orphan consolidation with
 container dependencies, structured change reports and atomic JSON persistence
-with revision checks. It now also includes a story bible (`story.py`) with
+with revision checks. It includes a story bible (`story.py`) with
 chapters, scenes, characters, items and puzzles, a deterministic story compiler,
 typed story changes and a strict JSON protocol for untrusted AI proposals.
-It does **not** yet include an actual AI provider or a visual editor. It now
-generates experimental SCUMM-v6 graphics, room scripts and linked game fixtures.
+The early core predates the [current browser editor](#gradio-studio-erste-lokale-vorschau).
+It also generates SCUMM-v6 graphics, room scripts and linked game fixtures.
 The linked fixture still uses an external GPL ScummC bootstrap and a temporary
 ScummVM game identity, so it is not a standalone release-ready export.
 `targets.py` defines the SCUMM v6 target policy and a fail-closed export gate.
