@@ -1,6 +1,10 @@
-# Adventure Studio – deterministic core (prototype)
+# Adventure Studio
 
 Story-first adventure creation, with a strictly data-driven, testable engine.
+
+**Leuchtturm ausprobieren:** [Spiel und editierbares Studio-Projekt](examples/lighthouse_chapter/README.md)
+· [Studio im Browser starten](#gradio-studio-erste-lokale-vorschau).
+Die Spielabnahme belegt den regulären Studio-Export in unverändertem ScummVM.
 
 **Documentation:** [Start here – thematic documentation index](docs/scumm-v6-reference/DOCUMENTATION_INDEX.md)
 (German). Find source audits, the room/export contract, the canonical
@@ -24,14 +28,14 @@ we can claim a working exporter. See `docs/room-and-export-contract.md`.
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-The current proof of concept supports Boolean state, atomic actions, reachability,
+The early deterministic core supports Boolean state, atomic actions, reachability,
 dead-end detection, typed object/action changes, orphan consolidation with
 container dependencies, structured change reports and atomic JSON persistence
-with revision checks. It now also includes a story bible (`story.py`) with
+with revision checks. It includes a story bible (`story.py`) with
 chapters, scenes, characters, items and puzzles, a deterministic story compiler,
 typed story changes and a strict JSON protocol for untrusted AI proposals.
-It does **not** yet include an actual AI provider or a visual editor. It now
-generates experimental SCUMM-v6 graphics, room scripts and linked game fixtures.
+The early core predates the [current browser editor](#gradio-studio-erste-lokale-vorschau).
+It also generates SCUMM-v6 graphics, room scripts and linked game fixtures.
 The linked fixture still uses an external GPL ScummC bootstrap and a temporary
 ScummVM game identity, so it is not a standalone release-ready export.
 `targets.py` defines the SCUMM v6 target policy and a fail-closed export gate.
@@ -262,6 +266,25 @@ Betätigung des KI-Buttons an den Anbieter übertragen; die API-Anfrage setzt
 über den Importbereich derselben UI zur Prüfung einreichen. Ohne API-Schlüssel
 bleiben alle bisherigen lokalen Editierfunktionen nutzbar. Die Anbindung an
 ComfyUI bleibt weiterhin ausdrücklich aus.
+
+**Ganze Rolle vertonen:** Im Reiter Native Interaktionsabläufe die Rolle und ein
+lokal installiertes Piper-Stimmmodell wählen. Der Editor sammelt die vertonbaren
+Gesprächszeilen und authorierten Sprechschritte, lässt die Aussprache korrigieren
+und spielt alle vorbereiteten Clips ab. Erst *Geprüfte Stimmen zuordnen* bindet
+die Aufnahmen an die Zeilen. Bestehende Stimmen werden standardmäßig nicht
+überschrieben. Piper wird nur für die Aufnahme benötigt, nicht zum Spielen oder
+Exportieren. Die Texte werden nicht an einen Dienst gesendet.
+
+```bash
+python -m pip install -e '.[studio,voice]'
+export ADVENTURE_STUDIO_PIPER_MODELS='/pfad/zu/deinen/piper-modellen'
+python -m adventure_studio.studio_gradio
+```
+
+FFmpeg muss lokal verfügbar sein. Ins Modellverzeichnis gehören die gewählten
+Piper-ONNX-Modelle mitsamt ihrer jeweiligen `.onnx.json`-Konfiguration. Lizenz
+und Eignung der Stimme für das eigene Spiel prüfen. Es werden keine Modelle
+automatisch heruntergeladen.
 
 Unter **Spielbares SCUMM-ZIP erzeugen** kann der Editor außerdem die Story
 mit der **in Codespaces automatisch eingerichteten** oder einer lokal

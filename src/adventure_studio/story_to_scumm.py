@@ -8,6 +8,7 @@ fail closed instead of silently disappearing from the exported adventure.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 import unicodedata
 
 from .image_pipeline import ImageProvider, ImageRequest, IndexedImage
@@ -21,6 +22,8 @@ from .story import DialogueChoice, Story, verify_story
 from .studio_preview import (automatic_position, dialogue_answer_position, preview_room_width,
                              ordered_room_inventory, primary_route, room_exit_layout,
                              room_return_layout, rooted_room_tree, legacy_goal_room_id)
+from .studio_dialogue_list import (ANSWER_WIDTH, ANSWER_VIEWPORT_HEIGHT, answer_height,
+                                   direct_answer_ids, render_room_answer)
 from .targets import RoomGeometry, validate_project_room_count
 
 
@@ -180,6 +183,7 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                     processed.add(node_id)
                     source_choices = by_node[node_id]
                     stage_choices = []
+                    answer_top = 0
                     for choice_index, choice in enumerate(source_choices):
                         response, target, response_speakers = follow(choice.next_node_id)
                         requirements = tuple(item.id if item.scene_id == scene_id else
@@ -197,9 +201,11 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                             choice_index, 120 if node_id == entry_choice_node else 100)
                         width, height = 16, 16
                         if dialogue.answer_list:
-                            if choice_index >= 5:
-                                raise ValueError("Native answer list fits five choices per stage")
-                            answer_x, answer_y, width, height = 8, 24 * choice_index, 304, 24
+                            height = answer_height(_text(choice.text))
+                            if answer_top + height > ANSWER_VIEWPORT_HEIGHT:
+                                raise ValueError("Antworten passen nicht gleichzeitig ins Spielfeld. Gespräch in Antwortstufen aufteilen.")
+                            answer_x, answer_y, width = 8, answer_top, ANSWER_WIDTH
+                            answer_top += height
                         if not _ID.fullmatch(answer_id):
                             raise ValueError("Dialogue answer hotspot exceeds room exporter limits")
                         label = f"Antwort {choice_index + 1}" if dialogue.answer_list else _text(choice.text)
@@ -376,7 +382,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
             if len(palette) != len(_PALETTE):
                 raise ValueError("Extended inventory rooms require the nine-color base palette")
             palette += extra_palette
-        result.append(RoomAsset(
+        room = RoomAsset(
             scene_id, RoomGeometry(width, 200, 320, 200), image.pixels, palette,
             hotspots=tuple(hotspots), demo_walk_to_x=540 if width == 640 and not actors else None,
             use_rules=tuple(
@@ -394,7 +400,13 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                                             inventory_ref(by_id[r.ingredients[1]], scene_id), r.result_item_id,
                                             _text(r.title)) for r in room_recipes),
             talk_rules=talk_rules,
-        ))
+        )
+        direct = direct_answer_ids(room)
+        if direct:
+            room = replace(room, hotspots=tuple(
+                replace(h, sprite_pixels=render_room_answer(room, h)) if h.id in direct else h
+                for h in room.hotspots))
+        result.append(room)
     active_speakers = {actor for room in result for dialogue in room.talk_rules
                        for _line, actor in dialogue.actor_lines}
     active_speakers.update(actor for room in result for hotspot in room.hotspots

@@ -265,6 +265,16 @@ def change_dialogue_line(raw: str, node_id: str, text: str,
         node, text=text.strip(), speaker_id=speaker)))
 
 
+def change_dialogue_answer_list(raw: str, node_id: str, enabled: bool) -> StudioEdit:
+    """Choose a directly clickable, wrapped list for the selected conversation."""
+    story = parse_story_document(raw)
+    node = next((node for node in story.dialogue_nodes if node.id == node_id), None)
+    if node is None or type(enabled) is not bool:
+        raise ValueError("Bitte einen vorhandenen Dialog und seine Antwortdarstellung wählen.")
+    dialogue = next(d for d in story.dialogues if d.id == node.dialogue_id)
+    return _commit(story, PutEntity("dialogue", replace(dialogue, answer_list=enabled)))
+
+
 def change_dialogue_facing(raw: str, node_id: str, direction: str | None) -> StudioEdit:
     story = parse_story_document(raw)
     node = next((node for node in story.dialogue_nodes if node.id == node_id), None)

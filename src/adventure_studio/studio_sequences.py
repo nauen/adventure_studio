@@ -27,6 +27,7 @@ from .scumm_music_groups import (ASSIGN_MUSIC_GROUP, MUSIC_GROUP_ACTIONS, SET_MU
 from .scumm_music_master_level import (MASTER_MUSIC_LEVEL_READ, MASTER_MUSIC_LEVEL_SET,
                                      ReadMasterMusicLevelStep, SetMasterMusicLevelStep)
 from .scumm_speech_placement import SpeechPlacement
+from .studio_dialogue_list import direct_answer_ids, render_room_answer
 from .scumm_project import (
     PUZZLE_FLAG_ACTIONS, PUZZLE_FLAG_SET, PUZZLE_FLAG_CLEAR, is_puzzle_flag, puzzle_flag_label, puzzle_flag_reference,
     puzzle_flag_form_target, puzzle_flag_form_value,
@@ -549,6 +550,30 @@ def author_object_approach_direction(raw: str, room_name: str, hotspot_id: str,
                                           if h.id == hotspot_id else h for h in room.hotspots))
     return _checked(replace(document, rooms=tuple(updated if r.name == room_name else r
                                                    for r in document.rooms)))
+
+
+def author_story_subtitles(raw: str, room_name: str, placement: SpeechPlacement | None) -> str:
+    """Set the shared story-text area in a room without altering individual cues."""
+    document = parse_document(raw)
+    if not any(r.name == room_name for r in document.rooms):
+        raise ValueError("Bitte einen vorhandenen Raum wählen.")
+    return _checked(replace(document, rooms=tuple(
+        replace(r, story_subtitles=placement) if r.name == room_name else r
+        for r in document.rooms)))
+
+
+def author_object_feedback(raw: str, room_name: str, hotspot_id: str,
+                           pickup_text: str | None, use_miss_text: str | None) -> str:
+    """Set the ordinary native pickup and unmatched-use responses for one object."""
+    document = parse_document(raw)
+    room = next((r for r in document.rooms if r.name == room_name), None)
+    if room is None or all(h.id != hotspot_id for h in room.hotspots):
+        raise ValueError("Bitte ein vorhandenes Raumobjekt wählen.")
+    updated = replace(room, hotspots=tuple(
+        replace(h, pickup_text=pickup_text, use_miss_text=use_miss_text)
+        if h.id == hotspot_id else h for h in room.hotspots))
+    return _checked(replace(document, rooms=tuple(
+        updated if r.name == room_name else r for r in document.rooms)))
 
 
 OBJECT_CLASS_ACTIONS = ("Objektklasse setzen", "Objektklasse entfernen")
@@ -4438,12 +4463,33 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
         # only compatible native per-image occlusion masks: silently dropping
         # Studio-authored per-image Z-planes would change exported gameplay.
         native_hotspots = {h.id: h for h in previous.hotspots} if previous is not None else {}
+        direct = direct_answer_ids(room)
+        old_direct = direct_answer_ids(previous) if previous is not None else set()
         authored_hotspots = []
         for hotspot in room.hotspots:
             old_hotspot = native_hotspots.pop(hotspot.id, None)
             if old_hotspot is None:
+                if hotspot.id in direct:
+                    hotspot = replace(hotspot, sprite_pixels=render_room_answer(room, hotspot))
                 authored_hotspots.append(hotspot)
                 continue
+            # A direct answer's bitmap is the visible text, not independent
+            # artwork. Rebuild when its authored text/layout changes; preserve
+            # unchanged imported graphics and reject loss of special resources.
+            if (hotspot.id in direct or hotspot.id in old_direct) and (
+                    (hotspot.id in direct) != (hotspot.id in old_direct) or
+                    hotspot.id in direct and (hotspot.description, hotspot.width, hotspot.height) !=
+                    (old_hotspot.description, old_hotspot.width, old_hotspot.height)):
+                if (old_hotspot.object_background_key is not None or old_hotspot.image_walk_points
+                        or old_hotspot.open_sprite_pixels is not None or old_hotspot.third_sprite_pixels is not None
+                        or old_hotspot.extra_image_states or any(getattr(old_hotspot, f) is not None for f in mask_fields)):
+                    raise ValueError(f"Antwort {room.name}/{hotspot.id} besitzt zusätzliche Bildressourcen; vor Layoutwechsel prüfen.")
+                if hotspot.id in direct:
+                    hotspot = replace(hotspot, sprite_pixels=render_room_answer(room, hotspot))
+                old_hotspot = replace(old_hotspot, authored_sprite=False, indexed_sprite_states=(),
+                                      authored_hotspot_position=False)
+            elif hotspot.id in direct and not old_hotspot.authored_sprite:
+                hotspot = replace(hotspot, sprite_pixels=render_room_answer(room, hotspot))
             if old_hotspot.pickup_text is not None:
                 if not hotspot.pickup:
                     raise ValueError(f"{room.name}/{hotspot.id}: Aufheben-Text braucht einen aufnehmbaren Gegenstand.")
@@ -4570,6 +4616,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 hotspot = replace(hotspot, initial_image_state=old_hotspot.initial_image_state)
             authored_hotspots.append(hotspot)
         for removed in native_hotspots.values():
+            if removed.id in old_direct:
+                removed = replace(removed, authored_sprite=False, indexed_sprite_states=())
             reject_removed_hotspot(previous, removed)
         # Story regenerates its inventory rules. Preserve the Studio-native gate
         # only when the same item still opens the same local door. Otherwise

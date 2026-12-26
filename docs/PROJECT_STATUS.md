@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 18.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 25.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -411,6 +411,75 @@ Bild. Der lange Fährenzettel, Aufheben und ein unpassendes Werkzeug
 wurden im gespielten Export geprüft.
 [Spiel und Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17452031772) · [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17450649973) ·
 [Regulärer Studio-Roundtrip und ScummVM-Spieltest](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547).
+
+### Autorenabnahme am realen Leuchtturm (Nutzerpräzisierung 22.12.2026)
+
+Die Abnahme ist nicht nur ein exportierbares oder editierbares Referenzprojekt.
+Die regulären Studio-Werkzeuge sollen sämtliche bisher per Hand/Skript erledigten
+Gestaltungsschritte mindestens gleichwertig und mit weniger Aufwand anbieten.
+Die vier Räume, eigenen Figuren, Rätsel, Rettung, Animationen, Musik und Stimmen
+der Textkorrekturfassung bilden dafür den bestehenden Qualitätsstand. Die
+bisherige 13/13 technische Abnahme und Grundfunktionsbelege bleiben gültig;
+sie belegen nicht den komfortablen Autorenworkflow dieser Fassung.
+Die Skripte und vorhandenen Assets sind Referenz bzw. Eingaben,
+nicht erforderliche Schritte eines normalen Autorenprojekts.
+
+| Autorenaufgabe | Bisherige Leuchtturm-Erstellung | Vorhandene Studio-Werkzeuge | Offener Normalweg / Abnahme |
+| --- | --- | --- | --- |
+| Geschichte, Räume, Gegenstände und Rätsel | Story-JSON, Referenzbuilder, Bedingungen/Sequenzen per API | Story-Editor, geprüfte KI-Story-Operationen, Rätsel-, Raum- und Interaktionseditor | Reale zusammenhängende Szenenanlage/-änderung mit geprüften Vorschlägen; keine manuell bearbeitete JSON oder Spielskripte. |
+| Originalgrafik und Objektzustände | Extern gezeichnete/generierte Bilder; gemeinsames Atlas-Quantisieren, Zuschnitt und Zustandsbilder per Python | RGB-/Index-Import, visueller Raum-/Objekteditor, Bildzustände, Masken | Eingebaute Erstellung/Übernahme von Bildmaterial mit visueller Vorschau, konsistenten Paletten, Zuordnung der Zustände und automatischer Vorbereitung statt externer Bildverarbeitung. |
+| Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | Figuren-/Animationsmaterial im Studio in zusammenhängenden Folgen vorbereiten, positionieren und spielbar zuordnen; Farbzyklus direkt an der vorhandenen Grafik vorbereiten (z. B. Schaumkanten), keine aufgesetzten Effektflächen. |
+| Dialoge und Rückmeldungen | Antwortbilder für klickbare Liste gerendert; Textplatzierung und Aufheben-/Fehlversuchstexte direkt im Modell | Dialogeditor, automatische Antwortliste mit Umbruch, gemeinsame Story-Textlage und Objektreaktionen | **Praktisch abgenommen:** Antworttext, feste Untertitel und Objektreaktionen im regulären Studio geändert; bytegleicher Desktop-/Handy-Export und vollständiger Rettungsablauf in ScummVM. |
+| Ton, Musik, Stimmen | Musik/Effekte algorithmisch erzeugt, Sprachclips mit Piper erstellt und auf Dialoge/Sequenzen verteilt | MIDI/VOC/PCM-Import und Vorschau, native Sound-Cues, ganze Rollen lokal vertonen und zuordnen | **Rollenvertonung praktisch abgenommen:** 15 Fenna-Zeilen vorbereitet, Aussprache für die aktuelle Aufnahme korrigiert, übernommen und wieder geöffnet; repräsentative Sprachzeilen nativ gehört. Offen: Medien für Spielszenen bequem übernehmen/gestalten; getrennt von bereits funktionierender Musikfortsetzung. |
+| Inszenierung und Gesamtexport | Bedingungen, Kameras, Overlays, Lichtsignale/Ende über Studio-API; regulärer Studio-Export | Interaktions-/Timeline-, Kameras-, Cue- und Exporteditor | Zusammenhängende visuelle Inszenierung ohne Hilfsskript bearbeiten, Projekt speichern, erneut öffnen und das tatsächliche Qualitätsniveau im unveränderten ScummVM prüfen. |
+
+**Autorenpaket Dialoge, Rückmeldungen, Stimmen (PR #1052).** Der
+[Nachweis am Commit 298e1f0](https://github.com/nauen/adventure_studio/actions/runs/51843646806/job/160279984170)
+verwendet die ausgelieferte Projektdatei, nicht den Python-Builder. Im
+regulären Browser-Editor Antworttext mit automatischem Umbruch aktualisiert,
+feste Untertitel und Rückmeldungen für die Werkstatt bearbeitet, Fennas
+gesamte Rolle mit 15 Zeilen lokal vorbereitet, Audio dekodiert und geprüft,
+zugeordnet und gespeichert. Aussprachekorrekturen gelten für den aktuellen
+Aufnahmeplan; die zugeordneten Aufnahmen und Bindungen überstehen
+das Wiederöffnen. Mara, andere Räume, Grafik, Animationen und Musik
+bleiben erhalten. Desktop und Handy erzeugen bytegleiche Exporte; das
+identische ZIP wurde bis zur Rettung im unveränderten ScummVM gespielt
+(einschließlich direkter Antwortauswahl, hörbarer deutscher Stimmen, Musik
+nach Wartezeit, falschem Werkzeug und falschem Signal).
+[Spiel und Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/51843646806/artifacts/17870558815)
+· [Editor- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/51843646806/artifacts/17871481284).
+Die gezielte Abnahme ist für den belegten Autorenweg bestanden; die
+gestalterische Gesamtabnahme bleibt offen. Beim Abschlussreview wurde
+außerdem ein konkreter Fehler entdeckt: Gespeicherte Rückmeldungen für
+unpassende Werkzeuge wurden auf Objekten ohne positive Use-Regel nicht
+ausgegeben. Der korrigierte Export ergänzt genau dort den ausdrücklich
+konfigurierten Rückmeldungspfad; unveränderte Räume und vorhandene
+Kombinationen bleiben erhalten. Die lokale RED/GREEN-Probe, Browser-Bearbeitung
+und unabhängiges Wiederöffnen sowie der native Spieltest dieser Ergänzung
+sind bestanden. Die eigens eingegebene Rückmeldung „Damit kann ich die
+Dienstkarte nicht lesen.“ ist vollständig im ScummVM-Bildbeleg
+`scummvm-03-dienstkarte-falsches-werkzeug.png` sichtbar; der Schlüssel bleibt
+im Inventar und der anschließende Rettungsablauf ist unverändert erfolgreich.
+
+**Danach – gemalte Bildbereiche als native Farbzyklen vorbereiten.** Im
+normalen Studio lässt sich zwar ein vorhandener Palettenbereich animieren,
+aber die bestehenden Schaumkanten mussten vorher per Python ausgewählt
+und auf geeignete Farbplätze verteilt werden. Autoren sollen in der
+bereits gemalten Grafik den Bereich und Farbton wählen, die betroffenen
+Pixel und eine Animationsphase prüfen und den Zyklus ohne externes
+Hilfsskript übernehmen können. Abnahme an der bereits ausgelieferten
+Leuchtturm-Projektdatei: nur die tatsächlichen Schaumkanten animieren,
+andere Bildbereiche, Cutaways, Figuren, Rätsel und Stimmen erhalten,
+Desktop speichern, Handy öffnen und bytegleich exportieren; gesamten
+Rettungsablauf im unveränderten ScummVM spielen. Danach erst die
+gemeinsame Farbaufbereitung von Originalräumen und Objektbildern.
+
+Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
+abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge
+nutzen und Lücken in zusammenhängenden Autorenaufgaben schließen. Tatsächlich
+von der Referenz verwendete oder spätere neue Inhalte nicht über Code am
+Spielprojekt vorbei erstellen. Für die visuelle Qualität dient das bestehende
+Spiel als Vergleich, nicht eine technische Testszene.
 
 ### Offen
 

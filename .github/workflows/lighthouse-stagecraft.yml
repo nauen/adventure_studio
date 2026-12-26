@@ -1,7 +1,7 @@
 name: Leuchtturm Spielabnahme
 on:
   push:
-    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text]
+    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring]
     paths:
       - 'examples/build_lighthouse*.py'
       - 'examples/lighthouse_chapter/*.py'
@@ -12,11 +12,19 @@ on:
       - 'src/adventure_studio/scumm_toolchain.py'
       - 'src/adventure_studio/scumm_game_state_sample.py'
       - 'src/adventure_studio/story_to_scumm.py'
+      - 'src/adventure_studio/studio_gradio.py'
+      - 'src/adventure_studio/studio_sequences.py'
+      - 'src/adventure_studio/studio_story_feedback_controls.py'
+      - 'src/adventure_studio/studio_dialogue_list.py'
+      - 'src/adventure_studio/studio_service.py'
+      - 'src/adventure_studio/studio_role_voices.py'
+      - 'src/adventure_studio/studio_role_voice_controls.py'
       - 'tests/*lighthouse_chapter.py'
       - '.github/workflows/lighthouse-stagecraft.yml'
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   chapter:
     runs-on: ubuntu-24.04
@@ -40,18 +48,47 @@ jobs:
           ./configure
           make -j2
           make -C examples/road
+      - name: Retrieve the last delivered Studio project
+        if: github.ref_name == 'plan/lighthouse-authoring'
+        uses: actions/download-artifact@v4
+        with:
+          name: Das Geheimnis des Leuchtturms
+          run-id: 50831786757
+          github-token: ${{ github.token }}
+          path: /tmp/lighthouse-import
+      - name: Install local speaker model for the ordinary authoring acceptance
+        if: github.ref_name == 'plan/lighthouse-authoring'
+        run: |
+          pip install 'piper-tts>=1.9,<2'
+          sudo apt-get -y --no-install-recommends install ffmpeg
+          mkdir -p /tmp/studio-piper-models
+          cd /tmp/studio-piper-models
+          for suffix in onnx onnx.json; do
+            curl -fsSL "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/eva_k/x_low/de_DE-eva_k-x_low.$suffix" -o "de_DE-eva_k-x_low.$suffix"
+          done
+          echo 'e88cf290fbfb768bf111330d2e8a46e376b0d85e3423a28bfebbc863a260dad8  de_DE-eva_k-x_low.onnx' | sha256sum -c
+          echo 'ef14b3dcb279ab4b18422a7a132877bee7a148821bd91152fb7ae9c4b3d79625  de_DE-eva_k-x_low.onnx.json' | sha256sum -c
       - name: Save and export the chapter in the ordinary Studio editor
         env:
           ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
           GRADIO_ANALYTICS_ENABLED: 'False'
+          ADVENTURE_STUDIO_PIPER_MODELS: /tmp/studio-piper-models
           PYTHONPATH: src:.
         run: |
           python -m unittest discover -s tests -p test_lighthouse_story.py
           python -m unittest discover -s tests -p test_lighthouse_chapter_text.py
-          python examples/build_lighthouse_chapter.py /tmp/lighthouse-project
+          python -m unittest discover -s tests -p test_studio_dialogue_list.py
+          python -m unittest discover -s tests -p test_studio_role_voices.py
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
           for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
-          python tests/check_lighthouse_chapter.py /tmp/lighthouse-project/das-geheimnis-des-leuchtturms.studio.json /tmp/lighthouse-export
+          if [[ "${GITHUB_REF_NAME}" == plan/lighthouse-authoring ]]; then
+            source=$(find /tmp/lighthouse-import -name 'das-geheimnis-des-leuchtturms.studio.json' -print -quit)
+            test -n "$source"
+            python tests/author_lighthouse_chapter.py "$source" /tmp/lighthouse-export
+          else
+            python examples/build_lighthouse_chapter.py /tmp/lighthouse-project
+            python tests/check_lighthouse_chapter.py /tmp/lighthouse-project/das-geheimnis-des-leuchtturms.studio.json /tmp/lighthouse-export
+          fi
       - name: Play the exact Studio ZIP in stock ScummVM
         env:
           SDL_AUDIODRIVER: dummy
