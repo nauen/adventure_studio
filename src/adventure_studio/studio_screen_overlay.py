@@ -65,16 +65,17 @@ def import_screen_overlay(path, x, y, seconds):
     return ScreenOverlayStep(Path(path).name, x, y, seconds, width, height, rgba)
 
 
-def overlay_indices(step, palette):
-    """Use the room palette without mapping opaque pixels to BOMP transparency."""
-    candidates = tuple(palette[:255])
+def overlay_indices(step, palette, cycles=()):
+    """Keep opaque overlays off BOMP transparency and animated background colors."""
+    animated = {index for cycle in cycles for index in range(cycle.first, cycle.last + 1)}
+    candidates = [(index, rgb) for index, rgb in enumerate(palette[:255]) if index not in animated]
     if not candidates:
         raise ValueError("Die Einblendung benötigt eine Raumpalette.")
 
     @lru_cache(maxsize=16384)
     def slot(r, g, b):
-        return min(range(len(candidates)), key=lambda i: sum(
-            (v - c) ** 2 for v, c in zip((r, g, b), candidates[i])))
+        return min(candidates, key=lambda item: sum(
+            (v - c) ** 2 for v, c in zip((r, g, b), item[1])))[0]
 
     return bytes(slot(r, g, b) if a >= 128 else 255
                  for r, g, b, a in zip(*(step.rgba[i::4] for i in range(4))))

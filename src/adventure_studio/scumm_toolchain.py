@@ -693,7 +693,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
             for step in (item for item in sequence.steps if isinstance(item, ScreenOverlayStep)):
                 key = room.name, step.symbol
                 if key not in overlays:
-                    overlays[key] = step.width, step.height, overlay_indices(step, room.palette)
+                    overlays[key] = step.width, step.height, overlay_indices(step, room.palette, room.palette_cycles)
         if any(name == room.name for name, _ in overlays):
             from .scumm_assets import _indexed_bmp
             (resources / f"ASOverlay_{room.name}.bmp").write_bytes(
