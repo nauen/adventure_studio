@@ -15,9 +15,9 @@ als normales Studio-Projekt gebaut.
 
 ## Spiel herunterladen oder im Studio öffnen
 
-[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/51843646806/artifacts/17870558815).
-Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/51843646806/job/160279984170) spielt exakt den regulären Studio-Export in ScummVM.
-[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/51843646806/artifacts/17871481284).
+[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/51965390515/artifacts/17919460134).
+Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/51965390515/job/160667851689) spielt exakt den regulären Studio-Export in ScummVM.
+[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/51965390515/artifacts/17917919791).
 
 **Spielen:** Das Spiel-ZIP vollständig in einen eigenen Ordner entpacken
 (einschließlich der `.sou`-Datei) und in unverändertem ScummVM hinzufügen.
@@ -26,6 +26,14 @@ Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/518436468
 und die heruntergeladene `das-geheimnis-des-leuchtturms.studio.json` als
 **Gemeinsames Studio-Projekt** öffnen. Unter **Native Interaktionsabläufe**
 mit **Natives SCUMM-ZIP bauen** exportieren.
+
+**Brandung selbst animieren:** Die Belege enthalten zusätzlich
+`statische-hafengrafik.studio.json`, das vorhandene Kapitel mit statischer
+Brandung. Im Studio unter **Native Interaktionsabläufe → Hintergrundfarben
+animieren → Gemalte Bildbereiche animieren** den Uferbereich markieren,
+einen Farbton aufnehmen, die betroffenen Pixel und einen Farbwechsel
+prüfen und den Zyklus übernehmen. Das fertig ausgelieferte Projekt enthält
+die bereits animierte Brandung. Der GIF-Beleg zeigt die native Bewegung.
 
 ### Historische Referenz-Erstellung für Entwickler
 
