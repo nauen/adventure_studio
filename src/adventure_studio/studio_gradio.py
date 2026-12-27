@@ -1743,6 +1743,8 @@ def make_app():
                 native_background_image = gr.Image(label="Aktueller Raumhintergrund", height=200, interactive=False, elem_id="native-background-preview")
                 from .studio_indexed_palette_controls import build_indexed_palette_controls
                 build_indexed_palette_controls(gr)
+                from .studio_shared_artwork_controls import build_shared_artwork_controls
+                bind_shared_artwork, shared_artwork_outputs, reset_shared_artwork = build_shared_artwork_controls(gr)
                 from .studio_room_palette_cycle_controls import build_room_palette_cycle_controls
                 bind_palette_cycles = build_room_palette_cycle_controls(gr)
                 from .studio_room_palette_set_controls import build_room_palette_set_controls
@@ -3378,7 +3380,7 @@ def make_app():
             raw, room = result[0], result[2]["value"]
             scal = native_scal_fields(raw, room, scal_slot, None)
             return (*result, {"target": None, "drafts": {}, "file": path},
-                    *scal, *native_camera_fields(raw, room),
+                    *scal, *native_camera_fields(raw, room), *reset_shared_artwork(),
                     None, "", gr.update(value="", visible=False),
                     gr.update(choices=[], value=None, visible=False),
                     gr.update(visible=False),
@@ -3386,7 +3388,8 @@ def make_app():
 
         native_file_outputs = [native_state, native_linked, *native_outputs,
                                native_report, native_dialogue_template_select, native_dialogue_draft_session,
-                               *scal_form_outputs, *camera_fields, native_pending_file, native_file_switch_status,
+                               *scal_form_outputs, *camera_fields, *shared_artwork_outputs,
+                               native_pending_file, native_file_switch_status,
                                native_file_switch_drafts,
                                native_file_switch_target, native_file_switch_open,
                                native_file_switch_confirm, native_file_switch_cancel]
@@ -3756,6 +3759,7 @@ def make_app():
         bind_object_direction(native_state, native_room, native_hotspot, native_report)
         bind_object_background_key(native_state, native_room, native_hotspot)
         bind_indexed_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
+        bind_shared_artwork(native_state, native_room, native_hotspot, native_report)
         bind_linked_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
         native_background_add.click(native_background_import,
                                     [native_state, native_room, native_background_file, native_background_expand],
@@ -9269,7 +9273,7 @@ def make_app():
                                native_dialogue_template_select, *scal_form_outputs, native_translation_file, language_expansion,
                                language_expansion_owner,
                                *native_use_form, native_use_consumptions, *condition_outputs, *pointer_outputs,
-                               *camera_fields, *language_editor_outputs]
+                               *camera_fields, *language_editor_outputs, *shared_artwork_outputs]
 
         def studio_load_with_room_forms(path, slot):
             result = studio_load(path)
@@ -9286,7 +9290,7 @@ def make_app():
             draft = opened[studio_file_outputs.index(language_expansion)]
             origin = opened[studio_file_outputs.index(language_expansion_owner)]
             return (*opened, *condition, *pointer_fields(raw), *native_camera_fields(raw, room),
-                    *load_language_editor(opened[0], raw, catalog_path, draft, origin))
+                    *load_language_editor(opened[0], raw, catalog_path, draft, origin), *reset_shared_artwork())
 
         walkbox_history.reset_on_load(studio_file.change, studio_load_with_room_forms,
                                       [studio_file, native_scal_slot], studio_file_outputs, native_state)
