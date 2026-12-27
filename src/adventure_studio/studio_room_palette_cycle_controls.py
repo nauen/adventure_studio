@@ -1,4 +1,5 @@
 """Palette-cycle editor embedded in the visual room workspace."""
+from .studio_painted_palette_cycle_controls import build_painted_palette_cycle_controls
 from .studio_room_palette_cycles import (
     author_palette_cycle, palette_cycles, palette_index_overview,
     preview_palette_cycle, remove_palette_cycle,
@@ -15,6 +16,7 @@ def build_room_palette_cycle_controls(gr):
     with gr.Accordion("Hintergrundfarben animieren", open=False, elem_id="native-room-color-cycles"):
         gr.Markdown("Ein Farbzyklus tauscht die Farben auf festen Bildpixeln, etwa für Wasser "
                     "oder Licht. Die Vorschau verändert das Projekt erst beim Speichern.")
+        bind_painted_cycle = build_painted_palette_cycle_controls(gr)
         palette = gr.Dataframe(headers=["Palettenplatz", "RGB", "Hintergrundpixel", "Belegung"],
                                datatype=["number", "str", "number", "str"],
                                interactive=False, max_height=220, elem_id="native-cycle-palette")
@@ -86,6 +88,7 @@ def build_room_palette_cycle_controls(gr):
         return updated, update, f"Farbzyklus {current} für {room} entfernt."
 
     def bind(native_state, native_room):
+        bind_painted_cycle(native_state, native_room)
         inputs = [native_state, native_room, selected]
         fields_ = [name, first, last, period, reverse]
         # Refresh the choices without writing a selection captured while a

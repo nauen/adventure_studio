@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 25.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 26.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -428,7 +428,7 @@ nicht erforderliche Schritte eines normalen Autorenprojekts.
 | --- | --- | --- | --- |
 | Geschichte, Räume, Gegenstände und Rätsel | Story-JSON, Referenzbuilder, Bedingungen/Sequenzen per API | Story-Editor, geprüfte KI-Story-Operationen, Rätsel-, Raum- und Interaktionseditor | Reale zusammenhängende Szenenanlage/-änderung mit geprüften Vorschlägen; keine manuell bearbeitete JSON oder Spielskripte. |
 | Originalgrafik und Objektzustände | Extern gezeichnete/generierte Bilder; gemeinsames Atlas-Quantisieren, Zuschnitt und Zustandsbilder per Python | RGB-/Index-Import, visueller Raum-/Objekteditor, Bildzustände, Masken | Eingebaute Erstellung/Übernahme von Bildmaterial mit visueller Vorschau, konsistenten Paletten, Zuordnung der Zustände und automatischer Vorbereitung statt externer Bildverarbeitung. |
-| Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | Figuren-/Animationsmaterial im Studio in zusammenhängenden Folgen vorbereiten, positionieren und spielbar zuordnen; Farbzyklus direkt an der vorhandenen Grafik vorbereiten (z. B. Schaumkanten), keine aufgesetzten Effektflächen. |
+| Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | Figuren-/Animationsmaterial im Studio in zusammenhängenden Folgen vorbereiten, positionieren und spielbar zuordnen; **gemalte Farbzyklen praktisch abgenommen** (Schaumkanten, keine aufgesetzten Effektflächen). |
 | Dialoge und Rückmeldungen | Antwortbilder für klickbare Liste gerendert; Textplatzierung und Aufheben-/Fehlversuchstexte direkt im Modell | Dialogeditor, automatische Antwortliste mit Umbruch, gemeinsame Story-Textlage und Objektreaktionen | **Praktisch abgenommen:** Antworttext, feste Untertitel und Objektreaktionen im regulären Studio geändert; bytegleicher Desktop-/Handy-Export und vollständiger Rettungsablauf in ScummVM. |
 | Ton, Musik, Stimmen | Musik/Effekte algorithmisch erzeugt, Sprachclips mit Piper erstellt und auf Dialoge/Sequenzen verteilt | MIDI/VOC/PCM-Import und Vorschau, native Sound-Cues, ganze Rollen lokal vertonen und zuordnen | **Rollenvertonung praktisch abgenommen:** 15 Fenna-Zeilen vorbereitet, Aussprache für die aktuelle Aufnahme korrigiert, übernommen und wieder geöffnet; repräsentative Sprachzeilen nativ gehört. Offen: Medien für Spielszenen bequem übernehmen/gestalten; getrennt von bereits funktionierender Musikfortsetzung. |
 | Inszenierung und Gesamtexport | Bedingungen, Kameras, Overlays, Lichtsignale/Ende über Studio-API; regulärer Studio-Export | Interaktions-/Timeline-, Kameras-, Cue- und Exporteditor | Zusammenhängende visuelle Inszenierung ohne Hilfsskript bearbeiten, Projekt speichern, erneut öffnen und das tatsächliche Qualitätsniveau im unveränderten ScummVM prüfen. |
@@ -461,18 +461,29 @@ Dienstkarte nicht lesen.“ ist vollständig im ScummVM-Bildbeleg
 `scummvm-03-dienstkarte-falsches-werkzeug.png` sichtbar; der Schlüssel bleibt
 im Inventar und der anschließende Rettungsablauf ist unverändert erfolgreich.
 
-**Danach – gemalte Bildbereiche als native Farbzyklen vorbereiten.** Im
-normalen Studio lässt sich zwar ein vorhandener Palettenbereich animieren,
-aber die bestehenden Schaumkanten mussten vorher per Python ausgewählt
-und auf geeignete Farbplätze verteilt werden. Autoren sollen in der
-bereits gemalten Grafik den Bereich und Farbton wählen, die betroffenen
-Pixel und eine Animationsphase prüfen und den Zyklus ohne externes
-Hilfsskript übernehmen können. Abnahme an der bereits ausgelieferten
-Leuchtturm-Projektdatei: nur die tatsächlichen Schaumkanten animieren,
-andere Bildbereiche, Cutaways, Figuren, Rätsel und Stimmen erhalten,
-Desktop speichern, Handy öffnen und bytegleich exportieren; gesamten
-Rettungsablauf im unveränderten ScummVM spielen. Danach erst die
-gemeinsame Farbaufbereitung von Originalräumen und Objektbildern.
+**Autorenpaket gemalte Bildbereiche als native Farbzyklen (PR #1053).**
+[Nachweis am Commit 5d9ad11](https://github.com/nauen/adventure_studio/actions/runs/51965390515/job/160667851689):
+In der regulären Oberfläche den Umriss und Farbton des vorhandenen
+Hafengemäldes gewählt, 750 tatsächliche Bildpixel (Palettenplätze 245–252)
+geprüft und den Farbzyklus übernommen. Im gespeicherten Projekt sind
+nur die ausgewählten Pixel neu indiziert; andere Räume, Cutaways,
+Figuren, Rätsel und Stimmen sind erhalten. Desktop speichert, Handy
+öffnet erneut und exportiert das bytegleiche ZIP. Im unveränderten
+ScummVM schimmern die gemalten Schaumkanten ohne rechteckige Effekte;
+der vollständige Rettungsablauf, die individuelle Dienstkarten-Reaktion
+und hörbare Musik/Stimmen bleiben erhalten.
+[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/51965390515/artifacts/17919460134)
+· [Studio-Markierung, animierte Brandung und statisches Ausgangsprojekt zum Üben](https://github.com/nauen/adventure_studio/actions/runs/51965390515/artifacts/17917919791).
+Das Ausgangsprojekt ist das bestehende Kapitel mit statischer Brandung,
+keine Behauptung einer vollständigen Neuerstellung.
+
+**Danach – gemeinsame Farbaufbereitung von Originalräumen und Objektbildern.**
+Mehrere deckende Original-PNGs im Studio Raum und Objektzustand zuordnen,
+gemeinsame Farbauswahl und Ergebnis prüfen, übernehmen und gemeinsam
+speichern. Erster Normalweg mit Hafen, Werkstatt, Schlüssel und Sicherung;
+vorhandene Animationsfarben und Spielzustände erhalten. Abnahme durch
+Speichern, Wiederöffnen, bytegleichen Export und kompletten Rettungsablauf
+im unveränderten ScummVM, einschließlich sichtbarer Gegenstände und Brandung.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge

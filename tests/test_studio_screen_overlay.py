@@ -43,6 +43,10 @@ class StudioScreenOverlay(TestCase):
         self.assertEqual(edited.symbol, overlay.symbol)
         self.assertEqual(overlay_indices(edited, ((0, 0, 0), (222, 70, 80), (20, 90, 120))),
                          b"\x01\xff\x02")
+        from adventure_studio.palette_animation import PaletteCycle
+        palette = ((0, 0, 0), (222, 69, 80), (20, 90, 119), (222, 70, 80), (20, 90, 120))
+        self.assertEqual(overlay_indices(edited, palette, (PaletteCycle("Water", 3, 4, 8),)),
+                         b"\x01\xff\x02")
 
     def test_regular_step_editor_keeps_saved_art_when_only_duration_changes(self):
         raw = canonical_json(GameDocument("ScreenSignal", (scrolling_fixture(), destination_fixture())))

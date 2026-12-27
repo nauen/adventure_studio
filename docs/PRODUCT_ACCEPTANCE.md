@@ -44,9 +44,11 @@ Objekte statt Diagnosemarkern, Motiv und Dialog, ein zusammenhängendes Rätsel
 und ein erreichbares Ende. Das reguläre Studio-Projekt und der unveränderte
 Stock-ScummVM-Export müssen vorliegen. Die Wirkung wird am Spiel beurteilt.
 
-**LH-KAPITEL, Text und Rückmeldungen:** [Studio-Save/Reopen, bytegleicher Export
+Aktuelles Spiel und editierbares Studio-Projekt: siehe [Leuchtturm-Kapitel](../examples/lighthouse_chapter/README.md).
+
+**Historischer Textnachweis (LH-KAPITEL, #1051):** [Studio-Save/Reopen, bytegleicher Export
 und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547).
-[Spiel mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17452031772) · [Belege aus dem laufenden Spiel](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17450649973).
+[Damaliges Spiel mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17452031772) · [Belege aus dem laufenden Spiel](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17450649973).
 Langer Fährenzettel, Aufheben und falsches Werkzeug zeigen ihren Text
 innerhalb des Spielbilds; Dialogauswahl, Brandung und hörbare Stimmen
 bleiben im selben Export erhalten.
