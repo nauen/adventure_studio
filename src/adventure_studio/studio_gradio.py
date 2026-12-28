@@ -1646,6 +1646,8 @@ def make_app():
                 bind_named_gesture = build_named_gesture_controls(gr)
                 from .studio_hero_sheet_controls import build_hero_sheet
                 bind_hero_sheet = build_hero_sheet(gr)
+                from .studio_costume_skin_controls import build_costume_skin
+                bind_costume_skin = build_costume_skin(gr)
                 with gr.Accordion("Visuelle Animationsfolge", open=True):
                     gr.Markdown("Wähle eine vorhandene Animation, Blickrichtung und Kostümebene. Jeder Frame und jedes native COST-Kommando wird in Reihenfolge gezeigt. Du kannst einen Schritt anklicken, verschieben oder entfernen sowie einen Frame bzw. ein Kommando anhängen.")
                     native_timeline_animation = gr.Dropdown(label="Animation auswählen", elem_id="native-timeline-animation")
@@ -4202,6 +4204,7 @@ def make_app():
         bind_costume_layout(native_report)
         bind_named_gesture(native_state, native_costume_select, native_costume_summary)
         bind_hero_sheet(native_state, native_costume_select, native_report)
+        bind_costume_skin(native_state, native_costume_select, native_report)
         native_speaking_save.click(lambda *args: native_asset_edit(set_costume_speaking_pose, *args),
                                    [native_state, native_costume_select, native_speaking_frame],
                                    [native_state, *native_outputs, native_report])
