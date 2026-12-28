@@ -60,6 +60,7 @@ def author(source, output):
                     panel.locator('#native-shared-art-add').click()
                     captions.append(f'{item.room} / {item.object_id or "Hintergrund"}' + (' IM01' if item.object_id else ''))
                     expect(listing).to_have_value('\n'.join(captions))
+                    expect(panel.locator('#native-shared-art-source input[type=file]')).to_be_attached()
                 panel.locator('#native-shared-art-review').click()
                 expect(status).to_have_value(re.compile(r'4 Bilder, \d+ gemeinsame Kunstfarbplätze\. Farbverlust prüfen\. Noch nicht übernommen\.'))
                 page.locator('#native-shared-art-preview').screenshot(path=str(output/'autoren-gemeinsame-farbpalette.png'))

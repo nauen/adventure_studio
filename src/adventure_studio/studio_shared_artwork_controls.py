@@ -35,7 +35,9 @@ def build_shared_artwork_controls(gr):
         # Avoid duplicate target: assigning a new source replaces the previous draft only.
         targets = [i for i in items if (i.room,i.object_id,i.state if i.object_id else 0)!=(new.room,new.object_id,new.state if new.object_id else 0)]
         targets.append(new)
-        return targets,'\n'.join(caption(s) for s in targets), 'Noch nicht geprüft.', [], None, gr.update(interactive=False)
+        # The bytes are now in the staged list, not the upload widget. Clear
+        # the file card so the next picture can be chosen immediately.
+        return targets,'\n'.join(caption(s) for s in targets), 'Noch nicht geprüft.', [], None, gr.update(interactive=False), None
 
     def check(raw,items):
         try:
@@ -50,13 +52,13 @@ def build_shared_artwork_controls(gr):
             result=apply_shared_artwork(raw,items,checked)
         except (ValueError,OSError) as exc:
             raise gr.Error(str(exc)) from exc
-        return result,'Gemeinsam aufbereitete Bilder übernommen.',[], '', 'Bilder übernommen.',[],None,gr.update(interactive=False)
+        return result,'Gemeinsam aufbereitete Bilder übernommen.',[], '', 'Bilder übernommen.',[],None,gr.update(interactive=False),None
 
     reviewed=[status,gallery,ticket,adopt]
-    draft=[staged,listing,*reviewed]
+    draft=[staged,listing,*reviewed,source]
 
     def reset():
-        return [], '', '', [], None, gr.update(interactive=False)
+        return [], '', '', [], None, gr.update(interactive=False), None
 
     def bind(native,room,obj,report):
         serial={'concurrency_id':'shared-artwork','concurrency_limit':1}
