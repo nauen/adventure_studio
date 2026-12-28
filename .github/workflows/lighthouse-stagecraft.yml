@@ -1,7 +1,7 @@
 name: Leuchtturm Spielabnahme
 on:
   push:
-    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art]
+    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art]
     paths:
       - 'examples/build_lighthouse*.py'
       - 'examples/lighthouse_chapter/*.py'
@@ -20,6 +20,7 @@ on:
       - 'src/adventure_studio/studio_role_voices.py'
       - 'src/adventure_studio/studio_role_voice_controls.py'
       - 'src/adventure_studio/studio_painted_palette_cycle*.py'
+      - 'src/adventure_studio/studio_shared_artwork*.py'
       - 'src/adventure_studio/studio_room_palette_cycle_controls.py'
       - 'src/adventure_studio/studio_screen_overlay.py'
       - 'tests/*lighthouse_chapter.py'
@@ -67,6 +68,14 @@ jobs:
           run-id: 51843646806
           github-token: ${{ github.token }}
           path: /tmp/lighthouse-import
+      - name: Retrieve the accepted painted chapter
+        if: github.ref_name == 'plan/lighthouse-shared-art'
+        uses: actions/download-artifact@v4
+        with:
+          name: Das Geheimnis des Leuchtturms
+          run-id: 51965390515
+          github-token: ${{ github.token }}
+          path: /tmp/lighthouse-import
       - name: Install local speaker model for the ordinary authoring acceptance
         if: github.ref_name == 'plan/lighthouse-authoring'
         run: |
@@ -102,6 +111,11 @@ jobs:
             source=$(find /tmp/lighthouse-import -name 'das-geheimnis-des-leuchtturms.studio.json' -print -quit)
             test -n "$source"
             python tests/paint_lighthouse_chapter.py "$source" /tmp/lighthouse-export
+          elif [[ "${GITHUB_REF_NAME}" == plan/lighthouse-shared-art ]]; then
+            python -m unittest discover -s tests -p test_studio_shared_artwork.py
+            source=$(find /tmp/lighthouse-import -name 'das-geheimnis-des-leuchtturms.studio.json' -print -quit)
+            test -n "$source"
+            python tests/fit_lighthouse_chapter.py "$source" /tmp/lighthouse-export
           else
             python examples/build_lighthouse_chapter.py /tmp/lighthouse-project
             python tests/check_lighthouse_chapter.py /tmp/lighthouse-project/das-geheimnis-des-leuchtturms.studio.json /tmp/lighthouse-export
