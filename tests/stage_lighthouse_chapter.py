@@ -74,10 +74,10 @@ def author(source, output):
                 expect(preview).to_contain_text('Release')
                 preview.screenshot(path=str(output/'autoren-fenna-regieentwurf.png'))
                 panel.locator('#scene-block-adopt').click()
-                expect(saved_steps).to_have_value(re.compile(r'(?s).*Listen.*21.*Release.*26.*'))
+                expect(saved_steps).to_have_value(re.compile(r'Listen[\s\S]*21[\s\S]*Release[\s\S]*26'))
                 download(page,'studio-project-save','studio-project-download',target)
             else:
-                expect(saved_steps).to_have_value(re.compile(r'(?s).*Listen.*21.*Release.*26.*'))
+                expect(saved_steps).to_have_value(re.compile(r'Listen[\s\S]*21[\s\S]*Release[\s\S]*26'))
                 page.locator('#studio-cutscene-preview').screenshot(path=str(output/'autoren-fenna-regie-mobil.png'))
             download(page,'native-game-export-button','native-game-export-file',output/('das-geheimnis-des-leuchtturms.zip' if width==1440 else 'mobil.zip'))
             page.context.close()
