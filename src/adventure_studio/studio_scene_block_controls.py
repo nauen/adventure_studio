@@ -5,7 +5,9 @@ from hashlib import sha256
 
 def build_scene_block(gr):
     with gr.Accordion("Mehrere Regieschritte gemeinsam einfügen", open=False, elem_id="studio-scene-block"):
-        gr.Markdown("Wähle die vorhandene Interaktion oben. Bereite Ton, Blickrichtung, Gesten und Pausen in Reihenfolge vor. Der Block wird erst nach Prüfung vor dem gewählten Schritt eingefügt. Dialoge, Bedingungen und vorhandene Schritte bleiben erhalten.")
+        gr.Markdown("Wähle die vorhandene Interaktion oben und lade sie für den Regieentwurf. Bereite Ton, Blickrichtung, Gesten und Pausen in Reihenfolge vor. Der Block wird erst nach Prüfung vor dem gewählten Schritt eingefügt. Dialoge, Bedingungen und vorhandene Schritte bleiben erhalten.")
+        load_scene = gr.Button("Gewählte Interaktion für den Regieentwurf laden", elem_id="scene-block-load")
+        loaded_label = gr.Textbox(label="Geladener Regiekontext", interactive=False, elem_id="scene-block-loaded")
         position = gr.Dropdown(label="Einfügen vor", elem_id="scene-block-position")
         kind = gr.Dropdown(label="Regieaktion", choices=list(KINDS), value="Actor animieren", elem_id="scene-block-kind")
         with gr.Row():
@@ -24,36 +26,50 @@ def build_scene_block(gr):
         summary = gr.Textbox(label="Prüfergebnis", interactive=False, elem_id="scene-block-status")
         preview = gr.HTML(elem_id="scene-block-preview")
         adopt = gr.Button("Geprüften Regieblock einfügen", interactive=False, elem_id="scene-block-adopt")
-        staged, ticket = gr.State(None), gr.State(None)
+        staged, ticket, loaded = gr.State(None), gr.State(None), gr.State(None)
 
     def bind(native, selection, action_outputs, publish):
-        # Generic native editor refreshes may fire during a long drafting session.
-        # They may update choices, but must never erase the staged actions.
-        def choices(raw, selected, current_pos, who, current_sound):
+        # Bind the draft explicitly to the chosen interaction. Automatic changes
+        # of the surrounding native editor must not rerender its form or clear
+        # its resources while the author is choosing from an open dropdown.
+        serial={"concurrency_id":"native-step-editor","concurrency_limit":1}
+        def choices(raw, selected, previous, draft, current_pos, who, current_animation, current_sound):
             try:
+                bound, _ = draft_steps(raw, selected, draft)
                 _, scene = selected_scene(raw, selected)
-                from .studio_sequences import sequence_steps
+                from .studio_sequences import sequence_steps, sequence_choices
                 steps = sequence_steps(raw, selected)
-                actors, _, sounds = scene_resources(raw, selected)
+                if previous != bound:
+                    current_pos = who = current_animation = current_sound = None
+                actors, names, sounds = scene_resources(raw, selected, who)
                 pos = [(f"{i+1}. {label}", i) for i,label in enumerate(steps)] + [("Am Ende", len(scene.steps))]
-                return (gr.update(choices=pos, value=current_pos if current_pos in {i for _,i in pos} else None),
+                label = next(label for label, identity in sequence_choices(raw) if identity == selected)
+                return (bound, label,
+                        gr.update(choices=pos, value=current_pos if current_pos in {i for _,i in pos} else None),
                         gr.update(choices=actors, value=who if who in actors else None),
+                        gr.update(choices=names, value=current_animation if current_animation in names else None),
                         gr.update(choices=sounds, value=current_sound if current_sound in sounds else None))
+            except ValueError as exc:
+                raise gr.Error(str(exc)) from exc
+        load_scene.click(choices,[native,selection,loaded,staged,position,actor,animation,sound],
+                         [loaded,loaded_label,position,actor,animation,sound],**serial)
+        def animations(raw, selected, bound, who, chosen):
+            try:
+                require_loaded(raw, selected, bound)
+                _, names, _ = scene_resources(raw, selected, who)
             except ValueError:
-                return gr.update(choices=[], value=None), gr.update(choices=[], value=None), gr.update(choices=[], value=None)
-        gr.on([native.change, selection.change], choices, [native,selection,position,actor,sound],
-              [position,actor,sound], trigger_mode="always_last", show_progress="hidden")
-        def animations(raw, selected, who, chosen):
-            try: _, names, _ = scene_resources(raw, selected, who)
-            except ValueError: names = []
+                names = []
             return gr.update(choices=names, value=chosen if chosen in names else None)
-        actor.change(animations,[native,selection,actor,animation],animation,show_progress="hidden")
+        actor.input(animations,[native,selection,loaded,actor,animation],animation,show_progress="hidden")
         def controls(action):
             return (gr.update(visible=action.startswith("Actor")),gr.update(visible=action=="Actor animieren"),gr.update(visible=action=="Actor drehen"),gr.update(visible=action.startswith("Sound")),gr.update(visible=action in (KINDS[-2], KINDS[-1])))
-        kind.change(controls,kind,[actor,animation,direction,sound,duration],show_progress="hidden")
+        kind.input(controls,kind,[actor,animation,direction,sound,duration],show_progress="hidden")
         def context(raw, selected):
             selected_scene(raw, selected)
             return selected, sha256(raw.encode()).hexdigest()
+        def require_loaded(raw, selected, bound):
+            if context(raw, selected) != bound:
+                raise ValueError("Bitte die gewählte Interaktion für den Regieentwurf laden.")
         def draft_steps(raw, selected, draft):
             bound = context(raw, selected)
             if draft is not None and draft[0] != bound:
@@ -63,35 +79,37 @@ def build_scene_block(gr):
             steps = draft[1] if draft else ()
             return draft, describe_block(steps), "", "", None, gr.update(interactive=False)
         draft_outputs=[staged,listing,summary,preview,ticket,adopt]
-        def append(raw,selected,draft,k,a,anim,s,d,n):
+        def append(raw,selected,loaded_context,draft,k,a,anim,s,d,n):
             try:
+                require_loaded(raw,selected,loaded_context)
                 bound,steps=draft_steps(raw,selected,draft)
                 step=build_staging_step(k,a,anim,s,d,n)
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
             return staged_result((bound,(*steps,step)))
-        serial={"concurrency_id":"native-step-editor","concurrency_limit":1}
-        add.click(append,[native,selection,staged,kind,actor,animation,sound,direction,duration],draft_outputs,**serial)
+        add.click(append,[native,selection,loaded,staged,kind,actor,animation,sound,direction,duration],draft_outputs,**serial)
         def remove_last(draft):
             if draft and len(draft[1]) > 1:
                 return staged_result((draft[0],draft[1][:-1]))
             return staged_result(None)
         undo.click(remove_last,staged,draft_outputs,**serial)
         clear.click(lambda: staged_result(None),[],draft_outputs,**serial)
-        def check(raw,selected,pos,draft):
+        def check(raw,selected,loaded_context,pos,draft):
             try:
+                require_loaded(raw,selected,loaded_context)
                 _,steps=draft_steps(raw,selected,draft)
                 plan=prepare_scene_block(raw,selected,pos,steps)
                 return f"{len(steps)} Regieschritte geprüft. Noch nicht eingefügt.",cutscene_preview(plan.candidate,selected),plan,gr.update(interactive=True)
             except ValueError as exc:
                 return str(exc),"",None,gr.update(interactive=False)
-        review.click(check,[native,selection,position,staged],[summary,preview,ticket,adopt],**serial)
-        def apply(raw,selected,pos,draft,plan):
+        review.click(check,[native,selection,loaded,position,staged],[summary,preview,ticket,adopt],**serial)
+        def apply(raw,selected,loaded_context,pos,draft,plan):
             try:
+                require_loaded(raw,selected,loaded_context)
                 _,steps=draft_steps(raw,selected,draft)
                 candidate=adopt_scene_block(raw,selected,pos,steps,plan)
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
-            return {**publish(candidate,selected,int(pos)),staged:None,listing:"",summary:"Regieblock eingefügt.",preview:"",ticket:None,adopt:gr.update(interactive=False)}
-        adopt.click(apply,[native,selection,position,staged,ticket],[*action_outputs,*draft_outputs],**serial)
+            return {**publish(candidate,selected,int(pos)),staged:None,listing:"",summary:"Regieblock eingefügt. Für einen weiteren Block bitte Interaktion erneut laden.",preview:"",ticket:None,loaded:None,loaded_label:"",adopt:gr.update(interactive=False)}
+        adopt.click(apply,[native,selection,loaded,position,staged,ticket],[*action_outputs,*draft_outputs,loaded,loaded_label],**serial)
     return bind

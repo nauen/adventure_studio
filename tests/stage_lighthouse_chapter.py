@@ -52,6 +52,8 @@ def author(source, output):
             if width==1440:
                 panel=page.locator('#studio-scene-block')
                 panel.locator('button').first.press('Enter')
+                panel.locator('#scene-block-load').click()
+                expect(panel.locator('#scene-block-loaded textarea, #scene-block-loaded input').first).to_have_value(label)
                 select(page,'scene-block-position','2. '+sequence_steps(baseline,identity)[1])
                 listing=panel.locator('#scene-block-list textarea')
                 for i,(kind,actor,animation,sound,direction,duration) in enumerate(SPECS):
