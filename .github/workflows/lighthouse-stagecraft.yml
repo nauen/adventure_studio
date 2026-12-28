@@ -1,7 +1,7 @@
 name: Leuchtturm Spielabnahme
 on:
   push:
-    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art, plan/lighthouse-named-gesture]
+    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art, plan/lighthouse-named-gesture, plan/lighthouse-scene-block]
     paths:
       - 'examples/build_lighthouse*.py'
       - 'examples/lighthouse_chapter/*.py'
@@ -22,6 +22,8 @@ on:
       - 'src/adventure_studio/studio_painted_palette_cycle*.py'
       - 'src/adventure_studio/studio_shared_artwork*.py'
       - 'src/adventure_studio/studio_named_gesture*.py'
+      - 'src/adventure_studio/studio_scene_block*.py'
+      - 'src/adventure_studio/studio_cutscene*.py'
       - 'src/adventure_studio/studio_room_palette_cycle_controls.py'
       - 'src/adventure_studio/studio_screen_overlay.py'
       - 'tests/*lighthouse_chapter.py'
@@ -85,6 +87,14 @@ jobs:
           run-id: 52281953949
           github-token: ${{ github.token }}
           path: /tmp/lighthouse-import
+      - name: Retrieve the accepted gesture chapter
+        if: github.ref_name == 'plan/lighthouse-scene-block'
+        uses: actions/download-artifact@v4
+        with:
+          name: Das Geheimnis des Leuchtturms
+          run-id: 52284549043
+          github-token: ${{ github.token }}
+          path: /tmp/lighthouse-import
       - name: Install local speaker model for the ordinary authoring acceptance
         if: github.ref_name == 'plan/lighthouse-authoring'
         run: |
@@ -130,6 +140,11 @@ jobs:
             test -n "$source"
             echo "8d16241bc6d09728fc7c76c24571f7373a7076ccd968a4822ae6d6a7e8f063f9  $source" | sha256sum -c
             python tests/gesture_lighthouse_chapter.py "$source" /tmp/lighthouse-export
+          elif [[ "${GITHUB_REF_NAME}" == plan/lighthouse-scene-block ]]; then
+            source=$(find /tmp/lighthouse-import -name 'das-geheimnis-des-leuchtturms.studio.json' -print -quit)
+            test -n "$source"
+            echo "6c9dcb8f9b8d610952f6792d22e331e3f8f8682021f3d244e1141aad52120df9  $source" | sha256sum -c
+            python tests/stage_lighthouse_chapter.py "$source" /tmp/lighthouse-export
           else
             python examples/build_lighthouse_chapter.py /tmp/lighthouse-project
             python tests/check_lighthouse_chapter.py /tmp/lighthouse-project/das-geheimnis-des-leuchtturms.studio.json /tmp/lighthouse-export
@@ -156,6 +171,7 @@ jobs:
             /tmp/lighthouse-export/*.png
             /tmp/lighthouse-export/statische-hafengrafik.studio.json
             /tmp/lighthouse-export/fenna-ohne-schluesselgeste.studio.json
+            /tmp/lighthouse-export/fenna-ohne-schlussregie.studio.json
             /tmp/lighthouse-play/*.png
             /tmp/lighthouse-play/*.gif
             /tmp/lighthouse-play/*.log
