@@ -1,7 +1,7 @@
 name: Leuchtturm Spielabnahme
 on:
   push:
-    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art, plan/lighthouse-named-gesture, plan/lighthouse-scene-block]
+    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art, plan/lighthouse-named-gesture, plan/lighthouse-scene-block, plan/lighthouse-crafting-chain]
     paths:
       - 'examples/build_lighthouse*.py'
       - 'examples/lighthouse_chapter/*.py'
@@ -95,6 +95,14 @@ jobs:
           run-id: 52284549043
           github-token: ${{ github.token }}
           path: /tmp/lighthouse-import
+      - name: Retrieve the accepted scene chapter
+        if: github.ref_name == 'plan/lighthouse-crafting-chain'
+        uses: actions/download-artifact@v4
+        with:
+          name: Das Geheimnis des Leuchtturms
+          run-id: 52290117649
+          github-token: ${{ github.token }}
+          path: /tmp/lighthouse-import
       - name: Install local speaker model for the ordinary authoring acceptance
         if: github.ref_name == 'plan/lighthouse-authoring'
         run: |
@@ -145,6 +153,11 @@ jobs:
             test -n "$source"
             echo "6c9dcb8f9b8d610952f6792d22e331e3f8f8682021f3d244e1141aad52120df9  $source" | sha256sum -c
             python tests/stage_lighthouse_chapter.py "$source" /tmp/lighthouse-export
+          elif [[ "${GITHUB_REF_NAME}" == plan/lighthouse-crafting-chain ]]; then
+            source=$(find /tmp/lighthouse-import -name 'das-geheimnis-des-leuchtturms.studio.json' -print -quit)
+            test -n "$source"
+            echo "6c9dcb8f9b8d610952f6792d22e331e3f8f8682021f3d244e1141aad52120df9  $source" | sha256sum -c
+            python tests/craft_lighthouse_chapter.py "$source" /tmp/lighthouse-export
           else
             python examples/build_lighthouse_chapter.py /tmp/lighthouse-project
             python tests/check_lighthouse_chapter.py /tmp/lighthouse-project/das-geheimnis-des-leuchtturms.studio.json /tmp/lighthouse-export
@@ -172,6 +185,7 @@ jobs:
             /tmp/lighthouse-export/statische-hafengrafik.studio.json
             /tmp/lighthouse-export/fenna-ohne-schluesselgeste.studio.json
             /tmp/lighthouse-export/fenna-ohne-schlussregie.studio.json
+            /tmp/lighthouse-export/werkstatt-ohne-reparaturkette.studio.json
             /tmp/lighthouse-play/*.png
             /tmp/lighthouse-play/*.gif
             /tmp/lighthouse-play/*.log

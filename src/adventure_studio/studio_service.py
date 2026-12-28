@@ -487,3 +487,45 @@ def report_text(report: StoryChangeReport) -> str:
     if report.export_warning:
         labels.append("Hinweis: " + report.export_warning)
     return "\n".join(labels)
+
+
+def author_crafting_puzzle(raw: str, puzzle_id: str, first_id: str, second_id: str,
+                           result_id: str, recipe_title: str) -> StudioEdit:
+    """Connect crafting to a puzzle in one reviewed Story change.
+
+    A prepared pickup can become the crafted result without changing its ID,
+    description, placement or artwork. Preserve other puzzle requirements.
+    """
+    from itertools import count
+
+    story = parse_story_document(raw)
+    puzzle = next((p for p in story.puzzles if p.id == puzzle_id), None)
+    if puzzle is None:
+        raise ValueError("Bitte das Zielrätsel wählen.")
+    items = {item.id: item for item in story.items}
+    if len({first_id, second_id, result_id}) != 3 or any(
+            i not in items or items[i].role not in ("pickup", "crafted")
+            for i in (first_id, second_id, result_id)):
+        raise ValueError("Zwei verschiedene Zutaten und ein anderes vorbereitetes Inventarobjekt wählen.")
+    result = items[result_id]
+    if result.given_by:
+        raise ValueError("Ein als Gesprächsbelohnung vergebener Gegenstand kann nicht gleichzeitig ein hergestelltes Ergebnis werden.")
+    if not recipe_title.strip():
+        raise ValueError("Bitte den Text der erfolgreichen Kombination eingeben.")
+    rest = tuple(i for i in puzzle.requires[1:] if i != result_id)
+    if first_id in rest or second_id in rest:
+        raise ValueError("Eine verbrauchte Zutat darf nicht zugleich als weiterer mitzuführender Gegenstand verlangt werden.")
+    recipe_ids = {i.id.lower() for i in story.recipes}
+    recipe_id = next(key for i in count(1) if (key := f"Recipe{i}").lower() not in recipe_ids)
+    new_puzzle = replace(puzzle, requires=(result_id, *rest))
+    recipe = Recipe(recipe_id, recipe_title.strip(), (first_id, second_id), result_id)
+    referenced = {i for p in story.puzzles if p.id != puzzle_id for i in p.requires}
+    referenced.update(i for rec in story.recipes for i in rec.ingredients)
+    referenced.update(i for choice in story.dialogue_choices for i in choice.requires_inventory)
+    referenced.update(new_puzzle.requires)
+    referenced.update(recipe.ingredients)
+    keep = tuple(PutEntity("item", replace(item, keep_unreferenced=True))
+                 for item in story.items if item.role == "pickup" and item.id in puzzle.requires
+                 and item.id not in referenced and not item.keep_unreferenced)
+    return _commit_many(story, (PutEntity("item", replace(result, role="crafted", keep_unreferenced=True)),
+                                PutEntity("recipe", recipe), PutEntity("puzzle", new_puzzle), *keep))
