@@ -242,6 +242,13 @@ def play(archive, output):
                 passage('01-boat-cabin','Harbor','BoatCabin',at(entry.x+8,entry.y+8))
                 cabin=frame('01-boat-cabin')
                 undamaged_strips(cabin,'BoatCabin')
+                if any(a.room=='BoatCabin' and a.id=='BoatCabinWache' for a in model.sound_assets):
+                    # Wait beyond the exact original VOC's 11.9 seconds,
+                    # then sample another playback span without user input.
+                    time.sleep(13)
+                    boat_late_start=pcm.stat().st_size
+                    time.sleep(13)
+                    boat_late_end=pcm.stat().st_size
                 telescope=next(h for h in room_data['BoatCabin'].hotspots if h.id=='OldTelescope')
                 look(telescope)
                 await_frame('01-boat-telescope',lambda im:text_bands(cabin,im)>=1)
@@ -424,6 +431,26 @@ def play(archive, output):
             # a theme that stops and restarts many seconds later must fail.
             for start in range(late_music_start, late_music_end - 88200, 88200):
                 assert audible(f,start,start+88200), "The music fell silent while waiting on the quay"
+            if any(a.room=='BoatCabin' and a.id=='BoatCabinWache' for a in model.sound_assets):
+                for start in range(boat_late_start,boat_late_end-88200,88200):
+                    assert audible(f,start,start+88200), "The music fell silent while waiting aboard the harbor boat"
+                f.seek(boat_late_start)
+                cabin_mix=f.read(boat_late_end-boat_late_start)
+                voc=next(a.voc for a in model.sound_assets if a.room=='BoatCabin' and a.id=='BoatCabinWache')
+                assert recorded_voice(voc,cabin_mix), "The assigned original room track is not heard aboard the harbor boat"
+                # The two original tracks have the same tune at different
+                # native levels. Compare sustained levels as well as a
+                # waveform match: the cabin must not retain the louder quay
+                # track, and the quay must recover its own level on return.
+                import numpy as np
+                f.seek(late_music_start)
+                quay_mix=f.read(late_music_end-late_music_start)
+                quay_voc=next(a.voc for a in model.sound_assets if a.id=='HarborWache')
+                def pcm_level(data):
+                    return float(np.std(np.frombuffer(data,"<i2").astype(float)))
+                expected_ratio=float(np.std(np.frombuffer(voc[32:-1],"u1"))/np.std(np.frombuffer(quay_voc[32:-1],"u1")))
+                actual_ratio=pcm_level(cabin_mix)/pcm_level(quay_mix)
+                assert abs(actual_ratio-expected_ratio)<.18, f"Room track did not change cleanly on cabin entry/return: {actual_ratio:.3f}, expected {expected_ratio:.3f}"
             f.seek(fenna_before)
             exchange=f.read(fenna_after-fenna_before)
             for line in ("Tobias ist an Bord.", "Nimm Vaters Schluessel."):
@@ -443,7 +470,9 @@ def play(archive, output):
         'classic_direct_dialogue_choice':True,'music_after_wait':not muted,'german_voices_heard':not muted,'tested_locked_brake':True,'tested_wrong_signal':True,
         'animated_surf_pixels':wave_motion,'moving_rotor_frames':dynamic_patches,
         'opening_and_finale_audible':not muted,'muted':muted,
-        'fenna_note_handoff_and_reaction':True,'engine':'stock ScummVM'}))
+        'fenna_note_handoff_and_reaction':True,
+        'continuous_cabin_ambience_and_return':not muted and any(a.room=='BoatCabin' and a.id=='BoatCabinWache' for a in model.sound_assets),
+        'engine':'stock ScummVM'}))
 
 
 if __name__=='__main__':

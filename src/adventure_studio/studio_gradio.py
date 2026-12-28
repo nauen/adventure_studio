@@ -2122,6 +2122,8 @@ def make_app():
                 native_sound_id = gr.Textbox(label="Sound-ID", value="EffectSound", elem_id="native-voc-id")
                 native_sound_add = gr.Button("VOC dem Raum zuweisen")
             bind_raw_pcm = build_raw_pcm_controls(gr)
+            from .studio_room_ambience_controls import build_room_ambience
+            bind_room_ambience = build_room_ambience(gr)
             bind_device_sound = build_device_sound_controls(gr)
             from .studio_room_cue_controls import build_room_cue_controls
             bind_room_cues = build_room_cue_controls(gr)
@@ -3685,6 +3687,7 @@ def make_app():
                                [native_state, native_room, native_sound_id, native_sound_file],
                                [native_state, *native_outputs, native_report])
         bind_raw_pcm(native_state, native_room, native_report, native_selectors, native_outputs)
+        bind_room_ambience(native_state, native_report)
         bind_device_sound(native_state, native_room, native_report, room_device_sound_scope,
                           assign_room_device_sound, native_selectors, native_outputs)
         native_connection_save.click(native_connection_author,
