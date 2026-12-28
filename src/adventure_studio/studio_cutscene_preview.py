@@ -7,6 +7,8 @@ from .studio_cutscene_view import cutscene_tracks
 WAIT_LABELS = {
     "wait_actor": "Wartet auf die Figur",
     "wait_camera": "Wartet auf die Kamera",
+    "wait_script_updates": "Spielbilder abwarten",
+    "voice_line": "Wartet bis zum Ende der gesprochenen Zeile",
 }
 
 

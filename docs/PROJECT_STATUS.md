@@ -428,10 +428,10 @@ nicht erforderliche Schritte eines normalen Autorenprojekts.
 | --- | --- | --- | --- |
 | Geschichte, Räume, Gegenstände und Rätsel | Story-JSON, Referenzbuilder, Bedingungen/Sequenzen per API | Story-Editor, geprüfte KI-Story-Operationen, Rätsel-, Raum- und Interaktionseditor | Reale zusammenhängende Szenenanlage/-änderung mit geprüften Vorschlägen; keine manuell bearbeitete JSON oder Spielskripte. |
 | Originalgrafik und Objektzustände | Extern gezeichnete/generierte Bilder; gemeinsames Atlas-Quantisieren, Zuschnitt und Zustandsbilder per Python | RGB-/Index-Import, visueller Raum-/Objekteditor, Bildzustände, Masken, gemeinsame Farbaufbereitung | **Gemeinsame Aufbereitung praktisch abgenommen:** vier Originalbilder zugeordnet, geprüft und übernommen. Offen: bequeme Erstellung weiterer Originalbilder und Zustandsausschnitte. |
-| Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | **Praktisch abgenommen:** gemalte Farbzyklen und benannte Figuren-Gesten mit mehreren Originalposen, expliziter Folge und mehreren Dialogbindungen; offen ist die zusammenhängende Szeneninszenierung. |
+| Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | **Praktisch abgenommen:** gemalte Farbzyklen, benannte Figurengesten und zusammenhängende Regieblöcke mit Ton, Gesten und Pausen. |
 | Dialoge und Rückmeldungen | Antwortbilder für klickbare Liste gerendert; Textplatzierung und Aufheben-/Fehlversuchstexte direkt im Modell | Dialogeditor, automatische Antwortliste mit Umbruch, gemeinsame Story-Textlage und Objektreaktionen | **Praktisch abgenommen:** Antworttext, feste Untertitel und Objektreaktionen im regulären Studio geändert; bytegleicher Desktop-/Handy-Export und vollständiger Rettungsablauf in ScummVM. |
 | Ton, Musik, Stimmen | Musik/Effekte algorithmisch erzeugt, Sprachclips mit Piper erstellt und auf Dialoge/Sequenzen verteilt | MIDI/VOC/PCM-Import und Vorschau, native Sound-Cues, ganze Rollen lokal vertonen und zuordnen | **Rollenvertonung praktisch abgenommen:** 15 Fenna-Zeilen vorbereitet, Aussprache für die aktuelle Aufnahme korrigiert, übernommen und wieder geöffnet; repräsentative Sprachzeilen nativ gehört. Offen: Medien für Spielszenen bequem übernehmen/gestalten; getrennt von bereits funktionierender Musikfortsetzung. |
-| Inszenierung und Gesamtexport | Bedingungen, Kameras, Overlays, Lichtsignale/Ende über Studio-API; regulärer Studio-Export | Interaktions-/Timeline-, Kameras-, Cue- und Exporteditor | Zusammenhängende visuelle Inszenierung ohne Hilfsskript bearbeiten, Projekt speichern, erneut öffnen und das tatsächliche Qualitätsniveau im unveränderten ScummVM prüfen. |
+| Inszenierung und Gesamtexport | Bedingungen, Kameras, Overlays, Lichtsignale/Ende über Studio-API; regulärer Studio-Export | Interaktions-/Timeline-, Kameras-, Cue- und Exporteditor | **Praktisch abgenommen:** Fennas Schlussreaktion als Regieblock im regulären Studio rekonstruiert, vollständigen Ablauf geprüft, gespeichert und nativ gespielt. Weitere Szene-/Mediengestaltung als zusammenhängende Autorenaufgabe. |
 
 **Autorenpaket Dialoge, Rückmeldungen, Stimmen (PR #1052).** Der
 [Nachweis am Commit 298e1f0](https://github.com/nauen/adventure_studio/actions/runs/51843646806/job/160279984170)
@@ -502,15 +502,32 @@ Dialogbindungen stimmen mit dem abgenommenen Ausgangsprojekt überein;
 andere Spieldaten sind erhalten. Handy-Wiederöffnung, bytegleicher Export
 und vollständiger Rettungsablauf in unverändertem ScummVM einschließlich
 sichtbarer Schlüsselübergabe und Schlussreaktion bestanden.
-[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52284549043/artifacts/18044518904)
+[Damals abgenommenes Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52284549043/artifacts/18044518904)
 · [Editor- und Spielbelege mit Übungsprojekt](https://github.com/nauen/adventure_studio/actions/runs/52284549043/artifacts/18046286931).
 SHA256 der gespeicherten Studio-Projektdatei:
 `6c9dcb8f9b8d610952f6792d22e331e3f8f8682021f3d244e1141aad52120df9`.
 
-**Danach – zusammenhängende Szeneninszenierung.**
-Fennas Reaktion nach der Rettung als zusammenhängende Autorenaufgabe
-(Spielzustand, Töne, Blickrichtung, Gesten, Pausen und Sprechzeilen) im
-regulären Studio gestalten und mit unverändertem Rettungsablauf belegen.
+**Autorenpaket zusammenhängende Szeneninszenierung (PR #1056).**
+[Nachweis am Commit 85042fe](https://github.com/nauen/adventure_studio/actions/runs/52290117649/job/161711345581):
+In der regulären Interaktionsoberfläche den vorhandenen guarded Ablauf
+geladen, sieben Regieschritte (Tonwechsel, Blickrichtung, zwei Gesten
+und zwei Pausen) als Entwurf aufgebaut, die gesamte Vorschau einschließlich
+Spielzustand und vorhandener Sprechzeilen geprüft und den Block gemeinsam
+eingefügt. Die gespeicherten Story- und nativen Daten stimmen mit dem
+abgenommenen Ausgangsprojekt vollständig überein; insbesondere bleiben
+Raumtrigger, Bedingungen und Sprachbindungen unverändert. Desktop-
+Speicherung, Handy-Wiederöffnung und bytegleiche Exporte bestanden.
+Im unveränderten ScummVM ist der gesamte Rettungsablauf einschließlich
+Fennas Schlussreaktion ohne zusätzlichen Auslöseklick erfolgreich.
+[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52290117649/artifacts/18047189920)
+· [Regievorschau und Spielbelege mit Übungsprojekt](https://github.com/nauen/adventure_studio/actions/runs/52290117649/artifacts/18047239884).
+SHA256 der gespeicherten Studio-Projektdatei:
+`6c9dcb8f9b8d610952f6792d22e331e3f8f8682021f3d244e1141aad52120df9`.
+
+**Danach – zusammenhängende Werkstatt-Rätselkette.**
+Vorbereitetes, bebildertes Ergebnisobjekt, zwei Zutaten und das Zielrätsel
+gemeinsam im Story-Editor verbinden, prüfen und übernehmen. Native
+Inventarübergabe und gesamte Rettung am gespeicherten Projekt nachweisen.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge

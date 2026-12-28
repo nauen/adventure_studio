@@ -2398,6 +2398,8 @@ def make_app():
             from .studio_cutscene_controls import bind_cutscene_preview, build_cutscene_reorder
             bind_cutscene_preview(gr, native_state, native_sequence)
             bind_cutscene_reorder = build_cutscene_reorder(gr)
+            from .studio_scene_block_controls import build_scene_block
+            bind_scene_block = build_scene_block(gr)
             gr.Markdown("**Mehrsprachige VOC-Zeile:** Wähle eine *Gesprochene Zeile*, dann ergänze pro Sprache einen Untertitel und eine importierte VOC-Aufnahme. Die sichtbaren Sprachkürzel im Spiel schalten die Variante um; nicht übersetzte Zeilen verwenden die Standardsprache.")
             with gr.Row():
                 native_default_voice = gr.Textbox(label="Standardsprache (ISO-Code, z. B. en)", value="en")
@@ -7249,6 +7251,7 @@ def make_app():
             return publish_action(result, number)
 
         bind_cutscene_reorder(native_state, native_sequence, native_step, action_outputs, publish_cutscene_move)
+        bind_scene_block(native_state, native_sequence, action_outputs, publish_cutscene_move)
 
         def native_duplicate_variant(raw, identity, target, box, x, y, loaded, action_room, draft, *args):
             rows = extra_rows(raw, identity, loaded, draft)

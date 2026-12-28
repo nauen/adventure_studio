@@ -15,6 +15,7 @@ TRACKS = MappingProxyType({
     "wait_actor": "Figuren",
     "music_cue": "Ton und Musik",
     "sound_effect": "Ton und Musik",
+    "voice_line": "Dialog",
     "set_game_variable": "Spielzustand",
     "set_object_state": "Spielzustand",
     "delay_seconds": "Ablauf",
@@ -39,7 +40,7 @@ def cutscene_timing(steps) -> tuple[CutsceneMoment, ...]:
     for index, step in enumerate(steps):
         kind = step["type"]
         duration = Decimal(str(step["seconds"])) if kind == "delay_seconds" else None
-        waits_for = kind if kind.startswith("wait_") else None
+        waits_for = kind if kind.startswith("wait_") or kind == "voice_line" else None
         moments.append(CutsceneMoment(index, TRACKS.get(kind, "Ablauf"), epoch, clock, duration, waits_for))
         if waits_for:
             epoch += 1
