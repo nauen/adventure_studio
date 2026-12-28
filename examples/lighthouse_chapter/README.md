@@ -27,6 +27,14 @@ und die heruntergeladene `das-geheimnis-des-leuchtturms.studio.json` als
 **Gemeinsames Studio-Projekt** öffnen. Unter **Native Interaktionsabläufe**
 mit **Natives SCUMM-ZIP bauen** exportieren.
 
+**Neues eigenes Projekt:** Unter **Neues Abenteuer beginnen** Kapitel,
+Handlung, Startszene, optionales Ziel, Gegenstand und Erfolgstext eingeben.
+Den separaten Entwurf herunterladen; auf Wunsch nur eine bereits eigene
+Spielfigur und deren Bedienleisten-Farbgestaltung aus einem geöffneten
+Projekt übernehmen. Der [separate Nachtwache-Prolog](https://github.com/nauen/adventure_studio/actions/runs/52312115497/artifacts/18058670013)
+belegt den Weg von neuer Story zu nativ spielbarer Grafik, Rätsel und Ton.
+Er ersetzt nicht das oben verlinkte Leuchtturm-Kapitel.
+
 **Grafiken gemeinsam aufbereiten:** Im Studio unter **Native Interaktionsabläufe → Raum- und Objektgrafiken gemeinsam farblich aufbereiten** die Original-PNGs aus den [Grafikbelegen](https://github.com/nauen/adventure_studio/actions/runs/52281953949/artifacts/18044736897) zuordnen, gemeinsam prüfen und übernehmen.
 
 **Fennas Schlüsselübergabe gestalten:** Die [Gestenbelege](https://github.com/nauen/adventure_studio/actions/runs/52284549043/artifacts/18046286931) enthalten
