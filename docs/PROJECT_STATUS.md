@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 26.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 28.12.2026.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -426,8 +426,8 @@ nicht erforderliche Schritte eines normalen Autorenprojekts.
 
 | Autorenaufgabe | Bisherige Leuchtturm-Erstellung | Vorhandene Studio-Werkzeuge | Offener Normalweg / Abnahme |
 | --- | --- | --- | --- |
-| Geschichte, Räume, Gegenstände und Rätsel | Story-JSON, Referenzbuilder, Bedingungen/Sequenzen per API | Story-Editor, geprüfte KI-Story-Operationen, Rätsel-, Raum- und Interaktionseditor | **Zusammenhängende Rätselkette praktisch abgenommen:** Zutaten und vorbereitetes Ergebnisobjekt mit Zielrätsel gemeinsam verknüpft; native Inventarübergabe und gesamte Rettung belegt. Offen: neue Szenenanlage aus Originalmaterial. |
-| Originalgrafik und Objektzustände | Extern gezeichnete/generierte Bilder; gemeinsames Atlas-Quantisieren, Zuschnitt und Zustandsbilder per Python | RGB-/Index-Import, visueller Raum-/Objekteditor, Bildzustände, Masken, gemeinsame Farbaufbereitung | **Gemeinsame Aufbereitung praktisch abgenommen:** vier Originalbilder zugeordnet, geprüft und übernommen. Offen: bequeme Erstellung weiterer Originalbilder und Zustandsausschnitte. |
+| Geschichte, Räume, Gegenstände und Rätsel | Story-JSON, Referenzbuilder, Bedingungen/Sequenzen per API | Story-Editor, geprüfte KI-Story-Operationen, Rätsel-, Raum- und Interaktionseditor | **Zusammenhängende Rätselkette praktisch abgenommen:** Zutaten und vorbereitetes Ergebnisobjekt mit Zielrätsel gemeinsam verknüpft; native Inventarübergabe und gesamte Rettung belegt. **Neue Szene praktisch abgenommen:** Hafenboot mit Hin- und Rückweg, Laufbereich und Fernrohr regulär angelegt und gespielt. |
+| Originalgrafik und Objektzustände | Extern gezeichnete/generierte Bilder; gemeinsames Atlas-Quantisieren, Zuschnitt und Zustandsbilder per Python | RGB-/Index-Import, visueller Raum-/Objekteditor, Bildzustände, Masken, gemeinsame Farbaufbereitung | **Gemeinsame Aufbereitung praktisch abgenommen:** vier Originalbilder zugeordnet, geprüft und übernommen. **Neue Raumkulisse praktisch abgenommen:** frei dimensioniertes Originalgemälde passend zum Spielbereich aufbereitet, Klickobjekte pixelgenau ausgeschnitten; verlustfreier Export ohne künstliche Bildkörnung. |
 | Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | **Praktisch abgenommen:** gemalte Farbzyklen, benannte Figurengesten und zusammenhängende Regieblöcke mit Ton, Gesten und Pausen. |
 | Dialoge und Rückmeldungen | Antwortbilder für klickbare Liste gerendert; Textplatzierung und Aufheben-/Fehlversuchstexte direkt im Modell | Dialogeditor, automatische Antwortliste mit Umbruch, gemeinsame Story-Textlage und Objektreaktionen | **Praktisch abgenommen:** Antworttext, feste Untertitel und Objektreaktionen im regulären Studio geändert; bytegleicher Desktop-/Handy-Export und vollständiger Rettungsablauf in ScummVM. |
 | Ton, Musik, Stimmen | Musik/Effekte algorithmisch erzeugt, Sprachclips mit Piper erstellt und auf Dialoge/Sequenzen verteilt | MIDI/VOC/PCM-Import und Vorschau, native Sound-Cues, ganze Rollen lokal vertonen und zuordnen | **Rollenvertonung praktisch abgenommen:** 15 Fenna-Zeilen vorbereitet, Aussprache für die aktuelle Aufnahme korrigiert, übernommen und wieder geöffnet; repräsentative Sprachzeilen nativ gehört. Offen: Medien für Spielszenen bequem übernehmen/gestalten; getrennt von bereits funktionierender Musikfortsetzung. |
@@ -537,17 +537,38 @@ entspricht vollständig der akzeptierten Ausgangsfassung. In unverändertem
 ScummVM wurden die Gegenstände kombiniert, die neue Sicherung im
 Inventar sichtbar, eingesetzt und verbraucht; die gesamte Rettung
 einschließlich Dialogen, Stimmen und Inszenierung bestanden.
-[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52294481348/artifacts/18048269370)
+[Damals abgenommenes Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52294481348/artifacts/18048269370)
 · [Editor- und Spielbelege mit Übungsprojekt](https://github.com/nauen/adventure_studio/actions/runs/52294481348/artifacts/18048983342).
 SHA256 der gespeicherten Studio-Projektdatei:
 `89a621c835515306d54713213c90ffb62482fa2ea0c582bd6f590037e8b803f0`.
 
-**Danach – neuen erreichbaren Raum gestalten.**
-Neue begehbare Hafenboot-Kajüte mit Zugang, Rückweg und Originalgemälde
-regulär aus der Story anlegen, Laufbereich und Klickbereiche einrichten,
-gemeinsame Raumfarben und exakte Kulissenausschnitte übernehmen. Im
-unveränderten ScummVM die zusätzliche Szene besuchen und die gesamte
-Rettung weiterhin erfolgreich abschließen.
+**Autorenpaket neuer erreichbarer Raum mit Originalgrafik (PR #1058).**
+[Nachweis am Commit debad8e](https://github.com/nauen/adventure_studio/actions/runs/52303154340/job/161754774305):
+Im regulären Story-Editor Fennas Hafenboot als fünften Raum mit Hin-
+und Rückweg, Laufbereich und beobachtbarem Fernrohr eingerichtet.
+Das neue Originalgemälde wurde passend zum Spielbereich zugeschnitten,
+mit kompatibler Palette vorbereitet und Klickbilder exakt aus der
+Kulisse übernommen. Die Ankunft bleibt am gesetzten Punkt; die
+Bedienleistenfarben entsprechen der bestehenden Gestaltung. Der Export
+kodiert von ScummC vertikal gewählte Hintergrundstreifen verlustfrei
+horizontal, ohne das Autorenbild oder andere Ressourcen zu ändern.
+Die korrigierte Kulisse wurde im nativen Spielbild visuell geprüft.
+Reguläre Speicherung, Handy-Wiederöffnung und bytegleicher Export
+bestanden; in unverändertem ScummVM wurde das Hafenboot betreten,
+das Fernrohr betrachtet, der Hafen wieder erreicht und die gesamte
+Rettung weiterhin erfolgreich gespielt.
+[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52303154340/artifacts/18054870245)
+· [Editor- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/52303154340/artifacts/18052314258).
+SHA256 der gespeicherten Studio-Projektdatei:
+`48ffde5fdd86d4dc5d26b0dd3937fb25548a050ad89f4ba496d0ec33fee6dd37`.
+SHA256 des Spiel-ZIPs:
+`24161bb9a61ea559a98c0888e6a0ebcf0e58c4811526708738f1d69822fe31f8`.
+
+**Danach – eine dauerhafte Raum-Audiokulisse gestalten.**
+Vorhandenen Originalton aus dem Projekt im Studio auswählen, anhören,
+für das Hafenboot als wiederholende Raumkulisse übernehmen und beim
+Verlassen aufhören lassen. In unverändertem ScummVM über die
+Clipdauer hinaus hören und die komplette Rettung weiterhin abnehmen.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge

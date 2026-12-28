@@ -237,6 +237,18 @@ def play(archive, output):
             harbor=await_frame('01-harbor',lambda im:room_is(im,'Harbor'),40)
             time.sleep(2)
             harbor=frame('01-harbor')
+            if 'BoatCabin' in room_data:
+                entry=next(h for h in room_data['Harbor'].hotspots if h.id=='DoorRouteEnterBoatCabin')
+                passage('01-boat-cabin','Harbor','BoatCabin',at(entry.x+8,entry.y+8))
+                cabin=frame('01-boat-cabin')
+                undamaged_strips(cabin,'BoatCabin')
+                telescope=next(h for h in room_data['BoatCabin'].hotspots if h.id=='OldTelescope')
+                look(telescope)
+                await_frame('01-boat-telescope',lambda im:text_bands(cabin,im)>=1)
+                time.sleep(4)
+                back=next(h for h in room_data['BoatCabin'].hotspots if h.id=='BackRouteEnterBoatCabin')
+                passage('01-boat-return','BoatCabin','Harbor',at(back.x+8,back.y+8))
+                harbor=frame('01-harbor')
             undamaged_strips(harbor,'Harbor')
             assert different(harbor,Image.new('RGB',harbor.size,(0,0,0)),(192,184,832,450))>30000
             waves=clip("Bewegung-Brandung",(*at(80,85),*at(187,112)))
