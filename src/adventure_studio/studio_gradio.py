@@ -1469,6 +1469,15 @@ def make_app():
             recipe_edit_second = gr.Dropdown(label="Zweiter Gegenstand", elem_id="story-recipe-second")
             recipe_edit_result = gr.Textbox(label="Ergebnis", interactive=False, elem_id="story-recipe-result")
             save_recipe = gr.Button("Rezeptänderung prüfen", elem_id="story-recipe-edit")
+            with gr.Accordion("Herstellung und Zielrätsel als Kette anlegen", open=False, elem_id="story-crafting-chain"):
+                gr.Markdown("Wähle zwei Zutaten, das bereits vorbereitete Ergebnisobjekt und das Rätsel, an dem das Ergebnis benutzt wird. Ein ausgewählter aufnehmbarer Ergebnisgegenstand wird zum nur herstellbaren Gegenstand; seine ID, Bilder und Beschreibung bleiben erhalten. Weitere Inventarbedingungen des Zielrätsels bleiben erhalten. Vorschau und Übernahme gelten für die gesamte Kette.")
+                chain_first = gr.Dropdown(label="Erste Zutat", elem_id="story-chain-first")
+                chain_second = gr.Dropdown(label="Zweite Zutat", elem_id="story-chain-second")
+                chain_result = gr.Dropdown(label="Vorbereitetes Ergebnisobjekt", elem_id="story-chain-result")
+                chain_puzzle = gr.Dropdown(label="Zielrätsel", elem_id="story-chain-puzzle")
+                chain_text = gr.Textbox(label="Text bei erfolgreicher Herstellung", elem_id="story-chain-text")
+                chain_preview = gr.Button("Gesamte Rätselkette prüfen", elem_id="story-chain-preview")
+
         with gr.Tab("Dialogzeilen"):
             gr.Markdown("Gesprächszeilen bearbeiten und zusätzliche Antwortstufen anlegen. Antworten können zu einem vorhandenen Knoten (auch zum Gesprächseinstieg) zurückführen oder das Gespräch beenden. Änderungen werden vor der Übernahme auf Erreichbarkeit und einen möglichen Abschluss geprüft.")
             dialogue_node_select = gr.Dropdown(label="Dialogzeile", elem_id="story-dialogue-line-select")
@@ -3077,6 +3086,23 @@ def make_app():
         add_recipe.click(lambda *args: propose(add_named_inventory_recipe, *args),
                          [state, recipe_title, recipe_first, recipe_second,
                           recipe_result_id, recipe_result_name, recipe_result_description, recipe_result_scene], [pending, report])
+        from .studio_service import author_crafting_puzzle
+        def crafting_chain_choices(raw, first, second, result, target):
+            if not raw:
+                return tuple(gr.update(choices=[], value=None) for _ in range(4))
+            story = parse_story_document(raw)
+            choices = recipe_item_choices(story, {"pickup", "crafted"})
+            results = [pair for pair in choices if not next(i for i in story.items if i.id == pair[1]).given_by]
+            rooms = {scene.id: scene.title for scene in story.scenes}
+            puzzles = [(f"{p.title} ({rooms[p.scene_id]})", p.id) for p in story.puzzles]
+            return tuple(gr.update(choices=opts,value=value if value in {i for _,i in opts} else None)
+                         for opts,value in ((choices,first),(choices,second),(results,result),(puzzles,target)))
+        chain_controls = [chain_first,chain_second,chain_result,chain_puzzle]
+        gr.on([state.change, app.load], crafting_chain_choices, [state,*chain_controls], chain_controls,
+              show_progress="hidden", trigger_mode="always_last")
+        chain_preview.click(lambda *args: propose(author_crafting_puzzle, *args),
+                            [state,chain_puzzle,chain_first,chain_second,chain_result,chain_text],[pending,report],
+                            concurrency_id=story_review_queue)
         save_recipe.click(lambda *args: propose(change_inventory_recipe, *args),
                           [state, recipe_select, recipe_edit_title, recipe_edit_first, recipe_edit_second], [pending, report])
         save_dialogue.click(lambda *args: propose(change_dialogue_line, *args),

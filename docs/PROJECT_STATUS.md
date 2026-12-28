@@ -426,7 +426,7 @@ nicht erforderliche Schritte eines normalen Autorenprojekts.
 
 | Autorenaufgabe | Bisherige Leuchtturm-Erstellung | Vorhandene Studio-Werkzeuge | Offener Normalweg / Abnahme |
 | --- | --- | --- | --- |
-| Geschichte, Räume, Gegenstände und Rätsel | Story-JSON, Referenzbuilder, Bedingungen/Sequenzen per API | Story-Editor, geprüfte KI-Story-Operationen, Rätsel-, Raum- und Interaktionseditor | Reale zusammenhängende Szenenanlage/-änderung mit geprüften Vorschlägen; keine manuell bearbeitete JSON oder Spielskripte. |
+| Geschichte, Räume, Gegenstände und Rätsel | Story-JSON, Referenzbuilder, Bedingungen/Sequenzen per API | Story-Editor, geprüfte KI-Story-Operationen, Rätsel-, Raum- und Interaktionseditor | **Zusammenhängende Rätselkette praktisch abgenommen:** Zutaten und vorbereitetes Ergebnisobjekt mit Zielrätsel gemeinsam verknüpft; native Inventarübergabe und gesamte Rettung belegt. Offen: neue Szenenanlage aus Originalmaterial. |
 | Originalgrafik und Objektzustände | Extern gezeichnete/generierte Bilder; gemeinsames Atlas-Quantisieren, Zuschnitt und Zustandsbilder per Python | RGB-/Index-Import, visueller Raum-/Objekteditor, Bildzustände, Masken, gemeinsame Farbaufbereitung | **Gemeinsame Aufbereitung praktisch abgenommen:** vier Originalbilder zugeordnet, geprüft und übernommen. Offen: bequeme Erstellung weiterer Originalbilder und Zustandsausschnitte. |
 | Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | **Praktisch abgenommen:** gemalte Farbzyklen, benannte Figurengesten und zusammenhängende Regieblöcke mit Ton, Gesten und Pausen. |
 | Dialoge und Rückmeldungen | Antwortbilder für klickbare Liste gerendert; Textplatzierung und Aufheben-/Fehlversuchstexte direkt im Modell | Dialogeditor, automatische Antwortliste mit Umbruch, gemeinsame Story-Textlage und Objektreaktionen | **Praktisch abgenommen:** Antworttext, feste Untertitel und Objektreaktionen im regulären Studio geändert; bytegleicher Desktop-/Handy-Export und vollständiger Rettungsablauf in ScummVM. |
@@ -519,15 +519,35 @@ Raumtrigger, Bedingungen und Sprachbindungen unverändert. Desktop-
 Speicherung, Handy-Wiederöffnung und bytegleiche Exporte bestanden.
 Im unveränderten ScummVM ist der gesamte Rettungsablauf einschließlich
 Fennas Schlussreaktion ohne zusätzlichen Auslöseklick erfolgreich.
-[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52290117649/artifacts/18047189920)
+[Damals abgenommenes Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52290117649/artifacts/18047189920)
 · [Regievorschau und Spielbelege mit Übungsprojekt](https://github.com/nauen/adventure_studio/actions/runs/52290117649/artifacts/18047239884).
 SHA256 der gespeicherten Studio-Projektdatei:
 `6c9dcb8f9b8d610952f6792d22e331e3f8f8682021f3d244e1141aad52120df9`.
 
-**Danach – zusammenhängende Werkstatt-Rätselkette.**
-Vorbereitetes, bebildertes Ergebnisobjekt, zwei Zutaten und das Zielrätsel
-gemeinsam im Story-Editor verbinden, prüfen und übernehmen. Native
-Inventarübergabe und gesamte Rettung am gespeicherten Projekt nachweisen.
+**Autorenpaket zusammenhängende Werkstatt-Rätselkette (PR #1057).**
+[Nachweis am Commit 3f7344f](https://github.com/nauen/adventure_studio/actions/runs/52294481348/job/161725826187):
+Im regulären Story-Editor zwei Originalgegenstände (Kupferspule und alte
+Sicherung) mit der vorbereiteten neuen Sicherung und dem Zielrätsel
+Sicherungskasten in einer Vorschau verbunden und übernommen. Das
+bebilderte Ergebnisobjekt wird bei gleicher ID, Beschreibung und Grafik
+zum herstellbaren Gegenstand. Andere Anforderungen bleiben erhalten.
+Im nativen Editor die Inventarübergabe auf Verbrauch gestellt; Story
+gespeichert, mobil geöffnet und bytegleich exportiert. Das native Modell
+entspricht vollständig der akzeptierten Ausgangsfassung. In unverändertem
+ScummVM wurden die Gegenstände kombiniert, die neue Sicherung im
+Inventar sichtbar, eingesetzt und verbraucht; die gesamte Rettung
+einschließlich Dialogen, Stimmen und Inszenierung bestanden.
+[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52294481348/artifacts/18048269370)
+· [Editor- und Spielbelege mit Übungsprojekt](https://github.com/nauen/adventure_studio/actions/runs/52294481348/artifacts/18048983342).
+SHA256 der gespeicherten Studio-Projektdatei:
+`89a621c835515306d54713213c90ffb62482fa2ea0c582bd6f590037e8b803f0`.
+
+**Danach – neuen erreichbaren Raum gestalten.**
+Neue begehbare Hafenboot-Kajüte mit Zugang, Rückweg und Originalgemälde
+regulär aus der Story anlegen, Laufbereich und Klickbereiche einrichten,
+gemeinsame Raumfarben und exakte Kulissenausschnitte übernehmen. Im
+unveränderten ScummVM die zusätzliche Szene besuchen und die gesamte
+Rettung weiterhin erfolgreich abschließen.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge

@@ -15,9 +15,9 @@ als normales Studio-Projekt gebaut.
 
 ## Spiel herunterladen oder im Studio öffnen
 
-[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52290117649/artifacts/18047189920).
-Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/52290117649/job/161711345581) spielt exakt den regulären Studio-Export in ScummVM.
-[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/52290117649/artifacts/18047239884).
+[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52294481348/artifacts/18048269370).
+Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/52294481348/job/161725826187) spielt exakt den regulären Studio-Export in ScummVM.
+[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/52294481348/artifacts/18048983342).
 
 **Spielen:** Das Spiel-ZIP vollständig in einen eigenen Ordner entpacken
 (einschließlich der `.sou`-Datei) und in unverändertem ScummVM hinzufügen.
@@ -36,7 +36,7 @@ Kapitel ohne die ostwärts gerichtete Schlüsselgeste. Im Figureneditor
 die Bildnummernfolge und die drei Schlüsselübergabe-Dialogzeilen
 zuordnen. Vorschau prüfen und übernehmen.
 
-**Fennas Schlussreaktion gestalten:** Die aktuellen Belege enthalten
+**Fennas Schlussreaktion gestalten:** Die [Regiebelege](https://github.com/nauen/adventure_studio/actions/runs/52290117649/artifacts/18047239884) enthalten
 `fenna-ohne-schlussregie.studio.json`, das Kapitel ohne die sieben
 Regieschritte. Im regulären Interaktionseditor den Ablauf
 Harbor / ChannelChart / LookAt unter RescueArrival = 1 wählen und
@@ -44,6 +44,14 @@ Harbor / ChannelChart / LookAt unter RescueArrival = 1 wählen und
 laden, vor der ersten Schlussdialogzeile Tonwechsel, Blickrichtung,
 zwei Gesten und Pausen vorbereiten, Gesamtablauf prüfen und gemeinsam
 einfügen. Vorhandene Bedingungen, Sprechzeilen und Raumtrigger bleiben.
+
+**Werkstatt-Rätselkette gestalten:** Die aktuellen Belege enthalten
+`werkstatt-ohne-reparaturkette.studio.json`. Im Tab Rätsel
+**Herstellung und Zielrätsel als Kette anlegen** öffnen, Kupferspule,
+alte Sicherung, vorbereitete neue Sicherung und Sicherungskasten wählen,
+Erfolgstext eingeben, gesamte Kette prüfen und übernehmen. Story-Räume
+aktualisieren und die neue Sicherung beim erfolgreichen Use am
+Sicherungskasten verbrauchen lassen.
 
 **Brandung selbst animieren:** Die [Belege der Farbzyklus-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/51965390515/artifacts/17917919791) enthalten zusätzlich
 `statische-hafengrafik.studio.json`, das vorhandene Kapitel mit statischer
