@@ -428,7 +428,7 @@ nicht erforderliche Schritte eines normalen Autorenprojekts.
 | --- | --- | --- | --- |
 | Geschichte, Räume, Gegenstände und Rätsel | Story-JSON, Referenzbuilder, Bedingungen/Sequenzen per API | Neue Projektanlage, Story-Editor, geprüfte KI-Story-Operationen, Rätsel-, Raum- und Interaktionseditor | **Unabhängige Projektanlage praktisch abgenommen:** ohne Vorlagendatei neue Story erzeugt; eigener Prolog mit Originalmedien und Rätsel im Studio aufgebaut und nativ gespielt.  **Zusammenhängende Rätselkette praktisch abgenommen:** Zutaten und vorbereitetes Ergebnisobjekt mit Zielrätsel gemeinsam verknüpft; native Inventarübergabe und gesamte Rettung belegt. **Neue Szene praktisch abgenommen:** Hafenboot mit Hin- und Rückweg, Laufbereich und Fernrohr regulär angelegt und gespielt. |
 | Originalgrafik und Objektzustände | Extern gezeichnete/generierte Bilder; gemeinsames Atlas-Quantisieren, Zuschnitt und Zustandsbilder per Python | RGB-/Index-Import, visueller Raum-/Objekteditor, Bildzustände, Masken, gemeinsame Farbaufbereitung | **Gemeinsame Aufbereitung praktisch abgenommen:** vier Originalbilder zugeordnet, geprüft und übernommen. **Neue Raumkulisse praktisch abgenommen:** frei dimensioniertes Originalgemälde passend zum Spielbereich aufbereitet, Klickobjekte pixelgenau ausgeschnitten; verlustfreier Export ohne künstliche Bildkörnung. |
-| Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | **Praktisch abgenommen:** gemalte Farbzyklen, benannte Figurengesten und zusammenhängende Regieblöcke mit Ton, Gesten und Pausen. |
+| Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | **Praktisch abgenommen:** gemalte Farbzyklen, benannte Figurengesten, zusammenhängende Regieblöcke mit Ton, Gesten und Pausen, sowie Originalbildbögen für die komplette Spielfigur mit nativer Lauf- und Sprechfolge. |
 | Dialoge und Rückmeldungen | Antwortbilder für klickbare Liste gerendert; Textplatzierung und Aufheben-/Fehlversuchstexte direkt im Modell | Dialogeditor, automatische Antwortliste mit Umbruch, gemeinsame Story-Textlage und Objektreaktionen | **Praktisch abgenommen:** Antworttext, feste Untertitel und Objektreaktionen im regulären Studio geändert; bytegleicher Desktop-/Handy-Export und vollständiger Rettungsablauf in ScummVM. |
 | Ton, Musik, Stimmen | Musik/Effekte algorithmisch erzeugt, Sprachclips mit Piper erstellt und auf Dialoge/Sequenzen verteilt | MIDI/VOC/PCM-Import und Vorschau, native Sound-Cues, ganze Rollen lokal vertonen und zuordnen | **Rollenvertonung praktisch abgenommen:** 15 Fenna-Zeilen vorbereitet, Aussprache für die aktuelle Aufnahme korrigiert, übernommen und wieder geöffnet; repräsentative Sprachzeilen nativ gehört. **Raumkulisse praktisch abgenommen:** vorhandenen Originalton anhören und auf neue Szene mit kontinuierlicher Wiederholung und Raumwechsel übertragen, ohne Skripte oder veränderte Tondateien. |
 | Inszenierung und Gesamtexport | Bedingungen, Kameras, Overlays, Lichtsignale/Ende über Studio-API; regulärer Studio-Export | Interaktions-/Timeline-, Kameras-, Cue- und Exporteditor | **Praktisch abgenommen:** Fennas Schlussreaktion als Regieblock im regulären Studio rekonstruiert, vollständigen Ablauf geprüft, gespeichert und nativ gespielt. Weitere Szene-/Mediengestaltung als zusammenhängende Autorenaufgabe. |
@@ -576,7 +576,7 @@ Handy-Wiederöffnung und bytegleicher Export bestanden. Unverändertes
 ScummVM belegt durchgehenden Ton über die Clipdauer hinaus, die passende
 Lautstärke des Hafenboots und die Rückkehr zur Hafenmusik ohne Überlagerung.
 Die gesamte Rettung mit Stimmen, Dialogen und Animationen ist bestanden.
-[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52306129234/artifacts/18055940250)
+[Damals abgenommenes Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52306129234/artifacts/18055940250)
 · [Editor- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/52306129234/artifacts/18053538830).
 SHA256 der gespeicherten Studio-Projektdatei:
 `a54e95074d4ded2f78cee584b42ed9945c1534d984f3c04dfd1fee27b72ccf32`.
@@ -608,15 +608,36 @@ Spiel-ZIP:
 Dieser kurze Prolog ist ein zusammenhängender Autorenbeleg, kein
 vollständiges neues Adventure und kein Ersatz für das Leuchtturm-Kapitel.
 
-**Danach – künstlerische Qualitätsbewertung und Figurenbildbögen.**
-Die detaillierten gemalten Raumkulissen und die vereinfachten Figuren
-wirken derzeit uneinheitlich. Die neue Originalfigur Mara soll mit
-einer gemeinsam vorbereiteten nativen Palette, vier Richtungen,
-Lauf- und Sprechfolgen die Spielgestaltung verbessern; Wirkung im
-tatsächlichen Spiel prüfen. Danach Fenna und ihre tatsächlich genutzten
-Gesten, nicht weitere beliebige Varianten. Ziel ist eine endliche
-künstlerische und Autoren-Gesamtbewertung anhand des vorhandenen
-Kapitels; die technische Release-Abnahme bleibt separat gültig.
+**Autorenpaket vollständige Originalspielfigur (PR #1061).**
+[Nachweis am Commit b65ea53](https://github.com/nauen/adventure_studio/actions/runs/52316137664/job/161798762794):
+Ausgehend vom akzeptierten Leuchtturm wurde Mara aus zwei neuen
+Originalbildbögen im normalen Figureneditor vorbereitet. Das Studio
+richtet die 24 Posen aus, erstellt eine gemeinsame COST-Palette und
+zeigt die nativen Lauf- und Sprechfolgen für vier Blickrichtungen.
+Der bisherige globale Exporter-Farbengpass wurde durch die native
+COST-Palettenliste mit individuellen gültigen Raumfarben geschlossen;
+Raumgrafik, animierte Farben, Inventar und verwendete Bildüberlagerungsfarben
+bleiben erhalten. Die geprüfte Figur verwendet 21 deckende Farben im
+vorhandenen Raumfarbbudget, nicht eine künstlich auf alle Figuren
+gemeinsam begrenzte Palette. Andere Kostüme, Räume, Abläufe und Medien
+sind unverändert. Normale Speicherung, mobile Wiederöffnung und
+bytegleicher Export bestanden. Unverändertes ScummVM zeigt Mara mit
+sichtbarer neuer Laufanimation; die vollständige Rettung mit Stimmen,
+Musik, Brandung und Fennas Gesten ist weiterhin bestanden.
+[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52316137664/artifacts/18057833654)
+· [Editor- und Spielbelege inklusive Lauf-GIF](https://github.com/nauen/adventure_studio/actions/runs/52316137664/artifacts/18057494117).
+SHA256 Studio-Projekt:
+`02104d592c006b2b09e1822abfd6bff0bcc716373a46443627609a6f4eefe9f4`;
+Spiel-ZIP:
+`a6dfc1400d42c4b697bc902066f47bedaa1b81196c12ef1b4e4d8a79e1e80243`.
+
+**Danach – Fenna mit den vorhandenen Gesten neu gestalten.**
+Die Originalbildbögen für die Hafenmeisterin im Studio auf die
+vorhandenen Posen zuordnen. Sprech-, Notiz-, Schlüsselübergabe- und
+Schlussgesten behalten ihre Ablaufbindungen; die neue Figur wird
+gemeinsam mit Mara im tatsächlichen Spielbild geprüft. Danach folgt
+eine endliche künstlerische und Autoren-Gesamtbewertung anhand des
+Kapitels, getrennt von der gültigen technischen Release-Abnahme.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge

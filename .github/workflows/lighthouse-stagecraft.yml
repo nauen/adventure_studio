@@ -1,7 +1,7 @@
 name: Leuchtturm Spielabnahme
 on:
   push:
-    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art, plan/lighthouse-named-gesture, plan/lighthouse-scene-block, plan/lighthouse-crafting-chain, plan/lighthouse-new-room, plan/lighthouse-room-ambience, plan/lighthouse-new-project]
+    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art, plan/lighthouse-named-gesture, plan/lighthouse-scene-block, plan/lighthouse-crafting-chain, plan/lighthouse-new-room, plan/lighthouse-room-ambience, plan/lighthouse-new-project, plan/lighthouse-hero-sheet]
     paths:
       - 'examples/build_lighthouse*.py'
       - 'examples/lighthouse_chapter/*.py'
@@ -26,6 +26,11 @@ on:
       - 'src/adventure_studio/studio_scene_artwork*.py'
       - 'src/adventure_studio/studio_room_ambience*.py'
       - 'src/adventure_studio/studio_new_project*.py'
+      - 'src/adventure_studio/studio_hero_sheet*.py'
+      - 'src/adventure_studio/scumm_costume.py'
+      - 'src/adventure_studio/scumm_project.py'
+      - 'src/adventure_studio/scumm_costume_room_palette.py'
+      - 'tests/test_scumm_costume_room_palette.py'
       - 'tests/play_nachtwache_chapter.py'
       - 'src/adventure_studio/studio_cutscene*.py'
       - 'src/adventure_studio/studio_room_palette_cycle_controls.py'
@@ -131,6 +136,14 @@ jobs:
           run-id: 52306129234
           github-token: ${{ github.token }}
           path: /tmp/lighthouse-import
+      - name: Retrieve accepted Lighthouse chapter for hero redesign
+        if: github.ref_name == 'plan/lighthouse-hero-sheet'
+        uses: actions/download-artifact@v4
+        with:
+          name: Das Geheimnis des Leuchtturms
+          run-id: 52306129234
+          github-token: ${{ github.token }}
+          path: /tmp/lighthouse-import
       - name: Install local speaker model for the ordinary authoring acceptance
         if: github.ref_name == 'plan/lighthouse-authoring'
         run: |
@@ -202,6 +215,14 @@ jobs:
             test -n "$source"
             echo "a54e95074d4ded2f78cee584b42ed9945c1534d984f3c04dfd1fee27b72ccf32  $source" | sha256sum -c
             python tests/begin_lighthouse_chapter.py "$source" /tmp/lighthouse-export
+          elif [[ "${GITHUB_REF_NAME}" == plan/lighthouse-hero-sheet ]]; then
+            python -m unittest discover -s tests -p test_scumm_costume_room_palette.py
+            python -m unittest discover -s tests -p test_scumm_actor_palette_mapping.py
+            python -m unittest discover -s tests -p test_v6_runtime_costume_palette.py
+            source=$(find /tmp/lighthouse-import -name 'das-geheimnis-des-leuchtturms.studio.json' -print -quit)
+            test -n "$source"
+            echo "a54e95074d4ded2f78cee584b42ed9945c1534d984f3c04dfd1fee27b72ccf32  $source" | sha256sum -c
+            python tests/hero_lighthouse_chapter.py "$source" /tmp/lighthouse-export
           else
             python examples/build_lighthouse_chapter.py /tmp/lighthouse-project
             python tests/check_lighthouse_chapter.py /tmp/lighthouse-project/das-geheimnis-des-leuchtturms.studio.json /tmp/lighthouse-export

@@ -237,6 +237,16 @@ def play(archive, output):
             harbor=await_frame('01-harbor',lambda im:room_is(im,'Harbor'),40)
             time.sleep(2)
             harbor=frame('01-harbor')
+            hero=next(c for c in model.costumes if c.name==model.ego_costume)
+            if any(f.id=="EContactA" for f in hero.frames):
+                # Representative actual walking: its source poses are not
+                # sufficient evidence until the stock interpreter draws them.
+                _walk_click(*at(150,129))
+                steps=clip("Bewegung-Mara",(*at(45,76),*at(174,142)))
+                boots=[im.crop((0,2*(120-76),im.width,im.height)) for im in steps]
+                assert len({im.tobytes() for im in boots})>=3,"Mara's native walk did not move"
+                _walk_click(*at(65,122));time.sleep(2)
+                harbor=frame('01-harbor')
             if 'BoatCabin' in room_data:
                 entry=next(h for h in room_data['Harbor'].hotspots if h.id=='DoorRouteEnterBoatCabin')
                 passage('01-boat-cabin','Harbor','BoatCabin',at(entry.x+8,entry.y+8))
@@ -472,6 +482,7 @@ def play(archive, output):
         'opening_and_finale_audible':not muted,'muted':muted,
         'fenna_note_handoff_and_reaction':True,
         'continuous_cabin_ambience_and_return':not muted and any(a.room=='BoatCabin' and a.id=='BoatCabinWache' for a in model.sound_assets),
+        'original_directional_hero':any(f.id=='EContactA' for f in hero.frames),
         'engine':'stock ScummVM'}))
 
 

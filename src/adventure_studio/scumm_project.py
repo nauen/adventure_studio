@@ -5201,7 +5201,8 @@ def _align_costume_room_palettes(document: GameDocument) -> tuple[tuple[RoomAsse
                 if rgb not in global_colors:
                     slot = next(free, None)
                     if slot is None:
-                        raise ValueError("Native room palette has no free COST color slots (exporter limit)")
+                        from .scumm_costume_room_palette import pack_local_costumes
+                        return pack_local_costumes(document)
                     global_colors[rgb] = slot
                 mapping[index] = global_colors[rgb] - 16
         palette = list(costume.palette)

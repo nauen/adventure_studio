@@ -61,6 +61,8 @@ class CostumeAsset:
     palette_last: int = 47
     layer_order: tuple[str, ...] = ("body",)  # front to back
     mirror_west: bool = False
+    # Export-only absolute room indices; not part of saved Studio documents.
+    export_palette_slots: tuple[int, ...] | None = None
 
 
 def validate_costume(costume: CostumeAsset) -> None:
@@ -147,7 +149,13 @@ def validate_costume(costume: CostumeAsset) -> None:
 
 def costume_source(costume: CostumeAsset) -> str:
     validate_costume(costume)
-    lines = [f"palette([{costume.palette_first}-{costume.palette_last}]);"]
+    if costume.export_palette_slots is None:
+        lines = [f"palette([{costume.palette_first}-{costume.palette_last}]);"]
+    else:
+        slots=costume.export_palette_slots
+        if len(slots) != costume.palette_last-costume.palette_first+1 or any(type(i) is not int or not 0<=i<=255 for i in slots):
+            raise ValueError("Invalid export COST palette indices")
+        lines=["palette("+",".join(map(str,slots))+");"]
     if costume.mirror_west:
         lines.append("flags = FLIP;")
     lines.append("")
