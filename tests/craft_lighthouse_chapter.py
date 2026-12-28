@@ -72,7 +72,9 @@ def author(source, output):
                 select(page,'native-hotspot','DoorLocalRestorePower')
                 handovers=page.locator('#native-use-consumptions textarea')
                 expect(handovers).to_have_value(re.compile(r'Workshop: RepairedFuse → DoorLocalRestorePower \(behalten\)'))
-                select(page,'native-use-source','Workshop: RepairedFuse')
+                # The declared Use rule supplies its source automatically.
+                source_label = next(h.label for r in original.rooms if r.name=='Workshop' for h in r.hotspots if h.id=='RepairedFuse')
+                expect(page.locator('#native-use-source input')).to_have_value('Workshop: '+source_label)
                 page.locator('#native-use-consume').click()
                 expect(handovers).to_have_value(re.compile(r'Workshop: RepairedFuse → DoorLocalRestorePower \(verbrauchen\)'))
                 download(page,'studio-project-save','studio-project-download',target)
