@@ -15,9 +15,9 @@ als normales Studio-Projekt gebaut.
 
 ## Spiel herunterladen oder im Studio öffnen
 
-[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52303154340/artifacts/18054870245).
-Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/52303154340/job/161754774305) spielt exakt den regulären Studio-Export in ScummVM.
-[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/52303154340/artifacts/18052314258).
+[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52306129234/artifacts/18055940250).
+Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/52306129234/job/161764815544) spielt exakt den regulären Studio-Export in ScummVM.
+[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/52306129234/artifacts/18053538830).
 
 **Spielen:** Das Spiel-ZIP vollständig in einen eigenen Ordner entpacken
 (einschließlich der `.sou`-Datei) und in unverändertem ScummVM hinzufügen.
@@ -60,6 +60,13 @@ Im regulären nativen Raumeditor die neue Kulisse aus
 Klickobjekte aus der Raumgrafik verwenden und die Vorschau übernehmen.
 Das ausgelieferte Projekt enthält das fertige Fennas Hafenboot;
 der Spielbeleg zeigt Mara dort und die anschließende Rettung.
+
+**Dauerhafte Raumkulisse gestalten:** Im nativen Editor
+**Dauerhafte Raumkulisse aus vorhandenem Ton** öffnen, Räume und Töne
+laden, Workshop: WorkshopWache als Originalton und BoatCabin als
+Ziel wählen. Ton und Ablauf prüfen, übernehmen und speichern.
+Das aktuelle Kapitel bewahrt die unveränderte Aufnahme und wiederholt
+sie im Boot, bis Mara in einen anderen Raum zurückkehrt.
 
 **Brandung selbst animieren:** Die [Belege der Farbzyklus-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/51965390515/artifacts/17917919791) enthalten zusätzlich
 `statische-hafengrafik.studio.json`, das vorhandene Kapitel mit statischer

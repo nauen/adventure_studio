@@ -430,7 +430,7 @@ nicht erforderliche Schritte eines normalen Autorenprojekts.
 | Originalgrafik und Objektzustände | Extern gezeichnete/generierte Bilder; gemeinsames Atlas-Quantisieren, Zuschnitt und Zustandsbilder per Python | RGB-/Index-Import, visueller Raum-/Objekteditor, Bildzustände, Masken, gemeinsame Farbaufbereitung | **Gemeinsame Aufbereitung praktisch abgenommen:** vier Originalbilder zugeordnet, geprüft und übernommen. **Neue Raumkulisse praktisch abgenommen:** frei dimensioniertes Originalgemälde passend zum Spielbereich aufbereitet, Klickobjekte pixelgenau ausgeschnitten; verlustfreier Export ohne künstliche Bildkörnung. |
 | Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | **Praktisch abgenommen:** gemalte Farbzyklen, benannte Figurengesten und zusammenhängende Regieblöcke mit Ton, Gesten und Pausen. |
 | Dialoge und Rückmeldungen | Antwortbilder für klickbare Liste gerendert; Textplatzierung und Aufheben-/Fehlversuchstexte direkt im Modell | Dialogeditor, automatische Antwortliste mit Umbruch, gemeinsame Story-Textlage und Objektreaktionen | **Praktisch abgenommen:** Antworttext, feste Untertitel und Objektreaktionen im regulären Studio geändert; bytegleicher Desktop-/Handy-Export und vollständiger Rettungsablauf in ScummVM. |
-| Ton, Musik, Stimmen | Musik/Effekte algorithmisch erzeugt, Sprachclips mit Piper erstellt und auf Dialoge/Sequenzen verteilt | MIDI/VOC/PCM-Import und Vorschau, native Sound-Cues, ganze Rollen lokal vertonen und zuordnen | **Rollenvertonung praktisch abgenommen:** 15 Fenna-Zeilen vorbereitet, Aussprache für die aktuelle Aufnahme korrigiert, übernommen und wieder geöffnet; repräsentative Sprachzeilen nativ gehört. Offen: Medien für Spielszenen bequem übernehmen/gestalten; getrennt von bereits funktionierender Musikfortsetzung. |
+| Ton, Musik, Stimmen | Musik/Effekte algorithmisch erzeugt, Sprachclips mit Piper erstellt und auf Dialoge/Sequenzen verteilt | MIDI/VOC/PCM-Import und Vorschau, native Sound-Cues, ganze Rollen lokal vertonen und zuordnen | **Rollenvertonung praktisch abgenommen:** 15 Fenna-Zeilen vorbereitet, Aussprache für die aktuelle Aufnahme korrigiert, übernommen und wieder geöffnet; repräsentative Sprachzeilen nativ gehört. **Raumkulisse praktisch abgenommen:** vorhandenen Originalton anhören und auf neue Szene mit kontinuierlicher Wiederholung und Raumwechsel übertragen, ohne Skripte oder veränderte Tondateien. |
 | Inszenierung und Gesamtexport | Bedingungen, Kameras, Overlays, Lichtsignale/Ende über Studio-API; regulärer Studio-Export | Interaktions-/Timeline-, Kameras-, Cue- und Exporteditor | **Praktisch abgenommen:** Fennas Schlussreaktion als Regieblock im regulären Studio rekonstruiert, vollständigen Ablauf geprüft, gespeichert und nativ gespielt. Weitere Szene-/Mediengestaltung als zusammenhängende Autorenaufgabe. |
 
 **Autorenpaket Dialoge, Rückmeldungen, Stimmen (PR #1052).** Der
@@ -557,18 +557,38 @@ Reguläre Speicherung, Handy-Wiederöffnung und bytegleicher Export
 bestanden; in unverändertem ScummVM wurde das Hafenboot betreten,
 das Fernrohr betrachtet, der Hafen wieder erreicht und die gesamte
 Rettung weiterhin erfolgreich gespielt.
-[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52303154340/artifacts/18054870245)
+[Damals abgenommenes Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52303154340/artifacts/18054870245)
 · [Editor- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/52303154340/artifacts/18052314258).
 SHA256 der gespeicherten Studio-Projektdatei:
 `48ffde5fdd86d4dc5d26b0dd3937fb25548a050ad89f4ba496d0ec33fee6dd37`.
 SHA256 des Spiel-ZIPs:
 `24161bb9a61ea559a98c0888e6a0ebcf0e58c4811526708738f1d69822fe31f8`.
 
-**Danach – eine dauerhafte Raum-Audiokulisse gestalten.**
-Vorhandenen Originalton aus dem Projekt im Studio auswählen, anhören,
-für das Hafenboot als wiederholende Raumkulisse übernehmen und beim
-Verlassen aufhören lassen. In unverändertem ScummVM über die
-Clipdauer hinaus hören und die komplette Rettung weiterhin abnehmen.
+**Autorenpaket dauerhafte Raum-Audiokulisse (PR #1059).**
+[Nachweis am Commit 3696f13](https://github.com/nauen/adventure_studio/actions/runs/52306129234/job/161764815544):
+Vorhandenen Originalton im regulären Studio ausgewählt und angehört,
+die neue Hafenboot-Szene als Ziel gewählt, Wiederholung und Stopp
+beim Verlassen als vollständigen Ablauf geprüft und übernommen.
+Die ursprüngliche 11,9-Sekunden-VOC-Datei bleibt bytegenau erhalten.
+Nur neuer Raumton und zwei zugehörige Raumabläufe kommen hinzu;
+alle bisherigen Räume, Medien und Interaktionen bleiben unverändert.
+Handy-Wiederöffnung und bytegleicher Export bestanden. Unverändertes
+ScummVM belegt durchgehenden Ton über die Clipdauer hinaus, die passende
+Lautstärke des Hafenboots und die Rückkehr zur Hafenmusik ohne Überlagerung.
+Die gesamte Rettung mit Stimmen, Dialogen und Animationen ist bestanden.
+[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52306129234/artifacts/18055940250)
+· [Editor- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/52306129234/artifacts/18053538830).
+SHA256 der gespeicherten Studio-Projektdatei:
+`a54e95074d4ded2f78cee584b42ed9945c1534d984f3c04dfd1fee27b72ccf32`.
+SHA256 des Spiel-ZIPs:
+`4054933babb8844c4ed7784fb4219e7fa2a5d5c27c68a5e22a25165e412418a1`.
+
+**Danach – ein neues Originalabenteuer regulär beginnen.**
+Unabhängige Projektanlage ohne handgeschriebene JSON-Datei, optional
+eine bereits eigene Spielfigur übernehmen, Story und Originalgrafiken
+mit vorhandenen Editorwerkzeugen zu einem spielbaren Prolog gestalten.
+Danach endliche Autoren-Gesamtabnahme anhand der Aufgaben oben und
+gestalterische Gesamtbewertung; keine zusätzliche Variantenmatrix.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge
