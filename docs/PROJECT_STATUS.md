@@ -426,7 +426,7 @@ nicht erforderliche Schritte eines normalen Autorenprojekts.
 
 | Autorenaufgabe | Bisherige Leuchtturm-Erstellung | Vorhandene Studio-Werkzeuge | Offener Normalweg / Abnahme |
 | --- | --- | --- | --- |
-| Geschichte, Räume, Gegenstände und Rätsel | Story-JSON, Referenzbuilder, Bedingungen/Sequenzen per API | Story-Editor, geprüfte KI-Story-Operationen, Rätsel-, Raum- und Interaktionseditor | **Zusammenhängende Rätselkette praktisch abgenommen:** Zutaten und vorbereitetes Ergebnisobjekt mit Zielrätsel gemeinsam verknüpft; native Inventarübergabe und gesamte Rettung belegt. **Neue Szene praktisch abgenommen:** Hafenboot mit Hin- und Rückweg, Laufbereich und Fernrohr regulär angelegt und gespielt. |
+| Geschichte, Räume, Gegenstände und Rätsel | Story-JSON, Referenzbuilder, Bedingungen/Sequenzen per API | Neue Projektanlage, Story-Editor, geprüfte KI-Story-Operationen, Rätsel-, Raum- und Interaktionseditor | **Unabhängige Projektanlage praktisch abgenommen:** ohne Vorlagendatei neue Story erzeugt; eigener Prolog mit Originalmedien und Rätsel im Studio aufgebaut und nativ gespielt.  **Zusammenhängende Rätselkette praktisch abgenommen:** Zutaten und vorbereitetes Ergebnisobjekt mit Zielrätsel gemeinsam verknüpft; native Inventarübergabe und gesamte Rettung belegt. **Neue Szene praktisch abgenommen:** Hafenboot mit Hin- und Rückweg, Laufbereich und Fernrohr regulär angelegt und gespielt. |
 | Originalgrafik und Objektzustände | Extern gezeichnete/generierte Bilder; gemeinsames Atlas-Quantisieren, Zuschnitt und Zustandsbilder per Python | RGB-/Index-Import, visueller Raum-/Objekteditor, Bildzustände, Masken, gemeinsame Farbaufbereitung | **Gemeinsame Aufbereitung praktisch abgenommen:** vier Originalbilder zugeordnet, geprüft und übernommen. **Neue Raumkulisse praktisch abgenommen:** frei dimensioniertes Originalgemälde passend zum Spielbereich aufbereitet, Klickobjekte pixelgenau ausgeschnitten; verlustfreier Export ohne künstliche Bildkörnung. |
 | Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | **Praktisch abgenommen:** gemalte Farbzyklen, benannte Figurengesten und zusammenhängende Regieblöcke mit Ton, Gesten und Pausen. |
 | Dialoge und Rückmeldungen | Antwortbilder für klickbare Liste gerendert; Textplatzierung und Aufheben-/Fehlversuchstexte direkt im Modell | Dialogeditor, automatische Antwortliste mit Umbruch, gemeinsame Story-Textlage und Objektreaktionen | **Praktisch abgenommen:** Antworttext, feste Untertitel und Objektreaktionen im regulären Studio geändert; bytegleicher Desktop-/Handy-Export und vollständiger Rettungsablauf in ScummVM. |
@@ -583,12 +583,40 @@ SHA256 der gespeicherten Studio-Projektdatei:
 SHA256 des Spiel-ZIPs:
 `4054933babb8844c4ed7784fb4219e7fa2a5d5c27c68a5e22a25165e412418a1`.
 
-**Danach – ein neues Originalabenteuer regulär beginnen.**
-Unabhängige Projektanlage ohne handgeschriebene JSON-Datei, optional
-eine bereits eigene Spielfigur übernehmen, Story und Originalgrafiken
-mit vorhandenen Editorwerkzeugen zu einem spielbaren Prolog gestalten.
-Danach endliche Autoren-Gesamtabnahme anhand der Aufgaben oben und
-gestalterische Gesamtbewertung; keine zusätzliche Variantenmatrix.
+**Autorenpaket unabhängige Projektanlage (PR #1060).**
+[Nachweis am Commit e4c87c6](https://github.com/nauen/adventure_studio/actions/runs/52312115497/job/161785044816):
+Im regulären Studio ohne hochgeladene Vorlagendatei ein neues Kapitel
+mit Ausgangsszene, Zielszene, Gegenstand und erstem Rätsel erstellt.
+Eine separate Fassung übernahm ausschließlich die eigene Hauptfigur
+und die reine Bedienleisten-Farbgestaltung aus der akzeptierten
+Leuchtturm-Medienvorlage. Die vorherige Story und das Bildmaterial
+wurden nicht als Zielprojekt kopiert. In diesem unabhängigen Entwurf
+wurden Gegenstandsposition, verschlossener Bootszugang, Ankunft,
+Kamerastart, Laufbereiche, zwei Originalkulissen, Objektbilder und
+durchgehender Originalton mit regulären Studio-Werkzeugen authoriert.
+Das aktuelle projekteigene Kameraformular lässt sich ausdrücklich
+neu laden, bevor der Raumstart übernommen wird. Gespeichert,
+mobil geöffnet und bytegleich exportiert. In unverändertem ScummVM
+sperrt der Zugang vor dem Schlüssel, der Schlüssel wird aufgenommen,
+das Boot erreicht, der Erfolgstext erscheint und die Tonkulisse läuft.
+[Nachtwache – separater spielbarer Prolog mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52312115497/artifacts/18058670013)
+· [Editor- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/52312115497/artifacts/18056413210).
+SHA256 Studio-Projekt:
+`e946d5b1fd23bdcd8738f25337ccd056c0c4761d797f9edc6ce78263d805d4ba`;
+Spiel-ZIP:
+`3b984f982fbcec2efbd30e51a576060efa1db879a09072839c59749eb025a997`.
+Dieser kurze Prolog ist ein zusammenhängender Autorenbeleg, kein
+vollständiges neues Adventure und kein Ersatz für das Leuchtturm-Kapitel.
+
+**Danach – künstlerische Qualitätsbewertung und Figurenbildbögen.**
+Die detaillierten gemalten Raumkulissen und die vereinfachten Figuren
+wirken derzeit uneinheitlich. Die neue Originalfigur Mara soll mit
+einer gemeinsam vorbereiteten nativen Palette, vier Richtungen,
+Lauf- und Sprechfolgen die Spielgestaltung verbessern; Wirkung im
+tatsächlichen Spiel prüfen. Danach Fenna und ihre tatsächlich genutzten
+Gesten, nicht weitere beliebige Varianten. Ziel ist eine endliche
+künstlerische und Autoren-Gesamtbewertung anhand des vorhandenen
+Kapitels; die technische Release-Abnahme bleibt separat gültig.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge
