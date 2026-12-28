@@ -44,7 +44,7 @@ def author(source,output):
                     expect(uploader).to_contain_text(path.name)
                 panel.locator("#hero-sheet-review").click()
                 status=panel.locator("#hero-sheet-summary textarea, #hero-sheet-summary input").first
-                expect(status).to_have_value("24 Posen · vier Richtungen · gemeinsame native Palette. Noch nicht übernommen.")
+                expect(status).to_have_value(f"24 Posen · vier Richtungen · {expected.colors} deckende native Farben. Noch nicht übernommen.")
                 expect(panel.locator("#hero-sheet-preview img").first).to_be_visible()
                 panel.locator("#hero-sheet-preview").screenshot(path=str(output/"autoren-mara-neue-figur.png"))
                 panel.locator("#hero-sheet-adopt").click()

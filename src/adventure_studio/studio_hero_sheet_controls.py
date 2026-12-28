@@ -8,7 +8,7 @@ def build_hero_sheet(gr):
     with gr.Accordion("Komplette Spielfigur aus Lauf- und Sprechbildbögen gestalten",open=False,elem_id="hero-sheet"):
         gr.Markdown("Wähle die vorhandene eigene Spielfigur. Zwei transparente PNG-Raster, jeweils vier Zeilen: Ost, West, Süd, Nord. "
                     "Laufbogen: vier Spalten (Stand, Schritt, Durchgang, Gegenschritt). Sprechbogen: zwei Spalten (neutral, sprechend). "
-                    "Das Studio richtet die Füße aus, passt die Bilder auf die native Framegröße an und bereitet eine gemeinsame COST-Farbpalette vor. "
+                    "Das Studio richtet die Füße aus, passt die Bilder auf die native Framegröße an und bereitet die bestmögliche COST-Palette vor, die mit den vorhandenen Raumfarben und Figuren tatsächlich exportierbar ist. "
                     "Die Standard-Lauf-, Stand- und Sprechfolgen bleiben native Animationen. Zusätzliche Gesten oder Ebenen werden nicht überschrieben.")
         load=gr.Button("Gewählte Spielfigur laden",elem_id="hero-sheet-load")
         context=gr.Textbox(label="Geladene Figur",interactive=False,elem_id="hero-sheet-context")
@@ -33,7 +33,7 @@ def build_hero_sheet(gr):
                 if bound!=(name,sha256(raw.encode()).hexdigest()):raise ValueError("Bitte die aktuelle Spielfigur erneut laden.")
                 if not w or not t:raise ValueError("Bitte beide transparente Bildbögen auswählen.")
                 r=prepare_hero_sheet(raw,name,Path(w).read_bytes(),Path(t).read_bytes(),x,y)
-                return r.ticket,f"{r.count} Posen · vier Richtungen · gemeinsame native Palette. Noch nicht übernommen.",list(r.gallery),gr.update(interactive=True)
+                return r.ticket,f"{r.count} Posen · vier Richtungen · {r.colors} deckende native Farben. Noch nicht übernommen.",list(r.gallery),gr.update(interactive=True)
             except (ValueError,OSError) as exc:return None,str(exc),[],gr.update(interactive=False)
         def apply(raw,name,bound,w,t,x,y,checked):
             try:

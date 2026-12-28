@@ -8,7 +8,7 @@ from tempfile import mkdtemp
 
 from PIL import Image, ImageDraw
 
-from .scumm_project import parse_document, canonical_json
+from .scumm_project import parse_document, canonical_json, _align_costume_room_palettes
 from .scumm_costume import CostumeAsset, CostumeFrame, CostumeAnimation, CostumeDirection
 from .studio_actors import render_costume_preview
 
@@ -21,6 +21,7 @@ class HeroReview:
     ticket:tuple
     gallery:tuple
     count:int
+    colors:int
 
 
 def _tiles(data,columns):
@@ -65,10 +66,10 @@ def _fit(cells,columns,width,height):
     return result
 
 
-def _palette(cells):
+def _palette(cells,max_colors=31):
     visible=[p[:3] for im in cells for p in im.getdata() if p[3]]
     colors=Image.new("RGB",(len(visible),1));colors.putdata(visible)
-    q=colors.quantize(colors=31,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE)
+    q=colors.quantize(colors=max_colors,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE)
     source=q.getpalette();used=sorted(set(q.getdata()))
     opaque=[tuple(source[i*3:i*3+3]) for i in used]
     indexes={rgb: min(range(len(opaque)),key=lambda i:sum((a-b)**2 for a,b in zip(rgb,opaque[i])))+1 for rgb in set(visible)}
@@ -89,22 +90,34 @@ def prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height):
     if width<8 or height<12:raise ValueError("Die native Figur braucht ausreichend Platz für eine sichtbare Pose.")
     walk=_fit(_tiles(walk_data,4),4,width,height)
     talk=_fit(_tiles(talk_data,2),2,width,height)
-    palette,indices=_palette(walk+talk)
-    frames=[];tracks={name:[] for name in STANDARD}
-    for i,direction in enumerate(DIRECTIONS):
-        idle,contact,passing,reverse=[f"{direction}{letter}" for letter in ("Idle","ContactA","Passing","ContactB")]
-        quiet,speaking=f"{direction}Quiet",f"{direction}Speak"
-        ids=(idle,contact,passing,reverse,quiet,speaking)
-        images=indices[4*i:4*i+4]+indices[16+2*i:18+2*i]
-        for identity,pixels in zip(ids,images):
-            frames.append(CostumeFrame(identity,width,height,pixels,-width//2,1-height))
-        motion=(contact,contact,passing,passing,reverse,reverse,passing,passing)
-        commands={"init":(idle,),"walk":motion,"stand":(idle,),"talk_start":(speaking,quiet),
-                  "talk_stop":(idle,),"gesture":(idle,)}
-        for name,seq in commands.items():tracks[name].append(CostumeDirection(direction,seq,loop=name!="gesture"))
-    costume=CostumeAsset(old.name,palette,tuple(frames),tuple(CostumeAnimation(name,tuple(tracks[name]),slot) for name,slot in STANDARD.items()))
-    candidate=canonical_json(replace(doc,costumes=tuple(costume if c.name==old.name else c for c in doc.costumes)))
-    parse_document(candidate)
+    def fit_budget(color_budget):
+        palette,indices=_palette(walk+talk,color_budget)
+        frames=[];tracks={name:[] for name in STANDARD}
+        for i,direction in enumerate(DIRECTIONS):
+            idle,contact,passing,reverse=[f"{direction}{letter}" for letter in ("Idle","ContactA","Passing","ContactB")]
+            quiet,speaking=f"{direction}Quiet",f"{direction}Speak"
+            ids=(idle,contact,passing,reverse,quiet,speaking)
+            images=indices[4*i:4*i+4]+indices[16+2*i:18+2*i]
+            for identity,pixels in zip(ids,images):
+                frames.append(CostumeFrame(identity,width,height,pixels,-width//2,1-height))
+            motion=(contact,contact,passing,passing,reverse,reverse,passing,passing)
+            commands={"init":(idle,),"walk":motion,"stand":(idle,),"talk_start":(speaking,quiet),
+                      "talk_stop":(idle,),"gesture":(idle,)}
+            for name,seq in commands.items():tracks[name].append(CostumeDirection(direction,seq,loop=name!="gesture"))
+        costume=CostumeAsset(old.name,palette,tuple(frames),tuple(CostumeAnimation(name,tuple(tracks[name]),slot) for name,slot in STANDARD.items()))
+        candidate=canonical_json(replace(doc,costumes=tuple(costume if c.name==old.name else c for c in doc.costumes)))
+        native=parse_document(candidate)
+        _align_costume_room_palettes(native)
+        return candidate,frames,len({p for f in frames for p in f.pixels if p})
+    for budget in range(31,0,-1):
+        try:
+            candidate,frames,colors=fit_budget(budget)
+            break
+        except ValueError as exc:
+            if "Native room palette has no free COST color slots" not in str(exc):
+                raise
+    else:
+        raise ValueError("Keine freien nativen Raumfarben für die Spielfigur.")
     out=Path(mkdtemp(prefix="studio-directional-hero-"))
     gallery=[]
     # Playback previews use the actual native-size palette/frames, not the
@@ -116,7 +129,7 @@ def prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height):
             gallery.append((str(path),f"{direction}: {track}"))
     ticket=(sha256(raw.encode()).hexdigest(),costume_name,sha256(walk_data).hexdigest(),
             sha256(talk_data).hexdigest(),width,height)
-    return HeroReview(candidate,ticket,tuple(gallery),len(frames))
+    return HeroReview(candidate,ticket,tuple(gallery),len(frames),colors)
 
 def adopt_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,ticket):
     review=prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height)
