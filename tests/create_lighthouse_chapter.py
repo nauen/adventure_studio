@@ -65,11 +65,14 @@ def author(source, output):
                 def exit_position(name,obj,x,y,ax,ay):
                     room(name)
                     select(page,"native-hotspot",obj)
-                    expect(page.locator("#native-arrival-target textarea, #native-arrival-target input").first).to_have_value(re.compile("Ankunft"))
+                    destination="BoatCabin" if name=="Harbor" else "Harbor"
+                    arrival=page.locator("#native-arrival-target textarea, #native-arrival-target input").first
+                    expect(arrival).to_have_value(re.compile(r"^"+destination+r": (Raumstart|Ankunft) "))
                     for id_,value in (("native-exit-x",x),("native-exit-y",y),("native-arrival-x",ax),("native-arrival-y",ay)):
                         field=page.locator(f"#{id_} input");field.fill(str(value));field.press("Tab")
                     page.locator("#native-exit-save").click()
                     expect(native_report).to_have_value(f"Raumausgang {obj} für {name} gespeichert")
+                    expect(arrival).to_have_value(f"{destination}: Ankunft {ax},{ay}")
                 exit_position("Harbor","DoorRouteEnterBoatCabin",55,96,94,125)
                 exit_position("BoatCabin","BackRouteEnterBoatCabin",91,80,65,122)
                 page.locator("#native-walkbox-index input").fill("1")
