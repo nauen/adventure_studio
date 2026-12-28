@@ -1982,6 +1982,8 @@ def make_app():
                         "Beispiel: `set:160;hold:120;pan:480;wait;pan:160;wait`. "
                         "Die Eingabe wird im Projekt-JSON und ScummC-v6-Export erhalten.")
             native_camera_loaded = gr.State(None)
+            native_camera_reload = gr.Button("Gewählten Raumstart und Kamerafolge laden", elem_id="native-camera-reload")
+            native_camera_context = gr.Textbox(label="Geladener Kameraraum", interactive=False, elem_id="native-camera-context")
             gr.Markdown("Normalen Ego-Raumstart per Bildklick festlegen: Gelb = gespeichert, Weiß = Entwurf, Grün = Walkboxes. Ausgangsspezifische Ankünfte bleiben unverändert. Erst Übernehmen speichert den Entwurf.")
             native_camera_preview = gr.Image(label="Ego-Raumstart", height=300,
                                              interactive=False, format="png", elem_id="native-camera-ego-preview")
@@ -5615,6 +5617,17 @@ def make_app():
         gr.on([native_room.change, native_state.change], native_camera_fields,
               [native_state, native_room, native_camera_loaded], camera_fields,
               preprocess=False, trigger_mode="always_last", show_progress="hidden")
+
+        def reload_camera_form(raw, room):
+            fields = native_camera_fields(raw, room)
+            context = fields[5]
+            return (*fields, context[0] if context else "")
+
+        native_camera_reload.click(reload_camera_form, [native_state, native_room],
+                                   [*camera_fields, native_camera_context], preprocess=False)
+        native_camera_loaded.change(lambda loaded: loaded[0] if loaded else "",
+                                   native_camera_loaded, native_camera_context,
+                                   preprocess=False, show_progress="hidden")
 
         def native_camera_pick(raw, room, loaded, evt: gr.SelectData):
             if not raw or loaded != (room, *room_camera_form_values(raw, room)):

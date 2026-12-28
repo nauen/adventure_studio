@@ -127,10 +127,8 @@ def author(source, output):
         expect(report).to_have_value(f"Raumausgang Door für {START} gespeichert")
         # Complete the start-room form before switching rooms. Its camera
         # context is distinct from the workspace/geometry context.
-        page.wait_for_function("""() => {
-            const im=document.querySelector('#native-camera-ego-preview img');
-            return im && im.complete && im.naturalWidth===640;
-        }""")
+        page.locator("#native-camera-reload").click()
+        expect(field("native-camera-context")).to_have_value(START)
         fill("native-camera-ego-x",65);fill("native-camera-ego-y",122);fill("native-camera-cues","")
         page.locator("#native-camera-stationary input[type=checkbox]").check()
         page.locator("#native-camera-add").click()
