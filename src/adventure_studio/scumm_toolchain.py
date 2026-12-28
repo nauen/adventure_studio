@@ -756,6 +756,17 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         if not target.is_file() or target.stat().st_size == 0:
             raise RuntimeError(f"ScummC did not produce {target.name}")
         collect_dependencies(f"Raum {room.name}", compiler_source, resources)
+        if room.authored_background:
+            from .scumm_room_strip_export import fix_compiled_room_strips
+            # The compiler's vertical strips can corrupt detailed original
+            # paintings in the native v6 interpreter. Preserve their exact
+            # authored indices by using the compatible horizontal codec.
+            original = target.read_bytes()
+            corrected = fix_compiled_room_strips(original, room.geometry.room_width,
+                                                  room.geometry.room_height, bytes(room.pixels))
+            if corrected != original:
+                target.write_bytes(corrected)
+                print(f"{room.name}: native vertical background strips encoded losslessly as horizontal strips", flush=True)
         from .scumm_cue_result import awaited_slot_count
         available_cues = {cue.id: cue for cue in document.room_cues
                           if cue.room == room.name or cue.scope == "game"}
