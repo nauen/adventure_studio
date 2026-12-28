@@ -15,9 +15,9 @@ als normales Studio-Projekt gebaut.
 
 ## Spiel herunterladen oder im Studio öffnen
 
-[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52306129234/artifacts/18055940250).
-Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/52306129234/job/161764815544) spielt exakt den regulären Studio-Export in ScummVM.
-[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/52306129234/artifacts/18053538830).
+[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52316137664/artifacts/18057833654).
+Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/52316137664/job/161798762794) spielt exakt den regulären Studio-Export in ScummVM.
+[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/52316137664/artifacts/18057494117).
 
 **Spielen:** Das Spiel-ZIP vollständig in einen eigenen Ordner entpacken
 (einschließlich der `.sou`-Datei) und in unverändertem ScummVM hinzufügen.
@@ -36,6 +36,14 @@ belegt den Weg von neuer Story zu nativ spielbarer Grafik, Rätsel und Ton.
 Er ersetzt nicht das oben verlinkte Leuchtturm-Kapitel.
 
 **Grafiken gemeinsam aufbereiten:** Im Studio unter **Native Interaktionsabläufe → Raum- und Objektgrafiken gemeinsam farblich aufbereiten** die Original-PNGs aus den [Grafikbelegen](https://github.com/nauen/adventure_studio/actions/runs/52281953949/artifacts/18044736897) zuordnen, gemeinsam prüfen und übernehmen.
+
+**Komplette Spielfigur gestalten:** Im Figureneditor die eigene
+Spielfigur MaraVoss auswählen, **Komplette Spielfigur aus Lauf- und
+Sprechbildbögen gestalten** öffnen, [Laufbildbogen](mara-walk-original.png)
+und [Sprechbildbogen](mara-talk-original.png) laden, die tatsächlich
+exportierbaren nativen Posen und Animationen prüfen und übernehmen.
+Die vorhandene Kapitelgestaltung bleibt unverändert. Der aktuelle
+Spielbeleg zeigt Mara beim Gehen im unveränderten ScummVM.
 
 **Fennas Schlüsselübergabe gestalten:** Die [Gestenbelege](https://github.com/nauen/adventure_studio/actions/runs/52284549043/artifacts/18046286931) enthalten
 sechs Originalposen und `fenna-ohne-schluesselgeste.studio.json`, das
