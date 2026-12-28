@@ -529,3 +529,37 @@ def author_crafting_puzzle(raw: str, puzzle_id: str, first_id: str, second_id: s
                  and item.id not in referenced and not item.keep_unreferenced)
     return _commit_many(story, (PutEntity("item", replace(result, role="crafted", keep_unreferenced=True)),
                                 PutEntity("recipe", recipe), PutEntity("puzzle", new_puzzle), *keep))
+
+
+def add_connected_scene(raw: str, parent_id: str, scene_id: str, title: str,
+                        description: str, exit_title: str, prop_id: str | None = None,
+                        prop_title: str = "", prop_description: str = "",
+                        prop_x: int | None = None, prop_y: int | None = None) -> StudioEdit:
+    """Create a reachable scene, its free entrance, and an optional painted prop."""
+    from .story import Scene, Puzzle
+    from itertools import count
+    story = parse_story_document(raw)
+    parent = next((scene for scene in story.scenes if scene.id == parent_id), None)
+    if parent is None:
+        raise ValueError("Bitte einen vorhandenen Ausgangsraum wählen.")
+    if not scene_id or not scene_id.isascii() or not scene_id.isidentifier() or not scene_id[0].isalpha() or any(s.id.lower() == scene_id.lower() for s in story.scenes):
+        raise ValueError("Bitte eine neue gültige Szenen-ID aus ASCII-Buchstaben, Ziffern und _ angeben.")
+    if not all(t and t.strip() for t in (title, description, exit_title)):
+        raise ValueError("Szenentitel, Beschreibung und Zugangstitel sind erforderlich.")
+    occupied = {p.id.lower() for p in story.puzzles}
+    base = f"Enter{scene_id}"
+    route = base if base.lower() not in occupied else next(
+        k for n in count(2) if (k := f"{base}{n}").lower() not in occupied)
+    operations = [PutEntity("scene", Scene(scene_id, parent.chapter_id, title.strip(), description.strip())),
+                  PutEntity("puzzle", Puzzle(route, exit_title.strip(), parent_id, (), scene_id))]
+    if prop_id or prop_title or prop_description:
+        if not prop_id or not prop_id.isascii() or not prop_id.isidentifier() or not prop_id[0].isalpha() or any(i.id.lower() == prop_id.lower() for i in story.items):
+            raise ValueError("Bitte eine neue gültige Objekt-ID angeben.")
+        if not prop_title.strip() or not prop_description.strip():
+            raise ValueError("Objekttitel und Beschreibung sind erforderlich.")
+        operations.append(PutEntity("item", Item(prop_id, prop_title.strip(), prop_description.strip(), scene_id, "decoration")))
+        if prop_x is not None or prop_y is not None:
+            if any(type(n) not in (int,float) or int(n)!=n or n<0 for n in (prop_x,prop_y)):
+                raise ValueError("Bitte zwei ganzzahlige, nichtnegative Objektkoordinaten eingeben.")
+            operations.append(PutEntity("placement",Placement(prop_id,int(prop_x),int(prop_y))))
+    return _commit_many(story, tuple(operations))

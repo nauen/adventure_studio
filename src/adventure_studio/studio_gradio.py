@@ -1382,7 +1382,7 @@ def make_app():
             with gr.Accordion("Beziehungsgraph", open=True):
                 graph_view = gr.HTML(label="Story-Beziehungen")
         with gr.Tab("Szenen"):
-            scene_select = gr.Dropdown(label="Szene")
+            scene_select = gr.Dropdown(label="Szene", elem_id="story-scene-select")
             scene_title = gr.Textbox(label="Titel")
             scene_description = gr.Textbox(label="Beschreibung", lines=4)
             save_scene = gr.Button("Szenenänderung prüfen")
@@ -1393,6 +1393,20 @@ def make_app():
                 position_x = gr.Number(label="X (Pixel)", precision=0)
                 position_y = gr.Number(label="Y (Pixel)", precision=0)
             save_position = gr.Button("Position prüfen")
+            with gr.Accordion("Neuen erreichbaren Raum anlegen", open=False, elem_id="story-new-scene"):
+                gr.Markdown("Wähle oben den vorhandenen Ausgangsraum. Der neue Raum und sein freier Hin- und Rückweg werden zusammen geprüft. Optional lässt sich ein anklickbares Dekorationsobjekt mit Beschreibung vorbereiten.")
+                new_scene_id = gr.Textbox(label="Neue stabile Szenen-ID", elem_id="story-new-scene-id")
+                new_scene_title = gr.Textbox(label="Szenentitel", elem_id="story-new-scene-title")
+                new_scene_description = gr.Textbox(label="Szenenbeschreibung", elem_id="story-new-scene-description")
+                new_scene_exit = gr.Textbox(label="Name des Zugangs", elem_id="story-new-scene-exit")
+                new_scene_prop_id = gr.Textbox(label="Optionale Objekt-ID", elem_id="story-new-scene-prop-id")
+                new_scene_prop_title = gr.Textbox(label="Objektname", elem_id="story-new-scene-prop-title")
+                new_scene_prop_description = gr.Textbox(label="Beschreibung beim Anschauen", elem_id="story-new-scene-prop-description")
+                with gr.Row():
+                    new_scene_prop_x = gr.Number(label="Optionale Position X", precision=0, elem_id="story-new-scene-prop-x")
+                    new_scene_prop_y = gr.Number(label="Optionale Position Y", precision=0, elem_id="story-new-scene-prop-y")
+                new_scene_preview = gr.Button("Neuen Raum und Zugang gemeinsam prüfen", elem_id="story-new-scene-preview")
+
         def inventory_preview(columns, rows):
             columns, rows = inventory_layout((columns, rows))
             slots = '<span class="inventory-layout-slot" style="border:1px solid currentColor;border-radius:4px;aspect-ratio:2"></span>' * (columns * rows)
@@ -1756,6 +1770,8 @@ def make_app():
                 build_indexed_palette_controls(gr)
                 from .studio_shared_artwork_controls import build_shared_artwork_controls
                 bind_shared_artwork, shared_artwork_outputs, reset_shared_artwork = build_shared_artwork_controls(gr)
+                from .studio_scene_artwork_controls import build_scene_artwork
+                bind_new_scene_artwork = build_scene_artwork(gr)
                 from .studio_room_palette_cycle_controls import build_room_palette_cycle_controls
                 bind_palette_cycles = build_room_palette_cycle_controls(gr)
                 from .studio_room_palette_set_controls import build_room_palette_set_controls
@@ -3071,6 +3087,11 @@ def make_app():
                              value=None)
         dialogue_node_select.change(next_linear_speakers,
                                     inputs=[state, dialogue_node_select], outputs=[dialogue_linear_speaker])
+        from .studio_service import add_connected_scene
+        new_scene_preview.click(lambda *args: propose(add_connected_scene, *args),
+            [state,scene_select,new_scene_id,new_scene_title,new_scene_description,new_scene_exit,
+             new_scene_prop_id,new_scene_prop_title,new_scene_prop_description,new_scene_prop_x,new_scene_prop_y],[pending,report],
+            concurrency_id=story_review_queue)
         save_scene.click(lambda *args: propose(change_scene, *args),
                          [state, scene_select, scene_title, scene_description], [pending, report])
         save_item.click(lambda *args: propose(change_item, *args),
@@ -3790,6 +3811,7 @@ def make_app():
         bind_object_background_key(native_state, native_room, native_hotspot)
         bind_indexed_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
         bind_shared_artwork(native_state, native_room, native_hotspot, native_report)
+        bind_new_scene_artwork(native_state, native_room, native_report)
         bind_linked_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
         native_background_add.click(native_background_import,
                                     [native_state, native_room, native_background_file, native_background_expand],

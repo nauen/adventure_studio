@@ -1,7 +1,7 @@
 name: Leuchtturm Spielabnahme
 on:
   push:
-    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art, plan/lighthouse-named-gesture, plan/lighthouse-scene-block, plan/lighthouse-crafting-chain]
+    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art, plan/lighthouse-named-gesture, plan/lighthouse-scene-block, plan/lighthouse-crafting-chain, plan/lighthouse-new-room]
     paths:
       - 'examples/build_lighthouse*.py'
       - 'examples/lighthouse_chapter/*.py'
@@ -23,6 +23,7 @@ on:
       - 'src/adventure_studio/studio_shared_artwork*.py'
       - 'src/adventure_studio/studio_named_gesture*.py'
       - 'src/adventure_studio/studio_scene_block*.py'
+      - 'src/adventure_studio/studio_scene_artwork*.py'
       - 'src/adventure_studio/studio_cutscene*.py'
       - 'src/adventure_studio/studio_room_palette_cycle_controls.py'
       - 'src/adventure_studio/studio_screen_overlay.py'
@@ -103,6 +104,14 @@ jobs:
           run-id: 52290117649
           github-token: ${{ github.token }}
           path: /tmp/lighthouse-import
+      - name: Retrieve the accepted crafting chapter
+        if: github.ref_name == 'plan/lighthouse-new-room'
+        uses: actions/download-artifact@v4
+        with:
+          name: Das Geheimnis des Leuchtturms
+          run-id: 52294481348
+          github-token: ${{ github.token }}
+          path: /tmp/lighthouse-import
       - name: Install local speaker model for the ordinary authoring acceptance
         if: github.ref_name == 'plan/lighthouse-authoring'
         run: |
@@ -158,6 +167,11 @@ jobs:
             test -n "$source"
             echo "6c9dcb8f9b8d610952f6792d22e331e3f8f8682021f3d244e1141aad52120df9  $source" | sha256sum -c
             python tests/craft_lighthouse_chapter.py "$source" /tmp/lighthouse-export
+          elif [[ "${GITHUB_REF_NAME}" == plan/lighthouse-new-room ]]; then
+            source=$(find /tmp/lighthouse-import -name 'das-geheimnis-des-leuchtturms.studio.json' -print -quit)
+            test -n "$source"
+            echo "89a621c835515306d54713213c90ffb62482fa2ea0c582bd6f590037e8b803f0  $source" | sha256sum -c
+            python tests/create_lighthouse_chapter.py "$source" /tmp/lighthouse-export
           else
             python examples/build_lighthouse_chapter.py /tmp/lighthouse-project
             python tests/check_lighthouse_chapter.py /tmp/lighthouse-project/das-geheimnis-des-leuchtturms.studio.json /tmp/lighthouse-export
