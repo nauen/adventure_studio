@@ -125,6 +125,16 @@ def author(source, output):
         for id_,value in (("native-exit-x",55),("native-exit-y",96),("native-arrival-x",94),("native-arrival-y",125)):fill(id_,value)
         page.locator("#native-exit-save").click()
         expect(report).to_have_value(f"Raumausgang Door für {START} gespeichert")
+        # Complete the start-room form before switching rooms. Its camera
+        # context is distinct from the workspace/geometry context.
+        page.wait_for_function("""() => {
+            const im=document.querySelector('#native-camera-ego-preview img');
+            return im && im.complete && im.naturalWidth===640;
+        }""")
+        fill("native-camera-ego-x",65);fill("native-camera-ego-y",122);fill("native-camera-cues","")
+        page.locator("#native-camera-stationary input[type=checkbox]").check()
+        page.locator("#native-camera-add").click()
+        expect(report).to_have_value(re.compile("Ego-Weltstart und native Kamerafolge übernommen"))
         for name in (START,GOAL):
             room(name)
             fill("native-walkbox-index",1)
@@ -132,11 +142,6 @@ def author(source, output):
             fill("native-walkbox-corners",CORNERS[name])
             page.locator("#native-walkbox-add").click()
             expect(report).to_have_value(re.compile(f"Walkbox 1 für {name} gespeichert"))
-        room(START)
-        fill("native-camera-ego-x",65);fill("native-camera-ego-y",122);fill("native-camera-cues","")
-        page.locator("#native-camera-stationary input[type=checkbox]").check()
-        page.locator("#native-camera-add").click()
-        expect(report).to_have_value(re.compile("Ego-Weltstart und native Kamerafolge übernommen"))
         art=page.locator("#native-shared-art");art.locator("button").first.press("Enter")
         listing=art.locator("#native-shared-art-list textarea");captions=[]
         for asset,path in files:
