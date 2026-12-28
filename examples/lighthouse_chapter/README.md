@@ -15,9 +15,9 @@ als normales Studio-Projekt gebaut.
 
 ## Spiel herunterladen oder im Studio öffnen
 
-[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52281953949/artifacts/18044447337).
-Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/52281953949/job/161684154897) spielt exakt den regulären Studio-Export in ScummVM.
-[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/52281953949/artifacts/18044736897).
+[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52284549043/artifacts/18044518904).
+Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/52284549043/job/161692698186) spielt exakt den regulären Studio-Export in ScummVM.
+[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/52284549043/artifacts/18046286931).
 
 **Spielen:** Das Spiel-ZIP vollständig in einen eigenen Ordner entpacken
 (einschließlich der `.sou`-Datei) und in unverändertem ScummVM hinzufügen.
@@ -27,7 +27,14 @@ und die heruntergeladene `das-geheimnis-des-leuchtturms.studio.json` als
 **Gemeinsames Studio-Projekt** öffnen. Unter **Native Interaktionsabläufe**
 mit **Natives SCUMM-ZIP bauen** exportieren.
 
-**Grafiken gemeinsam aufbereiten:** Im Studio unter **Native Interaktionsabläufe → Raum- und Objektgrafiken gemeinsam farblich aufbereiten** die Original-PNGs aus den aktuellen Belegen zuordnen, gemeinsam prüfen und übernehmen.
+**Grafiken gemeinsam aufbereiten:** Im Studio unter **Native Interaktionsabläufe → Raum- und Objektgrafiken gemeinsam farblich aufbereiten** die Original-PNGs aus den [Grafikbelegen](https://github.com/nauen/adventure_studio/actions/runs/52281953949/artifacts/18044736897) zuordnen, gemeinsam prüfen und übernehmen.
+
+**Fennas Schlüsselübergabe gestalten:** Die aktuellen Belege enthalten
+sechs Originalposen und `fenna-ohne-schluesselgeste.studio.json`, das
+Kapitel ohne die ostwärts gerichtete Schlüsselgeste. Im Figureneditor
+**Mehrere Bilder als benannte Geste übernehmen** wählen, KeyTalk, Ost,
+die Bildnummernfolge und die drei Schlüsselübergabe-Dialogzeilen
+zuordnen. Vorschau prüfen und übernehmen.
 
 **Brandung selbst animieren:** Die [Belege der Farbzyklus-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/51965390515/artifacts/17917919791) enthalten zusätzlich
 `statische-hafengrafik.studio.json`, das vorhandene Kapitel mit statischer

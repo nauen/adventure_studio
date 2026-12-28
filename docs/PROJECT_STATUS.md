@@ -428,7 +428,7 @@ nicht erforderliche Schritte eines normalen Autorenprojekts.
 | --- | --- | --- | --- |
 | Geschichte, Räume, Gegenstände und Rätsel | Story-JSON, Referenzbuilder, Bedingungen/Sequenzen per API | Story-Editor, geprüfte KI-Story-Operationen, Rätsel-, Raum- und Interaktionseditor | Reale zusammenhängende Szenenanlage/-änderung mit geprüften Vorschlägen; keine manuell bearbeitete JSON oder Spielskripte. |
 | Originalgrafik und Objektzustände | Extern gezeichnete/generierte Bilder; gemeinsames Atlas-Quantisieren, Zuschnitt und Zustandsbilder per Python | RGB-/Index-Import, visueller Raum-/Objekteditor, Bildzustände, Masken, gemeinsame Farbaufbereitung | **Gemeinsame Aufbereitung praktisch abgenommen:** vier Originalbilder zugeordnet, geprüft und übernommen. Offen: bequeme Erstellung weiterer Originalbilder und Zustandsausschnitte. |
-| Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | Figuren-/Animationsmaterial im Studio in zusammenhängenden Folgen vorbereiten, positionieren und spielbar zuordnen; **gemalte Farbzyklen praktisch abgenommen** (Schaumkanten, keine aufgesetzten Effektflächen). |
+| Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | **Praktisch abgenommen:** gemalte Farbzyklen und benannte Figuren-Gesten mit mehreren Originalposen, expliziter Folge und mehreren Dialogbindungen; offen ist die zusammenhängende Szeneninszenierung. |
 | Dialoge und Rückmeldungen | Antwortbilder für klickbare Liste gerendert; Textplatzierung und Aufheben-/Fehlversuchstexte direkt im Modell | Dialogeditor, automatische Antwortliste mit Umbruch, gemeinsame Story-Textlage und Objektreaktionen | **Praktisch abgenommen:** Antworttext, feste Untertitel und Objektreaktionen im regulären Studio geändert; bytegleicher Desktop-/Handy-Export und vollständiger Rettungsablauf in ScummVM. |
 | Ton, Musik, Stimmen | Musik/Effekte algorithmisch erzeugt, Sprachclips mit Piper erstellt und auf Dialoge/Sequenzen verteilt | MIDI/VOC/PCM-Import und Vorschau, native Sound-Cues, ganze Rollen lokal vertonen und zuordnen | **Rollenvertonung praktisch abgenommen:** 15 Fenna-Zeilen vorbereitet, Aussprache für die aktuelle Aufnahme korrigiert, übernommen und wieder geöffnet; repräsentative Sprachzeilen nativ gehört. Offen: Medien für Spielszenen bequem übernehmen/gestalten; getrennt von bereits funktionierender Musikfortsetzung. |
 | Inszenierung und Gesamtexport | Bedingungen, Kameras, Overlays, Lichtsignale/Ende über Studio-API; regulärer Studio-Export | Interaktions-/Timeline-, Kameras-, Cue- und Exporteditor | Zusammenhängende visuelle Inszenierung ohne Hilfsskript bearbeiten, Projekt speichern, erneut öffnen und das tatsächliche Qualitätsniveau im unveränderten ScummVM prüfen. |
@@ -487,15 +487,30 @@ Die 750 gemalten Brandungspixel behalten ihre Position und ihren Index;
 der vollständige Rettungsablauf in unverändertem ScummVM einschließlich
 Schlüssel, Sicherung, Dialogen, Stimmen und Musik ist bestanden und die
 Gegenstandsbilder wurden im Spielbild geprüft.
-[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52281953949/artifacts/18044447337)
+[Damals abgenommenes Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52281953949/artifacts/18044447337)
 · [Editor- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/52281953949/artifacts/18044736897).
 SHA256 der gespeicherten Studio-Projektdatei:
 `8d16241bc6d09728fc7c76c24571f7373a7076ccd968a4822ae6d6a7e8f063f9`.
 
-**Danach – zusammenhängende Figurenanimation und Inszenierung.**
-Fennas Schlüsselübergabe aus Originalposen im regulären Figureneditor
-als benannte Geste mit Animationsfolge und Dialogzuordnung vorbereiten,
-übernehmen und am vorhandenen Rettungsablauf nachweisen.
+**Autorenpaket zusammenhängende Figurengesten (PR #1055).**
+[Nachweis am Commit 9c1b63c](https://github.com/nauen/adventure_studio/actions/runs/52284549043/job/161692698186):
+Im regulären Figureneditor sechs Originalposen von Fenna gemeinsam
+geladen, die benannte Geste KeyTalk in Blickrichtung Ost mit zehn
+Schritten geprüft und den drei unterscheidbar beschrifteten Dialogzeilen
+zugeordnet. Die gespeicherten Posen, Anker, Bewegungsfolge und
+Dialogbindungen stimmen mit dem abgenommenen Ausgangsprojekt überein;
+andere Spieldaten sind erhalten. Handy-Wiederöffnung, bytegleicher Export
+und vollständiger Rettungsablauf in unverändertem ScummVM einschließlich
+sichtbarer Schlüsselübergabe und Schlussreaktion bestanden.
+[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52284549043/artifacts/18044518904)
+· [Editor- und Spielbelege mit Übungsprojekt](https://github.com/nauen/adventure_studio/actions/runs/52284549043/artifacts/18046286931).
+SHA256 der gespeicherten Studio-Projektdatei:
+`6c9dcb8f9b8d610952f6792d22e331e3f8f8682021f3d244e1141aad52120df9`.
+
+**Danach – zusammenhängende Szeneninszenierung.**
+Fennas Reaktion nach der Rettung als zusammenhängende Autorenaufgabe
+(Spielzustand, Töne, Blickrichtung, Gesten, Pausen und Sprechzeilen) im
+regulären Studio gestalten und mit unverändertem Rettungsablauf belegen.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge
