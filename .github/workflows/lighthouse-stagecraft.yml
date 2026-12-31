@@ -1,7 +1,7 @@
 name: Leuchtturm Spielabnahme
 on:
   push:
-    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art, plan/lighthouse-named-gesture, plan/lighthouse-scene-block, plan/lighthouse-crafting-chain, plan/lighthouse-new-room, plan/lighthouse-room-ambience, plan/lighthouse-new-project, plan/lighthouse-hero-sheet]
+    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art, plan/lighthouse-named-gesture, plan/lighthouse-scene-block, plan/lighthouse-crafting-chain, plan/lighthouse-new-room, plan/lighthouse-room-ambience, plan/lighthouse-new-project, plan/lighthouse-hero-sheet, plan/lighthouse-fenna-skin]
     paths:
       - 'examples/build_lighthouse*.py'
       - 'examples/lighthouse_chapter/*.py'
@@ -27,6 +27,7 @@ on:
       - 'src/adventure_studio/studio_room_ambience*.py'
       - 'src/adventure_studio/studio_new_project*.py'
       - 'src/adventure_studio/studio_hero_sheet*.py'
+      - 'src/adventure_studio/studio_costume_skin*.py'
       - 'src/adventure_studio/scumm_costume.py'
       - 'src/adventure_studio/scumm_project.py'
       - 'src/adventure_studio/scumm_costume_room_palette.py'
@@ -144,6 +145,14 @@ jobs:
           run-id: 52306129234
           github-token: ${{ github.token }}
           path: /tmp/lighthouse-import
+      - name: Retrieve accepted chapter with original redesigned Mara
+        if: github.ref_name == 'plan/lighthouse-fenna-skin'
+        uses: actions/download-artifact@v4
+        with:
+          name: Das Geheimnis des Leuchtturms
+          run-id: 52316137664
+          github-token: ${{ github.token }}
+          path: /tmp/lighthouse-import
       - name: Install local speaker model for the ordinary authoring acceptance
         if: github.ref_name == 'plan/lighthouse-authoring'
         run: |
@@ -223,6 +232,11 @@ jobs:
             test -n "$source"
             echo "a54e95074d4ded2f78cee584b42ed9945c1534d984f3c04dfd1fee27b72ccf32  $source" | sha256sum -c
             python tests/hero_lighthouse_chapter.py "$source" /tmp/lighthouse-export
+          elif [[ "${GITHUB_REF_NAME}" == plan/lighthouse-fenna-skin ]]; then
+            source=$(find /tmp/lighthouse-import -name 'das-geheimnis-des-leuchtturms.studio.json' -print -quit)
+            test -n "$source"
+            echo "02104d592c006b2b09e1822abfd6bff0bcc716373a46443627609a6f4eefe9f4  $source" | sha256sum -c
+            python tests/skin_lighthouse_chapter.py "$source" /tmp/lighthouse-export
           else
             python examples/build_lighthouse_chapter.py /tmp/lighthouse-project
             python tests/check_lighthouse_chapter.py /tmp/lighthouse-project/das-geheimnis-des-leuchtturms.studio.json /tmp/lighthouse-export
