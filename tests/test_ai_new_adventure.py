@@ -49,8 +49,14 @@ class NewKIProjectTests(unittest.TestCase):
         story_raw=check_new_selection(review,selected).proposal.edit.story_json
         _,native_raw=parse_studio_project(new_story_project(story_raw))
         base=parse_document(native_raw)
-        hero=replace(base.costumes[0],name="ExistingHero")
-        old=canonical_json(replace(base,costumes=(*base.costumes,hero),ego_costume=hero.name))
+        from tempfile import TemporaryDirectory
+        from PIL import Image
+        from adventure_studio.studio_actors import create_costume, set_ego_costume
+        with TemporaryDirectory() as work:
+            png=Path(work)/"hero.png"
+            Image.new("RGBA",(16,24),(180,70,30,255)).save(png)
+            old=set_ego_costume(create_costume(native_raw,str(png),"ExistingHero",True),"ExistingHero")
+        hero=next(c for c in parse_document(old).costumes if c.name=="ExistingHero")
         _,new_raw=parse_studio_project(new_story_project(story_raw,old,True))
         new=parse_document(new_raw)
         self.assertEqual(new.actors,base.actors)

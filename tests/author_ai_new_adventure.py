@@ -14,6 +14,8 @@ from gradio_browser_v6_costume_preload import download
 from studio_browser_tabs import select_studio_tab
 
 SOURCE_SHA="2d0b1266ba8fc93ed8c30a23852d6d7200104f06bfc9f33a29d9789caa9e759b"
+FENNA_LINE="Noch ist der Komet zu sehen. Nimm die Kurbel, Mara, damit wir die Kuppel öffnen, bevor die Wolken kommen."
+WORKROOM_DESCRIPTION="Altes Bergobservatorium. Warmer Werkstattraum mit Messinstrumenten und einer geschlossenen Kuppeltür rechts. Neben der Werkbank bleibt eine freie, gut beleuchtete Stellfläche für die separat animierte Fenna. Fenster zeigen die violette Sturmnacht."
 IDEA="Das letzte Sternzeichen: Mara und Fenna müssen ein Bergobservatorium vor dem Wolkenbruch wieder in Betrieb nehmen. Die Kurbel öffnet die Kuppeltür, eine Sternscheibe richtet das Teleskop auf den seltenen Kometen. Eigenständiges Abenteuer mit Werkraum und Sternkuppel, keine alte Handlung übernehmen."
 
 def author(source,outline,out):
@@ -27,6 +29,8 @@ def author(source,outline,out):
     labels=choices(draft)
     selected=[key for _,key in labels[:-1]]
     edited=change_field(draft,"2","title","Sternkuppel")
+    edited=change_field(edited,"1","description",WORKROOM_DESCRIPTION)
+    edited=change_field(edited,"5","text",FENNA_LINE)
     approved=check_new_selection(edited,selected)
     expected=new_story_project(approved.proposal.edit.story_json,previous_raw,True,True)
     with sync_playwright() as pw:
@@ -61,6 +65,12 @@ def author(source,outline,out):
             editor.fill("Sternkuppel");editor.press("Tab")
             box.get_by_role("button",name="Feldwert im Entwurf ändern").click()
             expect(result).to_have_value(re.compile("Entwurf geändert"))
+            for idx,key,value in ((1,"description",WORKROOM_DESCRIPTION),(5,"text",FENNA_LINE)):
+                select(p,"new-story-ai-entry",labels[idx][0]);select(p,"new-story-ai-field",key)
+                editor=p.locator("#new-story-ai-value :is(input,textarea)").first
+                editor.fill(value);editor.press("Tab")
+                box.get_by_role("button",name="Feldwert im Entwurf ändern").click()
+                expect(result).to_have_value(re.compile("Entwurf geändert"))
             box.get_by_role("button",name="Auswahl prüfen",exact=True).click()
             expect(result).to_have_value(re.compile(r"NOCH NICHT ÜBERNOMMEN[\s\S]*Werkraum[\s\S]*AimTelescope"))
             p.locator("#new-story-ai-result").screenshot(path=str(out/"sternzeichen-gepruefter-entwurf.png"))
