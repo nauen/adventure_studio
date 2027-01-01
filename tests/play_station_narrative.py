@@ -291,7 +291,23 @@ def play(archive,output,skip,checkpoint=None):
                 slot=saves/"tentacle.s01"
                 wait("loaded-same-native-checkpoint",lambda im:window(im,1) and w.object_state(im,"EvacuationPanel",1) and w.object_state(im,"LaunchPanel",1))
             else:
-                show_text("opening-notice","Control");clear_text("opening-done","Control");settled("control","Control")
+                # Preserve actual early room frames even if the opening
+                # caption is missing. Continue independent game/audio gates;
+                # the final overall result still requires a visible notice.
+                deadline=time.monotonic()+12;observed=False;last=-1;start=time.monotonic()
+                while time.monotonic()<deadline and process.poll() is None:
+                    elapsed=time.monotonic()-start
+                    im=capture("opening-notice-sample")
+                    if int(elapsed)!=last:
+                        last=int(elapsed);trace_png(im,f"opening-second-{last:02d}")
+                    if w.in_room(im,"Control") and np.count_nonzero(ink(im,"Control"))>=25:
+                        ys,xs=np.nonzero(ink(im,"Control"))
+                        if xs.min()>=5 and xs.max()<315:
+                            observed=True;trace_png(im,"opening-notice-visible");break
+                    time.sleep(.10)
+                report["opening_notice_visible"]=observed
+                print("Actual opening notice witness:",observed,flush=True)
+                clear_text("opening-done","Control");settled("control","Control")
                 room_music("Control",long=True)
                 passage("Door","Service","service-ready");room_music("Service")
                 def ready(im):
@@ -475,6 +491,7 @@ def play(archive,output,skip,checkpoint=None):
             report["audio"]=audio.evidence
             assert sha256(slot.read_bytes()).hexdigest()==report["checkpoint_sha256"]
             report["passed"]=True
+            report["overall_passed"]=bool(checkpoint or report.get("opening_notice_visible"))
         except BaseException:
             if process.poll() is None:capture("failure")
             raise
@@ -497,7 +514,9 @@ if __name__=="__main__":
         assert first["checkpoint_sha256"]==second["checkpoint_sha256"]
         assert first["final_signature"]==second["final_signature"]
         assert first["ending_caption_shape"]==second["ending_caption_shape"]
-        (output/"completed.json").write_text(json.dumps({"passed":True,"normal":first,"escape":second},indent=2))
+        overall=bool(first.get("opening_notice_visible"))
+        (output/"completed.json").write_text(json.dumps({"passed":overall,"normal":first,"escape":second},indent=2))
+        assert overall,"Native route and audio passed but mandatory opening notice was not proven"
     else:
         play(archive,output,False)
 

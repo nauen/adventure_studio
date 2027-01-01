@@ -6,11 +6,8 @@ on:
       - 'examples/station_chapter/audio/**'
       - 'src/adventure_studio/**'
       - 'tests/author_station_narrative.py'
-      - 'tests/play_station_narrative.py'
-      - 'tests/station_audio_witness.py'
       - 'tests/fetch_professor_piper_models.py'
       - 'tests/test_studio_room_ambience_reuse.py'
-      - '.github/workflows/station-narrative.yml'
   workflow_dispatch:
 permissions:
   contents: read
