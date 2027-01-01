@@ -57,10 +57,19 @@ def play(archive,output,logbook=True,reward=True):
             file.setnchannels(2);file.setsampwidth(2);file.setframerate(RATE);file.writeframes(raw)
     def check_art(im,r):
         left=w.camera(im,r.name);assert left is not None
-        # A visible sprite or cursor may overlap a few pixels. Each strip's
-        # stable upper painted area must agree with the actual original.
+        # Compare the actual room paint including the deliberately authored
+        # new visible doorway (not the former wooden panel behind it).
+        # The approved native object state must match independently too.
+        expected=w.back[r.name]
+        if r.name==HUT:
+            assert w.object_state(im,ARCHIVE_ENTRY,1,left)
+            _,doorway=w.objects[ARCHIVE_ENTRY]
+            assert doorway.object_background_key is None
+            expected=expected.copy()
+            indexes=np.frombuffer(doorway.image_state(1).pixels,np.uint8).reshape(doorway.height,doorway.width)
+            expected[doorway.y:doorway.y+doorway.height,doorway.x:doorway.x+doorway.width]=np.array(r.palette,dtype=np.int16)[indexes]
         for off in range(0,320,8):
-            assert w.close(im[38:65:3,off:off+8:2],w.back[r.name][38:65:3,left+off:left+off+8:2]).mean()>.65,(r.name,off)
+            assert w.close(im[38:65:3,off:off+8:2],expected[38:65:3,left+off:left+off+8:2]).mean()>.65,(r.name,off)
     def hut_bottom_intact(im):
         # The old default inverse-iris transition displayed the previous
         # room across the last eight stage rows. Compare the entire band,

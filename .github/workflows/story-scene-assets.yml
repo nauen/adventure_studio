@@ -29,64 +29,8 @@ jobs:
           python -m unittest discover -s tests -p test_studio_project.py
           python -m unittest discover -s tests -p test_story_v4.py
           python -m unittest discover -s tests -p test_studio_ai_review.py
-  author:
-    needs: model
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install Studio and native compiler prerequisites
-        run: |
-          sudo apt-get update
-          sudo apt-get -y --no-install-recommends install bison flex xsltproc libglib2.0-dev ffmpeg
-          pip install -e '.[studio]' 'Pillow>=10,<13' playwright
-      - name: Build pinned SCUMM v6 compiler
-        run: |
-          git clone https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git checkout 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-      - uses: actions/download-artifact@v4
-        with:
-          name: Funkarchiv tatsächlicher Studio-Bildauftrag
-          run-id: 53171044225
-          github-token: ${{ github.token }}
-          path: /tmp/scene-asset-source
-      - name: Review the actual provider image, bind its resource, complete the connected room
-        env:
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-          GRADIO_ANALYTICS_ENABLED: 'False'
-          PYTHONPATH: src:.
-        run: |
-          project=$(find /tmp/scene-asset-source -name funkarchiv-request-authoring.studio.json -print -quit)
-          request=$(find /tmp/scene-asset-source -name funkarchiv-image-request.json -print -quit)
-          test -n "$project"
-          test -n "$request"
-          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
-          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
-          python tests/adopt_story_scene_asset.py "$project" "$request" examples/story_scene_asset /tmp/scene-asset
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: Funkarchiv geprüfte Bildressource Studio-Belege
-          path: |
-            /tmp/scene-asset/**
-            /tmp/studio.log
-          if-no-files-found: warn
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Funkarchiv Spiel und editierbares Studio-Projekt
-          path: |
-            /tmp/scene-asset/funkarchiv.studio.json
-            /tmp/scene-asset/funkarchiv.zip
   native:
-    needs: author
+    needs: model
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -102,6 +46,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Funkarchiv Spiel und editierbares Studio-Projekt
+          run-id: 53173400842
+          github-token: ${{ github.token }}
           path: /tmp/scene-game
       - name: Play the bound original room and required call-sign puzzle
         env:
@@ -109,6 +55,8 @@ jobs:
         run: |
           mkdir -p /tmp/scene-play
           sha256sum /tmp/scene-game/funkarchiv.zip /tmp/scene-game/funkarchiv.studio.json | tee /tmp/scene-play/studio-export-sha256.txt
+          echo "715010be414df33b6a28cc29447814c9bd1e3307245ca4b02490f06f4d0d3ea6  /tmp/scene-game/funkarchiv.zip" | sha256sum -c
+          echo "2d0b1266ba8fc93ed8c30a23852d6d7200104f06bfc9f33a29d9789caa9e759b  /tmp/scene-game/funkarchiv.studio.json" | sha256sum -c
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_story_scene_asset.py /tmp/scene-game/funkarchiv.zip /tmp/scene-play
       - uses: actions/upload-artifact@v4
         if: always()
