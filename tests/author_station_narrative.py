@@ -93,8 +93,8 @@ def author(source,output,assets,resume=False):
                 select_studio_tab(p,"Gegenstände")
                 for row in manifest["items"]:
                     select(p,"story-item-select",row["label"])
-                    box=p.get_by_role("textbox",name="Beschreibung",exact=True)
-                    name=p.get_by_role("textbox",name="Name",exact=True)
+                    box=p.get_by_role("textbox",name="Beschreibung",exact=True).first
+                    name=p.get_by_role("textbox",name="Name",exact=True).first
                     expect(box).to_have_value(row["old"]);expect(name).to_have_value(row["old_name"])
                     name.fill(row["name"]);box.fill(row["text"])
                     confirm("Gegenstandsänderung prüfen")
