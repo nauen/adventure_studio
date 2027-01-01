@@ -479,7 +479,11 @@ def make_app():
 
     def puzzle_editor(raw, puzzle_id):
         title, key, carried = puzzle_fields(raw, puzzle_id)
-        return title, gr.update(**key), gr.update(**carried)
+        puzzle = next((p for p in parse_story_document(raw).puzzles if p.id == puzzle_id), None)
+        local = puzzle is not None and puzzle.opens_scene_id is None
+        return (title, gr.update(**key), gr.update(**carried),
+                gr.update(value=puzzle.target_label or "" if local else "",visible=local),
+                gr.update(value=puzzle.target_description or "" if local else "",visible=local))
 
     def puzzle_carried_choices(raw, key, carried):
         return gr.update(
@@ -487,10 +491,10 @@ def make_app():
             value=[item for item in (carried or ()) if item != key],
         )
 
-    def propose_puzzle(raw, puzzle_id, title, key, carried):
+    def propose_puzzle(raw, puzzle_id, title, key, carried, target_name, target_description):
         if not key and carried:
             raise gr.Error("Wähle auch den Gegenstand, der am Rätsel benutzt wird.")
-        return propose(change_puzzle, raw, puzzle_id, title, (key, *(carried or ())) if key else ())
+        return propose(change_puzzle, raw, puzzle_id, title, (key, *(carried or ())) if key else (), target_name, target_description)
 
     def propose_position(raw, item_id, x, y, native_raw=None, loaded=None, scene_id=None):
         if item_id not in {identity for _, identity in room_items(raw, scene_id)}:
@@ -1511,7 +1515,21 @@ def make_app():
             puzzle_items = gr.Dropdown(label="Weitere Gegenstände im Inventar", multiselect=True,
                                        elem_id="story-puzzle-carried",
                                        info="Diese Gegenstände muss sie nur dabeihaben.")
+            puzzle_target_name = gr.Textbox(label="Objektname", info="Leer: Rätseltitel verwenden.", visible=False)
+            puzzle_target_description = gr.Textbox(label="Objektbeschreibung", info="Leer: Rätseltitel verwenden.", visible=False)
             save_puzzle = gr.Button("Rätseländerung prüfen")
+            with gr.Accordion("Neues örtliches Rätsel anlegen", open=False, elem_id="story-new-local-puzzle"):
+                gr.Markdown("Wähle einen Raum und den Gegenstand, mit dem die Spielfigur das neue Rätsel löst. "
+                            "Die Spielfigur erhält einen eigenen Interaktionspunkt, dessen Position und Bilder du im Raumeditor gestaltest. "
+                            "Wenn das neue Rätsel das Spielziel wird, bleiben vorhandene Zugänge erhalten.")
+                local_puzzle_room = gr.Dropdown(label="Rätselraum", elem_id="story-local-puzzle-room")
+                local_puzzle_id = gr.Textbox(label="Stabile Rätsel-ID", elem_id="story-local-puzzle-id")
+                local_puzzle_name = gr.Textbox(label="Name des Rätselobjekts", elem_id="story-local-puzzle-name")
+                local_puzzle_description = gr.Textbox(label="Beschreibung beim Anschauen", elem_id="story-local-puzzle-description")
+                local_puzzle_title = gr.Textbox(label="Erfolgsmeldung", elem_id="story-local-puzzle-title")
+                local_puzzle_key = gr.Dropdown(label="Benötigter Inventargegenstand", elem_id="story-local-puzzle-key")
+                local_puzzle_final = gr.Checkbox(label="Als neues Spielziel festlegen", value=False, elem_id="story-local-puzzle-final")
+                local_puzzle_preview = gr.Button("Neues Rätsel und Spielziel prüfen", elem_id="story-local-puzzle-preview")
             gr.Markdown("### Inventarkombination\nWähle zwei Gegenstände und lege fest, was daraus wird.")
             recipe_title = gr.Textbox(label="Text bei erfolgreicher Kombination", elem_id="story-add-recipe-title")
             recipe_first = gr.Dropdown(label="Erster Gegenstand", elem_id="story-add-recipe-first")
@@ -3109,7 +3127,7 @@ def make_app():
         confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary")
 
         refreshed = [scene_select, item_select, puzzle_select, position_item, overview, scene_title,
-                     scene_description, item_name, item_description, item_giver, item_reward_choice, puzzle_title, puzzle_key, puzzle_items,
+                     scene_description, item_name, item_description, item_giver, item_reward_choice, puzzle_title, puzzle_key, puzzle_items, puzzle_target_name, puzzle_target_description,
                      position_x, position_y, position_context, preview, dialogue_node_select, dialogue_text,
                      dialogue_speaker, dialogue_loaded,
                      catalog_summary, chapter_grid, scene_grid,
@@ -3159,7 +3177,7 @@ def make_app():
         item_giver.input(lambda raw, item, giver: gr.update(**item_reward_choice_fields(raw, item, giver or "")),
                          [state, item_select, item_giver], [item_reward_choice])
         puzzle_select.input(puzzle_editor, inputs=[state, puzzle_select],
-                            outputs=[puzzle_title, puzzle_key, puzzle_items])
+                            outputs=[puzzle_title, puzzle_key, puzzle_items, puzzle_target_name, puzzle_target_description])
         puzzle_key.input(puzzle_carried_choices, [state, puzzle_key, puzzle_items], [puzzle_items])
         recipe_select.input(recipe_editor, inputs=[state, recipe_select],
                              outputs=[recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result])
@@ -3224,8 +3242,26 @@ def make_app():
                               [state, item_select, item_giver, item_reward_choice], [pending, report])
         add_item.click(lambda *args: propose(add_room_item, *args),
                        [state, scene_select, new_id, new_name, new_description, new_role], [pending, report])
-        save_puzzle.click(propose_puzzle, [state, puzzle_select, puzzle_title, puzzle_key, puzzle_items],
+        save_puzzle.click(propose_puzzle, [state, puzzle_select, puzzle_title, puzzle_key, puzzle_items, puzzle_target_name, puzzle_target_description],
                           [pending, report])
+        from .studio_service import add_local_puzzle
+
+        def local_puzzle_choices(raw, room, item):
+            if not raw:
+                return gr.update(choices=[], value=None), gr.update(choices=[], value=None)
+            story = parse_story_document(raw)
+            rooms = [(s.title, s.id) for s in story.scenes]
+            items = puzzle_inventory_choices(story)
+            return (gr.update(choices=rooms, value=room if room in {v for _,v in rooms} else None),
+                    gr.update(choices=items, value=item if item in {v for _,v in items} else None))
+
+        gr.on([state.change, app.load], local_puzzle_choices,
+              [state, local_puzzle_room, local_puzzle_key], [local_puzzle_room, local_puzzle_key],
+              show_progress="hidden", trigger_mode="always_last")
+        local_puzzle_preview.click(lambda *args: propose(add_local_puzzle, *args),
+                                   [state, local_puzzle_room, local_puzzle_id, local_puzzle_name, local_puzzle_description, local_puzzle_title,
+                                    local_puzzle_key, local_puzzle_final], [pending, report],
+                                   concurrency_id=story_review_queue)
         recipe_result_id.change(lambda result: gr.update(visible=not result),
                                 [recipe_result_id], [recipe_new_result], queue=False, show_progress="hidden")
         add_recipe.click(lambda *args: propose(add_named_inventory_recipe, *args),

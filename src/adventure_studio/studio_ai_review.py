@@ -53,7 +53,7 @@ def choices(review):
 
 def editable_fields(review, index):
     entry = review.entries()[int(index)]
-    return sorted(set(entry.get("entity", {})) - {"item_id" if entry["kind"] == "placement" else "id"})
+    return sorted(set(entry.get("entity", {})) - {"item_id" if entry["kind"] == "placement" else "id", "legacy_route_index"})
 
 
 def field_value(review, index, field):

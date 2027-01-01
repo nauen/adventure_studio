@@ -1,0 +1,159 @@
+name: Fresh adventure local logbook ending
+on:
+  push:
+    branches: [plan/fresh-logbook-goal]
+    paths:
+      - 'src/adventure_studio/**'
+      - 'tests/test_studio_add_local_puzzle.py'
+      - 'tests/author_fresh_logbook.py'
+      - 'tests/play_fresh_dialogue.py'
+      - 'examples/nachtwache_chapter/**'
+      - '.github/workflows/fresh-logbook.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  provenance:
+    runs-on: ubuntu-24.04
+    outputs:
+      reuse: ${{ steps.check.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: check
+        run: |
+          # A witness-only correction can replay the completed actual Studio
+          # artifact, but any change to authoring or product code requires a
+          # fresh ordinary authoring run.
+          if [ "${{ github.event_name }}" = push ] && git diff --quiet 6f9296d8c162ca75de697dc9dcac2626b3877be6 HEAD -- src pyproject.toml examples tests ':!tests/play_fresh_dialogue.py'; then
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+          fi
+  model:
+    needs: provenance
+    if: needs.provenance.outputs.reuse == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13'
+      - run: |
+          python -m unittest discover -s tests -p test_studio_add_local_puzzle.py
+          python -m unittest discover -s tests -p test_story_to_scumm.py
+  author:
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ordinary authoring dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install bison flex xsltproc libglib2.0-dev ffmpeg
+          pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - name: Build pinned SCUMM v6 compiler
+        run: |
+          git clone https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git checkout 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+      - name: Retrieve exact accepted fresh Studio project
+        uses: actions/download-artifact@v4
+        with:
+          name: Die letzte Nachtwache
+          run-id: 53142326221
+          github-token: ${{ github.token }}
+          path: /tmp/fresh-accepted
+      - name: Add a genuine local story ending and actual painted chest in Studio
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/fresh-accepted -name 'die-letzte-nachtwache.studio.json' -print -quit)
+          test -n "$project"
+          echo "865a8cdb8e0b055aca73324b2a6b17e7801854c69ed8a5fa335a3b039dfcf5cd  $project" | sha256sum -c
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/author_fresh_logbook.py "$project" /tmp/fresh-export examples/nachtwache_chapter/chest-open-original.png 865a8cdb8e0b055aca73324b2a6b17e7801854c69ed8a5fa335a3b039dfcf5cd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Die letzte Nachtwache mit Logbuch
+          path: |
+            /tmp/fresh-export/die-letzte-nachtwache.studio.json
+            /tmp/fresh-export/die-letzte-nachtwache.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Logbuch Studio-Belege
+          path: |
+            /tmp/fresh-export/*.png
+            /tmp/fresh-export/*-authoring.studio.json
+            /tmp/fresh-export/die-letzte-nachtwache.studio.json
+            /tmp/studio.log
+          if-no-files-found: warn
+  native:
+    needs: [provenance, author]
+    if: always() && needs.provenance.result == 'success' && (needs.author.result == 'success' || needs.provenance.outputs.reuse == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged stock interpreter
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          pip install -e '.[studio]' 'Pillow>=10,<13' numpy
+      - uses: actions/download-artifact@v4
+        if: needs.provenance.outputs.reuse == 'false'
+        with:
+          name: Die letzte Nachtwache mit Logbuch
+          path: /tmp/fresh-game
+      - uses: actions/download-artifact@v4
+        if: needs.provenance.outputs.reuse == 'true'
+        with:
+          name: Die letzte Nachtwache mit Logbuch
+          run-id: 53144259994
+          github-token: ${{ github.token }}
+          path: /tmp/fresh-game
+      - name: Play the original dialogue and passage then earn the new local ending
+        env:
+          PYTHONPATH: src:.
+        run: |
+          archive=$(find /tmp/fresh-game -name die-letzte-nachtwache.zip -print -quit)
+          project=$(find /tmp/fresh-game -name die-letzte-nachtwache.studio.json -print -quit)
+          test -n "$archive"
+          test -n "$project"
+          if [ "${{ needs.provenance.outputs.reuse }}" = true ]; then
+            echo "565f8a271f49ffcd9a951be8f6fb6b0183ac6f6c5661764fbcac071779041077  $archive" | sha256sum -c
+            echo "716f097ed461fad8d29303816565998020b71bd21572363d236106acc4f6b172  $project" | sha256sum -c
+          fi
+          mkdir -p /tmp/fresh-play
+          sha256sum "$archive" "$project" | tee /tmp/fresh-play/studio-export-sha256.txt
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_fresh_dialogue.py "$archive" /tmp/fresh-play logbook
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Logbuch Spielbelege
+          path: |
+            /tmp/fresh-play/completed.json
+            /tmp/fresh-play/studio-export-sha256.txt
+            /tmp/fresh-play/*.png
+            /tmp/fresh-play/*.wav
+            /tmp/fresh-play/scummvm.log
+          if-no-files-found: warn

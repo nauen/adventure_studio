@@ -21,6 +21,7 @@ Jede Operation ist entweder:
 oder {'op':'delete','kind':'chapter|scene|character|item|puzzle|recipe|placement|dialogue|dialogue_node|dialogue_choice|asset','id':'...'}.
 Benutze ausschließlich die vorhandenen Datenfelder aus der aktuellen Story.
 Für neue Gegenstände: id, name, description, scene_id, role ('decoration' oder 'pickup'), optional given_by (lokaler NPC mit Dialog, nur pickup), optional given_on_choice (Antwort-ID dieses NPC, Übergabe nach der Antwort), keep_unreferenced=true fuer bewusst erhaltene Inventargegenstaende ohne Raetselreferenz (pickup oder crafted, letztere mit Rezept).
+Für örtliche Rätsel (puzzle ohne opens_scene_id) optional target_label und target_description als sichtbarer Name und Beschreibung; title ist die Erfolgsmeldung. Vorhandene legacy_route_index niemals verändern.
 Für Positionen: {'item_id':'ID','x':ganze_Zahl,'y':ganze_Zahl}.
 Für Dialoge: Lege erst Sprecher als character an, dann dialogue, dialogue_node
 und bei Verzweigungen dialogue_choice. Optional requires_inventory als Liste von Inventar-IDs: alle müssen im Besitz sein. Null beendet eine Gesprächsroute.

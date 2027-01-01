@@ -74,6 +74,9 @@ def parse_story_document(raw: str) -> Story:
                 values = _object(entry, expected - (optional - entry.keys()), entity_type.__name__)
             elif entity_type is DialogueChoice and isinstance(entry, dict) and "requires_inventory" not in entry:
                 values = _object(entry, expected - {"requires_inventory"}, entity_type.__name__)
+            elif entity_type is Puzzle and isinstance(entry, dict):
+                optional = {"legacy_route_index", "target_label", "target_description"}
+                values = _object(entry, expected - (optional - entry.keys()), entity_type.__name__)
             elif entity_type is Item and isinstance(entry, dict):
                 optional = {"given_by", "keep_unreferenced", "given_on_choice"}
                 values = _object(entry, expected - (optional - entry.keys()), entity_type.__name__)
@@ -97,6 +100,9 @@ def parse_story_document(raw: str) -> Story:
                       or (entity_type is Dialogue and field_name == "answer_list")):
                     if type(value) is not bool:
                         raise ValueError("Invalid optional entity flag")
+                elif entity_type is Puzzle and field_name == "legacy_route_index":
+                    if type(value) is not int or value < 1:
+                        raise ValueError("Invalid stable native route index")
                 elif entity_type is Placement and field_name in ("x", "y"):
                     if type(value) is not int or value < 0:
                         raise ValueError("Invalid placement coordinate")
@@ -122,6 +128,10 @@ def parse_story_document(raw: str) -> Story:
 def canonical_story_json(story: Story) -> str:
     validate_story(story)
     data = asdict(story)
+    for puzzle in data["puzzles"]:
+        for key in ("legacy_route_index", "target_label", "target_description"):
+            if puzzle[key] is None:
+                del puzzle[key]
     for item in data["items"]:
         if item["given_by"] is None:
             del item["given_by"]

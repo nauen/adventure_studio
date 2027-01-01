@@ -94,6 +94,14 @@ explizite Rollen und Ego-Antworten bleiben erhalten.
 · [Desktop-/Mobilexport und unveränderte ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53142326221).
 Sichtbarer Dialog, passende Stimme, Schlüssel erst nach Gespräch und
 tatsächlicher Übergang in Zielraum sind belegt.
+**Örtliches Folgerätsel und neues Spielziel (#1071):**
+Neues lokales Rätsel mit eigenem Objektnamen, Anschau-/Erfolgstext,
+Inventarvoraussetzung und neuem Spielziel in regulärer Story-Vorschau
+anlegen. Stabile bereits authorierte Weg-IDs bleiben erhalten.
+[Modelltests und normaler Studio-Export](https://github.com/nauen/adventure_studio/actions/runs/53144259994),
+[unveränderte ScummVM-Abnahme desselben Exports](https://github.com/nauen/adventure_studio/actions/runs/53146851094):
+vorheriger Übergang, sichtbarer Hinweis, gemalte Truhe und neues Ende
+durch tatsächliche Schlüsselbenutzung.
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 

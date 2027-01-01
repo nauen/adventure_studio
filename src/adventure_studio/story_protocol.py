@@ -53,7 +53,7 @@ def parse_operations(raw: str) -> tuple[PutEntity | DeleteEntity, ...]:
                         or cls in (Dialogue, DialogueChoice) and name == "requires_inventory"):
                     if not isinstance(value, list) or len(value) > 50 or not all(_string(x) for x in value):
                         raise ValueError("Invalid requirements")
-                elif ((cls is Puzzle and name == "opens_scene_id")
+                elif ((cls is Puzzle and name in ("opens_scene_id","legacy_route_index","target_label","target_description"))
                       or (cls in (DialogueNode, DialogueChoice) and name == "next_node_id")
                       or (cls is Dialogue and name == "topic_title")
                       or (cls is Item and name in ("given_by", "given_on_choice"))) and value is None:
@@ -62,6 +62,9 @@ def parse_operations(raw: str) -> tuple[PutEntity | DeleteEntity, ...]:
                       or (cls is Dialogue and name == "answer_list")):
                     if type(value) is not bool:
                         raise ValueError("Invalid optional entity flag")
+                elif cls is Puzzle and name == "legacy_route_index":
+                    if type(value) is not int or value < 1:
+                        raise ValueError("Invalid stable native route index")
                 elif cls is Placement and name in ("x", "y"):
                     if type(value) is not int:
                         raise ValueError("Invalid placement coordinate")

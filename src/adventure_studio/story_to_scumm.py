@@ -286,10 +286,13 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         raise ValueError("Story identifiers must be valid SCUMM identifiers")
     door_ids = {p.id: f"DoorRoute{p.id}" for p in route_puzzles}
     back_ids = {p.id: f"BackRoute{p.id}" for p in route_puzzles}
-    if tree:
-        for index, p in enumerate(primary):
-            door_ids[p.id] = "Door" if index == 0 else f"Door{index + 1}"
-            back_ids[p.id] = f"Back{index + 2}"
+    established = [(p.legacy_route_index,p) for p in route_puzzles if p.legacy_route_index is not None]
+    # Explicit aliases are durable once the author has moved an ending.
+    # Older untouched documents retain their byte-compatible legacy paths.
+    legacy = established or (list(enumerate(primary,1)) if tree else [])
+    for index,p in legacy:
+        door_ids[p.id] = "Door" if index == 1 else f"Door{index}"
+        back_ids[p.id] = f"Back{index + 1}"
     exit_ids = {"Door", "Door2", "Back2", "Back3", *door_ids.values(), *back_ids.values()}
     if (exit_ids & {i.id for i in story.items}
             or any(f"DoorLocal{p.id}" in {i.id for i in story.items}
@@ -376,8 +379,8 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         if room_local_puzzles:
             for index, local in enumerate(room_local_puzzles):
                 x, y = automatic_position(index, 24 if width == 320 else 500, 24, width)
-                hotspots.append(RoomHotspot(f"DoorLocal{local.id}", _text(local.title),
-                                            _text(local.title), x, y, 16, 16,
+                hotspots.append(RoomHotspot(f"DoorLocal{local.id}", _text(local.target_label or local.title),
+                                            _text(local.target_description or local.title), x, y, 16, 16,
                                             False, _sprite(4, 1),
                                             open_sprite_pixels=_sprite(5, 2) if local.requires else None))
         image = _room_image(provider, scene_id, width, goal)

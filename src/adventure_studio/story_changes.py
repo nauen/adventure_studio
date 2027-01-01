@@ -54,9 +54,11 @@ class StoryChangeReport:
     playable_path: tuple[str, ...]
     consolidated: tuple[str, ...] = ()
     export_warning: str = ""
+    final_goal_change: tuple[str, str] | None = None
 
 
-def edit_story(story: Story, operations: tuple[PutEntity | DeleteEntity, ...]) -> tuple[Story, StoryChangeReport]:
+def edit_story(story: Story, operations: tuple[PutEntity | DeleteEntity, ...], *,
+               final_puzzle_id: str | None = None) -> tuple[Story, StoryChangeReport]:
     """Apply a proposal to memory, then validate and solve before returning it.
 
     Deleting a referenced item/scene fails: the author/AI must explicitly repair
@@ -79,14 +81,23 @@ def edit_story(story: Story, operations: tuple[PutEntity | DeleteEntity, ...]) -
         if isinstance(op, PutEntity):
             if type(op.entity) is not cls:
                 raise ValueError(f"Wrong entity type for {op.kind}")
-            collections[op.kind][id_] = op.entity
+            entity = op.entity
+            old = collections[op.kind].get(id_)
+            if isinstance(old,Puzzle) and old.legacy_route_index is not None:
+                # A narrative edit may not silently rename an established
+                # native passage and lose its painted state or authored cues.
+                if entity.legacy_route_index not in (None,old.legacy_route_index):
+                    raise ValueError(f"Native route identity cannot be renamed: {id_}")
+                entity = replace(entity,legacy_route_index=old.legacy_route_index)
+            collections[op.kind][id_] = entity
         elif isinstance(op, DeleteEntity):
             if id_ not in collections[op.kind]:
                 raise ValueError(f"Unknown {op.kind}: {id_}")
             del collections[op.kind][id_]
         else:
             raise TypeError(f"Unsupported story operation: {type(op).__name__}")
-    candidate = replace(story, **{attr: tuple(collections[kind].values())
+    candidate = replace(story, final_puzzle_id=story.final_puzzle_id if final_puzzle_id is None else final_puzzle_id,
+                        **{attr: tuple(collections[kind].values())
                                   for kind, (attr, _) in _COLLECTIONS.items()})
     candidate, removed = consolidate_story(candidate)
     for kind, (attr, _) in _COLLECTIONS.items():
@@ -99,4 +110,5 @@ def edit_story(story: Story, operations: tuple[PutEntity | DeleteEntity, ...]) -
         for id_ in sorted(before.keys() | after.keys()):
             if before.get(id_) != after.get(id_):
                 diffs.append(StoryDiff(kind, id_, before.get(id_), after.get(id_)))
-    return candidate, StoryChangeReport(tuple(diffs), playable_path, removed)
+    final_change=(story.final_puzzle_id,candidate.final_puzzle_id) if story.final_puzzle_id!=candidate.final_puzzle_id else None
+    return candidate, StoryChangeReport(tuple(diffs), playable_path, removed, final_goal_change=final_change)

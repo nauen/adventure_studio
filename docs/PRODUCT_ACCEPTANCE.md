@@ -191,7 +191,32 @@ Spiel-ZIP `cc7b27e9f523b7be4e8ab86e55dc68fb1aafa3f59d86c5a6377c1ffe202c5de6`.
 Dies ist die Abnahme des neuen normalen Autorenwegs, noch kein
 vollständig gestaltetes längeres Adventure: Die bisherige Passage
 beendet das Spiel schon beim Ankommen, das tatsächliche Logbuchziel
-fehlt noch. Kein unabhängiger ungeführter Ersttest behauptet.
+fehlte in diesem historischen Zwischenstand noch; siehe #1071. Kein unabhängiger ungeführter Ersttest behauptet.
+
+**Autorenpaket – zusätzliches lokales Rätsel und neues Spielziel
+(PR #1071, abgenommen).** Der normale Rätsel-Editor erstellt in einem
+vorhandenen Raum ein benanntes Objekt mit eigenem Anschau- und Erfolgstext,
+Inventarvoraussetzung und optional neuem Spielziel. Bereits authorierte
+Hin- und Rückwege behalten ihre stabilen nativen Namen. Die zuvor echte
+„Letzte Nachtwache“ wurde aus ihrem akzeptierten Studio-Projekt erweitert:
+das Boot ist eine normale Passage; in der Kajüte die gemalte Truhe und
+den Rückweg vorbereiten, den Schlüssel auf die Truhe anwenden. 
+[19 gezielte Modell-/Exporttests](https://github.com/nauen/adventure_studio/actions/runs/53144259994/job/164568735632);
+[reguläre Studio-Autorierung, Speicherung, mobiles Wiederöffnen und
+bytegleicher Export](https://github.com/nauen/adventure_studio/actions/runs/53144259994/job/164568972493).
+[Unverändertes ScummVM am exakt selben Export](https://github.com/nauen/adventure_studio/actions/runs/53146851094/job/164577036113):
+Fennas Stimme, Schlüssel und vorher gesperrtes Boot erhalten; Kajüte
+bleibt bis zur Lösung spielbar, Schloss-Hinweis zweizeilig (819 Pixel),
+gemalte geöffnete Truhe samt sichtbarem Logbuch und Erfolgstext (676 Pixel),
+anschließend reguläres Spielende. Originalgrafik und durchgehende Kai-Musik
+(Quellenübereinstimmung 1,0) erhalten. Die gemalte Rückwegfläche ist gespeichert;
+der Rückweg selbst ist in diesem Endlauf nicht durchgespielt.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53144259994/artifacts/18403233602)
+· [Studio-Belege](https://github.com/nauen/adventure_studio/actions/runs/53144259994/artifacts/18403344855)
+· [Spielbilder, Audio und Abschlussbericht](https://github.com/nauen/adventure_studio/actions/runs/53146851094/artifacts/18404003509).
+Studio-SHA256 `716f097ed461fad8d29303816565998020b71bd21572363d236106acc4f6b172`;
+Spiel-ZIP `565f8a271f49ffcd9a951be8f6fb6b0183ac6f6c5661764fbcac071779041077`.
+Kein unabhängiger ungeführter Ersttest oder künstlerischer Gesamtvergleich behauptet.
 
 ## Release-Abnahme
 
