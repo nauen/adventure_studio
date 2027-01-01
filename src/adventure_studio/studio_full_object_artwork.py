@@ -6,6 +6,7 @@ from itertools import chain
 from PIL import Image, ImageOps
 
 from .scumm_project import parse_document, canonical_json
+from .studio_object_asset import crop_transparent_object, mask_object_state
 from .scumm_assets import ObjectImageState, MAX_OBJECT_IMAGE_STATE, _align_inventory_icon_palettes
 from .scumm_cue_condition import walk_cue_actions
 from .scumm_palette_transition import RoomPaletteTransition
@@ -50,12 +51,14 @@ def _static_slots(doc, room, pickup, key):
     return slots
 
 
-def _image(data, size):
+def _image(data, size, crop_alpha=False):
     try:
         with Image.open(BytesIO(data),formats=["PNG"]) as im:
             if getattr(im,"n_frames",1)!=1:
                 raise ValueError("Bitte ein statisches PNG für jeden Bildzustand wählen.")
             rgba=im.convert("RGBA")
+            if crop_alpha:
+                rgba=crop_transparent_object(rgba)
             if rgba.size==size:
                 return rgba
             # Keep the art's proportions (transparent margins remain useful).
@@ -78,7 +81,8 @@ def _mask_in_footprint(mask, old, size, x, y):
     return pixels
 
 
-def prepare_full_object_artwork(raw,room_name,object_id,x,y,width,height,base_from_room,sources):
+def prepare_full_object_artwork(raw,room_name,object_id,x,y,width,height,base_from_room,sources,
+                                crop_alpha=False, edit_polygons="", feather=0):
     doc=parse_document(raw)
     room=next((r for r in doc.rooms if r.name==room_name),None)
     old=next((h for h in room.hotspots if h.id==object_id),None) if room else None
@@ -113,7 +117,11 @@ def prepare_full_object_artwork(raw,room_name,object_id,x,y,width,height,base_fr
             or any(t.speaker_id==old.id for t in room.talk_rules) or any(r.target_id==old.id for r in room.use_rules)):
         raise ValueError("Neues IM02 benötigt ein Dekorationsobjekt ohne Use-Regel oder Ausgang.")
     size=(width,height)
-    images=tuple(_image(data,size) for data in sources)
+    if crop_alpha and not old.pickup:
+        raise ValueError("Transparente Außenränder nur bei Inventarobjekten entfernen.")
+    if edit_polygons.strip() and (old.pickup or not base_from_room):
+        raise ValueError("Bearbeitungsbereiche brauchen das unveränderte Raumgrundbild als IM01.")
+    images=tuple(mask_object_state(_image(data,size,crop_alpha),edit_polygons,feather) for data in sources)
     palette=room.palette
     room_image=Image.frombytes("P",(room.geometry.room_width,room.geometry.room_height),room.pixels)
     room_image.putpalette(bytes(c for rgb in palette for c in rgb))
@@ -179,12 +187,14 @@ def prepare_full_object_artwork(raw,room_name,object_id,x,y,width,height,base_fr
                                                 if r.name==room_name else r for r in doc.rooms)))
     _align_inventory_icon_palettes(parse_document(result).rooms)
     ticket=(sha256(raw.encode()).hexdigest(),room_name,object_id,x,y,width,height,base_from_room,
-            tuple(sha256(data).hexdigest() for data in sources))
+            tuple(sha256(data).hexdigest() for data in sources),crop_alpha,edit_polygons,feather)
     return FullObjectArtReview(result,tuple(previews),ticket,count)
 
 
-def adopt_full_object_artwork(raw,room_name,object_id,x,y,width,height,base_from_room,sources,ticket):
-    review=prepare_full_object_artwork(raw,room_name,object_id,x,y,width,height,base_from_room,sources)
+def adopt_full_object_artwork(raw,room_name,object_id,x,y,width,height,base_from_room,sources,ticket,
+                              crop_alpha=False,edit_polygons="",feather=0):
+    review=prepare_full_object_artwork(raw,room_name,object_id,x,y,width,height,base_from_room,sources,
+                                       crop_alpha,edit_polygons,feather)
     if review.ticket!=ticket:
         raise ValueError("Bitte die aktuelle Fläche und alle Bilder erneut prüfen.")
     return review.project

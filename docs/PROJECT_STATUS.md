@@ -1129,15 +1129,54 @@ Autorentest am Produktstand b7d2e3576a371518d500f8dd6e8c2f84262c86eb;
 nativer Zeuge am Stand 857cb45a5e97411391a6ec250bb1dc9c45cd9389
 mit ausschließlich geänderter Testaufzeichnung und exakten Artefakthashes.
 
-**Nächstes Paket – Story-geführte Originalobjekte und gemalte Rätselzustände.**
-Beim tatsächlichen Sternzeichen waren neue Räume schon aus geprüften
-Story-Bildaufträgen bebilderbar. Inventar- und Zustandsbilder benötigten
-noch die manuelle Aufbereitung der hochauflösenden Originalvorlagen.
-Den normalen Autorenweg vom konkreten Story-Objekt über einen Bildauftrag,
-geprüfte Originalvorlage und passende native Bildfläche bis zum
-tatsächlich sichtbaren Inventar-/Rätselzustand zusammenhängend prüfen und
-einen erforderlichen externen technischen Zwischenweg beseitigen; bestehende
-Raumgrafik, Palette, Objektgeometrie und Verknüpfungen schützen.
+**Autorenpaket – Story-geführte Originalobjekte und gemalte Rätselzustände (#1078, abgenommen).**
+Der normale Objektbildeditor erzeugt aus dem gewählten Story-Gegenstand
+bzw. Rätselziel einen Bildauftrag und eine PNG-Referenz der tatsächlichen
+Bildfläche. Hochauflösende transparente Originale können ohne externe
+Aufbereitung auf das native Inventarbild angepasst werden. Bei einem
+gemalten Rätselzustand wird nur der ausdrücklich gewählte Bearbeitungsbereich
+übernommen, außerhalb bleibt die vorhandene Kulisse exakt erhalten.
+Vorschau, native Ressource und Herkunfts-/Inhaltshash werden ausdrücklich
+als Story-Bildfreigabe übernommen; die Freigabe ist aufhebbar, ohne das Bild
+zu löschen. Keine neuen Netzwerkaufrufe und kein Eingriff in native Exportdateien.
+
+[Modelltests und reguläres Studio](https://github.com/nauen/adventure_studio/actions/runs/53194484535/job/164727500330):
+die unbearbeitete 1536 × 1024 Original-Sternscheibe aus dem Story-Auftrag
+direkt auf die 16 × 16 native Inventarfläche eingepasst und das
+Original-Teleskopbild mit Licht und Komet aus der tatsächlichen Raumreferenz
+in zwei gezielten Bearbeitungsbereichen übernommen. Vor jeder Freigabe
+blieb das Projekt bytegleich; die beiden neuen, geprüften Story-Ressourcen
+tragen den tatsächlichen Original-PNG- und nativen Bildhash.
+Raumgemälde, Palette, bestehende Objektverknüpfungen, Figuren, Ton und
+Spielregeln unverändert. Gespeichert, erneut geöffnet und am Desktop und
+bei 430 px bytegleich exportiert. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53194484535/job/164729149272)
+spielte exakt dieses ZIP bis zum regulären Ende, einschließlich neuer
+Sternscheibe im Inventar, leuchtendem Teleskop und sichtbarem Komet,
+vier Originalgesten, Stimme, lesbaren Texten und beiden Raumkulissen.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53194484535/artifacts/18423792384)
+· [Studio-Belege](https://github.com/nauen/adventure_studio/actions/runs/53194484535/artifacts/18422734549)
+· [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53194484535/artifacts/18422389811).
+Stand e8772fc2750f5a4d4ce0f2ce77197f39b3dded59;
+Projekt-SHA256 `dde8a6a31945b03497cc44fe594f4e9c88e7e7609f92f79d5d916e6082467c15`;
+Spiel-ZIP `95687dbba0d97b2bc096f4c35d2e79c76a5719a1dab3c5cb5f328bbedd43a3bc`.
+
+**Nächstes Paket – aktueller installierbarer Studio-Releasekandidat (Phase 5).**
+Die zusammenhängenden Autorenwege sind am neuen unabhängigen
+Sternzeichen und an den drei gestalteten Referenzkapiteln praktisch
+abgenommen; ein Benutzer benötigt für die gezeigten Bild- und
+Figurenaufgaben keinen manuellen technischen Zwischenweg mehr.
+Die bisherige 5-SETUP/5-BUILD/5-RELEASE-Abnahme stammt jedoch aus dem
+Stand vor der eigentlichen Gestaltung der Originalkapitel und den neuen
+Autorenwegen. Der aktuelle Stand muss außerhalb des Entwickler-Checkouts
+installierbar und nutzbar sein. Ein aktuelles Wheel mit dokumentiertem
+Start und Compilerprofil, die vier exakt abgenommenen editierbaren
+Projekte aus normalem Studio öffnen und exportieren, den aktuellen
+Sternzeichen-Export in unverändertem ScummVM vollständig spielen.
+Bei unveränderten nativen Spieldateien bereits vorhandene Spielbelege der
+anderen drei Referenzen wiederverwenden; konkrete Abweichungen prüfen.
+Einen zentralen Download und klaren Startweg für Studio und Originalspiele
+bereitstellen. Den kreativen Vergleich und den ungeführten Ersttest
+nicht mit der technischen Freigabe verwechseln.
 
 **Gesamtprodukt: vom neuen Projekt zum gleichwertig
 gestalteten mehrraumigen Adventure.** Die drei Originalkapitel als konkrete

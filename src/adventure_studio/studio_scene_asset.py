@@ -10,6 +10,7 @@ import json
 from .image_pipeline import IndexedImage
 from .scumm_project import parse_document
 from .story import AssetRef
+from .studio_object_asset import validate_object_asset
 from .story_document import canonical_story_json, parse_story_document
 
 
@@ -59,7 +60,8 @@ def room_image_digest(room):
 
 def story_without_bound_scene_assets(story):
     """Generate the Story layout; a linked caller must validate all references."""
-    if any((a.target_kind,a.asset_kind) != ("scene","background") for a in story.assets):
+    if any((a.target_kind,a.asset_kind) not in {("scene","background"), ("item","object_sprite"),
+                                               ("puzzle","object_states")} for a in story.assets):
         raise ValueError("SCUMM exporter does not yet support versioned asset references for this resource type")
     return replace(story,assets=()) if story.assets else story
 
@@ -69,6 +71,9 @@ def validate_scene_assets(story, rooms):
     story_without_bound_scene_assets(story)
     names = {r.name:r for r in rooms}
     for ref in story.assets:
+        if ref.target_kind != "scene":
+            validate_object_asset(story, rooms, ref)
+            continue
         room = names.get(ref.target_id)
         if room is None or not room.authored_background or room_image_digest(room) != ref.digest:
             raise ValueError(f"{ref.target_id}: Die freigegebene Raumgrafik fehlt oder wurde geändert. "
