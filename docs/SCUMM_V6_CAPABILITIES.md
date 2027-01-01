@@ -143,6 +143,14 @@ sichtbar geprüfte, bestätigte Farbänderung. Der strikte Export wird
 nicht abgeschwächt. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53186806613/job/164703922596) belegt
 das vollständige Zweiraumspiel mit tatsächlicher Sprache, wiederholter
 Originalmusik, gemalter geöffneter Tür und Teleskop-/Kometenzustand.
+**Benannte editierbare Originalkostümkopie (#1077):**
+Direkte Vorschau und ausdrücklich übernommene Kopie aus anderem Studio-Projekt;
+34 Originalframes und zehn Gruppen der Fenna erhalten, Actor-Zuordnung
+und vorhandener Dialogbezug geschützt. [Normaler Figuren-/Dialogeditor,
+Desktop-/Handy-Export](https://github.com/nauen/adventure_studio/actions/runs/53190284909/job/164714039508);
+[unverändertes ScummVM, vier tatsächliche Originalgesten und Spielende](https://github.com/nauen/adventure_studio/actions/runs/53192450557/job/164720707471).
+Keine neue Grundfunktion oder zusätzliche Variantenpflicht.
+
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 

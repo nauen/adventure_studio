@@ -2,7 +2,7 @@
 from pathlib import Path
 from zipfile import ZipFile
 from hashlib import sha256
-import json,os,subprocess,sys,time,wave
+import json,os,subprocess,sys,time,wave,threading
 import numpy as np
 from PIL import ImageGrab,Image
 from adventure_studio.scumm_project import parse_document
@@ -12,7 +12,7 @@ from play_station_narrative import ArtWitness,LEFT,TOP,W,H
 from play_lighthouse_chapter import recorded_voice
 from professor_audio_witness import assert_source,RATE,FRAME
 
-def play(archive,output):
+def play(archive,output,expected_costume="FennaOriginal",gesture=None):
     output.mkdir(parents=True,exist_ok=True)
     data=output/"game";data.mkdir()
     with ZipFile(archive) as z:
@@ -27,7 +27,13 @@ def play(archive,output):
     rooms={r.name:r for r in model.rooms};start,goal=rooms["Werkraum"],rooms["Kuppel"]
     assert model.rooms[0].name=="Werkraum" and set(rooms)=={"Werkraum","Kuppel"}
     assert start.authored_background and goal.authored_background and model.ego_costume=="MaraOriginal"
-    assert w.actors["SpeakerFenna"].costume=="FennaOriginal" and w.actors["SpeakerFenna"].talk_hotspot=="Fenna"
+    assert w.actors["SpeakerFenna"].costume==expected_costume and w.actors["SpeakerFenna"].talk_hotspot=="Fenna"
+    gesture_frames=set()
+    if gesture:
+        anim=next(a for a in w.costumes[expected_costume].animations if a.name==gesture)
+        gesture_frames=set(next(d.commands for d in anim.directions if d.direction=="W"))
+        assert len(gesture_frames)>1 and any(c.animation==gesture for c in model.dialogue_animation_cues)
+    observed_gesture=set()
     targets=voice_targets(raw);assert len(targets)==1 and targets[0].sound_id
     key=next(h for h in start.hotspots if h.id=="ItemCrank")
     disc="ItemStarDisc"
@@ -86,6 +92,15 @@ def play(archive,output):
             if left+16<=x<left+304:return im,left
             _walk_click(*at((307 if x>=left+304 else 12,132)));time.sleep(3)
         raise AssertionError(f"Object at world x{x} never enters viewport")
+    def art_ready(im,r):
+        left=world_offset(im,r)
+        if left is None:return False
+        # The native pixel-dissolve can already satisfy camera matching
+        # before filling the final strips or redrawing the action bar.
+        # Wait for the same complete art predicate used by the witness.
+        return (all(w.close(im[38:65:3,off:off+8:2],w.back[r.name][38:65:3,left+off:left+off+8:2]).mean()>.65
+                    for off in range(0,320,8)) and
+                np.count_nonzero(w.close(im[156:200,:150],np.array((243,219,183)),8))>60)
     def check_art(im,r):
         left=world_offset(im,r);assert left is not None
         for off in range(0,320,8):
@@ -98,7 +113,7 @@ def play(archive,output):
         process=subprocess.Popen(["scummvm","--subtitles","--no-aspect-ratio","--scale-factor=2",
                 "--config="+str(output.resolve()/"scummvm.ini"),"--path="+str(data.resolve()),"tentacle"],stdout=log,stderr=subprocess.STDOUT,env=env)
         try:
-            first=wait("werkraum-original",lambda im:world_offset(im,start) is not None,40)
+            first=wait("werkraum-original",lambda im:art_ready(im,start),40)
             check_art(first,start);assert w.actor(first,"SpeakerFenna",left=world_offset(first,start),goal=208)
             assert w.slot(first,key.id) is None
             assert w.close(first[151:198,270:315],np.array((32,42,51)),5).mean()>.90
@@ -117,6 +132,21 @@ def play(archive,output):
             click((55,188))
             xy=at((208-left,116));subprocess.run(["xdotool","mousemove","--sync",str(xy[0]),str(xy[1])],check=True)
             time.sleep(.65);grab("fenna-hover");begin=mark()
+            # Capture the fast, once-only named animation independently of
+            # slow camera/actor analysis and PNG compression. Earlier
+            # witness observed the final key2 pose but missed the short
+            # transitions at dialogue onset.
+            gesture_trace=[];gesture_stop=threading.Event();gesture_errors=[]
+            if gesture:
+                def trace():
+                    try:
+                        while not gesture_stop.is_set():
+                            frame=ImageGrab.grab(xdisplay=os.environ["DISPLAY"])
+                            pixels=np.asarray(frame.convert("RGB"),np.int16)[TOP:TOP+2*H:2,LEFT:LEFT+2*W:2].copy()
+                            gesture_trace.append((time.monotonic(),pixels))
+                            gesture_stop.wait(.025)
+                    except BaseException as exc:gesture_errors.append(exc)
+                gesture_thread=threading.Thread(target=trace,daemon=True);gesture_thread.start()
             subprocess.run(["xdotool","click","1"],check=True);time.sleep(.4);park()
             best=0;box=None;owned=False;until=time.monotonic()+15
             while time.monotonic()<until:
@@ -129,7 +159,30 @@ def play(archive,output):
                 if w.slot(im,key.id) is not None:owned=True
                 time.sleep(.16)
             audio=read(begin);retain("fenna-voice",audio)
+            if gesture:
+                gesture_stop.set();gesture_thread.join(timeout=5)
+                assert not gesture_thread.is_alive() and not gesture_errors,gesture_errors
+                # Evaluate the real high-frequency native trace after the
+                # dialogue so no analysis can cause missing animation frames.
+                print("Independent native gesture samples:",len(gesture_trace),flush=True)
+                seen_pixels=set()
+                for sec,frame in gesture_trace:
+                    left=world_offset(frame,start)
+                    if left is None:continue
+                    x=208-left
+                    if not 22<=x<298:continue
+                    digest=sha256(frame[80:135,x-22:x+23].tobytes()).digest()
+                    if digest in seen_pixels:continue
+                    seen_pixels.add(digest)
+                    pose=w.actor(frame,"SpeakerFenna",left=left,goal=208)
+                    if pose and pose["frame"] in gesture_frames and pose["frame"] not in observed_gesture:
+                        observed_gesture.add(pose["frame"])
+                        Image.fromarray(frame.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/f"scummvm-fenna-gesture-{len(observed_gesture):02d}.png")
+                        print("Captured named gesture pose",pose["frame"],pose["score"],flush=True)
+                result["actual_named_gesture_frames"]=sorted(observed_gesture)
             assert recorded_voice(voc,audio) and owned and best>120 and box[0]>2 and box[2]<318,(owned,best,box)
+            if gesture:
+                assert len(observed_gesture)>=2,("named gesture not visible",observed_gesture)
             result.update({"voice_source_matched":True,"caption_pixels":best,"caption_box":box,"gift_after_visible_dialogue":True})
             im,left=seek_world(center);assert w.slot(im,key.id) is not None
             click((108,160));click(w.slot(im,key.id));click((center-left,door.y+door.height//2));park()
@@ -147,8 +200,9 @@ def play(archive,output):
             if arrived is None:
                 assert opened is not None,"Painted open passage was not visible"
                 left=world_offset(opened,start);_walk_click(*at((center-left,door.y+door.height//2)))
-                arrived=wait("sternkuppel-arrival",lambda im:world_offset(im,goal) is not None,40)
+                arrived=wait("sternkuppel-arrival",lambda im:art_ready(im,goal),40)
             result["door_open_visible"]=opened is not None
+            if not art_ready(arrived,goal):arrived=wait("sternkuppel-settled",lambda im:art_ready(im,goal),40)
             check_art(arrived,goal);assert w.slot(arrived,disc) is None and w.object_state(arrived,disc,1)
             assert w.object_state(arrived,scope,1) and process.poll() is None
             result["dome_music"]=room_music("KuppelScore")
@@ -170,4 +224,4 @@ def play(archive,output):
             if process.poll() is None:process.terminate();process.wait(timeout=8)
             (output/"completed.json").write_text(json.dumps(result,indent=2))
     pcm.unlink(missing_ok=True)
-if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]))
+if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]),*sys.argv[3:])
