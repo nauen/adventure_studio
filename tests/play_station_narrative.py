@@ -78,10 +78,11 @@ class ArtWitness:
         best=(0.,None)
         for row in range(2):
             for col in range(4):
-                x,y=160+40*col+(40-h.width)//2,160+16*row
+                # Road common.scc slots use 20px vertical spacing, not the 16px icon height.
+                x,y=160+40*col+(40-h.width)//2,160+20*row
                 region=im[y:y+h.height,x:x+h.width][usable]
                 score=float(self.close(region,ink).mean())
-                if score>best[0]:best=(score,(180+40*col,168+16*row))
+                if score>best[0]:best=(score,(180+40*col,168+20*row))
         return best[1] if best[0]>=.65 else None
     def actor(self,im,identity,left=0,goal=None,signal_only=False):
         a=self.actors[identity];c=self.costumes[a.costume]
