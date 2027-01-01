@@ -910,19 +910,53 @@ Studio-SHA256 `716f097ed461fad8d29303816565998020b71bd21572363d236106acc4f6b172`
 Spiel-ZIP `565f8a271f49ffcd9a951be8f6fb6b0183ac6f6c5661764fbcac071779041077`.
 Kein unabhängiger ungeführter Ersttest oder künstlerischer Gesamtvergleich behauptet.
 
-**Nächstes Paket – eine zusammenhängende Rätselkette mit tragbarem
-Ergebnis.** Der normale Story-Editor kann Inventar aus Raumaufnahmen,
-Rezepten oder NPC-Dialogen erzeugen. Eine gewöhnliche Aufnahme ist im
-Story-Solver aber unmittelbar beim Betreten des Raums verfügbar; ein
-gelöstes Rätsel kann dort noch keinen neuen Gegenstand als Belohnung
-freischalten. Die vorhandenen nativen Inventaraktionen allein bilden diese
-Abhängigkeit im Story-Solver nicht ab. Der Spieler soll das Logbuch erst
-nach Öffnen der Truhe erhalten, zurück zum Kai tragen und dort einen
-konkreten Folgehinweis nutzen. Bestehende native Pickup-/Zustandsregeln
-und den regulären Vorschau-, Speicher-, Export- und Spielweg verwenden.
-Der neue finale Ort darf die vorhandene Story und Grafik nicht beschädigen.
-Abnahme: kein Logbuch vor Lösung, erhaltenes und verwendetes Logbuch,
-echter Rückweg, nachvollziehbarer Abschluss im unveränderten ScummVM.
+**Autorenpaket – tragbare Rätselbelohnung und zusammenhängende
+Rätselkette (#1072, abgenommen).** Der gewöhnliche Rätsel-Editor legt
+einen Inventargegenstand als Belohnung nach Lösung des Quellrätsels an;
+im Gegenstände-Editor bleibt seine Quelle sichtbar und änderbar.
+Der Story-Solver behandelt die Belohnung nicht als frei aufnehmbaren
+Gegenstand. Der native Export vergibt sie beim erfolgreichen Use
+genau einmal. Unsichtbare Belohnungen sind im Raum nicht anklickbar,
+auch wenn ihre Bildfläche über der Truhe liegt. Eine Änderung des
+Spielziels verwendet die bereits authorierten Raumgrößen; bisherige
+Bilder, Laufbereiche und Weg-IDs bleiben erhalten. Gespeicherte
+abweichende Layoutbreiten werden explizit wiederhergestellt, ältere
+unmarkierte Projekte behalten ihren bisherigen Ladeweg.
+
+[20 gezielte Modell-/Exporttests](https://github.com/nauen/adventure_studio/actions/runs/53152907731/job/164595910290);
+[eigene Logbuchgrafik und bemalte Karte im gewöhnlichen Studio](https://github.com/nauen/adventure_studio/actions/runs/53149938542/artifacts/18405797425).
+[Abschließende Studio-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53152907731/job/164596191354):
+exakt zuvor authoriertes Projekt wieder geöffnet, die Figur neben
+statt über die Karte gestellt, gespeichert, auf 430 px wieder geöffnet
+und bytegleich exportiert. [Stock-ScummVM-Endlauf](https://github.com/nauen/adventure_studio/actions/runs/53152907731/job/164597210132):
+Fennas tatsächliche Stimme und Schlüssel, Bild/Musik erhalten; Logbuch
+vor Öffnung nicht verfügbar, Schlüssel öffnet die sichtbare Truhe,
+Logbuch im Inventar, echter Rückweg zum Kai und tatsächlicher Einsatz
+an der gemalten Hafenkarte mit geändertem Bild und lesbarem
+zweizeiligem Abschluss (812 Pixel); reguläres Spielende.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53152907731/artifacts/18407467150)
+· [Spielbilder, Audio und Abschlussbericht](https://github.com/nauen/adventure_studio/actions/runs/53152907731/artifacts/18406952418).
+Projekt-SHA256 `225e3199030344620634e8fe46d243a35c1ee16bb091756d93e3e1773812e1da`;
+Spiel-ZIP `20975a3747cf7ea35fdfee3784dcba160d249cfb7ddc6682b699937f6ffd1ba1`.
+Dies belegt die gekoppelte Autorenfunktion, nicht einen ungeführten
+Ersttest oder den künstlerischen Gesamtvergleich.
+
+**Nächstes Paket – das tatsächliche Spielende im normalen Studio
+inszenieren.** Die Rätselkette endet bisher mit „Fenna kann jetzt die
+Fähre warnen“, aber das Spiel zeigt keine wirkliche Warnung. Auf
+Quellcodeebene ist das von der Story erzeugte lokale Ende geschützt:
+der native Interaktionseditor blendet es aus, die Modellvalidierung
+verbietet einen parallel authorierten Ablauf am selben Ziel. Autoren
+können daher den bestehenden Story-Abschluss nicht mit dem ansonsten
+vorhandenen visuellen Regie-/Interaktionseditor gestalten. Einen
+ausdrücklich übernommenen lokalen Abschluss mit den vorhandenen
+Regieaktionen bearbeiten und den unverzichtbaren terminalen Schritt
+sowie die Rätselvoraussetzung erhalten. An der „Nachtwache“ eine
+sichtbare, animierte Warnung und Reaktion authorieren; die bereits
+gestaltete Truhe, tragbares Logbuch, Kartenvergleich und Rückweg
+unverändert erhalten. Speichern, Wiederöffnung, bytegleicher Export
+und derselbe tatsächlich ausgelöste Abschluss in unverändertem ScummVM
+sind Pflichtbelege. Keine neue Engine oder isolierte Variantenmatrix.
 
 **Gesamtprodukt: vom neuen Projekt zum gleichwertig
 gestalteten mehrraumigen Adventure.** Die drei Originalkapitel als konkrete

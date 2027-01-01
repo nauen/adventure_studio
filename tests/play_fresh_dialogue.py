@@ -12,7 +12,7 @@ from play_station_narrative import ArtWitness,LEFT,TOP,W,H
 from play_lighthouse_chapter import recorded_voice
 from professor_audio_witness import assert_source,RATE,FRAME
 
-def play(archive,output,logbook=False):
+def play(archive,output,logbook=False,reward=False):
     output.mkdir(parents=True,exist_ok=True)
     data=output/"game";data.mkdir()
     with ZipFile(archive) as z:
@@ -150,6 +150,10 @@ def play(archive,output,logbook=False):
                 assert process.poll() is None and w.in_room(initial,GOAL)
                 assert w.object_state(initial,obj,1) and w.slot(initial,key.id) is not None
                 assert goal.goal_text is None
+                if reward:
+                    assert w.slot(initial,"ItemLogbuch") is None
+                    assert not w.object_state(initial,"ItemLogbuch",1)
+                    result["reward_hidden_before_solution"]=True
                 # The Look response clues the same key without a walkthrough.
                 click((55,174));click(w.target(obj))
                 # The fixed actor caption overlaps the original upper camera
@@ -221,6 +225,54 @@ def play(archive,output,logbook=False):
                     time.sleep(.12)
                 assert payoff is not None,"No simultaneous painted open chest and readable earned ending"
                 assert w.slot(payoff,key.id) is not None
+                if reward:
+                    book="ItemLogbuch";chart="DoorLocalHafenkarte";back="Back2"
+                    assert process.poll() is None
+                    obtained=wait("logbuch-inventar",lambda frame:cabin(frame) and w.slot(frame,book) is not None,15)
+                    assert w.object_state(obtained,obj,2)
+                    result["reward_received_after_solution"]=True
+                    returned=wait("logbuch-vor-rueckweg",lambda frame:cabin(frame) and caption(frame,True)<35,20)
+                    assert w.slot(returned,book) is not None
+                    _walk_click(*at(w.target(back)))
+                    home=wait("logbuch-am-kai",lambda im:w.in_room(im,START),40)
+                    point=w.slot(home,book);assert point is not None
+                    result["native_return_with_reward"]=True
+                    left=w.camera(home,START);assert left is not None
+                    assert w.object_state(home,chart,1,left)
+                    # Compare the portable book against the actual painted chart.
+                    click((108,160));click(point);click(w.target(chart,left))
+                    def harbor_caption(frame):
+                        world=w.back[START]
+                        xx,yy=np.meshgrid(np.arange(5,316,9),[80,104,112,120,128])
+                        xx=xx.ravel();yy=yy.ravel();lefts=np.arange(world.shape[1]-320+1)
+                        scores=w.close(world[yy[None,:],xx[None,:]+lefts[:,None]],frame[yy,xx][None,:]).mean(axis=1)
+                        best=int(np.argmax(scores))
+                        if scores[best]<.76:return 0,None,False
+                        offset=int(lefts[best])
+                        state_ok=w.object_state(frame,chart,2,offset)
+                        top=frame[:72]
+                        added=w.close(top,ego_ink,10)&~w.close(top,world[:72,offset:offset+320],18)
+                        added[:10]=False
+                        return int(np.count_nonzero(added)),offset,state_ok
+                    deadline=time.monotonic()+25
+                    finish=None
+                    best_chart_caption=0
+                    while time.monotonic()<deadline and process.poll() is None:
+                        frame=grab("hafenkarte-state-sample")
+                        count,left,state_ok=harbor_caption(frame)
+                        if count>best_chart_caption:
+                            best_chart_caption=count
+                            Image.fromarray(frame.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-hafenkarte-caption-best.png")
+                            print("Native chart caption pixels:",count,"visible state:",state_ok,flush=True)
+                        if count>90 and state_ok:
+                            finish=frame
+                            result["linked_goal_caption_pixels"]=count
+                            Image.fromarray(frame.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-hafenkarte-payoff.png")
+                            break
+                        time.sleep(.12)
+                    assert finish is not None,"No actual resolved chart image and readable final payoff"
+                    assert w.slot(finish,book) is not None
+                    result["portable_reward_used_at_linked_goal"]=True
                 # Existing terminal native EndGame yields a clean interpreter
                 # exit after the caption, rather than an entry-room ending.
                 process.wait(timeout=20)
@@ -235,4 +287,6 @@ def play(archive,output,logbook=False):
             (output/"completed.json").write_text(json.dumps(result,indent=2))
     pcm.unlink(missing_ok=True)
 START,GOAL="StartKai","GoalKajute"
-if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]),len(sys.argv)>3 and sys.argv[3]=="logbook")
+if __name__=="__main__":
+    mode=sys.argv[3] if len(sys.argv)>3 else ""
+    play(Path(sys.argv[1]),Path(sys.argv[2]),mode in ("logbook","reward"),mode=="reward")

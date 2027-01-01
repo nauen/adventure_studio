@@ -1912,7 +1912,8 @@ def document_dict(document: GameDocument) -> dict:
                            **({"unlock_walkbox": r.unlock_walkbox} if r.unlock_walkbox is not None else {}),
                            **({"reversible_walkbox": True} if r.reversible_walkbox else {}),
                            **({"consume_item": True} if r.consume_item else {}),
-                           **({"authored": True} if r.authored else {})}
+                           **({"authored": True} if r.authored else {}),
+                           **({"reward_items": list(r.reward_items)} if r.reward_items else {})}
                           for r in room.use_rules],
             "demo_walk_to_x": room.demo_walk_to_x,
             "goal_text": room.goal_text,
@@ -4878,7 +4879,7 @@ def parse_document(source: str) -> GameDocument:
         rules = []
         for item in room["use_rules"]:
             r = _only(item, {"item_id", "target_id", "response", "hide_target", "destination_room",
-                             "open_target", "requires_inventory", "unlock_walkbox", "reversible_walkbox", "consume_item", "authored"},
+                             "open_target", "requires_inventory", "unlock_walkbox", "reversible_walkbox", "consume_item", "authored", "reward_items"},
                       {"item_id", "target_id", "response", "hide_target", "destination_room",
                        "open_target", "requires_inventory"})
             if type(r["hide_target"]) is not bool or type(r["open_target"]) is not bool:
@@ -4893,7 +4894,11 @@ def parse_document(source: str) -> GameDocument:
                 raise ValueError("Use item consumption flag must be boolean")
             if "unlock_walkbox" in r and (type(r["unlock_walkbox"]) is not int or r["unlock_walkbox"] < 1):
                 raise ValueError("Walkbox unlock must be a positive native box index")
-            rules.append(UseRule(**{**r, "requires_inventory": tuple(r["requires_inventory"])}))
+            rewards = r.get("reward_items", [])
+            if not isinstance(rewards, list) or not all(isinstance(item_id, str) for item_id in rewards):
+                raise ValueError("Use reward IDs must be a list of strings")
+            rules.append(UseRule(**{**r, "requires_inventory": tuple(r["requires_inventory"]),
+                                    "reward_items": tuple(rewards)}))
         if not isinstance(room["palette"], list):
             raise ValueError("Palette must be a list")
         native_boxedit = None

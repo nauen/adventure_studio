@@ -249,7 +249,8 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
     return tuple(hotspot for group in objects for hotspot in group), tuple(rules)
 
 
-def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = None) -> GameDocument:
+def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = None, *,
+                           room_widths=None) -> GameDocument:
     """Compile item-and-door room graphs, never story-authored scripts."""
     verify_story(story)
     if story.assets:
@@ -311,6 +312,9 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     referenced = {item for puzzle in story.puzzles for item in puzzle.requires}
     by_id = {i.id: i for i in story.items}
 
+    def puzzle_rewards(puzzle):
+        return tuple(i.id for i in story.items if i.given_by_puzzle == puzzle.id)
+
     def inventory_ref(item, scene_id):
         return item.id if item.scene_id == scene_id else f"{item.scene_id}::{item.id}"
 
@@ -344,9 +348,9 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     extra_palette = _INVENTORY_EXTRA_PALETTE[:max(0, inventory_count - len(_PICKUP_COLORS))]
     for scene_id in route:
         goal = scene_id == goal_room
-        outgoing = room_exit_layout(story, scene_id)
+        outgoing = room_exit_layout(story, scene_id, room_widths=room_widths)
         room_local_puzzles = tuple(p for p in local_puzzles if p.scene_id == scene_id)
-        width = preview_room_width(story, scene_id)
+        width = preview_room_width(story, scene_id, room_widths)
         decorations = [i for i in story.items if i.role == "decoration" and i.scene_id == scene_id]
         hotspots = [RoomHotspot(i.id, _text(i.name), _text(i.description),
                                 *_item_xy(story, i.id, index, 160, 40, width), 16, 16,
@@ -354,7 +358,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                     for index, i in enumerate(decorations)]
         actors, talk_rules = _character_dialogue_objects(story, scene_id, width)
         hotspots.extend(actors)
-        for incoming, label, (x, y) in room_return_layout(story, scene_id):
+        for incoming, label, (x, y) in room_return_layout(story, scene_id, room_widths=room_widths):
             hotspots.append(RoomHotspot(back_ids[incoming.id], _text(label), "Back to previous room.",
                                         x, y, 16, 16, False,
                                         _sprite(1, 4) if (not incoming.requires
@@ -396,11 +400,13 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                 UseRule(inventory_ref(pickups_by_puzzle[p.id][0], scene_id),
                         door_ids[p.id], _text(p.title), open_target=True,
                         requires_inventory=tuple(inventory_ref(item, scene_id)
-                                                 for item in pickups_by_puzzle[p.id][1:]))
+                                                 for item in pickups_by_puzzle[p.id][1:]),
+                        reward_items=puzzle_rewards(p))
                 for p, _, _ in outgoing if p.requires) + tuple(
                            UseRule(inventory_ref(local_pickups[p.id][0], scene_id), f"DoorLocal{p.id}",
                                    _text(p.title), open_target=True,
-                                   requires_inventory=tuple(inventory_ref(item, scene_id) for item in local_pickups[p.id][1:]))
+                                   requires_inventory=tuple(inventory_ref(item, scene_id) for item in local_pickups[p.id][1:]),
+                                   reward_items=puzzle_rewards(p))
                            for p in room_local_puzzles if p.requires),
             goal_text=_text(final.title) if goal else None,
             combine_rules=tuple(CombineRule(inventory_ref(by_id[r.ingredients[0]], scene_id),
@@ -434,7 +440,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         for index, character in enumerate(characters):
             actor_id = f"Speaker{character.id}"
             if actor_id in active_speakers:
-                x, y = automatic_position(index, 185, 35, preview_room_width(story, scene_id), 110)
+                x, y = automatic_position(index, 185, 35, preview_room_width(story, scene_id, room_widths), 110)
                 speaker_actors.append(ActorAsset(actor_id, figure.name, scene_id,
                                                  x, max(0, y - 40),
                                                  display_name=_text(character.name)))

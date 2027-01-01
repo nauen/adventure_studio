@@ -25,7 +25,8 @@ class DeterministicStoryImageProvider:
     """Offline source preserving existing fixture bytes and palettes."""
 
     def generate(self, request: ImageRequest) -> IndexedImage:
-        if request.height != 200 or request.width not in (320, 640):
+        # Native v6 authored backgrounds use 8-pixel strips up to 3280 px.
+        if request.height != 200 or not 320 <= request.width <= 3280 or request.width % 8:
             raise ValueError("Unsupported fixture room geometry")
         is_goal = request.asset_id.endswith("-goal")
         return IndexedImage(_room_pixels(request.width, is_goal), _PALETTE,

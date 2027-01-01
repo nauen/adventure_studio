@@ -47,6 +47,7 @@ class Item:
     given_by: str | None = None  # receive on speaking to this local character
     keep_unreferenced: bool = False  # intentional inventory item, even without a puzzle
     given_on_choice: str | None = None  # optional answer whose completed reply grants the gift
+    given_by_puzzle: str | None = None  # one-time reward of a successful inventory puzzle
 
 
 @dataclass(frozen=True)
@@ -260,6 +261,12 @@ def validate_story(story: Story) -> None:
                 or (dialogue.topic_title is None and dialogue.requires_inventory)):
             raise ValueError(f"Dialogthema benötigt ein bestehendes Hauptgespräch: {dialogue.id}")
     for item in items.values():
+        if item.given_by_puzzle is not None:
+            source = puzzles.get(item.given_by_puzzle) if isinstance(item.given_by_puzzle, str) else None
+            if (item.role != "pickup" or source is None or source.scene_id != item.scene_id
+                    or not source.requires or item.id in source.requires
+                    or item.given_by is not None or item.given_on_choice is not None):
+                raise ValueError(f"Ungültige Inventarbelohnung eines Rätsels: {item.id}")
         if item.given_by is not None:
             giver = characters.get(item.given_by) if isinstance(item.given_by, str) else None
             if (item.role != "pickup" or giver is None or giver.scene_id != item.scene_id
@@ -392,7 +399,7 @@ def compile_story(story: Story) -> Project:
     state.update({f"puzzle.{p.id}": False for p in story.puzzles})
     actions = []
     for item in story.items:
-        if item.role == "pickup" and item.given_by is None:
+        if item.role == "pickup" and item.given_by is None and item.given_by_puzzle is None:
             actions.append(Action(f"take:{item.id}", f"Nimm {item.name}",
                                   (Condition(f"scene.{item.scene_id}"), Condition(f"picked.{item.id}", False)),
                                   (Effect(f"item.{item.id}", True), Effect(f"picked.{item.id}", True))))
@@ -430,6 +437,9 @@ def compile_story(story: Story) -> Project:
         effects = [Effect(f"puzzle.{puzzle.id}", True)]
         if puzzle.opens_scene_id is not None:
             effects.append(Effect(f"scene.{puzzle.opens_scene_id}", True))
+        for item in story.items:
+            if item.given_by_puzzle == puzzle.id:
+                effects.extend((Effect(f"item.{item.id}", True), Effect(f"picked.{item.id}", True)))
         actions.append(Action(f"solve:{puzzle.id}", puzzle.title,
                               (Condition(f"scene.{puzzle.scene_id}"), Condition(f"puzzle.{puzzle.id}", False),
                                *(Condition(f"item.{item_id}") for item_id in puzzle.requires)),

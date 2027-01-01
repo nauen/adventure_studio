@@ -198,7 +198,10 @@ def item_giver_fields(raw: str, item_id: str) -> dict:
     speakers = {n.speaker_id for d in story.dialogues for n in story.dialogue_nodes
                 if n.id == d.entry_node_id and d.scene_id == item.scene_id}
     choices = [("Im Raum aufnehmen", "")] + [(c.name, c.id) for c in story.characters if c.id in speakers]
-    return {"choices": choices, "value": item.given_by or "", "interactive": True}
+    choices += [(f"Rätsel lösen: {p.title} · {p.id}", "puzzle:"+p.id)
+                for p in story.puzzles if p.scene_id==item.scene_id and p.requires]
+    value = "puzzle:"+item.given_by_puzzle if item.given_by_puzzle else item.given_by or ""
+    return {"choices": choices, "value": value, "interactive": True}
 
 
 def item_reward_choice_fields(raw: str, item_id: str, giver_id: str | None = None) -> dict:
@@ -332,27 +335,32 @@ def prepare_native_story_position(story_raw: str, native_raw: str, room: str,
     return prepare_proposal(story_raw, edit)
 
 
-def position_fields(raw: str, item_id: str) -> tuple[int, int]:
+def authored_room_widths(native_raw=None, linked=True):
+    return ({room.name: room.geometry.room_width for room in parse_document(native_raw).rooms
+             if room.authored_background} if native_raw and linked else None)
+
+
+def position_fields(raw: str, item_id: str, room_widths=None) -> tuple[int, int]:
     if not item_id:
         return 0, 0
     try:
-        return item_position(raw, item_id)
+        return item_position(raw, item_id, room_widths=room_widths)
     except ValueError:
         position = next((p for p in parse_story_document(raw).placements if p.item_id == item_id), None)
         return (position.x, position.y) if position else (0, 0)
 
 
-def position_context_label(raw: str, item_id: str) -> str:
+def position_context_label(raw: str, item_id: str, room_widths=None) -> str:
     if not item_id:
         return ""
-    x,y=position_fields(raw,item_id)
+    x,y=position_fields(raw,item_id,room_widths)
     return f"{item_id}: {x},{y}"
 
 
-def render_scene(raw: str, scene_id: str):
+def render_scene(raw: str, scene_id: str, room_widths=None):
     from PIL import Image, ImageDraw
 
-    width, height, pixels, palette, hotspots = scene_preview(raw, scene_id)
+    width, height, pixels, palette, hotspots = scene_preview(raw, scene_id, room_widths=room_widths)
     image = Image.frombytes("P", (width, height), pixels)
     image.putpalette([component for rgb in palette for component in rgb]
                      + [0] * (3 * (256 - len(palette))))
@@ -364,20 +372,20 @@ def render_scene(raw: str, scene_id: str):
     return image
 
 
-def safe_render_scene(raw: str, scene_id: str):
+def safe_render_scene(raw: str, scene_id: str, room_widths=None):
     try:
-        return render_scene(raw, scene_id)
+        return render_scene(raw, scene_id, room_widths)
     except (ValueError, ImportError):
         return None  # Authoring data is valid, but SCUMM preview is unavailable.
 
 
-def catalog_view(raw: str):
+def catalog_view(raw: str, room_widths=None):
     """Shared overview after load and after each confirmed edit."""
     catalog = story_catalog(raw)
     gallery = []
     for scene_id, title, _chapter, _description in catalog.scenes:
         try:
-            gallery.append((render_scene(raw, scene_id), f"{title} ({scene_id})"))
+            gallery.append((render_scene(raw, scene_id, room_widths), f"{title} ({scene_id})"))
         except (ValueError, ImportError):
             # The story bible may contain scenes not yet supported by the
             # deliberately bounded SCUMM adapter. Core installs also omit PIL.
@@ -420,7 +428,8 @@ def make_app():
         raise RuntimeError("Gradio ist nicht installiert: pip install -e '.[studio]'") from exc
 
     initial = canonical_story_json(parse_story_document(EXAMPLE.read_text(encoding="utf-8")))
-    def selectors(raw: str):
+    def selectors(raw: str, native_raw=None, linked=True):
+        room_widths = authored_room_widths(native_raw, linked)
         view = describe_story(raw)
         scene = view.scenes[0][0]
         item = view.items[0][0] if view.items else None
@@ -445,12 +454,12 @@ def make_app():
                 *scene_fields(raw, scene), *item_fields(raw, item or ""),
                 gr.update(**item_giver_fields(raw, item or "")),
                 gr.update(**item_reward_choice_fields(raw, item or "")),
-                *puzzle_editor(raw, puzzle or ""), *position_fields(raw, selected_object or ""),
-                position_context_label(raw,selected_object or ""), safe_render_scene(raw, scene),
+                *puzzle_editor(raw, puzzle or ""), *position_fields(raw, selected_object or "", room_widths),
+                position_context_label(raw,selected_object or "",room_widths), safe_render_scene(raw, scene,room_widths),
                 gr.update(choices=[(f"{n.speaker_id}: {n.text[:48]}", n.id) for n in dialogue_nodes],
                           value=node_id),
                 dialogue_line_fields(raw, node_id or ""),
-                gr.update(**dialogue_speaker_fields(raw, node_id or "")), node_id or "", *catalog_view(raw),
+                gr.update(**dialogue_speaker_fields(raw, node_id or "")), node_id or "", *catalog_view(raw,room_widths),
                 gr.update(choices=recipe_labels, value=selected_recipe),
                 *recipe_editor(raw, selected_recipe),
                 gr.update(choices=[(title, id_) for id_, title in view.scenes], value=scene),
@@ -496,10 +505,10 @@ def make_app():
             raise gr.Error("Wähle auch den Gegenstand, der am Rätsel benutzt wird.")
         return propose(change_puzzle, raw, puzzle_id, title, (key, *(carried or ())) if key else (), target_name, target_description)
 
-    def propose_position(raw, item_id, x, y, native_raw=None, loaded=None, scene_id=None):
+    def propose_position(raw, item_id, x, y, native_raw=None, loaded=None, scene_id=None, linked=True):
         if item_id not in {identity for _, identity in room_items(raw, scene_id)}:
             raise gr.Error("Bitte ein Objekt der gewählten Szene laden.")
-        expected = position_context_label(raw,item_id)
+        expected = position_context_label(raw,item_id,authored_room_widths(native_raw,linked))
         if loaded not in (expected, "Entwurf geladen – " + expected):
             raise gr.Error("Bitte auf die geladenen Koordinaten des gewählten Objekts warten.")
         if x is None or y is None or int(x) != x or int(y) != y:
@@ -509,21 +518,21 @@ def make_app():
         return propose(change_position, raw, item_id, int(x), int(y))
 
 
-    def choose_pixel(raw, scene_id, item_id, evt: gr.SelectData):
+    def choose_pixel(raw, scene_id, item_id, native_raw, linked, evt: gr.SelectData):
         if not item_id or item_id not in {id_ for _, id_ in room_items(raw, scene_id)}:
             raise gr.Error("Bitte zuerst ein sichtbares Objekt aus dieser Szene auswählen")
         if not isinstance(evt.index, (tuple, list)) or len(evt.index) != 2:
             raise gr.Error("Keine Pixelkoordinate ermittelt")
         x, y = evt.index
-        width, height, *_ = scene_preview(raw, scene_id)
+        width, height, *_ = scene_preview(raw, scene_id,room_widths=authored_room_widths(native_raw,linked))
         return max(0, min(int(x), width - 16)), max(0, min(int(y), height - 16))
 
-    def confirm(raw, proposal):
+    def confirm(raw, proposal, native_raw=None, linked=True):
         if proposal is None:
             raise gr.Error("Bitte zuerst eine Änderung prüfen")
         try:
             updated = accept_proposal(raw, proposal)
-            return (updated, None, *selectors(updated),
+            return (updated, None, *selectors(updated,native_raw,linked),
                     "ÜBERNOMMEN:\n" + report_text(proposal.edit.report))
         except ValueError as error:
             raise gr.Error(str(error)) from error
@@ -1306,7 +1315,7 @@ def make_app():
             native_choices = native_selectors(native_raw)
             use_form = native_use_fields(native_raw, native_choices[0]["value"],
                                          native_choices[1]["value"], None, None)
-            return (story_raw, None, *selectors(story_raw), "Gemeinsames Studio-Projekt geladen",
+            return (story_raw, None, *selectors(story_raw,native_raw), "Gemeinsames Studio-Projekt geladen",
                     native_raw, True, *native_choices,
                     "Story, Actors, Costumes und Interaktionen gemeinsam geladen",
                     gr.update(choices=dialogue_speaking_template_choices(native_raw), value=None), None,
@@ -1470,7 +1479,7 @@ def make_app():
             item_name = gr.Textbox(label="Name")
             item_description = gr.Textbox(label="Beschreibung", lines=3)
             save_item = gr.Button("Gegenstandsänderung prüfen")
-            item_giver = gr.Dropdown(label="Erhalt durch NPC-Gespräch (leer: im Raum aufnehmen)", elem_id="story-item-giver")
+            item_giver = gr.Dropdown(label="Inventarquelle (Raum, Gespräch oder Rätsel)", elem_id="story-item-giver")
             item_reward_choice = gr.Dropdown(label="Übergabe nach dieser Antwort (optional)", elem_id="story-item-reward-choice",
                                              info="Der Gegenstand bleibt bis zum Abschluss der gewählten Antwort verborgen.")
             save_item_giver = gr.Button("Inventarquelle prüfen", elem_id="story-item-giver-save")
@@ -1518,6 +1527,14 @@ def make_app():
             puzzle_target_name = gr.Textbox(label="Objektname", info="Leer: Rätseltitel verwenden.", visible=False)
             puzzle_target_description = gr.Textbox(label="Objektbeschreibung", info="Leer: Rätseltitel verwenden.", visible=False)
             save_puzzle = gr.Button("Rätseländerung prüfen")
+            with gr.Accordion("Neuen Gegenstand als Rätselbelohnung anlegen", open=False, elem_id="story-puzzle-reward"):
+                gr.Markdown("Wähle oben das Quellrätsel. Die Spielfigur erhält den neuen Inventargegenstand erst nach seiner Lösung. "
+                            "Der Story-Solver berücksichtigt diese Abhängigkeit; der Gegenstand kann danach andere Rätsel freischalten. "
+                            "Gestalte sein Inventarbild wie gewohnt im Objekteditor.")
+                puzzle_reward_id = gr.Textbox(label="Stabile Gegenstands-ID", elem_id="story-puzzle-reward-id")
+                puzzle_reward_name = gr.Textbox(label="Name der Belohnung", elem_id="story-puzzle-reward-name")
+                puzzle_reward_description = gr.Textbox(label="Beschreibung der Belohnung", elem_id="story-puzzle-reward-description")
+                puzzle_reward_preview = gr.Button("Rätselbelohnung prüfen", elem_id="story-puzzle-reward-preview")
             with gr.Accordion("Neues örtliches Rätsel anlegen", open=False, elem_id="story-new-local-puzzle"):
                 gr.Markdown("Wähle einen Raum und den Gegenstand, mit dem die Spielfigur das neue Rätsel löst. "
                             "Die Spielfigur erhält einen eigenen Interaktionspunkt, dessen Position und Bilder du im Raumeditor gestaltest. "
@@ -3147,28 +3164,31 @@ def make_app():
         story_file.change(load_and_clear, inputs=[story_file, language_expansion],
                           outputs=[state, pending, *refreshed, report], concurrency_id=story_review_queue)
         scene_select.input(scene_fields, inputs=[state, scene_select], outputs=[scene_title, scene_description])
-        scene_select.input(safe_render_scene, inputs=[state, scene_select], outputs=[preview])
-        def update_room_objects(raw, scene_id):
+        scene_select.input(lambda raw,sid,native,linked: safe_render_scene(raw,sid,authored_room_widths(native,linked)),
+                           inputs=[state, scene_select,native_state,native_linked], outputs=[preview])
+        def update_room_objects(raw, scene_id, native_raw, linked):
+            widths=authored_room_widths(native_raw,linked)
             choices = room_items(raw, scene_id)
             item_id = choices[0][1] if choices else None
-            return gr.update(choices=choices, value=item_id), *position_fields(raw, item_id or ""), position_context_label(raw,item_id or "")
+            return gr.update(choices=choices, value=item_id), *position_fields(raw, item_id or "",widths), position_context_label(raw,item_id or "",widths)
 
-        def loaded_position(raw,item_id):
-            return (*position_fields(raw,item_id or ""),position_context_label(raw,item_id or ""))
+        def loaded_position(raw,item_id,native_raw,linked):
+            widths=authored_room_widths(native_raw,linked)
+            return (*position_fields(raw,item_id or "",widths),position_context_label(raw,item_id or "",widths))
 
-        def reload_position(raw,scene_id,item_id):
+        def reload_position(raw,scene_id,item_id,native_raw,linked):
             if item_id not in {identity for _, identity in room_items(raw,scene_id)}:
                 raise gr.Error("Bitte ein Objekt der gewählten Szene auswählen.")
-            x,y,label=loaded_position(raw,item_id)
+            x,y,label=loaded_position(raw,item_id,native_raw,linked)
             return x,y,"Entwurf geladen – " + label
 
-        scene_select.input(update_room_objects, inputs=[state, scene_select],
+        scene_select.input(update_room_objects, inputs=[state, scene_select,native_state,native_linked],
                             outputs=[position_item, position_x, position_y, position_context],concurrency_id="story-position")
-        position_item.input(loaded_position, inputs=[state, position_item],
+        position_item.input(loaded_position, inputs=[state, position_item,native_state,native_linked],
                              outputs=[position_x, position_y, position_context],concurrency_id="story-position")
-        position_reload.click(reload_position, [state, scene_select, position_item],
+        position_reload.click(reload_position, [state, scene_select, position_item,native_state,native_linked],
                               [position_x, position_y, position_context], concurrency_id="story-position")
-        preview.select(choose_pixel, inputs=[state, scene_select, position_item],
+        preview.select(choose_pixel, inputs=[state, scene_select, position_item,native_state,native_linked],
                        outputs=[position_x, position_y])
         item_select.input(item_fields, inputs=[state, item_select], outputs=[item_name, item_description])
         item_select.input(lambda raw, item: (gr.update(**item_giver_fields(raw, item)),
@@ -3244,7 +3264,10 @@ def make_app():
                        [state, scene_select, new_id, new_name, new_description, new_role], [pending, report])
         save_puzzle.click(propose_puzzle, [state, puzzle_select, puzzle_title, puzzle_key, puzzle_items, puzzle_target_name, puzzle_target_description],
                           [pending, report])
-        from .studio_service import add_local_puzzle
+        from .studio_service import add_local_puzzle, add_puzzle_reward
+        puzzle_reward_preview.click(lambda *args: propose(add_puzzle_reward, *args),
+                                    [state, puzzle_select, puzzle_reward_id, puzzle_reward_name, puzzle_reward_description],
+                                    [pending, report], concurrency_id=story_review_queue)
 
         def local_puzzle_choices(raw, room, item):
             if not raw:
@@ -3374,10 +3397,10 @@ def make_app():
         dialogue_extend.click(lambda *args: propose(extend_dialogue_choice, *args),
                               [state, dialogue_terminal_choice, dialogue_new_node_id,
                                dialogue_new_node_text, dialogue_new_speaker], [pending, report])
-        save_position.click(propose_position, [state, position_item, position_x, position_y, native_state, position_context, scene_select],
+        save_position.click(propose_position, [state, position_item, position_x, position_y, native_state, position_context, scene_select,native_linked],
                             [pending, report], concurrency_id="story-position")
         bind_ai_review(state, pending, refreshed, report, confirm, story_review_queue)
-        confirm_button.click(confirm, [state, pending], [state, pending, *refreshed, report],
+        confirm_button.click(confirm, [state, pending,native_state,native_linked], [state, pending, *refreshed, report],
                              concurrency_id=story_review_queue)
         export_button.click(export_story, inputs=[state], outputs=[download])
         translations_button.click(export_translations, inputs=[state, source_language], outputs=[translations_download])

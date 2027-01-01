@@ -107,8 +107,30 @@ def change_item_giver(raw: str, item_id: str, giver_id: str | None,
     item = next((item for item in story.items if item.id == item_id), None)
     if item is None or item.role != "pickup":
         raise ValueError("Dialogue giver requires an inventory pickup")
+    if giver_id and giver_id.startswith("puzzle:"):
+        if choice_id:
+            raise ValueError("Eine Rätselbelohnung benötigt keine Dialogantwort.")
+        return _commit(story, PutEntity("item", replace(item, given_by=None, given_on_choice=None,
+                                                           given_by_puzzle=giver_id.removeprefix("puzzle:"))))
     return _commit(story, PutEntity("item", replace(item, given_by=giver_id or None,
-                                                       given_on_choice=choice_id or None)))
+                                                       given_on_choice=choice_id or None,
+                                                       given_by_puzzle=None)))
+
+
+def add_puzzle_reward(raw: str, puzzle_id: str, item_id: str,
+                      name: str, description: str) -> StudioEdit:
+    """Create a portable, initially unavailable inventory reward as one reviewed edit."""
+    story = parse_story_document(raw)
+    puzzle = next((p for p in story.puzzles if p.id == puzzle_id), None)
+    if puzzle is None or not puzzle.requires:
+        raise ValueError("Bitte ein vorhandenes Inventarrätsel als Quelle wählen.")
+    if (not item_id or not item_id.isascii() or not item_id.isidentifier()
+            or not item_id[0].isalpha() or any(i.id.lower()==item_id.lower() for i in story.items)):
+        raise ValueError("Bitte eine neue gültige Gegenstands-ID angeben.")
+    if not name.strip() or not description.strip():
+        raise ValueError("Name und Beschreibung der Belohnung sind erforderlich.")
+    return _commit(story, PutEntity("item", Item(item_id, name.strip(), description.strip(),
+                        puzzle.scene_id, "pickup", keep_unreferenced=True, given_by_puzzle=puzzle_id)))
 
 
 def add_decoration(raw: str, scene_id: str, item_id: str,
@@ -487,7 +509,7 @@ def extend_dialogue_choice(raw: str, choice_id: str, new_node_id: str,
                                 PutEntity("dialogue_choice", replace(choice, next_node_id=new_node_id))))
 
 
-def item_position(raw: str, item_id: str) -> tuple[int, int]:
+def item_position(raw: str, item_id: str, *, room_widths=None) -> tuple[int, int]:
     story = parse_story_document(raw)
     item = next((i for i in story.items if i.id == item_id), None)
     if item is None or item.role == "crafted":
@@ -497,7 +519,7 @@ def item_position(raw: str, item_id: str) -> tuple[int, int]:
     placement = next((p for p in story.placements if p.item_id == item_id), None)
     if placement is not None:
         return placement.x, placement.y
-    position = preview_positions(story, item.scene_id).get(item_id)
+    position = preview_positions(story, item.scene_id, room_widths=room_widths).get(item_id)
     if position is None:
         raise ValueError("Item does not have a visible room hotspot")
     return position
@@ -525,10 +547,10 @@ def accept_proposal(raw: str, proposal: StudioProposal) -> str:
     return proposal.edit.story_json
 
 
-def scene_preview(raw: str, scene_id: str) -> tuple[int, int, bytes, tuple[tuple[int, int, int], ...], tuple[tuple[str, int, int, int, int], ...]]:
+def scene_preview(raw: str, scene_id: str, *, room_widths=None) -> tuple[int, int, bytes, tuple[tuple[int, int, int], ...], tuple[tuple[str, int, int, int, int], ...]]:
     """Data-only authoring preview, independent from SCUMM exportability."""
     story = parse_story_document(raw)
-    return authoring_scene_preview(story, scene_id)
+    return authoring_scene_preview(story, scene_id, room_widths=room_widths)
 
 
 
@@ -559,6 +581,8 @@ def report_text(report: StoryChangeReport) -> str:
             required = ", ".join(topic.requires_inventory)
             detail = f" (benötigt: {required})" if required else ""
             labels.append(f"{action}: Gesprächsthema „{topic.topic_title}“{detail}")
+        elif isinstance(topic, Item) and topic.given_by_puzzle is not None:
+            labels.append(f"{action}: item {change.id} „{topic.name}“ (Belohnung nach Rätsel {topic.given_by_puzzle})")
         elif isinstance(topic, Placement):
             labels.append(f"{action}: {change.kind} {change.id} bei ({topic.x}, {topic.y})")
         else:

@@ -1,0 +1,163 @@
+name: Fresh adventure chained puzzle reward
+on:
+  push:
+    branches: [plan/fresh-puzzle-reward]
+    paths:
+      - 'src/adventure_studio/**'
+      - 'tests/test_studio_puzzle_reward.py'
+      - 'tests/author_fresh_puzzle_reward.py'
+      - 'tests/finish_fresh_puzzle_reward.py'
+      - 'tests/play_fresh_dialogue.py'
+      - 'examples/nachtwache_chapter/**'
+      - '.github/workflows/fresh-puzzle-reward.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13'
+      - run: |
+          python -m unittest discover -s tests -p test_studio_puzzle_reward.py
+          python -m unittest discover -s tests -p test_studio_add_local_puzzle.py
+          python -m unittest discover -s tests -p test_story_to_scumm.py
+  author:
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: provenance
+        run: |
+          # Preserve the actual linked and authored reward; the only additional
+          # authored change is the chart's two walk points. An unrelated change
+          # to the model, editor, art or authoring requires a new ordinary run.
+          if [ "${{ github.event_name }}" = push ] && [ "$(git hash-object tests/author_fresh_puzzle_reward.py)" = 4eec93fc04689c67de2df6be1fc507adfa65587b ] && git diff --quiet eca1fa1f7180dc7126536e6de7e944c68a9fdaeb HEAD -- src pyproject.toml examples tests ':!tests/author_fresh_puzzle_reward.py' ':!tests/finish_fresh_puzzle_reward.py' ':!tests/play_fresh_dialogue.py'; then
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ordinary authoring dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install bison flex xsltproc libglib2.0-dev ffmpeg
+          pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - name: Build pinned SCUMM v6 compiler
+        run: |
+          git clone https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git checkout 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+      - name: Retrieve exact accepted fresh Studio project
+        if: steps.provenance.outputs.reuse == 'false'
+        uses: actions/download-artifact@v4
+        with:
+          name: Die letzte Nachtwache mit Logbuch
+          run-id: 53144259994
+          github-token: ${{ github.token }}
+          path: /tmp/fresh-accepted
+      - name: Retrieve the already authored reward project
+        if: steps.provenance.outputs.reuse == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: Die letzte Nachtwache mit tragbarem Logbuch
+          run-id: 53151397458
+          github-token: ${{ github.token }}
+          path: /tmp/fresh-accepted
+      - name: Author a portable reward, actual book artwork and linked chart goal in Studio
+        if: steps.provenance.outputs.reuse == 'false'
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/fresh-accepted -name 'die-letzte-nachtwache.studio.json' -print -quit)
+          test -n "$project"
+          echo "716f097ed461fad8d29303816565998020b71bd21572363d236106acc4f6b172  $project" | sha256sum -c
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/author_fresh_puzzle_reward.py "$project" /tmp/fresh-export examples/nachtwache_chapter/logbook-inventory-source.png examples/nachtwache_chapter/chart-resolved-source.png
+      - name: Keep the chart readable by placing the actor beside it in Studio
+        if: steps.provenance.outputs.reuse == 'true'
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/fresh-accepted -name 'die-letzte-nachtwache.studio.json' -print -quit)
+          test -n "$project"
+          echo "6d0c4b956d69e8d1f1c36c9912203b874ebd0d86249e85f044e9191a6aeacb48  $project" | sha256sum -c
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/finish_fresh_puzzle_reward.py "$project" /tmp/fresh-export
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Die letzte Nachtwache mit tragbarem Logbuch
+          path: |
+            /tmp/fresh-export/die-letzte-nachtwache.studio.json
+            /tmp/fresh-export/die-letzte-nachtwache.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Logbuch-Rätselkette Studio-Belege
+          path: |
+            /tmp/fresh-export/*.png
+            /tmp/fresh-export/*-authoring.studio.json
+            /tmp/fresh-export/die-letzte-nachtwache.studio.json
+            /tmp/studio.log
+          if-no-files-found: warn
+  native:
+    needs: author
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged stock interpreter
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          pip install -e '.[studio]' 'Pillow>=10,<13' numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: Die letzte Nachtwache mit tragbarem Logbuch
+          path: /tmp/fresh-game
+      - name: Earn the actual book and carry it back to resolve the chart
+        env:
+          PYTHONPATH: src:.
+        run: |
+          archive=$(find /tmp/fresh-game -name die-letzte-nachtwache.zip -print -quit)
+          project=$(find /tmp/fresh-game -name die-letzte-nachtwache.studio.json -print -quit)
+          test -n "$archive"
+          test -n "$project"
+          mkdir -p /tmp/fresh-play
+          sha256sum "$archive" "$project" | tee /tmp/fresh-play/studio-export-sha256.txt
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_fresh_dialogue.py "$archive" /tmp/fresh-play reward
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Logbuch-Rätselkette Spielbelege
+          path: |
+            /tmp/fresh-play/completed.json
+            /tmp/fresh-play/studio-export-sha256.txt
+            /tmp/fresh-play/*.png
+            /tmp/fresh-play/*.wav
+            /tmp/fresh-play/scummvm.log
+          if-no-files-found: warn

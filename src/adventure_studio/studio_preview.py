@@ -29,9 +29,11 @@ def legacy_goal_room_id(story: Story) -> str | None:
     return final.opens_scene_id
 
 
-def preview_room_width(story: Story, scene_id: str) -> int:
+def preview_room_width(story: Story, scene_id: str, room_widths=None) -> int:
     if scene_id not in {scene.id for scene in story.scenes}:
         raise ValueError(f"Unknown scene ID: {scene_id}")
+    if room_widths is not None and scene_id in room_widths:
+        return room_widths[scene_id]
     final = next((p for p in story.puzzles if p.id == story.final_puzzle_id), None)
     if final is not None and (final.opens_scene_id == scene_id
                               or final.opens_scene_id is None and final.scene_id == scene_id):
@@ -112,12 +114,12 @@ def ordered_room_inventory(story: Story, scene_id: str) -> tuple[Item, ...]:
                                if i.scene_id == scene_id and i.role == "pickup"))
 
 
-def room_exit_layout(story: Story, scene_id: str, *, preview: bool = False
+def room_exit_layout(story: Story, scene_id: str, *, preview: bool = False, room_widths=None
                      ) -> tuple[tuple[Puzzle, str, tuple[int, int]], ...]:
     """Share forward passage placement and labels with the native compiler."""
     primary = primary_route(story)
     outgoing = ordered_passages(story, scene_id)
-    width = preview_room_width(story, scene_id)
+    width = preview_room_width(story, scene_id, room_widths)
     inventory = {i.id for i in story.items if i.scene_id == scene_id
                  and i.role in ("pickup", "crafted")}
     has_recipe = any(r.result_item_id in inventory for r in story.recipes)
@@ -131,7 +133,7 @@ def room_exit_layout(story: Story, scene_id: str, *, preview: bool = False
                      for x in range(0, width - 15, 24))
     if len(outgoing) > 1 or not rooted_room_tree(story):
         occupied = (*passage_obstacles(story, scene_id, width),
-                    *(xy for _, _, xy in room_return_layout(story, scene_id, preview=preview)))
+                    *(xy for _, _, xy in room_return_layout(story, scene_id, preview=preview, room_widths=room_widths)))
         positions = [(x, y) for x, y in positions
                      if all(x + 16 <= ox or ox + 16 <= x or y + 16 <= oy or oy + 16 <= y
                             for ox, oy in occupied)]
@@ -162,11 +164,11 @@ def dialogue_answer_position(index: int, preferred_y: int) -> tuple[int, int]:
     return positions[index]
 
 
-def preview_positions(story: Story, scene_id: str) -> dict[str, tuple[int, int]]:
+def preview_positions(story: Story, scene_id: str, *, room_widths=None) -> dict[str, tuple[int, int]]:
     explicit = {p.item_id: (p.x, p.y) for p in story.placements}
     decorations = [i for i in story.items if i.scene_id == scene_id and i.role == "decoration"]
     inventory = ordered_room_inventory(story, scene_id)
-    width = preview_room_width(story, scene_id)
+    width = preview_room_width(story, scene_id, room_widths)
     positions = {item.id: (explicit[item.id] if item.id in explicit else
                            automatic_position(index, 160, 40, width, preview=True))
                  for index, item in enumerate(decorations)}
@@ -179,7 +181,7 @@ def preview_positions(story: Story, scene_id: str) -> dict[str, tuple[int, int]]
 
 def passage_obstacles(story: Story, scene_id: str, width: int) -> tuple[tuple[int, int], ...]:
     """Reserve actual Story-generated hotspot footprints for new branches."""
-    occupied = list(preview_positions(story, scene_id).values())
+    occupied = list(preview_positions(story, scene_id, room_widths={scene_id: width}).values())
     occupied.extend(automatic_position(i, 185, 35, width, 110, preview=True)
                     for i, _ in enumerate(c for c in story.characters if c.scene_id == scene_id))
     occupied.extend(automatic_position(i, 24 if width == 320 else 500, 24, width, preview=True)
@@ -204,7 +206,7 @@ def passage_obstacles(story: Story, scene_id: str, width: int) -> tuple[tuple[in
     return tuple(occupied)
 
 
-def room_return_layout(story: Story, scene_id: str, *, preview: bool = False
+def room_return_layout(story: Story, scene_id: str, *, preview: bool = False, room_widths=None
                        ) -> tuple[tuple[Puzzle, str, tuple[int, int]], ...]:
     incoming = tuple(sorted((p for p in story.puzzles if p.opens_scene_id == scene_id),
                             key=lambda p: p.id))
@@ -213,7 +215,7 @@ def room_return_layout(story: Story, scene_id: str, *, preview: bool = False
                      if len(story.scenes) > 2 or not p.requires
                      or any(f.id == story.final_puzzle_id and f.opens_scene_id is None
                             for f in story.puzzles))
-    width = preview_room_width(story, scene_id)
+    width = preview_room_width(story, scene_id, room_widths)
     occupied = list(passage_obstacles(story, scene_id, width))
     # Keep the first return near the historic location, then allocate distinct
     # clickable footprints without covering keys or authored objects.
@@ -234,15 +236,15 @@ def room_return_layout(story: Story, scene_id: str, *, preview: bool = False
     return tuple(result)
 
 
-def authoring_scene_preview(story: Story, scene_id: str
+def authoring_scene_preview(story: Story, scene_id: str, *, room_widths=None
                             ) -> tuple[int, int, bytes, tuple[tuple[int, int, int], ...], tuple[tuple[str, int, int, int, int], ...]]:
-    width = preview_room_width(story, scene_id)
+    width = preview_room_width(story, scene_id, room_widths)
     height = 200
     is_goal = legacy_goal_room_id(story) == scene_id
     request = ImageRequest(f"scene-{scene_id.lower()}-{'goal' if is_goal else 'main'}",
                            f"Story scene {scene_id}", width, height)
     image = DeterministicStoryImageProvider().generate(request)
-    positions = preview_positions(story, scene_id)
+    positions = preview_positions(story, scene_id, room_widths=room_widths)
     hotspots: list[tuple[str, int, int, int, int]] = []
 
     def marker(label: str, x: int, y: int) -> None:
@@ -278,11 +280,11 @@ def authoring_scene_preview(story: Story, scene_id: str
         marker(puzzle.target_label or puzzle.title, *automatic_position(index, 24 if width == 320 else 500, 24, width, preview=True))
 
     # Exits are editor annotations, not a compiled/simulated game state.
-    for _, label, (x, y) in room_exit_layout(story, scene_id, preview=True):
+    for _, label, (x, y) in room_exit_layout(story, scene_id, preview=True, room_widths=room_widths):
         marker(label, x, y)
     if not rooted_room_tree(story) or any(p.id == story.final_puzzle_id and p.opens_scene_id is None
                                            for p in story.puzzles):
-        for _, label, (x, y) in room_return_layout(story, scene_id, preview=True):
+        for _, label, (x, y) in room_return_layout(story, scene_id, preview=True, room_widths=room_widths):
             marker(label, x, y)
 
     return width, height, image.pixels, image.palette, tuple(hotspots)
