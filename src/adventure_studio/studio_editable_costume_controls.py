@@ -12,7 +12,8 @@ def build_editable_costume_controls(gr,raw_project):
         gr.Markdown("Wähle ein eigenes .studio.json-Projekt und eine benannte Original-Costume. "
                     "Die Bilder, Anker, Ebenen, Paletten und benannten Animationen werden kopiert, ohne native Ressourcen zu rekonstruieren. "
                     "Du kannst die Kopie einer vorhandenen Zielfigur zuweisen; ihre Position und Dialogbindung bleiben erhalten. "
-                    "Das Quellprojekt bleibt unverändert. Erst die geprüfte Übernahme ändert das Zielprojekt.")
+                    "Das Quellprojekt bleibt unverändert. Nach einem Dateiwechsel erneut Quellkostüme laden. "
+                    "Erst die geprüfte Übernahme ändert das Zielprojekt.")
         source=gr.File(label="Eigenes editierbares Quellprojekt",file_types=[".json"],type="filepath",elem_id="editable-costume-source")
         load=gr.Button("Quellkostüme laden",elem_id="editable-costume-load")
         ready=gr.Textbox(label="Quellstatus",interactive=False,elem_id="editable-costume-loaded")
@@ -67,7 +68,10 @@ def build_editable_costume_controls(gr,raw_project):
             except (ValueError,OSError) as exc:
                 raise gr.Error(str(exc)) from exc
             return (*result,None,f"Editierbare Costume {name.strip()} übernommen.",None,gr.update(interactive=False))
-        source.change(cleared,None,[source_loaded,ready,source_name,actor,ticket,status,picture,adopt],**serial)
+        # A File.change event can arrive after the explicit load and clear
+        # its just-loaded choices. The source hash already guards both
+        # review and adoption against a different uploaded file. Only the
+        # explicit load resets the saved selection and preview.
         load.click(load_source,[raw_project,source],[source_loaded,ready,source_name,actor,ticket,status,picture,adopt],**serial)
         check.click(review,[raw_project,source,source_loaded,source_name,target_name,actor],
                     [ticket,status,picture,adopt],**serial)
