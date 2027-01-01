@@ -2,25 +2,30 @@
 
 from .studio_ai_review import (change_field, check_selection, checked_proposal,
                                choices, describe_changes, editable_fields, field_value,
-                               generate_review, start_review, validate_linked_review)
+                               generate_review, start_review, validate_linked_review,
+                               start_new_review, generate_new_review, check_new_selection, checked_new_proposal)
 
 
-def build_ai_review_controls(gr, ai_button, ai_request, import_button, imported_json):
+def build_ai_review_controls(gr, ai_button, ai_request, import_button, imported_json, *, new_project=False):
+    prefix='new-story-ai' if new_project else 'story-ai'
     review = gr.State(None)
     checked = gr.State(None)
     proposal_details = gr.Textbox(label="Vorschlag: bisher → vorgeschlagen", lines=8, interactive=False)
     selected = gr.CheckboxGroup(label="Änderungen für die Übernahme auswählen", choices=[],
-                                elem_id="story-ai-selection")
+                                elem_id=f"{prefix}-selection")
     with gr.Accordion("Ein vorgeschlagenes Feld bearbeiten", open=False):
-        entry = gr.Dropdown(label="Vorgeschlagene Änderung", choices=[], elem_id="story-ai-entry")
-        field = gr.Dropdown(label="Feld ändern", choices=[], elem_id="story-ai-field")
-        value = gr.Textbox(label="Neuer Feldwert", interactive=False, elem_id="story-ai-value")
+        entry = gr.Dropdown(label="Vorgeschlagene Änderung", choices=[], elem_id=f"{prefix}-entry")
+        field = gr.Dropdown(label="Feld ändern", choices=[], elem_id=f"{prefix}-field")
+        value = gr.Textbox(label="Neuer Feldwert", interactive=False, elem_id=f"{prefix}-value")
         change = gr.Button("Feldwert im Entwurf ändern")
     with gr.Row():
         verify = gr.Button("Auswahl prüfen")
         discard = gr.Button("KI-Entwurf verwerfen")
-        apply = gr.Button("Geprüfte Auswahl übernehmen", variant="primary")
-    result = gr.Textbox(label="Geprüfte Auswahl", lines=7, interactive=False, elem_id="story-ai-result")
+        apply = gr.Button("Geprüftes neues Projekt erstellen" if new_project else "Geprüfte Auswahl übernehmen", variant="primary", elem_id=f"{prefix}-apply")
+    result = gr.Textbox(label="Geprüfte Auswahl", lines=7, interactive=False, elem_id=f"{prefix}-result")
+
+    if new_project:
+        project_file=gr.File(label="Separates KI-Studio-Projekt herunterladen",elem_id="new-story-ai-download")
 
     def cleared(message):
         return (None, None, "", gr.update(choices=[], value=[]),
@@ -70,6 +75,59 @@ def build_ai_review_controls(gr, ai_button, ai_request, import_button, imported_
             return candidate, "NOCH NICHT ÜBERNOMMEN\n" + describe_changes(candidate.proposal)
         except (ValueError, TypeError) as error:
             return None, f"Auswahl nicht übernommen: {error}"
+
+    if new_project:
+        def bind_new(native,hero,style):
+            from pathlib import Path
+            import tempfile
+            from .studio_new_project import new_story_project
+
+            outputs=[review,checked,proposal_details,selected,entry,field,value,result,project_file]
+            lock={"concurrency_id":"new-story-ai-review","concurrency_limit":1}
+
+            def from_new_provider(request):
+                from .ai_provider import generate_openai_operations
+                try:
+                    return (*shown(*generate_new_review(request,generate_openai_operations)),None)
+                except (ValueError,TypeError) as error:
+                    return (*cleared(f"Kein gültiger neuer Entwurf: {error}"),None)
+
+            def from_new_import(response):
+                try:
+                    return (*shown(*start_new_review(response)),None)
+                except (ValueError,TypeError) as error:
+                    return (*cleared(f"Kein gültiger neuer Entwurf: {error}"),None)
+
+            def edit_new(draft,index,key,new_value,old_details):
+                return (*edit(draft,index,key,new_value,old_details),None)
+
+            def verify_new(draft,indices):
+                try:
+                    candidate=check_new_selection(draft,indices)
+                    return candidate,"NOCH NICHT ÜBERNOMMEN\n"+describe_changes(candidate.proposal),None
+                except (ValueError,TypeError) as error:
+                    return None,f"Auswahl nicht übernommen: {error}",None
+
+            def create_new(draft,indices,candidate,current,copy_hero,copy_style):
+                try:
+                    accepted=checked_new_proposal(draft,indices,candidate)
+                    raw=new_story_project(accepted.edit.story_json,current,copy_hero,copy_style)
+                    path=Path(tempfile.mkdtemp(prefix="adventure-studio-ai-new-"))/"neues-ki-abenteuer.studio.json"
+                    path.write_text(raw,encoding="utf-8")
+                    return str(path),"Geprüftes separates KI-Projekt erstellt. Das geöffnete Projekt bleibt unverändert."
+                except (ValueError,TypeError,OSError) as error:
+                    return None,str(error)
+
+            ai_button.click(from_new_provider,[ai_request],outputs,**lock)
+            import_button.click(from_new_import,[imported_json],outputs,**lock)
+            entry.input(fields,[review,entry],[field,value],**lock)
+            field.input(read_field,[review,entry,field],[value],**lock)
+            change.click(edit_new,[review,entry,field,value,proposal_details],[review,checked,proposal_details,result,project_file],**lock)
+            selected.input(lambda: (None,None),None,[checked,project_file],**lock)
+            verify.click(verify_new,[review,selected],[checked,result,project_file],**lock)
+            discard.click(lambda: (*cleared("KI-Entwurf verworfen; geöffnetes Projekt unverändert."),None),None,outputs,**lock)
+            apply.click(create_new,[review,selected,checked,native,hero,style],[project_file,result],**lock)
+        return bind_new
 
     def bind(state, pending, refreshed, report, confirm, story_queue, native_state, native_linked):
         outputs = [review, checked, proposal_details, selected, entry, field, value, result]

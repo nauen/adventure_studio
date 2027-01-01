@@ -10,7 +10,7 @@ from .scumm_room_palette_actions import RoomColor
 from .studio_shared_artwork import ArtSource, prepare_shared_artwork
 from .studio_indexed_palette import IndexedArtwork
 from .studio_indexed_object_review import apply_indexed_object, review_indexed_object
-from .story_fixture_image import _PALETTE as STORY_FIXTURE_PALETTE
+from .story_fixture_image import _PALETTE as STORY_FIXTURE_PALETTE, _room_pixels
 
 
 @dataclass(frozen=True)
@@ -53,7 +53,13 @@ def prepare_scene_artwork(raw, room_name, source, fit_height, objects, inherit_u
     candidate = raw
     width,height=room.geometry.room_width,room.geometry.room_height
     if source:
-        if room.authored_background or room.palette_cycles:
+        # Shared inventory/art colors can mark untouched generated rooms as
+        # authored to persist the palette extension. Their actual placeholder
+        # pixels still identify them as unpainted; never replace real art.
+        fixture_only = (height == 200 and
+                        room.palette[:len(STORY_FIXTURE_PALETTE)] == STORY_FIXTURE_PALETTE and
+                        room.pixels in (_room_pixels(width,False),_room_pixels(width,True)))
+        if (room.authored_background and not fixture_only) or room.palette_cycles:
             raise ValueError("Diese Einrichtung ist für einen neuen Raum ohne eigene Kulisse bestimmt. Vorhandene Gemälde mit den regulären Importwerkzeugen bearbeiten.")
         if type(fit_height) not in (int,float) or int(fit_height)!=fit_height or not 1<=fit_height<=height:
             raise ValueError("Bitte eine gültige Höhe des sichtbaren Spielbilds angeben.")

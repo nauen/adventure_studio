@@ -1,0 +1,173 @@
+"""Play the actual AI-reviewed and painted Funkwache Story in stock ScummVM."""
+from pathlib import Path
+from zipfile import ZipFile
+from hashlib import sha256
+import json,os,subprocess,sys,time,wave
+import numpy as np
+from PIL import ImageGrab,Image
+from adventure_studio.scumm_project import parse_document
+from adventure_studio.studio_role_voices import voice_targets
+from adventure_studio.scumm_dialogue_probe import _click,_walk_click
+from play_station_narrative import ArtWitness,LEFT,TOP,W,H
+from play_lighthouse_chapter import recorded_voice
+from professor_audio_witness import assert_source,RATE,FRAME
+
+def play(archive,output):
+    output.mkdir(parents=True,exist_ok=True)
+    data=output/"game";data.mkdir()
+    with ZipFile(archive) as z:
+        for name in ("tentacle.000","tentacle.001","project.json"):
+            (data/name).write_bytes(z.read(name))
+        # Ordinary classic NPC lines may be native VOC SOUN resources. Only
+        # extract an external speech bank when the actual exporter supplied one.
+        for name in ("tentacle.sou","monster.sou"):
+            if name in z.namelist():
+                (data/name).write_bytes(z.read(name))
+    raw=(data/"project.json").read_text();model=parse_document(raw);w=ArtWitness(model)
+    rooms={r.name:r for r in model.rooms};start,goal=rooms["Werkraum"],rooms["Kuppel"]
+    assert model.rooms[0].name=="Werkraum" and set(rooms)=={"Werkraum","Kuppel"}
+    assert start.authored_background and goal.authored_background and model.ego_costume=="MaraOriginal"
+    assert w.actors["SpeakerFenna"].costume=="FennaOriginal" and w.actors["SpeakerFenna"].talk_hotspot=="Fenna"
+    targets=voice_targets(raw);assert len(targets)==1 and targets[0].sound_id
+    key=next(h for h in start.hotspots if h.id=="ItemCrank")
+    disc="ItemStarDisc"
+    door=next(h for h in start.hotspots if h.exit_destination==goal.name)
+    scope=next(rule.target_id for rule in goal.use_rules if rule.item_id==disc)
+    sounds={a.id:a.voc for a in model.sound_assets};voc=sounds[targets[0].sound_id]
+    pcm=output/"audio.pcm";result={"passed":False}
+    def at(xy):return LEFT+2*xy[0],TOP+2*xy[1]
+    def click(xy):_click(*at(xy));time.sleep(.32)
+    def park():subprocess.run(["xdotool","mousemove","--sync","210","200"],check=True)
+    def grab(label):
+        im=ImageGrab.grab(xdisplay=os.environ["DISPLAY"])
+        im.save(output/f"scummvm-{label}.png")
+        return np.asarray(im.convert("RGB"),np.int16)[TOP:TOP+2*H:2,LEFT:LEFT+2*W:2]
+    def wait(label,predicate,seconds=32):
+        deadline=time.monotonic()+seconds
+        while time.monotonic()<deadline and process.poll() is None:
+            im=grab(label)
+            if predicate(im):return im
+            time.sleep(.2)
+        raise AssertionError(f"Native fresh dialogue milestone absent: {label}")
+    def mark():return pcm.stat().st_size//FRAME*FRAME if pcm.exists() else 0
+    def read(a,b=None):
+        with pcm.open("rb") as f:f.seek(a);return f.read((mark() if b is None else b)-a)
+    def retain(name,raw):
+        with wave.open(str(output/f"{name}.wav"),"wb") as file:
+            file.setnchannels(2);file.setsampwidth(2);file.setframerate(RATE);file.writeframes(raw)
+    def world_offset(im,r):
+        left=w.camera(im,r.name)
+        if left is not None:return left
+        xx,yy=np.meshgrid(np.arange(5,316,9),[40,48,56,64,104,112,120,128])
+        xx=xx.ravel();yy=yy.ravel();world=w.back[r.name]
+        offsets=np.arange(world.shape[1]-320+1)
+        scores=w.close(world[yy[None,:],xx[None,:]+offsets[:,None]],im[yy,xx][None,:]).mean(axis=1)
+        best=int(np.argmax(scores))
+        return int(offsets[best]) if scores[best]>=.76 else None
+    def caption(im,r,left,color,exclude=None):
+        if left is None:return (0,None)
+        upper=im[:72];m=w.close(upper,np.array(color),10)&~w.close(upper,w.back[r.name][:72,left:left+320],18)
+        m[:10]=False
+        if exclude is not None:
+            _,obj=w.objects[exclude]
+            palette=np.array(r.palette,dtype=np.int16)
+            a=palette[np.frombuffer(obj.image_state(1).pixels,np.uint8).reshape(obj.height,obj.width)]
+            b=palette[np.frombuffer(obj.image_state(2).pixels,np.uint8).reshape(obj.height,obj.width)]
+            mask=np.any(a!=b,axis=2)
+            x=obj.x-left;y=obj.y;h=min(obj.height,72-y);cl=max(0,-x);cr=min(obj.width,320-x)
+            if h>0 and cr>cl: m[y:y+h,x+cl:x+cr]&=~mask[:h,cl:cr]
+        ys,xs=np.nonzero(m)
+        if not len(xs):return (0,None)
+        return len(xs),(int(xs.min()),int(ys.min()),int(xs.max()),int(ys.max()))
+    def seek_world(x):
+        for i in range(6):
+            im=grab("walk-observatory");left=world_offset(im,start)
+            assert left is not None
+            if left+16<=x<left+304:return im,left
+            _walk_click(*at((307 if x>=left+304 else 12,132)));time.sleep(3)
+        raise AssertionError(f"Object at world x{x} never enters viewport")
+    def check_art(im,r):
+        left=world_offset(im,r);assert left is not None
+        for off in range(0,320,8):
+            assert w.close(im[38:65:3,off:off+8:2],w.back[r.name][38:65:3,left+off:left+off+8:2]).mean()>.65,(r.name,off)
+    def room_music(name,seconds=6):
+        a=mark();time.sleep(seconds);audio=read(a);retain(name+"-actual",audio)
+        return assert_source(audio,(name,sounds[name]),())
+    env={**os.environ,"SDL_AUDIODRIVER":"disk","SDL_DISKAUDIOFILE":str(pcm.resolve())}
+    with (output/"scummvm.log").open("w") as log:
+        process=subprocess.Popen(["scummvm","--subtitles","--no-aspect-ratio","--scale-factor=2",
+                "--config="+str(output.resolve()/"scummvm.ini"),"--path="+str(data.resolve()),"tentacle"],stdout=log,stderr=subprocess.STDOUT,env=env)
+        try:
+            first=wait("werkraum-original",lambda im:world_offset(im,start) is not None,40)
+            check_art(first,start);assert w.actor(first,"SpeakerFenna",left=world_offset(first,start),goal=208)
+            assert w.slot(first,key.id) is None
+            assert w.close(first[151:198,270:315],np.array((32,42,51)),5).mean()>.90
+            # The wide painted room has a physical locked passage, not a room
+            # entry that automatically ends the adventure.
+            center=door.x+door.width//2
+            im,left=seek_world(center);assert w.object_state(im,door.id,1,left)
+            _walk_click(*at((center-left,door.y+door.height//2)));time.sleep(4);park()
+            im=grab("kuppeltuer-locked")
+            assert world_offset(im,start) is not None and w.slot(im,key.id) is None
+            result["locked_before_gift"]=True
+            time.sleep((len(sounds["WerkraumScore"])-33)/11025+1)
+            result["workroom_music_after_loop"]=room_music("WerkraumScore")
+            before,left=seek_world(208)
+            assert w.actor(before,"SpeakerFenna",left=left,goal=208)
+            click((55,188))
+            xy=at((208-left,116));subprocess.run(["xdotool","mousemove","--sync",str(xy[0]),str(xy[1])],check=True)
+            time.sleep(.65);grab("fenna-hover");begin=mark()
+            subprocess.run(["xdotool","click","1"],check=True);time.sleep(.4);park()
+            best=0;box=None;owned=False;until=time.monotonic()+15
+            while time.monotonic()<until:
+                im=grab("fenna-speech-sample");left=world_offset(im,start)
+                matches=[caption(im,start,left,c) for c in ((243,219,183),(255,226,166))]
+                count,bounds=max(matches,key=lambda v:v[0])
+                if count>best:
+                    best,box=count,bounds
+                    Image.fromarray(im.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-fenna-dialogue.png")
+                if w.slot(im,key.id) is not None:owned=True
+                time.sleep(.16)
+            audio=read(begin);retain("fenna-voice",audio)
+            assert recorded_voice(voc,audio) and owned and best>120 and box[0]>2 and box[2]<318,(owned,best,box)
+            result.update({"voice_source_matched":True,"caption_pixels":best,"caption_box":box,"gift_after_visible_dialogue":True})
+            im,left=seek_world(center);assert w.slot(im,key.id) is not None
+            click((108,160));click(w.slot(im,key.id));click((center-left,door.y+door.height//2));park()
+            # Record the actual open artwork before walking through, or while
+            # the native authored transition automatically takes place.
+            opened=None;arrived=None;deadline=time.monotonic()+18
+            while time.monotonic()<deadline and process.poll() is None:
+                im=grab("kuppeltuer-state");left=world_offset(im,start)
+                if left is not None and w.object_state(im,door.id,2,left):
+                    opened=im
+                    Image.fromarray(im.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-kuppeltuer-open.png")
+                    break
+                if world_offset(im,goal) is not None:arrived=im;break
+                time.sleep(.16)
+            if arrived is None:
+                assert opened is not None,"Painted open passage was not visible"
+                left=world_offset(opened,start);_walk_click(*at((center-left,door.y+door.height//2)))
+                arrived=wait("sternkuppel-arrival",lambda im:world_offset(im,goal) is not None,40)
+            result["door_open_visible"]=opened is not None
+            check_art(arrived,goal);assert w.slot(arrived,disc) is None and w.object_state(arrived,disc,1)
+            assert w.object_state(arrived,scope,1) and process.poll() is None
+            result["dome_music"]=room_music("KuppelScore")
+            click((68,160));click(w.target(disc));park()
+            owned=wait("sternscheibe-inventory",lambda im:world_offset(im,goal) is not None and w.slot(im,disc) is not None,20)
+            click((108,160));click(w.slot(owned,disc));click(w.target(scope));park()
+            color=(197,179,148)
+            def complete(im):
+                left=world_offset(im,goal)
+                if left is None or not w.object_state(im,scope,2,left):return False
+                count,box=caption(im,goal,left,color,scope)
+                if count>90 and box and 2<box[0]<=box[2]<318:
+                    result["final_caption_pixels"]=int(count);return True
+                return False
+            wait("komet-und-abschluss",complete,30)
+            process.wait(timeout=20);assert process.returncode==0
+            result.update({"independent_story_completed":True,"visible_comet_state":True,"native_ending_clean":True,"passed":True})
+        finally:
+            if process.poll() is None:process.terminate();process.wait(timeout=8)
+            (output/"completed.json").write_text(json.dumps(result,indent=2))
+    pcm.unlink(missing_ok=True)
+if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]))

@@ -4,7 +4,7 @@ import re
 import unicodedata
 
 from .story import Chapter, Scene, Item, Puzzle, Story, verify_story
-from .story_document import canonical_story_json
+from .story_document import canonical_story_json, parse_story_document
 from .studio_project import canonical_studio_project
 from .studio_sequences import compose_story_project
 from .scumm_project import parse_document, canonical_json, RoomCue
@@ -37,8 +37,14 @@ def new_adventure(chapter, synopsis, start, start_description, goal, goal_descri
                   (Item(item_id, item, item_description, start_id),),
                   (Puzzle("FirstGoal", ending, start_id, (item_id,), goal_id),),
                   start_id, "FirstGoal")
+    return new_story_project(canonical_story_json(story),current_native,reuse_hero,reuse_style)
+
+
+def new_story_project(story_raw,current_native=None,reuse_hero=False,reuse_style=False):
+    """Create the independent editable project from a fully reviewed Story."""
+    story=parse_story_document(story_raw)
     verify_story(story)
-    story_raw = canonical_story_json(story)
+    story_raw=canonical_story_json(story)
     native = parse_document(compose_story_project(story_raw))
     native = replace(native, rooms=tuple(replace(room, demo_walk_to_x=None, demo_walk_to_y=None) for room in native.rooms))
     if reuse_hero or reuse_style:
@@ -49,7 +55,16 @@ def new_adventure(chapter, synopsis, start, start_description, goal, goal_descri
         hero = next((c for c in current.costumes if c.name == current.ego_costume), None)
         if hero is None:
             raise ValueError("Im geöffneten Projekt ist keine eigene Spielfigur gewählt.")
-        native = replace(native, costumes=(hero,), ego_costume=hero.name)
+        # A complete independent Story may already contain generated NPC
+        # costumes and actors. Reuse just the chosen hero without dropping
+        # those required starter resources or overwriting one of their IDs.
+        occupied={c.name:c for c in native.costumes}
+        if hero.name in occupied and occupied[hero.name]!=hero:
+            name="HeroVorlage"
+            while name in occupied:
+                name += "_"
+            hero=replace(hero,name=name)
+        native = replace(native,costumes=native.costumes+((hero,) if hero.name not in occupied else ()),ego_costume=hero.name)
     if reuse_style:
         profile = next((cue for cue in current.room_cues if cue.start_on_entry and not cue.repeat_until_stopped
                         and not cue.on_cancel and cue.steps and all(isinstance(step,RoomColor) and 0<=step.index<16 for step in cue.steps)),None)

@@ -1049,22 +1049,68 @@ Projekt-SHA256 `2d0b1266ba8fc93ed8c30a23852d6d7200104f06bfc9f33a29d9789caa9e759b
 Spiel-ZIP `715010be414df33b6a28cc29447814c9bd1e3307245ca4b02490f06f4d0d3ea6`.
 Keine behauptete direkte ComfyUI-/RunComfy-Verbindung, kein unabhängiger Ersttest.
 
-**Nächstes Paket – KI-Neuprojekt aus einer Spielidee (Phase 4).**
-Der reguläre Neuprojekt-Editor verlangt derzeit manuell Start, Gegenstand
-und ersten Erfolg und baut daraus ein vorgegebenes erstes Rätsel.
-Die geprüfte KI-Story-Regie kann einen bestehenden gültigen Entwurf wie
-die Funkwache zusammenhängend ändern, aber noch kein völlig neues,
-eigenständiges Projekt ohne diese manuelle Vorstufe erzeugen. Einen
-vollständigen neuen typisierten KI-Vorschlag in der gewöhnlichen
-Projektanlage prüfen, bearbeitbar machen und ausdrücklich als neues
-Projekt übernehmen, ohne den bisherigen Projektstand still zu verändern.
-Bei unvollständiger oder unlösbarer Auswahl nicht übernehmen; keine
-zusätzliche Runtime, kein KI-generierter Programmcode. Vorhandene
-Story-, Solver-, Vorschau-, Medien- und native Exportwege wiederverwenden.
-Ein konkret aus der Idee neu authoriertes Mehrraumspiel mit eigenen
-Originalmedien im Studio speichern, wieder öffnen, exportieren und in
-unverändertem ScummVM bis zum Ende prüfen. Ein importierter tatsächlicher
-Anbietervorschlag genügt; kein kostenpflichtiger Live-Aufruf erforderlich.
+**Autorenpaket – eigenständiges KI-Neuprojekt aus einer Spielidee (#1076, abgenommen).**
+Im normalen Neuprojekt-Editor einen typisierten Vorschlag für eine vollständige,
+neue Story ohne manuell gesetztes erstes Rätsel prüfen. Felder ändern,
+gezielt auswählen und erst nach vollständiger Lösbarkeitsprüfung ausdrücklich
+ein separates editierbares Studio-Projekt erstellen; das bisher geöffnete
+Projekt bleibt bytegleich. Die unabhängige Idee „Das letzte Sternzeichen“
+mit Fenna, Kurbel, Kuppeltür, Sternscheibe und Komet wurde tatsächlich im
+[regulären Studio](https://github.com/nauen/adventure_studio/actions/runs/53180091682/job/164681886411) geprüft und bearbeitet.
+Der wiederholte [Quellprojekt- und Bildauftragsnachweis](https://github.com/nauen/adventure_studio/actions/runs/53180091682/artifacts/18418301839)
+ist bytegleich. Zwei eigene Original-PNGs wurden auf die tatsächlichen
+Bildaufträge erzeugt, im normalen Studio ausdrücklich geprüft und einzeln
+gebunden. Eine gemeinsame Palette markiert unbebilderte generierte Räume
+zur Speicherung ihrer Farben; die zweite Kulisse darf dadurch nicht
+irrtümlich gesperrt werden. Bereits gemalte Räume bleiben geschützt.
+[Beide Originalräume, Laufwege, Türzustände, Kurbel, Sternscheibe und
+Teleskop im Studio](https://github.com/nauen/adventure_studio/actions/runs/53180091682/job/164681886490) wurden gespeichert und wieder geöffnet.
+[Figuren-Zuordnung, Musik und deutsche Aktionsleiste](https://github.com/nauen/adventure_studio/actions/runs/53184540870/job/164695669077) wurden
+am realen Projekt bearbeitet und unabhängig wieder geöffnet; die originale
+Fenna wurde aus dem vorhandenen Spiel über den regulären Kostümimport
+übernommen. Die beiden eigenen 48-Sekunden-Tonvarianten wurden im Studio
+als kontinuierliche Raumkulissen eingerichtet.
+
+Der erste native Export zeigte einen konkreten Kapazitätskonflikt:
+Mara und Fenna benötigten zusammen 40 verschiedene Kostümfarben, doch in
+der ausgefüllten Werkraum-Palette waren nur 39 Plätze frei. Im normalen
+Figureneditor lässt sich jetzt der Vorschlag einer gezielten Anpassung
+an die tatsächlichen stabilen Projektfarben prüfen und ausdrücklich
+übernehmen; der normale Export bleibt strikt. Die [Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53186806613/job/164702833468)
+bestätigt genau einen geänderten Fenna-Farbplatz
+(RGB 31/29/38 → 28/28/40), unveränderte Raumgrafiken, übrige Kostüme,
+Posen, Animationen, Zuordnungen und Töne, lokale Fenna-Stimme und
+bytegleichen Desktop-/430px-Export. Fünf gezielte Modelltests bestanden.
+
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53186806613/job/164703922596) spielte genau dieses ZIP: gesperrte
+Kuppeltür vor dem Gespräch, originale Werkraummusik nach Ende ihrer
+48-Sekunden-Quelle, hörbare Fenna-Stimme mit lesbarem 1425-Pixel-Text
+im Bild, Kurbel erst nach dem Gespräch im Inventar, sichtbare geöffnete
+gemalte Tür, eigene Kuppelmusik, Sternscheibe aufheben und benutzen,
+sichtbarer Komet und leuchtender Teleskopzustand, lesbare 618-Pixel-Schlusszeile
+und reguläres Spielende. [Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53186806613/artifacts/18420672768)
+· [Originalraumgestaltung](https://github.com/nauen/adventure_studio/actions/runs/53180091682/artifacts/18418391074) · [Studio-Figuren- und Tonbelege](https://github.com/nauen/adventure_studio/actions/runs/53184540870/artifacts/18418953652)
+· [Paletten- und Stimmbelege](https://github.com/nauen/adventure_studio/actions/runs/53186806613/artifacts/18421030750) · [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53186806613/artifacts/18419958049).
+Projekt-SHA256 `13c08da985410061e93f147713bc79453f3132e8eccdcfeebca452a4046e4211`;
+Spiel-ZIP `905f0cbd79646a0db4d4b883a847d208d958ee099e95462978d1d49c29d2da80`.
+Ein eigenständiges kleines Zweiraum-Autorenbeispiel, keine Behauptung
+eines vollständigen vierten Referenzadventures, eines kostenpflichtigen
+Live-Anbieteraufrufs oder eines ungeführten Ersttests.
+
+**Nächstes Paket – benannte Originalfigur aus einem editierbaren
+Studio-Projekt übernehmen (zusammenhängender Figurenworkflow).**
+Beim Sternzeichen konnte die vorhandene Spielfigur direkt mit der
+Projektvorlage wiederverwendet werden. Für Fenna musste dagegen im
+tatsächlichen vorhandenen kompilierten Spiel zuerst COST 2 und die richtige
+Einsatzraumpalette identifiziert werden. Diesen erforderlichen Zwischenweg
+für vorhandene editierbare Studio-Projekte beseitigen. Im normalen
+Figureneditor ein eigenes Studio-Projekt öffnen, die benannte Original-
+Costume mit allen vorhandenen Posen, Ankern und Animationsspuren prüfen
+und gezielt in das aktuelle Projekt kopieren; bestehende Actor-Positionen
+und Dialogbindungen bleiben erhalten. Den realen neuen Autorenweg im
+Studio mit der Originalfigur und einem vollständig gespielten
+Referenzexport belegen, vorhandene native Kostüm-Recovery für Projekte
+ohne editierbare Quelle beibehalten.
 
 **Gesamtprodukt: vom neuen Projekt zum gleichwertig
 gestalteten mehrraumigen Adventure.** Die drei Originalkapitel als konkrete

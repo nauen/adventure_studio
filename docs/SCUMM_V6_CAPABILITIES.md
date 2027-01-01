@@ -132,6 +132,17 @@ Raumgrafik mit Herkunft und Inhaltshash, speichert und öffnet erneut.
 [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53175528421/job/164667420350) belegt den tatsächlich gemalten
 Archivraum, die sichtbare Rufzeichenkarte, den Rückweg und das Ende erst
 mit beiden tragbaren Hinweisen. Alte Räume, Ton und Stimme erhalten.
+**Eigenständige KI-Neuanlage und tatsächliche volle Raumpalette (#1076):**
+[Neues Projekt aus geprüfter Auswahl](https://github.com/nauen/adventure_studio/actions/runs/53180091682/job/164681886411) ohne
+manuelles Ausgangsrätsel, [zwei Originalkulissen, Bildfreigaben,
+Laufbereiche und native Objektzustände](https://github.com/nauen/adventure_studio/actions/runs/53180091682/job/164681886490), [Figuren, Originalton,
+ausdrücklich geprüfte Farbangleichung und Desktop-/Mobil-Export](https://github.com/nauen/adventure_studio/actions/runs/53186806613/job/164702833468).
+Bei der nativen 256-Farben-Grenze bleibt die Raumgrafik unverändert;
+die ausgewählte Costume erhält im regulären Studio genau eine
+sichtbar geprüfte, bestätigte Farbänderung. Der strikte Export wird
+nicht abgeschwächt. [Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53186806613/job/164703922596) belegt
+das vollständige Zweiraumspiel mit tatsächlicher Sprache, wiederholter
+Originalmusik, gemalter geöffneter Tür und Teleskop-/Kometenzustand.
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 
