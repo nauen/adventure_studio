@@ -47,6 +47,7 @@ def author(source,output,assets,stage="start"):
     if stage=="start":assert sha256(source.read_bytes()).hexdigest()==SOURCE_HASH
     if stage=="story":assert sha256(source.read_bytes()).hexdigest()=="3dc42620a6261b12ea496bd8aa1145ffc80844bc509e1f46485725c36819ed58"
     if stage=="feedback":assert sha256(source.read_bytes()).hexdigest()=="341369d3cfbc84f2afd8db1493f019266ae64cee8249366f6c1bd92dc3d6542b"
+    if stage=="voice":assert sha256(source.read_bytes()).hexdigest()=="dd6346f7af3fc32e38f3bee38747d9e98cb9e578a4f152ae96187210053baaea"
     manifest=json.loads((assets/"story-authoring-manifest.json").read_text())
     pronunciations=json.loads((assets/"speech-pronunciation-de.json").read_text())
     models=json.loads((assets/"piper-models.json").read_text())["roles"]
@@ -221,7 +222,7 @@ def author(source,output,assets,stage="start"):
                 wrapper.locator("input[type=file]").set_input_files(str(file));expect(wrapper).to_contain_text(file.name)
                 fill("native-voc-id",sid)
                 p.get_by_role("button",name="VOC dem Raum zuweisen",exact=True).click()
-                expect(field("native-project-report")).to_have_value(f"VOC {sid} für {room} gespeichert")
+                expect(field("native-project-report")).to_have_value(f"VOC {sid} für {room} gespeichert; ScummC erstellt die native SOUN-Ressource beim Export")
                 raw=import_room_sound(raw,room,sid,str(file))
                 click("room-ambience-load");expect(field("room-ambience-loaded")).to_have_value("Räume und Töne geladen.")
                 select(p,"room-ambience-source",f"{room}: {sid}")
@@ -238,6 +239,10 @@ def author(source,output,assets,stage="start"):
                 click("room-ambience-adopt");expect(field("room-ambience-summary")).to_have_value("Raumkulisse gespeichert.")
                 raw=expected.project
                 print("Completed room music:",room,"scene pause",pause,flush=True)
+                if room!=ROOMS[-1]:
+                    path,raw=checkpoint(f"station-music-{room}-authoring.studio.json",story,raw)
+                    open_project(path);native_tab()
+                    panel=p.locator("#room-ambience");panel.locator("button").first.press("Enter")
             path,final_raw=checkpoint(target.name,story,raw)
             final=parse_document(final_raw)
             assert all(t.sound_id for t in voice_targets(final_raw))
