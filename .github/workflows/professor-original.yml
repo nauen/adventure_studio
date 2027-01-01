@@ -6,7 +6,7 @@ on:
       - 'examples/professor_chapter/**'
       - 'src/adventure_studio/**'
       - 'tests/author_professor_chapter.py'
-      - 'tests/finish_professor_chapter.py'
+      - 'tests/polish_professor_chapter.py'
       - 'tests/test_native_room_preview_refresh.py'
       - 'tests/play_professor_chapter.py'
       - 'tests/test_studio_original_reference_art.py'
@@ -46,11 +46,11 @@ jobs:
           run-id: 50205706266
           github-token: ${{ github.token }}
           path: /tmp/professor-import
-      - name: Retrieve ordinary browser-authored chapter and its evidence
+      - name: Retrieve exact browser-authored chapter with two native routes verified
         uses: actions/download-artifact@v4
         with:
-          name: Professor Studio-Autorenbelege
-          run-id: 53082962048
+          name: Der verschwundene Professor
+          run-id: 53087598102
           github-token: ${{ github.token }}
           path: /tmp/professor-ordinary
       - name: Focused authoring regression and ordinary Studio workflow
@@ -73,12 +73,11 @@ jobs:
           source=$(find /tmp/professor-import -name 'professor-pf06.studio.json' -print -quit)
           test -n "$source"
           echo "4e12a2831e05d35e85225f65fc23b05a448048ed44dc681b7f9c84c40fb56ee2  $source" | sha256sum -c
-          candidate=$(find /tmp/professor-ordinary -name 'professor-authoring-diagnostic.studio.json' -print -quit)
+          candidate=$(find /tmp/professor-ordinary -name 'der-verschwundene-professor.studio.json' -print -quit)
           test -n "$candidate"
-          echo "721cc58d18097f8d204a9a35240287d743a6cdee9f0a58f46e31de6437ea0060  $candidate" | sha256sum -c
+          echo "f322629767bcbafa9892dc2b40fe5f007888f40572449fc14bcc8f69485a1044  $candidate" | sha256sum -c
           mkdir -p /tmp/professor-export
-          cp /tmp/professor-ordinary/professor-export/*.png /tmp/professor-export/
-          python tests/finish_professor_chapter.py "$source" "$candidate" /tmp/professor-export
+          python tests/polish_professor_chapter.py "$source" "$candidate" /tmp/professor-export
       - name: Upload the exact normal Studio export
         uses: actions/upload-artifact@v4
         with:

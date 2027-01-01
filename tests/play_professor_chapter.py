@@ -44,6 +44,11 @@ def play(archive,output,route):
         points=sites[name]
         return sum(close(im.getpixel(at(x,y)),room_rgb(rooms[name],x,y)) for x,y in points)>=.78*len(points)
     def undamaged(im,name):
+        # The previous real game had purple verbs against a bright blue bar.
+        # Assert the native presentation, not just the saved palette cues.
+        ui=[im.getpixel(at(x,y)) for x in range(10,155) for y in range(156,196)]
+        assert sum(close(pixel,(43,37,30)) for pixel in ui)>.65*len(ui), (name,"classic bar background")
+        assert sum(close(pixel,(246,218,180)) for pixel in ui)>100, (name,"readable classic verbs")
         r=rooms[name];bad=[]
         for left in range(0,320,8):
             points=[(x,y) for x in range(left,left+8,2) for y in range(18,50,3)

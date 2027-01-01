@@ -41,7 +41,8 @@ EXITS=(
 DECISIONS=(("Labor","PublishResearch","Forschung veroeffentlichen",196,76,176,48,40,40,"sender-inaktiv.png"),
            ("Labor","ProtectResearch","Forschung schuetzen",276,76,256,48,40,40,"tresor-inaktiv.png"))
 CORNERS="10,125; 309,125; 309,141; 10,141"
-INK=((7,"#f6dab4"),(15,"#d4eadb"))
+INK=((7,"#f6dab4"),(15,"#d4eadb"),(0,"#2b251e"),(6,"#f6dab4"),(11,"#ffe2a6"))
+ART_X={"ArchiveCard":96,"LabPass":216}
 ORDER=("Give","PickUp","Use","Open","LookAt","Push","Close","TalkTo","Pull","WalkTo")
 LABELS=tuple((verb,GERMAN_CLASSIC_ACTION_NAMES[verb]) for verb in ORDER)
 
@@ -70,12 +71,12 @@ def expected_result(story,raw):
         for index,color in INK:
             raw=edit_room_cue_action(raw,room,cue,"steps","append",kind="Raumfarbe setzen",amount=index,subtitle=color)
     for room,obj,name,x,y,w,h,file in PICKUPS:
-        raw=prepare_full_object_artwork(raw,room,obj,x,y,w,h,False,((ART/file).read_bytes(),)).project
+        raw=prepare_full_object_artwork(raw,room,obj,ART_X.get(obj,x),y,w,h,False,((ART/file).read_bytes(),)).project
     for room,obj,destination,ox,oy,x,y,w,h,arrival in EXITS:
         raw=author_exit_position(raw,room,obj,ox,oy,arrival_position=arrival)
         raw=prepare_full_object_artwork(raw,room,obj,x,y,w,h,True,()).project
     raw=author_hotspot_position(raw,"Archive","DoorLocalCompareArchive",123,100)
-    raw=prepare_full_object_artwork(raw,"Archive","DoorLocalCompareArchive",116,88,24,24,True,
+    raw=prepare_full_object_artwork(raw,"Archive","DoorLocalCompareArchive",112,88,24,24,True,
                                       ((ART/"aktenfragment.png").read_bytes(),)).project
     for room,obj,name,ox,oy,x,y,w,h,file in DECISIONS:
         raw=prepare_full_object_artwork(raw,room,obj,x,y,w,h,False,((ART/file).read_bytes(),)).project
@@ -266,7 +267,7 @@ def author(source,output):
                     p.locator("#full-object-art-preview").screenshot(path=str(output/f"autoren-{obj}-bildfläche.png"))
                     click("full-object-art-adopt")
                     expect(field("full-object-art-status")).to_have_value("Bildfläche und Zustände übernommen.")
-                for name,obj,label,x,y,w,h,file in PICKUPS:object_art(name,obj,x,y,w,h,False,file)
+                for name,obj,label,x,y,w,h,file in PICKUPS:object_art(name,obj,ART_X.get(obj,x),y,w,h,False,file)
                 for name,obj,destination,ox,oy,x,y,w,h,arrival in EXITS:
                     room(name);select(p,"native-hotspot",obj)
                     expect(field("native-arrival-target")).to_have_value(re.compile("^"+destination+": (Raumstart|Ankunft) "))
@@ -284,7 +285,7 @@ def author(source,output):
                 click("native-hotspot-save")
                 expect(report).to_have_value("Hotspot DoorLocalCompareArchive für Archive gespeichert")
                 expect(field("native-position-context")).to_have_value("Archive / DoorLocalCompareArchive: 123,100")
-                object_art("Archive","DoorLocalCompareArchive",116,88,24,24,True,"aktenfragment.png")
+                object_art("Archive","DoorLocalCompareArchive",112,88,24,24,True,"aktenfragment.png")
                 for name,obj,label,ox,oy,x,y,w,h,file in DECISIONS:object_art(name,obj,x,y,w,h,False,file)
                 download(p,"studio-project-save","studio-project-download",saved)
             else:

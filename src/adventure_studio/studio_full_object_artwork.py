@@ -97,6 +97,10 @@ def prepare_full_object_artwork(raw,room_name,object_id,x,y,width,height,base_fr
     # limit: native SCUMM sprite SMAP strips are eight pixels; existing room validation
     if width%8 or height%8:
         raise ValueError("Native Objektbildmaße müssen Vielfache von 8 Pixeln sein.")
+    # Stock SCUMM v6 paints object images at horizontal strip boundaries.
+    # An unaligned logical X silently draws left of the reviewed footprint.
+    if x%8:
+        raise ValueError("Native Objektbildfläche: X muss auf einem 8-Pixel-Streifen liegen (Vielfaches von 8).")
     # limit: native fixed classic inventory GUI icon slot in scumm_assets._validate.
     if old.pickup and (width>40 or height>16):
         raise ValueError("Inventarbild muss in den nativen 40 × 16 Platz passen.")
