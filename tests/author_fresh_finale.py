@@ -107,9 +107,10 @@ def author(source,output,lamp,ferry,resume_art=None):
                 if form:form()
                 click("native-action-add-selected");count+=1
                 expect(field("native-action-steps")).to_have_value(re.compile(rf"^{count}\. Spiel beenden$",re.MULTILINE))
+                print(f"Normally authored step {count-1}: {kind}",flush=True)
             def voice(text):
                 def form():
-                    select(p,"native-action-actor",ACTOR)
+                    select(p,"native-action-actor","Fenna")
                     expect(field("native-action-target")).to_have_value(re.compile(r"^(|Nur Untertitel)$"))
                     fill("native-action-subtitle",text)
                     p.locator("#native-speech-position").get_by_text("Fest, zentriert",exact=True).click()
