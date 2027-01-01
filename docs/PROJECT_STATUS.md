@@ -1160,23 +1160,59 @@ Stand e8772fc2750f5a4d4ce0f2ce77197f39b3dded59;
 Projekt-SHA256 `dde8a6a31945b03497cc44fe594f4e9c88e7e7609f92f79d5d916e6082467c15`;
 Spiel-ZIP `95687dbba0d97b2bc096f4c35d2e79c76a5719a1dab3c5cb5f328bbedd43a3bc`.
 
-**Nächstes Paket – aktueller installierbarer Studio-Releasekandidat (Phase 5).**
-Die zusammenhängenden Autorenwege sind am neuen unabhängigen
-Sternzeichen und an den drei gestalteten Referenzkapiteln praktisch
-abgenommen; ein Benutzer benötigt für die gezeigten Bild- und
-Figurenaufgaben keinen manuellen technischen Zwischenweg mehr.
-Die bisherige 5-SETUP/5-BUILD/5-RELEASE-Abnahme stammt jedoch aus dem
-Stand vor der eigentlichen Gestaltung der Originalkapitel und den neuen
-Autorenwegen. Der aktuelle Stand muss außerhalb des Entwickler-Checkouts
-installierbar und nutzbar sein. Ein aktuelles Wheel mit dokumentiertem
-Start und Compilerprofil, die vier exakt abgenommenen editierbaren
-Projekte aus normalem Studio öffnen und exportieren, den aktuellen
-Sternzeichen-Export in unverändertem ScummVM vollständig spielen.
-Bei unveränderten nativen Spieldateien bereits vorhandene Spielbelege der
-anderen drei Referenzen wiederverwenden; konkrete Abweichungen prüfen.
-Einen zentralen Download und klaren Startweg für Studio und Originalspiele
-bereitstellen. Den kreativen Vergleich und den ungeführten Ersttest
-nicht mit der technischen Freigabe verwechseln.
+**Installierbarer Studio-Releasekandidat (#1079, abgenommen).**
+Der aktuelle Studio-Stand ist mit dokumentiertem Compilerprofil und vier
+Originalprojekten in einer gemeinsamen, prüfsummengesicherten
+Distribution verfügbar: [Studio und Originalspiele herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18424473548).
+Vier unabhängige saubere Ubuntu-24.04-/Python-3.12-Installationen
+verwendeten exakt dasselbe Wheel (SHA256
+`e4c3e5d1e078b70416a0aa8a7346e1d752c83c1afd00f9a7e85de715eae4aaed`,
+Produktstand `c0affa08c0adf33965b7ea63cf9bc5da467db09a`).
+Das installierte Studio startete ohne Checkout und ohne PYTHONPATH mit
+dem dokumentierten verwalteten ScummC-Profil; alle vier echten
+editierbaren Originalprojekte wurden im normalen Studio geöffnet,
+gespeichert, erneut geöffnet und am Desktop und bei 430 px bytegleich
+exportiert. [Vier Installations- und Autorenabnahmen](https://github.com/nauen/adventure_studio/actions/runs/53196814382).
+Eine alte Leuchtturm-Datei hatte beim Speichern die Position eines
+bereits bemalten Gegenstands von X=200 auf X=355 verschoben.
+Der korrigierte normale Autorenweg erhält die Position und lässt eine
+bewusste neue Story-Positionierung weiterhin zu. Keine Datei des
+ursprünglichen Projekts wurde verändert.
+Die nativen Daten von Leuchtturm, Professor und Station 7 änderten
+gegenüber der früheren Spielabnahme genau ein Byte im Anfangs-
+Raumübergang (5 → 128); die Modell- und Sprachdaten blieben erhalten.
+Die betroffenen Spiele wurden deshalb regulär in unverändertem ScummVM
+erneut vollständig gespielt, nicht allein aus dem früheren Beleg übernommen:
+
+| Originalprojekt | Spiel und editierbares Studio-Projekt | Native Abnahme |
+| --- | --- | --- |
+| Das Geheimnis des Leuchtturms | [Download](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18425023184) | [Vollständige Rettung, originale Posen, Wasser, Stimmen, Musik und Rätsel](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18424843600) |
+| Der verschwundene Professor | [Download](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18425395531) | [Alle drei Ermittlungswege, beide Enden, gemeinsamer nativer Spielstand](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18424617113) |
+| Notfall auf Station 7 | [Download](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18424043619) | [Normaler und übersprungener Ablauf, derselbe tatsächliche Kontrollspielstand, Audio und Ende](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18424347762) |
+| Das letzte Sternzeichen (Autorenbeispiel) | [Download](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18424815905) | [Bytegleicher Export erneut vollständig gespielt](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18424945798) |
+
+[Installationsanleitung und Plattformgrenzen](acceptance/CLEAN_WHEEL_START_PLAN.md):
+Die archivierte Distribution enthält Wheel, Compiler-Bootstrap samt Patches,
+vier Spiel-ZIPs, vier editierbare Projekte und Manifeste. Spielen erfordert
+nur ScummVM; lokales Studio-Setup auf Ubuntu braucht Python 3.12 mit venv,
+Git, Internet und für Compiler-Abhängigkeiten sudo. Kein Offline- oder
+universeller Installer. Aktuelle technische Qualifikation und kreativer
+Gesamtvergleich bleiben getrennt.
+
+**Nächstes zusammenhängendes Qualitäts-/Autorenpaket – Der verschwundene Professor.**
+Die drei Ermittlungswege und zwei Entscheidungen sind technisch real.
+Der konkrete Spielvergleich der Originalkapitel zeigt aber, dass die
+Entscheidung im Labor noch eine knappe Reaktion auf zwei anklickbare
+Objekte ist; in den tatsächlichen Dialogen bleiben Kommission, Motivation
+und Konsequenz nur allgemein beschrieben. Die Hinweise der drei Wege
+sollen unterscheidbare Erkenntnisse über die Personen und ihre
+Interessen liefern. Im normalen Studio die beiden Positionen im Labor
+dramaturgisch verständlich machen und die Entscheidung mit einer
+sichtbaren und hörbaren Konsequenz inszenieren, ohne die drei bestehenden
+Ermittlungswege oder beiden Enden zu verlieren. Den tatsächlichen
+Autorenworkflow und die beiden Auswirkungen als zusammenhängendes
+Spielpaket abnehmen; nur eine dabei nachweisbare fehlende Studio-
+Autorenfunktion ergänzen. Ungeführten Ersttest separat halten.
 
 **Gesamtprodukt: vom neuen Projekt zum gleichwertig
 gestalteten mehrraumigen Adventure.** Die drei Originalkapitel als konkrete

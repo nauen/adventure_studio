@@ -1,0 +1,37 @@
+ADVENTURE STUDIO – INSTALLIERBARER RELEASEKANDIDAT
+
+SPIELEN (kein Studio und kein Compiler erforderlich)
+Die vier Ordner enthalten jeweils ein regulär aus Adventure Studio
+exportiertes Original-Spiel-ZIP und das zugehörige editierbare Projekt.
+Entpacke jedes Spiel-ZIP vollständig in einen eigenen Spielordner.
+Wähle diesen Ordner in ScummVM als neues Spiel; .000, .001 und eine
+vorhandene .sou-Datei müssen zusammenbleiben. Aktiviere Text und Sprache.
+
+STUDIO NUTZEN
+Im Browser: GitHub-Repository nauen/adventure_studio, Code > Codespaces >
+Create codespace on main. Der Port 7860 bleibt privat. Kontingent beachten.
+
+Lokal (geprüft: Ubuntu 24.04, Python 3.12; Internet und sudo für Compiler-
+Abhängigkeiten). Entpacke die Dateien in einen eigenen Ordner, öffne dort
+ein Terminal:
+  python3.12 -m venv .venv
+  source .venv/bin/activate
+  python -m pip install './adventure_studio-0.1.0-py3-none-any.whl[studio]'
+  bash .devcontainer/install-scummc.sh
+  export ADVENTURE_STUDIO_SCUMMC="$HOME/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2"
+  python -m adventure_studio.studio_gradio
+
+Öffne http://127.0.0.1:7860 im Browser. Unter Gemeinsames Studio-Projekt
+die gewünschte .studio.json laden. Über Native Interaktionsabläufe >
+Natives SCUMM-ZIP bauen kannst du eine eigene Spielversion exportieren.
+Das Ausgangsprojekt wird nicht überschrieben; speichere Änderungen als Kopie.
+
+Optionale Funktionen: Das zusätzliche Paket [ai] ermöglicht einen
+ausdrücklich ausgelösten API-Aufruf mit eigenem Schlüssel; [voice]
+unterstützt lokal installierte Piper-Stimmen. Zum Spielen oder Exportieren
+der gelieferten Kapitel sind weder API-Schlüssel noch Sprachmodelle nötig.
+
+Dieses Archiv ist ein installierbarer Kandidat (kein universeller
+Installer, kein Offline-Installationspaket). Die drei Referenzkapitel
+und das kleine Sternzeichen-Autorenbeispiel sind technisch abgenommen.
+Ein ungeführter Ersttest und die kreative Gesamtbewertung bleiben getrennt.

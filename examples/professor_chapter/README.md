@@ -3,13 +3,13 @@
 Illustriertes Original-Adventure mit Ida Falk und drei alternativen
 Ermittlungswegen (Archiv, Foto, Notizbuch) sowie zwei Entscheidungen.
 
-[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53099157363/artifacts/18386040999)
+[Aktuelles Spiel und editierbares Studio-Projekt (#1079)](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18425395531)
 herunterladen. Das innere Spiel-ZIP vollständig entpacken und den
 Spielordner mit ScummVM (SCUMM v6, Day of the Tentacle-Zielprofil) öffnen.
 Die `.sou`-Sprachdatei muss neben den `.000`- und
 `.001`-Dateien im Spielordner bleiben.
 Die Studio-JSON lässt sich über „Gemeinsames Studio-Projekt öffnen“
-weiterbearbeiten und regulär exportieren.
+weiterbearbeiten und regulär exportieren. [Aktuelle vollständige Abnahme aller drei Wege und beider Enden](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18424617113); [frühere Original-Autorenfassung (#1067)](https://github.com/nauen/adventure_studio/actions/runs/53099157363/artifacts/18386040999).
 
 Dieses Verzeichnis enthält die Original-PNGs für vier Hintergründe,
 Idas Lauf-/Sprechbögen, vier Nebenfiguren, fünf Inventarbilder und zwei

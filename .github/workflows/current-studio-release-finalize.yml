@@ -1,0 +1,145 @@
+name: Finalize current Studio release from exact qualified wheel
+on:
+  push:
+    branches: [plan/current-studio-release]
+    paths:
+      - 'tests/play_lighthouse_chapter.py'
+      - '.github/workflows/current-studio-release-finalize.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  CANDIDATE_COMMIT: c0affa08c0adf33965b7ea63cf9bc5da467db09a
+jobs:
+  lighthouse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirm product and release inputs remain exactly the qualified candidate
+        run: |
+          git fetch --depth=1 origin "$CANDIDATE_COMMIT"
+          git diff --exit-code "$CANDIDATE_COMMIT" HEAD -- src pyproject.toml .devcontainer/install-scummc.sh scripts docs/acceptance/CURRENT_STUDIO_START.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: Studio Releasekandidat Wheel und Compiler-Setup
+          run-id: 53196814382
+          github-token: ${{ github.token }}
+          path: /tmp/release-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: Releasebelege Leuchtturm
+          run-id: 53196814382
+          github-token: ${{ github.token }}
+          path: /tmp/prior-lighthouse
+      - name: Install unchanged previously qualified wheel and stock interpreter
+        run: |
+          cd /tmp/release-input
+          sha256sum -c SHA256SUMS
+          test "$(cat source-snapshot.txt)" = "$CANDIDATE_COMMIT"
+          python -m venv /tmp/wheel-venv
+          wheel=$(find /tmp/release-input -name 'adventure_studio-*.whl' -print -quit)
+          /tmp/wheel-venv/bin/python -m pip install "$wheel[studio]" numpy
+          /tmp/wheel-venv/bin/python -m pip check
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+      - name: Verify the exact clean-install browser export from the earlier run
+        run: |
+          mkdir -p /tmp/qualification /tmp/outside-checkout
+          cp /tmp/prior-lighthouse/das-geheimnis-des-leuchtturms.{studio.json,zip} /tmp/qualification/
+          cp /tmp/prior-lighthouse/release-evidence.json /tmp/qualification/
+          cp /tmp/prior-lighthouse/{SHA256SUMS,source-snapshot.txt,toolchain-profile.txt,startup-source.txt} /tmp/qualification/
+          cmp /tmp/release-input/SHA256SUMS /tmp/qualification/SHA256SUMS
+          test "$(cat /tmp/qualification/source-snapshot.txt)" = "$CANDIDATE_COMMIT"
+          cd /tmp/qualification
+          echo '0f3e3951cae80bcc28e1d223ef6ed805a044b30608d239b715a7716b154781d8  das-geheimnis-des-leuchtturms.studio.json' | sha256sum -c
+          echo '7aa725e75a47401c4f823d0d4bdd9fba2defc0f4ca388ac8f2766b5faa6ba46b  das-geheimnis-des-leuchtturms.zip' | sha256sum -c
+          python - <<'PY'
+          import json
+          r=json.load(open("release-evidence.json"))
+          assert r["normal_save_equivalent"] and r["normal_reopen_byte_identical"] and r["desktop_mobile_zip_equal"]
+          assert r["saved_project_sha256"]=="0f3e3951cae80bcc28e1d223ef6ed805a044b30608d239b715a7716b154781d8"
+          assert r["new_game_sha256"]=="7aa725e75a47401c4f823d0d4bdd9fba2defc0f4ca388ac8f2766b5faa6ba46b"
+          PY
+      - name: Complete same actual installed-Studio game using independent native gesture capture
+        run: |
+          cd /tmp/outside-checkout
+          xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_lighthouse_chapter.py" /tmp/qualification/das-geheimnis-des-leuchtturms.zip /tmp/qualification/native
+      - name: Record actual native qualification
+        run: |
+          cd /tmp/qualification
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          native=json.load(open("native/completed.json"))
+          assert native["passed"]
+          p=Path("release-evidence.json")
+          r=json.loads(p.read_text())
+          r["native_qualification"]="actual-current-stock-ScummVM"
+          r["browser_qualification_run"]=53196814382
+          p.write_text(json.dumps(r,indent=2)+"\n")
+          PY
+      - name: Preserve actual native evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Releasebelege Leuchtturm vollständiges Spiel
+          path: /tmp/qualification/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Release Originalspiel Leuchtturm
+          path: |
+            /tmp/qualification/das-geheimnis-des-leuchtturms.studio.json
+            /tmp/qualification/das-geheimnis-des-leuchtturms.zip
+            /tmp/qualification/release-evidence.json
+  distribute:
+    needs: lighthouse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Studio Releasekandidat Wheel und Compiler-Setup
+          run-id: 53196814382
+          github-token: ${{ github.token }}
+          path: /tmp/distribution
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Release Originalspiel *
+          run-id: 53196814382
+          github-token: ${{ github.token }}
+          path: /tmp/distribution/Originalspiele
+      - uses: actions/download-artifact@v4
+        with:
+          name: Release Originalspiel Leuchtturm
+          path: /tmp/distribution/Originalspiele/Release Originalspiel Leuchtturm
+      - name: Verify four qualified original games, same wheel and release manifest
+        run: |
+          cd /tmp/distribution
+          sha256sum -c SHA256SUMS
+          test "$(cat source-snapshot.txt)" = "$CANDIDATE_COMMIT"
+          python - <<'PY'
+          from pathlib import Path
+          import json,hashlib
+          roots=list(Path("Originalspiele").iterdir())
+          assert len(roots)==4
+          for root in roots:
+              evidence=json.loads((root/"release-evidence.json").read_text())
+              assert evidence["normal_save_equivalent"] and evidence["normal_reopen_byte_identical"] and evidence["desktop_mobile_zip_equal"]
+              assert evidence["native_qualification"] == "actual-current-stock-ScummVM" or (
+                  evidence["native_qualification"] == "exact-previous-native-files" and evidence["previous_native_files_equal"])
+              for path,key in [(next(root.glob("*.studio.json")),"saved_project_sha256"),(next(root.glob("*.zip")),"new_game_sha256")]:
+                  assert hashlib.sha256(path.read_bytes()).hexdigest()==evidence[key]
+          PY
+          printf 'Product/wheel and four browser qualifications: %s\nQualification run: 53196814382\nFinal Lighthouse native witness and distribution run: %s\n' "$CANDIDATE_COMMIT" "$GITHUB_RUN_ID" > QUALIFICATION.txt
+          find . -type f ! -name SHA256SUMS ! -name DISTRIBUTION-SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > DISTRIBUTION-SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Adventure Studio Releasekandidat und Originalspiele
+          path: /tmp/distribution
+          include-hidden-files: true

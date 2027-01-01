@@ -6,7 +6,7 @@ und den seltenen Kometen beobachten. Zwei original illustrierte,
 begehbare Räume, animierte Originalfiguren, eigene Raumkulissen und
 deutsche synthetische Fenna-Stimme.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53194484535/artifacts/18423792384)**
+**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18424815905)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
@@ -16,7 +16,9 @@ nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 <details>
 <summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>
 
-## Aktuelle Fassung (#1078)
+## Aktuelle Fassung (#1078, bytegleich erneut qualifiziert #1079)
+
+[Spieltest des installierten Studio-Releasekandidaten](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18424945798).
 
 - [Studio-Übernahme](https://github.com/nauen/adventure_studio/actions/runs/53194484535/job/164727500330):
   Story-Bildauftrag und native Raumreferenz im Objekteditor, hochauflösendes

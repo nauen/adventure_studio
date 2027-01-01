@@ -6,9 +6,10 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import threading
 from zipfile import ZipFile
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageGrab
 
 from adventure_studio.scumm_dialogue_probe import _capture, _click, _push_terminal, _walk_click
 from adventure_studio.scumm_project import parse_document
@@ -176,6 +177,49 @@ def play(archive, output):
             samples.append((x,y,rgb))
         assert len(samples)>10,name
         return sum(close(im.getpixel(at(x,y)),rgb) for x,y,rgb in samples)>=len(samples)*.65
+
+    def capture_gesture(label, name, action, seconds, against='W0'):
+        """Observe the actual short gesture independently of input helper sleeps."""
+        stop = threading.Event()
+        found = threading.Event()
+        matched = []
+        errors = []
+        seen = []
+        actor = at(actress.x, actress.y)
+        def trace():
+            try:
+                until = time.monotonic() + seconds
+                while not stop.is_set() and time.monotonic() < until:
+                    im = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+                    if fenna_pose(im,name,against):
+                        matched.append(im)
+                        found.set()
+                        return
+                    crop = im.crop((actor[0]-45,actor[1]-95,actor[0]+45,actor[1]+13))
+                    if not seen or crop.tobytes() != seen[-1].tobytes():
+                        seen.append(crop)
+                    stop.wait(.025)
+            except BaseException as error:
+                errors.append(error)
+                found.set()
+        worker = threading.Thread(target=trace,daemon=True)
+        worker.start()
+        try:
+            action()
+            found.wait(seconds)
+        finally:
+            stop.set()
+            worker.join(timeout=3)
+        assert not errors, errors
+        if not matched:
+            if seen:
+                seen[0].save(output/(label+"-actual-trace.gif"),save_all=True,
+                             append_images=seen[1:],duration=55,loop=0,disposal=2)
+            frame(label)
+            raise AssertionError(f'Native milestone absent: {label}')
+        matched[0].save(output/f'scummvm-{label}.png')
+        print(f"Captured actual native gesture: {name}",flush=True)
+        return matched[0]
 
     def text_bands(before, after):
         # The fixed subtitle area is above the actors. Count newly drawn
@@ -347,8 +391,7 @@ def play(archive, output):
             await_frame('01d-hafenkarte-gelesen',lambda im:room_is(im,'Harbor'),20)
             time.sleep(2.4)
             fenna_before=pcm.stat().st_size
-            talk()
-            await_frame('02a-fenna-haelt-den-zettel',lambda im:fenna_pose(im,'note1'),34)
+            capture_gesture('02a-fenna-haelt-den-zettel','note1',talk,34)
             displayed=await_frame('02-fennas-fragen',lambda im:all(
                 object_matches(im,room_data['Harbor'],h,1) for h in choices),46)
             if choices[2].talk_rewards:
@@ -365,9 +408,8 @@ def play(archive, output):
                 assert different(harbor,displayed,inv)<40, "Returning to the choice granted the key"
             answer=choices[2]
             # Do not select Talk To again: the entire answer row is its target.
-            _walk_click(*at(answer.x+180,answer.y+10))
-            key_handoff=await_frame('02b-fenna-reicht-den-schluessel',
-                                    lambda im:fenna_pose(im,'Ekey2',against='Pose0'),45)
+            key_handoff=capture_gesture('02b-fenna-reicht-den-schluessel','Ekey2',
+                                        lambda:_walk_click(*at(answer.x+180,answer.y+10)),45,against='Pose0')
             if model.classic_action_labels:
                 # The exact prior accepted screenshot contains 237 native
                 # foreground pixels spelling "Walk to Antwort 3". The
