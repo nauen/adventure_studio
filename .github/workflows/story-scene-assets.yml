@@ -6,6 +6,7 @@ on:
       - 'src/adventure_studio/**'
       - 'tests/test_story_scene_assets.py'
       - 'tests/author_story_scene_asset.py'
+      - 'tests/adopt_story_scene_asset.py'
       - 'tests/play_story_scene_asset.py'
       - 'examples/story_scene_asset/**'
       - '.github/workflows/story-scene-assets.yml'
@@ -28,37 +29,95 @@ jobs:
           python -m unittest discover -s tests -p test_studio_project.py
           python -m unittest discover -s tests -p test_story_v4.py
           python -m unittest discover -s tests -p test_studio_ai_review.py
-  request:
+  author:
     needs: model
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - name: Install Studio and native compiler prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install bison flex xsltproc libglib2.0-dev ffmpeg
+          pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - name: Build pinned SCUMM v6 compiler
+        run: |
+          git clone https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git checkout 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
       - uses: actions/download-artifact@v4
         with:
-          name: Funkwache Spiel und editierbares Studio-Projekt
-          run-id: 53168182579
+          name: Funkarchiv tatsächlicher Studio-Bildauftrag
+          run-id: 53171044225
           github-token: ${{ github.token }}
-          path: /tmp/funk-source
-      - name: Issue an actual image request for the newly authored Story room
+          path: /tmp/scene-asset-source
+      - name: Review the actual provider image, bind its resource, complete the connected room
         env:
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
           GRADIO_ANALYTICS_ENABLED: 'False'
           PYTHONPATH: src:.
         run: |
-          project=$(find /tmp/funk-source -name funkwache.studio.json -print -quit)
+          project=$(find /tmp/scene-asset-source -name funkwarchiv-request-authoring.studio.json -print -quit)
+          request=$(find /tmp/scene-asset-source -name funkwarchiv-image-request.json -print -quit)
           test -n "$project"
+          test -n "$request"
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
           for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
-          python tests/author_story_scene_asset.py "$project" examples/story_scene_asset/reviewed-outline.json /tmp/scene-asset
+          python tests/adopt_story_scene_asset.py "$project" "$request" examples/story_scene_asset /tmp/scene-asset
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Funkarchiv tatsächlicher Studio-Bildauftrag
+          name: Funkarchiv geprüfte Bildressource Studio-Belege
           path: |
             /tmp/scene-asset/**
             /tmp/studio.log
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Funkarchiv Spiel und editierbares Studio-Projekt
+          path: |
+            /tmp/scene-asset/funkarchiv.studio.json
+            /tmp/scene-asset/funkarchiv.zip
+  native:
+    needs: author
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged stock interpreter
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          pip install -e '.[studio]' 'Pillow>=10,<13' numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: Funkarchiv Spiel und editierbares Studio-Projekt
+          path: /tmp/scene-game
+      - name: Play the bound original room and required call-sign puzzle
+        env:
+          PYTHONPATH: src:.
+        run: |
+          mkdir -p /tmp/scene-play
+          sha256sum /tmp/scene-game/funkarchiv.zip /tmp/scene-game/funkarchiv.studio.json | tee /tmp/scene-play/studio-export-sha256.txt
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_story_scene_asset.py /tmp/scene-game/funkarchiv.zip /tmp/scene-play
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Funkarchiv tatsächliches Spiel in ScummVM
+          path: |
+            /tmp/scene-play/completed.json
+            /tmp/scene-play/studio-export-sha256.txt
+            /tmp/scene-play/*.png
+            /tmp/scene-play/*.wav
+            /tmp/scene-play/scummvm.log
           if-no-files-found: warn
