@@ -6,14 +6,7 @@ from .scumm_glyph_code_copy import CopyGlyphCodeStep
 from .scumm_live_caption import ApplyCaptionValueStep, SetCaptionValueStep
 from .scumm_player_switch import ORIGINAL_PLAYER, SwitchPlayerStep
 from .scumm_room_notice import RoomNoticeStep, RASTER_BYTES, notice_name_slot
-from .scumm_verb_presentation import VerbPresentationStep
-
-
-# Labels initialized by the pinned ScummC examples/road/common.scc.
-_CLASSIC_LABELS = {
-    "Give": "Give", "PickUp": "Pick up", "Use": "Use", "Open": "Open",
-    "LookAt": "Look at", "Push": "Push", "Close": "Close", "TalkTo": "Talk to", "Pull": "Pull",
-}
+from .scumm_verb_presentation import VerbPresentationStep, SCREEN_VERBS, classic_action_names
 
 
 def _bytes(text):
@@ -40,9 +33,10 @@ class NoticeNameBindings:
         for actor in document.actors:
             add("actor-name", actor.id, actor.display_name or "")
         icons = {icon.verb for icon in document.verb_icons}
-        for verb, label in _CLASSIC_LABELS.items():
+        classic = classic_action_names(document.classic_action_labels)
+        for verb in SCREEN_VERBS:
             if verb not in icons:
-                add("verb-name", verb, label)
+                add("verb-name", verb, classic[verb])
         for verb in document.custom_verbs:
             add("verb-name", verb.id, verb.label, *translations.get(verb.catalog_key, ()))
 

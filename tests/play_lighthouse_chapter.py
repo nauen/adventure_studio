@@ -305,6 +305,15 @@ def play(archive, output):
             _walk_click(*at(answer.x+180,answer.y+10))
             key_handoff=await_frame('02b-fenna-reicht-den-schluessel',
                                     lambda im:fenna_pose(im,'Ekey2',against='Pose0'),45)
+            if model.classic_action_labels:
+                # The exact prior accepted screenshot contains 237 native
+                # foreground pixels spelling "Walk to Antwort 3". The
+                # pointer may now be on empty playfield; a short neutral
+                # "Geh zu" is fine, but an internal row name must not remain.
+                ink = (246,218,180)
+                sentence = [key_handoff.getpixel(at(x,y)) for x in range(80,240)
+                            if x < 130 or x >= 190 for y in range(145,155)]
+                assert sum(close(pixel,ink) for pixel in sentence) < 10, "Internal dialogue answer shown as a game command"
             # Mara's legs remain on the same quay pixels during selection.
             assert different(displayed,key_handoff,(*at(165,119),*at(187,132))) < 40, (
                 "Selecting a dialogue answer also moved Mara")
@@ -414,8 +423,14 @@ def play(archive, output):
             await_frame('10-final-shot',lambda im:different(parked,im,(210,225,805,378))>52000
                         and not room_is(im,'LanternRoom'),40)
             finale_before=pcm.stat().st_size
-            await_frame('11-fenna-atmet-auf',lambda im:room_is(im,'Harbor')
+            finale = await_frame('11-fenna-atmet-auf',lambda im:room_is(im,'Harbor')
                         and fenna_pose(im,'release2'),30)
+            if model.classic_action_labels:
+                # This part of the full-screen quay has no matching pale
+                # pixels in its original painting. The native sentence slot
+                # must stay hidden even when mouseWatch updates on return.
+                sentence = [finale.getpixel(at(x,y)) for x in range(80,240) for y in range(145,155)]
+                assert sum(close(pixel,(246,218,180)) for pixel in sentence) < 10, "Command caption painted over the finale"
             assert process.wait(timeout=45)==0
         except BaseException:
             if process.poll() is None:

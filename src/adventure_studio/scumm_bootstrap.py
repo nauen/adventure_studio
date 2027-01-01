@@ -53,8 +53,18 @@ def inject_playfield_verb_redraw(source: str, header: str) -> tuple[str, str]:
     if source.count(marker) != 1 or header.count("room ResRoom {") != 1:
         raise ValueError("Unexpected upstream playfield layout")
     body = (
+        "    script ASPreparePlayfield() {\n"
+        # The sentence is a real native verb slot. Hide it before changing
+        # virtual screens; mouseWatch can otherwise paint it into the artwork.
+        "        setCurrentVerb(SntcLine);\n"
+        "        setVerbOff();\n"
+        "        redrawVerb();\n"
+        "    }\n\n"
         "    script ASRedrawActiveVerbs() {\n"
         "        int ASPlayfieldVerb;\n"
+        "        setCurrentVerb(SntcLine);\n"
+        "        if(verbsOn) setVerbOn();\n"
+        "        else setVerbOff();\n"
         # v6 public verb IDs are byte-valued; getVerbSlot selects only an active bank.
         "        for(ASPlayfieldVerb = 1; ASPlayfieldVerb <= 255; ASPlayfieldVerb++) {\n"
         "            setCurrentVerb(ASPlayfieldVerb);\n"
@@ -63,7 +73,7 @@ def inject_playfield_verb_redraw(source: str, header: str) -> tuple[str, str]:
         "    }\n\n"
     )
     return source.replace(marker, body + marker, 1), header.replace(
-        "room ResRoom {", "room ResRoom {\n    script ASRedrawActiveVerbs();", 1)
+        "room ResRoom {", "room ResRoom {\n    script ASPreparePlayfield();\n    script ASRedrawActiveVerbs();", 1)
 
 
 def inject_gameplay_controls(source: str, header: str, *, absolute=False) -> tuple[str, str]:
@@ -258,7 +268,7 @@ def inject_authored_scene_control_hooks(source: str) -> str:
 
 
 def inject_direct_dialogue_input(source: str, rooms):
-    """Treat visible list rows as dialogue controls before any actor walking."""
+    """Treat visible list rows as dialogue controls, not sentence targets."""
     routes, symbols = [], set()
     for room in rooms:
         options = [choice.object_id for rule in room.talk_rules if rule.direct_selection
@@ -270,23 +280,46 @@ def inject_direct_dialogue_input(source: str, rooms):
             if declaration not in source.splitlines():
                 symbols.add(declaration)
         ids = ",".join(references)
-        routes.append(f"        if(VAR_ROOM == {room.name} && isAnyOf(objA,[{ids}])"
-                      " && getObjectState(objA) == 1) {\n"
-                      "            startObject(2,objA,TalkTo,[TalkTo,objA,0]);\n"
-                      "            do breakScript() until(cursorOn);\n"
-                      "            resetSntc(0);\n"
-                      "            return;\n        }\n")
+        routes.append(f"(VAR_ROOM == {room.name} && isAnyOf(OBJECT,[{ids}]))")
     if routes:
         marker = "        // look who own the object\n        owner = getObjectOwner(objA);"
-        if source.count(marker) != 1:
+        watch = "                setCurrentVerb(SntcLine);\n                redrawVerb();"
+        reset = "        selVerb = vrb;\n        setCurrentVerb(SntcLine);\n        redrawVerb();"
+        caption = re.search(r'        setCurrentVerb\(SntcLine\);\n        initVerb\(\);\n'
+                            r'        setVerbName\(([^\n]+)\);', source)
+        if any(source.count(hook) != 1 for hook in (marker, watch, reset)) or caption is None:
             raise ValueError("Unexpected upstream direct dialogue input hook")
-        # References are private to the bootstrap translation unit. Putting
-        # them in common.sch would redeclare the room at its own definition.
+        normal = f"setVerbName({caption.group(1)});"
+        # References are private to the bootstrap translation unit.  Use the
+        # same predicate for presentation and dispatch, but still require a
+        # genuinely visible row before starting its native object verb.
         scope = "room ResRoom {"
         if source.count(scope) != 1:
             raise ValueError("Missing native input script scope")
         source = source.replace(scope, "\n".join(sorted(symbols)) + "\n" + scope, 1)
-        source = source.replace(marker, "".join(routes) + marker, 1)
+        # SCUMM scripts do not return expression results. Generate the same
+        # native predicate with each handler's local object variable.
+        predicate = " || ".join(routes)
+        hover_answer = predicate.replace("OBJECT", "obj")
+        clicked_answer = predicate.replace("OBJECT", "objA")
+        # Suppress the internal object name on hover, including a queued
+        # dialogue choice while the reply is being spoken.
+        source = source.replace(watch, "                setCurrentVerb(SntcLine);\n"
+                                f"                if({hover_answer}) setVerbName(\"\");\n"
+                                f"                else {normal}\n"
+                                "                redrawVerb();", 1)
+        source = source.replace(reset, reset.replace("        redrawVerb();", f"        {normal}\n        redrawVerb();"), 1)
+        route = (f"        if(({clicked_answer}) && getObjectState(objA) == 1) {{\n"
+                 "            resetSntc(0);\n"
+                 "            setCurrentVerb(SntcLine);\n"
+                 '            setVerbName("");\n'
+                 "            redrawVerb();\n"
+                 "            startObject(2,objA,TalkTo,[TalkTo,objA,0]);\n"
+                 "            do breakScript() until(cursorOn);\n"
+                 "            resetSntc(0);\n"
+                 "            return;\n"
+                 "        }\n")
+        source = source.replace(marker, route + marker, 1)
     return source
 
 
@@ -2777,7 +2810,8 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             restore = "            freezeUnfreeze(0);\n" + restore
         if sequence.playfield_bounds is not None:
             top, bottom = sequence.playfield_bounds
-            suspend += f"            setScreen({top}, {bottom});\n            fadeIn(0);\n"
+            suspend += (f"            ResRoom::ASPreparePlayfield();\n"
+                        f"            setScreen({top}, {bottom});\n            fadeIn(0);\n")
             restore = ("            setScreen(0, 144);\n            fadeIn(0);\n"
                        "            ResRoom::ASRedrawActiveVerbs();\n" + restore)
         track_palette = tracks_live_palette(sequence)
