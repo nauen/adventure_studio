@@ -50,6 +50,7 @@ def author(source,output,assets,stage="start"):
     if stage=="voice":assert sha256(source.read_bytes()).hexdigest()=="dd6346f7af3fc32e38f3bee38747d9e98cb9e578a4f152ae96187210053baaea"
     if stage=="intro-delay":assert sha256(source.read_bytes()).hexdigest()=="ac730da8fc76c5e277c4dbfea94a21f0b13aac722516c005af7f2e1aab4cc9fa"
     if stage=="midi-entry":assert sha256(source.read_bytes()).hexdigest()=="d455bf1a7ae656ce671f418d08ba0da62b37431d867c8a2f2123f367d65bf19f"
+    if stage=="pilot-position":assert sha256(source.read_bytes()).hexdigest()=="75bfc73046208e6d7615eea7420810f2c0568e54860369b77e7229d9f3a7475d"
     manifest=json.loads((assets/"story-authoring-manifest.json").read_text())
     pronunciations=json.loads((assets/"speech-pronunciation-de.json").read_text())
     models=json.loads((assets/"piper-models.json").read_text())["roles"]
@@ -92,7 +93,7 @@ def author(source,output,assets,stage="start"):
         def native_tab():select_studio_tab(p,"Native Interaktionsabläufe")
         try:
             open_project(source)
-            if stage not in ("voice","intro-delay","midi-entry"):
+            if stage not in ("voice","intro-delay","midi-entry","pilot-position"):
                 if stage=="start":
                     select_studio_tab(p,"Dialogzeilen")
                     for row in manifest["nodes"]:
@@ -222,7 +223,22 @@ def author(source,output,assets,stage="start"):
             else:
                 native_tab()
                 assert len(voice_targets(raw))==7 and all(t.sound_id for t in voice_targets(raw))
-            if stage=="midi-entry":
+            if stage=="pilot-position":
+                # In the actual game the pilot stood over the return portal,
+                # which caught the Talk click. Place the original actor at
+                # her own existing talk hotspot away from the door and hero.
+                from adventure_studio.studio_actors import move_actor
+                choose_room("Airlock")
+                select(p,"native-placement-actor","SpeakerPilot")
+                expect(field("native-placement-room")).to_have_value("Airlock")
+                expect(field("native-placement-x")).to_have_value("104")
+                expect(field("native-placement-y")).to_have_value("132")
+                fill("native-placement-x",194)
+                click("native-placement-save")
+                expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
+                raw=move_actor(raw,"SpeakerPilot","Airlock",194,132,"E")
+                print("Pilot placed at her own talk target, clear of the return portal.",flush=True)
+            elif stage=="midi-entry":
                 # Real native capture showed two overlapping scores:
                 # the airlock VOC and the old automatically started MIDI.
                 # Retain the latter as an assigned, explicitly cued scene score.
@@ -300,7 +316,8 @@ def author(source,output,assets,stage="start"):
             path=target
             final=parse_document(final_raw)
             assert all(t.sound_id for t in voice_targets(final_raw))
-            assert final.costumes==original.costumes and final.actors==original.actors
+            assert final.costumes==original.costumes
+            assert final.actors==tuple(replace(a,x=194) if stage=="pilot-position" and a.id=="SpeakerPilot" else a for a in original.actors)
             download(p,"native-game-export-button","native-game-export-file",game)
             open_project(path,430);native_tab()
             download(p,"native-game-export-button","native-game-export-file",mobile)

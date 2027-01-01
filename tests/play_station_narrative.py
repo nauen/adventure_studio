@@ -300,8 +300,13 @@ def play(archive,output,skip,checkpoint=None):
                     im=capture("opening-notice-sample")
                     if int(elapsed)!=last:
                         last=int(elapsed);trace_png(im,f"opening-second-{last:02d}")
-                    if w.in_room(im,"Control") and np.count_nonzero(ink(im,"Control"))>=25:
-                        ys,xs=np.nonzero(ink(im,"Control"))
+                    # Fixed 320-pixel Control room: identify actual painted
+                    # background below the caption. The caption covers the
+                    # usual camera witness's upper sample points.
+                    if w.close(im[70:100],w.back["Control"][70:100]).mean()>.90:
+                        caption=w.close(im[:40],np.array((212,234,219)),6)&~w.close(im[:40],w.back["Control"][:40],20)
+                        caption[:16,:20]=False
+                        ys,xs=np.nonzero(caption)
                         if len(xs)>=300 and xs.min()>=1 and xs.max()<319 and ys.max()-ys.min()>=15:
                             observed=True;trace_png(im,"opening-notice-visible");break
                     time.sleep(.10)
@@ -378,7 +383,7 @@ def play(archive,output,skip,checkpoint=None):
                 passage("Door2","Reactor","repaired-reactor-return")
                 assert repair(capture("repair-persisted"),True,True)
                 passage("Door3","Airlock","airlock-ready");room_music("Airlock")
-                speak("SpeakerPilot",104,"Liv-greeting","room.airlock.object.pilot.talk.0")
+                speak("SpeakerPilot",194,"Liv-greeting","room.airlock.object.pilot.talk.0")
                 wait("checkpoint-ready",lambda im:window(im,1) and w.object_state(im,"EvacuationPanel",1) and w.object_state(im,"LaunchPanel",1))
                 report["native_ordered_repair_and_inventory"]=True
                 # Actual native checkpoint, not a crafted state.
@@ -445,7 +450,7 @@ def play(archive,output,skip,checkpoint=None):
                     elif left==312:
                         actor=w.actor(frame,"SpeakerPilot",left,goal=496)
                     else:
-                        actor=w.actor(frame,"SpeakerPilot",goal=216) or w.actor(frame,"SpeakerPilot",goal=104)
+                        actor=w.actor(frame,"SpeakerPilot",goal=216) or w.actor(frame,"SpeakerPilot",goal=194)
                     if actor and 180<actor["x"]<440 and 0<left<300:
                         moving+=1;trace_png(frame,f"evacuation-motion-{moving:03d}")
                 row={"seconds":round(seconds,3),"camera":None if left is None else left+160,"pilot":actor,"pcm":offset}
