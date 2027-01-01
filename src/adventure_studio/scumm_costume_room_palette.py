@@ -84,6 +84,11 @@ def pack_local_costumes(document, *, fit_costume=None):
                 # The overlay compiler maps RGBA using the authored room
                 # palette, before linked COST palettes are written.
                 indices.update(_overlay_used(step,original.palette,original.palette_cycles))
+            # A screen image reads the existing palette. It must reserve its
+            # indices against recoloring but an exact matching COST color is
+            # safe at the same slot. Do not mark an immutable read as a write.
+            for name in targets:used[name].update(indices)
+            continue
         elif isinstance(step,RoomColor):indices.add(step.index)
         elif isinstance(step,(RoomLight,RoomPaletteTransition)):indices.update(range(step.first,step.last+1))
         elif isinstance(step,RoomPaletteTransfer):

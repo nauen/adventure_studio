@@ -156,9 +156,10 @@ def prepare_screen_overlays(compiled_rooms, images):
     return tuple(result)
 
 
-def show_screen_overlay(symbol, x, y, seconds, indent, *, width=0, height=0, timer="ASOverlayTicks"):
-    """Draw on each frame using the same elapsed ticks as native delaySeconds."""
-    return (
+def show_screen_overlay(symbol, x, y, seconds, indent, *, width=0, height=0,
+                        timer="ASOverlayTicks", return_bounds=None):
+    """Draw on each frame using native delaySeconds ticks, optionally on the whole screen."""
+    draw = (
         f"{indent}{timer} = {seconds} * 60;\n"
         f"{indent}while ({timer} > 0) {{\n"
         f"{indent}    enqueueObject({symbol},{x},{y},{width},{height},255,255,1);\n"
@@ -166,6 +167,17 @@ def show_screen_overlay(symbol, x, y, seconds, indent, *, width=0, height=0, tim
         f"{indent}    {timer} -= VAR_TIMER;\n"
         f"{indent}}}\n"
     )
+    if return_bounds is None or return_bounds == (0, 200):
+        return draw
+    top, bottom = return_bounds
+    # BOMP uses the native main virtual screen: hiding verbs alone does not
+    # extend its usual 144-line clipping area. Restore the exact prior field.
+    return (f"{indent}ResRoom::ASPreparePlayfield();\n"
+            f"{indent}setScreen(0, 200);\n"
+            f"{indent}fadeIn(0);\n" + draw +
+            f"{indent}setScreen({top}, {bottom});\n"
+            f"{indent}fadeIn(0);\n"
+            f"{indent}ResRoom::ASRedrawActiveVerbs();\n")
 
 
 def overlay_room_source(source, steps, room_name):

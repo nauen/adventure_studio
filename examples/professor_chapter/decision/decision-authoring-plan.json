@@ -1,0 +1,161 @@
+{
+  "premise": "Three paths reveal distinct reasons Kern disappeared; public relief communication versus protection of private letters. Two human responses and contrasting original cinematic outcomes. Preserve all earlier original project material.",
+  "blocks": [
+    {
+      "sequence": 1,
+      "identity": "Archive|Archivist|TalkTo|var:ArchiveHint|1",
+      "position": 1,
+      "steps": [
+        {
+          "kind": "Gesprochene Zeile",
+          "actor": "SpeakerArchivist",
+          "text": "Auf der Akte steht: Einzige Abschrift an die Kommission. Kern hat das durchgestrichen. Jetzt weiss ich warum.",
+          "spoken": "Auf der Akte steht: Einzige Abschrift an die Kommission. Kern hat das durchgestrichen. Jetzt weiß ich warum."
+        }
+      ]
+    },
+    {
+      "sequence": 2,
+      "identity": "Cafe|Witness|Use|item:Office::Photo",
+      "position": 2,
+      "steps": [
+        {
+          "kind": "Gesprochene Zeile",
+          "actor": "SpeakerWitness",
+          "text": "Zwei Maenner vom Institut suchten ihn. Ich sagte, sein Kaffee sei kalt. Mehr nicht.",
+          "spoken": "Zwei Männer vom Institut suchten ihn. Ich sagte, sein Kaffee sei kalt. Mehr nicht."
+        }
+      ]
+    },
+    {
+      "sequence": 12,
+      "identity": "Cafe|Witness|TalkTo|var:NotebookHint|1|==|and|var:WitnessHint|!=|1",
+      "position": 1,
+      "steps": [
+        {
+          "kind": "Gesprochene Zeile",
+          "actor": "SpeakerWitness",
+          "text": "31-C! Beim ersten Versuch erschien ein fremder Brief. Kern hat mir danach diese Notiz gezeigt.",
+          "spoken": "Einunddreißig C! Beim ersten Versuch erschien ein fremder Brief. Kern hat mir danach diese Notiz gezeigt."
+        }
+      ]
+    },
+    {
+      "sequence": 6,
+      "identity": "Labor|Professor|TalkTo|var:ProfessorBriefed|1",
+      "position": 1,
+      "steps": [
+        {
+          "kind": "Gesprochene Zeile",
+          "actor": "SpeakerProfessor",
+          "text": "Stellen Sie sich ein Dorf in Not vor. Es koennte Hilfe rufen, bevor der erste Zug ankommt. Wer darf das verbieten?",
+          "spoken": "Stellen Sie sich ein Dorf in Not vor. Es könnte Hilfe rufen, bevor der erste Zug ankommt. Wer darf das verbieten?"
+        }
+      ]
+    },
+    {
+      "sequence": 8,
+      "identity": "Labor|LabAssistant|TalkTo|var:AssistantBriefed|1",
+      "position": 1,
+      "steps": [
+        {
+          "kind": "Gesprochene Zeile",
+          "actor": "SpeakerLabAssistant",
+          "text": "Es war der Brief meiner Schwester, der beim Versuch erschien. Sie hatte nie zugestimmt. Ich will sie schuetzen.",
+          "spoken": "Es war der Brief meiner Schwester, der beim Versuch erschien. Sie hatte nie zugestimmt. Ich will sie schützen."
+        }
+      ]
+    },
+    {
+      "sequence": 9,
+      "identity": "Labor|PublishResearch|Push|var:ProfessorBriefed|1|==|and|var:AssistantBriefed|==|1",
+      "position": 3,
+      "steps": [
+        {
+          "kind": "Actor drehen",
+          "actor": "SpeakerProfessor",
+          "direction": "E"
+        },
+        {
+          "kind": "Actor drehen",
+          "actor": "SpeakerLabAssistant",
+          "direction": "W"
+        },
+        {
+          "kind": "Warten",
+          "seconds": 1
+        },
+        {
+          "kind": "Gesprochene Zeile",
+          "actor": "SpeakerLabAssistant",
+          "text": "Dann erzaehlen wir auch vom fehlgeschlagenen Versuch. Kein Geheimnis mehr, auch nicht unseres.",
+          "spoken": "Dann erzählen wir auch vom fehlgeschlagenen Versuch. Kein Geheimnis mehr, auch nicht unseres."
+        },
+        {
+          "kind": "Gesprochene Zeile",
+          "actor": "__ego_speech__",
+          "text": "Ich bringe die Abschrift in die Bibliothek. Clara, schreiben Sie den Warnhinweis.",
+          "spoken": "Ich bringe die Abschrift in die Bibliothek. Clara, schreiben Sie den Warnhinweis."
+        },
+        {
+          "kind": "Actor drehen",
+          "actor": "SpeakerProfessor",
+          "direction": "W"
+        },
+        {
+          "kind": "Bild vorübergehend einblenden",
+          "source": "publish-original.png",
+          "seconds": 6
+        }
+      ]
+    },
+    {
+      "sequence": 10,
+      "identity": "Labor|ProtectResearch|Push|var:ProfessorBriefed|1|==|and|var:AssistantBriefed|==|1",
+      "position": 3,
+      "steps": [
+        {
+          "kind": "Actor drehen",
+          "actor": "SpeakerProfessor",
+          "direction": "E"
+        },
+        {
+          "kind": "Actor drehen",
+          "actor": "SpeakerLabAssistant",
+          "direction": "W"
+        },
+        {
+          "kind": "Warten",
+          "seconds": 1
+        },
+        {
+          "kind": "Gesprochene Zeile",
+          "actor": "SpeakerProfessor",
+          "text": "Ich fuerchte nur, die Kommission wird versuchen, mich wieder zum Schweigen zu bringen.",
+          "spoken": "Ich fürchte nur, die Kommission wird versuchen, mich wieder zum Schweigen zu bringen."
+        },
+        {
+          "kind": "Gesprochene Zeile",
+          "actor": "SpeakerLabAssistant",
+          "text": "Dann laden wir die Presse und andere Forscher morgen hierher ein. Gemeinsam.",
+          "spoken": "Dann laden wir die Presse und andere Forscher morgen hierher ein. Gemeinsam."
+        },
+        {
+          "kind": "Gesprochene Zeile",
+          "actor": "__ego_speech__",
+          "text": "Ich bleibe bis morgen. Der Schluessel bleibt bei Clara.",
+          "spoken": "Ich bleibe bis morgen. Der Schlüssel bleibt bei Clara."
+        },
+        {
+          "kind": "Bild vorübergehend einblenden",
+          "source": "protect-original.png",
+          "seconds": 6
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "publish-original.png": "b16591daf09c910dfae983fa50c003bdc4820044da691d829792c62e2c6ffdcc",
+    "protect-original.png": "d00cd6a7ce34bba71510f24c66ebe4a10292ef0f4bdb2372d826c93670b98d4d"
+  }
+}

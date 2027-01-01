@@ -1,0 +1,115 @@
+name: Professor – distinct clues and original cinematic consequences
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13'
+      - run: python -m unittest discover -s tests -p test_studio_dialogue_staging_block.py
+      - run: python -m unittest discover -s tests -p test_studio_role_voices.py
+
+  author:
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ordinary authoring and local voice dependencies
+        run: |
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install ffmpeg
+          pip install -e '.[studio,voice]' 'Pillow>=10,<13' playwright
+          bash .devcontainer/install-scummc.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: Release Originalspiel Professor
+          run-id: 53196814382
+          github-token: ${{ github.token }}
+          path: /tmp/professor-import
+      - name: Install pinned local role voice models
+        run: python tests/fetch_professor_piper_models.py examples/professor_chapter/audio/piper-models.json /tmp/piper-voices
+      - name: Normal Studio authoring of clue/decision staging and local voices
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          ADVENTURE_STUDIO_PIPER_MODELS: /tmp/piper-voices
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/professor-import -name 'der-verschwundene-professor.studio.json' -print -quit)
+          test -n "$project"
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/author_professor_decision.py "$project" examples/professor_chapter/decision examples/professor_chapter/audio/piper-models.json /tmp/professor-export
+      - name: Upload exact ordinary Studio export
+        uses: actions/upload-artifact@v4
+        with:
+          name: Professor Originalkapitel Ermittlungen und Entscheidung
+          path: |
+            /tmp/professor-export/der-verschwundene-professor.studio.json
+            /tmp/professor-export/der-verschwundene-professor.zip
+      - name: Retain original authoring evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Studio Professor Regie und Stimmen
+          path: |
+            /tmp/professor-export/*.png
+            /tmp/professor-export/*.studio.json
+            /tmp/studio.log
+          if-no-files-found: warn
+
+  play:
+    needs: author
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [archive, photo, notebook]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged stock interpreter
+        run: |
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          pip install -e '.[studio]' 'Pillow>=10,<13' numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: Professor Originalkapitel Ermittlungen und Entscheidung
+          path: /tmp/professor-game
+      - name: Play a complete independent clue route and actual voiced consequences
+        env:
+          PROFESSOR_AUDIO: "1"
+          PROFESSOR_DRAMA: "1"
+          PYTHONPATH: src:.
+        run: |
+          archive=$(find /tmp/professor-game -name der-verschwundene-professor.zip -print -quit)
+          test -n "$archive"
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_professor_chapter.py "$archive" /tmp/professor-play ${{ matrix.route }}
+      - name: Upload actual native gameplay and distinct cinematic ending evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Professor Ermittlungsweg ${{ matrix.route }}
+          path: |
+            /tmp/professor-play/*.png
+            /tmp/professor-play/*.wav
+            /tmp/professor-play/completed.json
+            /tmp/professor-play/scummvm.log
+            /tmp/professor-play/saves/tentacle.s01
+          if-no-files-found: warn
