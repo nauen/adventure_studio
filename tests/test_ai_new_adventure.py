@@ -1,0 +1,54 @@
+"""An independently reviewed KI story needs no manually seeded adventure."""
+import json
+from pathlib import Path
+import unittest
+
+from adventure_studio.studio_ai_review import (start_new_review, check_new_selection,
+    checked_new_proposal, choices, change_field)
+from adventure_studio.studio_new_project import new_story_project
+from adventure_studio.story import verify_story
+from adventure_studio.story_document import parse_story_document
+from adventure_studio.studio_project import parse_studio_project
+
+REPLY=(Path(__file__).resolve().parents[1]/"examples/ai_new_adventure/reviewed-outline.json").read_text()
+
+
+class NewKIProjectTests(unittest.TestCase):
+    def test_complete_new_story_review_and_edit_without_existing_story(self):
+        review,details=start_new_review(REPLY)
+        self.assertIn("Startszene",details)
+        self.assertIn("Werkraum",details)
+        self.assertIn("AimTelescope",details)
+        labels=choices(review)
+        selected=[key for _,key in labels[:-1]]
+        with self.assertRaises(ValueError):
+            check_new_selection(review,selected[:-1])
+        checked=check_new_selection(review,selected)
+        edited=change_field(review,"0","title","Das letzte Sternzeichen")
+        # A real changed field invalidates the previously checked draft.
+        edited=change_field(edited,"2","title","Sternkuppel")
+        with self.assertRaises(ValueError):
+            checked_new_proposal(edited,selected,checked)
+        approved=checked_new_proposal(edited,selected,check_new_selection(edited,selected))
+        saved=new_story_project(approved.edit.story_json)
+        story_raw,native=parse_studio_project(saved)
+        story=parse_story_document(story_raw)
+        self.assertEqual(story.starting_scene_id,"Werkraum")
+        self.assertEqual(story.final_puzzle_id,"AimTelescope")
+        self.assertEqual(next(s.title for s in story.scenes if s.id=="Kuppel"),"Sternkuppel")
+        self.assertNotIn("NichtUebernehmen",{i.id for i in story.items})
+        self.assertNotIn("FirstGoal",{p.id for p in story.puzzles})
+        self.assertEqual(verify_story(story)[-1],"solve:AimTelescope")
+        self.assertIn("solve:OpenDome",verify_story(story))
+
+    def test_unplayable_or_executable_new_proposal_is_not_a_project(self):
+        ops=json.loads(REPLY)["operations"]
+        for invalid in (
+            ops[:11], ops+ [{"op":"delete","kind":"scene","id":"Old"}],
+            ops+ [{"op":"set","kind":"story","field":"starting_scene_id","value":"Other"}],
+            ops+ [{"op":"put","kind":"script","entity":{"id":"untrusted","code":"exit()"}}],
+        ):
+            with self.subTest(invalid=invalid),self.assertRaises(ValueError):
+                start_new_review(json.dumps({"operations":invalid}))
+
+if __name__=="__main__":unittest.main()

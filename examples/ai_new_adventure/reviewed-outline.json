@@ -1,0 +1,147 @@
+{
+  "operations": [
+    {
+      "op": "put",
+      "kind": "chapter",
+      "entity": {
+        "id": "Observatorium",
+        "title": "Das letzte Sternzeichen",
+        "synopsis": "Ein naher Sturm hat das Observatorium lahmgelegt. Mara und Fenna müssen das Teleskop noch vor dem Wolkenbruch auf den seltenen Kometen ausrichten."
+      }
+    },
+    {
+      "op": "put",
+      "kind": "scene",
+      "entity": {
+        "id": "Werkraum",
+        "chapter_id": "Observatorium",
+        "title": "Werkraum",
+        "description": "Altes Bergobservatorium. Warmer Werkstattraum mit Messinstrumenten und einer geschlossenen Kuppeltür rechts. Fenna steht neben der Werkbank; Fenster zeigen die violette Sturmnacht."
+      }
+    },
+    {
+      "op": "put",
+      "kind": "scene",
+      "entity": {
+        "id": "Kuppel",
+        "chapter_id": "Observatorium",
+        "title": "Kuppelsaal",
+        "description": "Runde steinerne Kuppel mit großem Messingteleskop, offenem schmalem Himmelsspalt, zurückführender Tür links und einem niedrigen Tisch für die Sternscheibe. Der Mechanismus ist im Stand zunächst dunkel."
+      }
+    },
+    {
+      "op": "put",
+      "kind": "character",
+      "entity": {
+        "id": "Fenna",
+        "name": "Fenna",
+        "description": "Fenna hat das Sternwerk vorbereitet, aber die Kuppeltür sitzt fest.",
+        "scene_id": "Werkraum"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "dialogue",
+      "entity": {
+        "id": "FennaKurbel",
+        "scene_id": "Werkraum",
+        "entry_node_id": "FennaTipp"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "dialogue_node",
+      "entity": {
+        "id": "FennaTipp",
+        "dialogue_id": "FennaKurbel",
+        "speaker_id": "Fenna",
+        "text": "Nimm die Kurbel, Mara. Ohne sie kriegen wir die Kuppel nicht auf.",
+        "next_node_id": null,
+        "face_direction": "W"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "item",
+      "entity": {
+        "id": "ItemCrank",
+        "name": "Kurbel",
+        "description": "Die Kurbel passt in das blockierte Kuppeltuerschloss.",
+        "scene_id": "Werkraum",
+        "role": "pickup",
+        "given_by": "Fenna"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "puzzle",
+      "entity": {
+        "id": "OpenDome",
+        "title": "Die Kuppeltuer ist offen.",
+        "scene_id": "Werkraum",
+        "requires": [
+          "ItemCrank"
+        ],
+        "opens_scene_id": "Kuppel"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "item",
+      "entity": {
+        "id": "ItemStarDisc",
+        "name": "Sternscheibe",
+        "description": "Vaters Sternscheibe zeigt die Bahn des seltenen Kometen.",
+        "scene_id": "Kuppel",
+        "role": "pickup"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "placement",
+      "entity": {
+        "item_id": "ItemStarDisc",
+        "x": 144,
+        "y": 80
+      }
+    },
+    {
+      "op": "put",
+      "kind": "puzzle",
+      "entity": {
+        "id": "AimTelescope",
+        "title": "Da ist er! Der Komet zieht ueber dem Tal vorbei.",
+        "scene_id": "Kuppel",
+        "requires": [
+          "ItemStarDisc"
+        ],
+        "opens_scene_id": null,
+        "target_label": "Teleskop",
+        "target_description": "Das Messingteleskop benoetigt die Sternscheibe, um den Kometen zu finden."
+      }
+    },
+    {
+      "op": "set",
+      "kind": "story",
+      "field": "starting_scene_id",
+      "value": "Werkraum"
+    },
+    {
+      "op": "set",
+      "kind": "story",
+      "field": "final_puzzle_id",
+      "value": "AimTelescope"
+    },
+    {
+      "op": "put",
+      "kind": "item",
+      "entity": {
+        "id": "NichtUebernehmen",
+        "name": "Unpassendes Dekor",
+        "description": "Nicht benötigtes Dekor.",
+        "scene_id": "Kuppel",
+        "role": "decoration"
+      }
+    }
+  ]
+}
