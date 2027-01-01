@@ -8,6 +8,7 @@ on:
       - 'tests/author_professor_chapter.py'
       - 'tests/play_professor_chapter.py'
       - 'tests/test_studio_original_reference_art.py'
+      - 'tests/test_gradio_room_cue_form.py'
       - '.github/workflows/professor-original.yml'
   workflow_dispatch:
 permissions:
@@ -54,6 +55,7 @@ jobs:
           python -m unittest discover -s tests -p test_studio_project.py
           python -m unittest discover -s tests -p test_full_object_artwork.py
           python -m unittest discover -s tests -p test_studio_dialogue_list.py
+          python -m unittest discover -s tests -p test_gradio_room_cue_form.py
           python -m unittest discover -s tests -p test_professor_third_route.py
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
           for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done

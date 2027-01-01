@@ -228,16 +228,31 @@ def author(source,output):
                     # Slots 7 (Road hero) and 15 (NPC initActor) are unused by
                     # the original paintings and painted props; old technical
                     # colors were magenta or dark brown/black on dark scenery.
-                    p.locator("#room-cue-editor").get_by_role("button",name="Neuer Ablauf",exact=True).click()
-                    fill("room-cue-name","Lesbare Sprechfarben")
-                    p.locator("#room-cue-trigger").get_by_role("radio",name="Beim Betreten").check()
-                    click("room-cue-save")
-                    expect(field("room-cue-status")).to_have_value("Hintergrundablauf gespeichert.")
-                    for number,(index,color) in enumerate(INK,1):
-                        select(p,"room-cue-action","Raumfarbe setzen")
-                        fill("room-cue-value",index);fill("room-cue-color",color)
-                        click("room-cue-add")
-                        expect(field("room-cue-status")).to_have_value(f"Aktionen gespeichert: {number} {'Schritt' if number==1 else 'Schritte'}.")
+                    try:
+                        p.locator("#room-cue-editor").get_by_role("button",name="Neuer Ablauf",exact=True).click()
+                        expect(field("room-cue-select")).to_have_value("")
+                        expect(field("room-cue-name")).to_have_value("")
+                        fill("room-cue-name","Lesbare Sprechfarben")
+                        entry = p.locator("#room-cue-trigger").get_by_role("radio",name="Beim Betreten")
+                        entry.check()
+                        click("room-cue-save")
+                        expect(field("room-cue-status")).to_have_value("Hintergrundablauf gespeichert.")
+                        expect(field("room-cue-select")).to_have_value("Lesbare Sprechfarben")
+                        expect(entry).to_be_checked()
+                        for number,(index,color) in enumerate(INK,1):
+                            select(p,"room-cue-action","Raumfarbe setzen")
+                            expect(p.locator("#room-cue-value")).to_contain_text("Palettenplatz")
+                            expect(p.locator("#room-cue-color")).to_contain_text("Farbe (Hex)")
+                            fill("room-cue-value",index);fill("room-cue-color",color)
+                            expect(field("room-cue-value")).to_have_value(str(index))
+                            expect(field("room-cue-color")).to_have_value(color)
+                            expect(field("room-cue-select")).to_have_value("Lesbare Sprechfarben")
+                            click("room-cue-add")
+                            expect(field("room-cue-status")).to_have_value(f"Aktionen gespeichert: {number} {'Schritt' if number==1 else 'Schritte'}.")
+                        print(f"Room entry colors confirmed: {name}",flush=True)
+                    except Exception:
+                        p.locator("#room-cue-editor").screenshot(path=str(output/f"room-cue-{name}-failure.png"))
+                        raise
                 accordion("full-object-art")
                 def object_art(name,obj,x,y,w,h,base,file=None):
                     room(name);select(p,"native-hotspot",obj)
