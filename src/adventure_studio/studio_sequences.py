@@ -4460,6 +4460,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     music_by_room = {room.name: room.music_id for room in native.rooms}
     native_by_room = {room.name: room for room in native.rooms}
     story_items = {(item.scene_id, item.id) for item in story.items if item.role != "crafted"}
+    explicit_item_positions = {placement.item_id for placement in story.placements}
     if any(r.music_id is not None and r.name not in {item.name for item in project.rooms}
            for r in native.rooms):
         raise ValueError("Story removed room with authored music")
@@ -4616,6 +4617,18 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 hotspot = replace(hotspot, pickup_text=old_hotspot.pickup_text)
             if old_hotspot.use_miss_text is not None:
                 hotspot = replace(hotspot, use_miss_text=old_hotspot.use_miss_text)
+
+            # Existing painted Story items without explicit Story placements
+            # already have a concrete native location. A legacy saved room
+            # may be wider than its old generated layout. Recomputing its
+            # automatic position during a no-op save moves the artwork/click
+            # target. Preserve that existing position; an explicit Story
+            # placement remains authoritative (unless a native image
+            # footprint intentionally owns the position below).
+            if (previous.authored_background and old_hotspot.authored_sprite
+                    and (room.name, hotspot.id) in story_items
+                    and hotspot.id not in explicit_item_positions):
+                hotspot = replace(hotspot, x=old_hotspot.x, y=old_hotspot.y)
 
             if old_hotspot.authored_image_bounds:
                 if (hotspot.id in direct or hotspot.pickup != old_hotspot.pickup

@@ -120,14 +120,65 @@ jobs:
           test -n "$source"; test -n "$archive"
           cd /tmp/outside-checkout
           env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/check_current_studio_release.py" "$source" "$archive" /tmp/qualification "$PROJECT_SHA" "$GAME_SHA"
-      - name: Install unchanged stock interpreter for current authored Sternzeichen
-        if: matrix.id == 'Sternzeichen'
+      - name: Determine whether earlier actual native acceptance can be reused
+        id: replay
+        env:
+          ID: ${{ matrix.id }}
+        run: |
+          /tmp/wheel-venv/bin/python - <<'PY'
+          import json,os
+          d=json.load(open("/tmp/qualification/release-evidence.json"))
+          required=(not d["previous_native_files_equal"] or os.environ["ID"]=="Sternzeichen")
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f: print("required="+("true" if required else "false"),file=f)
+          PY
+      - name: Install unchanged stock interpreter for current changed native output
+        if: steps.replay.outputs.required == 'true'
         run: sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
-      - name: Play exact installed-Studio export to actual ending
-        if: matrix.id == 'Sternzeichen'
+      - name: Play exact installed-Studio export for changed native reference games
+        if: steps.replay.outputs.required == 'true'
+        env:
+          ID: ${{ matrix.id }}
+          PROJECT_FILE: ${{ matrix.file }}
         run: |
           cd /tmp/outside-checkout
-          xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_ai_new_adventure.py" /tmp/qualification/das-letzte-sternzeichen.zip /tmp/qualification/native FennaLeuchtturm KeyTalk
+          archive="/tmp/qualification/$PROJECT_FILE.zip"
+          case "$ID" in
+            Leuchtturm)
+              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_lighthouse_chapter.py" "$archive" /tmp/qualification/native
+              ;;
+            Professor)
+              for route in archive photo notebook; do
+                xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_professor_chapter.py" "$archive" "/tmp/qualification/native/$route" "$route"
+              done
+              ;;
+            Station7)
+              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_station_narrative.py" "$archive" /tmp/qualification/native both
+              ;;
+            Sternzeichen)
+              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_ai_new_adventure.py" "$archive" /tmp/qualification/native FennaLeuchtturm KeyTalk
+              ;;
+            *) exit 1;;
+          esac
+      - name: Record actual native release evidence or exact accepted byte reuse
+        env:
+          ID: ${{ matrix.id }}
+          REPLAY: ${{ steps.replay.outputs.required }}
+        run: |
+          /tmp/wheel-venv/bin/python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p=Path("/tmp/qualification/release-evidence.json")
+          evidence=json.loads(p.read_text())
+          if os.environ["REPLAY"]=="true":
+              root=p.parent/"native"
+              checks=[root/route/"completed.json" for route in ("archive","photo","notebook")] if os.environ["ID"]=="Professor" else [root/"completed.json"]
+              assert all(json.loads(c.read_text())["passed"] for c in checks)
+              evidence["native_qualification"]="actual-current-stock-ScummVM"
+          else:
+              assert evidence["previous_native_files_equal"]
+              evidence["native_qualification"]="exact-previous-native-files"
+          p.write_text(json.dumps(evidence,indent=2)+"\n")
+          PY
       - name: Preserve actual installed Studio and native evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -170,7 +221,9 @@ jobs:
           assert len(roots)==4
           for root in roots:
               evidence=json.loads((root/"release-evidence.json").read_text())
-              assert evidence["previous_native_files_equal"] and evidence["desktop_mobile_zip_equal"]
+              assert evidence["desktop_mobile_zip_equal"]
+              assert evidence["native_qualification"] == "actual-current-stock-ScummVM" or (
+                  evidence["native_qualification"] == "exact-previous-native-files" and evidence["previous_native_files_equal"])
               for path, key in [(next(root.glob("*.studio.json")),"saved_project_sha256"),(next(root.glob("*.zip")),"new_game_sha256")]:
                   assert hashlib.sha256(path.read_bytes()).hexdigest()==evidence[key]
           PY
