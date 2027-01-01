@@ -1,0 +1,26 @@
+name: Story-driven original room image
+on:
+  push:
+    branches: [plan/story-scene-assets]
+    paths:
+      - 'src/adventure_studio/**'
+      - 'tests/test_story_scene_assets.py'
+      - 'tests/author_story_scene_asset.py'
+      - 'tests/play_story_scene_asset.py'
+      - 'examples/story_scene_asset/**'
+      - '.github/workflows/story-scene-assets.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13'
+      - run: python -m unittest discover -s tests -p test_story_scene_assets.py
