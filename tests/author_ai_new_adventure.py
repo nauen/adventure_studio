@@ -6,7 +6,7 @@ from playwright.sync_api import expect,sync_playwright
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.story_document import parse_story_document
-from adventure_studio.studio_ai_review import start_new_review,choices,change_field,check_new_selection
+from adventure_studio.studio_ai_review import start_new_review,choices,change_field,check_new_selection,field_value
 from adventure_studio.studio_new_project import new_story_project
 from adventure_studio.studio_scene_asset import scene_image_request
 from author_lighthouse_chapter import select
@@ -68,9 +68,15 @@ def author(source,outline,out):
             for idx,key,value in ((1,"description",WORKROOM_DESCRIPTION),(5,"text",FENNA_LINE)):
                 select(p,"new-story-ai-entry",labels[idx][0]);select(p,"new-story-ai-field",key)
                 editor=p.locator("#new-story-ai-value :is(input,textarea)").first
+                # Wait until the value of the newly selected entity/field
+                # is actually loaded, then edit it, not the preceding field.
+                expect(editor).to_have_value(field_value(draft,str(idx),key))
                 editor.fill(value);editor.press("Tab")
+                expect(editor).to_have_value(value)
                 box.get_by_role("button",name="Feldwert im Entwurf ändern").click()
                 expect(result).to_have_value(re.compile("Entwurf geändert"))
+                box.get_by_role("button",name="Auswahl prüfen",exact=True).click()
+                expect(result).to_have_value(re.compile(re.escape(value)))
             box.get_by_role("button",name="Auswahl prüfen",exact=True).click()
             expect(result).to_have_value(re.compile(r"NOCH NICHT ÜBERNOMMEN[\s\S]*Werkraum[\s\S]*AimTelescope"))
             p.locator("#new-story-ai-result").screenshot(path=str(out/"sternzeichen-gepruefter-entwurf.png"))
