@@ -114,4 +114,49 @@ def refit(source,assets,out):
             raise
         finally:browser.close()
 
-if __name__=="__main__":refit(*map(Path,sys.argv[1:]))
+def reexport(source, out):
+    """Reuse the already normal-authored and palette-qualified project; no project repair."""
+    assert sha256(source.read_bytes()).hexdigest()=="d8d67c885bdee7385c8b108c3db4b36dd52c62ac95a52cbba0720b6e0147904c"
+    story, raw = parse_studio_project(source.read_text())
+    model = parse_document(raw)
+    voices = voice_targets(raw)
+    assert len(voices)==30 and all(t.sound_id for t in voices)
+    shots = [step for sequence in model.interaction_sequences for step in sequence.steps
+             if isinstance(step, ScreenOverlayStep)]
+    assert len(shots)==2 and all(step.is_fullscreen for step in shots)
+    out.mkdir(parents=True,exist_ok=True)
+    final=out/"der-verschwundene-professor.studio.json"
+    game=out/"der-verschwundene-professor.zip"
+    mobile=out/"mobil.zip"
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox"])
+        expect.set_options(timeout=90000)
+        p=None
+        def open_project(path,width):
+            nonlocal p
+            if p is not None:p.context.close()
+            p=browser.new_page(viewport={"width":width,"height":930},accept_downloads=True)
+            p.goto("http://127.0.0.1:7860/",wait_until="domcontentloaded")
+            p.locator("#studio-project-file input[type=file]").set_input_files(str(path))
+            expect(p.locator("#story-change-report :is(input,textarea)").first).to_have_value("Gemeinsames Studio-Projekt geladen")
+            select_studio_tab(p,"Native Interaktionsabläufe")
+        try:
+            open_project(source,1440)
+            download(p,"studio-project-save","studio-project-download",final)
+            assert final.read_bytes()==source.read_bytes()
+            download(p,"native-game-export-button","native-game-export-file",game)
+            open_project(final,430)
+            download(p,"native-game-export-button","native-game-export-file",mobile)
+            assert game.read_bytes()==mobile.read_bytes()
+            with ZipFile(game) as z:assert parse_document(z.read("project.json").decode())==model
+            print("Exact normally authored project saved unchanged; corrected full-screen runtime export byte-identical desktop/mobile.",flush=True)
+        except BaseException:
+            if p is not None:p.screenshot(path=str(out/"studio-failure.png"),timeout=20000)
+            raise
+        finally:browser.close()
+
+if __name__=="__main__":
+    if sys.argv[1]=="--reexport":
+        reexport(*map(Path,sys.argv[2:]))
+    else:
+        refit(*map(Path,sys.argv[1:]))

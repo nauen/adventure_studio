@@ -221,13 +221,13 @@ def play(archive,output,route):
                 return True
         return False
 
-    def shot_matches(im,shot):
+    def shot_matches(im,shot,*,lower=False):
         from adventure_studio.studio_screen_overlay import overlay_indices
         r=rooms["Labor"]
         pixels=overlay_indices(shot,r.palette,r.palette_cycles)
-        pts=[(x,y,pixels[y*320+x]) for y in range(5,197,7) for x in range(5,316,7)
+        pts=[(x,y,pixels[y*320+x]) for y in range(145 if lower else 5,197,7) for x in range(5,316,7)
              if 16<=pixels[y*320+x]<255]
-        assert len(pts)>250
+        assert len(pts)>(80 if lower else 250)
         return sum(close(im.getpixel(at(x,y)),r.palette[idx],12) for x,y,idx in pts)/len(pts)
 
     def item_slot(im,identity):
@@ -369,8 +369,11 @@ def play(archive,output,route):
             shot=next(step for step in seq.steps if isinstance(step,ScreenOverlayStep))
             other=next(step for step in model.interaction_sequences[10 if seq_id==9 else 9].steps
                        if isinstance(step,ScreenOverlayStep))
-            im=wait(label+"-original-finale",lambda im:shot_matches(im,shot)>.83 and shot_matches(im,other)<.55,25)
-            assert shot_matches(im,shot)>.83
+            im=wait(label+"-original-finale",lambda im:shot_matches(im,shot)>.83
+                    and shot_matches(im,shot,lower=True)>.83 and shot_matches(im,other)<.55,25)
+            assert shot_matches(im,shot)>.83 and shot_matches(im,shot,lower=True)>.83
+            print("Native original full-screen shot match (entire/lower field):",label,
+                  round(shot_matches(im,shot),3),round(shot_matches(im,shot,lower=True),3),flush=True)
         assert process.wait(timeout=45)==0
         heard(label,"sequence:9:2" if identity=="PublishResearch" else "sequence:10:2",begin)
     saves=output/"saves";saves.mkdir(exist_ok=True)

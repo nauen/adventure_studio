@@ -279,11 +279,17 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
            or any(isinstance(step, RemovePlacedPropStep) for step in sequence.steps)
            for sequence in document.interaction_sequences):
         bootstrap, header = install_room_object_membership(bootstrap, header)
+    from .studio_screen_overlay import ScreenOverlayStep
+    def has_fullscreen_shot(scene):
+        return any(isinstance(step, ScreenOverlayStep) and step.is_fullscreen
+                   for step in scene.steps)
+
     if any(scene.skippable and (scene.block_input or scene.hide_cursor or scene.pause_background
-                                or scene.playfield_bounds is not None)
+                                or scene.playfield_bounds is not None or has_fullscreen_shot(scene))
            for scene in document.interaction_sequences):
         bootstrap = inject_authored_scene_control_hooks(bootstrap)
-    if any(scene.playfield_bounds is not None for scene in document.interaction_sequences):
+    if any(scene.playfield_bounds is not None or has_fullscreen_shot(scene)
+           for scene in document.interaction_sequences):
         bootstrap, header = inject_playfield_verb_redraw(bootstrap, header)
     from .scumm_state_lists import inject_state_lists
     bootstrap, header = inject_state_lists(bootstrap, header, start, document.state_lists)

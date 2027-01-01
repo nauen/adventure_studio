@@ -40,11 +40,11 @@ jobs:
           bash .devcontainer/install-scummc.sh
       - uses: actions/download-artifact@v4
         with:
-          name: Studio Professor Regie und Stimmen
-          run-id: 53202482774
+          name: Professor Originalkapitel Ermittlungen und Entscheidung
+          run-id: 53205877726
           github-token: ${{ github.token }}
           path: /tmp/professor-import
-      - name: Reopen actual previous seven scene blocks and thirty local voice lines, review two corrected original shots
+      - name: Reopen exact already authored and palette-qualified project; reexport the corrected native full-screen runtime
         env:
           ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
           GRADIO_ANALYTICS_ENABLED: 'False'
@@ -52,10 +52,10 @@ jobs:
         run: |
           project=$(find /tmp/professor-import -name 'der-verschwundene-professor.studio.json' -print -quit)
           test -n "$project"
-          echo "67583da5ee6368378a737dc9fba56eb9c786f3307e7af15a8028398a5fb460b8  $project" | sha256sum -c
+          echo "d8d67c885bdee7385c8b108c3db4b36dd52c62ac95a52cbba0720b6e0147904c  $project" | sha256sum -c
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
           for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
-          python tests/refit_professor_decision.py "$project" examples/professor_chapter/decision /tmp/professor-export
+          python tests/refit_professor_decision.py --reexport "$project" /tmp/professor-export
       - name: Upload exact ordinary Studio export
         uses: actions/upload-artifact@v4
         with:

@@ -2327,7 +2327,9 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             elif isinstance(step, ScreenOverlayStep):
                 instructions.append(show_screen_overlay(step.symbol, step.x, step.y, step.seconds,
                                     "            ", width=step.width, height=step.height,
-                                    timer="ASAnimationWaitLeft"))
+                                    timer="ASAnimationWaitLeft",
+                                    return_bounds=(sequence.playfield_bounds or (0, 144))
+                                    if step.is_fullscreen else None))
             elif isinstance(step, (TextCharsetStep, TextCharsetColorsStep)):
                 instructions.append(f"            {step.scummc()}\n")
             elif isinstance(step, DrawScreenRectangleStep):
@@ -2764,11 +2766,16 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                     instructions.extend((action, f"            ASCommittedSteps = {len(pending)};\n"))
         return "".join(instructions), pending
 
+    def has_fullscreen_shot(sequence):
+        return any(isinstance(step, ScreenOverlayStep) and step.is_fullscreen
+                   for step in sequence.steps)
+
     def scene_channels(sequence):
+        fullscreen_shot = has_fullscreen_shot(sequence)
         return tuple((channel, name) for channel, name, enabled in (
             ("Input", "softUserPut", sequence.block_input or sequence.pause_background
-             or sequence.playfield_bounds is not None),
-            ("Pointer", "softCursor", sequence.hide_cursor),
+             or sequence.playfield_bounds is not None or fullscreen_shot),
+            ("Pointer", "softCursor", sequence.hide_cursor or fullscreen_shot),
         ) if enabled)
 
     def playable_sequence(sequence):
@@ -2818,6 +2825,12 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
             suspend += (f"            ResRoom::ASPreparePlayfield();\n"
                         f"            setScreen({top}, {bottom});\n            fadeIn(0);\n")
             restore = ("            setScreen(0, 144);\n            fadeIn(0);\n"
+                       "            ResRoom::ASRedrawActiveVerbs();\n" + restore)
+        elif sequence.skippable and has_fullscreen_shot(sequence):
+            # An Escape during the temporary full-screen loop skips its local
+            # cleanup. The existing sequence override must restore the field.
+            restore = ("            setScreen(0, 144);\n"
+                       "            fadeIn(0);\n"
                        "            ResRoom::ASRedrawActiveVerbs();\n" + restore)
         track_palette = tracks_live_palette(sequence)
         actions, pending = instructions_for(sequence, final_positions, track_variables, track_motion, track_palette, restore)

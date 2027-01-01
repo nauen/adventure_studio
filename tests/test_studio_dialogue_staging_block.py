@@ -35,6 +35,19 @@ class DialogueStagingBlockTests(unittest.TestCase):
             self.assertEqual(Image.frombytes("RGBA",(320,200),a.rgba).getpixel((160,100)),(234,175,60,255))
             self.assertEqual(Image.frombytes("RGBA",(320,200),a.rgba).getpixel((20,20)),(15,30,80,255))
 
+    def test_fullscreen_shot_expands_native_virtual_screen_then_restores_it(self):
+        from adventure_studio.studio_screen_overlay import ScreenOverlayStep
+        from adventure_studio.scumm_screen_overlay import show_screen_overlay
+        shot = ScreenOverlayStep("shot.png", 0, 0, 2, 320, 200, bytes((50, 60, 70, 255))*64000)
+        self.assertTrue(shot.is_fullscreen)
+        source = show_screen_overlay(shot.symbol, 0, 0, 2, "", width=320, height=200,
+                                     return_bounds=(0, 144))
+        self.assertLess(source.index("setScreen(0, 200)"), source.index("enqueueObject"))
+        self.assertLess(source.index("enqueueObject"), source.index("setScreen(0, 144)"))
+        self.assertIn("ResRoom::ASRedrawActiveVerbs();", source)
+        ordinary = show_screen_overlay("Prop", 8, 8, 2, "", width=16, height=16)
+        self.assertNotIn("setScreen", ordinary)
+
     def test_read_only_fullscreen_colors_can_be_shared_with_a_costume(self):
         from dataclasses import replace
         from adventure_studio.scumm_costume import CostumeAsset,CostumeFrame,CostumeDirection,CostumeAnimation

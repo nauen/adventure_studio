@@ -44,6 +44,12 @@ class ScreenOverlayStep:
             raise ValueError("Das Bild braucht sichtbare Pixel in gültiger Größe.")
 
     @property
+    def is_fullscreen(self):
+        """An opaque whole native screen is a shot, not a clipped playfield prop."""
+        return ((self.x, self.y, self.width, self.height) == (0, 0, 320, 200)
+                and all(a >= 128 for a in self.rgba[3::4]))
+
+    @property
     def symbol(self):
         # Sharing a graphic across steps must not bind their positions or durations.
         fingerprint = sha256(pack("<HH", self.width, self.height) + self.rgba).hexdigest()
