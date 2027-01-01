@@ -96,12 +96,13 @@ class NormalDoorObjectArrival(TestCase):
             _, raw = parse_studio_project(author_project(EXAMPLE.read_text(), Path(work)))
         callbacks = make_app().fns.values()
         refresh = next(binding.fn for binding in callbacks
-                       if getattr(binding.fn, "__name__", "") == "native_exit_fields")
-        *fields, context = refresh(raw, "Harbor", "Door", None)
+                       if getattr(binding.fn, "__name__", "") == "native_position_form")
+        *fields, context, caption = refresh(raw, "Harbor", "Door", None)
         self.assertIn(("back (Back2)", "Back2"), fields[-1]["choices"])
         self.assertEqual(refresh(raw, "Harbor", "Door", context),
-                         tuple(gr.skip() for _ in range(len(fields) + 1)))
+                         tuple(gr.skip() for _ in range(len(fields) + 2)))
         moved = author_exit_position(raw, "Harbor", "Door", 240, 100, arrival_object="Back2")
-        *saved, changed = refresh(moved, "Harbor", "Door", context)
+        *saved, changed, caption = refresh(moved, "Harbor", "Door", context)
+        self.assertEqual(caption, "Harbor / Door: 240,100")
         self.assertNotEqual(changed, context)
         self.assertEqual(saved[-1]["value"], "Back2")

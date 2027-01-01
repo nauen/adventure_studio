@@ -168,7 +168,9 @@ def prepare_full_object_artwork(raw,room_name,object_id,x,y,width,height,base_fr
         art.putpalette(bytes(c for rgb in palette for c in rgb))
         frame=room_image.convert("RGB");frame.paste(art.convert("RGB"),(x,y))
         context=frame.crop((max(0,x-12),max(0,y-12),min(frame.width,x+width+12),min(frame.height,y+height+12)))
-        previews.append((context.resize((context.width*3,context.height*3),Image.Resampling.NEAREST),f"IM{number:02} · {width} × {height}"))
+        dx,dy=updated.image_walk_offset(number)
+        previews.append((context.resize((context.width*3,context.height*3),Image.Resampling.NEAREST),
+                         f"IM{number:02} · {width} × {height} · Anlaufpunkt {x+dx},{y+dy}"))
     result=canonical_json(replace(doc,rooms=tuple(replace(room,hotspots=tuple(updated if h.id==object_id else h for h in room.hotspots))
                                                 if r.name==room_name else r for r in doc.rooms)))
     _align_inventory_icon_palettes(parse_document(result).rooms)

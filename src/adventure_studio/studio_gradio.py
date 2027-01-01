@@ -1848,6 +1848,9 @@ def make_app():
                 bind_object_classes = build_object_class_controls(gr)
                 native_hotspot_size = gr.Textbox(label="Ausgewählte Objektgröße", interactive=False,
                     elem_id="native-hotspot-size")
+                native_position_reload = gr.Button("Gewähltes Objekt und Ankunft laden", elem_id="native-position-reload")
+                native_position_context = gr.Textbox(label="Geladenes Objekt und gespeicherte Position", interactive=False,
+                                                     elem_id="native-position-context")
                 with gr.Row():
                     native_exit_x = gr.Number(label="Objekt X", precision=0, elem_id="native-exit-x")
                     native_exit_y = gr.Number(label="Objekt Y", precision=0, elem_id="native-exit-y")
@@ -3789,12 +3792,33 @@ def make_app():
         native_exit_save.click(native_exit_author,
                                [native_state, native_room, native_hotspot, native_exit_x, native_exit_y,
                                 native_arrival_x, native_arrival_y, native_arrival_object],
-                               [native_state, native_report, native_arrival_preview, native_arrival_target])
+                               [native_state, native_report, native_arrival_preview, native_arrival_target],
+                               concurrency_id="native-position-edit", concurrency_limit=1)
         native_exit_loaded = gr.State()
+        def native_position_label(context):
+            room, hotspot, geometry, _, _ = context
+            return f"{room} / {hotspot}: {geometry[0]},{geometry[1]}" if geometry[0] is not None else ""
+
+        def native_position_form(raw, room, hotspot, loaded):
+            fields = native_exit_fields(raw, room, hotspot, loaded)
+            return (*fields, gr.skip() if fields[-1] == gr.skip() else native_position_label(fields[-1]))
+
+        def native_position_load(raw, room, hotspot):
+            fields = native_exit_fields(raw, room, hotspot, None)
+            label = native_position_label(fields[-1])
+            if not label:
+                raise gr.Error("Bitte ein Objekt des gewählten Raums wählen.")
+            return (*fields, "Entwurf geladen – " + label)
+
+        position_outputs = [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y,
+                            native_arrival_object, native_exit_loaded, native_position_context]
         gr.on([native_state.change, native_room.change, native_hotspot.change],
-              native_exit_fields, [native_state, native_room, native_hotspot, native_exit_loaded],
-              [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y, native_arrival_object, native_exit_loaded],
-              preprocess=False, trigger_mode="always_last", show_progress="hidden")
+              native_position_form, [native_state, native_room, native_hotspot, native_exit_loaded],
+              position_outputs, preprocess=False, trigger_mode="always_last", show_progress="hidden",
+              concurrency_id="native-position-edit", concurrency_limit=1)
+        native_position_reload.click(native_position_load, [native_state, native_room, native_hotspot],
+                                     position_outputs, show_progress="hidden",
+                                     concurrency_id="native-position-edit", concurrency_limit=1)
         def native_arrival_view(raw, room, hotspot):
             info = exit_arrival_info(raw, room, hotspot) if raw else None
             if info is None:
@@ -3855,7 +3879,7 @@ def make_app():
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
-        def native_hotspot_position_save(raw, linked, story_raw, room, hotspot, x, y):
+        def native_hotspot_position_save(raw, linked, story_raw, room, hotspot, x, y, loaded):
             if not raw:
                 raise gr.Error("Bitte zuerst ein natives Projekt laden")
             try:
@@ -3865,6 +3889,8 @@ def make_app():
                                  for h in r.hotspots if h.id == hotspot), None)
                 if selected is None:
                     raise ValueError("Bitte einen vorhandenen Hotspot auswählen")
+                if loaded != native_exit_fields(raw, room, hotspot, None)[-1]:
+                    raise ValueError("Bitte die Positionsdaten des gewählten Objekts abwarten.")
                 if (linked and not selected.authored_image_bounds and selected.exit_destination is None
                         and hotspot in {identifier for _, identifier in room_items(story_raw, room)}):
                     proposal = prepare_native_story_position(story_raw, raw, room, hotspot, int(x), int(y))
@@ -3882,8 +3908,9 @@ def make_app():
         native_hotspot_preview.select(native_hotspot_pick, [native_state, native_room, native_hotspot],
                                       [native_exit_x, native_exit_y, native_hotspot_preview])
         native_hotspot_save.click(native_hotspot_position_save,
-            [native_state, native_linked, state, native_room, native_hotspot, native_exit_x, native_exit_y],
-            [native_state, pending, report, native_report])
+            [native_state, native_linked, state, native_room, native_hotspot, native_exit_x, native_exit_y, native_exit_loaded],
+            [native_state, pending, report, native_report],
+            concurrency_id="native-position-edit", concurrency_limit=1)
         bind_palette_cycles(native_state, native_room)
         bind_palette_sets(native_state, native_room)
         bind_room_trns(native_state,native_room,native_report)

@@ -6,6 +6,8 @@ on:
       - 'examples/professor_chapter/**'
       - 'src/adventure_studio/**'
       - 'tests/author_professor_chapter.py'
+      - 'tests/finish_professor_chapter.py'
+      - 'tests/test_native_room_preview_refresh.py'
       - 'tests/play_professor_chapter.py'
       - 'tests/test_studio_original_reference_art.py'
       - 'tests/test_gradio_room_cue_form.py'
@@ -44,6 +46,13 @@ jobs:
           run-id: 50205706266
           github-token: ${{ github.token }}
           path: /tmp/professor-import
+      - name: Retrieve ordinary browser-authored chapter and its evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: Professor Studio-Autorenbelege
+          run-id: 53082962048
+          github-token: ${{ github.token }}
+          path: /tmp/professor-ordinary
       - name: Focused authoring regression and ordinary Studio workflow
         env:
           ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
@@ -56,13 +65,20 @@ jobs:
           python -m unittest discover -s tests -p test_full_object_artwork.py
           python -m unittest discover -s tests -p test_studio_dialogue_list.py
           python -m unittest discover -s tests -p test_gradio_room_cue_form.py
+          python -m unittest discover -s tests -p test_native_room_preview_refresh.py
+          python -m unittest discover -s tests -p test_native_door_object_arrival_workflow.py
           python -m unittest discover -s tests -p test_professor_third_route.py
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
           for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
           source=$(find /tmp/professor-import -name 'professor-pf06.studio.json' -print -quit)
           test -n "$source"
           echo "4e12a2831e05d35e85225f65fc23b05a448048ed44dc681b7f9c84c40fb56ee2  $source" | sha256sum -c
-          python tests/author_professor_chapter.py "$source" /tmp/professor-export
+          candidate=$(find /tmp/professor-ordinary -name 'professor-authoring-diagnostic.studio.json' -print -quit)
+          test -n "$candidate"
+          echo "721cc58d18097f8d204a9a35240287d743a6cdee9f0a58f46e31de6437ea0060  $candidate" | sha256sum -c
+          mkdir -p /tmp/professor-export
+          cp /tmp/professor-ordinary/professor-export/*.png /tmp/professor-export/
+          python tests/finish_professor_chapter.py "$source" "$candidate" /tmp/professor-export
       - name: Upload the exact normal Studio export
         uses: actions/upload-artifact@v4
         with:
