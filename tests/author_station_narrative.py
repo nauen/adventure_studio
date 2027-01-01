@@ -42,9 +42,10 @@ def verify_voices(raw,reference):
     assert replace(d,interaction_sequences=want.interaction_sequences,sound_assets=want.sound_assets,
                    dialogue_voice_cues=want.dialogue_voice_cues)==want
 
-def author(source,output,assets,resume=False):
+def author(source,output,assets,stage="start"):
     output.mkdir(parents=True,exist_ok=True)
-    assert sha256(source.read_bytes()).hexdigest()==SOURCE_HASH if not resume else True
+    if stage=="start":assert sha256(source.read_bytes()).hexdigest()==SOURCE_HASH
+    if stage=="story":assert sha256(source.read_bytes()).hexdigest()=="3dc42620a6261b12ea496bd8aa1145ffc80844bc509e1f46485725c36819ed58"
     manifest=json.loads((assets/"story-authoring-manifest.json").read_text())
     pronunciations=json.loads((assets/"speech-pronunciation-de.json").read_text())
     models=json.loads((assets/"piper-models.json").read_text())["roles"]
@@ -65,6 +66,15 @@ def author(source,output,assets,resume=False):
         def fill(id_,value):
             f=field(id_);f.fill(str(value));f.press("Tab")
         def click(id_):p.locator("#"+id_).click()
+        def choose_action(id_,label):
+            # Long native selector is virtualized. Use its ordinary search
+            # field, then confirm the visible matching option.
+            box=field(id_)
+            if box.input_value()!=label:
+                box.click()
+                box.fill(label)
+                p.locator("#"+id_).get_by_role("option",name=label,exact=True).click()
+                expect(box).to_have_value(label)
         def choose_room(name):
             select(p,"native-room",name);expect(field("native-workspace-context")).to_have_value(name)
         def confirm(name):
@@ -81,29 +91,33 @@ def author(source,output,assets,resume=False):
         def native_tab():select_studio_tab(p,"Native Interaktionsabläufe")
         try:
             open_project(source)
-            if not resume:
-                select_studio_tab(p,"Dialogzeilen")
-                for row in manifest["nodes"]:
-                    select(p,"story-dialogue-line-select",row["label"])
-                    box=p.get_by_role("textbox",name="Sprechtext",exact=True)
-                    expect(box).to_have_value(row["old"]);box.fill(row["text"])
-                    confirm("Dialogänderung prüfen")
-                    story=change_dialogue_line(story,row["id"],row["text"],row["speaker"]).story_json
-                    print("Story node:",row["id"],flush=True)
-                select_studio_tab(p,"Gegenstände")
-                for row in manifest["items"]:
-                    select(p,"story-item-select",row["label"])
-                    box=p.get_by_role("textbox",name="Beschreibung",exact=True).first
-                    name=p.get_by_role("textbox",name="Name",exact=True).first
-                    expect(box).to_have_value(row["old"]);expect(name).to_have_value(row["old_name"])
-                    name.fill(row["name"]);box.fill(row["text"])
-                    confirm("Gegenstandsänderung prüfen")
-                    story=change_item(story,row["id"],row["name"],row["text"]).story_json
-                    print("Story item:",row["id"],flush=True)
-                raw=compose_story_project(story,raw)
-                assert parse_document(raw).actors==original.actors and parse_document(raw).costumes==original.costumes
-                path,raw=checkpoint("station-story-authoring.studio.json",story,raw)
-                open_project(path);native_tab()
+            if stage!="voice":
+                if stage=="start":
+                    select_studio_tab(p,"Dialogzeilen")
+                    for row in manifest["nodes"]:
+                        select(p,"story-dialogue-line-select",row["label"])
+                        box=p.get_by_role("textbox",name="Sprechtext",exact=True)
+                        expect(box).to_have_value(row["old"]);box.fill(row["text"])
+                        confirm("Dialogänderung prüfen")
+                        story=change_dialogue_line(story,row["id"],row["text"],row["speaker"]).story_json
+                        print("Story node:",row["id"],flush=True)
+                    select_studio_tab(p,"Gegenstände")
+                    for row in manifest["items"]:
+                        select(p,"story-item-select",row["label"])
+                        box=p.get_by_role("textbox",name="Beschreibung",exact=True).first
+                        name=p.get_by_role("textbox",name="Name",exact=True).first
+                        expect(box).to_have_value(row["old"]);expect(name).to_have_value(row["old_name"])
+                        name.fill(row["name"]);box.fill(row["text"])
+                        confirm("Gegenstandsänderung prüfen")
+                        story=change_item(story,row["id"],row["name"],row["text"]).story_json
+                        print("Story item:",row["id"],flush=True)
+                    raw=compose_story_project(story,raw)
+                    assert parse_document(raw).actors==original.actors and parse_document(raw).costumes==original.costumes
+                    path,raw=checkpoint("station-story-authoring.studio.json",story,raw)
+                    open_project(path);native_tab()
+                else:
+                    native_tab()
+                    print("Continuing exact ordinary Studio story checkpoint.",flush=True)
                 for row in manifest["steps"]:
                     identity=row["identity"];room=identity.split("|")[0]
                     choose_room(room);select(p,"native-condition-sequence",row["label"])
@@ -114,7 +128,7 @@ def author(source,output,assets,resume=False):
                         select(p,"native-action-step-pick",f"{n+1}. {sequence_steps(raw,identity)[n]}")
                         expect(field("native-action-step-selection")).to_have_value(re.compile(rf" / Schritt {n+1}$"))
                         expect(field("native-action-subtitle")).to_have_value(row["old"])
-                    select(p,"native-action-kind","Gesprochene Zeile")
+                    choose_action("native-action-kind","Gesprochene Zeile")
                     select(p,"native-action-actor",ACTORS[row["speaker"]])
                     fill("native-action-subtitle",row["text"])
                     p.get_by_role("radio",name="Fest, zentriert",exact=True).check()
@@ -239,4 +253,4 @@ def author(source,output,assets,resume=False):
             raise
         finally:browser.close()
 
-if __name__=="__main__":author(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]),len(sys.argv)>4 and sys.argv[4]=="resume")
+if __name__=="__main__":author(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]),sys.argv[4] if len(sys.argv)>4 else "start")
