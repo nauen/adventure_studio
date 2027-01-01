@@ -790,24 +790,49 @@ Spiel-ZIP:
 `12d127a3388a18478650509634ae8f7af4974b7027f926453730d2f3a8e1bee9`.
 Ungeführter Ersttest und künstlerischer Gesamtvergleich bleiben offen.
 
-**Danach – Station 7 als gestaltete eigenständige Referenz.**
-Das exakt abgenommene ST06-Studio-Projekt
-[50191114197](https://github.com/nauen/adventure_studio/actions/runs/50191114197/artifacts/17180372401)
-ist die Grundlage, nicht ein neu erzeugter technischer Builder.
-Vier eigenständige Originalkulissen inklusive zusammenhängendem
-Luftschleusenpanorama, erkennbare Objekte/Zustände, eigene Hauptfigur
-und bewegte Nebenfiguren: Die Technikerin und der Wartungsroboter haben
-bisher je nur ein Frame, der Pilot zwei Laufposen und eine Signalpose.
-Der vollständige Lauf-/Sprechbogen-Workflow unterstützt bisher nur Ego,
-der Nebenfiguren-Workflow nur stehende Actors. Den vorhandenen
-Bildbogen-Workflow für die tatsächlichen bewegten Figuren nutzbar machen,
-ohne Ego, Actor-Identitäten, vorhandene Signalgeste oder native
-Kamera-/Ablaufbindungen zu ersetzen. Erst abnehmen, wenn die reale
-Station mit gemalter Vordergrundverdeckung, parallelen Figuren,
-Zeitfenster, Kamerafahrt und normalem/übersprungenem Evakuierungsende
-im regulären Studio gespeichert, wieder geöffnet und in unverändertem
-ScummVM gespielt wurde. Anschließend die verständliche Geschichte und
-den Raumklang anhand des tatsächlichen Spielflusses ausarbeiten.
+**Autorenpaket Station 7: gestaltete Originalwelt, bewegte Nebenfiguren
+und native Evakuierung (R3, PR #1068, abgenommen).** Das tatsächliche
+[ST06-Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50191114197/artifacts/17180372401)
+war die unveränderte Ausgangsdatei. Vier eigene Kulissen einschließlich
+640-Pixel-Luftschleusenpanorama, 17 bemalte Objektflächen/Zustände, auf
+die Säule abgestimmte Tiefenmaske, eigene Spielfigur und drei bewegte
+Nebenfiguren wurden in den regulären Oberflächen eingesetzt und
+gespeichert. Der Lauf-/Sprechbogen-Workflow erstellt jetzt vier
+Richtungen auch für gebundene Nebenfiguren, ohne Ego oder die Actor-ID
+zu ersetzen; eine ausdrücklich gelieferte Signalspalte erhält die
+besondere Geste. 100 Posen (24+24+24+28), 30–31 deckende native Farben,
+gemeinsame Bildpalette und echte Anlaufpunkte sind abgenommen.
+[Autorenbelege](https://github.com/nauen/adventure_studio/actions/runs/53108699943/artifacts/18389741745).
+Eine im echten Spiel halb verdeckte Kühlmittelkartusche wurde durch
+Freistellen der benachbarten gemalten Steuerfläche im normalen Studio
+korrigiert. Der Export nach Speicherung und Desktop-/Mobilwiederöffnung
+ist bytegleich ([Autorenabnahme](https://github.com/nauen/adventure_studio/actions/runs/53113264152/job/164471725451)).
+Die tatsächliche Reparatur-/Inventarfolge, Alarm, unabhängige Figuren
+hinter der gemalten Säule und 12-Sekunden-Zeitfenster wurden im
+unveränderten ScummVM gespielt ([Spielbelege bis zum nativen Speicherstand](https://github.com/nauen/adventure_studio/actions/runs/53113264152/artifacts/18389979785)).
+Normal und Escape aus genau diesem nativen Spielstand erreichten mit
+tatsächlicher Kamerafahrt, Signalgeste, VOC und getrenntem MIDI,
+wiederhergestellter Kamera und identischer Endreaktion beide
+Spielabschlüsse ([Spielbelege inklusive Audio](https://github.com/nauen/adventure_studio/actions/runs/53114727872/artifacts/18390524708)).
+[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53113264152/artifacts/18391023512).
+SHA256 Studio-Projekt:
+`3ab8354a322b209be23c8bc3ca0df70cc74ba86644ffe56d6778300c539545b7`;
+Spiel-ZIP:
+`81cb28b448c9addef1528896b22bd57f251cc0915c472cc058f44b0608767df1`.
+Dies ist die visuelle und spielmechanische Abnahme; die künstlerische
+Gesamtwirkung und der ungeführte Ersttest bleiben offen.
+
+**Nächstes Paket – Station 7: Geschichte, Rollenstimmen und eigene Musik.**
+Auf dem aktuell abgenommenen editierbaren Studio-Projekt aufbauen.
+Verständliche Gefährdung, individuelle Figurenstimmen, lesbare Hinweise,
+sicht-/hörbare Konsequenzen und vier eigene durchgehende Raumtracks
+im normalen Studio authorieren. Die laufende Raummusik bei der
+Evakuierung gezielt pausieren, die eigenständige Signalsequenz erhalten
+und nach normalem wie übersprungenem Ablauf richtig wiederherstellen.
+Das tatsächliche 12-Sekunden-Rätsel und die handlungsfähige Inspektion
+nicht durch lange Ansagen blockieren. Normale Speicherung, erneutes
+Öffnen, Desktop-/Mobilexport und unverändertes ScummVM mit tatsächlich
+aufgezeichneter Sprache und Musik belegen.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge

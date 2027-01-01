@@ -1,0 +1,75 @@
+name: Station 7 Originalwelt
+on:
+  push:
+    branches: [plan/station-original]
+    paths:
+      - 'examples/station_chapter/**'
+      - 'src/adventure_studio/**'
+      - 'tests/author_station_chapter.py'
+      - 'tests/finish_station_chapter.py'
+      - 'tests/repair_station_coolant.py'
+      - 'tests/play_station_chapter.py'
+      - '.github/workflows/station-original.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged stock interpreter
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          pip install -e '.[studio]' 'Pillow>=10,<13' numpy
+      - name: Retrieve corrected exact prior actual Studio export
+        uses: actions/download-artifact@v4
+        with:
+          name: Notfall auf Station 7
+          run-id: 53113264152
+          github-token: ${{ github.token }}
+          path: /tmp/station-game
+      - name: Retrieve actual native checkpoint from the proven ordered repair gameplay
+        uses: actions/download-artifact@v4
+        with:
+          name: Station 7 ScummVM Spielbelege
+          run-id: 53113264152
+          github-token: ${{ github.token }}
+          path: /tmp/station-native-checkpoint
+      - name: Native gameplay, original art, simultaneous movement, timed hatch, both evacuation paths
+        env:
+          PYTHONPATH: src:.
+        run: |
+          archive=$(find /tmp/station-game -name notfall-station-7.zip -print -quit)
+          project=$(find /tmp/station-game -name notfall-station-7.studio.json -print -quit)
+          test -n "$archive"
+          test -n "$project"
+          echo "81cb28b448c9addef1528896b22bd57f251cc0915c472cc058f44b0608767df1  $archive" | sha256sum -c
+          echo "3ab8354a322b209be23c8bc3ca0df70cc74ba86644ffe56d6778300c539545b7  $project" | sha256sum -c
+          checkpoint=$(find /tmp/station-native-checkpoint -name tentacle.s01 -print -quit)
+          test -n "$checkpoint"
+          echo "de86091087227778b72cc02255ac6650c9c94b06be7a1e3c927a055abe3245c2  $checkpoint" | sha256sum -c
+          python -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["native_ordered_repair_and_inventory"] and p["checkpoint_sha256"]=="de86091087227778b72cc02255ac6650c9c94b06be7a1e3c927a055abe3245c2" and set(p["native_independent_actors_and_foreground"])=={"robot","tech"}' "$(dirname "$(dirname "$checkpoint")")/completed.json"
+          mkdir -p /tmp/station-play
+          sha256sum "$archive" "$project" | tee /tmp/station-play/studio-export-sha256.txt
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_station_chapter.py "$archive" /tmp/station-play both "$checkpoint"
+      - name: Retain actual gameplay, native saved checkpoint, audio and endings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Station 7 ScummVM Spielbelege
+          path: |
+            /tmp/station-play/completed.json
+            /tmp/station-play/studio-export-sha256.txt
+            /tmp/station-play/*/completed.json
+            /tmp/station-play/*/*.png
+            /tmp/station-play/*/*.wav
+            /tmp/station-play/*/scummvm.log
+            /tmp/station-play/*/saves/tentacle.s01
+          if-no-files-found: warn
