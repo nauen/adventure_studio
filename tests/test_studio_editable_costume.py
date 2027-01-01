@@ -9,7 +9,7 @@ from adventure_studio.scumm_project import parse_document,canonical_json
 from adventure_studio.studio_service import add_npc_conversation,change_item_giver
 from adventure_studio.story_document import parse_story_document
 from adventure_studio.studio_sequences import compose_story_project
-from adventure_studio.studio_actors import move_actor,set_actor_talk_target
+from adventure_studio.studio_actors import add_actor,set_actor_talk_target
 from adventure_studio.studio_editable_costume import editable_costume_choices,prepare_editable_costume_copy,adopt_editable_costume_copy
 
 class EditableCostumeCopyTest(unittest.TestCase):
@@ -31,12 +31,13 @@ class EditableCostumeCopyTest(unittest.TestCase):
         story=add_npc_conversation(story,start,"Fenna","Fenna","Sie wartet.","Nimm den Schlüssel.").story_json
         story=change_item_giver(story,parse_story_document(story).items[0].id,"Fenna").story_json
         raw=compose_story_project(story)
-        # Existing Story conversation must already have a generated speaker;
-        # use its ordinary position/talk-target model, not create a duplicate.
+        # A destination already has an established editable native actor.
+        # The two-room legacy fixture does not automatically make one, so
+        # create it using the ordinary native authoring model.
         doc=parse_document(raw)
-        self.actor=next(a for a in doc.actors if a.id=="SpeakerFenna")
-        raw=move_actor(raw,self.actor.id,start,150,132,"W")
-        raw=set_actor_talk_target(raw,self.actor.id,start,"Fenna")
+        raw=canonical_json(replace(doc,costumes=(*doc.costumes,replace(self.original,name="ExistingFenna"))))
+        raw=add_actor(raw,"SpeakerFenna","ExistingFenna",start,150,132,"W","Fenna")
+        raw=set_actor_talk_target(raw,"SpeakerFenna",start,"Fenna")
         self.target=canonical_studio_project(story,raw)
         self.story,self.raw=parse_studio_project(self.target)
 
