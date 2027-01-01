@@ -28,7 +28,7 @@ Für Positionen: {'item_id':'ID','x':ganze_Zahl,'y':ganze_Zahl}.
 Für Dialoge: Lege erst Sprecher als character an, dann dialogue, dialogue_node
 und bei Verzweigungen dialogue_choice. Optional requires_inventory als Liste von Inventar-IDs: alle müssen im Besitz sein. Null beendet eine Gesprächsroute.
 Jeder Dialogknoten muss vom Start erreichbar sein und einen möglichen Abschluss haben.
-AssetRef speichert nur referenzierte Herkunft und SHA-256-Hash; er erfindet keine Binärdatei.
+AssetRef speichert nur eine tatsächlich freigegebene Herkunft und den SHA-256-Hash; er erfindet keine Binärdatei. Erfinde keine neuen Bildreferenzen: Der Autor erstellt und bestätigt die tatsächliche Raumressource im Bildauftrag.
 Bestehende Entities bei Änderungen vollständig mit allen Feldern zurückgeben.
 Verwende stabile ASCII-IDs und gültige Referenzen. Maximal 100 Operationen.
 Schreibe niemals Python, SCUMM-Skripte, Markdown oder Kommentare.

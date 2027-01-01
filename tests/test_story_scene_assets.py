@@ -1,6 +1,7 @@
 """The linked authoring document must carry the actual approved room resource."""
 from dataclasses import replace
 from hashlib import sha256
+import json
 from pathlib import Path
 import unittest
 
@@ -44,6 +45,24 @@ class BoundSceneAssetTests(unittest.TestCase):
         self.assertEqual(canonical_studio_project(story,native),saved)
         with self.assertRaises(ValueError):
             compile_story_to_scumm(parse_story_document(story))
+
+    def test_story_request_and_explicit_reviewed_resource_are_one_linked_authoring_path(self):
+        from adventure_studio.studio_scene_asset import scene_image_request, bind_scene_image, release_scene_image
+        request=json.loads(scene_image_request(self.story,self.native,ROOM))
+        self.assertEqual((request["scene_id"],request["width"],request["height"]),(ROOM,320,200))
+        self.assertIn("Funkgerät",request["description"])
+        self.assertFalse(parse_story_document(self.story).assets)
+        reviewed=bind_scene_image(self.story,self.painted,ROOM,SOURCE,"Externes Original")
+        ref=parse_story_document(reviewed).assets[0]
+        self.assertEqual(ref.digest,self.ref.digest)
+        self.assertIn(sha256(SOURCE).hexdigest(),ref.source_id)
+        self.assertEqual(canonical_studio_project(reviewed,self.painted),
+                         canonical_studio_project(*parse_studio_project(canonical_studio_project(reviewed,self.painted))))
+        with self.assertRaises(ValueError):
+            bind_scene_image(reviewed,self.painted,ROOM,SOURCE,"Anderes Bild")
+        restored=release_scene_image(reviewed,ROOM)
+        self.assertEqual(restored,self.story)
+        self.assertEqual(parse_document(compose_story_project(restored,self.painted)),parse_document(self.painted))
 
     def test_wrong_or_missing_bound_room_image_must_not_export(self):
         linked=canonical_story_json(replace(self.model,assets=(self.ref,)))

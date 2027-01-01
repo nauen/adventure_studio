@@ -14,6 +14,7 @@ from .story_document import canonical_story_json, parse_story_document
 from .studio_sequences import compose_story_project, validate_background_width
 from .story_to_scumm import compile_story_to_scumm
 from .studio_preview import preview_room_width
+from .studio_scene_asset import story_without_bound_scene_assets, validate_scene_assets
 from .studio_language_expansion import LanguageExpansion, decode_language_expansion, encode_language_expansion
 
 
@@ -56,7 +57,7 @@ def canonical_studio_project(story_raw: str, native_raw: str | None = None,
     room_widths = {room["name"]: room["geometry"]["width"] for room in project["rooms"]
                    if room.get("authored_background")}
     generated = {r["name"]: r for r in json.loads(canonical_json(
-        compile_story_to_scumm(story_model, room_widths=room_widths)))["rooms"]}
+        compile_story_to_scumm(story_without_bound_scene_assets(story_model), room_widths=room_widths)))["rooms"]}
     overrides = {}
     for room in project["rooms"]:
         original = generated[room["name"]]
@@ -158,7 +159,7 @@ def parse_studio_project_with_language_expansion(raw: str) -> tuple[str, str, st
                 validate_background_width(preview_room_width(story_model,room_id), geometry["width"])
         elif room_id in room_widths:
             raise ValueError("Authored layout width needs the stored canvas")
-    generated = json.loads(canonical_json(compile_story_to_scumm(story_model, room_widths=room_widths)))
+    generated = json.loads(canonical_json(compile_story_to_scumm(story_without_bound_scene_assets(story_model), room_widths=room_widths)))
     for room in generated["rooms"]:
         fields = overrides.get(room["name"], {})
         for key, value in fields.items():
@@ -185,5 +186,6 @@ def parse_studio_project_with_language_expansion(raw: str) -> tuple[str, str, st
     if sequences:
         generated["interaction_sequences"] = sequences
     document = parse_document(json.dumps(generated))
+    validate_scene_assets(story_model,document.rooms)
     _require_embedded_music(document)
     return story, canonical_json(document), canonical_catalog_json(catalog) if catalog else None, expansion

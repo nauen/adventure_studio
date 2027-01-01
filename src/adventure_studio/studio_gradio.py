@@ -4041,7 +4041,7 @@ def make_app():
         bind_indexed_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
         bind_shared_artwork(native_state, native_room, native_hotspot, native_report)
         bind_full_object_artwork(native_state, native_room, native_hotspot, native_report)
-        bind_new_scene_artwork(native_state, native_room, native_report)
+        bind_new_scene_artwork(native_state, native_room, native_report, state, native_linked)
         bind_linked_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
         native_background_add.click(native_background_import,
                                     [native_state, native_room, native_background_file, native_background_expand],

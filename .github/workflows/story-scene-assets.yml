@@ -23,4 +23,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -e '.[studio]' 'Pillow>=10,<13'
-      - run: python -m unittest discover -s tests -p test_story_scene_assets.py
+      - run: |
+          python -m unittest discover -s tests -p test_story_scene_assets.py
+          python -m unittest discover -s tests -p test_studio_project.py
+          python -m unittest discover -s tests -p test_story_v4.py
+          python -m unittest discover -s tests -p test_studio_ai_review.py

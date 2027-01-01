@@ -4449,12 +4449,14 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     if native_raw is None:
         return canonical_json(compile_story_to_scumm(story))
     native = parse_document(native_raw)
+    from .studio_scene_asset import validate_scene_assets, story_without_bound_scene_assets
+    validate_scene_assets(story,native.rooms)
     # A Story edit changes narrative, not the already authored canvas.
     # Compile placements against those actual dimensions before merging
     # native artwork, so moving a finale cannot implicitly resize its rooms.
     room_widths = {room.name: room.geometry.room_width for room in native.rooms
                    if room.authored_background}
-    project = compile_story_to_scumm(story, room_widths=room_widths)
+    project = compile_story_to_scumm(story_without_bound_scene_assets(story), room_widths=room_widths)
     music_by_room = {room.name: room.music_id for room in native.rooms}
     native_by_room = {room.name: room for room in native.rooms}
     story_items = {(item.scene_id, item.id) for item in story.items if item.role != "crafted"}
@@ -4849,6 +4851,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        dialogue_voice_cues=native.dialogue_voice_cues)
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
                        speaking_sequence_templates=native.speaking_sequence_templates)
+    validate_scene_assets(story,composed.rooms)
     return canonical_json(composed)
 
 
