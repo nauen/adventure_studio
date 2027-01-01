@@ -145,7 +145,18 @@ def play(archive,output,skip,checkpoint=None):
         _click(*at(xy));time.sleep(delay)
     def park():subprocess.run(["xdotool","mousemove","210","200"],check=True)
     def walk(identity):
-        _walk_click(*at(w.target(identity)));park()
+        # Let the previous native verb finish and the native mouse watcher
+        # sample the clicked object before parking the cursor. In Airlock
+        # use the clear central door point, away from the pilot's costume.
+        if identity=="Back4":
+            time.sleep(.45)
+            xy=at((128,108))
+            subprocess.run(["xdotool","key","w","mousemove","--sync",str(xy[0]),str(xy[1])],check=True)
+            time.sleep(.32);capture("back4-target")
+            subprocess.run(["xdotool","click","1"],check=True)
+            time.sleep(.3);capture("back4-clicked");park()
+        else:
+            _walk_click(*at(w.target(identity)));time.sleep(.16);park()
     def push(identity):
         _push_terminal(*at(w.target(identity)));park()
     def capture(label):
@@ -222,7 +233,6 @@ def play(archive,output,skip,checkpoint=None):
           "--soundfont="+str(fonts[0]),"--music-volume=255","--config="+str(saves.resolve()/"scummvm.ini"),
           "--savepath="+str(saves.resolve()),"--path="+str(data.resolve())]
     if checkpoint:
-        assert skip, "Only Escape uses the exact normal-route native save"
         shutil.copyfile(checkpoint,saves/"tentacle.s01")
         args.append("--save-slot=1")
     pcm=output/"station-audio.pcm"
@@ -414,7 +424,8 @@ def play(archive,output,skip,checkpoint=None):
 if __name__=="__main__":
     archive,output=Path(sys.argv[1]),Path(sys.argv[2])
     if len(sys.argv)>3 and sys.argv[3]=="both":
-        play(archive,output/"normal",False)
+        prior=Path(sys.argv[4]) if len(sys.argv)>4 else None
+        play(archive,output/"normal",False,prior)
         checkpoint=output/"normal"/"saves"/"tentacle.s01"
         play(archive,output/"escape",True,checkpoint)
         first=json.loads((output/"normal"/"completed.json").read_text())
