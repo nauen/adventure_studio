@@ -40,26 +40,40 @@ def generate_review(raw, request, provider):
     return start_review(raw, provider(*proposal_messages(raw, request)))
 
 
+ENDPOINT_LABELS = {"starting_scene_id": "Startszene", "final_puzzle_id": "Spielziel"}
+
+
 def _identity(entry):
+    if entry["kind"] == "story":
+        return "story", entry["field"]
     entity = entry.get("entity", {})
     return entry["kind"], entry.get("id", entity.get("id", entity.get("item_id")))
 
 
 def choices(review):
-    return [(f"{'Entfernen' if entry['op'] == 'delete' else 'Anlegen/Ändern'}: "
-             f"{_identity(entry)[0]} · {_identity(entry)[1]}", str(index))
-            for index, entry in enumerate(review.entries())]
+    result = []
+    for index, entry in enumerate(review.entries()):
+        if entry["kind"] == "story":
+            label = f"{ENDPOINT_LABELS[entry['field']]} ändern"
+        else:
+            label = (f"{'Entfernen' if entry['op'] == 'delete' else 'Anlegen/Ändern'}: "
+                     f"{_identity(entry)[0]} · {_identity(entry)[1]}")
+        result.append((label, str(index)))
+    return result
 
 
 def editable_fields(review, index):
     entry = review.entries()[int(index)]
+    if entry["kind"] == "story":
+        return ["value"]
     return sorted(set(entry.get("entity", {})) - {"item_id" if entry["kind"] == "placement" else "id", "legacy_route_index"})
 
 
 def field_value(review, index, field):
     if field not in editable_fields(review, index):
         raise ValueError("Wähle ein bearbeitbares Feld.")
-    value = review.entries()[int(index)]["entity"][field]
+    entry = review.entries()[int(index)]
+    value = entry["value"] if entry["kind"] == "story" else entry["entity"][field]
     return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
 
 
@@ -67,7 +81,8 @@ def change_field(review, index, field, value):
     if field not in editable_fields(review, index):
         raise ValueError("Wähle ein bearbeitbares Feld.")
     entries = review.entries()
-    entity = entries[int(index)]["entity"]
+    entry = entries[int(index)]
+    entity = entry if entry["kind"] == "story" else entry["entity"]
     if isinstance(entity[field], str):
         entity[field] = value
     else:
@@ -95,9 +110,15 @@ def check_selection(raw, review, selected):
     operations = [entries[index] for index in indices]
     proposal = preview_ai_response(raw, json.dumps({"operations": operations}, ensure_ascii=False))
     allowed = {_identity(entry) for entry in operations}
-    if any((change.kind, change.id) not in allowed for change in proposal.edit.report.changes):
+    report = proposal.edit.report
+    changed = {(change.kind, change.id) for change in report.changes}
+    if report.starting_scene_change:
+        changed.add(("story", "starting_scene_id"))
+    if report.final_goal_change:
+        changed.add(("story", "final_puzzle_id"))
+    if not changed <= allowed:
         raise ValueError("Die Auswahl verändert weitere Einträge. Prüfe die zusammengehörigen Änderungen.")
-    if not proposal.edit.report.changes:
+    if not changed:
         raise ValueError("Die Auswahl ändert nichts an der Story.")
     return CheckedSelection(review, indices, proposal)
 
@@ -108,6 +129,15 @@ def checked_proposal(raw, review, selected, checked):
             or _canonical(raw) != review.base_json):
         raise ValueError("Prüfe die aktuelle Auswahl vor dem Übernehmen erneut.")
     return checked.proposal
+
+
+def validate_linked_review(proposal, native_raw, linked):
+    """The selected Story must still compose with an already authored native layer."""
+    if linked and native_raw and (proposal.edit.report.starting_scene_change or
+                                  proposal.edit.report.final_goal_change):
+        from .studio_sequences import compose_story_project
+        compose_story_project(proposal.edit.story_json, native_raw)
+    return proposal
 
 
 def describe_changes(proposal):

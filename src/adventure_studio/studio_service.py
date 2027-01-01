@@ -589,6 +589,9 @@ def report_text(report: StoryChangeReport) -> str:
             labels.append(f"{action}: {change.kind} {change.id}")
     for removed in report.consolidated:
         labels.append(f"konsolidiert: {removed}")
+    if report.starting_scene_change:
+        before,after=report.starting_scene_change
+        labels.append(f"Startszene geändert: {before} → {after}")
     if report.final_goal_change:
         before,after=report.final_goal_change
         labels.append(f"Spielziel geändert: {before} → {after}")

@@ -1,0 +1,120 @@
+{
+  "operations": [
+    {
+      "op": "put",
+      "kind": "scene",
+      "entity": {
+        "id": "WatchHut",
+        "chapter_id": "ChapterDieLetzteNachtwache",
+        "title": "Funkwache",
+        "description": "Der Sturm bringt die Faehre vom Kurs ab. Das Funkgeraet braucht die sichere Rinne aus Vaters Logbuch."
+      }
+    },
+    {
+      "op": "put",
+      "kind": "item",
+      "entity": {
+        "id": "ItemOfficeKey",
+        "name": "Wachschluessel",
+        "description": "Ein schwerer Eisenschluessel fuer die Tuere zum Kai.",
+        "scene_id": "WatchHut",
+        "role": "pickup"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "placement",
+      "entity": {
+        "item_id": "ItemOfficeKey",
+        "x": 112,
+        "y": 88
+      }
+    },
+    {
+      "op": "put",
+      "kind": "puzzle",
+      "entity": {
+        "id": "OfficeExit",
+        "title": "Die Tuere zum Kai ist offen.",
+        "scene_id": "WatchHut",
+        "requires": [
+          "ItemOfficeKey"
+        ],
+        "opens_scene_id": "StartKai"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "puzzle",
+      "entity": {
+        "id": "Hafenkarte",
+        "title": "Die rote Rinne ist sicher. Den Kurszettel zur Funkwache bringen.",
+        "scene_id": "StartKai",
+        "requires": [
+          "ItemLogbuch"
+        ],
+        "opens_scene_id": null,
+        "target_label": "Hafenkarte",
+        "target_description": "Zwei Rinnen fuehren zum Hafen. Vaters Logbuch verrat den sicheren Kurs."
+      }
+    },
+    {
+      "op": "put",
+      "kind": "item",
+      "entity": {
+        "id": "ItemCourseSlip",
+        "name": "Kurszettel",
+        "description": "Die rote Rinne ist eingezeichnet. Der Funker braucht diesen Kurs.",
+        "scene_id": "StartKai",
+        "role": "pickup",
+        "given_by_puzzle": "Hafenkarte"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "placement",
+      "entity": {
+        "item_id": "ItemCourseSlip",
+        "x": 160,
+        "y": 104
+      }
+    },
+    {
+      "op": "put",
+      "kind": "puzzle",
+      "entity": {
+        "id": "Funkruf",
+        "title": "Funkmeldung gesendet. Die Faehre ist sicher.",
+        "scene_id": "WatchHut",
+        "requires": [
+          "ItemCourseSlip"
+        ],
+        "opens_scene_id": null,
+        "target_label": "Funkgeraet",
+        "target_description": "Mit dem sicheren Kurs kann ich die Faehre anfunken."
+      }
+    },
+    {
+      "op": "set",
+      "kind": "story",
+      "field": "starting_scene_id",
+      "value": "WatchHut"
+    },
+    {
+      "op": "set",
+      "kind": "story",
+      "field": "final_puzzle_id",
+      "value": "Funkruf"
+    },
+    {
+      "op": "put",
+      "kind": "scene",
+      "entity": {
+        "id": "GoalKajute",
+        "chapter_id": "ChapterDieLetzteNachtwache",
+        "title": "NICHT übernehmen",
+        "description": "Das Logbuch der Nachtwache liegt an Bord."
+      }
+    }
+  ]
+}

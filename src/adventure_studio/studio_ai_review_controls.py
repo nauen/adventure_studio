@@ -2,7 +2,7 @@
 
 from .studio_ai_review import (change_field, check_selection, checked_proposal,
                                choices, describe_changes, editable_fields, field_value,
-                               generate_review, start_review)
+                               generate_review, start_review, validate_linked_review)
 
 
 def build_ai_review_controls(gr, ai_button, ai_request, import_button, imported_json):
@@ -63,14 +63,15 @@ def build_ai_review_controls(gr, ai_button, ai_request, import_button, imported_
         except (ValueError, TypeError) as error:
             return draft, None, old_details, f"Feldwert nicht geändert: {error}"
 
-    def validate(raw, draft, indices):
+    def validate(raw, draft, indices, native_raw, linked):
         try:
             candidate = check_selection(raw, draft, indices)
+            validate_linked_review(candidate.proposal, native_raw, linked)
             return candidate, "NOCH NICHT ÜBERNOMMEN\n" + describe_changes(candidate.proposal)
         except (ValueError, TypeError) as error:
             return None, f"Auswahl nicht übernommen: {error}"
 
-    def bind(state, pending, refreshed, report, confirm, story_queue):
+    def bind(state, pending, refreshed, report, confirm, story_queue, native_state, native_linked):
         outputs = [review, checked, proposal_details, selected, entry, field, value, result]
         lock = {"concurrency_id": story_queue, "concurrency_limit": 1}
         ai_button.click(from_provider, [state, ai_request], outputs, **lock)
@@ -79,17 +80,18 @@ def build_ai_review_controls(gr, ai_button, ai_request, import_button, imported_
         field.input(read_field, [review, entry, field], [value], **lock)
         change.click(edit, [review, entry, field, value, proposal_details],
                      [review, checked, proposal_details, result], **lock)
-        verify.click(validate, [state, review, selected], [checked, result], **lock)
+        verify.click(validate, [state, review, selected, native_state, native_linked], [checked, result], **lock)
         discard.click(lambda: cleared("KI-Entwurf verworfen; Story unverändert."), None, outputs, **lock)
 
-        def commit(raw, draft, indices, candidate):
+        def commit(raw, draft, indices, candidate, native_raw, linked):
             try:
                 accepted = checked_proposal(raw, draft, indices, candidate)
+                validate_linked_review(accepted, native_raw, linked)
             except (TypeError, ValueError) as error:
                 raise gr.Error(str(error)) from error
-            return (*confirm(raw, accepted), *cleared("Auswahl übernommen."))
+            return (*confirm(raw, accepted, native_raw, linked), *cleared("Auswahl übernommen."))
 
-        apply.click(commit, [state, review, selected, checked],
+        apply.click(commit, [state, review, selected, checked, native_state, native_linked],
                     [state, pending, *refreshed, report, *outputs], **lock)
 
     return bind

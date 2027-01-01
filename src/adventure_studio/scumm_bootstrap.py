@@ -343,6 +343,11 @@ def retarget_upstream_bootstrap(source: str, room_name: str, *,
             raise ValueError(f"Unexpected upstream bootstrap layout: {expression}")
     for expression in original:
         source = source.replace(expression, expression.replace("Road", room_name))
+    # Road's 0x0005 inverse iris is the nine-iteration V1/V2 table in
+    # ScummVM gfx.cpp: with a 144-pixel v6 playfield it omits the last
+    # eight rows on room return. Use the already verified v6 pixel
+    # dissolve as the default. Explicit author-set effects still override it.
+    source = source.replace("screenEffect(0x0005);", "screenEffect(0x0080);", 1)
     return inject_game_start_cues(source, room_name, tuple((cue, (), 0) for cue in game_start_cues))
 
 

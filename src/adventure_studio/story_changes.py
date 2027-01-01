@@ -41,6 +41,13 @@ class DeleteEntity:
 
 
 @dataclass(frozen=True)
+class SetStoryEndpoint:
+    """A reviewed authoring operation on one of the two Story entry points."""
+    field: Literal["starting_scene_id", "final_puzzle_id"]
+    value: str
+
+
+@dataclass(frozen=True)
 class StoryDiff:
     kind: EntityKind
     id: str
@@ -55,9 +62,10 @@ class StoryChangeReport:
     consolidated: tuple[str, ...] = ()
     export_warning: str = ""
     final_goal_change: tuple[str, str] | None = None
+    starting_scene_change: tuple[str, str] | None = None
 
 
-def edit_story(story: Story, operations: tuple[PutEntity | DeleteEntity, ...], *,
+def edit_story(story: Story, operations: tuple[PutEntity | DeleteEntity | SetStoryEndpoint, ...], *,
                final_puzzle_id: str | None = None) -> tuple[Story, StoryChangeReport]:
     """Apply a proposal to memory, then validate and solve before returning it.
 
@@ -69,7 +77,17 @@ def edit_story(story: Story, operations: tuple[PutEntity | DeleteEntity, ...], *
     collections = {kind: {entity.id: entity for entity in getattr(story, attr)}
                    for kind, (attr, _) in _COLLECTIONS.items()}
     touched = set()
+    endpoints = {"starting_scene_id": story.starting_scene_id,
+                 "final_puzzle_id": story.final_puzzle_id if final_puzzle_id is None else final_puzzle_id}
     for op in operations:
+        if isinstance(op, SetStoryEndpoint):
+            if (op.field not in endpoints or not isinstance(op.value, str) or not op.value.strip()
+                    or ("story", op.field) in touched
+                    or op.field == "final_puzzle_id" and final_puzzle_id is not None):
+                raise ValueError("Invalid or repeated Story endpoint")
+            touched.add(("story", op.field))
+            endpoints[op.field] = op.value
+            continue
         if op.kind not in _COLLECTIONS:
             raise ValueError(f"Unsupported kind: {op.kind}")
         _, cls = _COLLECTIONS[op.kind]
@@ -96,7 +114,7 @@ def edit_story(story: Story, operations: tuple[PutEntity | DeleteEntity, ...], *
             del collections[op.kind][id_]
         else:
             raise TypeError(f"Unsupported story operation: {type(op).__name__}")
-    candidate = replace(story, final_puzzle_id=story.final_puzzle_id if final_puzzle_id is None else final_puzzle_id,
+    candidate = replace(story, **endpoints,
                         **{attr: tuple(collections[kind].values())
                                   for kind, (attr, _) in _COLLECTIONS.items()})
     candidate, removed = consolidate_story(candidate)
@@ -111,4 +129,5 @@ def edit_story(story: Story, operations: tuple[PutEntity | DeleteEntity, ...], *
             if before.get(id_) != after.get(id_):
                 diffs.append(StoryDiff(kind, id_, before.get(id_), after.get(id_)))
     final_change=(story.final_puzzle_id,candidate.final_puzzle_id) if story.final_puzzle_id!=candidate.final_puzzle_id else None
-    return candidate, StoryChangeReport(tuple(diffs), playable_path, removed, final_goal_change=final_change)
+    start_change=(story.starting_scene_id,candidate.starting_scene_id) if story.starting_scene_id!=candidate.starting_scene_id else None
+    return candidate, StoryChangeReport(tuple(diffs), playable_path, removed, final_goal_change=final_change, starting_scene_change=start_change)

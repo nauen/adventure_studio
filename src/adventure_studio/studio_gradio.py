@@ -3405,7 +3405,7 @@ def make_app():
                                dialogue_new_node_text, dialogue_new_speaker], [pending, report])
         save_position.click(propose_position, [state, position_item, position_x, position_y, native_state, position_context, scene_select,native_linked],
                             [pending, report], concurrency_id="story-position")
-        bind_ai_review(state, pending, refreshed, report, confirm, story_review_queue)
+        bind_ai_review(state, pending, refreshed, report, confirm, story_review_queue, native_state, native_linked)
         confirm_button.click(confirm, [state, pending,native_state,native_linked], [state, pending, *refreshed, report],
                              concurrency_id=story_review_queue)
         export_button.click(export_story, inputs=[state], outputs=[download])
