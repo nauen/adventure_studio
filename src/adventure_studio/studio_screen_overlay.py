@@ -65,6 +65,27 @@ def import_screen_overlay(path, x, y, seconds):
     return ScreenOverlayStep(Path(path).name, x, y, seconds, width, height, rgba)
 
 
+def import_fullscreen_overlay(path, seconds):
+    """Fit an actual original PNG to the native whole-screen shot in Studio."""
+    from PIL import Image, ImageOps
+
+    if not path:
+        raise ValueError("Bitte ein Original-PNG für die Vollbildeinstellung wählen.")
+    if type(seconds) not in (int,float) or int(seconds)!=seconds:
+        raise ValueError("Bitte eine Anzeigedauer in ganzen Sekunden eingeben.")
+    try:
+        with Image.open(path,formats=["PNG"]) as source:
+            if getattr(source,"n_frames",1)!=1:
+                raise ValueError("Bitte ein statisches Original-PNG wählen.")
+            rgba=source.convert("RGBA")
+            if rgba.getchannel("A").getextrema()!=(255,255):
+                raise ValueError("Eine Vollbildeinstellung benötigt ein deckendes Original-PNG.")
+            image=ImageOps.fit(rgba,(320,200),method=Image.Resampling.LANCZOS)
+    except (OSError, Image.DecompressionBombError) as error:
+        raise ValueError("Das Original-PNG konnte nicht geöffnet werden.") from error
+    return ScreenOverlayStep(Path(path).name,0,0,int(seconds),320,200,image.tobytes())
+
+
 def overlay_indices(step, palette, cycles=()):
     """Keep opaque overlays off BOMP transparency and animated background colors."""
     animated = {index for cycle in cycles for index in range(cycle.first, cycle.last + 1)}

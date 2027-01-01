@@ -25,11 +25,19 @@ def play(archive,output,route):
     from adventure_studio.studio_role_voices import voice_targets
     from professor_audio_witness import NativeProfessorAudio, RATE, FRAME, segment
     available_sounds={s.id for s in model.sound_assets}
+    drama=os.environ.get("PROFESSOR_DRAMA")=="1"
     audio_required=os.environ.get("PROFESSOR_AUDIO")=="1"
+    if drama:
+        assert audio_required
+        plan=json.loads((Path(__file__).resolve().parents[1]/"examples/professor_chapter/decision/decision-authoring-plan.json").read_text())
+        by_sequence={b["sequence"]:[x["text"] for x in b["steps"] if x["kind"]=="Gesprochene Zeile"] for b in plan["blocks"]}
+        by_text={t.text:t.id for t in voice_targets(raw)}
+        assert len({text for lines in by_sequence.values() for text in lines})==10
+        assert all(text in by_text for lines in by_sequence.values() for text in lines)
     if audio_required:
         assert all(r.name+"Originalmusik" in available_sounds for r in model.rooms)
         voices={t.id:t.sound_id for t in voice_targets(raw)}
-        assert len(voices)==20 and all(voices.values())
+        assert len(voices)==(30 if drama else 20) and all(voices.values())
         audio=NativeProfessorAudio(model,output/"scummvm-audio.pcm")
     else:
         audio=None
@@ -162,7 +170,12 @@ def play(archive,output,route):
         begin=audio_mark()
         click((330,560));click(npc_target(identity));park()
         image=wait(label+"-caption",lambda im:room_is(im,name) and caption(im,name))
-        text=ink(image,name);clear_text(label+"-done",name)
+        text=ink(image,name)
+        if drama:
+            additions={"archivist-found-place":1,"SpeakerProfessor-learned":6,"SpeakerLabAssistant-learned":8}
+            if label=="witness-pass" and route=="notebook":additions[label]=12
+            if label in additions:dramatic_line(label,by_sequence[additions[label]][0],begin,name)
+        clear_text(label+"-done",name)
         audible_lines={"archivist-card-grant":"room.archive.object.archivist.talk.0",
                        "archivist-found-place":"sequence:1:0",
                        "witness-greeting":"room.cafe.object.witness.talk.0",
@@ -173,6 +186,50 @@ def play(archive,output,route):
                        "SpeakerLabAssistant-learned":"sequence:8:0"}
         if label in audible_lines:heard(label,audible_lines[label],begin)
         return text
+    def dramatic_line(label, text, begin, name, east=False):
+        """Prove the new source voice against the actual audio while text is visible."""
+        from adventure_studio.studio_screen_overlay import ScreenOverlayStep
+        from play_lighthouse_chapter import recorded_voice
+        key=by_text[text]
+        sound=audio.sounds[voices[key]]
+        end=time.monotonic()+34
+        while time.monotonic()<end:
+            assert process.poll() is None,(label,"ScummVM exited before spoken consequence")
+            im=frame(label+"-new-line")
+            glyphs=ink(im,name) if room_is(im,name) else set()
+            if len(glyphs)>25 and recorded_voice(sound,segment(audio.path,begin)):
+                if east and not professor_east(im):
+                    time.sleep(.15)
+                    continue
+                audio.voice(label+":new-line",voices[key],begin)
+                return im
+            time.sleep(.35)
+        raise AssertionError(f"Native new spoken line not visible/audible: {label}: {text}")
+
+    def professor_east(im):
+        a=actors["SpeakerProfessor"];c=costumes[a.costume]
+        frames={f.id:f for f in c.frames}
+        for name,other in (("EastIdle","Pose0"),("EastSpeak","WestSpeak")):
+            f=frames[name];plain=frames[other]
+            points=[]
+            for j,v in enumerate(f.pixels):
+                if not v:continue
+                rgb=c.palette[c.palette_first+v]
+                if plain.pixels[j] and close(rgb,c.palette[c.palette_first+plain.pixels[j]]):continue
+                points.append((a.x+f.offset_x+j%f.width,a.y+f.offset_y+j//f.width,rgb))
+            if len(points)>10 and sum(close(im.getpixel(at(x,y)),rgb) for x,y,rgb in points)>=.63*len(points):
+                return True
+        return False
+
+    def shot_matches(im,shot):
+        from adventure_studio.studio_screen_overlay import overlay_indices
+        r=rooms["Labor"]
+        pixels=overlay_indices(shot,r.palette,r.palette_cycles)
+        pts=[(x,y,pixels[y*320+x]) for y in range(5,197,7) for x in range(5,316,7)
+             if 16<=pixels[y*320+x]<255]
+        assert len(pts)>250
+        return sum(close(im.getpixel(at(x,y)),r.palette[idx],12) for x,y,idx in pts)/len(pts)
+
     def item_slot(im,identity):
         r,h=objects[identity];bmp=h.image_state(1).pixels
         pixels=[i for i,v in enumerate(bmp) if v!=0]
@@ -216,6 +273,8 @@ def play(archive,output,route):
             return (len(glyphs)>250 and max(x for x,y in glyphs)<305
                     and max(y for x,y in glyphs)-min(y for x,y in glyphs)>=15)
         response=wait(label+"-response",actual_response)
+        if drama and label=="witness-photo":
+            dramatic_line(label,by_sequence[2][0],begin,name)
         clear_text(label+"-finished",name)
         audible_lines={"witness-photo":"sequence:2:1",
                        "SpeakerProfessor-notebook":"sequence:5:1",
@@ -301,6 +360,17 @@ def play(archive,output,route):
                 seen=True;break
             time.sleep(.2)
         assert seen,f"No actual illuminated {identity} consequence"
+        if drama:
+            from adventure_studio.studio_screen_overlay import ScreenOverlayStep
+            seq_id=9 if identity=="PublishResearch" else 10
+            for index,line in enumerate(by_sequence[seq_id]):
+                dramatic_line(label+f"-reaction-{index+1}",line,begin,"Labor",east=index==0)
+            seq=model.interaction_sequences[seq_id]
+            shot=next(step for step in seq.steps if isinstance(step,ScreenOverlayStep))
+            other=next(step for step in model.interaction_sequences[10 if seq_id==9 else 9].steps
+                       if isinstance(step,ScreenOverlayStep))
+            im=wait(label+"-original-finale",lambda im:shot_matches(im,shot)>.83 and shot_matches(im,other)<.55,25)
+            assert shot_matches(im,shot)>.83
         assert process.wait(timeout=45)==0
         heard(label,"sequence:9:2" if identity=="PublishResearch" else "sequence:10:2",begin)
     saves=output/"saves";saves.mkdir(exist_ok=True)
