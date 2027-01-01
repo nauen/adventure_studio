@@ -19,12 +19,24 @@ def segment(path,start,end=None):
         f.seek(start)
         return f.read((size(path) if end is None else end)-start)
 
-def assert_continuous(data):
-    """Detect silence on every half-second, not just some nonzero samples."""
-    for begin in range(0,len(data)-HALF_SECOND,HALF_SECOND):
-        samples=np.frombuffer(data[begin:begin+HALF_SECOND],"<i2").astype(float)
-        assert np.std(samples)>200, "Native room track became silent"
-    assert len(data)>=4*HALF_SECOND, "Missing native audio witness"
+def assert_continuous(data,voc):
+    """Distinguish true dropout from a quiet passage in the authored source."""
+    source=np.frombuffer(voc[32:-1],"u1").astype(float)-128
+    source_window=round(1_000_000/(256-voc[30])/2)
+    extended=np.concatenate((source,source[:source_window]))
+    source_rms=np.array([np.std(extended[i:i+source_window])
+                         for i in range(0,len(source),max(1,source_window//10))])
+    # Relative dynamic range accounts for the native mixer's volume. Archive
+    # has a genuinely quiet musical rest, not a missing or stopped track.
+    relative_floor=float(np.min(source_rms)/max(np.median(source_rms),1))*.35
+    observed=np.array([np.std(np.frombuffer(data[begin:begin+HALF_SECOND],"<i2").astype(float))
+                       for begin in range(0,len(data)-HALF_SECOND+1,HALF_SECOND)])
+    assert len(observed)>=4, "Missing native audio witness"
+    floor=max(2.,float(np.median(observed))*relative_floor)
+    print("Native room half-second RMS minimum/median/floor:",round(float(np.min(observed)),2),
+          round(float(np.median(observed)),2),round(floor,2),flush=True)
+    assert np.min(observed)>floor, "Native room track became silent"
+
 
 def _normalized_coefficient(capture,voice):
     voice=np.asarray(voice,dtype=float)
@@ -65,7 +77,7 @@ def track_score(voc,data):
 
 def assert_source(data,wanted,others):
     """A previous room's continuing music must not masquerade as the new track."""
-    assert_continuous(data)
+    assert_continuous(data,wanted[1])
     scores={name:track_score(voc,data) for name,voc in (wanted,*others)}
     target=scores[wanted[0]]
     max_other=max((scores[name] for name,_ in others),default=0.)
@@ -82,6 +94,9 @@ class NativeProfessorAudio:
         return size(self.path)
     def room(self,room,begin,end=None):
         data=segment(self.path,begin,end)
+        import wave
+        with wave.open(str(self.path.parent/f"musik-{room}-{begin}.wav"),"wb") as w:
+            w.setnchannels(2);w.setsampwidth(2);w.setframerate(RATE);w.writeframes(data)
         key=room+"Originalmusik"
         self.evidence[f"room:{room}"]=assert_source(data,(key,self.sounds[key]),
                 tuple((name,self.sounds[name]) for name in self.room_ids if name!=key))

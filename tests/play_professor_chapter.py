@@ -73,12 +73,14 @@ def play(archive,output,route):
     def room_is(im,name):
         points=sites[name]
         return sum(close(im.getpixel(at(x,y)),room_rgb(rooms[name],x,y)) for x,y in points)>=.78*len(points)
+    def verbs_visible(im):
+        return sum(close(im.getpixel(at(x,y)),(246,218,180)) for x in range(10,155) for y in range(156,196))>100
     def undamaged(im,name):
         # The previous real game had purple verbs against a bright blue bar.
         # Assert the native presentation, not just the saved palette cues.
         ui=[im.getpixel(at(x,y)) for x in range(10,155) for y in range(156,196)]
         assert sum(close(pixel,(43,37,30)) for pixel in ui)>.65*len(ui), (name,"classic bar background")
-        assert sum(close(pixel,(246,218,180)) for pixel in ui)>100, (name,"readable classic verbs")
+        assert verbs_visible(im), (name,"readable classic verbs")
         r=rooms[name];bad=[]
         for left in range(0,320,8):
             points=[(x,y) for x in range(left,left+8,2) for y in range(18,50,3)
@@ -151,7 +153,7 @@ def play(archive,output,route):
         count=0
         def quiet(im):
             nonlocal count
-            count=count+1 if room_is(im,name) and len(ink(im,name))<9 else 0
+            count=count+1 if room_is(im,name) and len(ink(im,name))<9 and verbs_visible(im) else 0
             return count>=2
         return wait(label,quiet)
     def speak(identity,label):
@@ -202,7 +204,11 @@ def play(archive,output,route):
         assert point,item
         begin=audio_mark()
         click((408,506));click(point);click(npc_target(character));park()
-        wait(label+"-response",lambda im:room_is(im,name) and caption(im,name) and inventory_ok(im))
+        response=wait(label+"-response",lambda im:room_is(im,name) and caption(im,name) and inventory_ok(im))
+        if label=="SpeakerLabAssistant-notebook":
+            glyphs=ink(response,name)
+            assert len(glyphs)>250 and max(x for x,y in glyphs)<305
+            assert max(y for x,y in glyphs)-min(y for x,y in glyphs)>=15, "Long native speech should wrap into multiple lines"
         clear_text(label+"-finished",name)
         audible_lines={"witness-photo":"sequence:2:1",
                        "SpeakerProfessor-notebook":"sequence:5:1",
@@ -267,7 +273,7 @@ def play(archive,output,route):
             time.sleep(.3)
         clear_text(label+"-done","Labor")
     def brief_lab():
-        im=wait("laboratory-actors",lambda im:room_is(im,"Labor") and
+        im=wait("laboratory-actors",lambda im:room_is(im,"Labor") and verbs_visible(im) and
                 actor_match(im,"SpeakerProfessor") and actor_match(im,"SpeakerLabAssistant"))
         undamaged(im,"Labor")
         block_decision("PublishResearch","unbriefed-decision-blocked")

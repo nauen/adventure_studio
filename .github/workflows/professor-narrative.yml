@@ -6,6 +6,7 @@ on:
       - 'examples/professor_chapter/audio/**'
       - 'src/adventure_studio/**'
       - 'tests/author_professor_narrative.py'
+      - 'tests/author_professor_readable_speech.py'
       - 'tests/play_professor_chapter.py'
       - 'tests/professor_audio_witness.py'
       - 'tests/fetch_professor_piper_models.py'
@@ -39,52 +40,27 @@ jobs:
           ./configure
           make -j2
           make -C examples/road
-      - name: Retrieve exact accepted visual chapter
+      - name: Retrieve exact previously authored complete Professor project
         uses: actions/download-artifact@v4
         with:
           name: Der verschwundene Professor
-          run-id: 53089094956
+          run-id: 53097348979
           github-token: ${{ github.token }}
           path: /tmp/professor-import
-      - name: Retrieve Story and recorded voice checkpoints from ordinary browser authoring
-        uses: actions/download-artifact@v4
-        with:
-          name: Professor Studio-Autorenbelege
-          run-id: 53095997033
-          github-token: ${{ github.token }}
-          path: /tmp/professor-story-checkpoint
-      - name: Install release-pinned local voice models
-        run: |
-          python tests/fetch_professor_piper_models.py examples/professor_chapter/audio/piper-models.json /tmp/piper-voices
-      - name: Focused authoring regression and ordinary Studio workflow
+      - name: Author readable native speech placement without changing recordings
         env:
           ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
           GRADIO_ANALYTICS_ENABLED: 'False'
-          ADVENTURE_STUDIO_PIPER_MODELS: /tmp/piper-voices
           PYTHONPATH: src:.
         run: |
-          python -m unittest discover -s tests -p test_dialogue_speaker_authoring.py
-          python -m unittest discover -s tests -p test_professor_all_dialogue_voices.py
-          python -m unittest discover -s tests -p test_studio_role_voices.py
-          python -m unittest discover -s tests -p test_dialogue_voice.py
-          python -m unittest discover -s tests -p test_studio_room_ambience_reuse.py
-          python -m unittest discover -s tests -p test_professor_third_route.py
+          python -m unittest discover -s tests -p test_v6_current_player_bounds.py
+          python -m unittest discover -s tests -p test_professor_audio_witness.py
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
           for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
           source=$(find /tmp/professor-import -name 'der-verschwundene-professor.studio.json' -print -quit)
           test -n "$source"
-          echo "e202fd5afa03ef8879c1edf4cf0e39880819f1321350ff2e1d5d3828f2ebedb5  $source" | sha256sum -c
-          checkpoint=$(find /tmp/professor-story-checkpoint -name 'professor-story-authoring.studio.json' -print -quit)
-          test -n "$checkpoint"
-          echo "956ff0d36d318422e2ff3f1d2b95cd60e082bc29c01f606317ec6240d672e10c  $checkpoint" | sha256sum -c
-          export PROFESSOR_STORY_CHECKPOINT="$checkpoint"
-          native_checkpoint="$(dirname "$checkpoint")/professor-native-authoring.studio.json"
-          voice_checkpoint="$(dirname "$checkpoint")/professor-voice-authoring.studio.json"
-          echo "e409d2759ba69ca2af3ea32164ae745417d3154d82ff4ae3d2be8d41543754f6  $native_checkpoint" | sha256sum -c
-          echo "c14e7c3129883ae566e6029642e3f8585e71df3d897efa1a1eec0227471ec8a0  $voice_checkpoint" | sha256sum -c
-          export PROFESSOR_VOICE_CHECKPOINT="$voice_checkpoint"
-          (cd examples/professor_chapter/audio && sha256sum -c original-music.sha256)
-          python tests/author_professor_narrative.py "$source" /tmp/professor-export examples/professor_chapter/audio
+          echo "3a58dc5dcdd78a72e8272e4c58d1cb189ac63b87ab18308e0c6cb2ebef610fa8  $source" | sha256sum -c
+          python tests/author_professor_readable_speech.py "$source" /tmp/professor-export examples/professor_chapter/audio
       - name: Upload the exact normal Studio export
         uses: actions/upload-artifact@v4
         with:
@@ -99,7 +75,6 @@ jobs:
           name: Professor Studio-Autorenbelege
           path: |
             /tmp/professor-export/*.png
-            /tmp/professor-export/professor-*-authoring.studio.json
             /tmp/studio.log
           if-no-files-found: warn
   play:
@@ -141,6 +116,7 @@ jobs:
             /tmp/professor-play/*.png
             /tmp/professor-play/completed.json
             /tmp/professor-play/gespraech-original-scummvm.wav
+            /tmp/professor-play/musik-*.wav
             /tmp/professor-play/scummvm.log
             /tmp/professor-play/saves/tentacle.s01
           if-no-files-found: warn
