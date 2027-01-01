@@ -52,7 +52,11 @@ class StoryObjectArtworkTests(unittest.TestCase):
     def test_puzzle_mask_and_reference_preserve_surrounding_room(self):
         story,raw,room,item,door=setup()
         x,y=door.x//8*8,door.y
-        data=png(Image.new("RGB",(16,16),(255,255,255)))
+        background_index=room.pixels[(y+7)*room.geometry.room_width+x+7]
+        background=room.palette[background_index]
+        contrast=max(room.palette,key=lambda rgb:sum((a-b)**2 for a,b in zip(rgb,background)))
+        self.assertNotEqual(background,contrast)
+        data=png(Image.new("RGB",(16,16),contrast))
         request=json.loads(object_image_request(story,raw,room.name,door.id,(x,y,16,16)))
         self.assertEqual(request["target_kind"],"puzzle")
         self.assertEqual(object_room_reference(raw,room.name,door.id,(x,y,16,16)).size,(96,96))
