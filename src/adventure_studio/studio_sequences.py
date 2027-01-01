@@ -4838,8 +4838,15 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                              ego_start_x=previous.ego_start_x if previous is not None else 60,
                              ego_start_y=previous.ego_start_y if previous is not None else 100,
                              use_rules=tuple(story_rules)))
+    # Story can introduce a distinct new speaker while retaining every
+    # already-authored Actor and costume. The generated default is needed
+    # for the new speaker until the author adopts an original costume.
+    known_costumes={c.name.casefold() for c in native.costumes}
+    known_actors={a.id.casefold() for a in native.actors}
+    costumes=(*native.costumes,*(c for c in project.costumes if c.name.casefold() not in known_costumes))
+    actors=(*native.actors,*(a for a in project.actors if a.id.casefold() not in known_actors))
     composed = replace(project, rooms=tuple(rooms),
-                       costumes=native.costumes, actors=native.actors,
+                       costumes=costumes, actors=actors,
                        ego_costume=native.ego_costume, custom_charset=native.custom_charset,
                        alternate_charset=native.alternate_charset,
                        animation_rules=native.animation_rules,
