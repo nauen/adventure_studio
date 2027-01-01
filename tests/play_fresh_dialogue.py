@@ -16,8 +16,13 @@ def play(archive,output):
     output.mkdir(parents=True,exist_ok=True)
     data=output/"game";data.mkdir()
     with ZipFile(archive) as z:
-        for name in ("tentacle.000","tentacle.001","tentacle.sou","project.json"):
+        for name in ("tentacle.000","tentacle.001","project.json"):
             (data/name).write_bytes(z.read(name))
+        # Ordinary classic NPC lines may be native VOC SOUN resources. Only
+        # extract an external speech bank when the actual exporter supplied one.
+        for name in ("tentacle.sou","monster.sou"):
+            if name in z.namelist():
+                (data/name).write_bytes(z.read(name))
     raw=(data/"project.json").read_text();model=parse_document(raw);w=ArtWitness(model)
     start,goal=model.rooms
     assert (start.name,goal.name)==("StartKai","GoalKajute")

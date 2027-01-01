@@ -1,11 +1,5 @@
 name: Fresh adventure speech and native acceptance
 on:
-  push:
-    branches: [plan/fresh-story-authoring]
-    paths:
-      - 'tests/author_fresh_voice.py'
-      - 'tests/play_fresh_dialogue.py'
-      - '.github/workflows/fresh-story-voice.yml'
   workflow_dispatch:
 permissions:
   contents: read

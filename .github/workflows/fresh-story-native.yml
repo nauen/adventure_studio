@@ -1,0 +1,57 @@
+name: Fresh adventure exact native acceptance
+on:
+  push:
+    branches: [plan/fresh-story-authoring]
+    paths:
+      - 'tests/play_fresh_dialogue.py'
+      - '.github/workflows/fresh-story-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged stock interpreter
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          pip install -e '.[studio]' 'Pillow>=10,<13' numpy
+      - name: Retrieve exact browser-authored and mobile-identical export
+        uses: actions/download-artifact@v4
+        with:
+          name: Die letzte Nachtwache
+          run-id: 53138504365
+          github-token: ${{ github.token }}
+          path: /tmp/fresh-game
+      - name: Complete actual native adventure and recorded dialogue and musical continuity
+        env:
+          PYTHONPATH: src:.
+        run: |
+          archive=$(find /tmp/fresh-game -name die-letzte-nachtwache.zip -print -quit)
+          project=$(find /tmp/fresh-game -name die-letzte-nachtwache.studio.json -print -quit)
+          test -n "$archive"
+          test -n "$project"
+          echo "b37e5848890426a6d079366e567e8b5843489a48c4f3b6d74c3c543865c6132d  $archive" | sha256sum -c
+          echo "0036e6218541514933b6270e1501dc5eb0da7f80bb0596f35217c19fae094d93  $project" | sha256sum -c
+          mkdir -p /tmp/fresh-play
+          sha256sum "$archive" "$project" | tee /tmp/fresh-play/studio-export-sha256.txt
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_fresh_dialogue.py "$archive" /tmp/fresh-play
+      - name: Retain actual gameplay, voices and audio
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nachtwache Spielbelege
+          path: |
+            /tmp/fresh-play/completed.json
+            /tmp/fresh-play/studio-export-sha256.txt
+            /tmp/fresh-play/*.png
+            /tmp/fresh-play/*.wav
+            /tmp/fresh-play/scummvm.log
+          if-no-files-found: warn
