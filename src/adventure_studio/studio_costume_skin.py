@@ -31,7 +31,7 @@ def skin_assignments(raw,name):
     return [[frame.id,"Stand/Sprechen",0,False] for frame in costume.frames]
 
 
-def _separate_poses(data,columns):
+def _separate_poses(data,columns,rows=4):
     # Generated gestures can reach outside an equal-width cell while still
     # having generous transparent space between actual figures.
     with Image.open(BytesIO(data),formats=["PNG"]) as source:
@@ -39,8 +39,8 @@ def _separate_poses(data,columns):
             raise ValueError("Bitte einen transparenten Figurenbogen wählen.")
         im=source.convert("RGBA")
     result=[]
-    for row in range(4):
-        band=im.crop((0,round(row*im.height/4),im.width,round((row+1)*im.height/4)))
+    for row in range(rows):
+        band=im.crop((0,round(row*im.height/rows),im.width,round((row+1)*im.height/rows)))
         mask=band.getchannel("A").point(lambda x:255 if x>=160 else 0)
         run=[];start=None
         for i,occupied in enumerate([*mask.getprojection()[0],0]):
@@ -58,7 +58,7 @@ def _separate_poses(data,columns):
     return result
 
 
-def prepare_costume_skin(raw,name,stand_data,gesture_data,assignments):
+def prepare_costume_skin(raw,name,stand_data,gesture_data,assignments,*,stand_rows=4):
     doc=parse_document(raw)
     old=next((c for c in doc.costumes if c.name==name),None)
     if old is None:raise ValueError("Bitte vorhandenes Figurenkostüm wählen.")
@@ -67,8 +67,8 @@ def prepare_costume_skin(raw,name,stand_data,gesture_data,assignments):
     sizes={(f.width,f.height) for f in old.frames}
     if len(sizes)!=1:raise ValueError("Die vorhandene Bildfolge verwendet mehrere Framegrößen. Eine gemeinsame Bildgröße wählen.")
     width,height=next(iter(sizes))
-    stand=_fit(_separate_poses(stand_data,2),2,width,height)
-    gestures=_fit(_separate_poses(gesture_data,4),4,width,height)
+    stand=_fit(_separate_poses(stand_data,2,stand_rows),2,width,height)
+    gestures=_fit(_separate_poses(gesture_data,4),4,width,height) if gesture_data else []
     pictures={"Stand/Sprechen":stand,"Gesten":gestures}
     ids={f.id for f in old.frames};mapping={}
     for row in assignments or ():
@@ -147,7 +147,7 @@ def prepare_costume_skin(raw,name,stand_data,gesture_data,assignments):
             render_costume_preview(candidate,old.name,a.name,direction.direction,180,path)
             gallery.append((str(path),f"{a.name} · {direction.direction}"))
     ticket=(sha256(raw.encode()).hexdigest(),name,sha256(stand_data).hexdigest(),
-            sha256(gesture_data).hexdigest(),tuple(sorted(mapping.items())))
+            sha256(gesture_data).hexdigest() if gesture_data else None,stand_rows,tuple(sorted(mapping.items())))
     return SkinReview(candidate,ticket,tuple(gallery),len(frames),len(opaque),len(set(opaque)&set(available)))
 
 def adopt_costume_skin(raw,name,stand_data,gesture_data,assignments,ticket):

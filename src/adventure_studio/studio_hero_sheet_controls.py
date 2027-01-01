@@ -3,14 +3,18 @@ from pathlib import Path
 from .studio_hero_sheet import prepare_hero_sheet, adopt_hero_sheet
 from .scumm_project import parse_document
 from hashlib import sha256
+import re
 
 def build_hero_sheet(gr):
     with gr.Accordion("Komplette Spielfigur aus Lauf- und Sprechbildbögen gestalten",open=False,elem_id="hero-sheet"):
-        gr.Markdown("Wähle die vorhandene eigene Spielfigur. Zwei transparente PNG-Raster, jeweils vier Zeilen: Ost, West, Süd, Nord. "
+        gr.Markdown("Wähle die vorhandene eigene Spielfigur oder erstelle direkt aus den beiden Bildbögen eine neue. "
+                    "Zwei transparente PNG-Raster, jeweils vier Zeilen: Ost, West, Süd, Nord. "
                     "Laufbogen: vier Spalten (Stand, Schritt, Durchgang, Gegenschritt). Sprechbogen: zwei Spalten (neutral, sprechend). "
                     "Das Studio richtet die Füße aus, passt die Bilder auf die native Framegröße an und bereitet die bestmögliche COST-Palette vor, die mit den vorhandenen Raumfarben und Figuren tatsächlich exportierbar ist. "
                     "Die Standard-Lauf-, Stand- und Sprechfolgen bleiben native Animationen. Zusätzliche Gesten oder Ebenen werden nicht überschrieben.")
-        load=gr.Button("Gewählte Spielfigur laden",elem_id="hero-sheet-load")
+        new=gr.Checkbox(label="Neue Spielfigur direkt aus den Bildbögen erstellen", value=False,elem_id="hero-sheet-new")
+        new_name=gr.Textbox(label="Neue eindeutige Costume-ID",visible=False,elem_id="hero-sheet-new-name")
+        load=gr.Button("Gewählte Spielfigur laden / neue vorbereiten",elem_id="hero-sheet-load")
         context=gr.Textbox(label="Geladene Figur",interactive=False,elem_id="hero-sheet-context")
         walk=gr.File(label="Laufbildbogen (4 × 4 PNG)",type="filepath",file_types=[".png"],elem_id="hero-sheet-walk")
         talk=gr.File(label="Sprechbildbogen (2 × 4 PNG)",type="filepath",file_types=[".png"],elem_id="hero-sheet-talk")
@@ -22,26 +26,41 @@ def build_hero_sheet(gr):
         preview=gr.Gallery(label="Tatsächliche native Lauf- und Sprechfolgen",columns=4,interactive=False,elem_id="hero-sheet-preview")
         adopt=gr.Button("Geprüfte Spielfigur übernehmen",interactive=False,elem_id="hero-sheet-adopt")
         loaded,ticket=gr.State(None),gr.State(None)
+    new.input(lambda create:gr.update(visible=create),new,new_name,show_progress="hidden")
+
     def bind(native,selected,report):
-        def choose(raw,name):
+        def choose(raw,name,create,identity):
             doc=parse_document(raw)
-            c=next((c for c in doc.costumes if c.name==name and c.name==doc.ego_costume),None)
-            if c is None:raise gr.Error("Bitte die aktuell eigene Spielfigur wählen.")
-            return (name,sha256(raw.encode()).hexdigest()),name,c.frames[0].width,c.frames[0].height,None,None,None,"",[],gr.update(interactive=False)
-        def plan(raw,name,bound,w,t,x,y):
+            if create:
+                if not identity or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*",identity):
+                    raise gr.Error("Bitte eine gültige neue Costume-ID eingeben.")
+                if any(c.name.casefold()==identity.casefold() for c in doc.costumes):
+                    raise gr.Error("Diese Costume-ID existiert bereits.")
+                name=identity
+                w,h=30,44
+            else:
+                c=next((c for c in doc.costumes if c.name==name and c.name==doc.ego_costume),None)
+                if c is None:raise gr.Error("Bitte die aktuell eigene Spielfigur wählen.")
+                w,h=c.frames[0].width,c.frames[0].height
+            return (name,sha256(raw.encode()).hexdigest(),create),name,w,h,None,None,None,"",[],gr.update(interactive=False)
+        def plan(raw,name,create,identity,bound,w,t,x,y):
+            name=identity if create else name
             try:
-                if bound!=(name,sha256(raw.encode()).hexdigest()):raise ValueError("Bitte die aktuelle Spielfigur erneut laden.")
+                if bound!=(name,sha256(raw.encode()).hexdigest(),create):raise ValueError("Bitte die aktuelle Spielfigur erneut laden.")
                 if not w or not t:raise ValueError("Bitte beide transparente Bildbögen auswählen.")
-                r=prepare_hero_sheet(raw,name,Path(w).read_bytes(),Path(t).read_bytes(),x,y)
+                r=prepare_hero_sheet(raw,name,Path(w).read_bytes(),Path(t).read_bytes(),x,y,create_new=create)
                 return r.ticket,f"{r.count} Posen · vier Richtungen · {r.colors} deckende native Farben. Noch nicht übernommen.",list(r.gallery),gr.update(interactive=True)
             except (ValueError,OSError) as exc:return None,str(exc),[],gr.update(interactive=False)
-        def apply(raw,name,bound,w,t,x,y,checked):
+        def apply(raw,name,create,identity,bound,w,t,x,y,checked):
+            name=identity if create else name
             try:
-                if bound!=(name,sha256(raw.encode()).hexdigest()):raise ValueError("Bitte die aktuelle Spielfigur erneut laden.")
-                result=adopt_hero_sheet(raw,name,Path(w).read_bytes(),Path(t).read_bytes(),x,y,checked)
+                if bound!=(name,sha256(raw.encode()).hexdigest(),create):raise ValueError("Bitte die aktuelle Spielfigur erneut laden.")
+                result=adopt_hero_sheet(raw,name,Path(w).read_bytes(),Path(t).read_bytes(),x,y,checked,create_new=create)
             except (ValueError,OSError) as exc:raise gr.Error(str(exc)) from exc
-            return result,"Geprüfte Spielfigur übernommen.",None,"",None,"Spielfigur übernommen.",gr.update(interactive=False)
-        load.click(choose,[native,selected],[loaded,context,width,height,walk,talk,ticket,summary,preview,adopt],concurrency_id="hero-sheet",concurrency_limit=1)
-        review.click(plan,[native,selected,loaded,walk,talk,width,height],[ticket,summary,preview,adopt],concurrency_id="hero-sheet",concurrency_limit=1)
-        adopt.click(apply,[native,selected,loaded,walk,talk,width,height,ticket],[native,report,loaded,context,ticket,summary,adopt],concurrency_id="hero-sheet",concurrency_limit=1)
+            selection=gr.update(choices=[c.name for c in parse_document(result).costumes],value=name) if create else gr.skip()
+            return result,"Geprüfte Spielfigur übernommen.",None,"",None,"Spielfigur übernommen.",gr.update(interactive=False),selection
+        inputs=[native,selected,new,new_name]
+        load.click(choose,inputs,[loaded,context,width,height,walk,talk,ticket,summary,preview,adopt],concurrency_id="hero-sheet",concurrency_limit=1)
+        review.click(plan,[*inputs,loaded,walk,talk,width,height],[ticket,summary,preview,adopt],concurrency_id="hero-sheet",concurrency_limit=1)
+        adopt.click(apply,[*inputs,loaded,walk,talk,width,height,ticket],[native,report,loaded,context,ticket,summary,adopt,selected],concurrency_id="hero-sheet",concurrency_limit=1)
     return bind

@@ -1670,6 +1670,8 @@ def make_app():
                 bind_named_gesture = build_named_gesture_controls(gr)
                 from .studio_hero_sheet_controls import build_hero_sheet
                 bind_hero_sheet = build_hero_sheet(gr)
+                from .studio_standing_npc_controls import build_standing_npc
+                bind_standing_npc = build_standing_npc(gr)
                 from .studio_costume_skin_controls import build_costume_skin
                 bind_costume_skin = build_costume_skin(gr)
                 with gr.Accordion("Visuelle Animationsfolge", open=True):
@@ -4250,6 +4252,7 @@ def make_app():
         bind_costume_layout(native_report)
         bind_named_gesture(native_state, native_costume_select, native_costume_summary)
         bind_hero_sheet(native_state, native_costume_select, native_report)
+        bind_standing_npc(native_state, native_costume_select, native_report)
         bind_costume_skin(native_state, native_costume_select, native_report)
         native_speaking_save.click(lambda *args: native_asset_edit(set_costume_speaking_pose, *args),
                                    [native_state, native_costume_select, native_speaking_frame],

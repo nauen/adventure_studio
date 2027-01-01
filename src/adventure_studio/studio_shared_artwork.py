@@ -4,7 +4,7 @@ from hashlib import sha256
 from io import BytesIO
 from itertools import chain
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from .scumm_project import canonical_json, parse_document
 from .scumm_assets import _align_inventory_icon_palettes
@@ -23,6 +23,7 @@ class ArtSource:
     object_id: str | None = None
     state: int = 1
     keep_cycle_pixels: bool = False
+    fit_background: bool = False
 
 
 @dataclass(frozen=True)
@@ -43,7 +44,7 @@ class SharedArtReview:
 
 def _ticket(raw, sources):
     return (sha256(raw.encode('utf-8')).hexdigest(), tuple(
-        (s.room, s.object_id, s.state, s.keep_cycle_pixels, sha256(s.data).hexdigest()) for s in sources))
+        (s.room, s.object_id, s.state, s.keep_cycle_pixels, s.fit_background, sha256(s.data).hexdigest()) for s in sources))
 
 
 def _source_image(source, room):
@@ -52,18 +53,23 @@ def _source_image(source, room):
         if room.palette_cycles and not source.keep_cycle_pixels:
             raise ValueError(f'{room.name}: Farbzyklen zuerst entfernen oder bei demselben Gemälde die animierten Pixel ausdrücklich behalten.')
     else:
+        if source.fit_background:
+            raise ValueError("Größenanpassung ist nur für Raumhintergründe vorgesehen.")
         obj = next((h for h in room.hotspots if h.id == source.object_id), None)
         if obj is None or obj.sprite_pixels is None:
             raise ValueError('Bitte ein Objekt mit vorhandenem Grundbild wählen.')
         size = obj.width, obj.height
     try:
         with Image.open(BytesIO(source.data), formats=['PNG']) as im:
-            if im.size != size or getattr(im, 'n_frames', 1) != 1 or source.data[24] > 8:
+            if getattr(im, 'n_frames', 1) != 1 or source.data[24] > 8:
+                raise ValueError('Bitte ein statisches PNG mit höchstens 8 Bit pro Kanal wählen.')
+            if im.size != size and (not source.fit_background or source.keep_cycle_pixels):
                 raise ValueError(f'{source.room}/{source.object_id or "Hintergrund"}: PNG muss exakt {size[0]} × {size[1]} Pixel groß sein.')
             rgba = im.convert('RGBA')
             if rgba.getchannel('A').getextrema() != (255, 255):
                 raise ValueError('Raum- und Objektbilder müssen deckend sein. Für Objektbilder den passenden Raumausschnitt in Objektgröße verwenden. Tiefenmasken sind separate Daten.')
-            return rgba.convert('RGB')
+            rgb=rgba.convert('RGB')
+            return ImageOps.fit(rgb,size,method=Image.Resampling.LANCZOS) if rgb.size!=size else rgb
     except (OSError, Image.DecompressionBombError) as exc:
         raise ValueError('PNG-Datei konnte nicht gelesen werden.') from exc
 
