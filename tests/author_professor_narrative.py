@@ -42,7 +42,7 @@ def native_reference(raw, manifest):
                                   row["actor"],None,None,None,subtitle=row["text"])
     return raw
 
-def verify(original, authored, voiced_reference, assets):
+def verify_voices(original, authored, voiced_reference):
     actual=parse_document(authored)
     expected=parse_document(voiced_reference)
     targets=voice_targets(authored)
@@ -68,6 +68,10 @@ def verify(original, authored, voiced_reference, assets):
     assert actual.actors==original.actors and actual.costumes==original.costumes
     assert actual.rooms==expected.rooms
     assert actual.room_cues[:len(expected.room_cues)]==expected.room_cues
+    return actual,expected,sound_ids
+
+def verify(original, authored, voiced_reference, assets):
+    actual,expected,sound_ids=verify_voices(original,authored,voiced_reference)
     assert len(actual.room_cues)==len(expected.room_cues)+8
     for room in ROOMS:
         identity=room+"Originalmusik"
@@ -159,62 +163,84 @@ def author(source,output,assets):
             saved_story,saved_native=parse_studio_project(story_checkpoint.read_text())
             assert saved_story==expected_story
             assert parse_document(saved_native)==parse_document(expected_native)
-            # Reopen the combined saved project. No fixture, direct JSON write,
-            # or destructive synchronization substitutes for user authoring.
-            open_project(story_checkpoint)
-            select_studio_tab(p,"Native Interaktionsabläufe")
-            current=saved_native
-            for row in manifest["steps"]:
-                room=row["identity"].split("|")[0]
-                choose_room(room)
-                select(p,"native-condition-sequence",row["label"])
-                n=row["step"]
-                select(p,"native-action-step-pick",f"{n+1}. {sequence_steps(current,row['identity'])[n]}")
-                expect(field("native-action-step-selection")).to_have_value(re.compile(rf" / Schritt {n+1}$"))
-                expect(field("native-action-subtitle")).to_have_value(row["old"])
-                fill("native-action-subtitle",row["text"])
-                click("native-action-replace")
-                expect(field("native-project-report")).to_have_value("Interaktionsablauf geändert und validiert")
-                current=replace_sequence_step(current,row["identity"],n,"Gesprochene Zeile",row["actor"],
-                                              None,None,None,subtitle=row["text"])
-                expect(field("native-action-steps")).to_have_value(re.compile(re.escape(row["text"])))
-                print("Native spoken step:",row["identity"],n,flush=True)
-            assert parse_document(current)==parse_document(expected_spoken)
+            resume_voice=os.environ.get("PROFESSOR_VOICE_CHECKPOINT")
             native_checkpoint=output/"professor-native-authoring.studio.json"
-            download(p,"studio-project-save","studio-project-download",native_checkpoint)
-            written_story,written_native=parse_studio_project(native_checkpoint.read_text())
-            assert written_story==expected_story
-            assert parse_document(written_native)==parse_document(expected_spoken)
-            panel=p.locator("#studio-role-voice");panel.locator("button").first.press("Enter")
-            for role_label,role in role_choices(expected_spoken):
-                plan=role_plan(expected_spoken,role)
-                assert plan and role in models
-                select(p,"studio-voice-role",role_label)
-                select(p,"studio-voice-model",models[role]+".onnx")
-                click("studio-voice-load")
-                expect(p.locator("#studio-voice-plan-status")).to_contain_text(f"{len(plan)} Zeilen geladen.")
-                for i,row in enumerate(plan,1):
-                    _,room,subtitle,_=row
-                    spoken=pronunciations.get(subtitle)
-                    if not spoken:continue
-                    select(p,"studio-voice-line",f"{i}. {room}: {subtitle}")
-                    expect(field("studio-voice-spoken")).to_have_value(subtitle)
-                    fill("studio-voice-spoken",spoken)
-                    click("studio-voice-correct")
-                    expect(p.locator("#studio-voice-plan-status")).to_contain_text("Aussprachekorrektur gespeichert.")
-                    expect(field("studio-voice-spoken")).to_have_value(spoken)
-                    expect(p.locator("#studio-voice-plan").get_by_role("gridcell",name=spoken,exact=True)).to_be_visible()
-                click("studio-voice-prepare")
-                expect(p.locator("#studio-voice-status")).to_contain_text(f"{len(plan)} Zeilen vorbereitet. Noch nicht zugeordnet.",timeout=240000)
-                waveform=p.get_by_test_id("waveform-Alle vorbereiteten Aufnahmen")
-                expect(waveform).to_be_visible()
-                expect(waveform.locator("audio[src]")).to_have_attribute("src",re.compile("^blob:"))
-                expect(waveform.locator("button.play-pause-button")).to_be_enabled()
-                panel.screenshot(path=str(output/f"stimme-{role}.png"))
-                click("studio-voice-adopt")
-                expect(p.locator("#studio-voice-status")).to_contain_text(f"{len(plan)} Sprachzeilen gespeichert.")
-                print("Completed role:",role,len(plan),flush=True)
-            download(p,"studio-project-save","studio-project-download",output/"professor-voice-authoring.studio.json")
+            voice_checkpoint=output/"professor-voice-authoring.studio.json"
+            if resume_voice:
+                # The exact prior browser-saved native and role checkpoints
+                # preserve all original recordings, not synthesized test data.
+                prior=Path(resume_voice)
+                native_checkpoint.write_bytes(prior.with_name(native_checkpoint.name).read_bytes())
+                voice_checkpoint.write_bytes(prior.read_bytes())
+                for shot in prior.parent.glob("stimme-*.png"):
+                    (output/shot.name).write_bytes(shot.read_bytes())
+                written_story,written_native=parse_studio_project(native_checkpoint.read_text())
+                assert written_story==expected_story
+                assert parse_document(written_native)==parse_document(expected_spoken)
+                voiced_story,voiced_native=parse_studio_project(voice_checkpoint.read_text())
+                assert voiced_story==expected_story
+                actual,expected,sound_ids=verify_voices(original,voiced_native,expected_spoken)
+                assert actual.room_cues==expected.room_cues
+                open_project(voice_checkpoint)
+                select_studio_tab(p,"Native Interaktionsabläufe")
+                print("Verified and reopened all 20 real Studio-authored voice recordings.",flush=True)
+            else:
+                # Reopen the combined saved project. No fixture, direct JSON write,
+                # or destructive synchronization substitutes for user authoring.
+                open_project(story_checkpoint)
+                select_studio_tab(p,"Native Interaktionsabläufe")
+                current=saved_native
+                for row in manifest["steps"]:
+                    room=row["identity"].split("|")[0]
+                    choose_room(room)
+                    select(p,"native-condition-sequence",row["label"])
+                    n=row["step"]
+                    select(p,"native-action-step-pick",f"{n+1}. {sequence_steps(current,row['identity'])[n]}")
+                    expect(field("native-action-step-selection")).to_have_value(re.compile(rf" / Schritt {n+1}$"))
+                    expect(field("native-action-subtitle")).to_have_value(row["old"])
+                    fill("native-action-subtitle",row["text"])
+                    click("native-action-replace")
+                    expect(field("native-project-report")).to_have_value("Interaktionsablauf geändert und validiert")
+                    current=replace_sequence_step(current,row["identity"],n,"Gesprochene Zeile",row["actor"],
+                                                  None,None,None,subtitle=row["text"])
+                    expect(field("native-action-steps")).to_have_value(re.compile(re.escape(row["text"])))
+                    print("Native spoken step:",row["identity"],n,flush=True)
+                assert parse_document(current)==parse_document(expected_spoken)
+                native_checkpoint=output/"professor-native-authoring.studio.json"
+                download(p,"studio-project-save","studio-project-download",native_checkpoint)
+                written_story,written_native=parse_studio_project(native_checkpoint.read_text())
+                assert written_story==expected_story
+                assert parse_document(written_native)==parse_document(expected_spoken)
+                panel=p.locator("#studio-role-voice");panel.locator("button").first.press("Enter")
+                for role_label,role in role_choices(expected_spoken):
+                    plan=role_plan(expected_spoken,role)
+                    assert plan and role in models
+                    select(p,"studio-voice-role",role_label)
+                    select(p,"studio-voice-model",models[role]+".onnx")
+                    click("studio-voice-load")
+                    expect(p.locator("#studio-voice-plan-status")).to_contain_text(f"{len(plan)} Zeilen geladen.")
+                    for i,row in enumerate(plan,1):
+                        _,room,subtitle,_=row
+                        spoken=pronunciations.get(subtitle)
+                        if not spoken:continue
+                        select(p,"studio-voice-line",f"{i}. {room}: {subtitle}")
+                        expect(field("studio-voice-spoken")).to_have_value(subtitle)
+                        fill("studio-voice-spoken",spoken)
+                        click("studio-voice-correct")
+                        expect(p.locator("#studio-voice-plan-status")).to_contain_text("Aussprachekorrektur gespeichert.")
+                        expect(field("studio-voice-spoken")).to_have_value(spoken)
+                        expect(p.locator("#studio-voice-plan").get_by_role("gridcell",name=spoken,exact=True)).to_be_visible()
+                    click("studio-voice-prepare")
+                    expect(p.locator("#studio-voice-status")).to_contain_text(f"{len(plan)} Zeilen vorbereitet. Noch nicht zugeordnet.",timeout=240000)
+                    waveform=p.get_by_test_id("waveform-Alle vorbereiteten Aufnahmen")
+                    expect(waveform).to_be_visible()
+                    expect(waveform.locator("audio[src]")).to_have_attribute("src",re.compile("^blob:"))
+                    expect(waveform.locator("button.play-pause-button")).to_be_enabled()
+                    panel.screenshot(path=str(output/f"stimme-{role}.png"))
+                    click("studio-voice-adopt")
+                    expect(p.locator("#studio-voice-status")).to_contain_text(f"{len(plan)} Sprachzeilen gespeichert.")
+                    print("Completed role:",role,len(plan),flush=True)
+                download(p,"studio-project-save","studio-project-download",output/"professor-voice-authoring.studio.json")
             # Room music uses the original imported file as the same room's
             # durable loop asset. The native action list stops it on exit.
             panel=p.locator("#room-ambience");panel.locator("button").first.press("Enter")
@@ -231,7 +257,8 @@ def author(source,output,assets):
                 expect(p.locator("#native-voc-file")).to_contain_text(file.name)
                 fill("native-voc-id",id_)
                 p.get_by_role("button",name="VOC dem Raum zuweisen",exact=True).click()
-                expect(field("native-project-report")).to_have_value(f"VOC {id_} für {room} gespeichert")
+                expect(field("native-project-report")).to_have_value(
+                    f"VOC {id_} für {room} gespeichert; ScummC erstellt die native SOUN-Ressource beim Export")
                 click("room-ambience-load")
                 expect(field("room-ambience-loaded")).to_have_value("Räume und Töne geladen.")
                 select(p,"room-ambience-source",f"{room}: {id_}")

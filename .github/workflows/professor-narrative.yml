@@ -46,11 +46,11 @@ jobs:
           run-id: 53089094956
           github-token: ${{ github.token }}
           path: /tmp/professor-import
-      - name: Retrieve Story checkpoint from ordinary browser authoring
+      - name: Retrieve Story and recorded voice checkpoints from ordinary browser authoring
         uses: actions/download-artifact@v4
         with:
           name: Professor Studio-Autorenbelege
-          run-id: 53094880327
+          run-id: 53095997033
           github-token: ${{ github.token }}
           path: /tmp/professor-story-checkpoint
       - name: Install release-pinned local voice models
@@ -78,6 +78,11 @@ jobs:
           test -n "$checkpoint"
           echo "956ff0d36d318422e2ff3f1d2b95cd60e082bc29c01f606317ec6240d672e10c  $checkpoint" | sha256sum -c
           export PROFESSOR_STORY_CHECKPOINT="$checkpoint"
+          native_checkpoint="$(dirname "$checkpoint")/professor-native-authoring.studio.json"
+          voice_checkpoint="$(dirname "$checkpoint")/professor-voice-authoring.studio.json"
+          echo "e409d2759ba69ca2af3ea32164ae745417d3154d82ff4ae3d2be8d41543754f6  $native_checkpoint" | sha256sum -c
+          echo "c14e7c3129883ae566e6029642e3f8585e71df3d897efa1a1eec0227471ec8a0  $voice_checkpoint" | sha256sum -c
+          export PROFESSOR_VOICE_CHECKPOINT="$voice_checkpoint"
           (cd examples/professor_chapter/audio && sha256sum -c original-music.sha256)
           python tests/author_professor_narrative.py "$source" /tmp/professor-export examples/professor_chapter/audio
       - name: Upload the exact normal Studio export
