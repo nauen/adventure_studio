@@ -291,7 +291,7 @@ def play(archive,output,skip,checkpoint=None):
                 slot=saves/"tentacle.s01"
                 wait("loaded-same-native-checkpoint",lambda im:window(im,1) and w.object_state(im,"EvacuationPanel",1) and w.object_state(im,"LaunchPanel",1))
             else:
-                settled("control","Control");show_text("opening-notice","Control");clear_text("opening-done","Control")
+                show_text("opening-notice","Control");clear_text("opening-done","Control");settled("control","Control")
                 room_music("Control",long=True)
                 passage("Door","Service","service-ready");room_music("Service")
                 def ready(im):

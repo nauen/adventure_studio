@@ -48,6 +48,7 @@ def author(source,output,assets,stage="start"):
     if stage=="story":assert sha256(source.read_bytes()).hexdigest()=="3dc42620a6261b12ea496bd8aa1145ffc80844bc509e1f46485725c36819ed58"
     if stage=="feedback":assert sha256(source.read_bytes()).hexdigest()=="341369d3cfbc84f2afd8db1493f019266ae64cee8249366f6c1bd92dc3d6542b"
     if stage=="voice":assert sha256(source.read_bytes()).hexdigest()=="dd6346f7af3fc32e38f3bee38747d9e98cb9e578a4f152ae96187210053baaea"
+    if stage=="intro-delay":assert sha256(source.read_bytes()).hexdigest()=="ac730da8fc76c5e277c4dbfea94a21f0b13aac722516c005af7f2e1aab4cc9fa"
     manifest=json.loads((assets/"story-authoring-manifest.json").read_text())
     pronunciations=json.loads((assets/"speech-pronunciation-de.json").read_text())
     models=json.loads((assets/"piper-models.json").read_text())["roles"]
@@ -84,7 +85,7 @@ def author(source,output,assets,stage="start"):
         def native_tab():select_studio_tab(p,"Native Interaktionsabläufe")
         try:
             open_project(source)
-            if stage!="voice":
+            if stage not in ("voice","intro-delay"):
                 if stage=="start":
                     select_studio_tab(p,"Dialogzeilen")
                     for row in manifest["nodes"]:
@@ -214,35 +215,50 @@ def author(source,output,assets,stage="start"):
             else:
                 native_tab()
                 assert len(voice_targets(raw))==7 and all(t.sound_id for t in voice_targets(raw))
-            panel=p.locator("#room-ambience");panel.locator("button").first.press("Enter")
-            for room in ROOMS:
-                choose_room(room);sid=room+"Originalmusik";file=assets/f"{room}-Originalmusik.voc"
-                wrapper=p.locator("#native-voc-file");clear=wrapper.get_by_role("button",name="Clear",exact=True)
-                if clear.is_visible():clear.click()
-                wrapper.locator("input[type=file]").set_input_files(str(file));expect(wrapper).to_contain_text(file.name)
-                fill("native-voc-id",sid)
-                p.get_by_role("button",name="VOC dem Raum zuweisen",exact=True).click()
-                expect(field("native-project-report")).to_have_value(f"VOC {sid} für {room} gespeichert; ScummC erstellt die native SOUN-Ressource beim Export")
-                raw=import_room_sound(raw,room,sid,str(file))
-                click("room-ambience-load");expect(field("room-ambience-loaded")).to_have_value("Räume und Töne geladen.")
-                select(p,"room-ambience-source",f"{room}: {sid}")
-                target_picker=panel.locator("#room-ambience-targets")
-                target_picker.get_by_role("combobox").click();target_picker.get_by_role("option",name=room,exact=True).click()
-                fill("room-ambience-suffix","Originalmusik");fill("room-ambience-name","Originalmusik")
-                pause=room=="Airlock"
-                p.locator("#room-ambience-pause-scene input[type=checkbox]").set_checked(pause)
-                expected=prepare_room_ambience(raw,room+"|"+sid,(room,),"Originalmusik","Originalmusik",False,pause_during_scene=pause)
-                click("room-ambience-review")
-                expect(field("room-ambience-summary")).to_have_value("\n".join(expected.descriptions)+"\nNoch nicht übernommen.")
-                expect(panel.get_by_test_id("waveform-Vorhandener Originalton")).to_be_visible()
-                panel.screenshot(path=str(output/f"musik-{room}.png"))
-                click("room-ambience-adopt");expect(field("room-ambience-summary")).to_have_value("Raumkulisse gespeichert.")
-                raw=expected.project
-                print("Completed room music:",room,"scene pause",pause,flush=True)
-                if room!=ROOMS[-1]:
-                    path,raw=checkpoint(f"station-music-{room}-authoring.studio.json",story,raw)
-                    open_project(path);native_tab()
-                    panel=p.locator("#room-ambience");panel.locator("button").first.press("Enter")
+            if stage=="intro-delay":
+                # Real native playback showed the initial text was absent.
+                # Give room entry / palette / music startup time to settle.
+                choose_room("Control");select(p,"room-cue-select","Notfallmeldung")
+                cue=next(c.id for c in parse_document(raw).room_cues if c.room=="Control" and c.label=="Notfallmeldung")
+                select(p,"room-cue-action","Warten");fill("room-cue-value",2);click("room-cue-add")
+                expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 3 Schritte.")
+                raw=edit_room_cue_action(raw,"Control",cue,"steps","append",kind="Warten",amount=2)
+                picker=field("room-cue-step");picker.click()
+                p.locator("#room-cue-step").get_by_role("option",name=re.compile(r"^3\. ")).click()
+                click("room-cue-step-up")
+                expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 3 Schritte.")
+                raw=edit_room_cue_action(raw,"Control",cue,"steps","up",position=2)
+                print("Opening emergency briefing delayed after actual room startup.",flush=True)
+            else:
+                panel=p.locator("#room-ambience");panel.locator("button").first.press("Enter")
+                for room in ROOMS:
+                    choose_room(room);sid=room+"Originalmusik";file=assets/f"{room}-Originalmusik.voc"
+                    wrapper=p.locator("#native-voc-file");clear=wrapper.get_by_role("button",name="Clear",exact=True)
+                    if clear.is_visible():clear.click()
+                    wrapper.locator("input[type=file]").set_input_files(str(file));expect(wrapper).to_contain_text(file.name)
+                    fill("native-voc-id",sid)
+                    p.get_by_role("button",name="VOC dem Raum zuweisen",exact=True).click()
+                    expect(field("native-project-report")).to_have_value(f"VOC {sid} für {room} gespeichert; ScummC erstellt die native SOUN-Ressource beim Export")
+                    raw=import_room_sound(raw,room,sid,str(file))
+                    click("room-ambience-load");expect(field("room-ambience-loaded")).to_have_value("Räume und Töne geladen.")
+                    select(p,"room-ambience-source",f"{room}: {sid}")
+                    target_picker=panel.locator("#room-ambience-targets")
+                    target_picker.get_by_role("combobox").click();target_picker.get_by_role("option",name=room,exact=True).click()
+                    fill("room-ambience-suffix","Originalmusik");fill("room-ambience-name","Originalmusik")
+                    pause=room=="Airlock"
+                    p.locator("#room-ambience-pause-scene input[type=checkbox]").set_checked(pause)
+                    expected=prepare_room_ambience(raw,room+"|"+sid,(room,),"Originalmusik","Originalmusik",False,pause_during_scene=pause)
+                    click("room-ambience-review")
+                    expect(field("room-ambience-summary")).to_have_value("\n".join(expected.descriptions)+"\nNoch nicht übernommen.")
+                    expect(panel.get_by_test_id("waveform-Vorhandener Originalton")).to_be_visible()
+                    panel.screenshot(path=str(output/f"musik-{room}.png"))
+                    click("room-ambience-adopt");expect(field("room-ambience-summary")).to_have_value("Raumkulisse gespeichert.")
+                    raw=expected.project
+                    print("Completed room music:",room,"scene pause",pause,flush=True)
+                    if room!=ROOMS[-1]:
+                        path,raw=checkpoint(f"station-music-{room}-authoring.studio.json",story,raw)
+                        open_project(path);native_tab()
+                        panel=p.locator("#room-ambience");panel.locator("button").first.press("Enter")
             path,final_raw=checkpoint(target.name,story,raw)
             final=parse_document(final_raw)
             assert all(t.sound_id for t in voice_targets(final_raw))
