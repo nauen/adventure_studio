@@ -123,6 +123,7 @@ def author(source,output,assets):
             select_studio_tab(p,"Dialogzeilen")
             for row in manifest["nodes"]:
                 select(p,"story-dialogue-line-select",row["label"])
+                expect(field("story-dialogue-loaded")).to_have_value(row["id"])
                 box=p.get_by_role("textbox",name="Sprechtext",exact=True)
                 expect(box).to_have_value(row["old"])
                 expect(p.get_by_role("combobox",name="Sprecher dieser Zeile",exact=True)).to_have_value(character_names[row["speaker"]])

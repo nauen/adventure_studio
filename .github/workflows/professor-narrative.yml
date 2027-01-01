@@ -56,6 +56,7 @@ jobs:
           ADVENTURE_STUDIO_PIPER_MODELS: /tmp/piper-voices
           PYTHONPATH: src:.
         run: |
+          python -m unittest discover -s tests -p test_dialogue_speaker_authoring.py
           python -m unittest discover -s tests -p test_professor_all_dialogue_voices.py
           python -m unittest discover -s tests -p test_studio_role_voices.py
           python -m unittest discover -s tests -p test_dialogue_voice.py
