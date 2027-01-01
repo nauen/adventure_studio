@@ -1,0 +1,24 @@
+name: Reuse an editable original costume from a Studio project
+on:
+  push:
+    branches: [plan/editable-costume-reuse]
+    paths:
+      - 'src/adventure_studio/**'
+      - 'tests/test_studio_editable_costume.py'
+      - 'tests/author_editable_costume_reuse.py'
+      - '.github/workflows/editable-costume-reuse.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13'
+      - run: python -m unittest discover -s tests -p test_studio_editable_costume.py
