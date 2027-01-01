@@ -22,3 +22,40 @@ jobs:
           python-version: '3.12'
       - run: pip install -e '.[studio]' 'Pillow>=10,<13'
       - run: python -m unittest discover -s tests -p test_studio_original_reference_art.py
+
+  media:
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sternzeichen vier Räume Story und Bildaufträge
+          run-id: 53212282543
+          github-token: ${{ github.token }}
+          path: /tmp/sternzeichen-story
+      - name: Review and adopt actual new world art, routes, inventory and animated NPC in Studio
+        env:
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/sternzeichen-story -name 'sternzeichen-story-authoring.studio.json' -print -quit)
+          test -n "$project"
+          echo "92be52100495ba98b9651a1a95d4df0c7d4993d611aafa8f0dc17f3b0d19609c  $project" | sha256sum -c
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/author_sternzeichen_media.py "$project" examples/ai_new_adventure/expansion "$(dirname "$project")" /tmp/sternzeichen-media
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sternzeichen reguläre Weltgestaltung
+          path: |
+            /tmp/sternzeichen-media/*.studio.json
+            /tmp/sternzeichen-media/*.png
+            /tmp/studio.log
+          if-no-files-found: warn

@@ -1,5 +1,5 @@
 {
-  "source": "Original ImageGen assets; unprocessed, created for the independent Sternzeichen chapter. Review actual native scene and object placement in Studio before adopting.",
+  "source": "Original ImageGen assets; unprocessed, created for the independent Sternzeichen chapter. Review actual native scene and object placement in Studio before adopting. Panoramic deck followed actual 640×200 Story brief; the second meter state was generated from a reference crop at the exact 80×136 native footprint.",
   "sha256": {
     "chart-archive-original.png": "75d7bb236912feb7fcbee502ebcbbe0bc1c7dfd44385c7c45d88f054b1f4203f",
     "weather-deck-original.png": "ace4b1e73250d896c0c04081415065113564e162d27c1b1cd82673472b3791bc",
@@ -7,6 +7,8 @@
     "jonas-walk-original.png": "4ebf4c58f96971be31f205dbb6bc61ffa1b378d19dd8de67b46fbc96d3fed6d9",
     "jonas-talk-original.png": "976ddb17bccbc87dab838a3456ae05b27598b8d53743afd5b08cf8cd21b5fa8b",
     "weather-strip-original.png": "b3f5f79c3ae34d7d4b53f5ed68621638c1b049f8379b89ee9e52f492e3385f85",
-    "calibration-card-original.png": "c05e8d1645ea37d01f93cd96bf04d7161033f6c4015f1602a34519fc184353a7"
+    "calibration-card-original.png": "c05e8d1645ea37d01f93cd96bf04d7161033f6c4015f1602a34519fc184353a7",
+    "weather-deck-panorama-original.png": "a7cbd547309aa7d73de944bd8756870a5ec03d7c40dd1caf8e1715d36bf0696c",
+    "weather-meter-used-original.png": "213c1d939ae223c948655cf597327d7c428e925ac00046164994f6ae244976c2"
   }
 }

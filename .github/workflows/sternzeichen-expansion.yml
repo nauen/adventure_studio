@@ -1,12 +1,5 @@
 name: Sternzeichen multiroom regular Story authoring
 on:
-  push:
-    branches: [plan/sternzeichen-expansion]
-    paths:
-      - 'examples/ai_new_adventure/expansion/reviewed-outline.json'
-      - 'src/adventure_studio/**'
-      - 'tests/author_sternzeichen_expansion.py'
-      - '.github/workflows/sternzeichen-expansion.yml'
   workflow_dispatch:
 permissions:
   contents: read
