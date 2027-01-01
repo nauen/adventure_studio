@@ -83,7 +83,8 @@ def author(source,proposal,output):
             originals={r.name:r for r in old.rooms};new={r.name:r for r in actual.rooms}
             for name in originals:
                 assert new[name].pixels==originals[name].pixels
-                assert new[name].palette==originals[name].palette
+                assert new[name].palette[:len(originals[name].palette)]==originals[name].palette
+                assert new[name].palette[len(originals[name].palette):]==((245,100,60),)
             print("Actual AI outline: start, new puzzle, portable clue, return and final goal adopted in one reviewed Story; original native media retained.",flush=True)
         except BaseException:
             p.screenshot(path=str(output/"review-failure.png"),timeout=20000)

@@ -10,6 +10,7 @@ from .scumm_room_palette_actions import RoomColor
 from .studio_shared_artwork import ArtSource, prepare_shared_artwork
 from .studio_indexed_palette import IndexedArtwork
 from .studio_indexed_object_review import apply_indexed_object, review_indexed_object
+from .story_fixture_image import _PALETTE as STORY_FIXTURE_PALETTE
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,29 @@ def prepare_scene_artwork(raw, room_name, source, fit_height, objects, inherit_u
         # every other room unchanged, so carried inventory remains aligned.
         template=next((r for r in doc.rooms if r.name!=room_name and r.authored_background
                        and r.palette[:len(room.palette)]==room.palette and len(r.palette)>len(room.palette)),None)
+        # A generated new room may have acquired extra inventory colors
+        # while older painted rooms already had a full common art bank.
+        # Those colors are appended to the painted palettes, not placed at
+        # their original fixture indices. Match and translate only the
+        # untouched generated room; never move authored palette references.
+        if (template is None and room.palette[:len(STORY_FIXTURE_PALETTE)]==STORY_FIXTURE_PALETTE
+                and not room.palette_sets and room.room_trns_index is None
+                and not any(h.authored_sprite or h.indexed_sprite_states or h.object_background_key is not None
+                            for h in room.hotspots)
+                and not any(c.room==room_name or c.scope=="game" for c in doc.room_cues)
+                and not any(s.room==room_name and not s.story_generated for s in doc.interaction_sequences)):
+            template=next((r for r in doc.rooms if r.name!=room_name and r.authored_background
+                           and r.palette[:len(STORY_FIXTURE_PALETTE)]==STORY_FIXTURE_PALETTE
+                           and len(r.palette)>len(room.palette) and set(room.palette)<=set(r.palette)),None)
+            if template is not None:
+                mapping=bytes(template.palette.index(rgb) if template.palette[i]!=rgb else i
+                              for i,rgb in enumerate(room.palette))
+                hotspots=[]
+                for hotspot in room.hotspots:
+                    for number,image in hotspot.image_states():
+                        hotspot=hotspot.with_image_state(number,replace(image,pixels=bytes(mapping[i] for i in image.pixels)))
+                    hotspots.append(hotspot)
+                room=replace(room,pixels=bytes(mapping[i] for i in room.pixels),hotspots=tuple(hotspots))
         if template is not None:
             room=replace(room,palette=template.palette)
         # The generated wide-room fixture may include a demonstration walk
