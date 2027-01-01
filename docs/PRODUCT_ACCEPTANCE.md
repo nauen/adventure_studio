@@ -161,6 +161,38 @@ Spiel-ZIP `57cafb51af204364999903c4e3cfed678af99ce053281863abdd2ae8bdc24c2c`;
 gemeinsamer nativer Spielstand `b5156ccfaa12689730acc5eef5c8cc60a2eee8fb2e65e06c5d48884e432ebec7`.
 Ungeführter Ersttest und künstlerische Gesamtbewertung bleiben offen.
 
+**Autorenpaket – erste neue Gesprächsfigur aus leerem Studio-Projekt
+(PR #1070, abgenommen).** Der normale Dialogeditor legt Figur,
+Gespräch und erste Zeile zusammen an; der bestehende geprüfte Story-Pfad
+verknüpft die Inventarbelohnung. Ohne vorbereitetes Story-Template entstand
+„Die letzte Nachtwache“: zwei begehbare Räume, Mara und Fenna aus den
+eigenen bereits abgenommenen Originalmedien, bemalte Hintergründe,
+Schlüssel, Laufbereiche, Ankunftspunkt, durchgehender Originalton,
+deutsche Nacht-Bedienleiste und lokal vertonte Sprechzeile.
+[Leere Story und reguläre Dialoganlage](https://github.com/nauen/adventure_studio/actions/runs/53134143905/artifacts/18399466547),
+[Originalmedien im Studio](https://github.com/nauen/adventure_studio/actions/runs/53137935393/artifacts/18401061791),
+[Sprachbearbeitung und mobiler Export](https://github.com/nauen/adventure_studio/actions/runs/53138504365/artifacts/18401351771).
+Beim Export ist die gebundene Nebenfigur automatisch Sprecher ihrer
+NPC-Zeilen, wenn keine explizite Zeilenzuordnung vorliegt; Antworten der
+Spielfigur und bestehende explizite Sprecher bleiben unverändert.
+
+[Abschließende echte Studio-/Stock-ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53142326221):
+identisch gespeichertes Projekt erneut geöffnet, bytegleiche Desktop-
+und Handy-Exporte; vor Gespräch gesperrtes Boot und kein Schlüssel,
+Fenna direkt angeklickt, vollständig lesbarer zweizeiliger Untertitel
+(671 erfasste Pixel), tatsächliche zugehörige Stimme, Schlüssel erst
+nach Gespräch, Tür geöffnet und Kajüte erreicht. Gemalte Räume und
+lesbare Nachtfarben sind im unveränderten ScummVM sichtbar; Original-
+Raummusik läuft über die Quelldauer hinaus (Quellenübereinstimmung 1,0).
+[Spiel mit editierbarem Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53142326221/artifacts/18403375683)
+· [native Spielbilder und WAV-Belege](https://github.com/nauen/adventure_studio/actions/runs/53142326221/artifacts/18403051417).
+Studio-SHA256 `865a8cdb8e0b055aca73324b2a6b17e7801854c69ed8a5fa335a3b039dfcf5cd`;
+Spiel-ZIP `cc7b27e9f523b7be4e8ab86e55dc68fb1aafa3f59d86c5a6377c1ffe202c5de6`.
+Dies ist die Abnahme des neuen normalen Autorenwegs, noch kein
+vollständig gestaltetes längeres Adventure: Die bisherige Passage
+beendet das Spiel schon beim Ankommen, das tatsächliche Logbuchziel
+fehlt noch. Kein unabhängiger ungeführter Ersttest behauptet.
+
 ## Release-Abnahme
 
 - **Reguläre Pflichtspiele:** [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/50205706197/job/154837573591), [Professor](https://github.com/nauen/adventure_studio/actions/runs/50205706266/job/154837573015) und
