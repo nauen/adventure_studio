@@ -4,6 +4,9 @@ on:
     branches: [plan/ai-new-adventure]
     paths:
       - 'src/adventure_studio/**'
+      - '!src/adventure_studio/scumm_costume_room_palette.py'
+      - '!src/adventure_studio/studio_costume_palette_fit.py'
+      - '!src/adventure_studio/studio_costume_resource_controls.py'
       - 'tests/test_ai_new_adventure.py'
       - 'tests/author_ai_new_adventure.py'
       - 'tests/author_ai_new_adventure_layout.py'

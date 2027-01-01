@@ -11,13 +11,16 @@ def _overlay_used(step,palette,cycles):
     return frozenset(overlay_indices(step,palette,cycles))
 
 
-def pack_local_costumes(document):
+def pack_local_costumes(document, *, fit_costume=None):
     """Reuse exact colors, then allocate unused slots only where COST is worn.
 
     A classic COST stores 32 absolute room palette indices. It does not
     require every costume to reuse the same 32 indices in every room.
     Authored room pixels, animated/writable slots and carried icon colors
     are never repainted. Only exported room palettes receive new RGBs.
+    The optional selected-costume fit is a *review* operation, never used
+    by the normal exporter. It may return adjusted local COST colors when
+    the exact native bank is full; callers must explicitly adopt them.
     """
     from .scumm_project import (
         ActorCostumeStep, ActorPaletteStep, ActorTalkColorStep,
@@ -111,6 +114,7 @@ def pack_local_costumes(document):
             raise ValueError("Native Actor palette composition requires 16..47 COST slots")
         targets=locations[costume.name]
         lookup=[16]*32
+        local_palette=list(costume.palette)
         colors={i:costume.palette[costume.palette_first+i]
                 for i in sorted({i for frame in costume.frames for i in frame.pixels if i})}
         for local,rgb in colors.items():
@@ -118,12 +122,25 @@ def pack_local_costumes(document):
                            if all(slot not in dynamic[n] and slot<len(palettes[n]) and palettes[n][slot]==rgb for n in targets)),None)
             slot=matching if matching is not None else next(
                 (slot for slot in range(17,255) if all(slot not in used[n] for n in targets)),None)
+            if slot is None and costume.name==fit_costume:
+                # The exact native bank is exhausted. For this explicit
+                # review only, reuse the nearest stable RGB which is
+                # actually common to all rooms wearing this costume.
+                first=min(targets)
+                candidates=[i for i in range(17,min(255,len(palettes[first])))
+                            if all(i not in dynamic[n] and i<len(palettes[n])
+                                   and palettes[n][i]==palettes[first][i] for n in targets)]
+                if candidates:
+                    slot=min(candidates,key=lambda i:(sum((a-b)**2 for a,b in
+                                 zip(rgb,palettes[first][i])),i))
+                    rgb=palettes[first][slot]
+                    local_palette[costume.palette_first+local]=rgb
             if slot is None:
                 raise ValueError("Native room palette has no free COST color slots in "+", ".join(sorted(targets)))
             lookup[local]=slot
             for name in targets:
                 palettes[name].extend([(0,0,0)]*max(0,slot+1-len(palettes[name])))
                 palettes[name][slot]=rgb;used[name].add(slot)
-        packed[costume.name]=replace(costume,export_palette_slots=tuple(lookup))
+        packed[costume.name]=replace(costume,palette=tuple(local_palette),export_palette_slots=tuple(lookup))
     return (tuple(replace(room,palette=tuple(palettes[room.name])) for room in document.rooms),
             tuple(packed.get(costume.name,costume) for costume in document.costumes))

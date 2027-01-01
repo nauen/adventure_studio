@@ -5,6 +5,10 @@ on:
     paths:
       - '.github/workflows/ai-new-adventure-media.yml'
       - 'tests/author_ai_new_adventure_media.py'
+      - 'tests/author_ai_new_adventure_finish.py'
+      - 'src/adventure_studio/scumm_costume_room_palette.py'
+      - 'src/adventure_studio/studio_costume_palette_fit.py'
+      - 'src/adventure_studio/studio_costume_resource_controls.py'
       - 'tests/play_ai_new_adventure.py'
   workflow_dispatch:
 permissions:
@@ -34,37 +38,30 @@ jobs:
           ./configure
           make -j2
           make -C examples/road
-      - name: Retrieve actual ordinary Studio room layout
+      - name: Retrieve actual original figures, score and presentation checkpoint
         uses: actions/download-artifact@v4
         with:
-          name: Sternzeichen Originalgrafik und Raumgestaltung
-          run-id: 53180091682
+          name: Sternzeichen originale Figuren und Ton
+          run-id: 53184540870
           github-token: ${{ github.token }}
-          path: /tmp/ai-layout
-      - name: Retrieve original approved Fenna costume
-        uses: actions/download-artifact@v4
-        with:
-          name: Funkarchiv Spiel und editierbares Studio-Projekt
-          run-id: 53173400842
-          github-token: ${{ github.token }}
-          path: /tmp/previous-media
+          path: /tmp/ai-media-input
+      - name: Test full-room costume palette compatibility and explicit review
+        run: python -m unittest discover -s tests -p test_scumm_costume_room_palette.py
       - name: Install release-pinned local voice models
         run: python tests/fetch_professor_piper_models.py examples/station_chapter/audio/piper-models.json /tmp/piper-voices
-      - name: Author the original speaker, score, voice and playable export through Studio
+      - name: Review saturated COST palette, finish voice and native export through Studio
         env:
           ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
           GRADIO_ANALYTICS_ENABLED: 'False'
           ADVENTURE_STUDIO_PIPER_MODELS: /tmp/piper-voices
           PYTHONPATH: src:.
         run: |
-          project=$(find /tmp/ai-layout -name sternzeichen-original-layout.studio.json -print -quit)
-          archive=$(find /tmp/previous-media -name funkarchiv.zip -print -quit)
+          project=$(find /tmp/ai-media-input -name sternzeichen-presentation.studio.json -print -quit)
           test -n "$project"
-          test -n "$archive"
-          echo "57d7af31a62abb18a571088b9391e026b941a6377ac425fe661997b617cd08b1  $project" | sha256sum -c
+          echo "7a66a2b61925a3f90d5090519659e3117919fd0d46c5472f0c062c237e05ad15  $project" | sha256sum -c
           python -m adventure_studio.studio_gradio >/tmp/studio-media.log 2>&1 &
           for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
-          python tests/author_ai_new_adventure_media.py "$project" "$archive" examples/ai_new_adventure /tmp/ai-media
+          python tests/author_ai_new_adventure_finish.py "$project" /tmp/ai-media
       - name: Upload the exact normal Studio export
         uses: actions/upload-artifact@v4
         with:
@@ -82,7 +79,7 @@ jobs:
             /tmp/ai-media/*Score.studio.json
             /tmp/ai-media/*score.studio.json
             /tmp/ai-media/*actors.studio.json
-            /tmp/ai-media/*presentation.studio.json
+            /tmp/ai-media/*.studio.json
             /tmp/studio-media.log
           if-no-files-found: warn
   native:
