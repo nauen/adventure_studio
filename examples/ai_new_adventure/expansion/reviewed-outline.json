@@ -48,7 +48,7 @@
       "entity": {
         "id": "Jonas",
         "name": "Jonas",
-        "description": "Wetterkundiger Archivar, älterer Kollege von Maras Vater, mit Brille, graumeliertem Haar und dunkler Weste. Will den alten Kometeneintrag sichern, aber der heutige Wind hat die Teleskopkalibrierung verändert.",
+        "description": "Jonas ist der Archivar, Vaters alter Kollege. Er traegt eine Brille und kennt die Sternkarten wie seine Westentasche.",
         "scene_id": "ChartArchive"
       }
     },
