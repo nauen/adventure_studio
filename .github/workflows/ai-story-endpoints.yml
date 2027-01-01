@@ -1,0 +1,32 @@
+name: AI authored complete story
+on:
+  push:
+    branches: [plan/ai-story-endpoints]
+    paths:
+      - 'src/adventure_studio/**'
+      - 'tests/test_ai_story_endpoints.py'
+      - 'tests/author_ai_story*.py'
+      - 'tests/play_ai_story*.py'
+      - 'examples/ai_story_chapter/**'
+      - '.github/workflows/ai-story-endpoints.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13'
+      - run: |
+          python -m unittest discover -s tests -p test_ai_story_endpoints.py
+          python -m unittest discover -s tests -p test_story_ai.py
+          python -m unittest discover -s tests -p test_studio_ai_review.py
+          python -m unittest discover -s tests -p test_story_protocol.py
+          python -m unittest discover -s tests -p test_story_changes.py
+          python -m unittest discover -s tests -p test_studio_story_finale.py
