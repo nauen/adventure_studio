@@ -1,108 +1,18 @@
-name: Professor Originalspiel-Abnahme
+name: Professor Archivweg-Fortsetzungsabnahme
 on:
   push:
     branches: [plan/professor-original]
     paths:
-      - 'examples/professor_chapter/**'
-      - 'src/adventure_studio/**'
-      - 'tests/author_professor_chapter.py'
-      - 'tests/polish_professor_chapter.py'
-      - 'tests/test_native_room_preview_refresh.py'
       - 'tests/play_professor_chapter.py'
-      - 'tests/test_studio_original_reference_art.py'
-      - 'tests/test_gradio_room_cue_form.py'
       - '.github/workflows/professor-original.yml'
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 jobs:
-  author:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 32
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install ordinary authoring dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get -y --no-install-recommends install bison flex xsltproc libglib2.0-dev
-          pip install -e '.[studio]' 'Pillow>=10,<13' playwright
-      - name: Build pinned SCUMM v6 compiler
-        run: |
-          git clone https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
-          cd /tmp/scummc-upstream
-          git checkout 2f61ce0f7b5051e920876dc4b71935dc99f38fff
-          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
-          ./configure
-          make -j2
-          make -C examples/road
-      - name: Retrieve exact accepted PF06 project
-        uses: actions/download-artifact@v4
-        with:
-          name: professor-pf06-gameplay-evidence
-          run-id: 50205706266
-          github-token: ${{ github.token }}
-          path: /tmp/professor-import
-      - name: Retrieve exact browser-authored chapter with two native routes verified
-        uses: actions/download-artifact@v4
-        with:
-          name: Der verschwundene Professor
-          run-id: 53087598102
-          github-token: ${{ github.token }}
-          path: /tmp/professor-ordinary
-      - name: Focused authoring regression and ordinary Studio workflow
-        env:
-          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
-          GRADIO_ANALYTICS_ENABLED: 'False'
-          PYTHONPATH: src:.
-        run: |
-          python -m unittest discover -s tests -p test_studio_original_reference_art.py
-          python -m unittest discover -s tests -p test_studio_shared_artwork.py
-          python -m unittest discover -s tests -p test_studio_project.py
-          python -m unittest discover -s tests -p test_full_object_artwork.py
-          python -m unittest discover -s tests -p test_studio_dialogue_list.py
-          python -m unittest discover -s tests -p test_gradio_room_cue_form.py
-          python -m unittest discover -s tests -p test_native_room_preview_refresh.py
-          python -m unittest discover -s tests -p test_native_door_object_arrival_workflow.py
-          python -m unittest discover -s tests -p test_professor_third_route.py
-          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
-          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
-          source=$(find /tmp/professor-import -name 'professor-pf06.studio.json' -print -quit)
-          test -n "$source"
-          echo "4e12a2831e05d35e85225f65fc23b05a448048ed44dc681b7f9c84c40fb56ee2  $source" | sha256sum -c
-          candidate=$(find /tmp/professor-ordinary -name 'der-verschwundene-professor.studio.json' -print -quit)
-          test -n "$candidate"
-          echo "f322629767bcbafa9892dc2b40fe5f007888f40572449fc14bcc8f69485a1044  $candidate" | sha256sum -c
-          mkdir -p /tmp/professor-export
-          python tests/polish_professor_chapter.py "$source" "$candidate" /tmp/professor-export
-      - name: Upload the exact normal Studio export
-        uses: actions/upload-artifact@v4
-        with:
-          name: Der verschwundene Professor
-          path: |
-            /tmp/professor-export/der-verschwundene-professor.studio.json
-            /tmp/professor-export/der-verschwundene-professor.zip
-      - name: Retain ordinary authoring evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: Professor Studio-Autorenbelege
-          path: |
-            /tmp/professor-export/*.png
-            /tmp/professor-export/professor-authoring-diagnostic.studio.json
-            /tmp/studio.log
-          if-no-files-found: warn
-  play:
-    needs: author
+  archive:
     runs-on: ubuntu-24.04
     timeout-minutes: 22
-    strategy:
-      fail-fast: false
-      matrix:
-        route: [archive, photo, notebook]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -113,23 +23,32 @@ jobs:
           sudo apt-get update
           sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
           pip install -e '.[studio]' 'Pillow>=10,<13'
-      - uses: actions/download-artifact@v4
+      # Exact prior ordinary Studio export; author + photo + notebook are
+      # already green on run 53089094956. This commit changes test input only.
+      - name: Retrieve exact browser-authored chapter verified on two native routes
+        uses: actions/download-artifact@v4
         with:
           name: Der verschwundene Professor
+          run-id: 53089094956
+          github-token: ${{ github.token }}
           path: /tmp/professor-game
-      - name: Play a complete independent clue route
+      - name: Play the independent archive route from the same binary
         env:
           SDL_AUDIODRIVER: dummy
           PYTHONPATH: src:.
         run: |
           archive=$(find /tmp/professor-game -name der-verschwundene-professor.zip -print -quit)
+          project=$(find /tmp/professor-game -name der-verschwundene-professor.studio.json -print -quit)
           test -n "$archive"
-          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_professor_chapter.py "$archive" /tmp/professor-play ${{ matrix.route }}
-      - name: Upload real gameplay, checkpoint and ending evidence
+          test -n "$project"
+          echo "4e65b5dd6a5cc4b8957d380ae02d350bf643b9e0e51083c24fba7038ed9e0a5b  $archive" | sha256sum -c
+          echo "e202fd5afa03ef8879c1edf4cf0e39880819f1321350ff2e1d5d3828f2ebedb5  $project" | sha256sum -c
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_professor_chapter.py "$archive" /tmp/professor-play archive
+      - name: Upload real gameplay, checkpoint and both ending evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Professor ScummVM ${{ matrix.route }}
+          name: Professor ScummVM archive
           path: |
             /tmp/professor-play/*.png
             /tmp/professor-play/completed.json

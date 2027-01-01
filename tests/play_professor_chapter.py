@@ -255,13 +255,25 @@ def play(archive,output,route):
                 passage("Door3","Cafe","Labor","pass-without-knowledge",False)
                 passage("Back3","Cafe","Archive","archive-return-before-clue")
                 use("Notebook","DoorLocalCompareArchive","missing-fragment")
-                time.sleep(4)
-                assert object_match(frame("comparison-refused"),"DoorLocalCompareArchive",1,changed=True)
+                # The actual approach is (123,100) snapped to the closest
+                # walkbox edge (123,125). Ida then covers 150 of the 360
+                # changed image pixels. Prove the approach, wait for the
+                # real interaction to finish, and move her out of the way
+                # before requiring the full original image comparison.
+                wait("comparison-refused-approach",lambda im:room_is(im,"Archive") and hero_match(im,123,125))
+                clear_text("comparison-refused-dialogue","Archive")
+                _walk_click(*at(160,136));park()
+                wait("comparison-refused",lambda im:room_is(im,"Archive") and hero_match(im,160,136)
+                     and object_match(im,"DoorLocalCompareArchive",1,changed=True))
                 clear_text("comparison-refused-done","Archive")
                 pick("ArchiveFragment","fragment-owned")
                 grant_by_talk("SpeakerArchivist","ArchiveCard","archivist-card-grant")
                 use("Notebook","DoorLocalCompareArchive","compare")
-                wait("compared",lambda im:room_is(im,"Archive") and object_match(im,"DoorLocalCompareArchive",2,changed=True) and inventory_ok(im))
+                wait("comparison-success-approach",lambda im:room_is(im,"Archive") and hero_match(im,123,125))
+                clear_text("comparison-success-dialogue","Archive")
+                _walk_click(*at(160,136));park()
+                wait("compared",lambda im:room_is(im,"Archive") and hero_match(im,160,136)
+                     and object_match(im,"DoorLocalCompareArchive",2,changed=True) and inventory_ok(im))
                 clear_text("compared-done","Archive")
                 speak("SpeakerArchivist","archivist-found-place")
                 passage("Door2","Archive","Cafe","cafe-archive-clue")
