@@ -32,6 +32,7 @@ def story_catalog(raw: str) -> StudioCatalog:
     characters = tuple((c.id, c.name, c.scene_id, "Asset-Referenz vorhanden" if c.id in portrait_ids else "Kein Charakterbild zugeordnet")
                        for c in story.characters)
     items = tuple((i.id, i.name, i.scene_id, i.role,
+                   f"Antwort: {i.given_on_choice}" if i.given_on_choice else
                    f"Gespräch: {i.given_by}" if i.given_by else
                    f"{positions[i.id][0]}, {positions[i.id][1]}" if i.id in positions else "automatisch")
                   for i in story.items)
@@ -52,8 +53,9 @@ def story_catalog(raw: str) -> StudioCatalog:
     for c in story.characters:
         edges.append(("scene", c.scene_id, "character", c.id, "Figur"))
     for i in story.items:
-        edges.append(("character", i.given_by, "item", i.id, "übergibt") if i.given_by else
-                     ("scene", i.scene_id, "item", i.id, "liegt in"))
+        edges.append(("dialogue_choice", i.given_on_choice, "item", i.id, "übergibt")
+                     if i.given_on_choice else ("character", i.given_by, "item", i.id, "übergibt")
+                     if i.given_by else ("scene", i.scene_id, "item", i.id, "liegt in"))
     for p in story.puzzles:
         edges.append(("scene", p.scene_id, "puzzle", p.id, "Rätsel"))
         for item_id in p.requires:

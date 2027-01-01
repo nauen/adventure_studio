@@ -300,6 +300,18 @@ def play(archive, output):
             await_frame('02a-fenna-haelt-den-zettel',lambda im:fenna_pose(im,'note1'),34)
             displayed=await_frame('02-fennas-fragen',lambda im:all(
                 object_matches(im,room_data['Harbor'],h,1) for h in choices),46)
+            if choices[2].talk_rewards:
+                # The hint is a real choice, not an automatic gift. The
+                # inventory must remain unchanged before and after the
+                # hint; the same answer menu returns without the key.
+                assert different(harbor,displayed,inv)<40, "Key granted before the selected answer"
+                _walk_click(*at(choices[0].x+180,choices[0].y+10))
+                hint=await_frame('02-hinweis-ohne-schluessel',lambda im:not all(
+                    object_matches(im,room_data['Harbor'],h,1) for h in choices),15)
+                assert different(harbor,hint,inv)<40, "Hint gave away the key"
+                displayed=await_frame('02-hinweis-zurueck-zur-entscheidung',lambda im:all(
+                    object_matches(im,room_data['Harbor'],h,1) for h in choices),40)
+                assert different(harbor,displayed,inv)<40, "Returning to the choice granted the key"
             answer=choices[2]
             # Do not select Talk To again: the entire answer row is its target.
             _walk_click(*at(answer.x+180,answer.y+10))

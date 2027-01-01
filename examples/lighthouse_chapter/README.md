@@ -15,9 +15,9 @@ als normales Studio-Projekt gebaut.
 
 ## Spiel herunterladen oder im Studio öffnen
 
-[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53066748230/artifacts/18372033283).
-Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/53066748230/job/164324497194) spielt exakt den regulären Studio-Export in ScummVM.
-[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/53066748230/artifacts/18372795669).
+[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53069042848/artifacts/18374000394).
+Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/53069042848/job/164331961714) spielt exakt den regulären Studio-Export in ScummVM.
+[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/53069042848/artifacts/18373117291).
 
 **Spielen:** Das heruntergeladene Archiv entpacken; das darin enthaltene Spiel-ZIP erneut vollständig in einen eigenen Ordner entpacken (einschließlich der `.sou`-Datei). Den Ordner mit `tentacle.000` und `tentacle.001` in ScummVM als eigenes Spiel hinzufügen. Nachtwache und ältere Versionen in separaten Ordnern und Launcher-Einträgen behalten. Falls Text oder Sprache fehlt, in den Audio-Einstellungen Text und Sprache gemeinsam aktivieren.
 
@@ -60,6 +60,17 @@ Die vorhandene Kapitelgestaltung bleibt unverändert. Der aktuelle
 Spielbeleg zeigt Mara beim Gehen im unveränderten ScummVM.
 
 **Fenna mit vorhandener Regie neu bebildern:** Das [vorherige Mara-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52316137664/artifacts/18057833654) öffnen, Fenna auswählen, **Vorhandene Figur neu bebildern – Animationsabläufe erhalten** öffnen. [Stand-/Sprechbogen](fenna-stand-original.png) und [Gestenbogen](fenna-gestures-original.png) laden, die vorhandenen Bild-IDs und nummerierte Vorschau prüfen, [Bildzuordnung](fenna-bildzuordnung.txt) einkopieren und übernehmen. Die Regie und Dialogbindungen bleiben unverändert.
+
+**Hinweis und Belohnung im Gespräch verknüpfen:** Unter **Dialogzeilen**
+die Sprechzeile Work auswählen und ihren Folgeknoten auf FennaChart
+setzen. Unter **Gegenstände** den Schlüssel und Fenna als Inventarquelle
+wählen, zusätzlich die konkrete Antwort AskKey als Übergabequelle
+festlegen, prüfen und übernehmen. Beim Ändern alter Gesprächspfade
+die entfallenden Sprach- und Gestenbindungen der betreffenden alten
+Antworten im nativen Editor entfernen (die Originalmedien behalten).
+In der aktuellen Fassung kehren die Hinweise zur Frage zurück und erst
+die ausdrückliche Schlüsselantwort führt zur hörbaren, animierten
+Übergabe und tatsächlichen Aufnahme ins Inventar.
 
 **Fennas Schlüsselübergabe gestalten:** Die [Gestenbelege](https://github.com/nauen/adventure_studio/actions/runs/52284549043/artifacts/18046286931) enthalten
 sechs Originalposen und `fenna-ohne-schluesselgeste.studio.json`, das

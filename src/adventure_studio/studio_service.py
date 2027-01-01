@@ -101,12 +101,14 @@ def change_item(raw: str, item_id: str, name: str, description: str) -> StudioEd
                                                    description=description.strip())))
 
 
-def change_item_giver(raw: str, item_id: str, giver_id: str | None) -> StudioEdit:
+def change_item_giver(raw: str, item_id: str, giver_id: str | None,
+                      choice_id: str | None = None) -> StudioEdit:
     story = parse_story_document(raw)
     item = next((item for item in story.items if item.id == item_id), None)
     if item is None or item.role != "pickup":
         raise ValueError("Dialogue giver requires an inventory pickup")
-    return _commit(story, PutEntity("item", replace(item, given_by=giver_id or None)))
+    return _commit(story, PutEntity("item", replace(item, given_by=giver_id or None,
+                                                       given_on_choice=choice_id or None)))
 
 
 def add_decoration(raw: str, scene_id: str, item_id: str,
@@ -263,6 +265,15 @@ def change_dialogue_line(raw: str, node_id: str, text: str,
         raise ValueError("Dialogue speaker must be a character in the same scene")
     return _commit(story, PutEntity("dialogue_node", replace(
         node, text=text.strip(), speaker_id=speaker)))
+
+
+def change_dialogue_next(raw: str, node_id: str, next_node_id: str | None) -> StudioEdit:
+    """Set the successor of a spoken line, keeping its identity and media."""
+    story = parse_story_document(raw)
+    node = next((node for node in story.dialogue_nodes if node.id == node_id), None)
+    if node is None or any(choice.node_id == node_id for choice in story.dialogue_choices):
+        raise ValueError("Bitte eine Sprechzeile ohne eigene Antwortliste wählen.")
+    return _commit(story, PutEntity("dialogue_node", replace(node, next_node_id=next_node_id or None)))
 
 
 def change_dialogue_answer_list(raw: str, node_id: str, enabled: bool) -> StudioEdit:
