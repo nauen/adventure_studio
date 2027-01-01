@@ -138,8 +138,10 @@ def author(source,output,assets):
             select_studio_tab(p,"Gegenstände")
             for row in manifest["items"]:
                 select(p,"story-item-select",row["label"])
-                box=p.get_by_role("textbox",name="Beschreibung",exact=True)
-                expect(p.get_by_role("textbox",name="Name",exact=True)).to_have_value(item_names[row["id"]])
+                # The existing item form precedes the separate new-item form
+                # with the same labels; inspect and edit only the former.
+                box=p.get_by_role("textbox",name="Beschreibung",exact=True).first
+                expect(p.get_by_role("textbox",name="Name",exact=True).first).to_have_value(item_names[row["id"]])
                 expect(box).to_have_value(row["old"])
                 box.fill(row["text"])
                 confirm(name="Gegenstandsänderung prüfen")
