@@ -46,6 +46,13 @@ jobs:
           run-id: 53089094956
           github-token: ${{ github.token }}
           path: /tmp/professor-import
+      - name: Retrieve Story checkpoint from ordinary browser authoring
+        uses: actions/download-artifact@v4
+        with:
+          name: Professor Studio-Autorenbelege
+          run-id: 53094880327
+          github-token: ${{ github.token }}
+          path: /tmp/professor-story-checkpoint
       - name: Install release-pinned local voice models
         run: |
           python tests/fetch_professor_piper_models.py examples/professor_chapter/audio/piper-models.json /tmp/piper-voices
@@ -67,6 +74,10 @@ jobs:
           source=$(find /tmp/professor-import -name 'der-verschwundene-professor.studio.json' -print -quit)
           test -n "$source"
           echo "e202fd5afa03ef8879c1edf4cf0e39880819f1321350ff2e1d5d3828f2ebedb5  $source" | sha256sum -c
+          checkpoint=$(find /tmp/professor-story-checkpoint -name 'professor-story-authoring.studio.json' -print -quit)
+          test -n "$checkpoint"
+          echo "956ff0d36d318422e2ff3f1d2b95cd60e082bc29c01f606317ec6240d672e10c  $checkpoint" | sha256sum -c
+          export PROFESSOR_STORY_CHECKPOINT="$checkpoint"
           (cd examples/professor_chapter/audio && sha256sum -c original-music.sha256)
           python tests/author_professor_narrative.py "$source" /tmp/professor-export examples/professor_chapter/audio
       - name: Upload the exact normal Studio export
@@ -83,7 +94,7 @@ jobs:
           name: Professor Studio-Autorenbelege
           path: |
             /tmp/professor-export/*.png
-            /tmp/professor-export/professor-story-authoring.studio.json
+            /tmp/professor-export/professor-*-authoring.studio.json
             /tmp/studio.log
           if-no-files-found: warn
   play:

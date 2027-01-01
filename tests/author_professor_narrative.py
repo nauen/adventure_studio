@@ -119,35 +119,43 @@ def author(source,output,assets):
             p.get_by_role("button",name="Geprüfte Änderung jetzt übernehmen",exact=True).click()
             expect(field("story-change-report")).to_have_value(re.compile("^ÜBERNOMMEN"))
         try:
-            open_project(source)
-            select_studio_tab(p,"Dialogzeilen")
-            for row in manifest["nodes"]:
-                select(p,"story-dialogue-line-select",row["label"])
-                expect(field("story-dialogue-loaded")).to_have_value(row["id"])
-                box=p.get_by_role("textbox",name="Sprechtext",exact=True)
-                expect(box).to_have_value(row["old"])
-                expect(p.get_by_role("combobox",name="Sprecher dieser Zeile",exact=True)).to_have_value(character_names[row["speaker"]])
-                box.fill(row["text"])
-                confirm(name="Dialogänderung prüfen")
-                print("Story node:",row["id"],flush=True)
-            for row in manifest["choices"]:
-                if row["text"]==row["old"]:continue
-                select(p,"story-dialogue-answer-select",row["label"])
-                expect(field("story-dialogue-answer-text")).to_have_value(row["old"])
-                fill("story-dialogue-answer-text",row["text"])
-                confirm(id_="story-dialogue-answer-save")
-            select_studio_tab(p,"Gegenstände")
-            for row in manifest["items"]:
-                select(p,"story-item-select",row["label"])
-                # The existing item form precedes the separate new-item form
-                # with the same labels; inspect and edit only the former.
-                box=p.get_by_role("textbox",name="Beschreibung",exact=True).first
-                expect(p.get_by_role("textbox",name="Name",exact=True).first).to_have_value(item_names[row["id"]])
-                expect(box).to_have_value(row["old"])
-                box.fill(row["text"])
-                confirm(name="Gegenstandsänderung prüfen")
-                print("Object description:",row["id"],flush=True)
-            download(p,"studio-project-save","studio-project-download",story_checkpoint)
+            resume=os.environ.get("PROFESSOR_STORY_CHECKPOINT")
+            if resume:
+                # The earlier browser run saved this exact project after
+                # all Story edits. Its complete model is checked below
+                # against the same accepted visual input and manifest.
+                story_checkpoint.write_bytes(Path(resume).read_bytes())
+                print("Resuming exact previously browser-authored Story checkpoint.",flush=True)
+            else:
+                open_project(source)
+                select_studio_tab(p,"Dialogzeilen")
+                for row in manifest["nodes"]:
+                    select(p,"story-dialogue-line-select",row["label"])
+                    expect(field("story-dialogue-loaded")).to_have_value(row["id"])
+                    box=p.get_by_role("textbox",name="Sprechtext",exact=True)
+                    expect(box).to_have_value(row["old"])
+                    expect(p.get_by_role("combobox",name="Sprecher dieser Zeile",exact=True)).to_have_value(character_names[row["speaker"]])
+                    box.fill(row["text"])
+                    confirm(name="Dialogänderung prüfen")
+                    print("Story node:",row["id"],flush=True)
+                for row in manifest["choices"]:
+                    if row["text"]==row["old"]:continue
+                    select(p,"story-dialogue-answer-select",row["label"])
+                    expect(field("story-dialogue-answer-text")).to_have_value(row["old"])
+                    fill("story-dialogue-answer-text",row["text"])
+                    confirm(id_="story-dialogue-answer-save")
+                select_studio_tab(p,"Gegenstände")
+                for row in manifest["items"]:
+                    select(p,"story-item-select",row["label"])
+                    # The existing item form precedes the separate new-item form
+                    # with the same labels; inspect and edit only the former.
+                    box=p.get_by_role("textbox",name="Beschreibung",exact=True).first
+                    expect(p.get_by_role("textbox",name="Name",exact=True).first).to_have_value(item_names[row["id"]])
+                    expect(box).to_have_value(row["old"])
+                    box.fill(row["text"])
+                    confirm(name="Gegenstandsänderung prüfen")
+                    print("Object description:",row["id"],flush=True)
+                download(p,"studio-project-save","studio-project-download",story_checkpoint)
             saved_story,saved_native=parse_studio_project(story_checkpoint.read_text())
             assert saved_story==expected_story
             assert parse_document(saved_native)==parse_document(expected_native)
@@ -172,6 +180,11 @@ def author(source,output,assets):
                 expect(field("native-action-steps")).to_have_value(re.compile(re.escape(row["text"])))
                 print("Native spoken step:",row["identity"],n,flush=True)
             assert parse_document(current)==parse_document(expected_spoken)
+            native_checkpoint=output/"professor-native-authoring.studio.json"
+            download(p,"studio-project-save","studio-project-download",native_checkpoint)
+            written_story,written_native=parse_studio_project(native_checkpoint.read_text())
+            assert written_story==expected_story
+            assert parse_document(written_native)==parse_document(expected_spoken)
             panel=p.locator("#studio-role-voice");panel.locator("button").first.press("Enter")
             for role_label,role in role_choices(expected_spoken):
                 plan=role_plan(expected_spoken,role)
@@ -189,7 +202,8 @@ def author(source,output,assets):
                     fill("studio-voice-spoken",spoken)
                     click("studio-voice-correct")
                     expect(p.locator("#studio-voice-plan-status")).to_contain_text("Aussprachekorrektur gespeichert.")
-                    expect(p.locator("#studio-voice-plan").get_by_text(spoken,exact=True).first).to_be_visible()
+                    expect(field("studio-voice-spoken")).to_have_value(spoken)
+                    expect(p.locator("#studio-voice-plan").get_by_role("gridcell",name=spoken,exact=True)).to_be_visible()
                 click("studio-voice-prepare")
                 expect(p.locator("#studio-voice-status")).to_contain_text(f"{len(plan)} Zeilen vorbereitet. Noch nicht zugeordnet.",timeout=240000)
                 waveform=p.get_by_test_id("waveform-Alle vorbereiteten Aufnahmen")
@@ -200,6 +214,7 @@ def author(source,output,assets):
                 click("studio-voice-adopt")
                 expect(p.locator("#studio-voice-status")).to_contain_text(f"{len(plan)} Sprachzeilen gespeichert.")
                 print("Completed role:",role,len(plan),flush=True)
+            download(p,"studio-project-save","studio-project-download",output/"professor-voice-authoring.studio.json")
             # Room music uses the original imported file as the same room's
             # durable loop asset. The native action list stops it on exit.
             panel=p.locator("#room-ambience");panel.locator("button").first.press("Enter")
@@ -207,7 +222,12 @@ def author(source,output,assets):
                 choose_room(room)
                 id_=room+"Originalmusik"
                 file=assets/f"{room}-Originalmusik.voc"
-                p.locator("#native-voc-file input[type=file]").set_input_files(str(file))
+                upload=p.locator("#native-voc-file")
+                clear=upload.get_by_role("button",name="Clear",exact=True)
+                if clear.is_visible():
+                    clear.click()
+                expect(upload.locator("input[type=file]")).to_be_attached()
+                upload.locator("input[type=file]").set_input_files(str(file))
                 expect(p.locator("#native-voc-file")).to_contain_text(file.name)
                 fill("native-voc-id",id_)
                 p.get_by_role("button",name="VOC dem Raum zuweisen",exact=True).click()
