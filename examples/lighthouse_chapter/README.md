@@ -15,9 +15,9 @@ als normales Studio-Projekt gebaut.
 
 ## Spiel herunterladen oder im Studio öffnen
 
-[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/52319366848/artifacts/18060412012).
-Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/52319366848/job/161809839636) spielt exakt den regulären Studio-Export in ScummVM.
-[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/52319366848/artifacts/18060003467).
+[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53066748230/artifacts/18372033283).
+Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/53066748230/job/164324497194) spielt exakt den regulären Studio-Export in ScummVM.
+[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/53066748230/artifacts/18372795669).
 
 **Spielen:** Das heruntergeladene Archiv entpacken; das darin enthaltene Spiel-ZIP erneut vollständig in einen eigenen Ordner entpacken (einschließlich der `.sou`-Datei). Den Ordner mit `tentacle.000` und `tentacle.001` in ScummVM als eigenes Spiel hinzufügen. Nachtwache und ältere Versionen in separaten Ordnern und Launcher-Einträgen behalten. Falls Text oder Sprache fehlt, in den Audio-Einstellungen Text und Sprache gemeinsam aktivieren.
 
@@ -25,6 +25,21 @@ Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/523193668
 und die heruntergeladene `das-geheimnis-des-leuchtturms.studio.json` als
 **Gemeinsames Studio-Projekt** öffnen. Unter **Native Interaktionsabläufe**
 mit **Natives SCUMM-ZIP bauen** exportieren.
+
+**Spieloberfläche gestalten:** Unter **Projektübersicht → Klassische
+Aktionsleiste: Startbeschriftungen** vorhandene Beschriftungen laden oder
+die deutsche Kurztextvorlage auswählen, bearbeiten und übernehmen.
+Das Kapitel verwendet die native ASCII-Menüschrift; die direkt
+gewählten Dialogantworten bleiben echte Spielaktionen ohne interne
+Antwortnummer in der Aktionszeile.
+
+**Rettungseinstellung bearbeiten:** Im regulären Interaktionseditor
+LanternRoom / SignalLever / Push mit LightSwitch = 2 und SignalLever = 2
+öffnen. Im zehnten Schritt **Bild vorübergehend einblenden** die
+[Originaleinstellung](rote-rinne.png) für sechs Sekunden bei (0, 0)
+wieder einsetzen bzw. ersetzen. Bedingungen, Tonschritte und anschließende
+Rückkehr nach Harbor bleiben erhalten. Die Vollbildszene verdeckt die
+Aktionszeile.
 
 **Neues eigenes Projekt:** Unter **Neues Abenteuer beginnen** Kapitel,
 Handlung, Startszene, optionales Ziel, Gegenstand und Erfolgstext eingeben.

@@ -46,6 +46,17 @@ Stock-ScummVM-Export müssen vorliegen. Die Wirkung wird am Spiel beurteilt.
 
 Aktuelles Spiel und editierbares Studio-Projekt: siehe [Leuchtturm-Kapitel](../examples/lighthouse_chapter/README.md).
 
+**Aktueller Präsentationsnachweis (#1063):**
+[Regulärer Studio-Roundtrip und Spielabnahme](https://github.com/nauen/adventure_studio/actions/runs/53066748230/job/164324497194).
+Klassische Startbeschriftungen gemeinsam im Studio gesetzt, den tatsächlichen
+Rettungsshot erneut authoriert, mobile Wiederöffnung und bytegleicher Export
+bestanden. Native Schlüsselübergabe und Schlussreaktion zeigen keine
+interne Antwortnummer bzw. Aktionszeile im Vollbild.
+[Spiel und Projekt](https://github.com/nauen/adventure_studio/actions/runs/53066748230/artifacts/18372033283)
+· [Spielbilder](https://github.com/nauen/adventure_studio/actions/runs/53066748230/artifacts/18372795669).
+Das Kapitel bleibt der laufende gestalterische Maßstab; ein ungeführter
+Erstdurchlauf und der künstlerische Vergleich sind nicht damit abgenommen.
+
 **Historischer Textnachweis (LH-KAPITEL, #1051):** [Studio-Save/Reopen, bytegleicher Export
 und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547).
 [Damaliges Spiel mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17452031772) · [Belege aus dem laufenden Spiel](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17450649973).
