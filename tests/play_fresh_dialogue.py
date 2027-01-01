@@ -152,22 +152,41 @@ def play(archive,output,logbook=False):
                 assert goal.goal_text is None
                 # The Look response clues the same key without a walkthrough.
                 click((55,174));click(w.target(obj))
-                def caption(frame):
-                    left=w.camera(frame,GOAL)
-                    if left is None:return 0
-                    upper=frame[:64]
+                # The fixed actor caption overlaps the original upper camera
+                # probes. Identify this room using stable paint below the chest.
+                def cabin(frame):
+                    xx,yy=np.meshgrid(np.arange(5,316,9),[108,114,128,136])
+                    return w.close(frame[yy,xx],w.back[GOAL][yy,xx]).mean()>=.76
+                def caption(frame,opened=False):
+                    if not cabin(frame):return 0
+                    upper=frame[:72]
                     ink=(w.close(upper,np.array((243,219,183)),10) |
-                         w.close(upper,np.array((255,226,166)),10))
-                    added=ink&~w.close(upper,w.back[GOAL][:64,left:left+320],18)
+                         w.close(upper,np.array((255,226,166)),10) |
+                         w.close(upper,np.array((255,255,255)),10))
+                    added=ink&~w.close(upper,w.back[GOAL][:72,:320],18)
                     added[:10,:]=False
-                    # Exclude the changed chest footprint entirely from the
-                    # caption score: only actual readable text counts.
-                    added[:,144:232]=False
+                    # Only exclude actually changed image pixels after opening;
+                    # speech can overlap the closed chest or its surroundings.
+                    if opened:
+                        _,h=w.objects[obj]
+                        pal=np.array(goal.palette,dtype=np.int16)
+                        original=pal[np.frombuffer(h.image_state(1).pixels,np.uint8).reshape(h.height,h.width)]
+                        revealed=pal[np.frombuffer(h.image_state(2).pixels,np.uint8).reshape(h.height,h.width)]
+                        end=min(72,h.y+h.height)
+                        added[h.y:end,h.x:h.x+h.width]&=w.close(original[:end-h.y],revealed[:end-h.y],16)
                     return int(np.count_nonzero(added))
-                clue=wait("logbuch-schloss-hinweis",lambda frame:w.in_room(frame,GOAL) and caption(frame)>90,15)
+                best=0
+                def clue_visible(frame):
+                    nonlocal best
+                    count=caption(frame)
+                    if count>best:
+                        best=count
+                        Image.fromarray(frame.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-logbuch-clue-best.png")
+                        print("Native clue caption pixels:",best,flush=True)
+                    return count>90
+                clue=wait("logbuch-schloss-hinweis",clue_visible,15)
                 assert w.object_state(clue,obj,1)
-                time.sleep(5)
-                current=grab("logbuch-before-key")
+                current=wait("logbuch-before-key",lambda frame:cabin(frame) and caption(frame)<35,20)
                 assert process.poll() is None and w.object_state(current,obj,1)
                 key_pos=w.slot(current,key.id);assert key_pos is not None
                 click((108,160));click(key_pos);click(w.target(obj))
@@ -175,10 +194,10 @@ def play(archive,output,logbook=False):
                 payoff=None
                 while time.monotonic()<deadline and process.poll() is None:
                     frame=grab("logbuch-state-sample")
-                    if w.in_room(frame,GOAL) and w.object_state(frame,obj,2) and caption(frame)>90:
+                    if cabin(frame) and w.object_state(frame,obj,2) and caption(frame,True)>90:
                         payoff=frame
                         Image.fromarray(frame.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-logbuch-payoff.png")
-                        result["payoff_caption_pixels"]=caption(frame);break
+                        result["payoff_caption_pixels"]=caption(frame,True);break
                     time.sleep(.12)
                 assert payoff is not None,"No simultaneous painted open chest and readable earned ending"
                 assert w.slot(payoff,key.id) is not None

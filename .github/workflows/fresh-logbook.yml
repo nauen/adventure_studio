@@ -14,7 +14,27 @@ permissions:
   contents: read
   actions: read
 jobs:
+  provenance:
+    runs-on: ubuntu-24.04
+    outputs:
+      reuse: ${{ steps.check.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: check
+        run: |
+          # A witness-only correction can replay the completed actual Studio
+          # artifact, but any change to authoring or product code requires a
+          # fresh ordinary authoring run.
+          if [ "${{ github.event_name }}" = push ] && git diff --quiet 6f9296d8c162ca75de697dc9dcac2626b3877be6 HEAD -- src pyproject.toml examples tests ':!tests/play_fresh_dialogue.py'; then
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+          fi
   model:
+    needs: provenance
+    if: needs.provenance.outputs.reuse == 'false'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -85,7 +105,8 @@ jobs:
             /tmp/studio.log
           if-no-files-found: warn
   native:
-    needs: author
+    needs: [provenance, author]
+    if: always() && needs.provenance.result == 'success' && (needs.author.result == 'success' || needs.provenance.outputs.reuse == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -99,8 +120,16 @@ jobs:
           sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
           pip install -e '.[studio]' 'Pillow>=10,<13' numpy
       - uses: actions/download-artifact@v4
+        if: needs.provenance.outputs.reuse == 'false'
         with:
           name: Die letzte Nachtwache mit Logbuch
+          path: /tmp/fresh-game
+      - uses: actions/download-artifact@v4
+        if: needs.provenance.outputs.reuse == 'true'
+        with:
+          name: Die letzte Nachtwache mit Logbuch
+          run-id: 53144259994
+          github-token: ${{ github.token }}
           path: /tmp/fresh-game
       - name: Play the original dialogue and passage then earn the new local ending
         env:
@@ -110,6 +139,10 @@ jobs:
           project=$(find /tmp/fresh-game -name die-letzte-nachtwache.studio.json -print -quit)
           test -n "$archive"
           test -n "$project"
+          if [ "${{ needs.provenance.outputs.reuse }}" = true ]; then
+            echo "565f8a271f49ffcd9a951be8f6fb6b0183ac6f6c5661764fbcac071779041077  $archive" | sha256sum -c
+            echo "716f097ed461fad8d29303816565998020b71bd21572363d236106acc4f6b172  $project" | sha256sum -c
+          fi
           mkdir -p /tmp/fresh-play
           sha256sum "$archive" "$project" | tee /tmp/fresh-play/studio-export-sha256.txt
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_fresh_dialogue.py "$archive" /tmp/fresh-play logbook
