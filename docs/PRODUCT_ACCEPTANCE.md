@@ -57,7 +57,7 @@ interne Antwortnummer bzw. Aktionszeile im Vollbild.
 Das Kapitel bleibt der laufende gestalterische Maßstab; ein ungeführter
 Erstdurchlauf und der künstlerische Vergleich sind nicht damit abgenommen.
 
-**Aktueller Rätsel-/Dialognachweis (#1064):**
+**Rätsel-/Dialognachweis (#1064):**
 [Regulärer Studio-Roundtrip und Spielabnahme](https://github.com/nauen/adventure_studio/actions/runs/53069042848/job/164331961714).
 Hinweisentscheidung ohne vorzeitiges Inventargeschenk; Frage erscheint erneut,
 dann gezielte Schlüsselantwort, sichtbare Übergabe und Inventarzugang.
@@ -66,6 +66,17 @@ Export sind belegt. Die vollständige Rettung bleibt in unverändertem ScummVM
 spielbar. [Spiel und Projekt](https://github.com/nauen/adventure_studio/actions/runs/53069042848/artifacts/18374000394)
 · [Spielbilder](https://github.com/nauen/adventure_studio/actions/runs/53069042848/artifacts/18373117291).
 Ein ungeführter Ersttest bleibt ausstehend.
+
+**Aktueller Spielwelt- und Rätselnachweis (#1065):**
+[Regulärer Studio-Roundtrip und Spielabnahme](https://github.com/nauen/adventure_studio/actions/runs/53075552768/job/164352961500).
+Neue Story-Objekte, vollständige geplante native Bildflächen und
+Zustände, gemeinsame vorhandene Palettenfarben, Sichtbarkeit nach
+Öffnen der Schublade, Aufnahme des Signalzettels und dessen erneutes
+Lesen am Zielort. Die gesamte Rettung samt bisherigen negativen Gates
+ist im unveränderten ScummVM bestanden; Desktop und mobile Wiederöffnung
+exportieren bytegleich. [Spiel und Projekt](https://github.com/nauen/adventure_studio/actions/runs/53075552768/artifacts/18375667533)
+· [Spielbilder](https://github.com/nauen/adventure_studio/actions/runs/53075552768/artifacts/18374709615).
+Ungeführter Ersttest und künstlerischer Vergleich bleiben ausstehend.
 
 **Historischer Textnachweis (LH-KAPITEL, #1051):** [Studio-Save/Reopen, bytegleicher Export
 und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547).
