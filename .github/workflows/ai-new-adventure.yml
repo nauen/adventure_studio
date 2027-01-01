@@ -65,3 +65,37 @@ jobs:
             /tmp/ai-new/**
             /tmp/studio.log
           if-no-files-found: warn
+  layout:
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sternzeichen neues KI-Studio-Projekt und Bildaufträge
+          run-id: 53178005592
+          github-token: ${{ github.token }}
+          path: /tmp/actual-new
+      - name: Review both actual provider paintings and author real movement, routes and puzzle artwork
+        env:
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/actual-new -name sternzeichen-new-authoring.studio.json -print -quit)
+          test -n "$project"
+          python -m adventure_studio.studio_gradio >/tmp/studio-layout.log 2>&1 &
+          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/author_ai_new_adventure_layout.py "$project" "$(dirname "$project")" examples/ai_new_adventure /tmp/ai-layout
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sternzeichen Originalgrafik und Raumgestaltung
+          path: |
+            /tmp/ai-layout/**
+            /tmp/studio-layout.log
+          if-no-files-found: warn

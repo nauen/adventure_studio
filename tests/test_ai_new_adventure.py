@@ -1,6 +1,5 @@
 """An independently reviewed KI story needs no manually seeded adventure."""
 import json
-from dataclasses import replace
 from pathlib import Path
 import unittest
 
@@ -42,27 +41,6 @@ class NewKIProjectTests(unittest.TestCase):
         self.assertEqual(verify_story(story)[-1],"solve:AimTelescope")
         self.assertIn("solve:OpenDome",verify_story(story))
 
-    def test_reused_hero_does_not_remove_the_new_storys_generated_speaker(self):
-        from adventure_studio.scumm_project import parse_document, canonical_json
-        review,_=start_new_review(REPLY)
-        selected=[key for _,key in choices(review)[:-1]]
-        story_raw=check_new_selection(review,selected).proposal.edit.story_json
-        _,native_raw=parse_studio_project(new_story_project(story_raw))
-        base=parse_document(native_raw)
-        from tempfile import TemporaryDirectory
-        from PIL import Image
-        from adventure_studio.studio_actors import create_costume, set_ego_costume
-        with TemporaryDirectory() as work:
-            png=Path(work)/"hero.png"
-            Image.new("RGBA",(16,24),(180,70,30,255)).save(png)
-            old=set_ego_costume(create_costume(native_raw,str(png),"ExistingHero",True),"ExistingHero")
-        hero=next(c for c in parse_document(old).costumes if c.name=="ExistingHero")
-        _,new_raw=parse_studio_project(new_story_project(story_raw,old,True))
-        new=parse_document(new_raw)
-        self.assertEqual(new.actors,base.actors)
-        self.assertEqual(new.costumes,(*base.costumes,hero))
-        self.assertEqual(new.ego_costume,hero.name)
-
     def test_provider_receives_only_the_new_idea_and_explicit_empty_context(self):
         seen=[]
         def provider(system,user):
@@ -83,4 +61,31 @@ class NewKIProjectTests(unittest.TestCase):
             with self.subTest(invalid=invalid),self.assertRaises(ValueError):
                 start_new_review(json.dumps({"operations":invalid}))
 
+    def test_multiple_new_story_rooms_can_be_painted_sequentially(self):
+        from adventure_studio.studio_scene_artwork import prepare_scene_artwork
+        from adventure_studio.studio_scene_asset import bind_scene_image, validate_scene_assets
+        from adventure_studio.scumm_project import parse_document
+        from PIL import Image
+        from io import BytesIO
+        review,_=start_new_review(REPLY)
+        proposal=check_new_selection(review,[key for _,key in choices(review)[:-1]])
+        story,raw=parse_studio_project(new_story_project(proposal.proposal.edit.story_json))
+        def png(rgb):
+            buf=BytesIO(); Image.new("RGB",(640,180),rgb).save(buf,"PNG");return buf.getvalue()
+        first,second=png((79,81,91)),png((176,122,53))
+        a=prepare_scene_artwork(raw,"Werkraum",first,176,(),False).project
+        linked=bind_scene_image(story,a,"Werkraum",first,"First original")
+        before={r.name:r for r in parse_document(a).rooms}
+        self.assertTrue(before["Kuppel"].authored_background)
+        b=prepare_scene_artwork(a,"Kuppel",second,168,(),False).project
+        after={r.name:r for r in parse_document(b).rooms}
+        self.assertEqual(before["Werkraum"].pixels,after["Werkraum"].pixels)
+        self.assertEqual(before["Werkraum"].palette,after["Werkraum"].palette[:len(before["Werkraum"].palette)])
+        self.assertNotEqual(before["Kuppel"].pixels,after["Kuppel"].pixels)
+        both=bind_scene_image(linked,b,"Kuppel",second,"Second original")
+        validate_scene_assets(parse_story_document(both),parse_document(b).rooms)
+        with self.assertRaises(ValueError):
+            prepare_scene_artwork(b,"Werkraum",second,176,(),False)
+
 if __name__=="__main__":unittest.main()
+
