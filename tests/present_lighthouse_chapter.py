@@ -40,14 +40,18 @@ def author(source, output):
             select_studio_tab(page,"Projektübersicht")
             panel=page.locator("#studio-classic-actions")
             panel.locator("button").first.press("Enter")
+            status=panel.locator("#studio-classic-status textarea, #studio-classic-status input").first
+            panel.get_by_role("button",name="Gespeicherte Beschriftungen laden").click()
+            expect(status).to_have_value("Gespeicherte Beschriftungen geladen.")
             if width==1440:
                 expect(panel.locator("#classic-action-Give textarea, #classic-action-Give input").first).to_have_value(CLASSIC_ACTION_NAMES["Give"])
-                panel.locator("#studio-classic-german").click()
+                panel.get_by_role("button",name="Deutsche Kurzbeschriftungen").click()
+                expect(status).to_have_value("Vorlage geladen. Noch nicht gespeichert.")
             for verb,label in labels:
                 expect(panel.locator(f"#classic-action-{verb} textarea, #classic-action-{verb} input").first).to_have_value(label)
             if width==1440:
-                panel.locator("#studio-classic-save").click()
-                expect(panel.locator("#studio-classic-status textarea, #studio-classic-status input").first).to_have_value("Startbeschriftungen gespeichert.")
+                panel.get_by_role("button",name="Startbeschriftungen übernehmen").click()
+                expect(status).to_have_value("Startbeschriftungen gespeichert.")
             panel.screenshot(path=str(output/f"autoren-aktionsleiste-{width}.png"))
             select_studio_tab(page,"Native Interaktionsabläufe")
             select(page,"native-condition-sequence",TARGET)

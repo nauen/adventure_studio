@@ -1,6 +1,7 @@
 """Normal project controls for placing and naming an extra action."""
 from dataclasses import replace
 from html import escape
+from hashlib import sha256
 from pathlib import Path
 from tempfile import mkdtemp
 
@@ -22,6 +23,7 @@ def build_custom_verb_controls(gr):
                     "Die klassische Menüschrift unterstützt ASCII (ae, oe, ue); "
                     "spätere Aktionsänderungen bleiben erhalten.")
         with gr.Row():
+            load_names = gr.Button("Gespeicherte Beschriftungen laden", elem_id="studio-classic-load")
             german_names = gr.Button("Deutsche Kurzbeschriftungen", elem_id="studio-classic-german")
             default_names = gr.Button("Englische Standardbeschriftungen", elem_id="studio-classic-default")
         names = {}
@@ -34,7 +36,9 @@ def build_custom_verb_controls(gr):
         save_classic = gr.Button("Startbeschriftungen übernehmen", variant="primary",
                                  elem_id="studio-classic-save")
         classic_report = gr.Textbox(label="Gespeicherte Aktionsleiste", interactive=False,
+                                    value="Beschriftungen laden oder Vorlage wählen.",
                                     elem_id="studio-classic-status")
+        classic_loaded = gr.State("")
     with gr.Group(elem_id="studio-custom-verbs"):
         gr.Markdown("### Eigene Spielaktionen\n"
                     "Eine zusätzliche Aktion anzeigen, zum Beispiel „Scannen“. "
@@ -118,13 +122,20 @@ def build_custom_verb_controls(gr):
     def bind(native, action, sequence, translation_file):
         classic_fields = list(names.values())
 
-        def load_classic(raw):
-            values = classic_action_names(parse_document(raw).classic_action_labels if raw else ())
-            return tuple(values[verb] for verb in names)
-
-        def store_classic(raw, *values):
+        def classic_context(raw):
             if not raw:
                 raise gr.Error("Öffne zuerst ein Studio-Projekt.")
+            return sha256(raw.encode("utf-8")).hexdigest()
+
+        def load_classic(raw, preset=None):
+            context = classic_context(raw)
+            values = classic_action_names(parse_document(raw).classic_action_labels) if preset is None else preset
+            status = "Gespeicherte Beschriftungen geladen." if preset is None else "Vorlage geladen. Noch nicht gespeichert."
+            return (*[values[verb] for verb in names], context, status)
+
+        def store_classic(raw, context, *values):
+            if classic_context(raw) != context:
+                raise gr.Error("Bitte Beschriftungen für das aktuelle Projekt erneut laden.")
             # Keep the legacy project unchanged when all original names are used.
             overrides = tuple((verb, value.strip()) for verb, value in zip(names, values)
                               if value.strip() != CLASSIC_ACTION_NAMES[verb])
@@ -132,14 +143,18 @@ def build_custom_verb_controls(gr):
                 result = canonical_json(replace(parse_document(raw), classic_action_labels=overrides))
             except ValueError as error:
                 raise gr.Error(str(error)) from error
-            return result, "Startbeschriftungen gespeichert."
+            return result, *[value.strip() for value in values], classic_context(result), "Startbeschriftungen gespeichert."
 
-        native.change(load_classic, [native], classic_fields, queue=False, show_progress="hidden")
-        german_names.click(lambda: tuple(GERMAN_CLASSIC_ACTION_NAMES[verb] for verb in names),
-                           [], classic_fields, queue=False)
-        default_names.click(lambda: tuple(CLASSIC_ACTION_NAMES[verb] for verb in names),
-                            [], classic_fields, queue=False)
-        save_classic.click(store_classic, [native, *classic_fields], [native, classic_report],
+        # A project refresh can arrive after a preset click. Only explicit loads
+        # and edits publish this draft; the context guard protects project changes.
+        classic_outputs = [*classic_fields, classic_loaded, classic_report]
+        load_names.click(load_classic, [native], classic_outputs,
+                         concurrency_id="native-step-editor", concurrency_limit=1)
+        german_names.click(lambda raw: load_classic(raw, GERMAN_CLASSIC_ACTION_NAMES),
+                           [native], classic_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
+        default_names.click(lambda raw: load_classic(raw, CLASSIC_ACTION_NAMES),
+                            [native], classic_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
+        save_classic.click(store_classic, [native, classic_loaded, *classic_fields], [native, *classic_outputs],
                            concurrency_id="native-step-editor", concurrency_limit=1)
         def read_catalog(path):
             return parse_catalog(Path(path).read_text(encoding="utf-8")) if path else None
