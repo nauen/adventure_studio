@@ -66,7 +66,7 @@ def refit(source,assets,out):
                 select(p,"native-condition-sequence",label)
                 select(p,"native-action-step-pick",f"{pos+1}. {sequence_steps(current,identity)[pos]}")
                 expect(field("native-action-step-selection")).to_have_value(re.compile(rf" / Schritt {pos+1}$"))
-                p.get_by_role("button",name="Schritt entfernen",exact=True).click()
+                p.locator("#native-action-replace").locator("..").get_by_role("button",name="Schritt entfernen",exact=True).click()
                 expect(field("native-project-report")).to_have_value("Interaktionsablauf geändert und validiert")
                 current=modify_sequence_step(current,identity,pos,"Entfernen")
                 checked=prepare_scene_block(current,identity,pos,(step,))
