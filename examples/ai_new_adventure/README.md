@@ -6,7 +6,7 @@ und den seltenen Kometen beobachten. Zwei original illustrierte,
 begehbare Räume, animierte Originalfiguren, eigene Raumkulissen und
 deutsche synthetische Fenna-Stimme.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53190284909/artifacts/18421547951)**
+**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53194484535/artifacts/18423792384)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
@@ -16,7 +16,27 @@ nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 <details>
 <summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>
 
-## Aktuelle Fassung (#1077)
+## Aktuelle Fassung (#1078)
+
+- [Studio-Übernahme](https://github.com/nauen/adventure_studio/actions/runs/53194484535/job/164727500330):
+  Story-Bildauftrag und native Raumreferenz im Objekteditor, hochauflösendes
+  transparentes Original der Sternscheibe ohne manuelle Aufbereitung,
+  gemalter Teleskopzustand mit ausdrücklich geschützten übrigen Bildteilen.
+  Beide Original-PNGs als geprüfte Story-Bildressourcen gespeichert.
+  Speichern/Wiederöffnen und Desktop-/Handy-Export bytegleich.
+- [Native Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53194484535/job/164729149272):
+  Sternscheibe im Inventar, sichtbarer Komet, Teleskopzustand und
+  vollständiges Spielende sowie erhaltene Gesten, Stimme und Musik.
+- [Studio-Belege](https://github.com/nauen/adventure_studio/actions/runs/53194484535/artifacts/18422734549) ·
+  [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53194484535/artifacts/18422389811)
+
+Aktuelles Projekt-SHA256: `dde8a6a31945b03497cc44fe594f4e9c88e7e7609f92f79d5d916e6082467c15`
+
+Aktuelles Spiel-ZIP-SHA256: `95687dbba0d97b2bc096f4c35d2e79c76a5719a1dab3c5cb5f328bbedd43a3bc`
+
+## Historische Figurenfassung (#1077)
+
+[Spiel und Projekt](https://github.com/nauen/adventure_studio/actions/runs/53190284909/artifacts/18421547951)
 
 - [Studio-Übernahme](https://github.com/nauen/adventure_studio/actions/runs/53190284909/job/164714039508):
   Original-Fenna aus dem editierbaren Leuchtturm-Projekt mit 34 Posen und
@@ -31,9 +51,9 @@ nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 - [Studio-Belege](https://github.com/nauen/adventure_studio/actions/runs/53190284909/artifacts/18420894904) ·
   [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53192450557/artifacts/18422693572)
 
-Aktuelles Projekt-SHA256: `09bd665bbd5452141876645ad9aababc9f9b5c267c71c984e77f9cdff240f365`
+Projekt-SHA256 (#1077): `09bd665bbd5452141876645ad9aababc9f9b5c267c71c984e77f9cdff240f365`
 
-Aktuelles Spiel-ZIP-SHA256: `d65ac8e4e21e648c6b700b329ad5f41a1dd772038b3de7e7fa9ac628fbd8b51b`
+Spiel-ZIP-SHA256 (#1077): `d65ac8e4e21e648c6b700b329ad5f41a1dd772038b3de7e7fa9ac628fbd8b51b`
 
 ## Historische Ausgangsfassung (#1076)
 

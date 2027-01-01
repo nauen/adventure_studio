@@ -151,6 +151,15 @@ Desktop-/Handy-Export](https://github.com/nauen/adventure_studio/actions/runs/53
 [unverändertes ScummVM, vier tatsächliche Originalgesten und Spielende](https://github.com/nauen/adventure_studio/actions/runs/53192450557/job/164720707471).
 Keine neue Grundfunktion oder zusätzliche Variantenpflicht.
 
+**Story-gebundene Originalobjektbilder und gemalte Rätselzustände (#1078):**
+Original-PNG ohne externe Transparenzaufbereitung, geprüfter
+Story-Bildauftrag und native Raumreferenz; ausdrücklich geschützter
+Bearbeitungsbereich für den gemalten Zustand. [Modell- und Studio-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53194484535/job/164727500330)
+belegt tatsächliche Bildfreigaben, unveränderte Umgebung und
+bytegleichen regulären Export; [unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53194484535/job/164729149272)
+bestätigt Sternscheibe und Teleskopzustand im vollständigen Spiel.
+Keine neuen Opcode- oder Variantenpflichten.
+
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 
