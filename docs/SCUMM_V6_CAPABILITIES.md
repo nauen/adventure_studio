@@ -56,6 +56,15 @@ ScummVM nach links versetzen; vorhandene Projekte bleiben ladbar, neue
 Bildflächen werden vor der Übernahme geprüft. Die reinen logischen
 Anlaufpunkte bleiben pixelgenau, auch bei mehreren Bildzuständen.
 [Aktuelle reale Studio- und Drei-Spielwege-Abnahme](PRODUCT_ACCEPTANCE.md#gestalterische-spielabnahme).
+**Repräsentativer Sprach- und Raumton-Autorenweg (#1067):** Vorhandene
+lineare NPC-Gespräche, gewählte Spielerantworten und native Sprechzeilen
+gemeinsam lokal pro Rolle vertonen; Aussprache unabhängig vom Untertitel
+bearbeiten, alle Aufnahmen überprüfen und übernehmen. Eigene vorhandene
+VOC-Datei im Quellraum als wiederkehrende Raumkulisse ohne Kopie nutzen.
+Die tatsächlichen zwölf nativen Dialogzeilen lassen sich fest sichtbar
+positionieren, ohne ihre Aufnahmen zu verändern. Reguläres Studio,
+bytegleicher Export und [native Drei-Spielwege-/Audio-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53100453474)
+belegen die realen Stimmen und Raumtracks einschließlich Weiterlauf.
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 

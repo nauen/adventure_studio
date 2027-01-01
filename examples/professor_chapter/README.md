@@ -3,9 +3,11 @@
 Illustriertes Original-Adventure mit Ida Falk und drei alternativen
 Ermittlungswegen (Archiv, Foto, Notizbuch) sowie zwei Entscheidungen.
 
-[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53089094956/artifacts/18381916190)
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53099157363/artifacts/18386040999)
 herunterladen. Das innere Spiel-ZIP vollständig entpacken und den
 Spielordner mit ScummVM (SCUMM v6, Day of the Tentacle-Zielprofil) öffnen.
+Die `.sou`-Sprachdatei muss neben den `.000`- und
+`.001`-Dateien im Spielordner bleiben.
 Die Studio-JSON lässt sich über „Gemeinsames Studio-Projekt öffnen“
 weiterbearbeiten und regulär exportieren.
 
@@ -15,6 +17,11 @@ Entscheidungsobjekte. Die ausgelieferte Projektdatei entstand in
 regulären Studio-Oberflächen, nicht durch einen Hintergrund-Builder.
 [Abnahmen und nächstes Paket](../../docs/PROJECT_STATUS.md).
 
-Der aktuelle Stand belegt die Spielwelt und ihre Rätselwege; das
-eigenständige ausformulierte Narrativ, Stimmen und dauerhafte Originalmusik
-folgen als nächste Iteration.
+Der aktuelle Stand enthält eine eigene Geschichte, 20 lokal erzeugte
+deutsche Sprachaufnahmen in sechs Rollen, lesbare mehrzeilige Untertitel
+und vier wiederkehrende Originalmusikstücke. [Musikquellen und
+Stimmen](audio/README.md). [Unverändertes ScummVM: Archivweg, PCM-Audio
+und beide Enden aus demselben Spielstand](https://github.com/nauen/adventure_studio/actions/runs/53100453474/artifacts/18385943817)
+· [Fotoweg](https://github.com/nauen/adventure_studio/actions/runs/53100453474/artifacts/18385807567)
+· [Notizbuchweg](https://github.com/nauen/adventure_studio/actions/runs/53100453474/artifacts/18386371107).
+Ein ungeführter Ersttest und der künstlerische Gesamtvergleich bleiben offen.
