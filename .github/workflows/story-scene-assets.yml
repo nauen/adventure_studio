@@ -64,8 +64,8 @@ jobs:
           GRADIO_ANALYTICS_ENABLED: 'False'
           PYTHONPATH: src:.
         run: |
-          project=$(find /tmp/scene-asset-source -name funkwarchiv-request-authoring.studio.json -print -quit)
-          request=$(find /tmp/scene-asset-source -name funkwarchiv-image-request.json -print -quit)
+          project=$(find /tmp/scene-asset-source -name funkarchiv-request-authoring.studio.json -print -quit)
+          request=$(find /tmp/scene-asset-source -name funkarchiv-image-request.json -print -quit)
           test -n "$project"
           test -n "$request"
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
