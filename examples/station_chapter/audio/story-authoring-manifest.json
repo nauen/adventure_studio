@@ -1,0 +1,219 @@
+{
+  "nodes": [
+    {
+      "id": "TechnicianGreeting",
+      "label": "Technician: Wir muessen die Hauptleitung pruefen.",
+      "old": "Wir muessen die Hauptleitung pruefen.",
+      "text": "Nika! K-4 und ich haben die Reserve noch nicht erreicht. Loese den Alarm aus, dann suchen wir auf beiden Ebenen.",
+      "speaker": "Technician"
+    },
+    {
+      "id": "RobotGreeting",
+      "label": "Robot: Inspektionsmodus bereit.",
+      "old": "Inspektionsmodus bereit.",
+      "text": "Status: aeusserst ungemuetlich. Das Ersatzmodul liegt im Regal. Dein Werkzeug ist noch auf der Bruecke.",
+      "speaker": "Robot"
+    },
+    {
+      "id": "PilotGreeting",
+      "label": "Pilot: Die Kapsel wartet auf die Freigabe.",
+      "old": "Die Kapsel wartet auf die Freigabe.",
+      "text": "Die Kapsel wartet. Sobald du die Schleuse oeffnest, bringe ich alle an Bord. Noch gebe ich niemanden auf.",
+      "speaker": "Pilot"
+    }
+  ],
+  "items": [
+    {
+      "id": "AlarmPanel",
+      "label": "Alarm ausloesen (Service)",
+      "old": "Startet den Notfallalarm und die Inspektion.",
+      "old_name": "Alarm ausloesen",
+      "name": "Alarm",
+      "text": "Der Alarm ruft Ada und K-4 zur Inspektion auf. Wir muessen wissen, ob die Reserve noch funktioniert."
+    },
+    {
+      "id": "StatusPanel",
+      "label": "Alarm quittieren (Service)",
+      "old": "Quittiert den Alarm am lokalen Kontrollpult.",
+      "old_name": "Alarm quittieren",
+      "name": "Kontrollpult",
+      "text": "Mit diesem Pult kann ich die Inspektion bestaetigen, sobald der Alarm laeuft."
+    },
+    {
+      "id": "Tool",
+      "label": "Werkzeug (Control)",
+      "old": "Isoliertes Werkzeug fuer die Relaisfassung.",
+      "old_name": "Werkzeug",
+      "name": "Werkzeug",
+      "text": "Nikas Werkzeug aus der Bruecke. Damit kann ich das beschaedigte Modul loesen."
+    },
+    {
+      "id": "Relay",
+      "label": "Ersatzrelais (Service)",
+      "old": "Ein unbeschaedigtes Leistungsrelais.",
+      "old_name": "Ersatzrelais",
+      "name": "Ersatzmodul",
+      "text": "Ein unbeschaedigtes Reservemodul aus Adas Regal. Es passt in die Fassung im Energieraum."
+    },
+    {
+      "id": "Coolant",
+      "label": "Kuehlmittel (Reactor)",
+      "old": "Eine Kartusche fuer den Kuehlkreislauf.",
+      "old_name": "Kuehlmittel",
+      "name": "Kuehlmodul",
+      "text": "Das kleine blaue Reservemodul fuer die Kuehlung. Ohne Notstrom bleibt die Anzeige dunkel."
+    },
+    {
+      "id": "WindowPanel",
+      "label": "Zeitfenster starten (Airlock)",
+      "old": "Orange: Zeitfenster aktiv. Rot: abgelaufen. Erneut druecken fuer einen neuen Versuch.",
+      "old_name": "Zeitfenster starten",
+      "name": "Schleusenfreigabe",
+      "text": "Freigabe leuchtet blau. Zwoelf Sekunden, dann wird sie rot. Ich kann es erneut versuchen."
+    },
+    {
+      "id": "HatchPanel",
+      "label": "Luftschleuse oeffnen (Airlock)",
+      "old": "Nur waehrend des orangefarbenen Zeitfensters oeffnen.",
+      "old_name": "Luftschleuse oeffnen",
+      "name": "Luftschleuse",
+      "text": "Die Schleuse laesst sich nur waehrend der blauen Freigabe oeffnen."
+    },
+    {
+      "id": "CoolingPanel",
+      "label": "Kuehlkreislauf (Reactor)",
+      "old": "Erst nach Wiederherstellung des Hauptstroms befuellen.",
+      "old_name": "Kuehlkreislauf",
+      "name": "Kuehlpult",
+      "text": "Erst wenn der Notstrom wieder laeuft, kann ich das blaue Kuehlmodul einsetzen."
+    },
+    {
+      "id": "EvacuationPanel",
+      "label": "Evakuierung vorbereiten (Airlock)",
+      "old": "Erst nach geoeffneter Schleuse die Rettungskapsel vorbereiten.",
+      "old_name": "Evakuierung vorbereiten",
+      "name": "Rettung vorbereiten",
+      "text": "Nach dem Oeffnen der Schleuse kann Liv die Menschen zur Kapsel bringen."
+    },
+    {
+      "id": "LaunchPanel",
+      "label": "Rettungskapsel starten (Airlock)",
+      "old": "Startet die Rettungskapsel erst nach abgeschlossener Evakuierungsvorbereitung.",
+      "old_name": "Rettungskapsel starten",
+      "name": "Startfreigabe",
+      "text": "Erst wenn alle an Bord sind, darf ich den Start freigeben."
+    }
+  ],
+  "steps": [
+    {
+      "identity": "Service|StatusPanel|Push|var:Alarm|1",
+      "label": "Service / StatusPanel / Push [wenn Variable Alarm == 1]",
+      "append": true,
+      "text": "Wir haben die Reserve gefunden! Bring das Ersatzmodul in den Energieraum.",
+      "speaker": "SpeakerTechnician"
+    },
+    {
+      "identity": "Reactor|DoorLocalRepairPower|Use",
+      "label": "Reactor / DoorLocalRepairPower / Use [sonst/immer]",
+      "append": true,
+      "text": "Der Notstrom ist wieder da. Jetzt fehlt nur noch das blaue Kuehlmodul.",
+      "speaker": "Ego"
+    },
+    {
+      "identity": "Reactor|CoolingPanel|Use|var:MainPower|1",
+      "label": "Reactor / CoolingPanel / Use [wenn Variable MainPower == 1]",
+      "append": true,
+      "text": "Die Anzeige ist gruen. Jetzt kann ich zur Kapsel.",
+      "speaker": "Ego"
+    },
+    {
+      "identity": "Airlock|LaunchPanel|Push|var:EvacuationReady|1|==|and|var:AirlockOpened|==|1",
+      "label": "Airlock / LaunchPanel / Push [wenn Variable EvacuationReady == 1] AND var:AirlockOpened == 1",
+      "step": 2,
+      "old": "Station 7 wurde erfolgreich evakuiert.",
+      "text": "Station Sieben ist leer. Alle sind in Sicherheit. Willkommen an Bord, Nika.",
+      "speaker": "SpeakerPilot"
+    }
+  ],
+  "feedback": [
+    {
+      "room": "Control",
+      "object": "Tool",
+      "pickup": "Das brauche ich bestimmt noch.",
+      "miss": null
+    },
+    {
+      "room": "Service",
+      "object": "Relay",
+      "pickup": "Ein intaktes Ersatzmodul.",
+      "miss": null
+    },
+    {
+      "room": "Reactor",
+      "object": "CoolingPanel",
+      "pickup": null,
+      "miss": "Ohne Notstrom und das passende Modul tut sich nichts."
+    },
+    {
+      "room": "Reactor",
+      "object": "Coolant",
+      "pickup": "Das blaue Kuehlmodul. Besser als nichts.",
+      "miss": null
+    },
+    {
+      "room": "Reactor",
+      "object": "DoorLocalRepairPower",
+      "pickup": null,
+      "miss": "So sitzt es nicht richtig. Ich brauche das passende Werkzeug und ein Ersatzmodul."
+    }
+  ],
+  "voice_targets": [
+    {
+      "id": "room.service.object.technician.talk.0",
+      "role": "SpeakerTechnician",
+      "room": "Service",
+      "text": "Nika! K-4 und ich haben die Reserve noch nicht erreicht. Loese den Alarm aus, dann suchen wir auf beiden Ebenen."
+    },
+    {
+      "id": "room.service.object.robot.talk.0",
+      "role": "SpeakerRobot",
+      "room": "Service",
+      "text": "Status: aeusserst ungemuetlich. Das Ersatzmodul liegt im Regal. Dein Werkzeug ist noch auf der Bruecke."
+    },
+    {
+      "id": "room.airlock.object.pilot.talk.0",
+      "role": "SpeakerPilot",
+      "room": "Airlock",
+      "text": "Die Kapsel wartet. Sobald du die Schleuse oeffnest, bringe ich alle an Bord. Noch gebe ich niemanden auf."
+    },
+    {
+      "id": "sequence:1:2",
+      "role": "SpeakerTechnician",
+      "room": "Service",
+      "text": "Wir haben die Reserve gefunden! Bring das Ersatzmodul in den Energieraum."
+    },
+    {
+      "id": "sequence:2:1",
+      "role": "Ego",
+      "room": "Reactor",
+      "text": "Der Notstrom ist wieder da. Jetzt fehlt nur noch das blaue Kuehlmodul."
+    },
+    {
+      "id": "sequence:3:2",
+      "role": "Ego",
+      "room": "Reactor",
+      "text": "Die Anzeige ist gruen. Jetzt kann ich zur Kapsel."
+    },
+    {
+      "id": "sequence:8:2",
+      "role": "SpeakerPilot",
+      "room": "Airlock",
+      "text": "Station Sieben ist leer. Alle sind in Sicherheit. Willkommen an Bord, Nika."
+    }
+  ],
+  "intro": {
+    "room": "Control",
+    "speaker": "Ego",
+    "text": "Der Funk ist tot. Station Sieben verliert ihre Umlaufbahn. Ich muss die anderen finden."
+  }
+}
