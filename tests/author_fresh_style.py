@@ -56,7 +56,8 @@ def author(source,output):
                     fill("room-cue-value",index);fill("room-cue-color",color)
                     click("room-cue-add");expect(field("room-cue-status")).to_have_value(f"Aktionen gespeichert: {n} {'Schritt' if n==1 else 'Schritte'}.")
                     raw=edit_room_cue_action(raw,room,cue,"steps","append",kind="Raumfarbe setzen",amount=index,subtitle=color)
-                editor.screenshot(path=str(output/f"nachtwache-farbstil-{room}.png"))
+                # Persist the actual author checkpoint before any ancillary
+                # evidence capture. The stock game is the visual witness.
                 actual=output/f"nachtwache-stil-{room}-authoring.studio.json"
                 download(p,"studio-project-save","studio-project-download",actual)
                 ss,rr=parse_studio_project(actual.read_text());assert ss==story and parse_document(rr)==parse_document(raw)
