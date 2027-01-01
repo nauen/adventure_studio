@@ -3,7 +3,7 @@ from pathlib import Path
 from dataclasses import replace
 from hashlib import sha256
 from zipfile import ZipFile
-import json,re,sys
+import json,re,sys,shutil
 from playwright.sync_api import expect,sync_playwright
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.story_document import parse_story_document
@@ -79,7 +79,13 @@ def author(source,output,assets,stage="start"):
         def checkpoint(name,expected_story,expected):
             path=output/name;download(p,"studio-project-save","studio-project-download",path)
             ss,rr=parse_studio_project(path.read_text())
-            assert ss==expected_story and parse_document(rr)==parse_document(compose_story_project(ss,expected))
+            actual=parse_document(rr);wanted=parse_document(compose_story_project(ss,expected))
+            if ss!=expected_story or actual!=wanted:
+                print("Checkpoint mismatch: story equal",ss==expected_story,flush=True)
+                print("Differing native fields:",[k for k in actual.__dataclass_fields__ if getattr(actual,k)!=getattr(wanted,k)],flush=True)
+                print("Actual Control cues:",[c for c in actual.room_cues if c.room=="Control"],flush=True)
+                print("Expected Control cues:",[c for c in wanted.room_cues if c.room=="Control"],flush=True)
+                raise AssertionError("Saved ordinary Studio project differs from expected author edit")
             print("Actual Studio checkpoint:",name,flush=True)
             return path,rr
         def native_tab():select_studio_tab(p,"Native Interaktionsabläufe")
@@ -220,14 +226,22 @@ def author(source,output,assets,stage="start"):
                 # Give room entry / palette / music startup time to settle.
                 choose_room("Control");select(p,"room-cue-select","Notfallmeldung")
                 cue=next(c.id for c in parse_document(raw).room_cues if c.room=="Control" and c.label=="Notfallmeldung")
-                select(p,"room-cue-action","Warten");fill("room-cue-value",2);click("room-cue-add")
-                expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 3 Schritte.")
-                raw=edit_room_cue_action(raw,"Control",cue,"steps","append",kind="Warten",amount=2)
                 picker=field("room-cue-step");picker.click()
-                p.locator("#room-cue-step").get_by_role("option",name=re.compile(r"^3\. ")).click()
-                click("room-cue-step-up")
+                p.locator("#room-cue-step").get_by_role("option",name=re.compile(r"^2\. ")).click()
+                expect(field("room-cue-action")).to_have_value(ROOM_NOTICE_KIND)
+                expect(field("room-cue-color")).to_have_value(INTRO)
+                select(p,"room-cue-action","Warten")
+                expect(p.locator("#room-cue-value")).to_contain_text("Sekunden")
+                fill("room-cue-value",2);click("room-cue-replace")
+                expect(picker).to_have_value(re.compile(r"^2\. .*2"))
+                raw=edit_room_cue_action(raw,"Control",cue,"steps","replace",position=1,kind="Warten",amount=2)
+                select(p,"room-cue-action",ROOM_NOTICE_KIND);fill("room-cue-color",INTRO);click("room-cue-add")
                 expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 3 Schritte.")
-                raw=edit_room_cue_action(raw,"Control",cue,"steps","up",position=2)
+                raw=edit_room_cue_action(raw,"Control",cue,"steps","append",kind=ROOM_NOTICE_KIND,subtitle=INTRO)
+                picker.click()
+                p.locator("#room-cue-step").get_by_role("option",name=re.compile(r"^3\. ")).click()
+                expect(field("room-cue-action")).to_have_value(ROOM_NOTICE_KIND)
+                expect(field("room-cue-color")).to_have_value(INTRO)
                 print("Opening emergency briefing delayed after actual room startup.",flush=True)
             else:
                 panel=p.locator("#room-ambience");panel.locator("button").first.press("Enter")
@@ -259,7 +273,9 @@ def author(source,output,assets,stage="start"):
                         path,raw=checkpoint(f"station-music-{room}-authoring.studio.json",story,raw)
                         open_project(path);native_tab()
                         panel=p.locator("#room-ambience");panel.locator("button").first.press("Enter")
-            path,final_raw=checkpoint(target.name,story,raw)
+            path,final_raw=checkpoint("station-final-authoring.studio.json",story,raw)
+            shutil.copyfile(path,target)
+            path=target
             final=parse_document(final_raw)
             assert all(t.sound_id for t in voice_targets(final_raw))
             assert final.costumes==original.costumes and final.actors==original.actors
