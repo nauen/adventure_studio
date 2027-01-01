@@ -20,7 +20,37 @@ def play(archive,output,route):
     with ZipFile(archive) as source:
         for name in ("tentacle.000","tentacle.001","project.json","game-goal.json","monster.sou","tentacle.sou"):
             if name in source.namelist():(data/name).write_bytes(source.read(name))
-    model=parse_document((data/"project.json").read_text())
+    raw=(data/"project.json").read_text()
+    model=parse_document(raw)
+    from adventure_studio.studio_role_voices import voice_targets
+    from professor_audio_witness import NativeProfessorAudio, RATE, FRAME, segment
+    available_sounds={s.id for s in model.sound_assets}
+    audio_required=os.environ.get("PROFESSOR_AUDIO")=="1"
+    if audio_required:
+        assert all(r.name+"Originalmusik" in available_sounds for r in model.rooms)
+        voices={t.id:t.sound_id for t in voice_targets(raw)}
+        assert len(voices)==20 and all(voices.values())
+        audio=NativeProfessorAudio(model,output/"scummvm-audio.pcm")
+    else:
+        audio=None
+        voices={}
+    def audio_mark():return audio.start() if audio else None
+    def heard(label,key,begin):
+        if audio:
+            time.sleep(.2)
+            audio.voice(label,voices[key],begin)
+    def room_music(name,long=False):
+        if audio and route=="archive" and f"room:{name}" not in audio.evidence:
+            clear_text("music-"+name+"-ready",name)
+            time.sleep(1)
+            start=audio.start()
+            time.sleep(50 if long else 8)
+            audio.room(name,start)
+            if long:
+                # The original source is only 41.7 seconds. This separate
+                # capture is wholly after that and verifies the actual loop.
+                audio.room(name,start+43*RATE*FRAME)
+                audio.evidence["office_beyond_source_duration"]=True
     assert model.ego_costume=="IdaFalk" and len(model.rooms)==4
     rooms={r.name:r for r in model.rooms}
     objects={h.id:(r,h) for r in model.rooms for h in r.hotspots}
@@ -43,12 +73,14 @@ def play(archive,output,route):
     def room_is(im,name):
         points=sites[name]
         return sum(close(im.getpixel(at(x,y)),room_rgb(rooms[name],x,y)) for x,y in points)>=.78*len(points)
+    def verbs_visible(im):
+        return sum(close(im.getpixel(at(x,y)),(246,218,180)) for x in range(10,155) for y in range(156,196))>100
     def undamaged(im,name):
         # The previous real game had purple verbs against a bright blue bar.
         # Assert the native presentation, not just the saved palette cues.
         ui=[im.getpixel(at(x,y)) for x in range(10,155) for y in range(156,196)]
         assert sum(close(pixel,(43,37,30)) for pixel in ui)>.65*len(ui), (name,"classic bar background")
-        assert sum(close(pixel,(246,218,180)) for pixel in ui)>100, (name,"readable classic verbs")
+        assert verbs_visible(im), (name,"readable classic verbs")
         r=rooms[name];bad=[]
         for left in range(0,320,8):
             points=[(x,y) for x in range(left,left+8,2) for y in range(18,50,3)
@@ -121,15 +153,25 @@ def play(archive,output,route):
         count=0
         def quiet(im):
             nonlocal count
-            count=count+1 if room_is(im,name) and len(ink(im,name))<9 else 0
+            count=count+1 if room_is(im,name) and len(ink(im,name))<9 and verbs_visible(im) else 0
             return count>=2
         return wait(label,quiet)
     def speak(identity,label):
         name=actors[identity].room
         clear_text(label+"-ready",name)
+        begin=audio_mark()
         click((330,560));click(npc_target(identity));park()
         image=wait(label+"-caption",lambda im:room_is(im,name) and caption(im,name))
         text=ink(image,name);clear_text(label+"-done",name)
+        audible_lines={"archivist-card-grant":"room.archive.object.archivist.talk.0",
+                       "archivist-found-place":"sequence:1:0",
+                       "witness-greeting":"room.cafe.object.witness.talk.0",
+                       "witness-pass":"sequence:3:0" if route=="photo" else "sequence:12:0",
+                       "SpeakerProfessor-greeting":"room.labor.object.professor.talk.0",
+                       "SpeakerLabAssistant-greeting":"room.labor.object.labassistant.talk.0",
+                       "SpeakerProfessor-learned":"sequence:6:0",
+                       "SpeakerLabAssistant-learned":"sequence:8:0"}
+        if label in audible_lines:heard(label,audible_lines[label],begin)
         return text
     def item_slot(im,identity):
         r,h=objects[identity];bmp=h.image_state(1).pixels
@@ -160,19 +202,41 @@ def play(archive,output,route):
         im=clear_text(label+"-ready",name)
         point=item_slot(im,item)
         assert point,item
+        begin=audio_mark()
         click((408,506));click(point);click(npc_target(character));park()
-        wait(label+"-response",lambda im:room_is(im,name) and caption(im,name) and inventory_ok(im))
+        def actual_response(im):
+            if not (room_is(im,name) and caption(im,name) and inventory_ok(im)):
+                return False
+            if label!="SpeakerLabAssistant-notebook":
+                return True
+            # The actual scripted "Ich zeige das Notizbuch." precedes the
+            # 106-character assistant reply. Wait for the reply, not the
+            # earlier short player's caption. Retain the multiline check.
+            glyphs=ink(im,name)
+            return (len(glyphs)>250 and max(x for x,y in glyphs)<305
+                    and max(y for x,y in glyphs)-min(y for x,y in glyphs)>=15)
+        response=wait(label+"-response",actual_response)
         clear_text(label+"-finished",name)
+        audible_lines={"witness-photo":"sequence:2:1",
+                       "SpeakerProfessor-notebook":"sequence:5:1",
+                       "SpeakerLabAssistant-notebook":"sequence:7:1"}
+        if label in audible_lines:heard(label,audible_lines[label],begin)
     def use(item,identity,label):
         r,_=objects[identity];im=clear_text(label+"-ready",r.name)
         pt=item_slot(im,item);assert pt,item
         click((408,506));click(pt);click(target(identity));park()
     def passage(identity,source,dest,label,allowed=True):
         clear_text(label+"-ready",source)
+        begin=audio_mark()
         _walk_click(*target(identity));park()
         if allowed:
             im=wait(label,lambda im:room_is(im,dest) and inventory_ok(im))
-            time.sleep(2);return clear_text(label+"-settled",dest)
+            time.sleep(2)
+            settled=clear_text(label+"-settled",dest)
+            if identity=="Door3":
+                heard(label,"sequence:13:0" if route=="notebook" else "sequence:4:0",begin)
+            room_music(dest)
+            return settled
         until=time.monotonic()+5
         while time.monotonic()<until:
             assert process.poll() is None
@@ -182,11 +246,21 @@ def play(archive,output,route):
     def choice(blocked,label):
         # Classic direct answer row is visible only after its real condition.
         first="AnswerAssistant1";second="AnswerAssistant2"
+        begin=audio_mark()
         click((330,560));click(npc_target("SpeakerAssistant"));park()
         im=wait(label,lambda im:object_match(im,first) and (not object_match(im,second) if blocked else object_match(im,second)))
         _walk_click(*target(first if blocked else second));park()
         wait(label+"-closed",lambda im:not object_match(im,first) and not object_match(im,second))
         clear_text(label+"-finished","Office")
+        heard(label+":greeting","room.office.dialogue.0.opening.0",begin)
+        heard(label+":player","room.office.dialogue.0.choice.0.caption" if blocked else "room.office.dialogue.0.choice.1.caption",begin)
+        if not blocked:
+            heard(label+":reply","room.office.dialogue.0.choice.1.reply.0",begin)
+            if audio and route=="archive":
+                import wave
+                with wave.open(str(output/"gespraech-original-scummvm.wav"),"wb") as w:
+                    w.setnchannels(2); w.setsampwidth(2); w.setframerate(RATE)
+                    w.writeframes(segment(audio.path,begin))
     def grant_by_talk(actor,item,label):
         im=frame(label+"-before")
         assert item_slot(im,item) is None
@@ -206,7 +280,7 @@ def play(archive,output,route):
             time.sleep(.3)
         clear_text(label+"-done","Labor")
     def brief_lab():
-        im=wait("laboratory-actors",lambda im:room_is(im,"Labor") and
+        im=wait("laboratory-actors",lambda im:room_is(im,"Labor") and verbs_visible(im) and
                 actor_match(im,"SpeakerProfessor") and actor_match(im,"SpeakerLabAssistant"))
         undamaged(im,"Labor")
         block_decision("PublishResearch","unbriefed-decision-blocked")
@@ -218,6 +292,7 @@ def play(archive,output,route):
             if i==0:block_decision("ProtectResearch","one-briefing-blocked")
     def finish(identity,label):
         wait(label+"-ready",lambda im:room_is(im,"Labor") and object_match(im,identity,changed=True) and inventory_ok(im))
+        begin=audio_mark()
         _push_terminal(*target(identity))
         end=time.monotonic()+45;seen=False
         while time.monotonic()<end and process.poll() is None:
@@ -227,17 +302,20 @@ def play(archive,output,route):
             time.sleep(.2)
         assert seen,f"No actual illuminated {identity} consequence"
         assert process.wait(timeout=45)==0
+        heard(label,"sequence:9:2" if identity=="PublishResearch" else "sequence:10:2",begin)
     saves=output/"saves";saves.mkdir(exist_ok=True)
     args=["scummvm","--subtitles","--no-aspect-ratio","--scale-factor=2",
           "--config="+str(saves.resolve()/"scummvm.ini"),"--savepath="+str(saves.resolve()),
           "--path="+str(data.resolve())]
-    env={**os.environ,"SDL_AUDIODRIVER":"dummy"}
+    env={**os.environ,"SDL_AUDIODRIVER":"disk" if audio else "dummy"}
+    if audio:env["SDL_DISKAUDIOFILE"]=str(audio.path.resolve())
     with (output/"scummvm.log").open("w") as log:
         process=subprocess.Popen([*args,"tentacle"],stdout=log,stderr=subprocess.STDOUT,env=env)
         try:
             office=wait("office",lambda im:room_is(im,"Office") and actor_match(im,"SpeakerAssistant"),75)
             time.sleep(2)
             undamaged(frame("office-painted"),"Office")
+            room_music("Office",long=True)
             _walk_click(*at(88,136))
             wait("ida-original-hero",lambda im:hero_match(im,88,136),20)
             # Locked choice is hidden; once the original notebook is held it
@@ -304,6 +382,9 @@ def play(archive,output,route):
                 digest=sha256(slot.read_bytes()).hexdigest()
                 finish("PublishResearch","publish-consequence")
                 assert sha256(slot.read_bytes()).hexdigest()==digest
+                if audio:
+                    audio.path=output/"scummvm-audio-restored.pcm"
+                    env["SDL_DISKAUDIOFILE"]=str(audio.path.resolve())
                 process=subprocess.Popen([*args,"--save-slot=1","tentacle"],stdout=log,stderr=subprocess.STDOUT,env=env)
                 wait("checkpoint-loaded",lambda im:room_is(im,"Labor") and inventory_ok(im),75)
                 finish("ProtectResearch","restored-protect-consequence")
@@ -317,8 +398,15 @@ def play(archive,output,route):
             raise
         finally:
             if process.poll() is None:process.terminate();process.wait(timeout=8)
+    if audio:
+        if route=="archive":
+            assert all(f"room:{name}" in audio.evidence for name in rooms)
+            assert audio.evidence["office_beyond_source_duration"]
+        for recording in output.glob("scummvm-audio*.pcm"):
+            recording.unlink()
     (output/"completed.json").write_text(json.dumps({"passed":True,"route":route,"endings":endings,
         "native_save_both_endings":save_restored,"original_hero":True,"both_lab_npcs":True,
-        "retained_inventory":carried,"engine":"stock ScummVM"},indent=2))
+        "retained_inventory":carried,"engine":"stock ScummVM",
+        "audio":audio.evidence if audio else None},indent=2))
 
 if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3])

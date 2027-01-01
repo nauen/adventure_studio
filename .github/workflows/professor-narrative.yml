@@ -1,0 +1,68 @@
+name: Professor Geschichte, Sprache und Originalmusik
+on:
+  push:
+    branches: [plan/professor-narrative]
+    paths:
+      - 'examples/professor_chapter/audio/**'
+      - 'src/adventure_studio/**'
+      - 'tests/author_professor_narrative.py'
+      - 'tests/author_professor_readable_speech.py'
+      - 'tests/play_professor_chapter.py'
+      - 'tests/professor_audio_witness.py'
+      - 'tests/fetch_professor_piper_models.py'
+      - 'tests/test_professor_all_dialogue_voices.py'
+      - 'tests/test_studio_room_ambience_reuse.py'
+      - '.github/workflows/professor-narrative.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  play:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [archive, photo, notebook]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged stock interpreter
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          pip install -e '.[studio]' 'Pillow>=10,<13'
+      - name: Retrieve exact browser-authored readable game
+        uses: actions/download-artifact@v4
+        with:
+          name: Der verschwundene Professor
+          run-id: 53099157363
+          github-token: ${{ github.token }}
+          path: /tmp/professor-game
+      - name: Play a complete independent clue route
+        env:
+          PROFESSOR_AUDIO: "1"
+          PYTHONPATH: src:.
+        run: |
+          archive=$(find /tmp/professor-game -name der-verschwundene-professor.zip -print -quit)
+          test -n "$archive"
+          echo "12d127a3388a18478650509634ae8f7af4974b7027f926453730d2f3a8e1bee9  $archive" | sha256sum -c
+          studio="$(dirname "$archive")/der-verschwundene-professor.studio.json"
+          echo "c64bcf4f1edfd3dc1a9b52b4f1feafca393b3a1d7fff54d6445551debe244092  $studio" | sha256sum -c
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_professor_chapter.py "$archive" /tmp/professor-play ${{ matrix.route }}
+      - name: Upload real gameplay, checkpoint and ending evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Professor ScummVM ${{ matrix.route }}
+          path: |
+            /tmp/professor-play/*.png
+            /tmp/professor-play/completed.json
+            /tmp/professor-play/gespraech-original-scummvm.wav
+            /tmp/professor-play/musik-*.wav
+            /tmp/professor-play/scummvm.log
+            /tmp/professor-play/saves/tentacle.s01
+          if-no-files-found: warn

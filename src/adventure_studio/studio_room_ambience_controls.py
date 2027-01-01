@@ -5,7 +5,7 @@ from hashlib import sha256
 
 def build_room_ambience(gr):
     with gr.Accordion("Dauerhafte Raumkulisse aus vorhandenem Ton",open=False,elem_id="room-ambience"):
-        gr.Markdown("Wähle vorhandenen Originalton und Zielräume. Der Ton startet beim Betreten, wird erst nach Ende erneut gespielt und stoppt beim Verlassen. Optional die Bedienleisten-Farben aus dem Quellraum übernehmen. Vorhandene Sounds und Abläufe werden nicht überschrieben.")
+        gr.Markdown("Wähle vorhandenen Originalton und Zielräume. Der Ton startet beim Betreten, wird erst nach Ende erneut gespielt und stoppt beim Verlassen. Optional die Bedienleisten-Farben aus dem Quellraum übernehmen. Im Quellraum kann derselbe Ton ohne Kopie weitergenutzt werden: Wähle den Quellraum als Ziel und die Endung seiner bestehenden Sound-ID. Vorhandene Sounds und Abläufe werden nicht überschrieben.")
         load=gr.Button("Vorhandene Räume und Töne laden",elem_id="room-ambience-load")
         ready=gr.Textbox(label="Auswahlstatus",interactive=False,elem_id="room-ambience-loaded")
         source=gr.Dropdown(label="Originalton im Projekt",elem_id="room-ambience-source")

@@ -2232,6 +2232,7 @@ def _validate_document(document: GameDocument) -> None:
                                                stage_index == 0 and rule.legacy_opening_keys)
                     dialogue_lines[key] = (room.name, line)
                 for choice_index, choice in enumerate(stage.choices):
+                    dialogue_lines[f"{stage_prefix}.choice.{choice_index}.caption"] = (room.name, choice.caption)
                     for line_index, line in enumerate(choice.reply_lines):
                         dialogue_lines[f"{stage_prefix}.choice.{choice_index}.reply.{line_index}"] = (room.name, line)
     seen_cues = set()

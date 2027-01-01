@@ -90,8 +90,25 @@ Kontrollspielstand:
 [Foto](https://github.com/nauen/adventure_studio/actions/runs/53089094956/artifacts/18382211784),
 [Notizbuch](https://github.com/nauen/adventure_studio/actions/runs/53089094956/artifacts/18381782767).
 [Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53089094956/artifacts/18381916190).
-Eigene Geschichte, umfassende Vertonung, ungeführter Ersttest und
-künstlerischer Gesamtvergleich sind davon getrennt offen.
+Dieser visuelle Zwischenstand ist durch #1067 für die gestaltete
+Referenz überholt; der ungeführte Ersttest bleibt getrennt offen.
+
+**Professor mit Geschichte, Sprache und Originalmusik (#1067):**
+[Stimmen und Story im regulären Studio](https://github.com/nauen/adventure_studio/actions/runs/53095997033/artifacts/18385090161),
+[vier Raumtracks und vollständiger Modellvergleich](https://github.com/nauen/adventure_studio/actions/runs/53097348979/job/164422229374),
+[lesbare native Untertitel, Speichern, mobiles Wiederöffnen und
+bytegleicher Export](https://github.com/nauen/adventure_studio/actions/runs/53099157363/job/164427974886).
+20 tatsächliche Sprachaufnahmen in sechs Rollen; die 106 Zeichen
+lange Laborantwort steht in drei vollständigen Zeilen. Unverändertes
+ScummVM belegt alle drei Ermittlungswege, hörbare Aufnahmen aus den
+Rollen und das Ende; beide Enden aus dem gleichen Kontrollspielstand
+sowie die vier unterscheidbaren Originaltracks mit Büro-Weiterlauf
+über die Clipdauer:
+[Archiv samt PCM-Aufnahmen](https://github.com/nauen/adventure_studio/actions/runs/53100453474/artifacts/18385943817),
+[Foto](https://github.com/nauen/adventure_studio/actions/runs/53100453474/artifacts/18385807567),
+[Notizbuch](https://github.com/nauen/adventure_studio/actions/runs/53100453474/artifacts/18386371107).
+[Aktuelles Spiel und editierbares Projekt](https://github.com/nauen/adventure_studio/actions/runs/53099157363/artifacts/18386040999).
+Ungeführter Ersttest und künstlerischer Gesamtvergleich bleiben offen.
 
 **Historischer Textnachweis (LH-KAPITEL, #1051):** [Studio-Save/Reopen, bytegleicher Export
 und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547).

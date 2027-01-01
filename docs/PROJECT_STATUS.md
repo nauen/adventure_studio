@@ -755,19 +755,59 @@ Spiel-ZIP:
 Dies ist die visuelle und spielmechanische Abnahme, kein ungeführter
 Ersttest und noch kein Beleg der künstlerischen Gesamtqualität.
 
-**Danach – Professor: eigene Geschichte, Rollenstimmen und Raumklang.**
-Ausgehend vom exakt gespeicherten visuellen Studio-Projekt werden
-Nachforschung, Hinweise und die beiden Konsequenzen als nachvollziehbare
-eigene Geschichte ausgestaltet. Der Rollenworkflow erfasst derzeit
-nicht alle tatsächlich gesprochenen Zeilen: lineare NPC-Begrüßungen
-und vom Spieler gewählte gesprochene Antworten fehlen in der Rollenliste.
-Das zusammenhängende Paket schließt diese Autorenlücke, vertont alle
-20 vorhandenen Dialogziele lokal und ordnet vier eigene, unterscheidbare
-durchgehende Originalraumtracks zu; Abnahme über reguläres Studio,
-bytegleichen Export, vorhandene alternative Spielwege und tatsächlich
-hörbare native Sprache und Musik. Bereits belegte Gesten, Objektzustände
-und Rätselbedingungen bleiben erhalten. Keine zusätzliche Variantenmatrix.
-Danach Station 7 entsprechend als eigenständige Referenz gestalten.
+**Autorenpaket Professor: Geschichte, Rollenstimmen und Raumklang
+(R2, PR #1067, abgenommen).** Ida Falk untersucht das Verschwinden von
+Professor Emil Kern und das Leitglas. Aus dem zuvor abgenommenen
+visuellen Projekt wurden sechs Story-Dialogzeilen, Antworttext, sieben
+Objektbeschreibungen und zwölf native Sprechschritte in den normalen
+Oberflächen bearbeitet und gemeinsam gespeichert. Text und Sprecher
+werden als zusammengehöriger Entwurf geladen; der Rollenworkflow
+erfasst nun auch lineare Gespräche und gesprochene Spielerantworten.
+Alle 20 Sprachziele in sechs Rollen wurden mit fünf lokal installierten
+Piper-Stimmen aufgenommen, angehört und übernommen; Aussprache und
+Untertitel sind getrennt. Vier eigene 41,739-s-Raumtracks wurden ohne
+Kopie des jeweiligen Originaltons als wiederkehrende Kulissen zugeordnet,
+beim Verlassen gestoppt. [Stimmen- und Story-Autorenbelege](https://github.com/nauen/adventure_studio/actions/runs/53095997033/artifacts/18385090161)
+· [vollständiger Autoren-Roundtrip mit vier Raumtracks](https://github.com/nauen/adventure_studio/actions/runs/53097348979/job/164422229374).
+Längere native Sprechtexte wurden nach der echten Spielprüfung in den
+normalen Interaktionseditoren auf die festen sichtbaren Raumpositionen
+gesetzt; alle Stimmen, Raumtracks, Actors, Rätsel und Bilder bleiben
+unverändert. Die längste Zeile (106 Zeichen) ist im Spiel in drei
+vollständigen Zeilen lesbar. [Korrektur, Speicherung, mobiles Wiederöffnen
+und bytegleicher Export](https://github.com/nauen/adventure_studio/actions/runs/53099157363/job/164427974886).
+Alle drei Ermittlungswege liefen mit tatsächlich aufgezeichneter Sprache
+im unveränderten ScummVM; im Archivweg beide Enden aus demselben
+nativen Spielstand. Die vier Originaltracks wurden gegen die echte
+SDL-Aufnahme identifiziert, jeweils ohne Aussetzer während der Messung;
+Büromusik auch jenseits der ursprünglichen Clipdauer.
+[Archiv mit Audio und beiden Enden](https://github.com/nauen/adventure_studio/actions/runs/53100453474/artifacts/18385943817)
+· [Foto](https://github.com/nauen/adventure_studio/actions/runs/53100453474/artifacts/18385807567)
+· [Notizbuch](https://github.com/nauen/adventure_studio/actions/runs/53100453474/artifacts/18386371107).
+[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53099157363/artifacts/18386040999).
+SHA256 Studio-Projekt:
+`c64bcf4f1edfd3dc1a9b52b4f1feafca393b3a1d7fff54d6445551debe244092`;
+Spiel-ZIP:
+`12d127a3388a18478650509634ae8f7af4974b7027f926453730d2f3a8e1bee9`.
+Ungeführter Ersttest und künstlerischer Gesamtvergleich bleiben offen.
+
+**Danach – Station 7 als gestaltete eigenständige Referenz.**
+Das exakt abgenommene ST06-Studio-Projekt
+[50191114197](https://github.com/nauen/adventure_studio/actions/runs/50191114197/artifacts/17180372401)
+ist die Grundlage, nicht ein neu erzeugter technischer Builder.
+Vier eigenständige Originalkulissen inklusive zusammenhängendem
+Luftschleusenpanorama, erkennbare Objekte/Zustände, eigene Hauptfigur
+und bewegte Nebenfiguren: Die Technikerin und der Wartungsroboter haben
+bisher je nur ein Frame, der Pilot zwei Laufposen und eine Signalpose.
+Der vollständige Lauf-/Sprechbogen-Workflow unterstützt bisher nur Ego,
+der Nebenfiguren-Workflow nur stehende Actors. Den vorhandenen
+Bildbogen-Workflow für die tatsächlichen bewegten Figuren nutzbar machen,
+ohne Ego, Actor-Identitäten, vorhandene Signalgeste oder native
+Kamera-/Ablaufbindungen zu ersetzen. Erst abnehmen, wenn die reale
+Station mit gemalter Vordergrundverdeckung, parallelen Figuren,
+Zeitfenster, Kamerafahrt und normalem/übersprungenem Evakuierungsende
+im regulären Studio gespeichert, wieder geöffnet und in unverändertem
+ScummVM gespielt wurde. Anschließend die verständliche Geschichte und
+den Raumklang anhand des tatsächlichen Spielflusses ausarbeiten.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge

@@ -1,0 +1,220 @@
+{
+  "nodes": [
+    {
+      "id": "Greeting",
+      "label": "Assistant: Was kann ich fuer Sie tun?",
+      "old": "Was kann ich fuer Sie tun?",
+      "text": "Sie sind Ida Falk? Professor Kern ist seit gestern fort. Sein letztes Zeichen liegt im Notizbuch.",
+      "speaker": "Assistant"
+    },
+    {
+      "id": "NotebookHint",
+      "label": "Assistant: Die Notiz fuehrt ins Archiv.",
+      "old": "Die Notiz fuehrt ins Archiv.",
+      "text": "Er hinterliess eine Archivsignatur: 31-C. Vielleicht findet der Archivar die fehlende Seite.",
+      "speaker": "Assistant"
+    },
+    {
+      "id": "WitnessGreeting",
+      "label": "Witness: Was moechten Sie wissen?",
+      "old": "Was moechten Sie wissen?",
+      "text": "Noch eine Tasse? Sie sehen aus, als haetten Sie eine lange Nacht vor sich.",
+      "speaker": "Witness"
+    },
+    {
+      "id": "ArchivistGreeting",
+      "label": "Archivist: Hier ist die Archivkarte.",
+      "old": "Hier ist die Archivkarte.",
+      "text": "Kerns Akte wurde gesperrt. Hier ist meine Archivkarte. Finden Sie die fehlende Seite.",
+      "speaker": "Archivist"
+    },
+    {
+      "id": "ProfessorGreeting",
+      "label": "Professor: Warum haben Sie mich gesucht?",
+      "old": "Warum haben Sie mich gesucht?",
+      "text": "Wer hat Sie geschickt? Die Kommission darf die Ergebnisse nicht in die Hand bekommen.",
+      "speaker": "Professor"
+    },
+    {
+      "id": "LabAssistantGreeting",
+      "label": "LabAssistant: Die Versuche sind nicht abgeschlossen.",
+      "old": "Die Versuche sind nicht abgeschlossen.",
+      "text": "Er ist nicht freiwillig verschwunden. Ich habe ihn hier versteckt, bis wir wissen, wem wir vertrauen.",
+      "speaker": "LabAssistant"
+    }
+  ],
+  "choices": [
+    {
+      "id": "Leave",
+      "label": "Leave: Auf Wiedersehen.",
+      "old": "Auf Wiedersehen.",
+      "text": "Ich sehe mich um.",
+      "next": null,
+      "requires_inventory": []
+    },
+    {
+      "id": "AskNotebook",
+      "label": "AskNotebook: Was bedeutet die Notiz?",
+      "old": "Was bedeutet die Notiz?",
+      "text": "Was bedeutet die Notiz?",
+      "next": "NotebookHint",
+      "requires_inventory": [
+        "Notebook"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "Notebook",
+      "label": "Notizbuch (Office)",
+      "old": "Eine Notiz verweist auf das Archiv.",
+      "text": "Kerns Notiz: 31-C. Eine halbe Archivsignatur. Die zweite Haelfte muss in seiner Akte stehen."
+    },
+    {
+      "id": "ArchiveFragment",
+      "label": "Aktenfragment (Archive)",
+      "old": "Eine Seite aus der Akte.",
+      "text": "Die fehlende Seite. Zusammen mit seinem Notizbuch ergibt sie eine vollstaendige Signatur."
+    },
+    {
+      "id": "Photo",
+      "label": "Foto (Office)",
+      "old": "Ein Foto des Professors.",
+      "text": "Professor Emil Kern. Das Foto sollte helfen, jemanden zu finden, der ihn gesehen hat."
+    },
+    {
+      "id": "ArchiveCard",
+      "label": "Archivkarte (Archive)",
+      "old": "Die Karte erlaubt den Aktenabgleich.",
+      "text": "Winters Archivkarte. Damit darf ich die gesperrte Akte am Lesepult abgleichen."
+    },
+    {
+      "id": "LabPass",
+      "label": "Passierschein (Archive)",
+      "old": "Der Passierschein erlaubt den Zutritt zum Labor.",
+      "text": "Kerns Passierschein. Ein kleiner Schluessel zum geheimen Labor hinter dem Cafe."
+    },
+    {
+      "id": "PublishResearch",
+      "label": "Forschung veroeffentlichen (Labor)",
+      "old": "Das Sendeterminal macht die Ergebnisse oeffentlich. Erst beide Experten befragen.",
+      "text": "Der Sender macht Kerns Ergebnisse fuer alle zugaenglich. Ich muss erst beide Seiten hoeren."
+    },
+    {
+      "id": "ProtectResearch",
+      "label": "Forschung schuetzen (Labor)",
+      "old": "Das Sicherungsterminal verschliesst die Forschung. Erst beide Experten befragen.",
+      "text": "Der Tresor schuetzt Kerns Aufzeichnungen vor unbefugtem Zugriff. Ich muss erst beide Seiten hoeren."
+    }
+  ],
+  "steps": [
+    {
+      "sequence": 1,
+      "step": 0,
+      "label": "Archive / Archivist / TalkTo [wenn Variable ArchiveHint == 1]",
+      "identity": "Archive|Archivist|TalkTo|var:ArchiveHint|1",
+      "old": "Die Akten fuehren ins Labor.",
+      "text": "Danke. Die Signatur fuehrt in das alte Labor unter dem Cafe.",
+      "actor": "SpeakerArchivist"
+    },
+    {
+      "sequence": 2,
+      "step": 1,
+      "label": "Cafe / Witness / Use [sonst/immer] [Quelle: Office::Photo]",
+      "identity": "Cafe|Witness|Use|item:Office::Photo",
+      "old": "Das ist der Professor. Er ist im Labor.",
+      "text": "Ja, Herr Kern! Er bat mich, niemandem zu sagen, wo er verschwunden ist.",
+      "actor": "SpeakerWitness"
+    },
+    {
+      "sequence": 3,
+      "step": 0,
+      "label": "Cafe / Witness / TalkTo [wenn Variable WitnessHint == 1]",
+      "identity": "Cafe|Witness|TalkTo|var:WitnessHint|1",
+      "old": "Das Labor ist sein Versteck. Mit dem Passierschein kommst du hinein.",
+      "text": "Durch die Diensttuere gelangt man ins Labor. Nehmen Sie seinen Pass, aber sagen Sie es niemandem.",
+      "actor": "SpeakerWitness"
+    },
+    {
+      "sequence": 4,
+      "step": 0,
+      "label": "Cafe / Door3 / WalkTo [wenn Variable LabLead == 1] UND Inventar: Archive::LabPass",
+      "identity": "Cafe|Door3|WalkTo|var:LabLead|1",
+      "old": "Ich kenne den Ort.",
+      "text": "Also hier ist es. Ich muss erst beide Seiten hoeren.",
+      "actor": null
+    },
+    {
+      "sequence": 5,
+      "step": 1,
+      "label": "Labor / Professor / Use [sonst/immer]",
+      "identity": "Labor|Professor|Use",
+      "old": "Diese Notizen belegen meine Entdeckung.",
+      "text": "Sie haben meine Beweise gefunden. Das Leitglas koennte Nachrichten ueber den Kontinent senden.",
+      "actor": "SpeakerProfessor"
+    },
+    {
+      "sequence": 6,
+      "step": 0,
+      "label": "Labor / Professor / TalkTo [wenn Variable ProfessorBriefed == 1]",
+      "identity": "Labor|Professor|TalkTo|var:ProfessorBriefed|1",
+      "old": "Die Forschung kann vielen Menschen helfen.",
+      "text": "Veroeffentlichen Sie alles, und niemand kann die Entdeckung fuer sich allein beanspruchen.",
+      "actor": "SpeakerProfessor"
+    },
+    {
+      "sequence": 7,
+      "step": 1,
+      "label": "Labor / LabAssistant / Use [sonst/immer]",
+      "identity": "Labor|LabAssistant|Use",
+      "old": "Das Notizbuch nennt auch die Risiken.",
+      "text": "Sie kennen nun auch das Risiko. Wer die Apparatur kontrolliert, koennte vertrauliche Nachrichten abhoeren.",
+      "actor": "SpeakerLabAssistant"
+    },
+    {
+      "sequence": 8,
+      "step": 0,
+      "label": "Labor / LabAssistant / TalkTo [wenn Variable AssistantBriefed == 1]",
+      "identity": "Labor|LabAssistant|TalkTo|var:AssistantBriefed|1",
+      "old": "Wir muessen einen Missbrauch verhindern.",
+      "text": "Schliessen Sie die Formeln ein, bis wir einen sicheren Weg gefunden haben.",
+      "actor": "SpeakerLabAssistant"
+    },
+    {
+      "sequence": 9,
+      "step": 2,
+      "label": "Labor / PublishResearch / Push [wenn Variable ProfessorBriefed == 1] AND var:AssistantBriefed == 1",
+      "identity": "Labor|PublishResearch|Push|var:ProfessorBriefed|1|==|and|var:AssistantBriefed|==|1",
+      "old": "Die Forschung ist jetzt oeffentlich.",
+      "text": "Jetzt kennt die Welt die Entdeckung. Niemand kann sie heimlich besitzen.",
+      "actor": "SpeakerProfessor"
+    },
+    {
+      "sequence": 10,
+      "step": 2,
+      "label": "Labor / ProtectResearch / Push [wenn Variable ProfessorBriefed == 1] AND var:AssistantBriefed == 1",
+      "identity": "Labor|ProtectResearch|Push|var:ProfessorBriefed|1|==|and|var:AssistantBriefed|==|1",
+      "old": "Die Forschung bleibt unter Verschluss.",
+      "text": "Wir gewinnen Zeit. Morgen entscheiden wir gemeinsam, wem wir sie anvertrauen.",
+      "actor": "SpeakerLabAssistant"
+    },
+    {
+      "sequence": 12,
+      "step": 0,
+      "label": "Cafe / Witness / TalkTo [wenn Variable NotebookHint == 1] AND var:WitnessHint != 1",
+      "identity": "Cafe|Witness|TalkTo|var:NotebookHint|1|==|and|var:WitnessHint|!=|1",
+      "old": "Das Notizbuch weist mir den Weg ins Labor.",
+      "text": "Diese Signatur kenne ich. Kern hat mir dieselbe Nummer gezeigt. Hier ist sein Pass zum Labor.",
+      "actor": "SpeakerWitness"
+    },
+    {
+      "sequence": 13,
+      "step": 0,
+      "label": "Cafe / Door3 / WalkTo [wenn Variable LabLead == 2] UND Inventar: Archive::LabPass",
+      "identity": "Cafe|Door3|WalkTo|var:LabLead|2",
+      "old": "Jetzt kenne ich den Zugang aus dem Notizbuch.",
+      "text": "Der Eintrag ist eindeutig. Hinter der Diensttuere liegt das Labor.",
+      "actor": null
+    }
+  ]
+}

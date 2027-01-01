@@ -450,7 +450,7 @@ def make_app():
                 gr.update(choices=[(f"{n.speaker_id}: {n.text[:48]}", n.id) for n in dialogue_nodes],
                           value=node_id),
                 dialogue_line_fields(raw, node_id or ""),
-                gr.update(**dialogue_speaker_fields(raw, node_id or "")), *catalog_view(raw),
+                gr.update(**dialogue_speaker_fields(raw, node_id or "")), node_id or "", *catalog_view(raw),
                 gr.update(choices=recipe_labels, value=selected_recipe),
                 *recipe_editor(raw, selected_recipe),
                 gr.update(choices=[(title, id_) for id_, title in view.scenes], value=scene),
@@ -1533,7 +1533,13 @@ def make_app():
             gr.Markdown("Gesprächszeilen bearbeiten und zusätzliche Antwortstufen anlegen. Antworten können zu einem vorhandenen Knoten (auch zum Gesprächseinstieg) zurückführen oder das Gespräch beenden. Änderungen werden vor der Übernahme auf Erreichbarkeit und einen möglichen Abschluss geprüft.")
             dialogue_node_select = gr.Dropdown(label="Dialogzeile", elem_id="story-dialogue-line-select")
             dialogue_text = gr.Textbox(label="Sprechtext", lines=4)
-            dialogue_speaker = gr.Dropdown(label="Sprecher dieser Zeile")
+            # Gradio may still hold the previous session's list during
+            # import/selection. The story service validates the actual speaker
+            # against the selected dialogue's scene, not UI cache metadata.
+            dialogue_speaker = gr.Dropdown(label="Sprecher dieser Zeile", allow_custom_value=True)
+            dialogue_loaded = gr.Textbox(label="Geladene Dialogzeile", interactive=False,
+                                       elem_id="story-dialogue-loaded")
+            dialogue_reload = gr.Button("Gewählte Dialogzeile laden", elem_id="story-dialogue-load")
             save_dialogue = gr.Button("Dialogänderung prüfen")
             dialogue_next = gr.Dropdown(label="Nach dieser Sprechzeile weiter zu", choices=[("Gespräch beenden", None)],
                                         elem_id="story-dialogue-next-line")
@@ -3082,7 +3088,7 @@ def make_app():
         refreshed = [scene_select, item_select, puzzle_select, position_item, overview, scene_title,
                      scene_description, item_name, item_description, item_giver, item_reward_choice, puzzle_title, puzzle_key, puzzle_items,
                      position_x, position_y, position_context, preview, dialogue_node_select, dialogue_text,
-                     dialogue_speaker,
+                     dialogue_speaker, dialogue_loaded,
                      catalog_summary, chapter_grid, scene_grid,
                      character_grid, item_grid, puzzle_grid, recipe_grid, dialogue_grid,
                      dialogue_node_grid, dialogue_choice_grid, asset_grid, room_gallery, graph_view,
@@ -3134,7 +3140,14 @@ def make_app():
         puzzle_key.input(puzzle_carried_choices, [state, puzzle_key, puzzle_items], [puzzle_items])
         recipe_select.input(recipe_editor, inputs=[state, recipe_select],
                              outputs=[recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result])
-        dialogue_node_select.change(dialogue_line_fields, inputs=[state, dialogue_node_select], outputs=[dialogue_text])
+        def load_dialogue_form(raw, node_id):
+            return (dialogue_line_fields(raw, node_id),
+                    gr.update(**dialogue_speaker_fields(raw, node_id)), node_id or "")
+        dialogue_form = [dialogue_text, dialogue_speaker, dialogue_loaded]
+        dialogue_node_select.input(load_dialogue_form, [state, dialogue_node_select], dialogue_form,
+                                   concurrency_id="story-dialogue-form")
+        dialogue_reload.click(load_dialogue_form, [state, dialogue_node_select], dialogue_form,
+                              concurrency_id="story-dialogue-form")
         def dialogue_next_fields(raw, node_id):
             story = parse_story_document(raw)
             node = next((n for n in story.dialogue_nodes if n.id == node_id), None)
@@ -3160,8 +3173,6 @@ def make_app():
               trigger_mode="always_last")
         dialogue_node_select.change(dialogue_facing_fields,
                                     inputs=[state, dialogue_node_select], outputs=[dialogue_facing])
-        dialogue_node_select.change(lambda raw, node: gr.update(**dialogue_speaker_fields(raw, node)),
-                                    inputs=[state, dialogue_node_select], outputs=[dialogue_speaker])
         def next_linear_speakers(raw, node_id):
             options = dialogue_speaker_fields(raw, node_id)
             return gr.update(choices=[("Bisherigen Sprecher übernehmen", None)] + options["choices"],
@@ -3211,8 +3222,13 @@ def make_app():
         save_dialogue_next.click(lambda *args: propose(change_dialogue_next, *args),
                                  [state, dialogue_node_select, dialogue_next], [pending, report],
                                  concurrency_id=story_review_queue)
-        save_dialogue.click(lambda *args: propose(change_dialogue_line, *args),
-                            [state, dialogue_node_select, dialogue_text, dialogue_speaker], [pending, report])
+        def propose_dialogue_line(raw, node, text, speaker, loaded):
+            if not node or node != loaded:
+                raise gr.Error("Bitte die gewählte Dialogzeile laden und den Sprechtext bearbeiten.")
+            return propose(change_dialogue_line, raw, node, text, speaker)
+        save_dialogue.click(propose_dialogue_line,
+                            [state, dialogue_node_select, dialogue_text, dialogue_speaker, dialogue_loaded],
+                            [pending, report], concurrency_id="story-dialogue-form")
         save_dialogue_list.click(lambda *args: propose(change_dialogue_answer_list, *args),
                                  [state, dialogue_node_select, dialogue_list], [pending, report])
         save_dialogue_facing.click(lambda *args: propose(change_dialogue_facing, *args),

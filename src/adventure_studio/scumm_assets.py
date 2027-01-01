@@ -1538,8 +1538,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             prefix = (base if stage is rule else
                       f"{base}.stage.{rule.stages.index(stage)}")
             selected_index = stage.choices.index(selected)
-            parts.extend([say(f"{prefix}.choice.{selected_index}.caption", selected.caption, 12),
-                          "            waitForMessage();\n"])
+            parts.append(spoken(f"{prefix}.choice.{selected_index}.caption", selected.caption, 12))
             for line_index, line in enumerate(selected.reply_lines):
                 parts.append(spoken(f"{prefix}.choice.{selected_index}.reply.{line_index}", line, 12))
             parts.append(reward_source(hotspot))
