@@ -8,7 +8,7 @@ from .studio_full_object_artwork import prepare_full_object_artwork, adopt_full_
 def build_full_object_artwork(gr):
     with gr.Accordion("Objektbildfläche und Zustände gemeinsam gestalten", open=False, elem_id="full-object-art"):
         gr.Markdown("Wähle oben den Raum und das Objekt. Eine gemeinsame Bildfläche bestimmt alle Zustände und das Klickziel. "
-                    "Breite und Höhe müssen Vielfache von 8 Pixeln sein. Die native Ankunft und die vorhandenen Anlaufpunkte "
+                    "X, Breite und Höhe müssen Vielfache von 8 Pixeln sein. SCUMM zeichnet die Objektbilder am horizontalen Streifenanfang. Die native Ankunft und die vorhandenen Anlaufpunkte "
                     "bleiben erhalten. Die Fläche und ihre Position werden von diesem nativen Objekteditor geführt und bleiben nach dem Story-Sync erhalten. Optional das Grundbild exakt aus der "
                     "vorhandenen Kulisse übernehmen; weitere Original-PNGs in IM01-, IM02-…-Reihenfolge wählen. "
                     "Transparente Bildteile übernehmen die vorhandene Kulisse, bei Inventargegenständen den nativen "

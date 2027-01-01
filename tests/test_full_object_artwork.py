@@ -17,7 +17,7 @@ class FullObjectArtworkTest(unittest.TestCase):
         room=next(r for r in original.rooms if r.name=="Harbor")
         door=next(h for h in room.hotspots if h.id=="Door")
         # A representative enlarged state includes its old approach point.
-        x,y=door.x-8,door.y-8
+        x,y=(door.x-8)//8*8,door.y-8
         source=Image.new("RGBA",(32,32),(30,45,65,255))
         buf=BytesIO(); source.save(buf,format="PNG")
         reviewed=prepare_full_object_artwork(native,"Harbor","Door",x,y,32,32,True,(buf.getvalue(),))
@@ -25,7 +25,7 @@ class FullObjectArtworkTest(unittest.TestCase):
         new=next(h for h in result.rooms[0].hotspots if h.id=="Door")
         self.assertEqual((new.x,new.y,new.width,new.height),(x,y,32,32))
         self.assertEqual(new.exit_destination,door.exit_destination)
-        self.assertEqual(new.image_walk_offset(1),(8,8))
+        self.assertEqual(new.image_walk_offset(1),(door.x-x,door.y-y))
         self.assertEqual(result.rooms[0].pixels,room.pixels)
         self.assertEqual(result.rooms[0].use_rules,room.use_rules)
         _, reopened=parse_studio_project(canonical_studio_project(story,reviewed.project))
@@ -49,9 +49,15 @@ class FullObjectArtworkTest(unittest.TestCase):
         self.assertTrue(all(r.pixels==before.pixels for r,before in zip(parse_document(generated).rooms,full.rooms)))
         source=Image.new("RGBA",(24,16),(220,150,55,255))
         buf=BytesIO();source.save(buf,format="PNG")
-        reviewed=prepare_full_object_artwork(generated,"Harbor","NewClue",50,60,24,16,False,(buf.getvalue(),))
+        with self.assertRaisesRegex(ValueError,"8-Pixel-Streifen"):
+            prepare_full_object_artwork(generated,"Harbor","NewClue",50,60,24,16,False,(buf.getvalue(),))
+        reviewed=prepare_full_object_artwork(generated,"Harbor","NewClue",48,60,24,16,False,(buf.getvalue(),))
         result=parse_document(reviewed.project)
         _, reopened=parse_studio_project(canonical_studio_project(added,reviewed.project))
         self.assertEqual(parse_document(reopened),result)
         new=next(h for h in result.rooms[0].hotspots if h.id=="NewClue")
-        self.assertEqual((new.x,new.y,new.width,new.height),(50,60,24,16))
+        self.assertEqual((new.x,new.y,new.width,new.height),(48,60,24,16))
+        self.assertEqual(new.image_walk_offset(1),(2,0))
+        from adventure_studio.studio_sequences import author_hotspot_position
+        with self.assertRaisesRegex(ValueError,"8-Pixel-Streifen"):
+            author_hotspot_position(reviewed.project,"Harbor","NewClue",51,60)

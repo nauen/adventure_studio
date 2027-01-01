@@ -59,8 +59,11 @@ class RoomCueFormTest(unittest.TestCase):
         # native.change can carry the old, empty picker value after saving
         # the new cue and updating the editor's server-side snapshot.
         stale = refresh(raw, "Service", None, "steps", None, loaded)
-        self.assertEqual(stale, (gr.skip(),) * len(fresh))
-        self.assertNotIn("value", fresh[0])
+        # Restore the picker from the editor's saved identity, not just
+        # skip an empty client value that may already have cleared it.
+        self.assertEqual(stale[0]["value"], cue_id)
+        self.assertEqual(stale[1:], (gr.skip(),) * (len(fresh) - 1))
+        self.assertIsNone(fresh[0]["value"])
 
         entry, *_ = name_action(raw, "Service", cue_id, "Warnsignal", "steps", None, "entry", loaded)
         reopened = refresh(entry, "Service", cue_id, "steps", None, None)
@@ -69,7 +72,43 @@ class RoomCueFormTest(unittest.TestCase):
         with self.assertRaisesRegex(gr.Error, "erneut auswählen"):
             name_action(raw, "Service", cue_id, "Warnsignal", "steps", None, "entry", fresh[3])
         stale_after_entry = refresh(entry, "Service", None, "steps", None, reopened[3])
-        self.assertEqual(stale_after_entry, (gr.skip(),) * len(reopened))
+        self.assertEqual(stale_after_entry[0]["value"], cue_id)
+        self.assertEqual(stale_after_entry[1:], (gr.skip(),) * (len(reopened) - 1))
+
+        # New-cue draft retains the explicitly empty selection even if a
+        # passive response still carries the prior cue's ID.
+        _, clear = handler("clear_cue")
+        cleared = clear(entry, "Service", "steps")
+        self.assertIsNone(cleared[0]["value"])
+        self.assertEqual(cleared[1], "")
+        stale_after_clear = refresh(entry, "Service", cue_id, "steps", None, cleared[3])
+        self.assertIsNone(stale_after_clear[0]["value"])
+        self.assertEqual(stale_after_clear[1:], (gr.skip(),) * (len(reopened) - 1))
+        # Two rooms can both have Cue1; switching room never carries it.
+        local, local_pick, *_ = name_action(entry, "Control", None, "Lokaler Ablauf",
+                                           "steps", None, "manual", None)
+        self.assertEqual(local_pick["value"], cue_id)
+        switched = refresh(local, "Control", cue_id, "steps", None, reopened[3])
+        self.assertIsNone(switched[0]["value"])
+        _, select = handler("select_cue")
+        newly_selected = select(local, "Control", cue_id, "steps", None, switched[3], "main")
+        self.assertEqual(newly_selected[0]["value"], cue_id)
+        self.assertEqual(newly_selected[1], "Lokaler Ablauf")
+        # A normal append targets precisely the loaded room-local Cue1.
+        append_dep, = [dep for dep in app.config["dependencies"]
+                       if (components["room-cue-add"]["id"], "click") in map(tuple, dep["targets"])]
+        append = app.fns[append_dep["id"]].fn
+        from adventure_studio.studio_sequences import ROOM_COLOR_KIND
+        with self.assertRaisesRegex(gr.Error, "abwarten"):
+            append(local, "Control", cue_id, "steps", None, ROOM_COLOR_KIND, None,
+                   7, None, None, "#f6dab4", loaded_snapshot=reopened[3])
+        appended = append(local, "Control", cue_id, "steps", None, ROOM_COLOR_KIND, None,
+                          7, None, None, "#f6dab4", loaded_snapshot=newly_selected[3])
+        self.assertEqual(appended[-1], "Aktionen gespeichert: 1 Schritt.")
+        saved_cues = parse_document(appended[0]).room_cues
+        self.assertFalse(next(c for c in saved_cues if c.room == "Service").steps)
+        color_step, = next(c for c in saved_cues if c.room == "Control").steps
+        self.assertEqual((color_step.index, color_step.rgb), (7, (246, 218, 180)))
 
         raw, other_pick, *_ = name_action(raw, "Service", None, "Auswertung", "steps", None, "manual", None)
         target_id = other_pick["value"]

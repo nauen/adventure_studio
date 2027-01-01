@@ -1,0 +1,57 @@
+name: Professor Archivweg-Fortsetzungsabnahme
+on:
+  push:
+    branches: [plan/professor-original]
+    paths:
+      - 'tests/play_professor_chapter.py'
+      - '.github/workflows/professor-original.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged stock interpreter
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          pip install -e '.[studio]' 'Pillow>=10,<13'
+      # Exact prior ordinary Studio export; author + photo + notebook are
+      # already green on run 53089094956. This commit changes test input only.
+      - name: Retrieve exact browser-authored chapter verified on two native routes
+        uses: actions/download-artifact@v4
+        with:
+          name: Der verschwundene Professor
+          run-id: 53089094956
+          github-token: ${{ github.token }}
+          path: /tmp/professor-game
+      - name: Play the independent archive route from the same binary
+        env:
+          SDL_AUDIODRIVER: dummy
+          PYTHONPATH: src:.
+        run: |
+          archive=$(find /tmp/professor-game -name der-verschwundene-professor.zip -print -quit)
+          project=$(find /tmp/professor-game -name der-verschwundene-professor.studio.json -print -quit)
+          test -n "$archive"
+          test -n "$project"
+          echo "4e65b5dd6a5cc4b8957d380ae02d350bf643b9e0e51083c24fba7038ed9e0a5b  $archive" | sha256sum -c
+          echo "e202fd5afa03ef8879c1edf4cf0e39880819f1321350ff2e1d5d3828f2ebedb5  $project" | sha256sum -c
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_professor_chapter.py "$archive" /tmp/professor-play archive
+      - name: Upload real gameplay, checkpoint and both ending evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Professor ScummVM archive
+          path: |
+            /tmp/professor-play/*.png
+            /tmp/professor-play/completed.json
+            /tmp/professor-play/scummvm.log
+            /tmp/professor-play/saves/tentacle.s01
+          if-no-files-found: warn

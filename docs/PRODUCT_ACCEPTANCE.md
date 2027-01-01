@@ -78,6 +78,21 @@ exportieren bytegleich. [Spiel und Projekt](https://github.com/nauen/adventure_s
 · [Spielbilder](https://github.com/nauen/adventure_studio/actions/runs/53075552768/artifacts/18374709615).
 Ungeführter Ersttest und künstlerischer Vergleich bleiben ausstehend.
 
+**Visueller Professor-Nachweis (#1066):**
+[Regulärer Studio-Roundtrip, Modellvergleich und bytegleicher Export](https://github.com/nauen/adventure_studio/actions/runs/53089094956/job/164396225677).
+Vier Originalkulissen, animierte eigene Hauptfigur und fünf Nebenfiguren,
+gemalte Gegenstände und native streifengenaue Objektflächen, lesbare
+klassische Verben und direkte Dialogantworten. Die drei bestehenden
+Ermittlungswege und zwei Entscheidungen bleiben in unverändertem
+ScummVM spielbar, beide Enden zusätzlich aus demselben echten
+Kontrollspielstand:
+[Archiv](https://github.com/nauen/adventure_studio/actions/runs/53090429759/artifacts/18381927072),
+[Foto](https://github.com/nauen/adventure_studio/actions/runs/53089094956/artifacts/18382211784),
+[Notizbuch](https://github.com/nauen/adventure_studio/actions/runs/53089094956/artifacts/18381782767).
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53089094956/artifacts/18381916190).
+Eigene Geschichte, umfassende Vertonung, ungeführter Ersttest und
+künstlerischer Gesamtvergleich sind davon getrennt offen.
+
 **Historischer Textnachweis (LH-KAPITEL, #1051):** [Studio-Save/Reopen, bytegleicher Export
 und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547).
 [Damaliges Spiel mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17452031772) · [Belege aus dem laufenden Spiel](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17450649973).

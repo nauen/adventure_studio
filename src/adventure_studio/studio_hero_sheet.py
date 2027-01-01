@@ -77,13 +77,20 @@ def _palette(cells,max_colors=31):
     return palette,[bytes(indexes[p[:3]] if p[3] else 0 for p in im.getdata()) for im in cells]
 
 
-def prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height):
+def prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,*,create_new=False):
     doc=parse_document(raw)
     old=next((c for c in doc.costumes if c.name==costume_name),None)
-    if old is None or old.name!=doc.ego_costume:
-        raise ValueError("Bitte die aktuell gewählte eigene Spielfigur als Ziel auswählen.")
-    if {a.name:a.index for a in old.animations}!=STANDARD or old.layer_order!=("body",) or any(t.layers for a in old.animations for t in a.directions):
-        raise ValueError("Diese Spielfigur hat zusätzliche Animationen oder Ebenen. Die Standardbildbögen würden sie nicht vollständig ersetzen.")
+    if create_new:
+        import re
+        if not isinstance(costume_name,str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*",costume_name):
+            raise ValueError("Bitte eine gültige neue Costume-ID eingeben.")
+        if any(c.name.casefold()==costume_name.casefold() for c in doc.costumes):
+            raise ValueError("Diese Costume-ID existiert bereits. Bitte eine andere wählen.")
+    else:
+        if old is None or old.name!=doc.ego_costume:
+            raise ValueError("Bitte die aktuell gewählte eigene Spielfigur als Ziel auswählen.")
+        if {a.name:a.index for a in old.animations}!=STANDARD or old.layer_order!=("body",) or any(t.layers for a in old.animations for t in a.directions):
+            raise ValueError("Diese Spielfigur hat zusätzliche Animationen oder Ebenen. Die Standardbildbögen würden sie nicht vollständig ersetzen.")
     if any(type(n) not in (int,float) or int(n)!=n or not 1<=n<=255 for n in (width,height)):
         raise ValueError("Bitte native Framegröße in ganzen Pixeln wählen.")
     width,height=int(width),int(height)
@@ -104,8 +111,9 @@ def prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height):
             commands={"init":(idle,),"walk":motion,"stand":(idle,),"talk_start":(speaking,quiet),
                       "talk_stop":(idle,),"gesture":(idle,)}
             for name,seq in commands.items():tracks[name].append(CostumeDirection(direction,seq,loop=name!="gesture"))
-        costume=CostumeAsset(old.name,palette,tuple(frames),tuple(CostumeAnimation(name,tuple(tracks[name]),slot) for name,slot in STANDARD.items()))
-        candidate=canonical_json(replace(doc,costumes=tuple(costume if c.name==old.name else c for c in doc.costumes)))
+        costume=CostumeAsset(costume_name,palette,tuple(frames),tuple(CostumeAnimation(name,tuple(tracks[name]),slot) for name,slot in STANDARD.items()))
+        candidate=canonical_json(replace(doc,costumes=(*doc.costumes,costume),ego_costume=costume_name) if create_new else
+                                 replace(doc,costumes=tuple(costume if c.name==costume_name else c for c in doc.costumes)))
         native=parse_document(candidate)
         _align_costume_room_palettes(native)
         return candidate,frames,len({p for f in frames for p in f.pixels if p})
@@ -125,13 +133,13 @@ def prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height):
     for direction in DIRECTIONS:
         for track in ("walk","talk_start"):
             path=out/f"{direction}-{track}.gif"
-            render_costume_preview(candidate,old.name,track,direction,140,path)
+            render_costume_preview(candidate,costume_name,track,direction,140,path)
             gallery.append((str(path),f"{direction}: {track}"))
     ticket=(sha256(raw.encode()).hexdigest(),costume_name,sha256(walk_data).hexdigest(),
-            sha256(talk_data).hexdigest(),width,height)
+            sha256(talk_data).hexdigest(),width,height,create_new)
     return HeroReview(candidate,ticket,tuple(gallery),len(frames),colors)
 
-def adopt_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,ticket):
-    review=prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height)
+def adopt_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,ticket,*,create_new=False):
+    review=prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,create_new=create_new)
     if ticket!=review.ticket:raise ValueError("Bitte die aktuellen Bildbögen erneut prüfen.")
     return review.project

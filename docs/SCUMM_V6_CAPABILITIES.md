@@ -44,6 +44,21 @@ konkrete Restumfang zu klären, nicht alles erneut zu bauen.
 [Abnahme an den drei Referenzspielen](REFERENCE_ADVENTURES.md) ·
 [Aktives Paket und nächste Arbeit](PROJECT_STATUS.md).
 
+**Repräsentative echte Autorenwege (#1066):** Große Originalkulissen
+gemeinsam farbverbindlich auf die native Raumgröße bringen; Hauptfigur
+direkt aus Lauf-/Sprechbogen erstellen, bestehende Standfiguren mit
+eigenen gespiegelten Sprechposen bei unveränderten Bindungen gestalten;
+geladene Objektpositionsentwürfe und raumlokale Hintergrundabläufe
+sicher bearbeiten. Vollständige gemalte Objektbildflächen verwenden
+horizontal X und in der Größe Breite/Höhe als Vielfache von 8 Pixeln
+(native SMAP-Streifen). Unaligned X würde das Bild in unverändertem
+ScummVM nach links versetzen; vorhandene Projekte bleiben ladbar, neue
+Bildflächen werden vor der Übernahme geprüft. Die reinen logischen
+Anlaufpunkte bleiben pixelgenau, auch bei mehreren Bildzuständen.
+[Aktuelle reale Studio- und Drei-Spielwege-Abnahme](PRODUCT_ACCEPTANCE.md#gestalterische-spielabnahme).
+Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
+sie eröffnen keine weitere Opcode-Variantenmatrix.
+
 ## Statusmodell
 
 | Status | Bedeutung |

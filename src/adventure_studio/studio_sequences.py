@@ -531,6 +531,8 @@ def author_hotspot_position(raw: str, room_name: str, hotspot_id: str, x: int, y
     document = parse_document(raw)
     room = next(r for r in document.rooms if r.name == room_name)
     hotspot = next(h for h in room.hotspots if h.id == hotspot_id)
+    if hotspot.authored_image_bounds and x != hotspot.x and x%8:
+        raise ValueError("Native Objektbildfläche: X muss auf einem 8-Pixel-Streifen liegen (Vielfaches von 8).")
     if hotspot.exit_destination is not None:
         return author_exit_position(raw, room_name, hotspot_id, x, y)
     updated = replace(hotspot, x=x, y=y, authored_hotspot_position=True)
@@ -814,6 +816,8 @@ def author_exit_position(raw: str, room_name: str, hotspot_id: str, x: int, y: i
                          if h.id == hotspot_id and h.exit_destination is not None), None)
     if exit_hotspot is None:
         raise ValueError("Bitte einen vorhandenen Raumausgang wählen")
+    if exit_hotspot.authored_image_bounds and type(x) is int and x != exit_hotspot.x and x%8:
+        raise ValueError("Native Objektbildfläche: X muss auf einem 8-Pixel-Streifen liegen (Vielfaches von 8).")
     if arrival_object is not ... and arrival_object is not None and arrival_position is ...:
         arrival_position = None
     if arrival_position is not ... and arrival_object is ...:

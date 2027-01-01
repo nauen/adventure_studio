@@ -342,6 +342,13 @@ def position_fields(raw: str, item_id: str) -> tuple[int, int]:
         return (position.x, position.y) if position else (0, 0)
 
 
+def position_context_label(raw: str, item_id: str) -> str:
+    if not item_id:
+        return ""
+    x,y=position_fields(raw,item_id)
+    return f"{item_id}: {x},{y}"
+
+
 def render_scene(raw: str, scene_id: str):
     from PIL import Image, ImageDraw
 
@@ -439,7 +446,7 @@ def make_app():
                 gr.update(**item_giver_fields(raw, item or "")),
                 gr.update(**item_reward_choice_fields(raw, item or "")),
                 *puzzle_editor(raw, puzzle or ""), *position_fields(raw, selected_object or ""),
-                safe_render_scene(raw, scene),
+                position_context_label(raw,selected_object or ""), safe_render_scene(raw, scene),
                 gr.update(choices=[(f"{n.speaker_id}: {n.text[:48]}", n.id) for n in dialogue_nodes],
                           value=node_id),
                 dialogue_line_fields(raw, node_id or ""),
@@ -485,7 +492,12 @@ def make_app():
             raise gr.Error("Wähle auch den Gegenstand, der am Rätsel benutzt wird.")
         return propose(change_puzzle, raw, puzzle_id, title, (key, *(carried or ())) if key else ())
 
-    def propose_position(raw, item_id, x, y, native_raw=None):
+    def propose_position(raw, item_id, x, y, native_raw=None, loaded=None, scene_id=None):
+        if item_id not in {identity for _, identity in room_items(raw, scene_id)}:
+            raise gr.Error("Bitte ein Objekt der gewählten Szene laden.")
+        expected = position_context_label(raw,item_id)
+        if loaded not in (expected, "Entwurf geladen – " + expected):
+            raise gr.Error("Bitte auf die geladenen Koordinaten des gewählten Objekts warten.")
         if x is None or y is None or int(x) != x or int(y) != y:
             raise gr.Error("Koordinaten müssen ganze Zahlen sein")
         if native_raw and any(h.id == item_id and h.authored_image_bounds for r in parse_document(native_raw).rooms for h in r.hotspots):
@@ -1410,6 +1422,8 @@ def make_app():
             preview = gr.Image(label="Raumvorschau (Hotspots markiert)", interactive=False)
             gr.Markdown("**Objekt platzieren:** Gegenstand auswählen und auf die Raumvorschau klicken. Die Position wird erst nach der Prüfung übernommen. Vollständig gestaltete Bildflächen werden im nativen Raumeditor positioniert.")
             position_item = gr.Dropdown(label="Sichtbares Objekt in dieser Szene", elem_id="story-position-item")
+            position_reload = gr.Button("Gewähltes Objekt zur Positionsänderung laden", elem_id="story-position-reload")
+            position_context = gr.Textbox(label="Geladenes Objekt und gespeicherte Position",interactive=False,elem_id="story-position-context")
             with gr.Row():
                 position_x = gr.Number(label="X (Pixel)", precision=0, elem_id="story-position-x")
                 position_y = gr.Number(label="Y (Pixel)", precision=0, elem_id="story-position-y")
@@ -1670,6 +1684,8 @@ def make_app():
                 bind_named_gesture = build_named_gesture_controls(gr)
                 from .studio_hero_sheet_controls import build_hero_sheet
                 bind_hero_sheet = build_hero_sheet(gr)
+                from .studio_standing_npc_controls import build_standing_npc
+                bind_standing_npc = build_standing_npc(gr)
                 from .studio_costume_skin_controls import build_costume_skin
                 bind_costume_skin = build_costume_skin(gr)
                 with gr.Accordion("Visuelle Animationsfolge", open=True):
@@ -1832,6 +1848,9 @@ def make_app():
                 bind_object_classes = build_object_class_controls(gr)
                 native_hotspot_size = gr.Textbox(label="Ausgewählte Objektgröße", interactive=False,
                     elem_id="native-hotspot-size")
+                native_position_reload = gr.Button("Gewähltes Objekt und Ankunft laden", elem_id="native-position-reload")
+                native_position_context = gr.Textbox(label="Geladenes Objekt und gespeicherte Position", interactive=False,
+                                                     elem_id="native-position-context")
                 with gr.Row():
                     native_exit_x = gr.Number(label="Objekt X", precision=0, elem_id="native-exit-x")
                     native_exit_y = gr.Number(label="Objekt Y", precision=0, elem_id="native-exit-y")
@@ -3062,7 +3081,7 @@ def make_app():
 
         refreshed = [scene_select, item_select, puzzle_select, position_item, overview, scene_title,
                      scene_description, item_name, item_description, item_giver, item_reward_choice, puzzle_title, puzzle_key, puzzle_items,
-                     position_x, position_y, preview, dialogue_node_select, dialogue_text,
+                     position_x, position_y, position_context, preview, dialogue_node_select, dialogue_text,
                      dialogue_speaker,
                      catalog_summary, chapter_grid, scene_grid,
                      character_grid, item_grid, puzzle_grid, recipe_grid, dialogue_grid,
@@ -3085,12 +3104,23 @@ def make_app():
         def update_room_objects(raw, scene_id):
             choices = room_items(raw, scene_id)
             item_id = choices[0][1] if choices else None
-            return gr.update(choices=choices, value=item_id), *position_fields(raw, item_id or "")
+            return gr.update(choices=choices, value=item_id), *position_fields(raw, item_id or ""), position_context_label(raw,item_id or "")
+
+        def loaded_position(raw,item_id):
+            return (*position_fields(raw,item_id or ""),position_context_label(raw,item_id or ""))
+
+        def reload_position(raw,scene_id,item_id):
+            if item_id not in {identity for _, identity in room_items(raw,scene_id)}:
+                raise gr.Error("Bitte ein Objekt der gewählten Szene auswählen.")
+            x,y,label=loaded_position(raw,item_id)
+            return x,y,"Entwurf geladen – " + label
 
         scene_select.input(update_room_objects, inputs=[state, scene_select],
-                            outputs=[position_item, position_x, position_y])
-        position_item.input(position_fields, inputs=[state, position_item],
-                             outputs=[position_x, position_y])
+                            outputs=[position_item, position_x, position_y, position_context],concurrency_id="story-position")
+        position_item.input(loaded_position, inputs=[state, position_item],
+                             outputs=[position_x, position_y, position_context],concurrency_id="story-position")
+        position_reload.click(reload_position, [state, scene_select, position_item],
+                              [position_x, position_y, position_context], concurrency_id="story-position")
         preview.select(choose_pixel, inputs=[state, scene_select, position_item],
                        outputs=[position_x, position_y])
         item_select.input(item_fields, inputs=[state, item_select], outputs=[item_name, item_description])
@@ -3260,8 +3290,8 @@ def make_app():
         dialogue_extend.click(lambda *args: propose(extend_dialogue_choice, *args),
                               [state, dialogue_terminal_choice, dialogue_new_node_id,
                                dialogue_new_node_text, dialogue_new_speaker], [pending, report])
-        save_position.click(propose_position, [state, position_item, position_x, position_y, native_state],
-                            [pending, report])
+        save_position.click(propose_position, [state, position_item, position_x, position_y, native_state, position_context, scene_select],
+                            [pending, report], concurrency_id="story-position")
         bind_ai_review(state, pending, refreshed, report, confirm, story_review_queue)
         confirm_button.click(confirm, [state, pending], [state, pending, *refreshed, report],
                              concurrency_id=story_review_queue)
@@ -3762,12 +3792,33 @@ def make_app():
         native_exit_save.click(native_exit_author,
                                [native_state, native_room, native_hotspot, native_exit_x, native_exit_y,
                                 native_arrival_x, native_arrival_y, native_arrival_object],
-                               [native_state, native_report, native_arrival_preview, native_arrival_target])
+                               [native_state, native_report, native_arrival_preview, native_arrival_target],
+                               concurrency_id="native-position-edit", concurrency_limit=1)
         native_exit_loaded = gr.State()
+        def native_position_label(context):
+            room, hotspot, geometry, _, _ = context
+            return f"{room} / {hotspot}: {geometry[0]},{geometry[1]}" if geometry[0] is not None else ""
+
+        def native_position_form(raw, room, hotspot, loaded):
+            fields = native_exit_fields(raw, room, hotspot, loaded)
+            return (*fields, gr.skip() if fields[-1] == gr.skip() else native_position_label(fields[-1]))
+
+        def native_position_load(raw, room, hotspot):
+            fields = native_exit_fields(raw, room, hotspot, None)
+            label = native_position_label(fields[-1])
+            if not label:
+                raise gr.Error("Bitte ein Objekt des gewählten Raums wählen.")
+            return (*fields, "Entwurf geladen – " + label)
+
+        position_outputs = [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y,
+                            native_arrival_object, native_exit_loaded, native_position_context]
         gr.on([native_state.change, native_room.change, native_hotspot.change],
-              native_exit_fields, [native_state, native_room, native_hotspot, native_exit_loaded],
-              [native_exit_x, native_exit_y, native_arrival_x, native_arrival_y, native_arrival_object, native_exit_loaded],
-              preprocess=False, trigger_mode="always_last", show_progress="hidden")
+              native_position_form, [native_state, native_room, native_hotspot, native_exit_loaded],
+              position_outputs, preprocess=False, trigger_mode="always_last", show_progress="hidden",
+              concurrency_id="native-position-edit", concurrency_limit=1)
+        native_position_reload.click(native_position_load, [native_state, native_room, native_hotspot],
+                                     position_outputs, show_progress="hidden",
+                                     concurrency_id="native-position-edit", concurrency_limit=1)
         def native_arrival_view(raw, room, hotspot):
             info = exit_arrival_info(raw, room, hotspot) if raw else None
             if info is None:
@@ -3828,7 +3879,7 @@ def make_app():
             except ValueError as error:
                 raise gr.Error(str(error)) from error
 
-        def native_hotspot_position_save(raw, linked, story_raw, room, hotspot, x, y):
+        def native_hotspot_position_save(raw, linked, story_raw, room, hotspot, x, y, loaded):
             if not raw:
                 raise gr.Error("Bitte zuerst ein natives Projekt laden")
             try:
@@ -3838,6 +3889,8 @@ def make_app():
                                  for h in r.hotspots if h.id == hotspot), None)
                 if selected is None:
                     raise ValueError("Bitte einen vorhandenen Hotspot auswählen")
+                if loaded != native_exit_fields(raw, room, hotspot, None)[-1]:
+                    raise ValueError("Bitte die Positionsdaten des gewählten Objekts abwarten.")
                 if (linked and not selected.authored_image_bounds and selected.exit_destination is None
                         and hotspot in {identifier for _, identifier in room_items(story_raw, room)}):
                     proposal = prepare_native_story_position(story_raw, raw, room, hotspot, int(x), int(y))
@@ -3855,8 +3908,9 @@ def make_app():
         native_hotspot_preview.select(native_hotspot_pick, [native_state, native_room, native_hotspot],
                                       [native_exit_x, native_exit_y, native_hotspot_preview])
         native_hotspot_save.click(native_hotspot_position_save,
-            [native_state, native_linked, state, native_room, native_hotspot, native_exit_x, native_exit_y],
-            [native_state, pending, report, native_report])
+            [native_state, native_linked, state, native_room, native_hotspot, native_exit_x, native_exit_y, native_exit_loaded],
+            [native_state, pending, report, native_report],
+            concurrency_id="native-position-edit", concurrency_limit=1)
         bind_palette_cycles(native_state, native_room)
         bind_palette_sets(native_state, native_room)
         bind_room_trns(native_state,native_room,native_report)
@@ -4250,6 +4304,7 @@ def make_app():
         bind_costume_layout(native_report)
         bind_named_gesture(native_state, native_costume_select, native_costume_summary)
         bind_hero_sheet(native_state, native_costume_select, native_report)
+        bind_standing_npc(native_state, native_costume_select, native_report)
         bind_costume_skin(native_state, native_costume_select, native_report)
         native_speaking_save.click(lambda *args: native_asset_edit(set_costume_speaking_pose, *args),
                                    [native_state, native_costume_select, native_speaking_frame],

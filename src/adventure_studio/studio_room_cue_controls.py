@@ -233,14 +233,20 @@ def build_room_cue_controls(gr):
 
         def view(raw, selected_room, selected_cue, selected_section, selected_step, loaded, selected_branch=ROOT_BRANCH,
                  *, activate=False, user_selection=False):
-            # A queued native refresh can still carry the empty picker from
-            # before saving. Only an explicit user selection may clear it.
-            if (not activate and not user_selection and loaded is not None
-                    and loaded[0] == selected_room and loaded[2] is not None and selected_cue is None):
-                return (gr.skip(),) * len(outputs)
             document = parse_document(raw) if raw else None
             cues = tuple(item for item in document.room_cues if item.room == selected_room) if document else ()
+            picker_value = selected_cue
+            # A passive refresh can have captured a stale dropdown before a
+            # save or explicit selection. The loaded identity is authoritative
+            # within the same room; only the picker input/clear can change it.
+            if not activate and not user_selection and loaded is not None:
+                if loaded[0] == selected_room:
+                    selected_cue = loaded[2]
+                else:
+                    # Cue1 (etc.) is local to a room, not a global identity.
+                    selected_cue = None
             item = next((value for value in cues if value.id == selected_cue), None)
+            selected_cue = item.id if item else None
             different_cue = loaded is None or (loaded[0], loaded[2]) != (selected_room, selected_cue)
             lists = _branch_lists(getattr(item, selected_section, ()) if item else ())
             selected_branch = (selected_branch if selected_branch in lists and (activate or not different_cue)
@@ -250,6 +256,9 @@ def build_room_cue_controls(gr):
                         tuple(value for value in document.room_cues if value.scope == "game") if document else (),
                         selected_branch)
             if identity == loaded:
+                if picker_value != selected_cue:
+                    return (gr.update(choices=[(value.label, value.id) for value in cues],
+                                      value=selected_cue), *((gr.skip(),) * (len(outputs) - 1)))
                 return (gr.skip(),) * len(outputs)
             labels = {item.id: item.label for item in document.state_lists} if document else {}
             cue_labels = {entry.id: entry.label for entry in cue_handoff_targets(item, document.room_cues)} if item else {}
@@ -310,7 +319,7 @@ def build_room_cue_controls(gr):
                 selected_handoff = gr.update(choices=handoff_choices(document, selected_room, "room"),
                                              value=no_handoff)
             pick = gr.update(choices=[(value.label, value.id) for value in cues],
-                             **({"value": item.id if item else None} if activate else {}))
+                             value=item.id if item else None)
             # A step index belongs to the selected routine. Carrying index 1
             # into another routine would look selected without ever loading
             # that routine's fields when the author opens the same index.
@@ -330,25 +339,22 @@ def build_room_cue_controls(gr):
         repeat_until_stopped.input(lambda enabled: gr.update(interactive=not enabled),
                                    [repeat_until_stopped], [repetitions], queue=False, show_progress="hidden")
         gr.on([native.change, room.change, section.input, branch.input], view, inputs, outputs,
-              trigger_mode="always_last", show_progress="hidden")
+              trigger_mode="always_last", show_progress="hidden",
+              concurrency_id="room-cue-editor", concurrency_limit=1)
 
         def select_cue(raw, selected_room, selected_cue, selected_section, selected_step, loaded, selected_branch):
             return view(raw, selected_room, selected_cue, selected_section, selected_step,
                         loaded, selected_branch, user_selection=True)
 
-        cue.input(select_cue, inputs, outputs, show_progress="hidden")
-        clear.click(lambda raw, selected_room: (
-                        gr.update(value=None), "", gr.update(choices=[], value=None), None, "room",
-                        gr.update(choices=trigger_choices("room"), value="manual"), False, False,
-                        gr.update(choices=handoff_choices(parse_document(raw) if raw else None,
-                                                         selected_room, "room"), value=no_handoff), 1, False,
-                        gr.update(value=any_feedback_verb, visible=False),
-                        gr.update(value=any_inventory_item, visible=False),
-                        gr.update(choices=[], value=None, visible=False),
-                        gr.update(value="player", visible=False),
-                        gr.update(choices=[("Hauptablauf", ROOT_BRANCH)], value=ROOT_BRANCH, visible=False),
-                        *room_result_view(None, None)),
-                    [native, room], outputs, show_progress="hidden")
+        cue.input(select_cue, inputs, outputs, show_progress="hidden",
+                  concurrency_id="room-cue-editor", concurrency_limit=1)
+        def clear_cue(raw, selected_room, selected_section):
+            picker, _, *details = view(raw, selected_room, None, selected_section, None,
+                                       None, activate=True)
+            return picker, "", *details
+
+        clear.click(clear_cue, [native, room, section], outputs, show_progress="hidden",
+                    concurrency_id="room-cue-editor", concurrency_limit=1)
 
         def scope_actions(mode, current, part, repeats, until_stopped, inline_departure):
             actions = ("Warten", DIALOGUE_WAIT_KIND, DIALOGUE_STOP_KIND, *variable_kinds, *PUZZLE_FLAG_ACTIONS, *CUE_TEMPORARY_LABELS, *DECISION_ACTIONS, *GAMEPLAY_CONTROL_LABELS.values(), *queue_kinds, *CUE_CONTROL_ACTIONS) if mode == "game" else kinds
@@ -720,11 +726,12 @@ def build_room_cue_controls(gr):
                       selected_branch=ROOT_BRANCH, loaded_snapshot=None, calculation_right=None):
                 try:
                     selected_branch = ROOT_BRANCH if selected_branch is None else selected_branch
+                    if not selected_cue or not loaded_snapshot or (
+                            loaded_snapshot[0], loaded_snapshot[2], loaded_snapshot[3]) != (
+                            selected_room, selected_cue, selected_section):
+                        raise ValueError("Bitte den gewählten Hintergrundablauf abwarten.")
                     lists = _branch_at(raw, selected_room, selected_cue, selected_section)
-                    if selected_branch not in lists or (selected_branch != ROOT_BRANCH and
-                            (not loaded_snapshot or loaded_snapshot[0] != selected_room
-                             or loaded_snapshot[2:4] != (selected_cue, selected_section)
-                             or loaded_snapshot[5] != selected_branch)):
+                    if selected_branch not in lists or loaded_snapshot[5] != selected_branch:
                         raise ValueError("Bitte den Zweig erneut auswählen.")
                     _, path, _ = lists[selected_branch]
                     if selected_kind in variable_kinds and isinstance(resource, str) and not resource.startswith("var:"):
