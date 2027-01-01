@@ -9,7 +9,7 @@ from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.scumm_project import parse_document,canonical_json
 from adventure_studio.scumm_export_inspection import inspect_export
 from adventure_studio.studio_linked_costume import linked_costume_choices,preview_linked_costume,add_linked_costume
-from adventure_studio.studio_actors import set_actor_costume,move_actor,set_actor_talk_target
+from adventure_studio.studio_actors import set_actor_costume,move_actor,set_actor_talk_target,actor_summary
 from adventure_studio.studio_sequences import compose_story_project,import_room_sound
 from adventure_studio.studio_room_ambience import prepare_room_ambience
 from adventure_studio.scumm_verb_presentation import GERMAN_CLASSIC_ACTION_NAMES
@@ -76,7 +76,10 @@ def author(source,archive,assets,out):
         def checkpoint(name,want):
             path=out/name;download(p,"studio-project-save","studio-project-download",path)
             ss,rr=parse_studio_project(path.read_text())
-            assert ss==story and parse_document(rr)==parse_document(compose_story_project(ss,want))
+            expected=parse_document(compose_story_project(ss,want));actual=parse_document(rr)
+            assert ss==story
+            assert actual.actors==expected.actors, (actor_summary(rr),actor_summary(want))
+            assert actual==expected
             print("Actual Studio checkpoint",name,flush=True)
             return path,rr
         try:
@@ -89,18 +92,36 @@ def author(source,archive,assets,out):
             p.locator("#linked-costume-image").screenshot(path=str(out/"fenna-original.png"))
             click("linked-costume-apply");expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
             raw=copied
+            # The definition list refreshes asynchronously. A generic report
+            # from an earlier edit is not evidence that the next edit finished.
+            select(p,"native-costume-select","FennaOriginal")
+            path,raw=checkpoint("sternzeichen-recovered-costume-actors.studio.json",raw)
+            open_project(path);room(START)
+            actors=p.get_by_role("textbox",name="Actors im Projekt",exact=True)
+            expect(actors).to_have_value(actor_summary(raw))
             select(p,"native-action-actor","SpeakerFenna");select(p,"native-costume-select","FennaOriginal")
             p.get_by_role("button",name="Ausgewähltem Actor diese Costume zuweisen",exact=True).click()
             expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
             raw=set_actor_costume(raw,"SpeakerFenna","FennaOriginal")
+            expect(actors).to_have_value(actor_summary(raw))
+            path,raw=checkpoint("sternzeichen-costume-assigned-actors.studio.json",raw)
+            open_project(path);room(START)
+            actors=p.get_by_role("textbox",name="Actors im Projekt",exact=True)
+            expect(actors).to_have_value(actor_summary(raw))
             select(p,"native-placement-actor","SpeakerFenna");select(p,"native-placement-room",START)
             expect(field("native-placement-x")).to_have_value("185")
             fill("native-placement-x",208);fill("native-placement-y",132);select(p,"native-placement-direction","W")
             click("native-placement-save");expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
             raw=move_actor(raw,"SpeakerFenna",START,208,132,"W")
-            room(START);select(p,"native-action-actor","SpeakerFenna");select(p,"native-hotspot","Fenna")
+            expect(actors).to_have_value(actor_summary(raw))
+            path,raw=checkpoint("sternzeichen-positioned-actors.studio.json",raw)
+            open_project(path);room(START)
+            actors=p.get_by_role("textbox",name="Actors im Projekt",exact=True)
+            expect(actors).to_have_value(actor_summary(raw))
+            select(p,"native-action-actor","SpeakerFenna");select(p,"native-hotspot","Fenna")
             click("native-actor-talk-save");expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
             raw=set_actor_talk_target(raw,"SpeakerFenna",START,"Fenna")
+            expect(actors).to_have_value(actor_summary(raw))
             path,raw=checkpoint("sternzeichen-actors.studio.json",raw)
             for name in (START,GOAL):
                 open_project(path);room(name)

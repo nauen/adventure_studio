@@ -4,6 +4,8 @@ on:
     branches: [plan/ai-new-adventure]
     paths:
       - '.github/workflows/ai-new-adventure-media.yml'
+      - 'tests/author_ai_new_adventure_media.py'
+      - 'tests/play_ai_new_adventure.py'
   workflow_dispatch:
 permissions:
   contents: read
