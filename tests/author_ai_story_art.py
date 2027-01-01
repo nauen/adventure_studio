@@ -9,7 +9,8 @@ from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_scene_artwork import prepare_scene_artwork
 from adventure_studio.studio_full_object_artwork import prepare_full_object_artwork
 from adventure_studio.studio_object_image_walk_point import set_object_image_walk_point
-from adventure_studio.studio_sequences import author_room_walkbox,author_room_camera_plan,author_exit_position
+from adventure_studio.studio_sequences import author_room_walkbox,author_room_camera_plan,author_exit_position,author_story_subtitles
+from adventure_studio.scumm_speech_placement import SpeechPlacement
 from adventure_studio.studio_room_ambience import prepare_room_ambience
 from gradio_browser_lighthouse import click_image_pixel,visible_preview,await_walkbox_selection
 from gradio_browser_v6_costume_preload import download
@@ -120,13 +121,18 @@ def author(src,assets,out):
             p.locator("#native-camera-stationary input[type=checkbox]").check();click("native-camera-add")
             expect(field("native-project-report")).to_have_value(re.compile("Ego-Weltstart und native Kamerafolge übernommen"))
             raw=author_room_camera_plan(raw,HUT,140,128,"",True)
+            p.locator("#room-story-subtitles button").first.press("Enter")
+            select(p,"room-story-subtitle-align","Zentriert")
+            for id_,v in (("x",160),("y",18),("right",304)):fill("room-story-subtitle-"+id_,v)
+            click("room-story-subtitle-save");expect(field("native-project-report")).to_have_value("Story-Untertitel gespeichert.")
+            raw=author_story_subtitles(raw,HUT,SpeechPlacement.from_form(160,18,"center",304))
             path=out/"funkwache-layout-authoring.studio.json";raw=save(path,raw)
             open_project(path);room(HUT)
             p.locator("#full-object-art button").first.press("Enter")
             art(HUT,KEY,112,88,16,16,False,"office-key-source.png");approach(HUT,KEY,(118,126),(1,))
-            art(HUT,DOOR,224,56,40,64,True,"door-open-source.png");approach(HUT,DOOR,(244,126),(1,2))
+            art(HUT,DOOR,224,56,40,64,True,"door-open-source.png");approach(HUT,DOOR,(208,126),(1,2))
             exit_position(HUT,DOOR,224,56,(244,132))
-            art(HUT,RADIO,72,56,40,40,True,"radio-green-source.png");approach(HUT,RADIO,(104,126),(1,2))
+            art(HUT,RADIO,72,56,40,40,True,"radio-green-source.png");approach(HUT,RADIO,(132,126),(1,2))
             path=out/"funkwache-objects-authoring.studio.json";raw=save(path,raw)
             open_project(path);room(KAI);p.locator("#full-object-art button").first.press("Enter")
             art(KAI,RETURN,224,64,40,56,True,None);approach(KAI,RETURN,(244,132),(1,))
