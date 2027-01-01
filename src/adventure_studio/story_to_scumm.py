@@ -249,7 +249,8 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
     return tuple(hotspot for group in objects for hotspot in group), tuple(rules)
 
 
-def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = None) -> GameDocument:
+def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = None, *,
+                           room_widths=None) -> GameDocument:
     """Compile item-and-door room graphs, never story-authored scripts."""
     verify_story(story)
     if story.assets:
@@ -347,9 +348,9 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     extra_palette = _INVENTORY_EXTRA_PALETTE[:max(0, inventory_count - len(_PICKUP_COLORS))]
     for scene_id in route:
         goal = scene_id == goal_room
-        outgoing = room_exit_layout(story, scene_id)
+        outgoing = room_exit_layout(story, scene_id, room_widths=room_widths)
         room_local_puzzles = tuple(p for p in local_puzzles if p.scene_id == scene_id)
-        width = preview_room_width(story, scene_id)
+        width = preview_room_width(story, scene_id, room_widths)
         decorations = [i for i in story.items if i.role == "decoration" and i.scene_id == scene_id]
         hotspots = [RoomHotspot(i.id, _text(i.name), _text(i.description),
                                 *_item_xy(story, i.id, index, 160, 40, width), 16, 16,
@@ -357,7 +358,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                     for index, i in enumerate(decorations)]
         actors, talk_rules = _character_dialogue_objects(story, scene_id, width)
         hotspots.extend(actors)
-        for incoming, label, (x, y) in room_return_layout(story, scene_id):
+        for incoming, label, (x, y) in room_return_layout(story, scene_id, room_widths=room_widths):
             hotspots.append(RoomHotspot(back_ids[incoming.id], _text(label), "Back to previous room.",
                                         x, y, 16, 16, False,
                                         _sprite(1, 4) if (not incoming.requires
@@ -439,7 +440,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         for index, character in enumerate(characters):
             actor_id = f"Speaker{character.id}"
             if actor_id in active_speakers:
-                x, y = automatic_position(index, 185, 35, preview_room_width(story, scene_id), 110)
+                x, y = automatic_position(index, 185, 35, preview_room_width(story, scene_id, room_widths), 110)
                 speaker_actors.append(ActorAsset(actor_id, figure.name, scene_id,
                                                  x, max(0, y - 40),
                                                  display_name=_text(character.name)))

@@ -509,7 +509,7 @@ def extend_dialogue_choice(raw: str, choice_id: str, new_node_id: str,
                                 PutEntity("dialogue_choice", replace(choice, next_node_id=new_node_id))))
 
 
-def item_position(raw: str, item_id: str) -> tuple[int, int]:
+def item_position(raw: str, item_id: str, *, room_widths=None) -> tuple[int, int]:
     story = parse_story_document(raw)
     item = next((i for i in story.items if i.id == item_id), None)
     if item is None or item.role == "crafted":
@@ -519,7 +519,7 @@ def item_position(raw: str, item_id: str) -> tuple[int, int]:
     placement = next((p for p in story.placements if p.item_id == item_id), None)
     if placement is not None:
         return placement.x, placement.y
-    position = preview_positions(story, item.scene_id).get(item_id)
+    position = preview_positions(story, item.scene_id, room_widths=room_widths).get(item_id)
     if position is None:
         raise ValueError("Item does not have a visible room hotspot")
     return position
@@ -547,10 +547,10 @@ def accept_proposal(raw: str, proposal: StudioProposal) -> str:
     return proposal.edit.story_json
 
 
-def scene_preview(raw: str, scene_id: str) -> tuple[int, int, bytes, tuple[tuple[int, int, int], ...], tuple[tuple[str, int, int, int, int], ...]]:
+def scene_preview(raw: str, scene_id: str, *, room_widths=None) -> tuple[int, int, bytes, tuple[tuple[int, int, int], ...], tuple[tuple[str, int, int, int, int], ...]]:
     """Data-only authoring preview, independent from SCUMM exportability."""
     story = parse_story_document(raw)
-    return authoring_scene_preview(story, scene_id)
+    return authoring_scene_preview(story, scene_id, room_widths=room_widths)
 
 
 

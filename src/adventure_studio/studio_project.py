@@ -12,6 +12,8 @@ from .localization import canonical_catalog_json, parse_catalog
 from .scumm_project import GameDocument, canonical_json, parse_document
 from .story_document import canonical_story_json, parse_story_document
 from .studio_sequences import compose_story_project, validate_background_width
+from .story_to_scumm import compile_story_to_scumm
+from .studio_preview import preview_room_width
 from .studio_language_expansion import LanguageExpansion, decode_language_expansion, encode_language_expansion
 
 
@@ -39,7 +41,8 @@ def canonical_studio_project(story_raw: str, native_raw: str | None = None,
                              language_catalog_raw: str | None = None, *,
                              language_expansion: LanguageExpansion | None = None) -> str:
     """Store the current validated Story plus native authoring data in one file."""
-    story = canonical_story_json(parse_story_document(story_raw))
+    story_model = parse_story_document(story_raw)
+    story = canonical_story_json(story_model)
     native = compose_story_project(story, native_raw)
     _require_embedded_music(parse_document(native))
     project = json.loads(native)
@@ -50,16 +53,32 @@ def canonical_studio_project(story_raw: str, native_raw: str | None = None,
         layer["interaction_sequences"] = authored_sequences
     else:
         layer.pop("interaction_sequences", None)
-    generated = {r["name"]: r for r in json.loads(compose_story_project(story))["rooms"]}
+    room_widths = {room["name"]: room["geometry"]["width"] for room in project["rooms"]
+                   if room.get("authored_background")}
+    generated = {r["name"]: r for r in json.loads(canonical_json(
+        compile_story_to_scumm(story_model, room_widths=room_widths)))["rooms"]}
     overrides = {}
     for room in project["rooms"]:
         original = generated[room["name"]]
         fields = {key: room.get(key) for key in sorted(ROOM_OVERRIDE_FIELDS)
                   if room.get(key) != original.get(key)}
+        # Geometry is independent of the current narrative goal. Store
+        # an authored width when it differs from the backing Story default,
+        # even though we generated pending layouts against the real canvas.
+        if (room.get("authored_background") and
+                room["geometry"]["width"] != preview_room_width(story_model, room["name"])):
+            fields["geometry"] = room["geometry"]
         if fields:
             overrides[room["name"]] = fields
     if overrides:
         layer["room_overrides"] = overrides
+    # Explicitly record the generation context only when different from the
+    # historical Story default. Old saves with a widened background and no
+    # layout context keep their original generated layout on first reopen.
+    layout_widths = {name: width for name, width in room_widths.items()
+                     if width != preview_room_width(story_model,name)}
+    if layout_widths:
+        layer["layout_widths"] = layout_widths
     data = {"format_version": 1, "story": json.loads(story), "native": layer}
     if language_catalog_raw is not None:
         catalog = parse_catalog(language_catalog_raw)
@@ -107,24 +126,41 @@ def parse_studio_project_with_language_expansion(raw: str) -> tuple[str, str, st
                if version >= 2 else None)
     expansion = decode_language_expansion(catalog, data["language_expansion"]) if version == 3 else None
     layer = data["native"]
-    if not isinstance(layer, dict) or set(layer) - (NATIVE_FIELDS | {"room_overrides"}):
+    if not isinstance(layer, dict) or set(layer) - (NATIVE_FIELDS | {"room_overrides", "layout_widths"}):
         raise ValueError("Unknown native Studio authoring field")
-    story = canonical_story_json(parse_story_document(json.dumps(data["story"])))
-    generated = json.loads(compose_story_project(story))
+    story_model = parse_story_document(json.dumps(data["story"]))
+    story = canonical_story_json(story_model)
     overrides = layer.get("room_overrides", {})
-    if not isinstance(overrides, dict) or set(overrides) - {r["name"] for r in generated["rooms"]}:
+    if not isinstance(overrides, dict) or set(overrides) - {scene.id for scene in story_model.scenes}:
         raise ValueError("Unknown native Studio room override")
-    for room in generated["rooms"]:
-        fields = overrides.get(room["name"], {})
+    room_widths = layer.get("layout_widths", {})
+    if not isinstance(room_widths, dict) or set(room_widths) - set(overrides):
+        raise ValueError("Invalid authored layout dimensions")
+    for room_id, fields in overrides.items():
         if not isinstance(fields, dict) or set(fields) - ROOM_OVERRIDE_FIELDS:
             raise ValueError("Unknown native Studio room authoring field")
         if (set(fields) & {"geometry", "pixels", "palette"}) and fields.get("authored_background") is not True:
             raise ValueError("Room background override needs authored background flag")
         if "geometry" in fields:
             geometry = fields["geometry"]
-            if not isinstance(geometry, dict) or {**geometry, "width": room["geometry"]["width"]} != room["geometry"] or "width" not in geometry:
-                raise ValueError("Only horizontal room extension is supported")
-            validate_background_width(room["geometry"]["width"], geometry["width"])
+            if (not isinstance(geometry, dict) or "width" not in geometry
+                    or {**geometry, "width": 320} != {"width": 320, "height": 200,
+                                                      "viewport_width": 320, "viewport_height": 200}):
+                raise ValueError("Invalid authored horizontal room geometry")
+            # An explicitly recorded layout is a stored canvas, not a
+            # resize request relative to a newly calculated Story default.
+            # Unmarked existing saves keep their historical extension rule.
+            if room_id in room_widths:
+                if type(room_widths[room_id]) is not int or room_widths[room_id] != geometry["width"]:
+                    raise ValueError("Authored layout width does not match the stored canvas")
+                validate_background_width(320, geometry["width"])
+            else:
+                validate_background_width(preview_room_width(story_model,room_id), geometry["width"])
+        elif room_id in room_widths:
+            raise ValueError("Authored layout width needs the stored canvas")
+    generated = json.loads(canonical_json(compile_story_to_scumm(story_model, room_widths=room_widths)))
+    for room in generated["rooms"]:
+        fields = overrides.get(room["name"], {})
         for key, value in fields.items():
             if value is None and key != "demo_walk_to_x":
                 room.pop(key, None)
