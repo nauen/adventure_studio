@@ -59,11 +59,11 @@ jobs:
           run-id: 53152907731
           github-token: ${{ github.token }}
           path: /tmp/fresh-media
-      - name: Resume exact normally saved signal artwork
+      - name: Resume exact normally saved artwork and complete finale timeline
         uses: actions/download-artifact@v4
         with:
           name: Nachtwache Signalfinale Studio-Belege
-          run-id: 53155339239
+          run-id: 53158784497
           github-token: ${{ github.token }}
           path: /tmp/finale-art
       - name: Install release-pinned local voice models
@@ -84,8 +84,12 @@ jobs:
           art=$(find /tmp/finale-art -name nachtwache-finale-art-authoring.studio.json -print -quit)
           test -n "$art"
           mkdir -p /tmp/fresh-export
+          timeline=$(find /tmp/finale-art -name nachtwache-finale-timeline-authoring.studio.json -print -quit)
+          test -n "$timeline"
           cp "$(dirname "$art")"/{SignalLamp,FerrySignal}-studio.png /tmp/fresh-export/
-          python tests/author_fresh_finale.py "$project" /tmp/fresh-export examples/nachtwache_chapter/signal-dark-source.png examples/nachtwache_chapter/ferry-signal-source.png "$art"
+          cp "$(dirname "$timeline")"/nachtwache-schlussregie-studio.png /tmp/fresh-export/
+          cp "$(dirname "$timeline")"/nachtwache-finale-prefix-authoring.studio.json /tmp/fresh-export/
+          python tests/author_fresh_finale.py "$project" /tmp/fresh-export examples/nachtwache_chapter/signal-dark-source.png examples/nachtwache_chapter/ferry-signal-source.png "$art" "$timeline"
       - name: Upload the exact normal Studio export
         uses: actions/upload-artifact@v4
         with:
@@ -101,6 +105,7 @@ jobs:
           path: |
             /tmp/fresh-export/*.png
             /tmp/fresh-export/nachtwache-*-authoring.studio.json
+            /tmp/fresh-export/die-letzte-nachtwache.studio.json
             /tmp/studio.log
           if-no-files-found: warn
   native:

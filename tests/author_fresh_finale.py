@@ -32,7 +32,7 @@ STEPS=(VoiceLineStep(None,FIRST,ACTOR,placement=PLACEMENT),
 DECO=((LAMP,"Signallampe","Fenna warnt die Schiffe mit Lichtzeichen.",256,60,48,48),
       (FERRY,"Faehre in der Ferne","Die Faehre wartet auf den sicheren Kurs.",112,64,48,32))
 
-def author(source,output,lamp,ferry,resume_art=None):
+def author(source,output,lamp,ferry,resume_art=None,resume_timeline=None):
     assert sha256(source.read_bytes()).hexdigest()==SOURCE
     output.mkdir(parents=True,exist_ok=True)
     story,raw=parse_studio_project(source.read_text());old=parse_document(raw)
@@ -95,63 +95,66 @@ def author(source,output,lamp,ferry,resume_art=None):
                 art_checkpoint.write_bytes(resume_art.read_bytes())
             ss,rr=parse_studio_project(art_checkpoint.read_text());assert ss==expected_story and parse_document(rr)==art_model
             print("Actual original harbor and ferry signal art made in normal Studio.",flush=True)
-            open_project(art_checkpoint);select_studio_tab(p,"Native Interaktionsabläufe")
-            click("native-finale-promote")
-            expect(field("native-project-report")).to_have_value("Story-Spielende als Schlussregie übernommen. Spielende bleibt letzter Schritt.")
-            expect(field("native-condition-sequence")).to_have_value(re.compile("Story-Schlussregie"))
-            expect(field("native-action-steps")).to_have_value("1. Spiel beenden")
-            count=1
-            def append(kind,form=None):
-                nonlocal count
-                select(p,"native-action-kind",kind)
-                if form:form()
-                click("native-action-add-selected");count+=1
-                expect(field("native-action-steps")).to_have_value(re.compile(rf"^{count}\. Spiel beenden$",re.MULTILINE))
-                print(f"Normally authored step {count-1}: {kind}",flush=True)
-            def voice(text):
-                def form():
-                    box=field("native-action-actor")
-                    if box.input_value() not in ("Fenna",ACTOR):
-                        box.click(no_wait_after=True)
-                        p.get_by_role("option",name="Fenna",exact=True).click(no_wait_after=True)
-                    # The normal dropdown can display either the name or its stored actor ID
-                    # while the action-kind refresh finishes; both identify this same actor.
-                    expect(box).to_have_value(re.compile(r"^(Fenna|SpeakerFenna)$"))
-                    expect(field("native-action-target")).to_have_value(re.compile(r"^(|Nur Untertitel)$"))
-                    fill("native-action-subtitle",text)
-                    p.locator("#native-speech-position").get_by_text("Fest, zentriert",exact=True).click()
-                    fill("native-speech-x",160);fill("native-speech-y",18);fill("native-speech-right",304)
-                append("Gesprochene Zeile",form)
-            for index,step in enumerate(STEPS[:-1]):
-                if isinstance(step,VoiceLineStep):voice(step.text)
-                elif isinstance(step,AnimateActorStep):
-                    def form(step=step):
-                        select(p,"native-action-actor",step.actor_id);select(p,"native-action-animation",step.animation)
-                    append("Actor animieren",form)
-                elif isinstance(step,DelayStep):append("Warten",lambda step=step:fill("native-action-amount",step.seconds))
-                elif isinstance(step,ObjectStateStep):
-                    def form(step=step):
-                        select(p,"native-action-target",f"Objekt: {step.hotspot_id}");fill("native-action-amount",step.state)
-                    append("Objektzustand setzen",form)
-                if index==len(STEPS)-3:
-                    prefix=output/"nachtwache-finale-prefix-authoring.studio.json"
-                    download(p,"studio-project-save","studio-project-download",prefix)
-                    ps,pr=parse_studio_project(prefix.read_text())
-                    pd=parse_document(pr)
-                    review=replace(promoted,interaction_sequences=tuple(
-                        replace(seq,steps=STEPS[:index+1]+(EndGameStep(),)) if seq.story_finale else seq
-                        for seq in promoted.interaction_sequences))
-                    if pd!=review:
-                        print("Prefix fields", [f.name for f in fields(pd) if getattr(pd,f.name)!=getattr(review,f.name)],flush=True)
-                        print([seq.steps for seq in pd.interaction_sequences if seq.story_finale],flush=True)
-                    assert ps==expected_story and pd==review, "Saved intermediate timeline differs from reviewed prefix"
-                    print("Actual warning and ferry response timeline saved; final voiced line remains.",flush=True)
-            for id_ in ("native-scene-block-input","native-scene-hide-cursor"):
-                p.locator(f"#{id_} input[type=checkbox]").check()
-            click("native-scene-input-save");expect(field("native-project-report")).to_have_value(re.compile("^Szenenbedienung gespeichert:"))
-            p.locator("#native-action-steps").screenshot(path=str(output/"nachtwache-schlussregie-studio.png"))
             checkpoint=output/"nachtwache-finale-timeline-authoring.studio.json"
-            download(p,"studio-project-save","studio-project-download",checkpoint)
+            if resume_timeline is None:
+                open_project(art_checkpoint);select_studio_tab(p,"Native Interaktionsabläufe")
+                click("native-finale-promote")
+                expect(field("native-project-report")).to_have_value("Story-Spielende als Schlussregie übernommen. Spielende bleibt letzter Schritt.")
+                expect(field("native-condition-sequence")).to_have_value(re.compile("Story-Schlussregie"))
+                expect(field("native-action-steps")).to_have_value("1. Spiel beenden")
+                count=1
+                def append(kind,form=None):
+                    nonlocal count
+                    select(p,"native-action-kind",kind)
+                    if form:form()
+                    click("native-action-add-selected");count+=1
+                    expect(field("native-action-steps")).to_have_value(re.compile(rf"^{count}\. Spiel beenden$",re.MULTILINE))
+                    print(f"Normally authored step {count-1}: {kind}",flush=True)
+                def voice(text):
+                    def form():
+                        box=field("native-action-actor")
+                        if box.input_value() not in ("Fenna",ACTOR):
+                            box.click(no_wait_after=True)
+                            p.get_by_role("option",name="Fenna",exact=True).click(no_wait_after=True)
+                        # The normal dropdown can display either the name or its stored actor ID
+                        # while the action-kind refresh finishes; both identify this same actor.
+                        expect(box).to_have_value(re.compile(r"^(Fenna|SpeakerFenna)$"))
+                        expect(field("native-action-target")).to_have_value(re.compile(r"^(|Nur Untertitel)$"))
+                        fill("native-action-subtitle",text)
+                        p.locator("#native-speech-position").get_by_text("Fest, zentriert",exact=True).click()
+                        fill("native-speech-x",160);fill("native-speech-y",18);fill("native-speech-right",304)
+                    append("Gesprochene Zeile",form)
+                for index,step in enumerate(STEPS[:-1]):
+                    if isinstance(step,VoiceLineStep):voice(step.text)
+                    elif isinstance(step,AnimateActorStep):
+                        def form(step=step):
+                            select(p,"native-action-actor",step.actor_id);select(p,"native-action-animation",step.animation)
+                        append("Actor animieren",form)
+                    elif isinstance(step,DelayStep):append("Warten",lambda step=step:fill("native-action-amount",step.seconds))
+                    elif isinstance(step,ObjectStateStep):
+                        def form(step=step):
+                            select(p,"native-action-target",f"Objekt: {step.hotspot_id}");fill("native-action-amount",step.state)
+                        append("Objektzustand setzen",form)
+                    if index==len(STEPS)-3:
+                        prefix=output/"nachtwache-finale-prefix-authoring.studio.json"
+                        download(p,"studio-project-save","studio-project-download",prefix)
+                        ps,pr=parse_studio_project(prefix.read_text())
+                        pd=parse_document(pr)
+                        review=replace(promoted,interaction_sequences=tuple(
+                            replace(seq,steps=STEPS[:index+1]+(EndGameStep(),)) if seq.story_finale else seq
+                            for seq in promoted.interaction_sequences))
+                        if pd!=review:
+                            print("Prefix fields", [f.name for f in fields(pd) if getattr(pd,f.name)!=getattr(review,f.name)],flush=True)
+                            print([seq.steps for seq in pd.interaction_sequences if seq.story_finale],flush=True)
+                        assert ps==expected_story and pd==review, "Saved intermediate timeline differs from reviewed prefix"
+                        print("Actual warning and ferry response timeline saved; final voiced line remains.",flush=True)
+                for id_ in ("native-scene-block-input","native-scene-hide-cursor"):
+                    p.locator(f"#{id_} input[type=checkbox]").check()
+                click("native-scene-input-save");expect(field("native-project-report")).to_have_value(re.compile("^Szenenbedienung gespeichert:"))
+                p.locator("#native-action-steps").screenshot(path=str(output/"nachtwache-schlussregie-studio.png"))
+                download(p,"studio-project-save","studio-project-download",checkpoint)
+            else:
+                checkpoint.write_bytes(resume_timeline.read_bytes())
             ss,rr=parse_studio_project(checkpoint.read_text());unvoiced=parse_document(rr)
             assert ss==expected_story
             if unvoiced!=expected:
@@ -178,8 +181,22 @@ def author(source,output,lamp,ferry,resume_art=None):
             ss,rr=parse_studio_project(actual.read_text());voiced=parse_document(rr)
             assert ss==expected_story
             assert len(voice_targets(rr))==3 and all(t.sound_id for t in voice_targets(rr))
-            stripped=tuple(replace(seq,steps=tuple(replace(step,sound_id=None) if isinstance(step,VoiceLineStep) else step for step in seq.steps)) if seq.story_finale else seq for seq in voiced.interaction_sequences)
-            assert replace(voiced,sound_assets=unvoiced.sound_assets,interaction_sequences=stripped)==unvoiced
+            original_sounds={sound.id:sound for sound in unvoiced.sound_assets}
+            current_sounds={sound.id:sound for sound in voiced.sound_assets}
+            assert all(current_sounds.get(key)==value for key,value in original_sounds.items())
+            new_steps=[step for seq in voiced.interaction_sequences if seq.story_finale
+                       for step in seq.steps if isinstance(step,VoiceLineStep)]
+            assert len(new_steps)==2 and len({step.sound_id for step in new_steps})==2
+            assert all(step.sound_id in current_sounds.keys()-original_sounds.keys()
+                       and step.native_mouth_ticks==() for step in new_steps)
+            # Role recording intentionally assigns an empty mouth-marker track.
+            # Remove only the two new voice bindings and their generated marker tracks.
+            stripped=tuple(replace(seq,steps=tuple(replace(step,sound_id=None,native_mouth_ticks=None) if isinstance(step,VoiceLineStep) else step for step in seq.steps)) if seq.story_finale else seq for seq in voiced.interaction_sequences)
+            restored=replace(voiced,sound_assets=unvoiced.sound_assets,interaction_sequences=stripped)
+            if restored!=unvoiced:
+                print("Voicing changed additional fields",[f.name for f in fields(restored) if getattr(restored,f.name)!=getattr(unvoiced,f.name)],flush=True)
+            assert restored==unvoiced
+            print("Both normal role recordings adopted, original sounds and all other staged data preserved.",flush=True)
             download(p,"native-game-export-button","native-game-export-file",game)
             open_project(actual,430);select_studio_tab(p,"Native Interaktionsabläufe")
             expect(field("native-condition-sequence")).to_have_value(re.compile("Story-Schlussregie"))
