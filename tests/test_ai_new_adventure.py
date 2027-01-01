@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 from adventure_studio.studio_ai_review import (start_new_review, check_new_selection,
-    checked_new_proposal, choices, change_field)
+    checked_new_proposal, choices, change_field, generate_new_review)
 from adventure_studio.studio_new_project import new_story_project
 from adventure_studio.story import verify_story
 from adventure_studio.story_document import parse_story_document
@@ -40,6 +40,16 @@ class NewKIProjectTests(unittest.TestCase):
         self.assertNotIn("FirstGoal",{p.id for p in story.puzzles})
         self.assertEqual(verify_story(story)[-1],"solve:AimTelescope")
         self.assertIn("solve:OpenDome",verify_story(story))
+
+    def test_provider_receives_only_the_new_idea_and_explicit_empty_context(self):
+        seen=[]
+        def provider(system,user):
+            seen.append((system,json.loads(user)))
+            return REPLY
+        draft,_=generate_new_review("Mara richtet das Teleskop auf den Kometen",provider)
+        self.assertIn("NEUES PROJEKT",seen[0][0])
+        self.assertEqual(seen[0][1],{"story":None,"request":"Mara richtet das Teleskop auf den Kometen"})
+        self.assertEqual(draft.base_json,"")
 
     def test_unplayable_or_executable_new_proposal_is_not_a_project(self):
         ops=json.loads(REPLY)["operations"]

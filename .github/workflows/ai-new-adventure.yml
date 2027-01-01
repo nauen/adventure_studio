@@ -23,4 +23,45 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -e '.[studio]' 'Pillow>=10,<13'
-      - run: python -m unittest discover -s tests -p test_ai_new_adventure.py
+      - run: |
+          python -m unittest discover -s tests -p test_ai_new_adventure.py
+          python -m unittest discover -s tests -p test_studio_new_project.py
+          python -m unittest discover -s tests -p test_studio_ai_review.py
+          python -m unittest discover -s tests -p test_ai_story_endpoints.py
+          python -m unittest discover -s tests -p test_story_changes.py
+          python -m unittest discover -s tests -p test_story_ai.py
+          python -m unittest discover -s tests -p test_story_protocol.py
+  author:
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - uses: actions/download-artifact@v4
+        with:
+          name: Funkarchiv Spiel und editierbares Studio-Projekt
+          run-id: 53173400842
+          github-token: ${{ github.token }}
+          path: /tmp/old-project
+      - name: Review and create an independent new adventure and issue its original image briefs
+        env:
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/old-project -name funkarchiv.studio.json -print -quit)
+          test -n "$project"
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/author_ai_new_adventure.py "$project" examples/ai_new_adventure/reviewed-outline.json /tmp/ai-new
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sternzeichen neues KI-Studio-Projekt und Bildaufträge
+          path: |
+            /tmp/ai-new/**
+            /tmp/studio.log
+          if-no-files-found: warn

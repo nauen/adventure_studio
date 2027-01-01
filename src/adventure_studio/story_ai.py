@@ -8,7 +8,7 @@ from collections.abc import Callable
 
 from .story import (AssetRef, Chapter, Character, Dialogue, DialogueChoice,
                     DialogueNode, Item, Placement, Puzzle, Recipe, Scene)
-from .story_changes import edit_story
+from .story_changes import edit_story, create_story
 from .story_document import canonical_story_json, parse_story_document
 from .story_protocol import parse_operations
 from .studio_service import StudioEdit, StudioProposal, export_warning, prepare_proposal
@@ -42,19 +42,45 @@ _ENTITY_SCHEMAS = {"chapter": Chapter, "scene": Scene, "character": Character,
                    "dialogue_choice": DialogueChoice, "asset": AssetRef}
 
 
-def proposal_messages(raw_story: str, request: str) -> tuple[str, str]:
-    """Bound and canonicalize inputs passed to any text-generation provider."""
+def _request_field_guide(request):
     if not isinstance(request, str) or not request.strip() or len(request) > 8_000:
         raise ValueError("Bitte einen Änderungswunsch mit maximal 8000 Zeichen eingeben")
+    return "\nZulässige Entity-Felder (vollständig für put):\n" + "\n".join(
+        f"- {kind}: {', '.join(field.name for field in fields(cls))}"
+        for kind, cls in _ENTITY_SCHEMAS.items())
+
+
+def proposal_messages(raw_story: str, request: str) -> tuple[str, str]:
+    """Bound and canonicalize inputs passed to any text-generation provider."""
+    guide = _request_field_guide(request)
     canonical = canonical_story_json(parse_story_document(raw_story))
     if len(canonical) > 150_000:
         raise ValueError("Story ist für diese KI-Vorschau zu groß")
     user = json.dumps({"story": json.loads(canonical), "request": request.strip()}, ensure_ascii=False)
-    field_guide = "\nZulässige Entity-Felder (vollständig für put):\n" + "\n".join(
-        f"- {kind}: {', '.join(field.name for field in fields(cls))}"
-        for kind, cls in _ENTITY_SCHEMAS.items())
-    return SYSTEM_INSTRUCTIONS + field_guide, user
+    return SYSTEM_INSTRUCTIONS + guide, user
 
+
+def new_proposal_messages(request: str) -> tuple[str, str]:
+    """For a new project send only the idea, not the previously open story."""
+    guide=_request_field_guide(request)
+    system=(SYSTEM_INSTRUCTIONS + "\nNEUES PROJEKT: Die Story ist leer. Lege ein vollständiges eigenes Abenteuer an, "
+            "einschließlich Kapitel, Räume, benötigter Gegenstände und Rätsel, Startszene und Spielziel. "
+            "Benutze nur put und set; keine Löschungen, keine manuelle Startvorlage und keine erfundenen AssetRefs. "
+            "Der vollständige Entwurf muss lösbar und ohne zusätzliche Runtime im SCUMM-v6-Adapter exportierbar sein.")
+    return system+guide, json.dumps({"story":None,"request":request.strip()},ensure_ascii=False)
+
+
+def preview_new_ai_response(response_json: str) -> StudioProposal:
+    operations=parse_operations(response_json)
+    if not operations:
+        raise ValueError("Der Vorschlag enthält kein neues Abenteuer.")
+    story,report=create_story(operations)
+    warning=export_warning(story)
+    if warning:
+        raise ValueError(warning)
+    canonical=canonical_story_json(story)
+    parse_story_document(canonical)
+    return StudioProposal("",StudioEdit(canonical,report))
 
 def preview_ai_response(raw_story: str, response_json: str) -> StudioProposal:
     """Apply an untrusted response only in memory, with full deterministic gates."""

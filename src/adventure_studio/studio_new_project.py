@@ -4,7 +4,7 @@ import re
 import unicodedata
 
 from .story import Chapter, Scene, Item, Puzzle, Story, verify_story
-from .story_document import canonical_story_json
+from .story_document import canonical_story_json, parse_story_document
 from .studio_project import canonical_studio_project
 from .studio_sequences import compose_story_project
 from .scumm_project import parse_document, canonical_json, RoomCue
@@ -37,8 +37,14 @@ def new_adventure(chapter, synopsis, start, start_description, goal, goal_descri
                   (Item(item_id, item, item_description, start_id),),
                   (Puzzle("FirstGoal", ending, start_id, (item_id,), goal_id),),
                   start_id, "FirstGoal")
+    return new_story_project(canonical_story_json(story),current_native,reuse_hero,reuse_style)
+
+
+def new_story_project(story_raw,current_native=None,reuse_hero=False,reuse_style=False):
+    """Create the independent editable project from a fully reviewed Story."""
+    story=parse_story_document(story_raw)
     verify_story(story)
-    story_raw = canonical_story_json(story)
+    story_raw=canonical_story_json(story)
     native = parse_document(compose_story_project(story_raw))
     native = replace(native, rooms=tuple(replace(room, demo_walk_to_x=None, demo_walk_to_y=None) for room in native.rooms))
     if reuse_hero or reuse_style:

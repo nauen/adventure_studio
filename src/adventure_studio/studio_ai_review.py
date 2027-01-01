@@ -3,7 +3,7 @@
 from dataclasses import asdict, dataclass
 import json
 
-from .story_ai import preview_ai_response, proposal_messages
+from .story_ai import (preview_ai_response, proposal_messages, preview_new_ai_response, new_proposal_messages)
 from .story_document import canonical_story_json, parse_story_document
 from .story_protocol import parse_operations
 from .studio_service import StudioProposal, report_text
@@ -38,6 +38,17 @@ def start_review(raw, response):
 
 def generate_review(raw, request, provider):
     return start_review(raw, provider(*proposal_messages(raw, request)))
+
+
+def start_new_review(response):
+    if not isinstance(response,str):
+        raise ValueError("KI-Antwort ist kein JSON-Text.")
+    proposal=preview_new_ai_response(response)
+    return AIReview("",response),describe_changes(proposal)
+
+
+def generate_new_review(request,provider):
+    return start_new_review(provider(*new_proposal_messages(request)))
 
 
 ENDPOINT_LABELS = {"starting_scene_id": "Startszene", "final_puzzle_id": "Spielziel"}
@@ -105,10 +116,20 @@ def _indices(selected, length):
 def check_selection(raw, review, selected):
     if review is None or _canonical(raw) != review.base_json:
         raise ValueError("Die Story hat sich geändert. Erstelle einen neuen Vorschlag.")
+    return _check_selected(review,selected,lambda response:preview_ai_response(raw,response))
+
+
+def check_new_selection(review,selected):
+    if review is None or review.base_json!="":
+        raise ValueError("Bitte zuerst einen neuen KI-Entwurf prüfen.")
+    return _check_selected(review,selected,preview_new_ai_response)
+
+
+def _check_selected(review,selected,preview):
     entries = review.entries()
     indices = _indices(selected, len(entries))
     operations = [entries[index] for index in indices]
-    proposal = preview_ai_response(raw, json.dumps({"operations": operations}, ensure_ascii=False))
+    proposal = preview(json.dumps({"operations": operations}, ensure_ascii=False))
     allowed = {_identity(entry) for entry in operations}
     report = proposal.edit.report
     changed = {(change.kind, change.id) for change in report.changes}
@@ -128,6 +149,14 @@ def checked_proposal(raw, review, selected, checked):
             or _indices(selected, len(review.entries())) != checked.indices
             or _canonical(raw) != review.base_json):
         raise ValueError("Prüfe die aktuelle Auswahl vor dem Übernehmen erneut.")
+    return checked.proposal
+
+
+def checked_new_proposal(review,selected,checked):
+    if (review is None or review.base_json!="" or checked is None or checked.review!=review
+            or _indices(selected,len(review.entries()))!=checked.indices
+            or checked.proposal.base_json!=""):
+        raise ValueError("Prüfe die aktuelle Auswahl vor dem Erstellen des neuen Projekts erneut.")
     return checked.proposal
 
 

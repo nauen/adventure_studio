@@ -74,6 +74,17 @@ def edit_story(story: Story, operations: tuple[PutEntity | DeleteEntity | SetSto
     surprising automatic story rewrites while preserving atomicity.
     """
     validate_story(story)
+    return _apply_story_operations(story,operations,final_puzzle_id=final_puzzle_id)
+
+
+def create_story(operations: tuple[PutEntity | DeleteEntity | SetStoryEndpoint, ...]) -> tuple[Story, StoryChangeReport]:
+    """Build a fresh story in memory; no invalid seed can be persisted."""
+    if any(isinstance(op, DeleteEntity) for op in operations):
+        raise ValueError("Ein neues Projekt kann keine vorhandenen Einträge löschen.")
+    return _apply_story_operations(Story((),(),(),(),(),"",""),operations)
+
+
+def _apply_story_operations(story,operations,*,final_puzzle_id=None):
     collections = {kind: {entity.id: entity for entity in getattr(story, attr)}
                    for kind, (attr, _) in _COLLECTIONS.items()}
     touched = set()
