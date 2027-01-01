@@ -490,6 +490,8 @@ def report_text(report: StoryChangeReport) -> str:
             required = ", ".join(topic.requires_inventory)
             detail = f" (benötigt: {required})" if required else ""
             labels.append(f"{action}: Gesprächsthema „{topic.topic_title}“{detail}")
+        elif isinstance(topic, Placement):
+            labels.append(f"{action}: {change.kind} {change.id} bei ({topic.x}, {topic.y})")
         else:
             labels.append(f"{action}: {change.kind} {change.id}")
     for removed in report.consolidated:

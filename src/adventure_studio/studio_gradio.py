@@ -342,6 +342,13 @@ def position_fields(raw: str, item_id: str) -> tuple[int, int]:
         return (position.x, position.y) if position else (0, 0)
 
 
+def position_context_label(raw: str, item_id: str) -> str:
+    if not item_id:
+        return ""
+    x,y=position_fields(raw,item_id)
+    return f"{item_id}: {x},{y}"
+
+
 def render_scene(raw: str, scene_id: str):
     from PIL import Image, ImageDraw
 
@@ -439,7 +446,7 @@ def make_app():
                 gr.update(**item_giver_fields(raw, item or "")),
                 gr.update(**item_reward_choice_fields(raw, item or "")),
                 *puzzle_editor(raw, puzzle or ""), *position_fields(raw, selected_object or ""),
-                safe_render_scene(raw, scene),
+                position_context_label(raw,selected_object or ""), safe_render_scene(raw, scene),
                 gr.update(choices=[(f"{n.speaker_id}: {n.text[:48]}", n.id) for n in dialogue_nodes],
                           value=node_id),
                 dialogue_line_fields(raw, node_id or ""),
@@ -485,7 +492,9 @@ def make_app():
             raise gr.Error("Wähle auch den Gegenstand, der am Rätsel benutzt wird.")
         return propose(change_puzzle, raw, puzzle_id, title, (key, *(carried or ())) if key else ())
 
-    def propose_position(raw, item_id, x, y, native_raw=None):
+    def propose_position(raw, item_id, x, y, native_raw=None, loaded=None):
+        if loaded != position_context_label(raw,item_id):
+            raise gr.Error("Bitte auf die geladenen Koordinaten des gewählten Objekts warten.")
         if x is None or y is None or int(x) != x or int(y) != y:
             raise gr.Error("Koordinaten müssen ganze Zahlen sein")
         if native_raw and any(h.id == item_id and h.authored_image_bounds for r in parse_document(native_raw).rooms for h in r.hotspots):
@@ -1410,6 +1419,7 @@ def make_app():
             preview = gr.Image(label="Raumvorschau (Hotspots markiert)", interactive=False)
             gr.Markdown("**Objekt platzieren:** Gegenstand auswählen und auf die Raumvorschau klicken. Die Position wird erst nach der Prüfung übernommen. Vollständig gestaltete Bildflächen werden im nativen Raumeditor positioniert.")
             position_item = gr.Dropdown(label="Sichtbares Objekt in dieser Szene", elem_id="story-position-item")
+            position_context = gr.Textbox(label="Geladenes Objekt und gespeicherte Position",interactive=False,elem_id="story-position-context")
             with gr.Row():
                 position_x = gr.Number(label="X (Pixel)", precision=0, elem_id="story-position-x")
                 position_y = gr.Number(label="Y (Pixel)", precision=0, elem_id="story-position-y")
@@ -3064,7 +3074,7 @@ def make_app():
 
         refreshed = [scene_select, item_select, puzzle_select, position_item, overview, scene_title,
                      scene_description, item_name, item_description, item_giver, item_reward_choice, puzzle_title, puzzle_key, puzzle_items,
-                     position_x, position_y, preview, dialogue_node_select, dialogue_text,
+                     position_x, position_y, position_context, preview, dialogue_node_select, dialogue_text,
                      dialogue_speaker,
                      catalog_summary, chapter_grid, scene_grid,
                      character_grid, item_grid, puzzle_grid, recipe_grid, dialogue_grid,
@@ -3087,12 +3097,15 @@ def make_app():
         def update_room_objects(raw, scene_id):
             choices = room_items(raw, scene_id)
             item_id = choices[0][1] if choices else None
-            return gr.update(choices=choices, value=item_id), *position_fields(raw, item_id or "")
+            return gr.update(choices=choices, value=item_id), *position_fields(raw, item_id or ""), position_context_label(raw,item_id or "")
+
+        def loaded_position(raw,item_id):
+            return (*position_fields(raw,item_id or ""),position_context_label(raw,item_id or ""))
 
         scene_select.input(update_room_objects, inputs=[state, scene_select],
-                            outputs=[position_item, position_x, position_y])
-        position_item.input(position_fields, inputs=[state, position_item],
-                             outputs=[position_x, position_y])
+                            outputs=[position_item, position_x, position_y, position_context],concurrency_id="story-position")
+        position_item.input(loaded_position, inputs=[state, position_item],
+                             outputs=[position_x, position_y, position_context],concurrency_id="story-position")
         preview.select(choose_pixel, inputs=[state, scene_select, position_item],
                        outputs=[position_x, position_y])
         item_select.input(item_fields, inputs=[state, item_select], outputs=[item_name, item_description])
@@ -3262,7 +3275,7 @@ def make_app():
         dialogue_extend.click(lambda *args: propose(extend_dialogue_choice, *args),
                               [state, dialogue_terminal_choice, dialogue_new_node_id,
                                dialogue_new_node_text, dialogue_new_speaker], [pending, report])
-        save_position.click(propose_position, [state, position_item, position_x, position_y, native_state],
+        save_position.click(propose_position, [state, position_item, position_x, position_y, native_state, position_context],
                             [pending, report])
         bind_ai_review(state, pending, refreshed, report, confirm, story_review_queue)
         confirm_button.click(confirm, [state, pending], [state, pending, *refreshed, report],

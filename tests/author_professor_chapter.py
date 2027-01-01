@@ -109,9 +109,9 @@ def author(source,output):
             def room(name):
                 select(p,"native-room",name)
                 expect(field("native-workspace-context")).to_have_value(name)
-            def confirm(control):
+            def confirm(control,detail=None):
                 click(control)
-                expect(story_report).to_have_value(re.compile("^VORSCHAU"))
+                expect(story_report).to_have_value(re.compile("^VORSCHAU"+(r"[\s\S]*"+re.escape(detail) if detail else "")))
                 p.get_by_role("button",name="Geprüfte Änderung jetzt übernehmen",exact=True).click()
                 expect(story_report).to_have_value(re.compile("^ÜBERNOMMEN"))
             if width==1440:
@@ -120,14 +120,19 @@ def author(source,output):
                 for room_id,obj,name,x,y in [(r,o,n,x,y) for r,o,n,x,y,*_ in PICKUPS]+[(r,o,n,ox,oy) for r,o,n,ox,oy,*_ in DECISIONS]:
                     select(p,"story-scene-select",ROOMS[room_id])
                     select(p,"story-position-item",name)
-                    for axis,value in zip(("x","y"),item_position(current,obj)):
+                    oldx,oldy=item_position(current,obj)
+                    expect(field("story-position-context")).to_have_value(f"{obj}: {oldx},{oldy}")
+                    for axis,value in (("x",oldx),("y",oldy)):
                         expect(field("story-position-"+axis)).to_have_value(str(value))
-                    fill("story-position-x",x);fill("story-position-y",y)
-                    confirm("story-position-save")
+                    field("story-position-x").fill(str(x));field("story-position-y").fill(str(y))
+                    expect(field("story-position-x")).to_have_value(str(x))
+                    expect(field("story-position-y")).to_have_value(str(y))
+                    confirm("story-position-save",f"placement {obj} bei ({x}, {y})")
                     current=change_position(current,obj,x,y).story_json
                     # Re-read the stored position through the ordinary form.
                     select(p,"story-scene-select",ROOMS[room_id])
                     select(p,"story-position-item",name)
+                    expect(field("story-position-context")).to_have_value(f"{obj}: {x},{y}")
                     expect(field("story-position-x")).to_have_value(str(x))
                     expect(field("story-position-y")).to_have_value(str(y))
                 select_studio_tab(p,"Dialogzeilen")
