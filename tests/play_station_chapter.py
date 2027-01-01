@@ -3,12 +3,12 @@
 Use actual painted pixels, costume silhouettes, native camera and state
 footprints. The old technical fixture probe stays unchanged.
 """
-import json, os, sys, time, subprocess, wave, shutil
+import json, os, sys, time, subprocess, wave, shutil, threading
 from pathlib import Path
 from zipfile import ZipFile
 from hashlib import sha256
 import numpy as np
-from PIL import ImageGrab
+from PIL import Image, ImageGrab
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.scumm_dialogue_probe import _click,_walk_click,_push_terminal
 from adventure_studio.scumm_save_load_probe import open_native_global_menu,verify_global_menu_ready,verify_save_menu_open
@@ -92,7 +92,7 @@ class ArtWitness:
         frames=[f for f in c.frames if not signal_only or f.id.endswith("Signal")]
         # At a known goal allow the exact anchor and normal native rounding;
         # during motion scan the viewport at two-pixel intervals.
-        positions=np.arange(max(10,goal-left-3),min(W-9,goal-left+4)) if goal is not None else np.arange(10,W-9,2)
+        positions=np.arange(max(10,goal-left-3),min(W-9,goal-left+4)) if goal is not None else np.arange(10,W-9)
         if not len(positions):return None
         best=None
         for f in frames:
@@ -189,6 +189,27 @@ def play(archive,output,skip,checkpoint=None):
     def read_audio(start,end=None):
         with pcm.open("rb") as f:f.seek(start);return f.read((pcm.stat().st_size if end is None else end)-start)
     def audio_mark():return pcm.stat().st_size//FRAME*FRAME if pcm.exists() else 0
+    def start_trace():
+        # Actual actors traverse the painted room in under two seconds.
+        # Acquire independently of input helper sleeps / image matching.
+        started=time.monotonic();frames=[];stop=threading.Event();errors=[]
+        def sample():
+            try:
+                while not stop.is_set():
+                    frame=ImageGrab.grab(xdisplay=os.environ["DISPLAY"])
+                    im=np.asarray(frame.convert("RGB"),dtype=np.int16)[TOP:TOP+2*H:2,LEFT:LEFT+2*W:2].copy()
+                    frames.append((time.monotonic()-started,audio_mark(),im))
+                    stop.wait(.035)
+            except BaseException as e:errors.append(e)
+        thread=threading.Thread(target=sample,daemon=True);thread.start()
+        return started,frames,stop,thread,errors
+    def stop_trace(trace):
+        _,frames,stop,thread,errors=trace
+        stop.set();thread.join(timeout=5)
+        assert not thread.is_alive() and not errors,errors
+        return frames
+    def trace_png(im,name):
+        Image.fromarray(im.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/f"scummvm-{name}.png",compress_level=1)
     def peak(start,end=None):
         s=np.frombuffer(read_audio(start,end),"<i2").astype(float)
         return max((np.std(s[i:i+4096]) for i in range(0,len(s)-4095,4096)),default=0.)
@@ -219,22 +240,37 @@ def play(archive,output,skip,checkpoint=None):
                     return w.in_room(im,"Service") and w.object_state(im,"AlarmPanel",1) and w.object_state(im,"StatusPanel",1) and w.actor(im,"SpeakerTechnician",goal=32) and w.actor(im,"SpeakerRobot",goal=288)
                 wait("service-original-actors",ready)
                 push("StatusPanel");hold("ack-before-alarm-denied",ready,3)
-                baseline=audio_mark();time.sleep(1);alarm_start=audio_mark();push("AlarmPanel")
-                sent=False;ack=False;motion=False;masked=set();trace_start=time.monotonic()
-                while time.monotonic()-trace_start<22:
-                    im=capture(f"alarm-{len(report['actor_trace']):03d}")
+                baseline=audio_mark();time.sleep(1);alarm_start=audio_mark()
+                trace=start_trace()
+                sent=False;ack=False;motion=False;masked=set()
+                try:
+                    push("AlarmPanel")
+                    deadline=time.monotonic()+15
+                    while time.monotonic()<deadline:
+                        if not trace[1]:time.sleep(.02);continue
+                        _,_,im=trace[1][-1]
+                        alarm=w.object_state(im,"AlarmPanel",0);ack=w.object_state(im,"StatusPanel",0)
+                        if alarm and not sent:push("StatusPanel");sent=True
+                        if sent and ack and w.actor(im,"SpeakerTechnician",goal=264) and w.actor(im,"SpeakerRobot",goal=56):
+                            capture("alarm-settled");break
+                        time.sleep(.04)
+                finally:frames=stop_trace(trace)
+                alarm_end=audio_mark()
+                for seconds,offset,im in frames:
+                    if not w.object_state(im,"AlarmPanel",0):continue
                     tech=w.actor(im,"SpeakerTechnician");robot=w.actor(im,"SpeakerRobot")
                     alarm=w.object_state(im,"AlarmPanel",0);ack=w.object_state(im,"StatusPanel",0)
-                    row={"seconds":round(time.monotonic()-trace_start,3),"tech":tech,"robot":robot,"alarm":alarm,"ack":ack}
-                    report["actor_trace"].append(row)
+                    row={"seconds":round(seconds,3),"tech":tech,"robot":robot,"alarm":alarm,"ack":ack}
+                    i=len(report["actor_trace"]);report["actor_trace"].append(row)
+                    informative=False
                     for name,actor in (("tech",tech),("robot",robot)):
-                        if actor and actor["concealed"]>10 and actor["paint_intact"]>.72:masked.add(name)
-                    if tech and robot and 42<tech["x"]<254 and 66<robot["x"]<278:motion=True
-                    if alarm and not sent:push("StatusPanel");sent=True
-                    if sent and ack and tech and robot and abs(tech["x"]-264)<=5 and abs(robot["x"]-56)<=5:break
-                    time.sleep(.08)
+                        if actor and actor["concealed"]>10 and actor["paint_intact"]>.72:
+                            masked.add(name);informative=True
+                    if tech and robot and 42<tech["x"]<254 and 66<robot["x"]<278:
+                        motion=True;informative=True
+                    if informative:trace_png(im,f"alarm-motion-{i:03d}")
                 assert sent and ack and motion and masked, "No actual simultaneous moving NPCs, painted masking or interactive acknowledgement"
-                alarm_end=audio_mark();assert peak(alarm_start,alarm_end)>peak(baseline,alarm_start)+120,"Native alarm silent"
+                assert peak(alarm_start,alarm_end)>peak(baseline,alarm_start)+120,"Native alarm silent"
                 audio_file("alarm",alarm_start,alarm_end)
                 report["native_independent_actors_and_foreground"]=sorted(masked)
                 pickup("Relay","Service")
@@ -295,27 +331,39 @@ def play(archive,output,skip,checkpoint=None):
             # Original finite room MIDI entry theme must finish before the
             # independently authored VOC and MIDI phases of the evacuation.
             time.sleep(9);baseline=audio_mark();time.sleep(1.5);cut_start=audio_mark()
-            push("EvacuationPanel")
+            trace=start_trace()
             gesture=None;escaped=False;moving=0;observations=report["evacuation_trace"];when=time.monotonic()
-            while time.monotonic()-when<65:
-                im=capture(f"evacuation-{len(observations):03d}")
-                left=w.camera(im,"Airlock");actor=None
+            try:
+                push("EvacuationPanel")
+                while time.monotonic()-when<65:
+                    if not trace[1]:time.sleep(.02);continue
+                    seconds,offset,im=trace[1][-1]
+                    left=w.camera(im,"Airlock")
+                    if left==312:
+                        signal=w.actor(im,"SpeakerPilot",left,goal=496,signal_only=True)
+                        if signal:
+                            row={"seconds":round(seconds,3),"camera":472,"pilot":signal,"pcm":offset}
+                            if gesture is None:gesture=row;capture("pilot-signal-in-rescue-bay")
+                            elif skip and not escaped and row["seconds"]-gesture["seconds"]>=1.5:
+                                subprocess.run(["xdotool","key","Escape"],check=True);escaped=True
+                    if left==0 and w.object_state(im,"EvacuationPanel",0) and w.actor(im,"SpeakerPilot",goal=216):
+                        finish={"seconds":round(seconds,3),"pcm":offset};capture("pilot-returned");break
+                    time.sleep(.04)
+                else:raise AssertionError("Native evacuation did not return to same camera/ready state")
+            finally:frames=stop_trace(trace)
+            for seconds,offset,frame in frames:
+                left=w.camera(frame,"Airlock");actor=None
                 if left is not None:
-                    actor=w.actor(im,"SpeakerPilot",left,goal=496 if left==312 else None)
-                    if actor and 180<actor["x"]<440 and 0<left<300:moving+=1
-                row={"seconds":round(time.monotonic()-when,3),"camera":None if left is None else left+160,
-                     "pilot":actor,"pcm":audio_mark()}
+                    if 0<left<312:
+                        actor=w.actor(frame,"SpeakerPilot",left)
+                    elif left==312:
+                        actor=w.actor(frame,"SpeakerPilot",left,goal=496)
+                    else:
+                        actor=w.actor(frame,"SpeakerPilot",goal=216) or w.actor(frame,"SpeakerPilot",goal=104)
+                    if actor and 180<actor["x"]<440 and 0<left<300:
+                        moving+=1;trace_png(frame,f"evacuation-motion-{moving:03d}")
+                row={"seconds":round(seconds,3),"camera":None if left is None else left+160,"pilot":actor,"pcm":offset}
                 observations.append(row)
-                if left==312:
-                    signal=w.actor(im,"SpeakerPilot",left,goal=496,signal_only=True)
-                    if signal:
-                        if gesture is None:gesture=row;capture("pilot-signal-in-rescue-bay")
-                        elif skip and not escaped and row["seconds"]-gesture["seconds"]>=1.5:
-                            subprocess.run(["xdotool","key","Escape"],check=True);escaped=True
-                if left==0 and w.object_state(im,"EvacuationPanel",0) and w.actor(im,"SpeakerPilot",goal=216):
-                    finish=row;break
-                time.sleep(.08)
-            else:raise AssertionError("Native evacuation did not return to same camera/ready state")
             assert gesture and moving>=2 and escaped==skip, "Missing actual camera follow, signal gesture or active Escape"
             # Capture observed VOC and subsequent independent MIDI time spans.
             signal_end=next((x for x in reversed(observations) if x["seconds"]<=gesture["seconds"]-2),None)
