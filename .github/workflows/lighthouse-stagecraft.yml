@@ -1,13 +1,17 @@
 name: Leuchtturm Spielabnahme
 on:
   push:
-    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art, plan/lighthouse-named-gesture, plan/lighthouse-scene-block, plan/lighthouse-crafting-chain, plan/lighthouse-new-room, plan/lighthouse-room-ambience, plan/lighthouse-new-project, plan/lighthouse-hero-sheet, plan/lighthouse-fenna-skin]
+    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art, plan/lighthouse-named-gesture, plan/lighthouse-scene-block, plan/lighthouse-crafting-chain, plan/lighthouse-new-room, plan/lighthouse-room-ambience, plan/lighthouse-new-project, plan/lighthouse-hero-sheet, plan/lighthouse-fenna-skin, plan/lighthouse-presentation]
     paths:
       - 'examples/build_lighthouse*.py'
       - 'examples/lighthouse_chapter/*.py'
       - 'examples/lighthouse_chapter/*.png'
       - 'examples/lighthouse_chapter/*.gz'
       - 'src/adventure_studio/scumm_assets.py'
+      - 'src/adventure_studio/scumm_verb_presentation.py'
+      - 'src/adventure_studio/studio_custom_verb_controls.py'
+      - 'src/adventure_studio/studio_project.py'
+      - 'tests/test_classic_action_labels.py'
       - 'src/adventure_studio/scumm_bootstrap.py'
       - 'src/adventure_studio/scumm_toolchain.py'
       - 'src/adventure_studio/scumm_game_state_sample.py'
@@ -153,6 +157,14 @@ jobs:
           run-id: 52316137664
           github-token: ${{ github.token }}
           path: /tmp/lighthouse-import
+      - name: Retrieve the accepted Lighthouse chapter with both original figures
+        if: github.ref_name == 'plan/lighthouse-presentation'
+        uses: actions/download-artifact@v4
+        with:
+          name: Das Geheimnis des Leuchtturms
+          run-id: 52319366848
+          github-token: ${{ github.token }}
+          path: /tmp/lighthouse-import
       - name: Install local speaker model for the ordinary authoring acceptance
         if: github.ref_name == 'plan/lighthouse-authoring'
         run: |
@@ -237,6 +249,13 @@ jobs:
             test -n "$source"
             echo "02104d592c006b2b09e1822abfd6bff0bcc716373a46443627609a6f4eefe9f4  $source" | sha256sum -c
             python tests/skin_lighthouse_chapter.py "$source" /tmp/lighthouse-export
+          elif [[ "${GITHUB_REF_NAME}" == plan/lighthouse-presentation ]]; then
+            python -m unittest discover -s tests -p test_classic_action_labels.py
+            python -m unittest discover -s tests -p test_v6_playfield_bounds.py
+            source=$(find /tmp/lighthouse-import -name 'das-geheimnis-des-leuchtturms.studio.json' -print -quit)
+            test -n "$source"
+            echo "53fcbe0d0a592d29afcc5e06258e5aad030d7caf66b97a41723e3efcf0ea18d6  $source" | sha256sum -c
+            python tests/present_lighthouse_chapter.py "$source" /tmp/lighthouse-export
           else
             python examples/build_lighthouse_chapter.py /tmp/lighthouse-project
             python tests/check_lighthouse_chapter.py /tmp/lighthouse-project/das-geheimnis-des-leuchtturms.studio.json /tmp/lighthouse-export

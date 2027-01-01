@@ -9,11 +9,32 @@ from .scumm_custom_verbs import action_label_key
 from .story_localization import put_action_label
 
 from .scumm_project import INTERACTION_SEQUENCE_CHOICES, canonical_json, parse_document
-from .scumm_verb_presentation import SCREEN_VERBS, key_for_form, key_from_form
+from .scumm_verb_presentation import (SCREEN_VERBS, CLASSIC_ACTION_NAMES, GERMAN_CLASSIC_ACTION_NAMES,
+                                     classic_action_names, key_for_form, key_from_form)
 from .studio_sequences import remove_custom_verb, save_custom_verb, sequence_choices
 
 
 def build_custom_verb_controls(gr):
+    with gr.Accordion("Klassische Aktionsleiste: Startbeschriftungen", open=False,
+                      elem_id="studio-classic-actions"):
+        gr.Markdown("Die neun sichtbaren Aktionen und Geh-zu werden beim Spielstart "
+                    "beschriftet. Kurze Namen für die feste 320-Pixel-Leiste verwenden. "
+                    "Die klassische Menüschrift unterstützt ASCII (ae, oe, ue); "
+                    "spätere Aktionsänderungen bleiben erhalten.")
+        with gr.Row():
+            german_names = gr.Button("Deutsche Kurzbeschriftungen", elem_id="studio-classic-german")
+            default_names = gr.Button("Englische Standardbeschriftungen", elem_id="studio-classic-default")
+        names = {}
+        for group in (("Give", "PickUp", "Use"), ("Open", "LookAt", "Push"), ("Close", "TalkTo", "Pull"),
+                      ("WalkTo",)):
+            with gr.Row():
+                for verb in group:
+                    names[verb] = gr.Textbox(label=SCREEN_VERBS.get(verb, "Gehen (Aktionszeile)"),
+                                             value=CLASSIC_ACTION_NAMES[verb], elem_id="classic-action-" + verb)
+        save_classic = gr.Button("Startbeschriftungen übernehmen", variant="primary",
+                                 elem_id="studio-classic-save")
+        classic_report = gr.Textbox(label="Gespeicherte Aktionsleiste", interactive=False,
+                                    elem_id="studio-classic-status")
     with gr.Group(elem_id="studio-custom-verbs"):
         gr.Markdown("### Eigene Spielaktionen\n"
                     "Eine zusätzliche Aktion anzeigen, zum Beispiel „Scannen“. "
@@ -75,7 +96,9 @@ def build_custom_verb_controls(gr):
         classic = [(10, 156, "Give"), (50, 156, "Pick up"), (100, 156, "Use"),
                    (10, 170, "Open"), (50, 170, "Look at"), (100, 170, "Push"),
                    (10, 184, "Close"), (50, 184, "Talk to"), (100, 184, "Pull")]
-        labels = [*((xx, yy, caption, "start") for xx, yy, caption in classic),
+        actual = classic_action_names(parse_document(raw).classic_action_labels if raw else ())
+        names_by_default = {default: actual[verb] for verb, default in CLASSIC_ACTION_NAMES.items()}
+        labels = [*((xx, yy, names_by_default[caption], "start") for xx, yy, caption in classic),
                   *((verb.x, verb.y, verb.label, "middle" if verb.centered else "start")
                     for verb in verb_list(raw) if verb.id != identifier)]
         marks = [f'<text x="{xx}" y="{yy-144+7}" text-anchor="{align}" fill="#bbb">{escape(caption)}</text>'
@@ -93,6 +116,31 @@ def build_custom_verb_controls(gr):
                 '<text x="202" y="26" fill="#818d9a" font-size="8">Inventarbereich</text></svg>')
 
     def bind(native, action, sequence, translation_file):
+        classic_fields = list(names.values())
+
+        def load_classic(raw):
+            values = classic_action_names(parse_document(raw).classic_action_labels if raw else ())
+            return tuple(values[verb] for verb in names)
+
+        def store_classic(raw, *values):
+            if not raw:
+                raise gr.Error("Öffne zuerst ein Studio-Projekt.")
+            # Keep the legacy project unchanged when all original names are used.
+            overrides = tuple((verb, value.strip()) for verb, value in zip(names, values)
+                              if value.strip() != CLASSIC_ACTION_NAMES[verb])
+            try:
+                result = canonical_json(replace(parse_document(raw), classic_action_labels=overrides))
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+            return result, "Startbeschriftungen gespeichert."
+
+        native.change(load_classic, [native], classic_fields, queue=False, show_progress="hidden")
+        german_names.click(lambda: tuple(GERMAN_CLASSIC_ACTION_NAMES[verb] for verb in names),
+                           [], classic_fields, queue=False)
+        default_names.click(lambda: tuple(CLASSIC_ACTION_NAMES[verb] for verb in names),
+                            [], classic_fields, queue=False)
+        save_classic.click(store_classic, [native, *classic_fields], [native, classic_report],
+                           concurrency_id="native-step-editor", concurrency_limit=1)
         def read_catalog(path):
             return parse_catalog(Path(path).read_text(encoding="utf-8")) if path else None
 

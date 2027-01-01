@@ -4707,6 +4707,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        starting_inventory_owners=native.starting_inventory_owners,
                        cursor_appearance=native.cursor_appearance,
                        verb_icons=native.verb_icons, custom_verbs=native.custom_verbs,
+                       classic_action_labels=native.classic_action_labels,
                        cursor_action_order=native.cursor_action_order,
                        shared_room_routes=native.shared_room_routes,
                        state_lists=native.state_lists, state_grids=native.state_grids,

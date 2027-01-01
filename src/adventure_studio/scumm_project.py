@@ -1209,6 +1209,7 @@ class GameDocument:
     checkpoint_music_modes: tuple[tuple[int, str], ...] = ()
     alternate_charset: NativeCharsetAssignment | None = None
     music_groups: tuple[MusicGroup, ...] = ()
+    classic_action_labels: tuple[tuple[str, str], ...] = ()
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -1765,6 +1766,8 @@ def document_dict(document: GameDocument) -> dict:
                            for icon in sorted(document.verb_icons, key=lambda x: x.verb)]}
            if document.verb_icons else {}),
         **({"cursor_action_order": list(document.cursor_action_order)} if document.cursor_action_order else {}),
+        **({"classic_action_labels": [list(item) for item in document.classic_action_labels]}
+           if document.classic_action_labels else {}),
         **({"custom_verbs": [{"id": verb.id, "label": verb.label, "x": verb.x, "y": verb.y,
                               **({"key": verb.key} if verb.key is not None else {}),
                               **({"centered": True} if verb.centered else {}),
@@ -2062,6 +2065,8 @@ def _validate_document(document: GameDocument) -> None:
         assigned.add(item)
     if document.cursor_appearance is not None and not isinstance(document.cursor_appearance, CursorAppearance):
         raise ValueError("Ungültige Zeigergrafik.")
+    from .scumm_verb_presentation import validate_classic_action_labels
+    validate_classic_action_labels(document.classic_action_labels)
     validate_custom_verbs(document.custom_verbs)
     validate_cursor_action_order(document.cursor_action_order, tuple(verb.id for verb in document.custom_verbs))
 
@@ -4394,7 +4399,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "alternate_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners", "object_classes", "named_calculations", "checkpoint_music_modes", "music_groups"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "alternate_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners", "object_classes", "named_calculations", "checkpoint_music_modes", "music_groups", "classic_action_labels"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -5073,6 +5078,9 @@ def parse_document(source: str) -> GameDocument:
         raise ValueError("Benannte Musikgruppen müssen eine Liste sein.")
     music_groups = tuple(MusicGroup(**_only(item, class_fields, class_fields))
                          for item in raw_music_groups)
+    raw_classic_labels = data.get("classic_action_labels", [])
+    if not isinstance(raw_classic_labels, list) or any(not isinstance(item, list) for item in raw_classic_labels):
+        raise ValueError("Ungültige klassische Spielaktionsbeschriftungen.")
     document = GameDocument(data["id"], tuple(rooms), tuple(costumes), tuple(actors),
                             tuple(animation_rules), tuple(animation_inputs), tuple(animation_triggers),
                             tuple(interaction_sequences), tuple(music_assets), tuple(sound_assets),
@@ -5085,7 +5093,7 @@ def parse_document(source: str) -> GameDocument:
                             tuple(cursor_action_order), tuple(starting_inventory), tuple(sorted(owners.items())),
                             object_classes, tuple(named_calculations), checkpoint_modes,
                             decode_charset_assignment(data["alternate_charset"]) if "alternate_charset" in data else None,
-                            music_groups)
+                            music_groups, tuple(tuple(item) for item in raw_classic_labels))
     _validate_document(document)
     return document
 

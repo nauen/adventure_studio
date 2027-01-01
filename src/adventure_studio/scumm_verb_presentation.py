@@ -16,6 +16,54 @@ SCREEN_VERBS = {
     "LookAt": "Ansehen", "Push": "Drücken", "Close": "Schließen", "TalkTo": "Sprechen",
     "Pull": "Ziehen",
 }
+# Initial names use the existing Road GUI charset and positions.  They are
+# independent of voice language, per-language catalogs and later script renames.
+CLASSIC_ACTION_NAMES = {
+    "WalkTo": "Walk to", "Give": "Give", "PickUp": "Pick up", "Use": "Use",
+    "Open": "Open", "LookAt": "Look at", "Push": "Push", "Close": "Close",
+    "TalkTo": "Talk to", "Pull": "Pull",
+}
+GERMAN_CLASSIC_ACTION_NAMES = {
+    "WalkTo": "Geh zu", "Give": "Gib", "PickUp": "Nimm", "Use": "Nutze",
+    "Open": "Auf", "LookAt": "Schau", "Push": "Drueck", "Close": "Zu",
+    "TalkTo": "Rede", "Pull": "Zieh",
+}
+
+
+def validate_classic_action_labels(labels):
+    if not isinstance(labels, tuple):
+        raise ValueError("Spielaktionsbeschriftungen brauchen gültige Zuordnungen.")
+    seen = set()
+    for entry in labels:
+        if not isinstance(entry, tuple) or len(entry) != 2:
+            raise ValueError("Bitte eine klassische Aktion und ihre Beschriftung angeben.")
+        verb, label = entry
+        if not isinstance(verb, str) or verb not in CLASSIC_ACTION_NAMES or verb in seen:
+            raise ValueError("Jede klassische Aktion kann genau eine Startbeschriftung haben.")
+        if not isinstance(label, str) or not label.strip() or any(not 32 <= ord(ch) < 127 for ch in label):
+            raise ValueError("Die klassische Menüschrift benötigt druckbare ASCII-Zeichen (z. B. ae, oe, ue).")
+        room_notice_literal(label)
+        seen.add(verb)
+
+
+def classic_action_names(labels=()):
+    return {**CLASSIC_ACTION_NAMES, **dict(labels)}
+
+
+def install_classic_action_labels(source, labels):
+    """Replace only the original startup name, before any icon aliases."""
+    validate_classic_action_labels(labels)
+    for verb, label in labels:
+        marker = (f"        setCurrentVerb({verb});\n"
+                  f"        initVerb();\n"
+                  f'        setVerbName("{CLASSIC_ACTION_NAMES[verb]}");')
+        if source.count(marker) != 1:
+            raise ValueError(f"Native Startbeschriftung für {verb} nicht eindeutig.")
+        source = source.replace(marker, marker[:marker.index("setVerbName(")]
+                                + f"setVerbName({room_notice_literal(label)});", 1)
+    return source
+
+
 FALLBACK_GAME_VERBS = {verb: label for verb, label in SCREEN_VERBS.items() if verb != "PickUp"}
 VERB_AVAILABILITY_LABELS = {"available": "Anklickbar", "disabled": "Sichtbar, aber gesperrt",
                             "hidden": "Ausgeblendet"}

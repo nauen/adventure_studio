@@ -552,7 +552,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                   for sequence in document.interaction_sequences for step in sequence.steps)
     if track_verb_availability:
         bootstrap, header = inject_classic_verb_availability(bootstrap, header)
-    from .scumm_verb_presentation import install_verb_graphics, install_verb_icon_objects, verb_icon_object
+    from .scumm_verb_presentation import (install_classic_action_labels, install_verb_graphics,
+                                          install_verb_icon_objects, verb_icon_object)
+    bootstrap = install_classic_action_labels(bootstrap, document.classic_action_labels)
     verb_icons = {binding.verb: binding.item_id for binding in document.verb_icons}
     bootstrap, header = install_verb_graphics(
         bootstrap, header, {verb: verb_icon_object(item_id) for verb, item_id in verb_icons.items()})
