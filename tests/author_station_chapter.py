@@ -288,8 +288,7 @@ def author(source,output,resume=False):
                 expect(field("native-ego-current")).to_have_value("StationHero")
                 raw=expected.project
                 print("Complete original moving character",name,expected.count,expected.colors,flush=True)
-                checkpoint(f"station-costume-{name}-authoring.studio.json")
-            saved=checkpoint(saved.name)
+                checkpoint(saved.name if name==M["crew"][-1][0] else f"station-costume-{name}-authoring.studio.json")
             final=parse_document(compose_story_project(story,raw))
             assert final.ego_costume=="StationHero"
             assert len(final.interaction_sequences)==len(original.interaction_sequences)

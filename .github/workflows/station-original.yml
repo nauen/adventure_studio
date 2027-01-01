@@ -6,6 +6,7 @@ on:
       - 'examples/station_chapter/**'
       - 'src/adventure_studio/**'
       - 'tests/author_station_chapter.py'
+      - 'tests/finish_station_chapter.py'
       - 'tests/play_station_chapter.py'
       - '.github/workflows/station-original.yml'
   workflow_dispatch:
@@ -42,14 +43,14 @@ jobs:
           run-id: 50191114197
           github-token: ${{ github.token }}
           path: /tmp/station-import
-      - name: Retrieve actual prior ordinary Studio navigation checkpoint
+      - name: Retrieve complete actual ordinary Studio authoring checkpoint
         uses: actions/download-artifact@v4
         with:
           name: Station 7 Studio-Autorenbelege
-          run-id: 53105082180
+          run-id: 53108699943
           github-token: ${{ github.token }}
           path: /tmp/station-checkpoint
-      - name: Existing hero workflow regression and ordinary authoring
+      - name: Reopen actual completed authoring and export on desktop and mobile
         env:
           ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
           GRADIO_ANALYTICS_ENABLED: 'False'
@@ -62,10 +63,10 @@ jobs:
           test -n "$source"
           echo "46638280425e2a39b79a3d6d9837af7b658601aca8564159e1c7a9f82e84ae88  $source" | sha256sum -c
           (cd examples/station_chapter && sha256sum -c authoring-inputs.sha256)
-          checkpoint=$(find /tmp/station-checkpoint -name 'station-navigation-authoring.studio.json' -print -quit)
+          checkpoint=$(find /tmp/station-checkpoint -name 'station-costume-StationPilotCostume-authoring.studio.json' -print -quit)
           test -n "$checkpoint"
-          echo "db4e52d088323a525cebc77f8ac57380bfb5b7197c431b0361948cca437c9900  $checkpoint" | sha256sum -c
-          python tests/author_station_chapter.py "$checkpoint" /tmp/station-export resume
+          echo "4810035f800ac111e0e7df9c10440b4ff2c09bf50ab57e2d97082bfe41dc9dc8  $checkpoint" | sha256sum -c
+          python tests/finish_station_chapter.py "$source" "$checkpoint" /tmp/station-export
       - name: Retain the exact ordinary Studio export
         uses: actions/upload-artifact@v4
         with:
