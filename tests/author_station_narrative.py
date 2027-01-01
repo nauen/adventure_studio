@@ -136,15 +136,29 @@ def author(source,output,assets,stage="start"):
                             160,18,"center",row["text"],text_right=304)
                     expect(field("native-action-steps")).to_have_value(re.compile(re.escape(row["text"])))
                     print("Native readable spoken step:",identity,flush=True)
+                path,raw=checkpoint("station-spoken-authoring.studio.json",story,raw)
+                open_project(path);native_tab()
                 p.get_by_text("Rückmeldungen zu diesem Gegenstand",exact=True).click()
                 for row in manifest["feedback"]:
                     choose_room(row["room"]);select(p,"native-hotspot",row["object"])
-                    expect(field("object-pickup-text")).to_be_visible()
-                    fill("object-pickup-text",row["pickup"] or "")
-                    fill("object-use-miss-text",row["miss"] or "")
+                    # Non-pickable controls correctly disable the pickup
+                    # field. Edit only applicable feedback, not disabled text.
+                    take=field("object-pickup-text");miss=field("object-use-miss-text")
+                    expect(take).to_be_visible();expect(miss).to_be_visible()
+                    if row["pickup"] is not None:
+                        expect(take).to_be_editable();fill("object-pickup-text",row["pickup"])
+                    else:
+                        expect(take).to_have_value("")
+                    if row["miss"] is not None:
+                        expect(miss).to_be_editable();fill("object-use-miss-text",row["miss"])
+                    else:
+                        expect(miss).to_have_value("")
                     click("object-feedback-save")
                     expect(field("native-project-report")).to_have_value(re.compile("^Objektrückmeldungen gespeichert"))
                     raw=author_object_feedback(raw,row["room"],row["object"],row["pickup"],row["miss"])
+                    print("Actual feedback:",row["object"],flush=True)
+                path,raw=checkpoint("station-feedback-authoring.studio.json",story,raw)
+                open_project(path);native_tab()
                 # A once-per-game opening notice is a speakerless status, not
                 # a spoken line. Every actual character line is voiced below.
                 choose_room("Control")
