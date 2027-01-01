@@ -1097,20 +1097,47 @@ Ein eigenständiges kleines Zweiraum-Autorenbeispiel, keine Behauptung
 eines vollständigen vierten Referenzadventures, eines kostenpflichtigen
 Live-Anbieteraufrufs oder eines ungeführten Ersttests.
 
-**Nächstes Paket – benannte Originalfigur aus einem editierbaren
-Studio-Projekt übernehmen (zusammenhängender Figurenworkflow).**
-Beim Sternzeichen konnte die vorhandene Spielfigur direkt mit der
-Projektvorlage wiederverwendet werden. Für Fenna musste dagegen im
-tatsächlichen vorhandenen kompilierten Spiel zuerst COST 2 und die richtige
-Einsatzraumpalette identifiziert werden. Diesen erforderlichen Zwischenweg
-für vorhandene editierbare Studio-Projekte beseitigen. Im normalen
-Figureneditor ein eigenes Studio-Projekt öffnen, die benannte Original-
-Costume mit allen vorhandenen Posen, Ankern und Animationsspuren prüfen
-und gezielt in das aktuelle Projekt kopieren; bestehende Actor-Positionen
-und Dialogbindungen bleiben erhalten. Den realen neuen Autorenweg im
-Studio mit der Originalfigur und einem vollständig gespielten
-Referenzexport belegen, vorhandene native Kostüm-Recovery für Projekte
-ohne editierbare Quelle beibehalten.
+**Autorenpaket – benannte Originalfigur aus einem editierbaren Studio-Projekt (#1077, abgenommen).**
+Der normale Figureneditor übernimmt eine gezielt ausgewählte Originalfigur
+aus einem anderen editierbaren Studio-Projekt, ohne COST-Ressource und
+Einsatzraumpalette identifizieren zu müssen. Vorschau, neuer eindeutiger
+Name, optionale Actor-Zuordnung und ausdrückliche Übernahme; Quelle und
+Ziel bleiben vor Übernahme unverändert. Posen, Anker, Richtungen,
+Bildfolgen und benannte Gruppen werden verlustfrei kopiert. Der reguläre
+native Recovery-Weg bleibt für nicht editierbare Spielpakete erhalten.
+
+[Modelltests](https://github.com/nauen/adventure_studio/actions/runs/53190284909/job/164713834383)
+und [normales Studio](https://github.com/nauen/adventure_studio/actions/runs/53190284909/job/164714039508):
+Fenna aus dem abgenommenen Leuchtturm (#1065) mit allen 34 Frames und zehn
+Originalgruppen als FennaLeuchtturm ins unabhängige Sternzeichen kopiert,
+bestehende Position und Dialogzuordnung erhalten. Die reale, ausdrücklich
+geprüfte Anpassung genau einer Kostümfarbe löste den nativen Palettenkonflikt;
+alle übrigen Grafiken und vorhandenen Spielinhalte blieben unverändert.
+Im normalen Dialogeditor die Originalgeste KeyTalk zugeordnet, gespeichert,
+wieder geöffnet und am Desktop und bei 430 px bytegleich exportiert.
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53192450557/job/164720707471)
+spielte exakt dieses ZIP bis zum regulären Ende: vier verschiedene
+Originalgesten key0, key1, key2, key2M in tatsächlicher Aufnahme,
+hörbare Stimme, lesbarer Dialog, Kurbelübergabe danach, gemalte
+Türöffnung, zwei kontinuierliche Raumkulissen und sichtbarer Komet.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53190284909/artifacts/18421547951)
+· [Studio-Belege](https://github.com/nauen/adventure_studio/actions/runs/53190284909/artifacts/18420894904)
+· [Native Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53192450557/artifacts/18422693572).
+Projekt-SHA256 `09bd665bbd5452141876645ad9aababc9f9b5c267c71c984e77f9cdff240f365`;
+Spiel-ZIP `d65ac8e4e21e648c6b700b329ad5f41a1dd772038b3de7e7fa9ac628fbd8b51b`.
+Autorentest am Produktstand b7d2e3576a371518d500f8dd6e8c2f84262c86eb;
+nativer Zeuge am Stand 857cb45a5e97411391a6ec250bb1dc9c45cd9389
+mit ausschließlich geänderter Testaufzeichnung und exakten Artefakthashes.
+
+**Nächstes Paket – Story-geführte Originalobjekte und gemalte Rätselzustände.**
+Beim tatsächlichen Sternzeichen waren neue Räume schon aus geprüften
+Story-Bildaufträgen bebilderbar. Inventar- und Zustandsbilder benötigten
+noch die manuelle Aufbereitung der hochauflösenden Originalvorlagen.
+Den normalen Autorenweg vom konkreten Story-Objekt über einen Bildauftrag,
+geprüfte Originalvorlage und passende native Bildfläche bis zum
+tatsächlich sichtbaren Inventar-/Rätselzustand zusammenhängend prüfen und
+einen erforderlichen externen technischen Zwischenweg beseitigen; bestehende
+Raumgrafik, Palette, Objektgeometrie und Verknüpfungen schützen.
 
 **Gesamtprodukt: vom neuen Projekt zum gleichwertig
 gestalteten mehrraumigen Adventure.** Die drei Originalkapitel als konkrete

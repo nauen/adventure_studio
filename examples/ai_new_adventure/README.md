@@ -3,19 +3,46 @@
 Ein kleines unabhängiges Point-and-Click-Autorenbeispiel: Mara muss mit
 Fennas Hilfe das Bergobservatorium vor dem Wolkenbruch wieder öffnen
 und den seltenen Kometen beobachten. Zwei original illustrierte,
-begehbare Räume, animierte Originalfiguren, Kurbel und Sternscheibe,
-gemalte Rätselzustände, zwei originale 48-Sekunden-Raumkulissen und
+begehbare Räume, animierte Originalfiguren, eigene Raumkulissen und
 deutsche synthetische Fenna-Stimme.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53186806613/artifacts/18420672768)** ·
-[Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53186806613/artifacts/18419958049) · [Studio-Bildaufträge](https://github.com/nauen/adventure_studio/actions/runs/53180091682/artifacts/18418301839) ·
-[Raumgestaltung](https://github.com/nauen/adventure_studio/actions/runs/53180091682/artifacts/18418391074) · [Figuren und Ton](https://github.com/nauen/adventure_studio/actions/runs/53184540870/artifacts/18418953652) ·
-[Paletten- und Stimmbelege](https://github.com/nauen/adventure_studio/actions/runs/53186806613/artifacts/18421030750).
+**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53190284909/artifacts/18421547951)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
 in ScummVM auswählen; die gemeinsam gelieferten nativen Dateien
 nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
+
+<details>
+<summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>
+
+## Aktuelle Fassung (#1077)
+
+- [Studio-Übernahme](https://github.com/nauen/adventure_studio/actions/runs/53190284909/job/164714039508):
+  Original-Fenna aus dem editierbaren Leuchtturm-Projekt mit 34 Posen und
+  zehn vollständigen benannten Animationsgruppen übernommen, geprüft,
+  Ziel-Actor beibehalten, eine Kostümfarbe passend zur Zielpalette
+  angepasst, benannte Dialoggeste zugeordnet, gespeichert, erneut
+  geöffnet und bytegleich am Desktop und Handy exportiert.
+- [Native Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53192450557/job/164720707471):
+  dieselben vier KeyTalk-Originalgesten tatsächlich im Spiel erfasst,
+  hörbare Stimme, Text und Kurbelübergabe danach, gemalte Türöffnung,
+  beide Raumkulissen und vollständiges Ende.
+- [Studio-Belege](https://github.com/nauen/adventure_studio/actions/runs/53190284909/artifacts/18420894904) ·
+  [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53192450557/artifacts/18422693572)
+
+Aktuelles Projekt-SHA256: `09bd665bbd5452141876645ad9aababc9f9b5c267c71c984e77f9cdff240f365`
+
+Aktuelles Spiel-ZIP-SHA256: `d65ac8e4e21e648c6b700b329ad5f41a1dd772038b3de7e7fa9ac628fbd8b51b`
+
+## Historische Ausgangsfassung (#1076)
+
+[Spiel und Projekt](https://github.com/nauen/adventure_studio/actions/runs/53186806613/artifacts/18420672768) ·
+[Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53186806613/artifacts/18419958049) ·
+[Studio-Bildaufträge](https://github.com/nauen/adventure_studio/actions/runs/53180091682/artifacts/18418301839) ·
+[Raumgestaltung](https://github.com/nauen/adventure_studio/actions/runs/53180091682/artifacts/18418391074) ·
+[Figuren und Ton](https://github.com/nauen/adventure_studio/actions/runs/53184540870/artifacts/18418953652) ·
+[Paletten- und Stimmbelege](https://github.com/nauen/adventure_studio/actions/runs/53186806613/artifacts/18421030750).
 
 ## Autorenabnahme
 
@@ -47,3 +74,5 @@ Nachvollziehbarkeit und können im Studio verwendet werden. Keine
 manuellen Eingriffe in die nativen Spieldateien nötig. Das Beispiel
 ist ein kleiner eigenständiger Autorenbeleg, keine vollständige
 künstlerische Vergleichsabnahme oder ungeführte Erstspielrunde.
+
+</details>
