@@ -1203,7 +1203,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                        authored_arrival: bool = False, use_source_ids=(),
                        combination_bindings=None, traversed_passages=frozenset(),
                        runtime_object_names=None, object_arrival: bool = False, shared_route_aliases=None,
-                       initial_class_symbols=None, recipe_probe=None) -> str:
+                       initial_class_symbols=None, recipe_probe=None, bound_dialogue_actors=None) -> str:
     shared_route_aliases = shared_route_aliases or {}
     # Assets still belong to the physical resource, even while the actor
     # and room scripts use a logical room number.
@@ -1260,6 +1260,31 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             line_actors[key] = actor
             if hotspot.talk_face_directions and hotspot.talk_face_directions[index] is not None:
                 line_directions[key] = hotspot.talk_face_directions[index]
+
+    # A visible Actor bound to a dialogue object is the default speaker of
+    # its NPC lines. The Story's explicitly authored per-line speaker always
+    # wins; the player's answer caption remains Ego's own speech.
+    bound_dialogue_actors = bound_dialogue_actors or {}
+    for hotspot in room.hotspots:
+        actor = bound_dialogue_actors.get(hotspot.id)
+        if actor is not None:
+            for index, _ in enumerate(hotspot.talk_lines):
+                key = f"room.{room.name.lower()}.object.{hotspot.id.lower()}.talk.{index}"
+                line_actors.setdefault(key, actor)
+    for index, rule in enumerate(room.talk_rules):
+        actor = bound_dialogue_actors.get(rule.speaker_id)
+        if actor is None:
+            continue
+        base = f"room.{room.name.lower()}.dialogue.{index}"
+        for stage_index, stage in enumerate((rule, *rule.stages)):
+            prefix = base if stage_index == 0 else f"{base}.stage.{stage_index - 1}"
+            for line_index, _ in enumerate(stage.opening_lines):
+                key = talk_opening_line_id(room.name, rule.speaker_id, prefix, line_index,
+                                           stage_index == 0 and rule.legacy_opening_keys)
+                line_actors.setdefault(key, actor)
+            for choice_index, choice in enumerate(stage.choices):
+                for line_index, _ in enumerate(choice.reply_lines):
+                    line_actors.setdefault(f"{prefix}.choice.{choice_index}.reply.{line_index}", actor)
 
     def say(key: str, original: str, indent: int) -> str:
         actor = line_actors.get(key)

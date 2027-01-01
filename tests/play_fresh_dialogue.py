@@ -86,27 +86,60 @@ def play(archive,output):
             time.sleep(.65);grab("fenna-hover")
             begin=mark();subprocess.run(["xdotool","click","1"],check=True);time.sleep(.4);park()
             spoken=False;owned=False;until=time.monotonic()+12
-            lower=before[70:90]
+            caption_best=0;caption_box=None
             while time.monotonic()<until:
                 im=grab("fenna-speech-sample")
-                if w.close(im[70:90],lower).mean()>.80:
-                    bright=(im[:70].min(axis=-1)>150)&(im[:70].max(axis=-1)>210)
-                    m=bright&~w.close(im[:70],before[:70],20);m[:16,:20]=False
+                left=w.camera(im,START)
+                if left is None:
+                    # A caption can cover the normal upper camera probes.
+                    # Infer the viewport from unaffected lower landscape.
+                    xx,yy=np.meshgrid(np.arange(5,316,9),[40,48,56,64])
+                    xx=xx.ravel();yy=yy.ravel();world=w.back[START]
+                    offsets=np.arange(world.shape[1]-320+1)
+                    scores=w.close(world[yy[None,:],xx[None,:]+offsets[:,None]],im[yy,xx][None,:]).mean(axis=1)
+                    best=int(np.argmax(scores))
+                    if scores[best]>=.76:left=int(offsets[best])
+                if left is not None:
+                    # Match actual new warm glyphs above the actors against
+                    # the corresponding painted world, independent of movement.
+                    upper=im[:70]
+                    ink=(w.close(upper,np.array((243,219,183)),10) |
+                         w.close(upper,np.array((255,226,166)),10))
+                    m=ink&~w.close(upper,w.back[START][:70,left:left+320],18)
+                    m[:10,:]=False
                     ys,xs=np.nonzero(m)
+                    if len(xs)>caption_best:
+                        caption_best=len(xs)
+                        caption_box=(int(xs.min()),int(ys.min()),int(xs.max()),int(ys.max()))
+                        Image.fromarray(im.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-fenna-dialogue.png")
                     if len(xs)>120 and xs.min()>2 and xs.max()<318:
-                        if not spoken:Image.fromarray(im.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-fenna-dialogue.png")
                         spoken=True
                 if w.slot(im,key.id) is not None:owned=True
                 time.sleep(.16)
             end=mark();actual=read(begin,end);retain("fenna-voice",actual)
-            assert spoken,"First dialogue subtitle not visible"
-            assert recorded_voice(voc,actual),"First dialogue recording not heard"
+            result["caption_pixels"]=caption_best;result["caption_box"]=caption_box
+            result["voice_source_matched"]=bool(recorded_voice(voc,actual));result["key_after_talk"]=owned
+            assert spoken,f"First dialogue subtitle not visible: {caption_best} pixels, box {caption_box}"
+            assert result["voice_source_matched"],"First dialogue recording not heard"
             assert owned,"The actual conversation did not grant the inventory key"
             im=grab("gift-inventory");point=w.slot(im,key.id);assert point is not None
             result.update({"new_dialogue_visible":True,"new_dialogue_voice_native":True,"gift_received_only_after_talk":True})
-            click((108,160));click(point);click((door.x+door.width//2,door.y+door.height//2));time.sleep(3)
-            if w.in_room(grab("boot-unlocked"),START):
-                _walk_click(*at((door.x+door.width//2,door.y+door.height//2)))
+            def door_position(frame):
+                left=w.camera(frame,START);assert left is not None
+                center=door.x+door.width//2-left
+                assert 0<=center<320,(center,left)
+                return center,door.y+door.height//2
+            # If walking to the speaker scrolled the boat offscreen, walk
+            # back into its visible viewport before choosing the inventory verb.
+            for attempt in range(3):
+                now=grab("geh-zum-boot");left=w.camera(now,START);assert left is not None
+                if door.x+door.width//2>=left:break
+                _walk_click(*at((12,125)));time.sleep(2)
+            else:raise AssertionError("Native boat entrance never became visible")
+            click((108,160));click(point);click(door_position(grab("boot-use-target")));time.sleep(3)
+            opened=grab("boot-unlocked")
+            if w.in_room(opened,START):
+                _walk_click(*at(door_position(opened)))
             arrived=wait("kajute-end",lambda im:w.in_room(im,GOAL),40)
             check_art(arrived,goal);time.sleep(2);grab("goal-final")
             result.update({"locked_before_gift":True,"goal_room_reached":True,"original_art_undamaged":True,"passed":True})

@@ -495,7 +495,11 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
     recipe_probes = (recipe_instrumentation(document, native_inspection)
                      if native_inspection is not None
                      and native_inspection.interaction.startswith(RECIPE_INSPECTION_PREFIX) else {})
-    if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues or renamed_objects or recipe_probes:
+    bound_speakers = {}
+    for actor in document.actors:
+        if actor.talk_hotspot is not None:
+            bound_speakers.setdefault(actor.room, {}).setdefault(actor.talk_hotspot, actor.id)
+    if localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues or renamed_objects or recipe_probes or bound_speakers:
         from .scumm_assets import (initial_object_class_symbols, inventory_use_sources, object_arrival_rooms,
                                    room_combination_bindings, scummc_room_source)
         sources = inventory_use_sources(document.rooms)
@@ -503,7 +507,7 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
         class_symbols = initial_object_class_symbols(document.rooms)
         for room in document.rooms:
             if not (localize_story or document.dialogue_voice_cues or document.dialogue_animation_cues
-                    or room.name in renamed_objects or room.name in recipe_probes):
+                    or room.name in renamed_objects or room.name in recipe_probes or room.name in bound_speakers):
                 continue
             room_source = scummc_room_source(room, language_catalog if localize_story else None,
                                    graphical_language_buttons=graphical_language_buttons,
@@ -517,7 +521,9 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                    traversed_passages=traversed_passages,
                                    runtime_object_names=renamed_objects.get(room.name),
                                    initial_class_symbols=class_symbols,
-                                   recipe_probe=recipe_probes.get(room.name))
+                                   shared_route_aliases=shared_aliases,
+                                   recipe_probe=recipe_probes.get(room.name),
+                                   bound_dialogue_actors=bound_speakers.get(room.name))
             if graphical_language_buttons and action_labels.names:
                 room_source = refresh_action_labels_after_language_change(room_source, qualified=True)
             (resources / f"{room.name}.scc").write_text(room_source, encoding="utf-8")

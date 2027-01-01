@@ -5,7 +5,9 @@ from adventure_studio.studio_project import parse_studio_project, canonical_stud
 from adventure_studio.studio_service import (add_npc_conversation, prepare_proposal,
     accept_proposal, change_item_giver)
 from adventure_studio.story_document import parse_story_document
-from adventure_studio.studio_sequences import compose_story_project
+from adventure_studio.studio_sequences import compose_story_project, author_story_subtitles
+from adventure_studio.scumm_speech_placement import SpeechPlacement
+from adventure_studio.scumm_assets import scummc_room_source
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.story import verify_story
 
@@ -40,6 +42,16 @@ class NewNPCConversationTest(unittest.TestCase):
         self.assertEqual(parse_document(actual_native),parse_document(native))
         room=next(r for r in parse_document(actual_native).rooms if r.name==before.starting_scene_id)
         self.assertTrue(any("Hier ist Vaters Schluessel." in line for h in room.hotspots for line in h.talk_lines))
+        # Explicit actor binding on the newly created simple conversation
+        # must drive the native speaker, not the protagonist's text color.
+        positioned = author_story_subtitles(actual_native, room.name, SpeechPlacement(160,18,"center",304))
+        room = next(r for r in parse_document(positioned).rooms if r.name == room.name)
+        source = scummc_room_source(room, bound_dialogue_actors={"Fenna":"SpeakerFenna"})
+        self.assertIn("actorPrintBegin(SpeakerFenna);", source)
+        self.assertIn("actorPrintAt(160,18);", source)
+        self.assertIn("Mara! Hier ist Vaters Schluessel.", source)
+        self.assertIn("pickupObject(", source)
+
         with self.assertRaises(ValueError):
             add_npc_conversation(changed,before.starting_scene_id,"Fenna","Fenna","Sie wartet.","Hallo.")
         with self.assertRaises(ValueError):

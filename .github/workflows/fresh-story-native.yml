@@ -3,7 +3,10 @@ on:
   push:
     branches: [plan/fresh-story-authoring]
     paths:
-      - 'tests/author_fresh_style.py'
+      - 'tests/reexport_fresh_dialogue.py'
+      - 'src/adventure_studio/scumm_assets.py'
+      - 'src/adventure_studio/scumm_toolchain.py'
+      - 'tests/test_studio_new_npc_conversation.py'
       - 'tests/play_fresh_dialogue.py'
       - '.github/workflows/fresh-story-native.yml'
   workflow_dispatch:
@@ -33,25 +36,26 @@ jobs:
           ./configure
           make -j2
           make -C examples/road
-      - name: Retrieve exact saved first-room action-bar style checkpoint
+      - name: Retrieve exact fully styled and voiced Studio checkpoint
         uses: actions/download-artifact@v4
         with:
-          name: Nachtwache Studio-Belege
-          run-id: 53140235589
+          name: Die letzte Nachtwache
+          run-id: 53141061722
           github-token: ${{ github.token }}
           path: /tmp/fresh-voiced
-      - name: Author readable original night action-bar colors through Studio
+      - name: Verify native NPC binding and reexport exact authored Studio project
         env:
           ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
           GRADIO_ANALYTICS_ENABLED: 'False'
           PYTHONPATH: src:.
         run: |
-          project=$(find /tmp/fresh-voiced -name 'nachtwache-stil-StartKai-authoring.studio.json' -print -quit)
+          project=$(find /tmp/fresh-voiced -name 'die-letzte-nachtwache.studio.json' -print -quit)
           test -n "$project"
-          echo "20190e3f91cd2c7b34ef02cb0f018cff9427ce1873d6bc5cda86ee74fba38c80  $project" | sha256sum -c
+          echo "865a8cdb8e0b055aca73324b2a6b17e7801854c69ed8a5fa335a3b039dfcf5cd  $project" | sha256sum -c
+          python -m unittest discover -s tests -p test_studio_new_npc_conversation.py
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
           for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
-          python tests/author_fresh_style.py "$project" /tmp/fresh-export
+          python tests/reexport_fresh_dialogue.py "$project" /tmp/fresh-export
       - name: Upload the exact normal Studio export
         uses: actions/upload-artifact@v4
         with:
