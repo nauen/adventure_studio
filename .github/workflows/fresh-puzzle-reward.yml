@@ -1,0 +1,29 @@
+name: Fresh adventure chained puzzle reward
+on:
+  push:
+    branches: [plan/fresh-puzzle-reward]
+    paths:
+      - 'src/adventure_studio/**'
+      - 'tests/test_studio_puzzle_reward.py'
+      - 'tests/author_fresh_puzzle_reward.py'
+      - 'tests/play_fresh_dialogue.py'
+      - 'examples/nachtwache_chapter/**'
+      - '.github/workflows/fresh-puzzle-reward.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13'
+      - run: |
+          python -m unittest discover -s tests -p test_studio_puzzle_reward.py
+          python -m unittest discover -s tests -p test_studio_add_local_puzzle.py
+          python -m unittest discover -s tests -p test_story_to_scumm.py
