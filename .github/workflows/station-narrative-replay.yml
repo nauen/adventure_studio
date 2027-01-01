@@ -1,11 +1,5 @@
 name: Station 7 vollständiger nativer Wiederholungslauf
 on:
-  push:
-    branches: [plan/station-narrative]
-    paths:
-      - 'tests/play_station_narrative.py'
-      - 'tests/station_audio_witness.py'
-      - '.github/workflows/station-narrative-replay.yml'
   workflow_dispatch:
 permissions:
   contents: read

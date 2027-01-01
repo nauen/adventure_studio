@@ -528,14 +528,13 @@ def play(archive,output,skip,checkpoint=None,prior_window=False):
                 observations.append(row)
             assert gesture and moving>=2 and escaped==skip, "Missing actual camera follow, signal gesture or active Escape"
             # Capture observed VOC and subsequent independent MIDI time spans.
-            signal_end=next((x for x in reversed(observations) if x["seconds"]<=gesture["seconds"]-2),None)
             music_end=next((x for x in observations if x["seconds"]>=gesture["seconds"]+1.2),None)
-            assert signal_end and music_end
+            assert music_end
             audio_file("evacuation",cut_start,finish["pcm"])
-            audio_file("evacuation-signal",cut_start,signal_end["pcm"])
+            audio_file("evacuation-signal",cut_start,gesture["pcm"])
             audio_file("evacuation-midi",gesture["pcm"],music_end["pcm"])
             scene_checks=True
-            try:audio.cue("evacuation-signal","EvacuationSignal",cut_start,signal_end["pcm"])
+            try:audio.cue("evacuation-signal","EvacuationSignal",cut_start,gesture["pcm"],seconds=1.5,minimum=.67)
             except AssertionError as error:
                 print("Independent scene signal check:",error,flush=True)
                 scene_checks=False

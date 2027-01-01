@@ -40,9 +40,9 @@ def short_bed_score(voc,data):
     return best
 
 class StationAudio(NativeProfessorAudio):
-    def cue(self,label,sound_id,start,end):
-        score=prefix_score(self.sounds[sound_id],segment(self.path,start,end))
-        assert score>.47,(label,"actual original VOC absent",score)
+    def cue(self,label,sound_id,start,end,*,seconds=.65,minimum=.47):
+        score=prefix_score(self.sounds[sound_id],segment(self.path,start,end),seconds)
+        assert score>minimum,(label,"actual original VOC absent",score)
         self.evidence["cue:"+label]={"sound":sound_id,"source_match":round(score,3)}
     def midi_without_bed(self,start,end):
         data=segment(self.path,start,end)
