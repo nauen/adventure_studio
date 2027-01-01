@@ -61,7 +61,15 @@ def author(source,output,resume=False):
             clear=wrapper.get_by_role("button",name="Clear",exact=True)
             if clear.is_visible():clear.click()
             wrapper.locator("input[type=file]").set_input_files([str(path) for path in paths])
-            for path in paths:expect(wrapper).to_contain_text(path.name)
+            if len(paths)>1:
+                # The multi-file table inserts whitespace into the visible
+                # filename but exposes the exact name as the cell label.
+                rows=wrapper.get_by_role("row")
+                expect(rows).to_have_count(len(paths))
+                for i,path in enumerate(paths):
+                    expect(rows.nth(i).get_by_role("cell",name=path.name,exact=True)).to_be_visible()
+            else:
+                expect(wrapper).to_contain_text(re.compile(re.escape(paths[0].stem)+r"\s*"+re.escape(paths[0].suffix)))
         def open_project(path,width=1440):
             nonlocal p
             if p is not None:p.context.close()
@@ -227,6 +235,7 @@ def author(source,output,resume=False):
                 expect(field("native-arrival-target")).to_have_value(f"{dest}: Ankunft {arr[0]},{arr[1]}")
                 raw=author_exit_position(raw,name,obj,ox,oy,arrival_position=tuple(arr))
                 object_art(name,obj,x,y,w,h,True)
+            checkpoint("station-exits-authoring.studio.json")
             for name,obj,ox,oy,x,y,w,h,base,files in M["states"]:
                 if obj not in items:
                     # Free native object, unlike the already positioned Story items.
@@ -279,6 +288,7 @@ def author(source,output,resume=False):
                 expect(field("native-ego-current")).to_have_value("StationHero")
                 raw=expected.project
                 print("Complete original moving character",name,expected.count,expected.colors,flush=True)
+                checkpoint(f"station-costume-{name}-authoring.studio.json")
             saved=checkpoint(saved.name)
             final=parse_document(compose_story_project(story,raw))
             assert final.ego_costume=="StationHero"
