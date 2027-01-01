@@ -1,5 +1,11 @@
 name: Station 7 vollständiger nativer Wiederholungslauf
 on:
+  push:
+    branches: [plan/station-narrative]
+    paths:
+      - 'tests/play_station_narrative.py'
+      - 'tests/station_audio_witness.py'
+      - '.github/workflows/station-narrative-replay.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,11 +24,11 @@ jobs:
           sudo apt-get update
           sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
           pip install -e '.[studio]' 'Pillow>=10,<13' numpy
-      - name: Retrieve exact browser-authored and mobile-identical export from run 53124956473
+      - name: Retrieve exact browser-authored and mobile-identical export from run 53128610642
         uses: actions/download-artifact@v4
         with:
           name: Notfall auf Station 7
-          run-id: 53124956473
+          run-id: 53128610642
           github-token: ${{ github.token }}
           path: /tmp/station-game
       - name: Complete actual native adventure and recorded dialogue/musical continuity through normal and Escape
@@ -33,8 +39,8 @@ jobs:
           project=$(find /tmp/station-game -name notfall-station-7.studio.json -print -quit)
           test -n "$archive"
           test -n "$project"
-          echo "81e197bb792ee3ed5168a2e6beac88602322da9ed0275c966a5efc48ba8e0449  $archive" | sha256sum -c
-          echo "d455bf1a7ae656ce671f418d08ba0da62b37431d867c8a2f2123f367d65bf19f  $project" | sha256sum -c
+          echo "57cafb51af204364999903c4e3cfed678af99ce053281863abdd2ae8bdc24c2c  $archive" | sha256sum -c
+          echo "3f93c5443e6940a2c688ff77eb0e33696495cd574fda161a1099db4c4655c4db  $project" | sha256sum -c
           mkdir -p /tmp/station-play
           sha256sum "$archive" "$project" | tee /tmp/station-play/studio-export-sha256.txt
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_station_narrative.py "$archive" /tmp/station-play both

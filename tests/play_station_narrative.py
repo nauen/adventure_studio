@@ -265,6 +265,47 @@ def play(archive,output,skip,checkpoint=None):
         assert w.actor(im,identity,goal=x), (identity,"original actor absent")
         begin=audio_mark();click((69,188));click((x,a.y-18));park()
         spoken(label,key,a.room,begin)
+    def probe_pilot():
+        # A visible-actor click is the required author/player interaction.
+        # Save pre-click hover, selected verb, actual click and consecutive
+        # frames, and match the actual voice independently of the caption.
+        identity="SpeakerPilot";x=194;a=w.actors[identity]
+        clear_text("Liv-greeting-ready",a.room)
+        im=capture("Liv-greeting-before")
+        assert w.actor(im,identity,goal=x), "Original pilot absent"
+        click((55,188));time.sleep(.35);capture("Liv-greeting-verb-selected")
+        px,py=at((x,a.y-18))
+        subprocess.run(["xdotool","mousemove","--sync",str(px),str(py)],check=True)
+        time.sleep(.65);capture("Liv-greeting-hover")
+        begin=audio_mark();trace=start_trace()
+        try:
+            subprocess.run(["xdotool","click","1"],check=True)
+            time.sleep(.45);capture("Liv-greeting-clicked");park()
+            time.sleep(11)
+        finally:frames=stop_trace(trace)
+        end=audio_mark();audio_file("Liv-greeting",begin,end)
+        # Camera identity from stable lower painted landmarks, not rows
+        # obscured by the subtitle. Capture every second for review.
+        seen=False;last=-1;want=w.back["Airlock"][70:100,:W]
+        for sec,offset,im in frames:
+            if int(sec)!=last:
+                last=int(sec);trace_png(im,f"Liv-greeting-second-{last:02d}")
+            if w.close(im[70:100],want).mean()<.85:continue
+            base=w.back["Airlock"][:70,:W]
+            mask=(w.close(im[:70],np.array((212,234,219)),6)|
+                  w.close(im[:70],np.array((246,218,180)),6))&~w.close(im[:70],base,20)
+            mask[:16,:20]=False
+            ys,xs=np.nonzero(mask)
+            if len(xs)>120 and xs.min()>=1 and xs.max()<319 and ys.max()-ys.min()>=10:
+                if not seen:trace_png(im,"Liv-greeting-visible")
+                seen=True
+        heard=True
+        try:audio.voice("Liv-greeting",voice_ids["room.airlock.object.pilot.talk.0"],begin,end)
+        except AssertionError:heard=False
+        report["pilot_caption_visible"]=seen
+        report["pilot_voice_match"]=heard
+        print("Actual pilot interaction: caption",seen,"voice",heard,flush=True)
+        clear_text("Liv-greeting-done","Airlock")
     def room_music(room,long=False,force=False):
         if not force and f"room:{room}" in audio.evidence:return
         clear_text("music-"+room+"-ready",room)
@@ -383,7 +424,6 @@ def play(archive,output,skip,checkpoint=None):
                 passage("Door2","Reactor","repaired-reactor-return")
                 assert repair(capture("repair-persisted"),True,True)
                 passage("Door3","Airlock","airlock-ready");room_music("Airlock")
-                speak("SpeakerPilot",194,"Liv-greeting","room.airlock.object.pilot.talk.0")
                 wait("checkpoint-ready",lambda im:window(im,1) and w.object_state(im,"EvacuationPanel",1) and w.object_state(im,"LaunchPanel",1))
                 report["native_ordered_repair_and_inventory"]=True
                 # Actual native checkpoint, not a crafted state.
@@ -395,6 +435,9 @@ def play(archive,output,skip,checkpoint=None):
                 _click(618,414);slot=saves/"tentacle.s01"
                 wait("checkpoint-saved",lambda im:slot.is_file() and slot.stat().st_size>0 and window(im,1))
             report["checkpoint_sha256"]=sha256(slot.read_bytes()).hexdigest()
+            if not skip:
+                probe_pilot()
+
             for name in ("LaunchPanel","EvacuationPanel","HatchPanel"):
                 push(name)
                 hold(name+"-before-window-denied",lambda im:window(im,1) and w.object_state(im,"EvacuationPanel",1) and w.object_state(im,"LaunchPanel",1),3)
@@ -496,7 +539,7 @@ def play(archive,output,skip,checkpoint=None):
             report["audio"]=audio.evidence
             assert sha256(slot.read_bytes()).hexdigest()==report["checkpoint_sha256"]
             report["passed"]=True
-            report["overall_passed"]=bool(checkpoint or report.get("opening_notice_visible"))
+            report["overall_passed"]=bool(skip or (report.get("opening_notice_visible") and report.get("pilot_caption_visible") and report.get("pilot_voice_match")))
         except BaseException:
             if process.poll() is None:capture("failure")
             raise
@@ -519,9 +562,9 @@ if __name__=="__main__":
         assert first["checkpoint_sha256"]==second["checkpoint_sha256"]
         assert first["final_signature"]==second["final_signature"]
         assert first["ending_caption_shape"]==second["ending_caption_shape"]
-        overall=bool(first.get("opening_notice_visible"))
+        overall=bool(first.get("opening_notice_visible") and first.get("pilot_caption_visible") and first.get("pilot_voice_match"))
         (output/"completed.json").write_text(json.dumps({"passed":overall,"normal":first,"escape":second},indent=2))
-        assert overall,"Native route and audio passed but mandatory opening notice was not proven"
+        assert overall,"Native routes passed but opening or visible-actor pilot dialogue not proven"
     else:
         play(archive,output,False)
 
