@@ -18,7 +18,7 @@ from adventure_studio.studio_object_image_walk_point import set_object_image_wal
 from author_professor_chapter import expected_result, ROOMS
 from author_lighthouse_chapter import select
 from gradio_browser_v6_costume_preload import download
-from gradio_browser_lighthouse import click_image_pixel
+from gradio_browser_lighthouse import click_image_pixel, visible_preview
 from studio_browser_tabs import select_studio_tab
 
 SOURCE_HASH="4e12a2831e05d35e85225f65fc23b05a448048ed44dc681b7f9c84c40fb56ee2"
@@ -72,11 +72,12 @@ def finish(source,candidate,output):
                     select(p,"native-object-walk-image",f"Bild {number}")
                     position=field("native-object-walk-point")
                     expect(position).to_have_value(f"Bild {number}: {'24, 100' if width==1440 else '123, 100'}")
+                    # Gradio renders this long-form preview lazily. Scroll the
+                    # actual block into view before waiting for its image.
+                    image=visible_preview(p,"native-object-walk-preview")
+                    p.wait_for_function(
+                        "document.querySelector('#native-object-walk-preview img')?.naturalWidth === 320")
                     if width==1440:
-                        image=p.locator("#native-object-walk-preview img").first
-                        expect(image).to_be_visible()
-                        p.wait_for_function(
-                            "document.querySelector('#native-object-walk-preview img')?.naturalWidth === 320")
                         click_image_pixel(p,image,*POINT)
                         expect(field("native-project-report")).to_have_value("Anlaufpunkt übernommen.")
                         expect(position).to_have_value(f"Bild {number}: 123, 100")
