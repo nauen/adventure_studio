@@ -1541,6 +1541,14 @@ def make_app():
                 chain_preview = gr.Button("Gesamte Rätselkette prüfen", elem_id="story-chain-preview")
 
         with gr.Tab("Dialogzeilen"):
+            with gr.Accordion("Neue Gesprächsfigur anlegen", open=False, elem_id="story-new-npc"):
+                gr.Markdown("Wähle einen Raum, benenne die neue Figur und schreibe ihre erste Sprechzeile. Figur und Gespräch werden gemeinsam geprüft; anschließend kannst du Kostüm, Position, Antworten und Stimmen im normalen Studio gestalten.")
+                npc_scene = gr.Dropdown(label="Dialograum", elem_id="story-new-npc-room")
+                npc_id = gr.Textbox(label="Stabile Figuren-ID", elem_id="story-new-npc-id")
+                npc_name = gr.Textbox(label="Figurenname", elem_id="story-new-npc-name")
+                npc_description = gr.Textbox(label="Beschreibung der Figur", lines=2, elem_id="story-new-npc-description")
+                npc_opening = gr.Textbox(label="Erste Sprechzeile", lines=3, elem_id="story-new-npc-opening")
+                npc_preview = gr.Button("Figur und erstes Gespräch prüfen", elem_id="story-new-npc-preview")
             gr.Markdown("Gesprächszeilen bearbeiten und zusätzliche Antwortstufen anlegen. Antworten können zu einem vorhandenen Knoten (auch zum Gesprächseinstieg) zurückführen oder das Gespräch beenden. Änderungen werden vor der Übernahme auf Erreichbarkeit und einen möglichen Abschluss geprüft.")
             dialogue_node_select = gr.Dropdown(label="Dialogzeile", elem_id="story-dialogue-line-select")
             dialogue_text = gr.Textbox(label="Sprechtext", lines=4)
@@ -3194,6 +3202,15 @@ def make_app():
                              value=None)
         dialogue_node_select.change(next_linear_speakers,
                                     inputs=[state, dialogue_node_select], outputs=[dialogue_linear_speaker])
+        from .studio_service import add_npc_conversation
+        def npc_room_choices(raw, selected):
+            choices = [(scene.title, scene.id) for scene in parse_story_document(raw).scenes] if raw else []
+            return gr.update(choices=choices, value=selected if selected in dict(choices).values() else None)
+        gr.on([state.change, app.load], npc_room_choices, [state, npc_scene], [npc_scene],
+              queue=False, show_progress="hidden", trigger_mode="always_last")
+        npc_preview.click(lambda *args: propose(add_npc_conversation, *args),
+                          [state, npc_scene, npc_id, npc_name, npc_description, npc_opening], [pending, report],
+                          concurrency_id=story_review_queue)
         from .studio_service import add_connected_scene
         new_scene_preview.click(lambda *args: propose(add_connected_scene, *args),
             [state,scene_select,new_scene_id,new_scene_title,new_scene_description,new_scene_exit,

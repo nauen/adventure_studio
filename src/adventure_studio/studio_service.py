@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from .story import Dialogue, DialogueNode, DialogueChoice, Item, Placement, Recipe, Story, verify_story
+from .story import Character, Dialogue, DialogueNode, DialogueChoice, Item, Placement, Recipe, Story, verify_story
 from .story_changes import PutEntity, StoryChangeReport, edit_story
 from .story_document import canonical_story_json, parse_story_document
 from .story_to_scumm import compile_story_to_scumm
@@ -248,6 +248,40 @@ def change_puzzle(raw: str, puzzle_id: str, title: str,
                  and item.id in puzzle.requires and item.id not in referenced
                  and not item.keep_unreferenced)
     return _commit_many(story, (PutEntity("puzzle", updated), *keep))
+
+
+def add_npc_conversation(raw: str, scene_id: str, character_id: str, name: str,
+                         description: str, opening: str) -> StudioEdit:
+    """Create one visible story character and their first speakable conversation.
+
+    A new Story has no characters/dialogues. Creating both together avoids
+    requiring a pre-existing dialog node or external handwritten project JSON.
+    The existing authoring proposal, validator, solver and compiler remain
+    responsible for all subsequent edits.
+    """
+    story = parse_story_document(raw)
+    if scene_id not in {scene.id for scene in story.scenes}:
+        raise ValueError("Bitte einen vorhandenen Dialograum wählen.")
+    if (not isinstance(character_id, str) or not character_id.isascii()
+            or not character_id.isidentifier() or not character_id[0].isalpha()
+            or character_id.lower() in {c.id.lower() for c in story.characters}
+            or character_id.lower() in {i.id.lower() for i in story.items}):
+        raise ValueError("Bitte eine neue stabile Figuren-ID aus ASCII-Buchstaben, Ziffern und _ angeben.")
+    if not all(isinstance(t, str) and t.strip() for t in (name, description, opening)):
+        raise ValueError("Figurenname, Beschreibung und erste Sprechzeile sind erforderlich.")
+    taken = {d.id.lower() for d in story.dialogues} | {n.id.lower() for n in story.dialogue_nodes}
+    prefix = character_id + "Dialogue"
+    dialogue_id = prefix
+    suffix = 1
+    while dialogue_id.lower() in taken or (dialogue_id + "Entry").lower() in taken:
+        suffix += 1
+        dialogue_id = f"{prefix}{suffix}"
+    entry_id = dialogue_id + "Entry"
+    return _commit_many(story, (
+        PutEntity("character", Character(character_id, name.strip(), description.strip(), scene_id)),
+        PutEntity("dialogue", Dialogue(dialogue_id, scene_id, entry_id)),
+        PutEntity("dialogue_node", DialogueNode(entry_id, dialogue_id, character_id, opening.strip())),
+    ))
 
 
 def change_dialogue_line(raw: str, node_id: str, text: str,

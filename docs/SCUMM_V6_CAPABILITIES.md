@@ -84,6 +84,16 @@ MIDI-Ressource und die vorhandene Regie bleiben erhalten. [Reguläres
 Studio und bytegleicher Export](https://github.com/nauen/adventure_studio/actions/runs/53128610642/artifacts/18397119679), [tatsächliche native Musik-/Stimmen-
 und Endwege](https://github.com/nauen/adventure_studio/actions/runs/53132101303/artifacts/18398459046), [abschließende Auswertung des Originalsignaltons](https://github.com/nauen/adventure_studio/actions/runs/53133268969/artifacts/18399117551)
 belegen die realen Autorenschritte und sieben Sprechzeilen. 
+**Erste neue Gesprächsfigur im neuen Projekt (#1070):**
+Figur, erste Gesprächszeile, Inventarbelohnung und gebundene sichtbare
+Nebenfigur regulär bearbeiten, lokal vertonen und als natives Spiel
+ausgeben. Zugeordnete Nebenfigur ist Standardsprecher ihrer NPC-Zeilen;
+explizite Rollen und Ego-Antworten bleiben erhalten.
+[Echte Anlage aus leerer Story](https://github.com/nauen/adventure_studio/actions/runs/53134143905/artifacts/18399466547)
+· [normaler Medienworkflow](https://github.com/nauen/adventure_studio/actions/runs/53137935393/artifacts/18401061791)
+· [Desktop-/Mobilexport und unveränderte ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53142326221).
+Sichtbarer Dialog, passende Stimme, Schlüssel erst nach Gespräch und
+tatsächlicher Übergang in Zielraum sind belegt.
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 

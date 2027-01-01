@@ -1,0 +1,39 @@
+name: New adventure story authoring
+on:
+  push:
+    branches: [plan/fresh-story-authoring]
+    paths:
+      - 'src/adventure_studio/**'
+      - 'tests/test_studio_new_npc_conversation.py'
+      - 'tests/author_fresh_npc.py'
+      - '.github/workflows/fresh-story-authoring.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  fresh-story:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - name: Ordinary reviewed authoring and actual new-project UI
+        env:
+          PYTHONPATH: src:.
+          GRADIO_ANALYTICS_ENABLED: 'False'
+        run: |
+          python -m unittest discover -s tests -p test_studio_new_npc_conversation.py
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/author_fresh_npc.py /tmp/fresh-story
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Fresh Story NPC and conversation author checkpoint
+          path: |
+            /tmp/fresh-story/
+            /tmp/studio.log
