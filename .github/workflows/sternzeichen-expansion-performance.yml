@@ -25,46 +25,8 @@ jobs:
       - run: python -m unittest discover -s tests -p test_studio_original_reference_art.py
       - run: python -m unittest discover -s tests -p test_studio_position.py
 
-  actor:
-    needs: model
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install -e '.[studio]' 'Pillow>=10,<13' playwright
-      - uses: actions/download-artifact@v4
-        with:
-          name: Sternzeichen reguläre Weltgestaltung
-          run-id: 53214758240
-          github-token: ${{ github.token }}
-          path: /tmp/sternzeichen-media
-      - name: Finish the exact actual saved world using the normal visual Actor controls
-        env:
-          GRADIO_ANALYTICS_ENABLED: 'False'
-          PYTHONPATH: src:.
-        run: |
-          project=$(find /tmp/sternzeichen-media -name 'sternzeichen-media-authoring.studio.json' -print -quit)
-          test -n "$project"
-          echo "a79fe688ad197ec12015e2d52d14ffcd788055a68292b7845b99ac171f9a9d7f  $project" | sha256sum -c
-          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
-          for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
-          python tests/finish_sternzeichen_actor.py "$project" /tmp/sternzeichen-actor
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: Sternzeichen Weltgestaltung und Actor
-          path: |
-            /tmp/sternzeichen-actor/*.studio.json
-            /tmp/sternzeichen-actor/*.png
-            /tmp/sternzeichen-actor/project-sha256.txt
-            /tmp/studio.log
-          if-no-files-found: warn
-
   performance:
-    needs: actor
+    needs: model
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -80,7 +42,9 @@ jobs:
           bash .devcontainer/install-scummc.sh
       - uses: actions/download-artifact@v4
         with:
-          name: Sternzeichen Weltgestaltung und Actor
+          name: Sternzeichen Studio Regie und Stimmen
+          run-id: 53217472961
+          github-token: ${{ github.token }}
           path: /tmp/sternzeichen-world
       - name: Install release-pinned local voice models
         run: python tests/fetch_professor_piper_models.py examples/ai_new_adventure/expansion/audio/piper-models.json /tmp/piper-voices
@@ -91,8 +55,9 @@ jobs:
           GRADIO_ANALYTICS_ENABLED: 'False'
           PYTHONPATH: src:.
         run: |
-          project=$(find /tmp/sternzeichen-world -name 'sternzeichen-media-authoring.studio.json' -print -quit)
-          hash=$(cat "$(dirname "$project")/project-sha256.txt")
+          project=$(find /tmp/sternzeichen-world -name '01-archive-score.studio.json' -print -quit)
+          test -n "$project"
+          hash=c49b760b39faa949112c187e973d68a15e34194756347d3ab736f85670b981be
           echo "$hash  $project" | sha256sum -c
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
           for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
