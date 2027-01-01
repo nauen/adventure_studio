@@ -4390,6 +4390,54 @@ def edit_voice_variant(raw: str, identity: str, step_number: int,
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
 
 
+def _story_ending_identity(sequence):
+    return sequence.room,sequence.hotspot_id,sequence.verb
+
+
+def _merged_story_sequences(generated, authored):
+    authored=tuple(item for item in authored if not item.story_generated)
+    finales=[item for item in authored if item.story_finale]
+    if finales:
+        matches=[item for item in generated if item.story_generated
+                 and _story_ending_identity(item)==_story_ending_identity(finales[0])]
+        if len(finales)!=1 or len(matches)!=1:
+            raise ValueError("Die Schlussregie gehört zu einem anderen Spielziel. Bitte zuerst die bisherige Schlussregie zurücksetzen.")
+        generated=tuple(item for item in generated if item!=matches[0])
+    return (*generated,*authored)
+
+
+def promote_story_finale(raw: str) -> str:
+    """Let the author stage the existing local ending without losing its goal."""
+    document=parse_document(raw)
+    if any(item.story_finale for item in document.interaction_sequences):
+        return raw
+    candidates=[item for item in document.interaction_sequences
+                if item.story_generated and item.verb in ("Use","Open")]
+    if len(candidates)!=1:
+        raise ValueError("Bitte zuerst ein örtliches Story-Spielziel übernehmen.")
+    target=candidates[0]
+    return _checked(replace(document,interaction_sequences=tuple(
+        replace(item,story_generated=False,story_finale=True) if item==target else item
+        for item in document.interaction_sequences)))
+
+
+def reset_story_finale(story_raw: str, native_raw: str) -> str:
+    """Explicitly restore the protected default ending, discarding its staging."""
+    document=parse_document(native_raw)
+    finales=[item for item in document.interaction_sequences if item.story_finale]
+    if not finales:
+        return native_raw
+    story=parse_story_document(story_raw)
+    widths={room.name:room.geometry.room_width for room in document.rooms if room.authored_background}
+    derived=compile_story_to_scumm(story,room_widths=widths)
+    target=next((item for item in derived.interaction_sequences if item.story_generated
+                 and _story_ending_identity(item)==_story_ending_identity(finales[0])),None)
+    if target is None:
+        raise ValueError("Bitte zuerst das ursprüngliche Spielziel wieder wählen.")
+    return _checked(replace(document,interaction_sequences=tuple(
+        target if item.story_finale else item for item in document.interaction_sequences)))
+
+
 def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     """Combine current authored Story rooms with typed native Actor and verb actions.
 
@@ -4782,8 +4830,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        animation_rules=native.animation_rules,
                        animation_input_rules=native.animation_input_rules,
                        animation_triggers=native.animation_triggers,
-                       interaction_sequences=(*project.interaction_sequences,
-                                              *(item for item in native.interaction_sequences if not item.story_generated)),
+                       interaction_sequences=_merged_story_sequences(project.interaction_sequences,native.interaction_sequences),
                        music_assets=native.music_assets,
                        sound_assets=native.sound_assets,
                        device_sound_assets=native.device_sound_assets,
@@ -5362,7 +5409,8 @@ def sequence_choices(raw: str) -> tuple[tuple[str, str], ...]:
                 guard += f" {item.condition_join.upper()} {comparison}"
         return (f"{item.room} / {item.hotspot_id} / {verb_labels.get(item.verb, item.verb)}" + guard
                 + (f" UND Inventar: {', '.join(item.requires_inventory)}" if item.requires_inventory else "")
-                + (f" [Quelle: {item.use_item_id}]" if item.use_item_id is not None else ""))
+                + (f" [Quelle: {item.use_item_id}]" if item.use_item_id is not None else "")
+                + (" · Story-Schlussregie" if item.story_finale else ""))
 
     return tuple((describe(item), _identity(item))
                  for item in document.interaction_sequences if not item.story_generated)
@@ -6943,6 +6991,14 @@ def create_music_group(raw: str, label: str) -> str:
     return _checked(replace(document, music_groups=add_music_group(document.music_groups, label)))
 
 
+def _append_before_final_end(sequence,step):
+    if sequence.story_finale:
+        if isinstance(step,EndGameStep):
+            raise ValueError("Das Story-Spielende ist bereits vorhanden.")
+        return (*sequence.steps[:-1],step,sequence.steps[-1])
+    return (*sequence.steps,step)
+
+
 def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
                          kind: str, actor_id: str | None, animation: str | None,
                          target_id: str | None, amount: int | float | None,
@@ -6981,7 +7037,7 @@ def append_sequence_step(raw: str, room: str, hotspot_id: str, verb: str,
     elif index is None:
         sequences.append(InteractionSequence(room, hotspot_id, verb, (step,), use_item_id=use_item_id))
     else:
-        sequences[index] = replace(sequences[index], steps=(*sequences[index].steps, step))
+        sequences[index] = replace(sequences[index], steps=_append_before_final_end(sequences[index],step))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
 
 
@@ -7020,7 +7076,7 @@ def append_selected_sequence_step(raw: str, identity: str, kind: str,
                        capture_hotspot=capture_hotspot, raster_imprint=raster_imprint, text_right=text_right,
                        shadow_source=shadow_source)
     sequences = list(document.interaction_sequences)
-    sequences[index] = replace(sequences[index], steps=(*sequences[index].steps, step))
+    sequences[index] = replace(sequences[index], steps=_append_before_final_end(sequences[index],step))
     return _checked(replace(document, interaction_sequences=tuple(sequences)))
 
 
@@ -7052,7 +7108,10 @@ def edit_interaction_value_decision(raw, identity, path, operation, position=Non
     if operation != "append" and not path and (type(position) is not int
             or not 0 <= position < len(sequence.steps) or not isinstance(sequence.steps[position], (BranchCue, CueCases))):
         raise ValueError("Bitte eine vorhandene Wertentscheidung wählen.")
-    steps = edit_action_tree(sequence.steps, path, operation, position, kind, form)
+    if sequence.story_finale and not path and operation=="append":
+        steps=(*edit_action_tree(sequence.steps[:-1],path,operation,position,kind,form),sequence.steps[-1])
+    else:
+        steps = edit_action_tree(sequence.steps, path, operation, position, kind, form)
     return _checked(replace(document, interaction_sequences=tuple(
         replace(item, steps=steps) if item == sequence else item for item in document.interaction_sequences)))
 
@@ -7076,6 +7135,8 @@ def replace_sequence_step(raw: str, identity: str, step_number: int | float | No
     selected = int(step_number)
     if not 0 <= selected < len(steps):
         raise ValueError("Schritt existiert nicht")
+    if sequences[index].story_finale and isinstance(steps[selected],EndGameStep):
+        raise ValueError("Das Story-Spielende bleibt der letzte Schritt.")
     if isinstance(steps[selected], (BranchCue, CueCases)):
         raise ValueError("Bitte die Wertentscheidung in ihrem eigenen Abschnitt bearbeiten.")
     actor_id = _resolve_action_box(document, sequences[index].room, kind, actor_id)
@@ -7597,6 +7658,9 @@ def modify_sequence_step(raw: str, identity: str, step_number: int | float | Non
     selected = int(step_number)
     if not 0 <= selected < len(steps):
         raise ValueError("Schritt existiert nicht")
+    if sequences[index].story_finale and (isinstance(steps[selected],EndGameStep)
+            or direction=="Nach unten" and selected==len(steps)-2):
+        raise ValueError("Das Story-Spielende bleibt der letzte Schritt.")
     if direction == "Entfernen":
         steps.pop(selected)
     elif direction in ("Nach oben", "Nach unten"):

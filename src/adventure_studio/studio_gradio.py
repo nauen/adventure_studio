@@ -2402,6 +2402,12 @@ def make_app():
             gr.Markdown(f"**Objekt-Zeitfenster starten:** Zielobjekt, Dauer (1–{MAX_OBJECT_WINDOW_SECONDS} Sekunden), X = aktiver Bildzustand (0/2/3), Y = abgelaufener Bildzustand. Einziger Schritt einer nicht überspringbaren Interaktion; wiederholter Start während des aktiven Fensters wird abgewiesen. Ein verlassener Raum setzt ein noch aktives Fenster beim Wiederbetreten auf abgelaufen.")
             gr.Markdown("**Spielvariable ändern:** Positive oder negative Differenz zum aktuellen Wert. Vergleichsoperatoren gelten für Spielvariablen; alternative Bedingungen dürfen sich nicht überschneiden.")
             native_add = gr.Button("Schritt an Interaktion anhängen", variant="primary", elem_id="native-action-add")
+            gr.Markdown("**Story-Spielende inszenieren:** Das bestehende örtliche Spielziel als Regieablauf übernehmen. "
+                        "Gestalte seine sichtbare Schlussreaktion mit den normalen Actions. "
+                        "Rätselvoraussetzung und abschließendes Spielende bleiben geschützt.")
+            with gr.Row():
+                native_finale_promote = gr.Button("Story-Spielende inszenieren",elem_id="native-finale-promote")
+                native_finale_reset = gr.Button("Schlussregie verwerfen und Story-Ende wiederherstellen",elem_id="native-finale-reset")
             native_sequence = gr.Dropdown(label="Vorhandene Interaktion", elem_id="native-condition-sequence")
             from .scumm_cue_condition import BRANCH_CUE_KIND
             from .scumm_cue_cases import CASES_CUE_KIND
@@ -9486,6 +9492,26 @@ def make_app():
                          native_palette_query_color, native_raster_imprint, speech_alignment, speech_x, speech_y, speech_right,
                          native_shadow_first, native_shadow_last, named_call_formula, *named_call_values,
                          checkpoint_music, notice_parts, native_group_track]
+        from .studio_sequences import promote_story_finale,reset_story_finale
+        def promote_finale(raw):
+            if not raw: raise gr.Error("Bitte zuerst ein Story-Projekt übernehmen.")
+            try:
+                updated=promote_story_finale(raw)
+                finale=next(item for item in parse_document(updated).interaction_sequences if item.story_finale)
+                identity=f"{finale.room}|{finale.hotspot_id}|{finale.verb}"
+                return (updated,*native_selectors(updated,selected_room=finale.room,selected_sequence=identity,selected_hotspot=finale.hotspot_id),
+                        "Story-Spielende als Schlussregie übernommen. Spielende bleibt letzter Schritt.")
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+        def reset_finale(story,raw):
+            if not raw: raise gr.Error("Bitte zuerst ein Story-Projekt übernehmen.")
+            try:
+                updated=reset_story_finale(story,raw)
+                return (updated,*native_selectors(updated),"Ursprüngliches Story-Spielende wiederhergestellt.")
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+        native_finale_promote.click(promote_finale,[native_state],[native_state,*native_outputs,native_report])
+        native_finale_reset.click(reset_finale,[state,native_state],[native_state,*native_outputs,native_report])
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,
