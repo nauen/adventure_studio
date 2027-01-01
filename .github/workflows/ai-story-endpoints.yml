@@ -30,3 +30,39 @@ jobs:
           python -m unittest discover -s tests -p test_story_protocol.py
           python -m unittest discover -s tests -p test_story_changes.py
           python -m unittest discover -s tests -p test_studio_story_finale.py
+  author:
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - uses: actions/download-artifact@v4
+        with:
+          name: Die letzte Nachtwache mit tragbarem Logbuch
+          run-id: 53152907731
+          github-token: ${{ github.token }}
+          path: /tmp/ai-source
+      - name: Review the coherent narrative in the regular linked Studio
+        env:
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/ai-source -name die-letzte-nachtwache.studio.json -print -quit)
+          test -n "$project"
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/author_ai_story_review.py "$project" examples/ai_story_chapter/reviewed-outline.json /tmp/ai-story
+      - name: Retain the actual Studio-reviewed project and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Funkwache KI-Autorenentwurf und Belege
+          path: |
+            /tmp/ai-story/*studio.json
+            /tmp/ai-story/*.png
+            /tmp/studio.log
+          if-no-files-found: warn

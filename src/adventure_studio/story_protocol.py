@@ -70,7 +70,7 @@ def parse_operations(raw: str) -> tuple[PutEntity | DeleteEntity | SetStoryEndpo
                 elif ((cls is Item and name == "keep_unreferenced")
                       or (cls is Dialogue and name == "answer_list")):
                     if type(value) is not bool:
-                        raise ValueError("Invalid optional entity flag")
+                        raise ValueError("Invalid optional pickup flag" if cls is Item else "Invalid optional dialogue flag")
                 elif cls is Puzzle and name == "legacy_route_index":
                     if type(value) is not int or value < 1:
                         raise ValueError("Invalid stable native route index")
