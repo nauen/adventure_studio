@@ -102,6 +102,14 @@ anlegen. Stabile bereits authorierte Weg-IDs bleiben erhalten.
 [unveränderte ScummVM-Abnahme desselben Exports](https://github.com/nauen/adventure_studio/actions/runs/53146851094):
 vorheriger Übergang, sichtbarer Hinweis, gemalte Truhe und neues Ende
 durch tatsächliche Schlüsselbenutzung.
+**Rätselbelohnung und verknüpftes lokales Spielziel (#1072):**
+Inventargegenstand erst mit erfolgreicher Rätsel-Use-Regel erhalten,
+unsichtbare Belohnung nicht anklickbar, Story-Solver und native
+Rätselabhängigkeiten übereinstimmend; tatsächliche gemalte Räume bei
+Zielwechsel, Speicherung und Wiederöffnung erhalten.
+[Normales Studio und Stock-ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53152907731)
+belegen Buchaufnahme, Rückweg und Einsatz an der Karte samt tatsächlichem
+neuen Bildzustand und regulärem Ende.
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 
