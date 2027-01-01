@@ -1,4 +1,4 @@
-"""Reopen the exact authored project after the native speaker binding correction."""
+"""Reopen the exact authored project after a native exporter-only correction."""
 from pathlib import Path
 from hashlib import sha256
 from zipfile import ZipFile
@@ -11,8 +11,8 @@ import sys
 
 SOURCE="865a8cdb8e0b055aca73324b2a6b17e7801854c69ed8a5fa335a3b039dfcf5cd"
 
-def author(source,output):
-    assert sha256(source.read_bytes()).hexdigest()==SOURCE
+def author(source,output,expected_sha=SOURCE):
+    assert sha256(source.read_bytes()).hexdigest()==expected_sha
     output.mkdir(parents=True,exist_ok=True)
     story,raw=parse_studio_project(source.read_text());model=parse_document(raw)
     target=output/"die-letzte-nachtwache.studio.json";game=output/"die-letzte-nachtwache.zip";mobile=output/"mobil.zip"
@@ -34,6 +34,6 @@ def author(source,output):
             finally:p.context.close()
         browser.close()
     assert game.read_bytes()==mobile.read_bytes()
-    print("Exact authored Studio project retained and reexported on desktop/mobile after native speaker correction.",flush=True)
+    print("Exact authored Studio project retained and reexported on desktop/mobile after native exporter correction.",flush=True)
 
-if __name__=="__main__":author(*map(Path,sys.argv[1:]))
+if __name__=="__main__":author(Path(sys.argv[1]),Path(sys.argv[2]),*(sys.argv[3:]))

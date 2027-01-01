@@ -33,6 +33,17 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: provenance
+        run: |
+          # Reuse the actual authored project only for native-export/witness
+          # corrections; changed Story, UI, authoring, or art needs fresh work.
+          if [ "${{ github.event_name }}" = push ] && git diff --quiet 7492bd36816b8a689865aed004288968112239b9 HEAD -- src pyproject.toml examples tests ':!src/adventure_studio/scumm_assets.py' ':!tests/test_studio_puzzle_reward.py' ':!tests/play_fresh_dialogue.py' ':!tests/reexport_fresh_dialogue.py'; then
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -51,13 +62,23 @@ jobs:
           make -j2
           make -C examples/road
       - name: Retrieve exact accepted fresh Studio project
+        if: steps.provenance.outputs.reuse == 'false'
         uses: actions/download-artifact@v4
         with:
           name: Die letzte Nachtwache mit Logbuch
           run-id: 53144259994
           github-token: ${{ github.token }}
           path: /tmp/fresh-accepted
+      - name: Retrieve the already authored reward project
+        if: steps.provenance.outputs.reuse == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: Die letzte Nachtwache mit tragbarem Logbuch
+          run-id: 53149938542
+          github-token: ${{ github.token }}
+          path: /tmp/fresh-accepted
       - name: Author a portable reward, actual book artwork and linked chart goal in Studio
+        if: steps.provenance.outputs.reuse == 'false'
         env:
           ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
           GRADIO_ANALYTICS_ENABLED: 'False'
@@ -69,6 +90,19 @@ jobs:
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
           for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
           python tests/author_fresh_puzzle_reward.py "$project" /tmp/fresh-export examples/nachtwache_chapter/logbook-inventory-source.png examples/nachtwache_chapter/chart-resolved-source.png
+      - name: Reopen and reexport the exact authored project after the native hit-test correction
+        if: steps.provenance.outputs.reuse == 'true'
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/fresh-accepted -name 'die-letzte-nachtwache.studio.json' -print -quit)
+          test -n "$project"
+          echo "6d0c4b956d69e8d1f1c36c9912203b874ebd0d86249e85f044e9191a6aeacb48  $project" | sha256sum -c
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/reexport_fresh_dialogue.py "$project" /tmp/fresh-export 6d0c4b956d69e8d1f1c36c9912203b874ebd0d86249e85f044e9191a6aeacb48
       - uses: actions/upload-artifact@v4
         with:
           name: Die letzte Nachtwache mit tragbarem Logbuch

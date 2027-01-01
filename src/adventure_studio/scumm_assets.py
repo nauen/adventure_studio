@@ -1766,6 +1766,12 @@ def scummc_room_source(room: RoomAsset, catalog=None,
         "        setActorFollowBoxes();\n" if room.walkboxes else "        setActorIgnoreBoxes();\n",
         *entry_placement,
         "        setActorStanding();\n",
+        # V6 findObject ignores the object's draw state. A hidden portable
+        # reward must never intercept clicks on its visible source, even
+        # when both have overlapping footprints. The native pickup opcode
+        # sets the same Untouchable class; inventory selection is unchanged.
+        *[f"        setObjectClass({item},[160]);\n"
+          for item in sorted({item for rule in room.use_rules for item in rule.reward_items})],
         *[f"        if(getObjectState({rule.target_id}) == 2) setBoxFlags([{rule.unlock_walkbox}],{gate_flags[rule.unlock_walkbox]});\n"
           f"        else setBoxFlags([{rule.unlock_walkbox}],{gate_flags[rule.unlock_walkbox] | 0x80});\n" for rule in room.use_rules
           if rule.unlock_walkbox is not None],

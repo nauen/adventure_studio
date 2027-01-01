@@ -7,7 +7,7 @@ from adventure_studio.studio_service import add_local_puzzle, add_puzzle_reward
 from adventure_studio.story import compile_story, verify_story
 from adventure_studio.story_document import parse_story_document
 from adventure_studio.scumm_project import parse_document, canonical_json
-from adventure_studio.scumm_assets import initially_hidden_objects
+from adventure_studio.scumm_assets import initially_hidden_objects, scummc_room_source
 from adventure_studio.studio_sequences import compose_story_project
 
 
@@ -47,6 +47,9 @@ class PuzzleRewardTest(unittest.TestCase):
         book = next(h for h in cabin.hotspots if h.id=="ItemLogbuch")
         self.assertLessEqual(book.x+book.width,320)
         self.assertIn("ItemLogbuch", initially_hidden_objects(cabin))
+        # SCUMM v6 uses class 32 for room hit testing independently of
+        # object state. Even a reward over the chest must not intercept it.
+        self.assertIn("setObjectClass(ItemLogbuch,[160]);",scummc_room_source(cabin))
         chest = next(r for r in cabin.use_rules if r.target_id == "DoorLocalLogbuch")
         self.assertEqual(chest.reward_items, ("ItemLogbuch",))
         harbor = next(r for r in exported.rooms if r.name == "StartKai")
