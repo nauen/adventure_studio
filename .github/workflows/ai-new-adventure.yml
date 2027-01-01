@@ -11,6 +11,7 @@ on:
       - 'tests/author_ai_new_adventure.py'
       - 'tests/author_ai_new_adventure_layout.py'
       - 'examples/ai_new_adventure/**'
+      - '!examples/ai_new_adventure/README.md'
   workflow_dispatch:
 permissions:
   contents: read

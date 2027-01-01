@@ -60,6 +60,21 @@ still implementiert. Keine erfundenen Provider-Parameter oder Seed-Angaben.
 belegen den tatsächlichen Raum mit benutzbarer Rufzeichenkarte oberhalb der
 Bedienleiste und dem vollständigen Spielweg.
 
+## Zwei neue Originalräume und volle COST-Raumpalette
+
+[Das letzte Sternzeichen](https://github.com/nauen/adventure_studio/actions/runs/53180091682/job/164681886411) entsteht als eigenständige
+KI-Story. [Zwei tatsächliche Bildaufträge und Original-PNG-Freigaben](https://github.com/nauen/adventure_studio/actions/runs/53180091682/job/164681886490)
+werden nacheinander im regulären Studio übernommen. Eine reine gemeinsame
+Palettenerweiterung verhindert nicht die Gestaltung eines noch tatsächlich
+unbemalten Fixture-Raums; bereits gemalte Kulissen bleiben geschützt.
+Die beiden Ressourcennachweise überstehen die anschließende Objekt- und
+Figurengestaltung. Am realen Projekt war eine native Kostümfarbe zu viel
+für die bereits belegte 256-Farben-Raumpalette. [Der Figureneditor](https://github.com/nauen/adventure_studio/actions/runs/53186806613/job/164702833468)
+prüft und zeigt eine explizite Anpassung der ausgewählten Costume
+(1 Farbe) an stabile Projektfarben, ohne Raumgrafiken, Animationen
+oder andere Kostüme zu verändern; der native Export bleibt strikt.
+[Genau derselbe Export wurde vollständig in unverändertem ScummVM gespielt](https://github.com/nauen/adventure_studio/actions/runs/53186806613/job/164703922596).
+
 ## Palettenanimation
 
 SCUMM v6 bietet mit `setRoomCycleDelay`, `setRoomPalette` und
