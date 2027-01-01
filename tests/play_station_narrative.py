@@ -330,6 +330,9 @@ def play(archive,output,skip,checkpoint=None):
             if checkpoint:
                 slot=saves/"tentacle.s01"
                 wait("loaded-same-native-checkpoint",lambda im:window(im,1) and w.object_state(im,"EvacuationPanel",1) and w.object_state(im,"LaunchPanel",1))
+                # Reload restores the visible native cursor at its saved position;
+                # park it in the excluded corner before caption measurement.
+                park();time.sleep(.35)
             else:
                 # Preserve actual early room frames even if the opening
                 # caption is missing. Continue independent game/audio gates;
