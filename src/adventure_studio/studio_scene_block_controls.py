@@ -53,11 +53,12 @@ def build_scene_block(gr):
                         gr.update(choices=pos, value=current_pos if current_pos in {i for _,i in pos} else None),
                         gr.update(choices=actor_choices, value=who if who in (*actors,EGO_SPEAKER) else None),
                         gr.update(choices=names, value=current_animation if current_animation in names else None),
-                        gr.update(choices=sounds, value=current_sound if current_sound in sounds else None))
+                        gr.update(choices=sounds, value=current_sound if current_sound in sounds else None),
+                        None if previous != bound else gr.skip())
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
         load_scene.click(choices,[native,selection,loaded,staged,position,actor,animation,sound],
-                         [loaded,loaded_label,position,actor,animation,sound],**serial)
+                         [loaded,loaded_label,position,actor,animation,sound,overlay],**serial)
         def animations(raw, selected, bound, who, chosen):
             try:
                 require_loaded(raw, selected, bound)
@@ -98,8 +99,11 @@ def build_scene_block(gr):
                 step=build_staging_step(k,a,anim,s,d,n,subtitle=text,speech_placement=placement,overlay_path=path)
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
-            return staged_result((bound,(*steps,step)))
-        add.click(append,[native,selection,loaded,staged,kind,actor,animation,sound,direction,duration,overlay,subtitle],draft_outputs,**serial)
+            # The imported shot is now stored in the draft; the upload input
+            # is available again for the next original, avoiding stale reuse.
+            return (*staged_result((bound,(*steps,step))),None if k==SCREEN_OVERLAY_KIND else gr.skip())
+        add.click(append,[native,selection,loaded,staged,kind,actor,animation,sound,direction,duration,overlay,subtitle],
+                  [*draft_outputs,overlay],**serial)
         def remove_last(draft):
             if draft and len(draft[1]) > 1:
                 return staged_result((draft[0],draft[1][:-1]))

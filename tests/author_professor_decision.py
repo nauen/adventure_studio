@@ -84,6 +84,8 @@ def author(source,assets,models_path,out):
                         expect(p.locator("#scene-block-overlay")).to_contain_text(original.name)
                     click("scene-block-add")
                     expect(field("scene-block-list")).to_have_value(describe_block(steps[:i+1]))
+                    if row["kind"]==SCREEN_OVERLAY_KIND:
+                        expect(p.locator("#scene-block-overlay input[type=file]")).to_be_attached()
                 click("scene-block-review")
                 expect(field("scene-block-status")).to_have_value(f"{len(steps)} Regieschritte geprüft. Noch nicht eingefügt.")
                 if block["sequence"]==1:
