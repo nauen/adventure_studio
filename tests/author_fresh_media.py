@@ -85,12 +85,13 @@ def author(source,media,archive,output):
             return path,rr
         try:
             open_project(source);room(START)
+            # Keep one indexed game package open while adopting both costumes.
+            # Re-uploading the unchanged file races Gradio's source-change reset.
+            src=page.locator("#linked-costume-archive")
+            src.locator("input[type=file]").set_input_files(str(archive))
+            expect(src).to_contain_text(archive.name)
+            click("linked-costume-load")
             for name,number in (("MaraOriginal",1),("FennaOriginal",2)):
-                src=page.locator("#linked-costume-archive");clear=src.get_by_role("button",name="Clear",exact=True)
-                if clear.is_visible():clear.click()
-                src.locator("input[type=file]").set_input_files(str(archive))
-                expect(src).to_contain_text(archive.name)
-                click("linked-costume-load")
                 select(page,"linked-costume-choice",f"Kostüm {number} · abgelegt in Raum 3")
                 select(page,"linked-costume-palette","Raum 4");fill("linked-costume-name",name)
                 key=f"room-3/COST-{number}";colors="room-4/room/PALS-3"
@@ -102,6 +103,7 @@ def author(source,media,archive,output):
                 expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
                 raw=add_linked_costume(raw,name,rows,key,colors,ticket)
                 print("Recovered original costume through Studio:",name,flush=True)
+                _,raw=checkpoint(f"nachtwache-{name}-authoring.studio.json",raw)
             select(page,"native-costume-select","MaraOriginal");click("native-ego-save")
             expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
             raw=set_ego_costume(raw,"MaraOriginal")
