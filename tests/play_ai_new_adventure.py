@@ -92,6 +92,15 @@ def play(archive,output,expected_costume="FennaOriginal",gesture=None):
             if left+16<=x<left+304:return im,left
             _walk_click(*at((307 if x>=left+304 else 12,132)));time.sleep(3)
         raise AssertionError(f"Object at world x{x} never enters viewport")
+    def art_ready(im,r):
+        left=world_offset(im,r)
+        if left is None:return False
+        # The native pixel-dissolve can already satisfy camera matching
+        # before filling the final strips or redrawing the action bar.
+        # Wait for the same complete art predicate used by the witness.
+        return (all(w.close(im[38:65:3,off:off+8:2],w.back[r.name][38:65:3,left+off:left+off+8:2]).mean()>.65
+                    for off in range(0,320,8)) and
+                np.count_nonzero(w.close(im[156:200,:150],np.array((243,219,183)),8))>60)
     def check_art(im,r):
         left=world_offset(im,r);assert left is not None
         for off in range(0,320,8):
@@ -104,7 +113,7 @@ def play(archive,output,expected_costume="FennaOriginal",gesture=None):
         process=subprocess.Popen(["scummvm","--subtitles","--no-aspect-ratio","--scale-factor=2",
                 "--config="+str(output.resolve()/"scummvm.ini"),"--path="+str(data.resolve()),"tentacle"],stdout=log,stderr=subprocess.STDOUT,env=env)
         try:
-            first=wait("werkraum-original",lambda im:world_offset(im,start) is not None,40)
+            first=wait("werkraum-original",lambda im:art_ready(im,start),40)
             check_art(first,start);assert w.actor(first,"SpeakerFenna",left=world_offset(first,start),goal=208)
             assert w.slot(first,key.id) is None
             assert w.close(first[151:198,270:315],np.array((32,42,51)),5).mean()>.90
@@ -191,8 +200,9 @@ def play(archive,output,expected_costume="FennaOriginal",gesture=None):
             if arrived is None:
                 assert opened is not None,"Painted open passage was not visible"
                 left=world_offset(opened,start);_walk_click(*at((center-left,door.y+door.height//2)))
-                arrived=wait("sternkuppel-arrival",lambda im:world_offset(im,goal) is not None,40)
+                arrived=wait("sternkuppel-arrival",lambda im:art_ready(im,goal),40)
             result["door_open_visible"]=opened is not None
+            if not art_ready(arrived,goal):arrived=wait("sternkuppel-settled",lambda im:art_ready(im,goal),40)
             check_art(arrived,goal);assert w.slot(arrived,disc) is None and w.object_state(arrived,disc,1)
             assert w.object_state(arrived,scope,1) and process.poll() is None
             result["dome_music"]=room_music("KuppelScore")
