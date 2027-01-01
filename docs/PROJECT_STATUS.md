@@ -429,7 +429,7 @@ nicht erforderliche Schritte eines normalen Autorenprojekts.
 | Geschichte, Räume, Gegenstände und Rätsel | Story-JSON, Referenzbuilder, Bedingungen/Sequenzen per API | Neue Projektanlage, Story-Editor, geprüfte KI-Story-Operationen, Rätsel-, Raum- und Interaktionseditor | **Unabhängige Projektanlage praktisch abgenommen:** ohne Vorlagendatei neue Story erzeugt; eigener Prolog mit Originalmedien und Rätsel im Studio aufgebaut und nativ gespielt.  **Zusammenhängende Rätselkette praktisch abgenommen:** Zutaten und vorbereitetes Ergebnisobjekt mit Zielrätsel gemeinsam verknüpft; native Inventarübergabe und gesamte Rettung belegt. **Neue Szene praktisch abgenommen:** Hafenboot mit Hin- und Rückweg, Laufbereich und Fernrohr regulär angelegt und gespielt. |
 | Originalgrafik und Objektzustände | Extern gezeichnete/generierte Bilder; gemeinsames Atlas-Quantisieren, Zuschnitt und Zustandsbilder per Python | RGB-/Index-Import, visueller Raum-/Objekteditor, Bildzustände, Masken, gemeinsame Farbaufbereitung | **Gemeinsame Aufbereitung praktisch abgenommen:** vier Originalbilder zugeordnet, geprüft und übernommen. **Neue Raumkulisse praktisch abgenommen:** frei dimensioniertes Originalgemälde passend zum Spielbereich aufbereitet, Klickobjekte pixelgenau ausgeschnitten; verlustfreier Export ohne künstliche Bildkörnung. |
 | Figuren und Animation | Eigene Frame-Erzeugung, Ausrichtung, Bewegungs- und Sprechfolgen, Rotor und Optik per Skript | PNG-/Sprite-Sheet-Stapel, Costume- und Timeline-Editor, Palettezyklen | **Praktisch abgenommen:** gemalte Farbzyklen, benannte Figurengesten, zusammenhängende Regieblöcke mit Ton, Gesten und Pausen, sowie Originalbildbögen für die komplette Spielfigur mit nativer Lauf- und Sprechfolge und Neubebilderung vorhandener NPC-Gesten ohne Neuinszenierung. |
-| Dialoge und Rückmeldungen | Antwortbilder für klickbare Liste gerendert; Textplatzierung und Aufheben-/Fehlversuchstexte direkt im Modell | Dialogeditor, automatische Antwortliste mit Umbruch, gemeinsame Story-Textlage und Objektreaktionen | **Praktisch abgenommen:** Antworttext, feste Untertitel und Objektreaktionen im regulären Studio geändert; klassische Startbeschriftungen gemeinsam gesetzt; direkt gewählte Antwort ohne interne Objektbezeichnung in der Aktionszeile; bytegleicher Desktop-/Handy-Export und vollständiger Rettungsablauf in ScummVM. |
+| Dialoge und Rückmeldungen | Antwortbilder für klickbare Liste gerendert; Textplatzierung und Aufheben-/Fehlversuchstexte direkt im Modell | Dialogeditor, automatische Antwortliste mit Umbruch, gemeinsame Story-Textlage und Objektreaktionen | **Praktisch abgenommen:** Antworttext, feste Untertitel und Objektreaktionen im regulären Studio geändert; klassische Startbeschriftungen gemeinsam gesetzt; direkt gewählte Antwort ohne interne Objektbezeichnung in der Aktionszeile; Hinweisdialog kehrt zur Frage zurück, Schlüssel wird erst nach gezielter Antwort vergeben; bytegleicher Desktop-/Handy-Export und vollständiger Rettungsablauf in ScummVM. |
 | Ton, Musik, Stimmen | Musik/Effekte algorithmisch erzeugt, Sprachclips mit Piper erstellt und auf Dialoge/Sequenzen verteilt | MIDI/VOC/PCM-Import und Vorschau, native Sound-Cues, ganze Rollen lokal vertonen und zuordnen | **Rollenvertonung praktisch abgenommen:** 15 Fenna-Zeilen vorbereitet, Aussprache für die aktuelle Aufnahme korrigiert, übernommen und wieder geöffnet; repräsentative Sprachzeilen nativ gehört. **Raumkulisse praktisch abgenommen:** vorhandenen Originalton anhören und auf neue Szene mit kontinuierlicher Wiederholung und Raumwechsel übertragen, ohne Skripte oder veränderte Tondateien. |
 | Inszenierung und Gesamtexport | Bedingungen, Kameras, Overlays, Lichtsignale/Ende über Studio-API; regulärer Studio-Export | Interaktions-/Timeline-, Kameras-, Cue- und Exporteditor | **Praktisch abgenommen:** Fennas Schlussreaktion als Regieblock im regulären Studio rekonstruiert, vollständigen Ablauf geprüft, gespeichert und nativ gespielt. Rettungseinstellung aus Original-PNG im regulären Editor erneut übernommen; Vollbild-Finale ohne Aktionszeile. |
 
@@ -666,26 +666,43 @@ Schlüsselgeste ohne interne Antwortnummer sowie die Schlussreaktion
 ohne Aktionszeile mitten im Vollbild. Die Rettung einschließlich
 falschem Signal, blockierter Bremse, Brandung, sichtbaren Figurenaktionen
 und durchgehendem Ton ist bestanden.
-[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53066748230/artifacts/18372033283)
+[Damals abgenommenes Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53066748230/artifacts/18372033283)
 · [Editor- und native Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53066748230/artifacts/18372795669).
 SHA256 Studio-Projekt:
 `c62b536c342f22f093dbcc9103b25eb2fe3230a479c8c70de57c9f3c7c45ea6a`;
 Spiel-ZIP:
 `5a009e2e7086d7c34e2df38a6d54231b3848358647df440c6676ca10ae3b81b8`.
 
-**Danach – Spielerentscheidung, sichtbare Belohnung und Weltzustand.**
-Der technische Release-Nachweis bleibt getrennt gültig. Im aktuellen
-Spielbeleg ist der Schlüssel schon im Inventar, während Fenna noch ihre
-drei Antwortmöglichkeiten präsentiert; die Schlüsselgeste folgt erst
-danach. Die drei Antworten führen zur selben Übergabe. Das Hafenboot
-enthält einen optionalen Hinweis, aber keinen eigenständigen Rätselgewinn.
-Das offene Werkstatttürbild zeigt im Finale eine dunkle rechteckige Fläche
-statt eines glaubwürdigen geöffneten Bauteils. Die nächste Iteration soll
-einen sinnvollen Zusammenhang aus Spielerentscheidung, erkennbarer
-Übergabe, Hinweis und sichtbarem Weltzustand im regulären Studio
-authoren. Bestehende Rätsel, Dialog- und Native-Mechaniken nutzen.
-Ein unabhängiger ungeführter Ersttest bleibt offen. Der technische Lauf
-belegt noch nicht die künstlerische Qualität der Klassiker.
+**Autorenpaket Spielerentscheidung und sichtbare Belohnung (PR #1064).**
+[Nachweis am Commit 10261e0](https://github.com/nauen/adventure_studio/actions/runs/53069042848/job/164331961714):
+Im normalen Story-Dialogeditor den Folgeknoten von Fennas Hinweis
+zurück zur Frage setzen; die ausdrücklich gewählte Schlüsselantwort
+als Inventarquelle des Schlüssels festlegen. Vor der Änderung nur die
+zwei nicht mehr gesprochenen Schlüssel-Audio- und Gestenbindungen im
+nativen Editor entfernt, Originalmedien und die echte Schlüsselgeste
+erhalten. Story-Solver berücksichtigt Inventarbedingungen auf dem
+Weg zur Antwort. Bisherige Gespräche ohne konkrete Antwortbindung
+bleiben kompatibel. Desktop-/Handy-Speichern und bytegleicher Export
+bestanden. Das native Spiel zeigt vor der Entscheidung leeres Inventar,
+den Nebelhorn-Hinweis und die Rückkehr zur Frage ohne Belohnung,
+dann die animierte Übergabe und den Schlüssel im Inventar. Die gesamte
+Rettung in unverändertem ScummVM bleibt spielbar; ursprüngliche Musik,
+Brandung, Kostüme, Stimmen und Schlussreaktion sind erhalten.
+[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53069042848/artifacts/18374000394)
+· [Editor- und native Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53069042848/artifacts/18373117291).
+SHA256 Studio-Projekt:
+`fb49c789fba08e77adbd7c42a78d4629ad56bd907d887f0375ee689a437ab6e1`;
+Spiel-ZIP:
+`a59e5e8e0cc905a692db8e03d22530e9aea3ccb552d097c9c351182670b6574c`.
+
+**Danach – Spielwelt und Rätselgewinn.**
+Der technische Release-Nachweis bleibt getrennt gültig. Das Hafenboot
+enthält bisher nur einen optionalen Hinweis. Ein sinnvoller neuer
+Ermittlungsschritt soll aus dem vorhandenen Raum und den vorhandenen
+Werkzeugen entstehen; glaubwürdige sichtbare Objektzustände (etwa das
+rechteckige offene Werkstatttürbild) sollen Handlung und Welt erkennbar
+machen. Ein unabhängiger ungeführter Ersttest bleibt offen. Der technische
+Lauf belegt noch nicht die künstlerische Qualität der Klassiker.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge
