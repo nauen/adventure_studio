@@ -33,11 +33,11 @@ jobs:
           ./configure
           make -j2
           make -C examples/road
-      - name: Retrieve exact voiced, mobile-identical Studio checkpoint
+      - name: Retrieve exact saved first-room action-bar style checkpoint
         uses: actions/download-artifact@v4
         with:
-          name: Die letzte Nachtwache
-          run-id: 53138504365
+          name: Nachtwache Studio-Belege
+          run-id: 53140235589
           github-token: ${{ github.token }}
           path: /tmp/fresh-voiced
       - name: Author readable original night action-bar colors through Studio
@@ -46,9 +46,9 @@ jobs:
           GRADIO_ANALYTICS_ENABLED: 'False'
           PYTHONPATH: src:.
         run: |
-          project=$(find /tmp/fresh-voiced -name 'die-letzte-nachtwache.studio.json' -print -quit)
+          project=$(find /tmp/fresh-voiced -name 'nachtwache-stil-StartKai-authoring.studio.json' -print -quit)
           test -n "$project"
-          echo "0036e6218541514933b6270e1501dc5eb0da7f80bb0596f35217c19fae094d93  $project" | sha256sum -c
+          echo "20190e3f91cd2c7b34ef02cb0f018cff9427ce1873d6bc5cda86ee74fba38c80  $project" | sha256sum -c
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
           for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
           python tests/author_fresh_style.py "$project" /tmp/fresh-export
