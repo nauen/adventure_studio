@@ -40,7 +40,7 @@ def author(source,output,book,map_state):
     expected_raw=prepare_full_object_artwork(expected_base,ROOM,ITEM,184,64,16,16,False,(book.read_bytes(),)).project
     expected_raw=prepare_full_object_artwork(expected_raw,KAI,CHART,152,96,32,32,True,(map_state.read_bytes(),)).project
     for number in (1,2):
-        expected_raw=set_object_image_walk_point(expected_raw,KAI,CHART,number,(168,126))
+        expected_raw=set_object_image_walk_point(expected_raw,KAI,CHART,number,(132,126))
     expected=parse_document(expected_raw)
     actual=output/"die-letzte-nachtwache.studio.json"
     game=output/"die-letzte-nachtwache.zip";mobile=output/"mobil.zip"
@@ -117,8 +117,8 @@ def author(source,output,book,map_state):
                 select(p,"native-object-walk-image",f"Bild {number}")
                 view=visible_preview(p,"native-object-walk-preview")
                 p.wait_for_function("document.querySelector('#native-object-walk-preview img')?.naturalWidth === 640")
-                click_image_pixel(p,view,168,126)
-                expect(field("native-object-walk-point")).to_have_value(f"Bild {number}: 168, 126")
+                click_image_pixel(p,view,132,126)
+                expect(field("native-object-walk-point")).to_have_value(f"Bild {number}: 132, 126")
             download(p,"studio-project-save","studio-project-download",actual)
             ss,rr=parse_studio_project(actual.read_text());new=parse_document(rr)
             assert ss==expected_story

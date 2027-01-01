@@ -247,19 +247,24 @@ def play(archive,output,logbook=False,reward=False):
                         xx=xx.ravel();yy=yy.ravel();lefts=np.arange(world.shape[1]-320+1)
                         scores=w.close(world[yy[None,:],xx[None,:]+lefts[:,None]],frame[yy,xx][None,:]).mean(axis=1)
                         best=int(np.argmax(scores))
-                        if scores[best]<.76:return 0,None
+                        if scores[best]<.76:return 0,None,False
                         offset=int(lefts[best])
-                        if not w.object_state(frame,chart,2,offset):return 0,offset
+                        state_ok=w.object_state(frame,chart,2,offset)
                         top=frame[:72]
                         added=w.close(top,ego_ink,10)&~w.close(top,world[:72,offset:offset+320],18)
                         added[:10]=False
-                        return int(np.count_nonzero(added)),offset
+                        return int(np.count_nonzero(added)),offset,state_ok
                     deadline=time.monotonic()+25
                     finish=None
+                    best_chart_caption=0
                     while time.monotonic()<deadline and process.poll() is None:
                         frame=grab("hafenkarte-state-sample")
-                        count,left=harbor_caption(frame)
-                        if count>90:
+                        count,left,state_ok=harbor_caption(frame)
+                        if count>best_chart_caption:
+                            best_chart_caption=count
+                            Image.fromarray(frame.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-hafenkarte-caption-best.png")
+                            print("Native chart caption pixels:",count,"visible state:",state_ok,flush=True)
+                        if count>90 and state_ok:
                             finish=frame
                             result["linked_goal_caption_pixels"]=count
                             Image.fromarray(frame.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-hafenkarte-payoff.png")
