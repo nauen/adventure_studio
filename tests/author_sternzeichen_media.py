@@ -5,7 +5,7 @@ from zipfile import ZipFile
 from dataclasses import replace
 import re, json, sys
 from playwright.sync_api import expect, sync_playwright
-from adventure_studio.studio_project import parse_studio_project
+from adventure_studio.studio_project import parse_studio_project, canonical_studio_project
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.story_document import parse_story_document
 from adventure_studio.studio_scene_artwork import prepare_scene_artwork
@@ -27,7 +27,7 @@ A,D,W="ChartArchive","WeatherDeck","Werkraum"
 ACTOR="SpeakerJonas"
 COSTUME="JonasOriginal"
 
-def author(source,assets,requests,out):
+def author(source,assets,requests,out,resume=None):
     assert sha256(source.read_bytes()).hexdigest()==SOURCE_SHA
     story,raw=parse_studio_project(source.read_text());old=parse_document(raw)
     manifest=json.loads((assets/"media-sources.json").read_text())["sha256"]
@@ -59,7 +59,22 @@ def author(source,assets,requests,out):
             path=out/(name+".studio.json")
             download(p,"studio-project-save","studio-project-download",path)
             ss,rr=parse_studio_project(path.read_text())
-            assert ss==story and parse_document(rr)==parse_document(raw),name
+            # The normal combined Story save explicitly regenerates the
+            # derived native layer (including unpainted answer graphics).
+            # Compare the exact canonical expected file, not just a
+            # pre-serialization transient native model.
+            expected=canonical_studio_project(story,raw)
+            assert ss==story and path.read_text()==expected,name
+            before,after=parse_document(raw),parse_document(rr)
+            if before!=after:
+                for a,b in zip(before.rooms,after.rooms,strict=True):
+                    if a!=b:print("Canonical roundtrip:",a.name,[k for k in a.__dataclass_fields__ if getattr(a,k)!=getattr(b,k)],flush=True)
+                assert replace(after,rooms=before.rooms)==before,name
+                for a,b in zip(before.rooms,after.rooms,strict=True):
+                    assert a.pixels==b.pixels and a.palette==b.palette,name
+                    for h in a.hotspots:
+                        if h.authored_sprite:
+                            assert h==next(q for q in b.hotspots if q.id==h.id),(name,h.id)
             raw=rr
             print("Ordinary Studio checkpoint:",name,sha256(path.read_bytes()).hexdigest(),flush=True)
         def background(name,file):
@@ -155,8 +170,21 @@ def author(source,assets,requests,out):
             approach(name,obj,point)
             exit_pos(name,obj,box[0],box[1],arrival)
         try:
-            open_project(source)
-            background(A,"chart-archive-original.png");save("01-chart-art")
+            if resume is not None:
+                assert sha256(resume.read_bytes()).hexdigest()=="581a35ab2309c820d8e2afa1350600f11ee135e70a2bff574c3163e8519e4e72"
+                # Confirm the actual previously reviewed/adopted ChartArchive
+                # checkpoint is precisely the expected canonical normal save.
+                data=(assets/"chart-archive-original.png").read_bytes()
+                request=(requests/f"{A}-image-request.json").read_text()
+                origin=f"OpenAI ImageGen / Sternzeichen / geprüfter Story-Bildauftrag {sha256(request.encode()).hexdigest()}"
+                checked=prepare_scene_artwork(raw,A,data,200,(),True).project
+                wanted=bind_scene_image(story,checked,A,data,origin)
+                assert resume.read_text()==canonical_studio_project(wanted,checked)
+                story,raw=parse_studio_project(resume.read_text());path=resume
+                print("Verified actual adopted ChartArchive checkpoint; continuing from the saved Studio project.",flush=True)
+            else:
+                open_project(source)
+                background(A,"chart-archive-original.png");save("01-chart-art")
             open_project(path)
             background(D,"weather-deck-panorama-original.png");save("02-deck-art")
             for name,w in ((A,320),(D,640)):

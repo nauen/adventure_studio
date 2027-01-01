@@ -39,6 +39,12 @@ jobs:
           run-id: 53212282543
           github-token: ${{ github.token }}
           path: /tmp/sternzeichen-story
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sternzeichen reguläre Weltgestaltung
+          run-id: 53213840263
+          github-token: ${{ github.token }}
+          path: /tmp/sternzeichen-prior-media
       - name: Review and adopt actual new world art, routes, inventory and animated NPC in Studio
         env:
           GRADIO_ANALYTICS_ENABLED: 'False'
@@ -49,7 +55,9 @@ jobs:
           echo "92be52100495ba98b9651a1a95d4df0c7d4993d611aafa8f0dc17f3b0d19609c  $project" | sha256sum -c
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
           for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
-          python tests/author_sternzeichen_media.py "$project" examples/ai_new_adventure/expansion "$(dirname "$project")" /tmp/sternzeichen-media
+          checkpoint=$(find /tmp/sternzeichen-prior-media -name '01-chart-art.studio.json' -print -quit)
+          test -n "$checkpoint"
+          python tests/author_sternzeichen_media.py "$project" examples/ai_new_adventure/expansion "$(dirname "$project")" /tmp/sternzeichen-media "$checkpoint"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
