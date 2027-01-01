@@ -110,13 +110,19 @@ def author(source,output,lamp,ferry,resume_art=None):
                 print(f"Normally authored step {count-1}: {kind}",flush=True)
             def voice(text):
                 def form():
-                    select(p,"native-action-actor","Fenna")
+                    box=field("native-action-actor")
+                    if box.input_value() not in ("Fenna",ACTOR):
+                        box.click(no_wait_after=True)
+                        p.get_by_role("option",name="Fenna",exact=True).click(no_wait_after=True)
+                    # The normal dropdown can display either the name or its stored actor ID
+                    # while the action-kind refresh finishes; both identify this same actor.
+                    expect(box).to_have_value(re.compile(r"^(Fenna|SpeakerFenna)$"))
                     expect(field("native-action-target")).to_have_value(re.compile(r"^(|Nur Untertitel)$"))
                     fill("native-action-subtitle",text)
                     p.locator("#native-speech-position").get_by_text("Fest, zentriert",exact=True).click()
                     fill("native-speech-x",160);fill("native-speech-y",18);fill("native-speech-right",304)
                 append("Gesprochene Zeile",form)
-            for step in STEPS[:-1]:
+            for index,step in enumerate(STEPS[:-1]):
                 if isinstance(step,VoiceLineStep):voice(step.text)
                 elif isinstance(step,AnimateActorStep):
                     def form(step=step):
@@ -127,6 +133,19 @@ def author(source,output,lamp,ferry,resume_art=None):
                     def form(step=step):
                         select(p,"native-action-target",f"Objekt: {step.hotspot_id}");fill("native-action-amount",step.state)
                     append("Objektzustand setzen",form)
+                if index==len(STEPS)-3:
+                    prefix=output/"nachtwache-finale-prefix-authoring.studio.json"
+                    download(p,"studio-project-save","studio-project-download",prefix)
+                    ps,pr=parse_studio_project(prefix.read_text())
+                    pd=parse_document(pr)
+                    review=replace(promoted,interaction_sequences=tuple(
+                        replace(seq,steps=STEPS[:index+1]+(EndGameStep(),)) if seq.story_finale else seq
+                        for seq in promoted.interaction_sequences))
+                    if pd!=review:
+                        print("Prefix fields", [f.name for f in fields(pd) if getattr(pd,f.name)!=getattr(review,f.name)],flush=True)
+                        print([seq.steps for seq in pd.interaction_sequences if seq.story_finale],flush=True)
+                    assert ps==expected_story and pd==review, "Saved intermediate timeline differs from reviewed prefix"
+                    print("Actual warning and ferry response timeline saved; final voiced line remains.",flush=True)
             for id_ in ("native-scene-block-input","native-scene-hide-cursor"):
                 p.locator(f"#{id_} input[type=checkbox]").check()
             click("native-scene-input-save");expect(field("native-project-report")).to_have_value(re.compile("^Szenenbedienung gespeichert:"))
