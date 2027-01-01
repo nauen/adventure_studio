@@ -136,6 +136,8 @@ def story_authoring_template(story, source_language: str = "en") -> dict:
         *(actor.name for actor in story.characters),
         *(actor.description for actor in story.characters),
         *(puzzle.title for puzzle in story.puzzles),
+        *(puzzle.target_label for puzzle in story.puzzles if puzzle.target_label is not None),
+        *(puzzle.target_description for puzzle in story.puzzles if puzzle.target_description is not None),
         *(recipe.title for recipe in story.recipes),
         *(node.text for node in story.dialogue_nodes),
         *(topic.topic_title for topic in story.dialogues if topic.topic_title is not None),
@@ -155,6 +157,12 @@ def story_authoring_template(story, source_language: str = "en") -> dict:
         base = f"room.{actor.scene_id.lower()}.object.{actor.id.lower()}"
         exact[f"{base}.label"] = actor.name
         exact[f"{base}.description"] = actor.description
+
+    for puzzle in story.puzzles:
+        if puzzle.opens_scene_id is None:
+            base = f"room.{puzzle.scene_id.lower()}.object.doorlocal{puzzle.id.lower()}"
+            exact[f"{base}.label"] = puzzle.target_label or puzzle.title
+            exact[f"{base}.description"] = puzzle.target_description or puzzle.title
 
     for line in template["lines"]:
         key = line["id"]

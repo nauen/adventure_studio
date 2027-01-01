@@ -12,7 +12,7 @@ from play_station_narrative import ArtWitness,LEFT,TOP,W,H
 from play_lighthouse_chapter import recorded_voice
 from professor_audio_witness import assert_source,RATE,FRAME
 
-def play(archive,output):
+def play(archive,output,logbook=False):
     output.mkdir(parents=True,exist_ok=True)
     data=output/"game";data.mkdir()
     with ZipFile(archive) as z:
@@ -141,11 +141,59 @@ def play(archive,output):
             if w.in_room(opened,START):
                 _walk_click(*at(door_position(opened)))
             arrived=wait("kajute-end",lambda im:w.in_room(im,GOAL),40)
-            check_art(arrived,goal);time.sleep(2);grab("goal-final")
+            check_art(arrived,goal);time.sleep(2)
+            if logbook:
+                # The earlier entrance is an ordinary passage now. Access
+                # alone cannot end the game; the visible chest is still closed.
+                obj="DoorLocalLogbuch"
+                initial=grab("kajute-logbuch-closed")
+                assert process.poll() is None and w.in_room(initial,GOAL)
+                assert w.object_state(initial,obj,1) and w.slot(initial,key.id) is not None
+                assert goal.goal_text is None
+                # The Look response clues the same key without a walkthrough.
+                click((55,174));click(w.target(obj))
+                def caption(frame):
+                    left=w.camera(frame,GOAL)
+                    if left is None:return 0
+                    upper=frame[:64]
+                    ink=(w.close(upper,np.array((243,219,183)),10) |
+                         w.close(upper,np.array((255,226,166)),10))
+                    added=ink&~w.close(upper,w.back[GOAL][:64,left:left+320],18)
+                    added[:10,:]=False
+                    # Exclude the changed chest footprint entirely from the
+                    # caption score: only actual readable text counts.
+                    added[:,144:232]=False
+                    return int(np.count_nonzero(added))
+                clue=wait("logbuch-schloss-hinweis",lambda frame:w.in_room(frame,GOAL) and caption(frame)>90,15)
+                assert w.object_state(clue,obj,1)
+                time.sleep(5)
+                current=grab("logbuch-before-key")
+                assert process.poll() is None and w.object_state(current,obj,1)
+                key_pos=w.slot(current,key.id);assert key_pos is not None
+                click((108,160));click(key_pos);click(w.target(obj))
+                deadline=time.monotonic()+20
+                payoff=None
+                while time.monotonic()<deadline and process.poll() is None:
+                    frame=grab("logbuch-state-sample")
+                    if w.in_room(frame,GOAL) and w.object_state(frame,obj,2) and caption(frame)>90:
+                        payoff=frame
+                        Image.fromarray(frame.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-logbuch-payoff.png")
+                        result["payoff_caption_pixels"]=caption(frame);break
+                    time.sleep(.12)
+                assert payoff is not None,"No simultaneous painted open chest and readable earned ending"
+                assert w.slot(payoff,key.id) is not None
+                # Existing terminal native EndGame yields a clean interpreter
+                # exit after the caption, rather than an entry-room ending.
+                process.wait(timeout=20)
+                assert process.returncode==0
+                result.update({"cabin_playable_before_puzzle":True,"key_clue_visible":True,
+                               "logbook_open_visible":True,"earned_ending_clean_exit":True})
+            else:
+                grab("goal-final")
             result.update({"locked_before_gift":True,"goal_room_reached":True,"original_art_undamaged":True,"passed":True})
         finally:
             if process.poll() is None:process.terminate();process.wait(timeout=8)
             (output/"completed.json").write_text(json.dumps(result,indent=2))
     pcm.unlink(missing_ok=True)
 START,GOAL="StartKai","GoalKajute"
-if __name__=="__main__":play(*map(Path,sys.argv[1:]))
+if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]),len(sys.argv)>3 and sys.argv[3]=="logbook")

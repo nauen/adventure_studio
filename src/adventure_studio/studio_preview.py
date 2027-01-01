@@ -275,7 +275,7 @@ def authoring_scene_preview(story: Story, scene_id: str
 
     for index, puzzle in enumerate(p for p in story.puzzles
                                    if p.scene_id == scene_id and p.opens_scene_id is None):
-        marker(puzzle.title, *automatic_position(index, 24 if width == 320 else 500, 24, width, preview=True))
+        marker(puzzle.target_label or puzzle.title, *automatic_position(index, 24 if width == 320 else 500, 24, width, preview=True))
 
     # Exits are editor annotations, not a compiled/simulated game state.
     for _, label, (x, y) in room_exit_layout(story, scene_id, preview=True):

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from .story import Character, Dialogue, DialogueNode, DialogueChoice, Item, Placement, Recipe, Story, verify_story
+from .story import Character, Dialogue, DialogueNode, DialogueChoice, Item, Placement, Puzzle, Recipe, Story, verify_story
 from .story_changes import PutEntity, StoryChangeReport, edit_story
 from .story_document import canonical_story_json, parse_story_document
 from .story_to_scumm import compile_story_to_scumm
@@ -68,8 +68,8 @@ def _commit(story: Story, operation: PutEntity) -> StudioEdit:
     return _commit_many(story, (operation,))
 
 
-def _commit_many(story: Story, operations: tuple[PutEntity, ...]) -> StudioEdit:
-    changed, report = edit_story(story, operations)
+def _commit_many(story: Story, operations: tuple[PutEntity, ...], *, final_puzzle_id: str | None = None) -> StudioEdit:
+    changed, report = edit_story(story, operations, final_puzzle_id=final_puzzle_id)
     # Export support is a separate capability; authoring validity is checked
     # by edit_story and the strict JSON roundtrip below.
     warning = export_warning(changed)
@@ -228,7 +228,8 @@ def change_inventory_recipe(raw: str, recipe_id: str, title: str,
 
 
 def change_puzzle(raw: str, puzzle_id: str, title: str,
-                  required_item_ids: tuple[str, ...]) -> StudioEdit:
+                  required_item_ids: tuple[str, ...], target_label: str | None = None,
+                  target_description: str | None = None) -> StudioEdit:
     story = parse_story_document(raw)
     puzzle = next((puzzle for puzzle in story.puzzles if puzzle.id == puzzle_id), None)
     if puzzle is None:
@@ -237,7 +238,14 @@ def change_puzzle(raw: str, puzzle_id: str, title: str,
         raise ValueError("Puzzle needs a title and valid item IDs")
     if not required_item_ids and puzzle.opens_scene_id is None:
         raise ValueError("Local inventory lock needs at least one required item")
-    updated = replace(puzzle, title=title.strip(), requires=required_item_ids)
+    names = {}
+    if puzzle.opens_scene_id is None:
+        for field,value in (("target_label",target_label),("target_description",target_description)):
+            if value is not None:
+                if not isinstance(value,str):
+                    raise ValueError("Bitte einen Text für das Rätselobjekt eingeben.")
+                names[field]=value.strip() or None
+    updated = replace(puzzle, title=title.strip(), requires=required_item_ids, **names)
     referenced = {item for other in story.puzzles if other.id != puzzle_id for item in other.requires}
     referenced.update(item for recipe in story.recipes for item in recipe.ingredients)
     referenced.update(item for choice in story.dialogue_choices for item in choice.requires_inventory)
@@ -248,6 +256,33 @@ def change_puzzle(raw: str, puzzle_id: str, title: str,
                  and item.id in puzzle.requires and item.id not in referenced
                  and not item.keep_unreferenced)
     return _commit_many(story, (PutEntity("puzzle", updated), *keep))
+
+
+def add_local_puzzle(raw: str, scene_id: str, puzzle_id: str, target_label: str,
+                     target_description: str, title: str, required_item_id: str | None, final: bool) -> StudioEdit:
+    """Add a real local inventory target; optionally make it the new ending.
+
+    A route that was the ending must keep its old native object identities
+    and artwork when it becomes an ordinary entrance. The solver reviews
+    the complete updated story before the user adopts any change.
+    """
+    from .studio_preview import primary_route, rooted_room_tree
+    story = parse_story_document(raw)
+    if scene_id not in {scene.id for scene in story.scenes}:
+        raise ValueError("Bitte einen vorhandenen Rätselraum wählen.")
+    if (not puzzle_id or not puzzle_id.isascii() or not puzzle_id.isidentifier()
+            or not puzzle_id[0].isalpha() or puzzle_id.lower() in {p.id.lower() for p in story.puzzles}):
+        raise ValueError("Bitte eine neue gültige Rätsel-ID angeben.")
+    if not all(isinstance(t,str) and t.strip() for t in (target_label,target_description,title)) or type(final) is not bool:
+        raise ValueError("Objektname, Beschreibung, Erfolgsmeldung und eindeutiges Spielziel sind erforderlich.")
+    if required_item_id not in {i.id for i in story.items if i.role in ("pickup", "crafted")}:
+        raise ValueError("Bitte den Inventargegenstand zum Benutzen wählen.")
+    operations = [PutEntity("puzzle",Puzzle(puzzle_id,title.strip(),scene_id,(required_item_id,),
+                                      target_label=target_label.strip(),target_description=target_description.strip()))]
+    if final and rooted_room_tree(story) and not any(p.legacy_route_index is not None for p in story.puzzles):
+        operations.extend(PutEntity("puzzle",replace(p,legacy_route_index=i))
+                          for i,p in enumerate(primary_route(story),1))
+    return _commit_many(story,tuple(operations),final_puzzle_id=puzzle_id if final else None)
 
 
 def add_npc_conversation(raw: str, scene_id: str, character_id: str, name: str,
@@ -530,6 +565,9 @@ def report_text(report: StoryChangeReport) -> str:
             labels.append(f"{action}: {change.kind} {change.id}")
     for removed in report.consolidated:
         labels.append(f"konsolidiert: {removed}")
+    if report.final_goal_change:
+        before,after=report.final_goal_change
+        labels.append(f"Spielziel geändert: {before} → {after}")
     labels.append("Spielbarer Pfad: " + " → ".join(report.playable_path))
     if report.export_warning:
         labels.append("Hinweis: " + report.export_warning)
