@@ -19,11 +19,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -e '.[studio]' 'Pillow>=10,<13' playwright
-      - name: Retrieve genuine placed-character Studio checkpoint
+      - name: Retrieve genuine bound-character and layout Studio checkpoint
         uses: actions/download-artifact@v4
         with:
           name: Fresh adventure original media author checkpoint
-          run-id: 53135939673
+          run-id: 53137385379
           github-token: ${{ github.token }}
           path: /tmp/fresh-story
       - name: Retrieve accepted original artwork and costume media
@@ -38,11 +38,11 @@ jobs:
           PYTHONPATH: src:.
           GRADIO_ANALYTICS_ENABLED: 'False'
         run: |
-          project=$(find /tmp/fresh-story -name nachtwache-actors-authoring.studio.json -print -quit)
+          project=$(find /tmp/fresh-story -name nachtwache-layout-authoring.studio.json -print -quit)
           media=$(find /tmp/fresh-media -name das-geheimnis-des-leuchtturms.studio.json -print -quit)
           game=$(find /tmp/fresh-media -name das-geheimnis-des-leuchtturms.zip -print -quit)
           test -n "$project" && test -n "$media" && test -n "$game"
-          echo "b0b360ae61de63b55f32f5acfccfc2661260c35c07f008c0034e22e4dd2bcf48  $project" | sha256sum -c
+          echo "f5fa5f02764ed731c9dd7f825589b16c6ee91cfa065e1c80e34dcc876a655040  $project" | sha256sum -c
           echo "79ec99b0b78a1fcf6b0cdf841d3aed53b34fc37a99b2ad2ecf9a88e9ac279fef  $media" | sha256sum -c
           echo "bab19a753593f1e5adfcd595bd3f0615e41cea810d54f23ccc49bdf4c17f15ab  $game" | sha256sum -c
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &

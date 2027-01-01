@@ -28,6 +28,7 @@ from gradio_browser_lighthouse import await_walkbox_selection
 
 START,GOAL,KEY="StartKai","GoalKajute","ItemSchluessel"
 SOURCE_HASH="713d19068e9b64c348da76abd923ab7198d8334ad84af37c82b7f020335f0c21"
+LAYOUT_HASH="f5fa5f02764ed731c9dd7f825589b16c6ee91cfa065e1c80e34dcc876a655040"
 ACTOR_HASH="b0b360ae61de63b55f32f5acfccfc2661260c35c07f008c0034e22e4dd2bcf48"
 ART_HASH="79ec99b0b78a1fcf6b0cdf841d3aed53b34fc37a99b2ad2ecf9a88e9ac279fef"
 CORNERS={START:"10,111; 629,111; 629,141; 10,141",GOAL:"10,111; 309,111; 309,141; 10,141"}
@@ -43,7 +44,7 @@ def original_inputs(media,output):
     cabin_art=image(cabin,cabin.pixels,(640,200)).crop((0,0,320,200))
     key=next(h for h in harbor.hotspots if h.id=="WorkshopKey")
     key_art=image(harbor,key.sprite_pixels,(key.width,key.height))
-    door=harbor_art.crop((55,96,71,112))
+    door=harbor_art.crop((56,96,72,112))
     files=[]
     for room,obj,state,im,label in ((START,None,1,harbor_art,"kai"),(GOAL,None,1,cabin_art,"kajute"),
          (START,KEY,1,key_art,"messingschluessel"),(START,"Door",1,door,"boot-geschlossen"),(START,"Door",2,door,"boot-offen")):
@@ -55,7 +56,7 @@ def original_inputs(media,output):
 def author(source,media,archive,output):
     output.mkdir(parents=True,exist_ok=True)
     digest=sha256(source.read_bytes()).hexdigest()
-    assert digest in (SOURCE_HASH,ACTOR_HASH)
+    assert digest in (SOURCE_HASH,ACTOR_HASH,LAYOUT_HASH)
     story,raw=parse_studio_project(source.read_text())
     files,sound=original_inputs(media,output)
     original=parse_document(raw)
@@ -65,7 +66,7 @@ def author(source,media,archive,output):
         assert [c.name for c in original.costumes]==["MaraOriginal","FennaOriginal"]
         assert original.ego_costume=="MaraOriginal" and len(original.actors)==1
         actor=original.actors[0]
-        assert (actor.id,actor.costume,actor.room,actor.x,actor.y,actor.direction,actor.talk_hotspot)==("SpeakerFenna","FennaOriginal",START,211,134,"W",None)
+        assert (actor.id,actor.costume,actor.room,actor.x,actor.y,actor.direction,actor.talk_hotspot)==("SpeakerFenna","FennaOriginal",START,211,134,"W","Fenna" if digest==LAYOUT_HASH else None)
     rows=tuple(row for row in inspect_export(archive) if row.tag in ("COST","PALS"))
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox"])
@@ -127,29 +128,52 @@ def author(source,media,archive,output):
                 expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
                 raw=add_actor(raw,"SpeakerFenna","FennaOriginal",START,211,134,"W","Fenna")
                 path,raw=checkpoint("nachtwache-actors-placed.studio.json",raw);open_project(path);room(START)
-            select(page,"native-action-actor","SpeakerFenna");select(page,"native-hotspot","Fenna")
-            expect(field("native-project-report")).not_to_have_value("Actor-/Costume-Daten geändert und validiert")
-            click("native-actor-talk-save")
-            expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
-            raw=set_actor_talk_target(raw,"SpeakerFenna",START,"Fenna")
-            path,raw=checkpoint("nachtwache-bound-actors-authoring.studio.json",raw);open_project(path);room(START)
-            select(page,"native-hotspot","Door")
-            expect(field("native-arrival-target")).to_have_value(re.compile("^"+GOAL+": Raumstart "))
-            for id_,value in (("native-exit-x",55),("native-exit-y",96),("native-arrival-x",94),("native-arrival-y",125)):fill(id_,value)
-            click("native-exit-save")
-            expect(field("native-project-report")).to_have_value(f"Raumausgang Door für {START} gespeichert")
-            raw=author_exit_position(raw,START,"Door",55,96,arrival_position=(94,125))
-            click("native-camera-reload");expect(field("native-camera-context")).to_have_value(START)
-            fill("native-camera-ego-x",65);fill("native-camera-ego-y",122);fill("native-camera-cues","")
-            page.locator("#native-camera-stationary input[type=checkbox]").check();click("native-camera-add")
-            expect(field("native-project-report")).to_have_value(re.compile("Ego-Weltstart und native Kamerafolge übernommen"))
-            raw=author_room_camera_plan(raw,START,65,122,"",True)
-            for name in (START,GOAL):
-                room(name);fill("native-walkbox-index",1);await_walkbox_selection(page,name,1)
-                fill("native-walkbox-corners",CORNERS[name]);click("native-walkbox-add")
-                expect(field("native-project-report")).to_have_value(re.compile(f"Walkbox 1 für {name} gespeichert"))
-                raw=author_room_walkbox(raw,name,1,CORNERS[name])
-            path,raw=checkpoint("nachtwache-layout-authoring.studio.json",raw);open_project(path)
+            if digest!=LAYOUT_HASH:
+                select(page,"native-action-actor","SpeakerFenna");select(page,"native-hotspot","Fenna")
+                expect(field("native-project-report")).not_to_have_value("Actor-/Costume-Daten geändert und validiert")
+                click("native-actor-talk-save")
+                expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
+                raw=set_actor_talk_target(raw,"SpeakerFenna",START,"Fenna")
+                path,raw=checkpoint("nachtwache-bound-actors-authoring.studio.json",raw);open_project(path);room(START)
+                select(page,"native-hotspot","Door")
+                expect(field("native-arrival-target")).to_have_value(re.compile("^"+GOAL+": Raumstart "))
+                click("native-position-reload");expect(field("native-position-context")).to_have_value("Entwurf geladen – StartKai / Door: 450,100")
+                for id_,value in (("native-arrival-x",94),("native-arrival-y",125),("native-exit-x",56),("native-exit-y",96)):fill(id_,value)
+                click("native-exit-save")
+                expect(field("native-project-report")).to_have_value(f"Raumausgang Door für {START} gespeichert")
+                raw=author_exit_position(raw,START,"Door",56,96,arrival_position=(94,125))
+                click("native-camera-reload");expect(field("native-camera-context")).to_have_value(START)
+                fill("native-camera-ego-x",65);fill("native-camera-ego-y",122);fill("native-camera-cues","")
+                page.locator("#native-camera-stationary input[type=checkbox]").check();click("native-camera-add")
+                expect(field("native-project-report")).to_have_value(re.compile("Ego-Weltstart und native Kamerafolge übernommen"))
+                raw=author_room_camera_plan(raw,START,65,122,"",True)
+                for name in (START,GOAL):
+                    room(name);fill("native-walkbox-index",1);await_walkbox_selection(page,name,1)
+                    fill("native-walkbox-corners",CORNERS[name]);click("native-walkbox-add")
+                    expect(field("native-project-report")).to_have_value(re.compile(f"Walkbox 1 für {name} gespeichert"))
+                    raw=author_room_walkbox(raw,name,1,CORNERS[name])
+                path,raw=checkpoint("nachtwache-layout-authoring.studio.json",raw);open_project(path)
+            else:
+                start,goal=original.rooms
+                assert (start.name,goal.name)==(START,GOAL)
+                assert (start.ego_start_x,start.ego_start_y)==(65,122)
+                assert tuple(start.walkboxes[0].corners)==((10,111),(629,111),(629,141),(10,141))
+                assert tuple(goal.walkboxes[0].corners)==((10,111),(309,111),(309,141),(10,141))
+                door=next(h for h in start.hotspots if h.id=="Door")
+                assert (door.x,door.y,door.arrival_position)==(450,100,(94,125))
+                select(page,"native-hotspot","Door")
+                click("native-position-reload")
+                expect(field("native-position-context")).to_have_value("Entwurf geladen – StartKai / Door: 450,100")
+                fill("native-arrival-x",94);fill("native-arrival-y",125)
+                fill("native-exit-x",56);fill("native-exit-y",96)
+                for id_,value in (("native-exit-x",56),("native-exit-y",96),("native-arrival-x",94),("native-arrival-y",125)):
+                    expect(field(id_)).to_have_value(str(value))
+                click("native-exit-save")
+                expect(field("native-project-report")).to_have_value(f"Raumausgang Door für {START} gespeichert")
+                click("native-position-reload")
+                expect(field("native-position-context")).to_have_value("Entwurf geladen – StartKai / Door: 56,96")
+                raw=author_exit_position(raw,START,"Door",56,96,arrival_position=(94,125))
+                path,raw=checkpoint("nachtwache-layout-complete-authoring.studio.json",raw);open_project(path)
             art=page.locator("#native-shared-art");art.locator("button").first.press("Enter")
             listing=art.locator("#native-shared-art-list textarea");captions=[]
             for asset,f in files:
