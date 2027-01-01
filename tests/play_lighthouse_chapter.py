@@ -141,8 +141,13 @@ def play(archive, output):
         for xy in coords: click(xy)
 
     inv=(536,505,830,580)
-    second_slot=(617,505,654,537)
-    third_slot=(697,505,734,537)
+    has_card = any(h.id=="SignalCard" for r in model.rooms for h in r.hotspots)
+    shift=80 if has_card else 0
+    key_pos=(552+shift,520)
+    wire_pos=(632+shift,520)
+    fuse_pos=(712+shift,520)
+    second_slot=(617+shift,505,654+shift,537)
+    third_slot=(697+shift,505,734+shift,537)
     workshop_model=room_data['Workshop']
     choices = [h for h in room_data['Harbor'].hotspots if h.id.startswith('AnswerHarborMaster')]
     assert len(choices)==3
@@ -199,15 +204,24 @@ def play(archive, output):
         assert process.poll() is None, "A single or wrong signal ended the game"
 
 
-    def object_matches(im, room, obj, state, *, changed=False):
+    def object_matches(im, room, obj, state, *, changed=False, scroll=0):
         bitmap=obj.image_state(state).pixels
         indices=range(len(bitmap))
         if changed:
             before=obj.image_state(3-state).pixels
             indices=[i for i in indices if before[i]!=bitmap[i]]
-        samples=[close(im.getpixel(at(obj.x+i%obj.width,obj.y+i//obj.width)),room.palette[bitmap[i]])
+        samples=[close(im.getpixel(at(obj.x+i%obj.width-scroll,obj.y+i//obj.width)),room.palette[bitmap[i]])
                  for i in indices]
         return bool(samples) and sum(samples) >= len(samples)*.67
+    def scroll_position(im,room):
+        # The upper cabin painting is unaffected by cursor, actor and objects.
+        points=[(x,y) for x in range(13,307,23) for y in (22,36,49)]
+        actual=[im.getpixel(at(x,y)) for x,y in points]
+        best=max(range(room.geometry.room_width-319),key=lambda off:sum(
+            close(pixel,room_rgb(room,x+off,y)) for pixel,(x,y) in zip(actual,points)))
+        assert sum(close(pixel,room_rgb(room,x+best,y)) for pixel,(x,y) in zip(actual,points))>=.70*len(points)
+        return best
+
     fusebox=next(h for h in workshop_model.hotspots if h.id=='DoorLocalRestorePower')
 
     def box_matches(im, state, *, different_only=False):
@@ -263,6 +277,43 @@ def play(archive, output):
                 look(telescope)
                 await_frame('01-boat-telescope',lambda im:text_bands(cabin,im)>=1)
                 time.sleep(4)
+                if has_card:
+                    boat=room_data['BoatCabin']
+                    drawer=next(h for h in boat.hotspots if h.id=='ChartDrawer')
+                    signal_card=next(h for h in boat.hotspots if h.id=='SignalCard')
+                    _walk_click(*at(295,129))
+                    def drawer_visible(im):
+                        off=scroll_position(im,boat)
+                        return 20 <= drawer.x-off and drawer.x+drawer.width-off <= 300
+                    shut=await_frame('01-closed-drawer',drawer_visible)
+                    time.sleep(2.4)
+                    shut=frame('01-closed-drawer')
+                    scroll=scroll_position(shut,boat)
+                    assert object_matches(shut,boat,drawer,1,scroll=scroll)
+                    assert not object_matches(shut,boat,signal_card,1,scroll=scroll), "Hidden note already shows"
+                    click((220,534))
+                    click(at(drawer.x+8-scroll,drawer.y+16))
+                    def opened_drawer(im):
+                        off=scroll_position(im,boat)
+                        return drawer_visible(im) and object_matches(im,boat,drawer,2,scroll=off,changed=True)
+                    opened=await_frame('01-open-drawer',opened_drawer)
+                    time.sleep(2)
+                    opened=frame('01-open-drawer')
+                    scroll=scroll_position(opened,boat)
+                    assert different(shut,opened,inv)<40
+                    # Look only at the opaque signal card; its transparent
+                    # edge must not obscure the furniture behind it.
+                    card_pixels=signal_card.image_state(1).pixels
+                    opaque=[i for i,v in enumerate(card_pixels) if v!=signal_card.object_background_key]
+                    assert sum(close(opened.getpixel(at(signal_card.x+i%signal_card.width-scroll,signal_card.y+i//signal_card.width)),boat.palette[card_pixels[i]])
+                               for i in opaque) >= .67*len(opaque)
+                    click((328,506)); click(at(signal_card.x+12-scroll,signal_card.y+8))
+                    acquired=await_frame('01-signal-card-picked-up',lambda im:different(opened,im,inv)>65)
+                    time.sleep(5)
+                    # Pan back to the actual return door before leaving.
+                    _walk_click(*at(10,130))
+                    await_frame('01-cabin-scroll-back',lambda im:room_is(im,'BoatCabin'),20)
+                    time.sleep(2)
                 back=next(h for h in room_data['BoatCabin'].hotspots if h.id=='BackRouteEnterBoatCabin')
                 passage('01-boat-return','BoatCabin','Harbor',at(back.x+8,back.y+8))
                 harbor=frame('01-harbor')
@@ -332,14 +383,20 @@ def play(archive, output):
             await_frame('02-fenna',lambda im:different(harbor,im,inv)>70,30)
             time.sleep(4)
             fenna_after=pcm.stat().st_size
-            use((552,520),at(248,108))
+            use(key_pos,at(248,108))
             harbor_model=room_data['Harbor']
             door=next(h for h in harbor_model.hotspots if h.id=='Door')
             # Mara stands in the opening, so look just at the exposed jamb.
             opened=door.image_state(2).pixels
-            await_frame('02c-werkstatt-offen',lambda im:sum(
-                close(im.getpixel(at(door.x+x,door.y+y)),harbor_model.palette[opened[y*door.width+x]])
-                for x in (13,14,15) for y in range(3,14))>=20)
+            if door.authored_image_bounds:
+                time.sleep(5)
+                _walk_click(*at(190,130))
+                time.sleep(2)
+                await_frame('02c-werkstatt-offen',lambda im:object_matches(im,harbor_model,door,2,changed=True))
+            else:
+                await_frame('02c-werkstatt-offen',lambda im:sum(
+                    close(im.getpixel(at(door.x+x,door.y+y)),harbor_model.palette[opened[y*door.width+x]])
+                    for x in (13,14,15) for y in range(3,14))>=20)
             time.sleep(2.5)
             _walk_click(*at(248,108))
             workshop=await_frame('03-workshop',lambda im:room_is(im,'Workshop'))
@@ -351,7 +408,7 @@ def play(archive, output):
                 # The key remains carried; the decorative card has no valid
                 # combination. A saved custom response must still run.
                 before=frame('dienstkarte-vorher')
-                use((552,520),at(card.x+card.width//2, card.y+card.height//2))
+                use(key_pos,at(card.x+card.width//2, card.y+card.height//2))
                 subprocess.run(["xdotool","mousemove","205","196"],check=True)
                 await_frame('03-dienstkarte-falsches-werkzeug',lambda im:text_bands(before,im)>=1
                             and different(before,im,inv)<40)
@@ -362,21 +419,21 @@ def play(archive, output):
                 await_frame(label,lambda im:different(before,im,inv)>65
                             and text_bands(before,im)>=1)
             before=frame('recipe-before')
-            use((552,520),(712,520))  # key is not a substitute for copper wire
+            use(key_pos,fuse_pos)  # key is not a substitute for copper wire
             subprocess.run(["xdotool","mousemove","205","196"],check=True)
             await_frame('04-falsches-werkzeug',lambda im:text_bands(before,im)>=1
                         and different(before,im,inv)<40)
             time.sleep(3)
             before=frame('recipe-before')
             assert box_matches(before,1), "Closed fuse box initially expected"
-            use((632,520),(712,520))
+            use(wire_pos,fuse_pos)
             await_frame('04-fuse-repaired',lambda im:different(before,im,second_slot)>65
                         and different(before,im,third_slot)>95)
             # Combining displays a full authored line while Ego is busy.
             # Do not let this line turn the next native Use into a dismissal.
             time.sleep(8)
             carried = frame('power-before')
-            use((632,520),at(32,108))
+            use(wire_pos,at(32,108))
             await_frame('05-fuse-consumed', lambda im: different(carried,im,second_slot)>100)
             # After installing it, Ego and the pointing cursor cover part of
             # the LED. Walk back and observe only changed box pixels.
@@ -389,6 +446,11 @@ def play(archive, output):
             passage('07-lantern','MachineRoom','LanternRoom',at(288,108))
             lantern=frame('07-lantern')
             undamaged_strips(lantern,'LanternRoom')
+            if has_card:
+                click((335,534)); click((552,520))
+                await_frame('07-portable-signal-card',lambda im:text_bands(lantern,im)>=1)
+                time.sleep(6)
+                lantern=frame('07-lantern-after-card')
             _push_terminal(*at(232,108))
             time.sleep(4)
             # Powered, but not safe to light until the brake is released.
@@ -510,7 +572,7 @@ def play(archive, output):
         'fenna_note_handoff_and_reaction':True,
         'continuous_cabin_ambience_and_return':not muted and any(a.room=='BoatCabin' and a.id=='BoatCabinWache' for a in model.sound_assets),
         'original_directional_hero':any(f.id=='EContactA' for f in hero.frames),
-        'engine':'stock ScummVM'}))
+        'portable_signal_clue':has_card,'engine':'stock ScummVM'}))
 
 
 if __name__=='__main__':

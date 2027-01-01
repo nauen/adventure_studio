@@ -1850,6 +1850,7 @@ def document_dict(document: GameDocument) -> dict:
                           **({"image_walk_points": [list(point) for point in h.image_walk_points]}
                              if h.image_walk_points else {}),
                           **({"authored_hotspot_position": True} if h.authored_hotspot_position else {}),
+                          **({"authored_image_bounds": True} if h.authored_image_bounds else {}),
                           **({"object_background_key": h.object_background_key}
                              if h.object_background_key is not None else {}),
                           **({"parent_id": h.parent_id, "parent_state": h.parent_state}
@@ -4791,7 +4792,7 @@ def parse_document(source: str) -> GameDocument:
                              "open_object_zplane4_pixels", "third_sprite_pixels",
                              "third_object_zplane_pixels", "third_object_zplane2_pixels",
                              "third_object_zplane3_pixels", "third_object_zplane4_pixels", "authored_exit_position", "arrival_position", "authored_exit_connection", "authored_sprite", "return_of",
-                             "authored_hotspot_position", "object_background_key", "indexed_sprite_states",
+                             "authored_hotspot_position", "authored_image_bounds", "object_background_key", "indexed_sprite_states",
                              "parent_id", "parent_state", "arrival_object", "approach_direction", "shared_room_route",
                              "initial_object_classes", "extra_image_states", "initial_image_state", "image_walk_points", "pickup_text", "use_miss_text"},
                       {"id", "label", "description", "x", "y", "width", "height", "pickup",
@@ -4870,6 +4871,7 @@ def parse_document(source: str) -> GameDocument:
                 h.get("shared_room_route"),
                 tuple(initial_classes), tuple(extra_images), h.get("initial_image_state"),
                 tuple(tuple(point) for point in walk_points), h.get("pickup_text"), h.get("use_miss_text"),
+                h.get("authored_image_bounds", False),
             ))
         rules = []
         for item in room["use_rules"]:
