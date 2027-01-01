@@ -129,9 +129,37 @@ aus exakt diesem Spielstand im unveränderten ScummVM: je 12-Sekunden-
 Zeitfenster, Rückkehr und erneuter Versuch, realer Kamera-/Actor-Ablauf,
 hörbares Signal und getrenntes MIDI, identische notwendige Endzustände
 und sichtbarer Abschlusstext. [Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53113264152/artifacts/18391023512).
-Der Spiel- und Autorenweg ist abgenommen; die gesonderte Ausarbeitung von
-Geschichte, Stimmen und dauerhafter Originalmusik sowie der ungeführte
-Ersttest bleiben offen.
+Der visuelle Zwischenstand wurde durch #1069 abgelöst.
+
+**Station 7 – Geschichte, Rollenstimmen und Originalmusik (#1069):**
+Im regulären Studio wurden Einleitung, drei NPC-Dialoge, zehn Hinweise,
+fünf Objektrückmeldungen und vier weitere lesbare Sprechzeilen erstellt.
+Alle sieben Sprachzeilen sind lokal in vier Rollen vertont. Vier eigene
+48-Sekunden-Raumstücke werden durchgehend wiedergegeben; in der Luftschleuse
+startet die zugewiesene MIDI-Partitur nur gezielt durch den Szenenablauf.
+Die Raumkulisse pausiert während der Zwischenszene und wird danach
+fortgesetzt. Die Pilotin steht frei vom Rückwegportal und lässt sich direkt ansprechen.
+[Autorenbelege](https://github.com/nauen/adventure_studio/actions/runs/53128610642/artifacts/18397396684); Speicherung, erneutes Öffnen und bytegleicher
+Desktop-/Mobilexport. [Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53128610642/artifacts/18397119679).
+
+[Native Erststrecke](https://github.com/nauen/adventure_studio/actions/runs/53129868220/artifacts/18397099532): Reparatur, beide hinter der gemalten Säule
+bewegten Figuren, Einleitung, Zeitfenster, vier eindeutig identifizierte
+Raumtracks einschließlich Weiterlauf über 48 Sekunden und sechs tatsächlich
+gesprochene Zeilen. [Beide Endläufe](https://github.com/nauen/adventure_studio/actions/runs/53132101303/artifacts/18398459046) aus demselben echten nativen
+Kontrollspielstand: Pilotengruß sichtbar/hörbar, Zeitfenster gelöst, echte
+Kamerafahrt und Signalgeste, normales sowie übersprungenes Ende mit
+identischem Zustandsvektor und pixelidentischem Abschlusstext (997 Pixel),
+siebte Stimme hörbar. [Abschließende grüne Auswertung](https://github.com/nauen/adventure_studio/actions/runs/53133268969/artifacts/18399117551) der
+tatsächlich in ScummVM aufgezeichneten WAVs: Signal-Quellenübereinstimmung
+1,0 vor der getrennten MIDI-Phase (Raumton-Übereinstimmung 0,261/0,274),
+danach Original-Raumton wieder 1,0 auf beiden Wegen. Die vorangegangene
+Messung erfasste nur das Gehen zum Schalter; die vollständigen echten
+Aufnahmen wurden erneut ausgewertet, nicht nachträglich verändert.
+
+Studio-SHA256 `3f93c5443e6940a2c688ff77eb0e33696495cd574fda161a1099db4c4655c4db`;
+Spiel-ZIP `57cafb51af204364999903c4e3cfed678af99ce053281863abdd2ae8bdc24c2c`;
+gemeinsamer nativer Spielstand `b5156ccfaa12689730acc5eef5c8cc60a2eee8fb2e65e06c5d48884e432ebec7`.
+Ungeführter Ersttest und künstlerische Gesamtbewertung bleiben offen.
 
 ## Release-Abnahme
 

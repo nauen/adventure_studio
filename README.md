@@ -2,9 +2,17 @@
 
 Story-first adventure creation, with a strictly data-driven, testable engine.
 
-**Leuchtturm ausprobieren:** [Spiel und editierbares Studio-Projekt](examples/lighthouse_chapter/README.md)
-· [Studio im Browser starten](#gradio-studio-erste-lokale-vorschau).
-Die Spielabnahme belegt den regulären Studio-Export in unverändertem ScummVM.
+**Drei gestaltete Abenteuerkapitel ausprobieren:**
+[Das Geheimnis des Leuchtturms](examples/lighthouse_chapter/README.md) ·
+[Der verschwundene Professor](examples/professor_chapter/README.md) ·
+[Notfall auf Station 7](examples/station_chapter/README.md).
+
+Jede Spielseite enthält den aktuellen geprüften Download und das editierbare
+Studio-Projekt. Zum Spielen genügt ScummVM; zum Bearbeiten
+[Studio im Browser starten](#gradio-studio-erste-lokale-vorschau).
+Dies sind gestaltete, spielbare Referenzkapitel, keine früheren
+Technikdemos. Der ungeführte Ersttest und die künstlerische Gesamtbewertung
+stehen getrennt davon noch aus.
 
 **Documentation:** [Start here – thematic documentation index](docs/scumm-v6-reference/DOCUMENTATION_INDEX.md)
 (German). Find source audits, the room/export contract, the canonical

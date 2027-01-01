@@ -381,10 +381,11 @@ Der [ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) trennt implementier
 
 ## Jetzt – Gestaltete Referenzadventures
 
-Die bisherigen CI-Abnahmen belegen den technischen Autoren- und Exportpfad.
-Sie ersetzen nicht die gestalterische Abnahme eines Spiels. Die bisherigen
-Leuchtturm-, Professor- und Station-7-Downloads bleiben technische
-Referenzpakete und werden nicht als fertige Adventures angeboten.
+Die historischen CI-Abnahmen und früheren Downloads bleiben technische bzw.
+gestalterische Zwischenstände. Die drei aktuellen Originalkapitel sind im
+[Download-Index](../README.md) bzw.
+den jeweiligen Kapitel-READMEs verlinkt; vollständig spielbar bedeutet
+nicht automatisch künstlerische Gesamtqualität oder ungeführten Ersttest.
 
 **Paket LH-KAPITEL, fünfte Fassung.** Auftakt und Schluss verbinden
 Mara und Fenna mit der Rettung. Fenna hält Tobias’ Nachricht fest und
@@ -814,7 +815,7 @@ Normal und Escape aus genau diesem nativen Spielstand erreichten mit
 tatsächlicher Kamerafahrt, Signalgeste, VOC und getrenntem MIDI,
 wiederhergestellter Kamera und identischer Endreaktion beide
 Spielabschlüsse ([Spielbelege inklusive Audio](https://github.com/nauen/adventure_studio/actions/runs/53114727872/artifacts/18390524708)).
-[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53113264152/artifacts/18391023512).
+[Historischer visueller Zwischenstand: Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53113264152/artifacts/18391023512).
 SHA256 Studio-Projekt:
 `3ab8354a322b209be23c8bc3ca0df70cc74ba86644ffe56d6778300c539545b7`;
 Spiel-ZIP:
@@ -822,17 +823,46 @@ Spiel-ZIP:
 Dies ist die visuelle und spielmechanische Abnahme; die künstlerische
 Gesamtwirkung und der ungeführte Ersttest bleiben offen.
 
-**Nächstes Paket – Station 7: Geschichte, Rollenstimmen und eigene Musik.**
-Auf dem aktuell abgenommenen editierbaren Studio-Projekt aufbauen.
-Verständliche Gefährdung, individuelle Figurenstimmen, lesbare Hinweise,
-sicht-/hörbare Konsequenzen und vier eigene durchgehende Raumtracks
-im normalen Studio authorieren. Die laufende Raummusik bei der
-Evakuierung gezielt pausieren, die eigenständige Signalsequenz erhalten
-und nach normalem wie übersprungenem Ablauf richtig wiederherstellen.
-Das tatsächliche 12-Sekunden-Rätsel und die handlungsfähige Inspektion
-nicht durch lange Ansagen blockieren. Normale Speicherung, erneutes
-Öffnen, Desktop-/Mobilexport und unverändertes ScummVM mit tatsächlich
-aufgezeichneter Sprache und Musik belegen.
+**Autorenpaket Station 7: Geschichte, Rollenstimmen und Originalmusik (R3, PR #1069, abgenommen).**
+Im regulären Studio wurden Einleitung, drei NPC-Dialoge, zehn Hinweise,
+fünf Objektrückmeldungen und vier weitere lesbare Sprechzeilen erstellt.
+Alle sieben Sprachzeilen sind lokal in vier Rollen vertont. Vier eigene
+48-Sekunden-Raumstücke werden durchgehend wiedergegeben; in der Luftschleuse
+startet die zugewiesene MIDI-Partitur nur gezielt durch den Szenenablauf.
+Die Raumkulisse pausiert während der Zwischenszene und wird danach
+fortgesetzt. Die Pilotin steht frei vom Rückwegportal und lässt sich direkt ansprechen.
+[Autorenbelege](https://github.com/nauen/adventure_studio/actions/runs/53128610642/artifacts/18397396684); Speicherung, erneutes Öffnen und bytegleicher
+Desktop-/Mobilexport. [Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53128610642/artifacts/18397119679).
+
+[Native Erststrecke](https://github.com/nauen/adventure_studio/actions/runs/53129868220/artifacts/18397099532): Reparatur, beide hinter der gemalten Säule
+bewegten Figuren, Einleitung, Zeitfenster, vier eindeutig identifizierte
+Raumtracks einschließlich Weiterlauf über 48 Sekunden und sechs tatsächlich
+gesprochene Zeilen. [Beide Endläufe](https://github.com/nauen/adventure_studio/actions/runs/53132101303/artifacts/18398459046) aus demselben echten nativen
+Kontrollspielstand: Pilotengruß sichtbar/hörbar, Zeitfenster gelöst, echte
+Kamerafahrt und Signalgeste, normales sowie übersprungenes Ende mit
+identischem Zustandsvektor und pixelidentischem Abschlusstext (997 Pixel),
+siebte Stimme hörbar. [Abschließende grüne Auswertung](https://github.com/nauen/adventure_studio/actions/runs/53133268969/artifacts/18399117551) der
+tatsächlich in ScummVM aufgezeichneten WAVs: Signal-Quellenübereinstimmung
+1,0 vor der getrennten MIDI-Phase (Raumton-Übereinstimmung 0,261/0,274),
+danach Original-Raumton wieder 1,0 auf beiden Wegen. Die vorangegangene
+Messung erfasste nur das Gehen zum Schalter; die vollständigen echten
+Aufnahmen wurden erneut ausgewertet, nicht nachträglich verändert.
+
+Studio-SHA256 `3f93c5443e6940a2c688ff77eb0e33696495cd574fda161a1099db4c4655c4db`;
+Spiel-ZIP `57cafb51af204364999903c4e3cfed678af99ce053281863abdd2ae8bdc24c2c`;
+gemeinsamer nativer Spielstand `b5156ccfaa12689730acc5eef5c8cc60a2eee8fb2e65e06c5d48884e432ebec7`.
+Ungeführter Ersttest und künstlerische Gesamtbewertung bleiben offen.
+
+**Nächstes Paket – Gesamtprodukt: vom neuen Projekt zum gleichwertig
+gestalteten mehrraumigen Adventure.** Die drei Originalkapitel als konkrete
+Qualitätsreferenzen vergleichen und die bereits abgenommenen normalen
+Autorenwege gegen einen zusammenhängenden Neuaufbau prüfen: Projektanlage,
+Räume/Grafik und Laufwege, Figuren/Animation, Inventar/Rätsel,
+Dialog/Sprachrollen, Ton/Regie, Speichern/Export und Spieltest. Für jede
+dieser acht Aufgaben den fehlenden regulären Weg konkret benennen, falls
+einer besteht; keine neue Variantenmatrix. Die erste tatsächlich blockierte
+zusammenhängende Autorenaufgabe lösen. Ungeführten Ersttest separat halten,
+keine Behauptung der künstlerischen Fertigstellung aus CI.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge
