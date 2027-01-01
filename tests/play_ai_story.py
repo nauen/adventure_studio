@@ -60,12 +60,18 @@ def play(archive,output,logbook=True,reward=True):
         # stable upper painted area must agree with the actual original.
         for off in range(0,320,8):
             assert w.close(im[38:65:3,off:off+8:2],w.back[r.name][38:65:3,left+off:left+off+8:2]).mean()>.65,(r.name,off)
+    def hut_bottom_intact(im):
+        # The old default inverse-iris transition displayed the previous
+        # room across the last eight stage rows. Compare the entire band,
+        # not just the stable upper artwork used for camera recognition.
+        return all(w.close(im[y,:320],w.back[HUT][y,:320]).mean()>=.95
+                   for y in range(136,144))
     env={**os.environ,"SDL_AUDIODRIVER":"disk","SDL_DISKAUDIOFILE":str(pcm.resolve())}
     with (output/"scummvm.log").open("w") as log:
         process=subprocess.Popen(["scummvm","--subtitles","--no-aspect-ratio","--scale-factor=2",
                 "--config="+str(output.resolve()/"scummvm.ini"),"--path="+str(data.resolve()),"tentacle"],stdout=log,stderr=subprocess.STDOUT,env=env)
         try:
-            first=wait("funkwache-original",lambda im:w.in_room(im,HUT),40)
+            first=wait("funkwache-original",lambda im:w.in_room(im,HUT) and hut_bottom_intact(im),40)
             check_art(first,hut)
             assert w.object_state(first,HUTKEY,1) and w.slot(first,HUTKEY) is None
             assert w.object_state(first,HUTDOOR,1)
@@ -307,9 +313,10 @@ def play(archive,output,logbook=True,reward=True):
                     left=w.camera(clear,START);assert left is not None
                     assert 0<=w.objects[RETURN][1].x+w.objects[RETURN][1].width//2-left<320
                     _walk_click(*at(w.target(RETURN,left)))
-                    back=wait("funkwache-returned",lambda frame:w.in_room(frame,HUT) and w.slot(frame,SLIP) is not None,40)
+                    back=wait("funkwache-returned",lambda frame:w.in_room(frame,HUT) and w.slot(frame,SLIP) is not None and hut_bottom_intact(frame),40)
                     check_art(back,hut);assert w.object_state(back,RADIO,1)
                     result["native_return_to_new_start"]=True
+                    result["returned_stage_bottom_pixel_match"]=[float(w.close(back[y,:320],w.back[HUT][y,:320]).mean()) for y in range(136,144)]
                     click((108,160));click(w.slot(back,SLIP));click(w.target(RADIO));park()
                     def hut_scene(frame):
                         xx,yy=np.meshgrid(np.arange(5,316,9),[104,112,120,128])
@@ -320,7 +327,7 @@ def play(archive,output,logbook=True,reward=True):
                         added=w.close(upper,ego_ink,10)&~w.close(upper,w.back[HUT][:72,:320],18)
                         added[:10,:]=False
                         return int(np.count_nonzero(added))
-                    complete=wait("funkwache-green-radio-and-caption",lambda frame:hut_scene(frame) and w.object_state(frame,RADIO,2) and final_caption(frame)>90,25)
+                    complete=wait("funkwache-green-radio-and-caption",lambda frame:hut_scene(frame) and w.object_state(frame,RADIO,2) and final_caption(frame)>90 and hut_bottom_intact(frame),25)
                     result["radio_final_caption_pixels"]=final_caption(complete)
                     result["radio_signal_green"]=True
                 # Existing terminal native EndGame yields a clean interpreter

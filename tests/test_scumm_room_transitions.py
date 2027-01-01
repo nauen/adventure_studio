@@ -41,6 +41,15 @@ class RoomTransitionTests(unittest.TestCase):
                 m.room_transition_argument(fail, 129)
 
 
+    def test_retarget_uses_v6_height_aware_default_without_changing_explicit_effects(self):
+        from adventure_studio.scumm_bootstrap import retarget_upstream_bootstrap
+        source = ("room Road;\nloadRoom(Road);\nlockRoom(Road);\n"
+                  "screenEffect(0x0005);\nstartRoom(Road);\nscreenEffect(34305);\n")
+        export = retarget_upstream_bootstrap(source, "WatchHut")
+        self.assertIn("screenEffect(0x0080);\nstartRoom(WatchHut);", export)
+        self.assertNotIn("screenEffect(0x0005);", export)
+        self.assertIn("screenEffect(34305);", export)
+
     def test_choice_labels_only_offer_native_effects_for_the_selected_side(self):
         m = self.module()
         entry = dict((code, label) for label, code in m.room_transition_choices(incoming=True))

@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/adventure_studio/**'
       - 'tests/test_ai_story_endpoints.py'
+      - 'tests/test_scumm_room_transitions.py'
+      - 'tests/reexport_ai_story.py'
       - 'tests/author_ai_story*.py'
       - 'tests/play_ai_story*.py'
       - 'examples/ai_story_chapter/**'
@@ -30,6 +32,7 @@ jobs:
           python -m unittest discover -s tests -p test_story_protocol.py
           python -m unittest discover -s tests -p test_story_changes.py
           python -m unittest discover -s tests -p test_studio_story_finale.py
+          python -m unittest discover -s tests -p test_scumm_room_transitions.py
   author:
     needs: model
     runs-on: ubuntu-24.04
@@ -55,22 +58,21 @@ jobs:
           make -C examples/road
       - uses: actions/download-artifact@v4
         with:
-          name: Die letzte Nachtwache mit tragbarem Logbuch
-          run-id: 53152907731
+          name: Funkwache Spiel und editierbares Studio-Projekt
+          run-id: 53166089150
           github-token: ${{ github.token }}
           path: /tmp/ai-source
-      - name: Review the coherent narrative in the regular linked Studio
+      - name: Reopen the exact reviewed and painted Studio project after correcting the default transition
         env:
           ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
           GRADIO_ANALYTICS_ENABLED: 'False'
           PYTHONPATH: src:.
         run: |
-          project=$(find /tmp/ai-source -name die-letzte-nachtwache.studio.json -print -quit)
+          project=$(find /tmp/ai-source -name funkwache.studio.json -print -quit)
           test -n "$project"
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
           for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
-          python tests/author_ai_story_review.py "$project" examples/ai_story_chapter/reviewed-outline.json /tmp/ai-story
-          python tests/author_ai_story_art.py /tmp/ai-story/funkwache-review-authoring.studio.json examples/ai_story_chapter /tmp/ai-story/playable
+          python tests/reexport_ai_story.py "$project" /tmp/ai-story/playable
       - name: Retain the actual Studio-reviewed project and evidence
         if: always()
         uses: actions/upload-artifact@v4
