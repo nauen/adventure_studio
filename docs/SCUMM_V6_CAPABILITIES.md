@@ -160,6 +160,14 @@ bytegleichen regulären Export; [unverändertes ScummVM](https://github.com/naue
 bestätigt Sternscheibe und Teleskopzustand im vollständigen Spiel.
 Keine neuen Opcode- oder Variantenpflichten.
 
+**Erhalt der vorhandenen bemalten Objektposition beim Projekt-Roundtrip (#1079):**
+Die reguläre 5-SETUP-Abnahme einer älteren breiten Leuchtturm-Datei
+zeigte eine automatische X-Verschiebung von 200 auf 355. Der korrigierte
+Story-Sync erhält bei bemalten Objekten ohne explizite Story-Position
+die bereits vorhandene native Position. Eine gewollte Story-Position
+bleibt änderbar. [Normaler Wheel-Studio-Export](https://github.com/nauen/adventure_studio/actions/runs/53196814382/job/164734714685),
+[vollständiger nativer Spieltest](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18424843600).
+
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 

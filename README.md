@@ -2,6 +2,8 @@
 
 Story-first adventure creation, with a strictly data-driven, testable engine.
 
+**[Aktueller Studio-Releasekandidat mit vier Originalspielen herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18424473548)** (#1079). Enthält das installierbare Wheel, das zugehörige Compiler-Setup, alle vier Spiel-ZIPs, editierbare Studio-Projekte und geprüfte Manifeste. [Startanleitung](docs/acceptance/CLEAN_WHEEL_START_PLAN.md).
+
 **Drei gestaltete Abenteuerkapitel ausprobieren:**
 [Das Geheimnis des Leuchtturms](examples/lighthouse_chapter/README.md) ·
 [Der verschwundene Professor](examples/professor_chapter/README.md) ·
@@ -188,10 +190,19 @@ Das verwaltete Linux-Profil ist nach Installation von `.[studio]` über
 `bash .devcontainer/install-scummc.sh` installierbar; es verwendet einen
 separaten Cache-Ordner.
 
-**Aus einem lokal gebauten Python-Paket:** Nach dem Bauen des Wheels
-kannst du es in einer frischen Umgebung installieren und aus einem
-beliebigen Arbeitsverzeichnis starten. Für den nativen Export brauchst
-du weiterhin einen kompatiblen, separat installierten ScummC-Pfad.
+**Aus dem qualifizierten Python-Paket (Ubuntu 24.04 / Python 3.12):** Den
+[aktuellen Releasekandidaten](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18424473548) entpacken; der mitgelieferte
+Bootstrap erstellt das separat verwaltete Compilerprofil. Bei minimalem
+Ubuntu zunächst fehlende Voraussetzungen installieren:
+
+```bash
+sudo apt-get update && sudo apt-get install python3.12-venv git
+```
+
+Internet und sudo für die Compiler-Abhängigkeiten sind erforderlich.
+Zum reinen Spielen der mitgelieferten Spiele wird nur ScummVM benötigt.
+Das Wheel lässt sich danach in einer frischen Umgebung installieren und
+aus jedem Arbeitsverzeichnis starten. [Vollständiger Startweg](docs/acceptance/CLEAN_WHEEL_START_PLAN.md).
 
 ```bash
 python -m pip install '/pfad/adventure_studio-0.1.0-py3-none-any.whl[studio]'
@@ -200,8 +211,8 @@ ADVENTURE_STUDIO_SCUMMC=/pfad/zu/scummc python -m adventure_studio.studio_gradio
 
 [Aktueller Nachweis unter Ubuntu 24.04 mit Python 3.12](docs/acceptance/CLEAN_WHEEL_START_PLAN.md#aktueller-5-setup-abnahmenachweis):
 Projekt normal öffnen, am Desktop und Handy identisch exportieren,
-Spiel in unverändertem ScummVM starten. Dies ist kein veröffentlichtes
-Installationspaket und ersetzt nicht den Codespaces-Weg.
+Spiel in unverändertem ScummVM starten. Der aktuelle Kandidat ist eine geprüfte Wheel-Distribution, kein
+Offlinemedium oder universeller Installer und ersetzt den Codespaces-Weg nicht.
 
 Der erste Editor verwendet dasselbe validierte Storymodell wie der
 deterministische SCUMM-Exporter. In einem Python-3.11+-Environment:
