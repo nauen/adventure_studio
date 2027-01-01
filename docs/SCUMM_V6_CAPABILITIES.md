@@ -110,6 +110,13 @@ Zielwechsel, Speicherung und Wiederöffnung erhalten.
 [Normales Studio und Stock-ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53152907731)
 belegen Buchaufnahme, Rückweg und Einsatz an der Karte samt tatsächlichem
 neuen Bildzustand und regulärem Ende.
+**Geschützte Story-Schlussregie (#1073):**
+Der vorhandene native Interaktionseditor kann ein lokales Story-Spielziel als
+authorierbaren Ablauf übernehmen: neue Aktionen vor dem terminalen EndGame,
+bestehende Rätselvoraussetzung erhalten, ausdrückliches Zurücksetzen.
+[Normales Studio und Stock-ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53160337962)
+belegen 17 gespeicherte Regieschritte, zwei lokal aufgenommene Stimmen,
+Objektzustandsfolge, Figurenanimation und tatsächliches Ende nach der Rätselkette.
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 

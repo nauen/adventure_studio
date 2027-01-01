@@ -14,6 +14,10 @@ Dies sind gestaltete, spielbare Referenzkapitel, keine früheren
 Technikdemos. Der ungeführte Ersttest und die künstlerische Gesamtbewertung
 stehen getrennt davon noch aus.
 
+**Vom leeren Studio-Projekt zum spielbaren Autorenbeispiel:**
+[Die letzte Nachtwache – Autorenweg und aktueller Export](docs/PROJECT_STATUS.md#die-letzte-nachtwache-autorenbeispiel).
+Dieses kleinere Beispiel belegt den normalen Autorenweg und ist kein viertes Referenzspiel.
+
 **Documentation:** [Start here – thematic documentation index](docs/scumm-v6-reference/DOCUMENTATION_INDEX.md)
 (German). Find source audits, the room/export contract, the canonical
 [SCUMM-v6 capability matrix](docs/SCUMM_V6_CAPABILITIES.md), and the
@@ -48,7 +52,9 @@ The linked fixture still uses an external GPL ScummC bootstrap and a temporary
 ScummVM game identity, so it is not a standalone release-ready export.
 `targets.py` defines the SCUMM v6 target policy and a fail-closed export gate.
 
-## SCUMM toolchain research
+## SCUMM toolchain research (historical probes)
+
+These early feasibility probes document their own limits, not the current Studio. For current original games, save/load, connected puzzles and actor scenes, see the chapter links and project status above.
 
 The CLI probe `PYTHONPATH=src python -m adventure_studio.scumm_probe GAME_DIRECTORY`
 checks for non-empty matching `.000`/`.001` files and asks unmodified ScummVM
@@ -87,11 +93,11 @@ The live gameplay probe clicks the original SCUMM verbs and checks rendered
 pixels through the sequence: locked door rejects entry, key pickup moves its
 sprite to the inventory, `Use` opens the door, then a separate click enters
 the goal room. A further research gate tests return to the first room and
-object persistence. Save/load remains unverified.
+object persistence. This early probe did not verify save/load.
 
-## Story JSON to SCUMM
+## Story JSON to SCUMM (historical adapter)
 
-The story can now be represented as a versioned, code-free JSON document.
+The early story adapter represented a story as a versioned, code-free JSON document.
 An example is checked into [`examples/mini_story.json`](examples/mini_story.json).
 Generate the corresponding project model, SCUMM room sources and pixel assets:
 
@@ -106,7 +112,7 @@ ScummC, runs a full single-key puzzle interaction in ScummVM and uploads a
 `story-playable-preview` artifact for manual testing. The story-derived
 key pickup, door unlock and goal-room transition passed in workflow
 [#42021639269](https://github.com/nauen/adventure_studio/actions/runs/42021639269).
-Multi-item gameplay and save/load have not yet been verified in ScummVM.
+That early fixture did not verify multi-item gameplay or save/load.
 See [`docs/project-format.md`](docs/project-format.md) for the precise contract.
 
 `scumm_assets.py` now emits an original 640×200 indexed BMP and a SCUMM-v6
@@ -120,8 +126,7 @@ compatible upstream assets and carries the upstream code's license obligations.
 The pipeline also replaces the upstream road
 demo background with our generated image, rebuilds the *complete upstream demo*
 and attempts stock ScummVM detection. That verifies parts of the exporter
-chain without misrepresenting upstream game logic as our own. Linking our own
-global scripts, actors and interactions is still unfinished.
+chain without misrepresenting upstream game logic as our own. At that stage, linking our own global scripts, actors and interactions was unfinished.
 
 ## Boundaries
 
@@ -135,7 +140,7 @@ The storage layer uses an atomic file replacement and a SHA-256 revision guard.
 Concurrent writers must be serialized by a higher-level repository service;
 the guard alone is not a multiprocess lock.
 
-## Story-first workflow
+## Story-first workflow (original implementation)
 
 1. Describe the plot using the immutable dataclasses in `story.py`.
 2. `validate_story` checks references; `compile_story` translates a restricted
@@ -145,9 +150,9 @@ the guard alone is not a multiprocess lock.
 4. `story_changes.edit_story` applies all operations on a candidate, validates
    the complete result and returns an explicit before/after report.
 
-The current story compiler supports item pickup, scene-unlock puzzles and a
-final puzzle goal. Dialogue trees, multi-step crafting, item consumption,
-positioning and dynamic story generation are deliberately **not** implemented.
+The original story compiler supported item pickup, scene-unlock puzzles and a
+final puzzle goal. Its early scope excluded dialogue trees, multi-step crafting,
+item consumption, positioning and dynamic story generation; this is not the scope of the present Studio.
 
 Dead-end analysis uses reverse reachability from winning states, so loops that
 cannot reach a goal are classified as dead ends too. The current model remains
@@ -211,7 +216,7 @@ Inventarbedingungen und Rezeptkombinationen. Eine Galerie zeigt die
 momentan deterministisch erzeugten Raumhintergründe. Nach der Bestätigung
 eines Edits wird die gesamte Übersicht aus dem neuen Storymodell
 aktualisiert. Das ist eine reine Lesesicht; sie fügt keine zweite Datenhaltung
-hinzu. Das Storyformat v4 enthält jetzt Dialogknoten, Antwortverzweigungen
+hinzu. **Historischer Stand der ersten Dialogintegration:** Das Storyformat v4 enthielt Dialogknoten, Antwortverzweigungen
 und referenzierte Bilder und Sprachclips. Die Übersicht zeigt diese Daten,
 aber die Binärbilder werden noch nicht geladen. Der eigentliche SCUMM-Export
 unterstützt **erste lineare Gespräche und experimentelle Antwortauswahl**: Die Figur erscheint
@@ -227,9 +232,10 @@ liefert `dialogue-game-preview` und `dialogue-evidence`. Verschachtelte Dialoge
 und externe Bild-/Sprach-Assets melden eine explizite
 Exportwarnung. Alte
 Story-Dateien v1/v2/v3 bleiben vollständig lesbar.
-Im Reiter **Dialogzeilen** lassen sich vorhandene Sprechtexte bearbeiten;
-neue Gespräche und Antwortverzweigungen entstehen als geprüfte
-KI-Operationsvorschläge.
+Die heutigen Referenzkapitel belegen stattdessen eigene animierte NPCs, direkt
+wählbare Dialogantworten, lokale Stimmen und normalen Studio-Export. Im
+Reiter **Dialogzeilen** lassen sich Gespräche und Sprechtexte bearbeiten;
+die aktuellen Autorenwege und Grenzen stehen im Projektstatus.
 
 Gradio öffnet eine lokale Oberfläche im Browser. Die Offline-Bearbeitung
 braucht weiterhin weder ComfyUI noch einen API-Key.
@@ -306,6 +312,7 @@ und eine Startanleitung. Die verwendete DOTT-Identität ist weiterhin nur
 ein Forschungs-Kompatibilitätstrick, keine eigene ScummVM-Spielerkennung.
 
 Noch nicht enthalten: mehrstufiger KI-Chat, Echtzeit-ScummVM-Spielvorschau, frei ziehbare
-Objektsprites und automatisches ComfyUI. Die Vorschau verwendet
-bewusst die bisherigen technischen Platzhaltergrafiken.
+Objektsprites und automatisches ComfyUI. Frühe reine Story-Vorschauen verwendeten technische Platzhaltergrafiken;
+die aktuellen Studio-Projekte speichern auch die tatsächlich importierten und
+bearbeiteten Originalgrafiken.
 

@@ -941,22 +941,58 @@ Spiel-ZIP `20975a3747cf7ea35fdfee3784dcba160d249cfb7ddc6682b699937f6ffd1ba1`.
 Dies belegt die gekoppelte Autorenfunktion, nicht einen ungeführten
 Ersttest oder den künstlerischen Gesamtvergleich.
 
-**Nächstes Paket – das tatsächliche Spielende im normalen Studio
-inszenieren.** Die Rätselkette endet bisher mit „Fenna kann jetzt die
-Fähre warnen“, aber das Spiel zeigt keine wirkliche Warnung. Auf
-Quellcodeebene ist das von der Story erzeugte lokale Ende geschützt:
-der native Interaktionseditor blendet es aus, die Modellvalidierung
-verbietet einen parallel authorierten Ablauf am selben Ziel. Autoren
-können daher den bestehenden Story-Abschluss nicht mit dem ansonsten
-vorhandenen visuellen Regie-/Interaktionseditor gestalten. Einen
-ausdrücklich übernommenen lokalen Abschluss mit den vorhandenen
-Regieaktionen bearbeiten und den unverzichtbaren terminalen Schritt
-sowie die Rätselvoraussetzung erhalten. An der „Nachtwache“ eine
-sichtbare, animierte Warnung und Reaktion authorieren; die bereits
-gestaltete Truhe, tragbares Logbuch, Kartenvergleich und Rückweg
-unverändert erhalten. Speichern, Wiederöffnung, bytegleicher Export
-und derselbe tatsächlich ausgelöste Abschluss in unverändertem ScummVM
-sind Pflichtbelege. Keine neue Engine oder isolierte Variantenmatrix.
+**Autorenpaket – geschütztes Story-Spielende im normalen Regieeditor
+(#1073, abgenommen).** Der Story-Compiler bestimmte zuvor das Ende;
+der gewöhnliche Interaktionseditor konnte es nicht bearbeiten. Der Autor
+übernimmt nun das lokale Use-Spielziel ausdrücklich als Schlussregie.
+Die Rätselvoraussetzung und genau ein terminaler EndGame bleiben geschützt;
+normale Schritte werden davor eingefügt. Explizites Zurücksetzen stellt
+das Story-Ende wieder her. Ein widersprechendes neues Spielziel wird
+nicht stillschweigend mit der alten Regie kombiniert.
+
+### Die letzte Nachtwache: Autorenbeispiel
+
+Dieses kleinere Beispiel wurde vom leeren Studio-Projekt aus in den
+normalen Editoren entwickelt (#1070–#1073). Es ist kein viertes
+Referenzspiel. [Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53160337962/artifacts/18410600445)
+· [Studio-Belege](https://github.com/nauen/adventure_studio/actions/runs/53160337962/artifacts/18409198906)
+· [Spielbilder, Audio und Abschlussbericht](https://github.com/nauen/adventure_studio/actions/runs/53160337962/artifacts/18410396373).
+[32 gezielte Modell-/Export-/Persistenztests](https://github.com/nauen/adventure_studio/actions/runs/53160337962/job/164619236736)
+und [normales Studio, lokale Stimme, Wiederöffnung auf 430 px und bytegleicher Export](https://github.com/nauen/adventure_studio/actions/runs/53160337962/job/164619575520)
+bestanden. Die tatsächliche 17-Schritt-Regie wurde mit zwei gemalten
+Objektzustandsflächen im Hafen, zwei lokal aufgenommenen Fenna-Zeilen,
+vorhandenen Animationen, Pausen und terminalem Spielende authoriert;
+die Akzeptanz setzte die originalen gespeicherten Studio-Etappen fort.
+
+[Unverändertes ScummVM am exakt selben Export](https://github.com/nauen/adventure_studio/actions/runs/53160337962/job/164620624192):
+Fennas bestehender Dialog und Schlüssel, geschlossene/geöffnete Truhe,
+Logbuch im Inventar, Rückweg und Kartenvergleich erhalten; Lampenfolge
+1–2–1–2–1, fünf tatsächlich beobachtete Fenna-Gestenbilder, sichtbare
+Erwiderung der Fähre und lesbare Schlusszeile (648 Pixel). Beide neuen
+Stimmen und bestehende Raummusik im nativen Audiomitschnitt erkannt;
+reguläres Spielende. Originalgrafik erhalten. Projekt-SHA256
+`550b86b6263db77851b6e09f513115c95b233025244ae3c017259a5f0709b812`;
+Spiel-ZIP `a0bc9834020a6b663c0adb21347e8a4161b076ab9470fd70b31c69dba750a5bd`.
+Kein unabhängiger ungeführter Ersttest oder künstlerischer Gesamtvergleich.
+
+**Nächstes Paket – KI-Story-Regie für einen zusammenhängenden
+Spielentwurf ausbauen (Phase 4).** Der aktuell belegte KI-Weg ändert
+und überprüft einzelne Entitäten (4-KI). Ein Vorschlag kann aber
+ausschließlich put/delete für Entities enthalten; der bestehende
+Story-Compiler verlangt ein gültiges Start- und Endziel, und der
+normale manuelle Editor kann das Ziel ändern. Der KI-Vorschlag kann
+hingegen weder Startszene noch Spielziel als Teil derselben geprüften
+und auswählbaren Änderung anlegen oder umstellen. Damit ist der
+normale Weg von einer Spielidee zu einem zusammenhängenden
+mehrraumigen, lösbaren Entwurf ohne zusätzliche Handarbeit blockiert.
+Die vorhandene Vorschau, Selektion, Solverprüfung und Übernahme
+gemeinsam erweitern, nicht einen neuen Chat oder Skriptgenerator
+bauen. Eine konkrete zusammenhängende Story aus einem normalen
+KI-Entwurf prüfen, gezielt übernehmen, mit den bestehenden
+Autorenwerkzeugen gestalten, speichern, wieder öffnen, exportieren
+und im unveränderten ScummVM spielen. Vorhandene native Bilder und
+Regie nicht still verlieren. Ein reproduzierbarer importierter
+Anbietervorschlag genügt; kein kostenpflichtiger Live-Aufruf erforderlich.
 
 **Gesamtprodukt: vom neuen Projekt zum gleichwertig
 gestalteten mehrraumigen Adventure.** Die drei Originalkapitel als konkrete

@@ -1124,6 +1124,7 @@ class InteractionSequence:
     playfield_bounds: tuple[int, int] | None = None
     condition_groups: tuple[tuple[int, int], ...] = ()
     fallback_when_unmatched: bool = False
+    story_finale: bool = False  # an explicitly authored local Story ending, with its terminal step retained
 
     @property
     def condition_tail(self) -> tuple[tuple[str, str, str, ComparisonValue], ...]:
@@ -1712,6 +1713,7 @@ def document_dict(document: GameDocument) -> dict:
                                         **({"pause_background": True} if sequence.pause_background else {}),
                                         **({"playfield_bounds": sequence.playfield_bounds} if sequence.playfield_bounds is not None else {}),
                                         **({"story_generated": True} if sequence.story_generated else {}),
+                                        **({"story_finale": True} if sequence.story_finale else {}),
                                         **({"use_item_id": sequence.use_item_id} if sequence.use_item_id is not None else {}),
                                         "steps": [_step_dict(step) for step in sequence.steps]}
                                        for sequence in document.interaction_sequences]}
@@ -2848,8 +2850,18 @@ def _validate_document(document: GameDocument) -> None:
                 sequence.fallback_when_unmatched and
                 (sequence.story_generated or not allows_unmatched_interaction_fallback(sequence.verb))):
             raise ValueError("Für dieses Verb ist keine zusätzliche Ersatzreaktion verfügbar.")
-        if type(sequence.skippable) is not bool or type(sequence.story_generated) is not bool:
+        if (type(sequence.skippable) is not bool or type(sequence.story_generated) is not bool
+                or type(sequence.story_finale) is not bool):
             raise ValueError("Interaction skip and Story ownership settings must be boolean")
+        if sequence.story_finale:
+            target = next(h for h in room.hotspots if h.id == sequence.hotspot_id)
+            if (sequence.story_generated or sequence.verb not in ("Use","Open")
+                    or sequence.has_condition or sequence.condition_second_target is not None
+                    or sequence.requires_inventory or sequence.use_item_id is not None
+                    or sequence.fallback_when_unmatched or target.pickup
+                    or target.exit_destination is not None
+                    or not isinstance(sequence.steps[-1], EndGameStep)):
+                raise ValueError("Die Story-Schlussregie muss die lokale Rätselquelle und das Spielende behalten.")
         if any(type(value) is not bool for value in (sequence.block_input, sequence.hide_cursor, sequence.pause_background)):
             raise ValueError("Interaction scene settings must be boolean")
         if sequence.playfield_bounds is not None:
@@ -3745,9 +3757,13 @@ def _validate_document(document: GameDocument) -> None:
             names.update(relative_value_snapshot_names(sequence.steps))
     if any(len(names) > 8 for names in snapshots.values()):
         raise ValueError("At most eight variable snapshots per native object verb block")
+    if sum(item.story_finale for item in document.interaction_sequences)>1:
+        raise ValueError("Nur das tatsächliche Story-Spielziel besitzt eine Schlussregie.")
     for group in sequence_groups.values():
         if any(item.story_generated for item in group) and len(group) != 1:
             raise ValueError("Story-generated ending cannot be replaced by an authored variant")
+        if any(item.story_finale for item in group) and len(group)!=1:
+            raise ValueError("Die Story-Schlussregie besitzt keine unabhängige Zustandsvariante.")
         if group[0].verb == "Use":
             room = rooms_by_name[group[0].room]
             by_source = {}
@@ -4521,7 +4537,7 @@ def parse_document(source: str) -> GameDocument:
     for raw_sequence in raw_sequences:
         item = _only(raw_sequence, {"room", "hotspot_id", "verb", "steps",
                                     "condition_hotspot_id", "condition_state", "skippable", "condition_variable", "condition_operator", "condition_second_target",
-                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "use_item_id", "condition_native", "additional_conditions", "condition_groups",
+                                    "condition_second_value", "condition_second_operator", "condition_join", "requires_inventory", "story_generated", "story_finale", "use_item_id", "condition_native", "additional_conditions", "condition_groups",
                                     "block_input", "hide_cursor", "pause_background", "playfield_bounds", "fallback_when_unmatched"},
                      {"room", "hotspot_id", "verb", "steps"})
         steps = _parse_steps(item["steps"])
@@ -4620,7 +4636,8 @@ def parse_document(source: str) -> GameDocument:
                                                          pause_background=item.get("pause_background", False),
                                                          playfield_bounds=tuple(bounds) if bounds is not None else None,
                                                          condition_groups=groups,
-                                                         fallback_when_unmatched=item.get("fallback_when_unmatched", False)))
+                                                         fallback_when_unmatched=item.get("fallback_when_unmatched", False),
+                                                         story_finale=item.get("story_finale", False)))
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "palette_sets", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",

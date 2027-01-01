@@ -170,7 +170,16 @@ def parse_studio_project_with_language_expansion(raw: str) -> tuple[str, str, st
     if (not isinstance(authored_sequences, list) or any(not isinstance(item, dict)
             or item.get("story_generated", False) for item in authored_sequences)):
         raise ValueError("Studio interaction layer may contain only authored sequences")
-    sequences = [*generated.get("interaction_sequences", []), *authored_sequences]
+    derived=generated.get("interaction_sequences", [])
+    finales=[item for item in authored_sequences if item.get("story_finale",False)]
+    if finales:
+        def identity(item):
+            return item.get("room"),item.get("hotspot_id"),item.get("verb")
+        matches=[item for item in derived if item.get("story_generated") and identity(item)==identity(finales[0])]
+        if len(finales)!=1 or len(matches)!=1:
+            raise ValueError("Die Schlussregie muss zum gespeicherten Story-Spielziel gehören.")
+        derived=[item for item in derived if item!=matches[0]]
+    sequences = [*derived, *authored_sequences]
     generated.update({key: value for key, value in layer.items()
                       if key in NATIVE_FIELDS and key != "interaction_sequences"})
     if sequences:
