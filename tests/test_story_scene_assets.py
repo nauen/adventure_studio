@@ -51,6 +51,8 @@ class BoundSceneAssetTests(unittest.TestCase):
         request=json.loads(scene_image_request(self.story,self.native,ROOM))
         self.assertEqual((request["scene_id"],request["width"],request["height"]),(ROOM,320,200))
         self.assertIn("Funkgerät",request["description"])
+        self.assertEqual((request["normal_gameplay_viewport_width"],request["visible_stage_height"]),(320,144))
+        self.assertIn("y=0 bis 143",request["art_direction"])
         self.assertFalse(parse_story_document(self.story).assets)
         reviewed=bind_scene_image(self.story,self.painted,ROOM,SOURCE,"Externes Original")
         ref=parse_story_document(reviewed).assets[0]

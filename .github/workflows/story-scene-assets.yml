@@ -28,3 +28,37 @@ jobs:
           python -m unittest discover -s tests -p test_studio_project.py
           python -m unittest discover -s tests -p test_story_v4.py
           python -m unittest discover -s tests -p test_studio_ai_review.py
+  request:
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - uses: actions/download-artifact@v4
+        with:
+          name: Funkwache Spiel und editierbares Studio-Projekt
+          run-id: 53168182579
+          github-token: ${{ github.token }}
+          path: /tmp/funk-source
+      - name: Issue an actual image request for the newly authored Story room
+        env:
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/funk-source -name funkwache.studio.json -print -quit)
+          test -n "$project"
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/author_story_scene_asset.py "$project" examples/story_scene_asset/reviewed-outline.json /tmp/scene-asset
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Funkarchiv tatsächlicher Studio-Bildauftrag
+          path: |
+            /tmp/scene-asset/**
+            /tmp/studio.log
+          if-no-files-found: warn

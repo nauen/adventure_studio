@@ -1,5 +1,6 @@
 """Reviewed original room composition and seamless static clickable objects."""
 from pathlib import Path
+from PIL import ImageDraw
 from .studio_scene_artwork import room_art_objects, prepare_scene_artwork, adopt_scene_artwork
 from .scumm_project import parse_document
 from .story_document import parse_story_document
@@ -12,7 +13,7 @@ def build_scene_artwork(gr):
         load = gr.Button("Gewählten Raum laden", elem_id="scene-artwork-load")
         context_label = gr.Textbox(label="Geladener Raum", interactive=False, elem_id="scene-artwork-context")
         with gr.Accordion("Bildauftrag aus der Story und überprüfte Bildfreigabe", open=False, elem_id="scene-image-brief"):
-            gr.Markdown("Den Bildauftrag für einen externen Anbieter kopieren. Das Original-PNG hier hochladen und ausdrücklich als Bildressource der Story freigeben. Die Vorschau zeigt die tatsächliche native Aufbereitung; es erfolgt kein Netzwerkaufruf. Eine Freigabe lässt sich aufheben, ohne das Bild zu löschen.")
+            gr.Markdown("Den Bildauftrag für einen externen Anbieter kopieren. Das Original-PNG hier hochladen und ausdrücklich als Bildressource der Story freigeben. Die Vorschau zeigt die tatsächliche native Aufbereitung. Die gelbe Linie markiert nur in der Vorschau die Grenze der normalen Spielfläche zur Bedienleiste; im Bild bleibt sie unverändert. Es erfolgt kein Netzwerkaufruf. Eine Freigabe lässt sich aufheben, ohne das Bild zu löschen.")
             brief=gr.Textbox(label="Bildauftrag", interactive=False, lines=10, elem_id="scene-image-request")
             bind_image=gr.Checkbox(label="Original-PNG als geprüfte Story-Ressource speichern", value=False, elem_id="scene-image-bind")
             origin=gr.Textbox(label="Herkunft des Originalbilds", value="Original-PNG", elem_id="scene-image-origin")
@@ -61,7 +62,13 @@ def build_scene_artwork(gr):
                         raise ValueError("Bitte ein verbundenes Story-Projekt wählen.")
                     approval_plan=bind_scene_image(story_raw,result.project,selected,data,source_id)
                     summary="NOCH NICHT ÜBERNOMMEN\n"+approval_text(background_asset(parse_story_document(approval_plan),selected))
-                return (result.image,f"Kulisse und {len(ids or [])} Klickbereiche geprüft. Noch nicht übernommen.",
+                picture=result.image
+                if bind_requested:
+                    picture=picture.copy()
+                    draw=ImageDraw.Draw(picture)
+                    for x in range(0,picture.width,12):
+                        draw.line((x,144,min(x+7,picture.width-1),144),fill=(255,200,45),width=1)
+                return (picture,f"Kulisse und {len(ids or [])} Klickbereiche geprüft. Noch nicht übernommen.",
                         (result.ticket,approval_plan),gr.update(interactive=True),summary)
             except (ValueError,OSError) as exc:
                 return None,str(exc),None,gr.update(interactive=False),gr.skip()

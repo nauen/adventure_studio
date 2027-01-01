@@ -28,11 +28,16 @@ def scene_image_request(story_raw, native_raw, room_id):
     request = {
         "scene_id": scene.id, "title": scene.title, "description": scene.description,
         "width": room.geometry.room_width, "height": room.geometry.room_height,
-        "visible_stage_height": 144,
+        "normal_gameplay_viewport_width": room.geometry.viewport_width,
+        "visible_stage_height": 144,  # ordinary classic v6 playfield, not a room-size limit
         "art_direction": ("Eigenständiges, detailliertes klassisches Point-and-Click-Pixel-Art-Raumbild. "
                           "Klar lesbare Rätselobjekte, echte Raumtiefe und freie begehbare Flächen. "
-                          "Keine Figuren, Schrift oder Bedienleiste in die Kulisse malen."),
-        "objects": [{"id": item.id, "name": item.name, "description": item.description}
+                          "Keine Figuren, Schrift oder Bedienleiste in die Kulisse malen. "
+                          "Im normalen klassischen Spiel liegen notwendige Hinweise, Ausgänge und Laufwege "
+                          "vollständig im Spielbereich y=0 bis 143; darunter liegt die Bedienleiste. "
+                          "Bei breiten Räumen bleibt die Kulisse horizontal scrollbar."),
+        "objects": [{"id": item.id, "name": item.name, "description": item.description,
+                     "native_initial_anchor": [h.x,h.y] if (h:=next((h for h in room.hotspots if h.id==item.id),None)) else None}
                     for item in story.items if item.scene_id == room_id],
         "puzzles": [{"id": puzzle.id, "target": puzzle.target_label or puzzle.title,
                      "description": puzzle.target_description or "",
