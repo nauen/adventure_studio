@@ -333,11 +333,11 @@ def validate_story(story: Story) -> None:
         if can_end != group:
             raise ValueError(f"Dialogue dead end: {dialogue.id}")
 
-    asset_targets = {"scene": scenes, "character": characters, "item": items,
+    asset_targets = {"scene": scenes, "character": characters, "item": items, "puzzle": puzzles,
                      "dialogue_node": dialogue_nodes}
     asset_kinds = {"scene": {"background"},
                    "character": {"portrait", "walk_sprite"},
-                   "item": {"object_sprite"},
+                   "item": {"object_sprite"}, "puzzle": {"object_states"},
                    "dialogue_node": {"voice"}}
     slots = set()
     for asset in assets.values():
