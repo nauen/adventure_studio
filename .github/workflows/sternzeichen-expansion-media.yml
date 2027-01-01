@@ -1,0 +1,24 @@
+name: Sternzeichen regular animated NPC and media authoring
+on:
+  push:
+    branches: [plan/sternzeichen-expansion]
+    paths:
+      - 'src/adventure_studio/**'
+      - 'tests/test_studio_original_reference_art.py'
+      - 'tests/author_sternzeichen_media.py'
+      - '.github/workflows/sternzeichen-expansion-media.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13'
+      - run: python -m unittest discover -s tests -p test_studio_original_reference_art.py
