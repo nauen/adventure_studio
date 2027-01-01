@@ -1011,22 +1011,60 @@ Spiel-ZIP `cd6946168365d6b3fa5de083a863e5b6275ce5fcd608987a4a659d3c20c04d57`.
 Kein bezahlter Live-Anbieteraufruf oder unabhängiger ungeführter Ersttest
 behauptet. Das Signalfinale #1073 bleibt als getrenntes Beispiel erhalten.
 
-**Nächstes Paket – KI-Bildauftrag und geprüfte Raumressource (Phase 4).**
-Der Story-Compiler bietet eine Bildprovider-Schnittstelle, verwendet aber
-standardmäßig technische Platzhalter; die KI-Story-Regie kennt AssetRef,
-kann dessen tatsächliche Ressource noch nicht im normalen Workflow prüfen
-und binden. Die Autorenabnahme musste Originalbildaufträge und Zuordnung
-außerhalb des Studios vorbereiten. Einen konkreten storygetriebenen
-Bildauftrag für eine neue Szene aus Titel, Beschreibung, Rolle und nativen
-Zielmaßen im normalen Studio erstellen, die tatsächliche Originalgrafik
-als Anbieterergebnis zuordnen, mit der vorhandenen Bildvorschau prüfen,
-freigegebenen Inhalt und Herkunft dauerhaft mit dem Raum verbinden.
-Vorhandene Grafiken nicht still überschreiben; fehlende oder abweichende
-Ressourcen klar melden. Reguläres Studio-Speichern, Wiederöffnung,
-Export und spielbarer Weg mit tatsächlich eingebundener Originalgrafik
-belegen. Den vorhandenen Import und die Bildprovider-Grenze nutzen,
-kein neuer Bildeditor, keine automatische Netzwerkanfrage beim Build;
-keine ComfyUI-/RunComfy-Verbindung ohne bereitgestellten Workflow.
+**Autorenpaket – storygetriebener KI-Bildauftrag und geprüfte
+Raumressource (#1075, abgenommen).** Der normale Raumeditor erstellt aus
+der tatsächlichen Story einen kopierbaren Bildauftrag mit Zielraum,
+Beschreibung, Rätsel-/Objektkontext, nativer Rastergröße und sichtbarem
+klassischem Spielbereich. Die Vorschau zeigt eine Hilfslinie bei y144
+nur für die normale Bedienleiste, nicht im übernommenen Gemälde.
+Das tatsächliche Original-PNG wird ausdrücklich geprüft und freigegeben;
+die Story speichert seine Herkunft, den SHA256 des Original-PNG und den
+Hash der tatsächlich indizierten Raumressource. Fehlende oder abweichende
+Bilddaten werden bei Öffnen und Export abgewiesen. Die Freigabe lässt
+sich aufheben, ohne die Kulisse zu löschen. Alle nicht unterstützten
+Asset-Rollen bleiben fail-closed; keine generativen Netzwerkaufrufe beim Build.
+
+[Reguläre KI-Story-Regie und Bildauftrag](https://github.com/nauen/adventure_studio/actions/runs/53171044225/job/164653288674) erzeugen in der
+abgenommenen Funkwache den neuen erreichbaren Funkarchiv-Raum und die
+Rufzeichenkarte als zusätzliche Voraussetzung des Funkrufs.
+[Tatsächlicher Studio-Auftrag](https://github.com/nauen/adventure_studio/actions/runs/53171044225/artifacts/18413668896) mit 640×200-Raster,
+320 Pixel breitem Viewport und sichtbarer Bühne bis y143. Der tatsächliche
+Anbieterentwurf wurde daraus als originales 2243×701-PNG erstellt und
+im [normalen Studio](https://github.com/nauen/adventure_studio/actions/runs/53173400842/job/164660728170) mit der Stage-Hilfslinie geprüft,
+ohne vorherige Datenmutation gemeinsam mit der Herkunft übernommen
+und gespeichert. Die bestehende Referenz und Farben bleiben erhalten;
+die freigegebene Bildressource bleibt bei der anschließenden Gestaltung
+von Laufwegen, Türen, Originalgegenstand und Raumton gebunden.
+Wiederöffnung auf 430 px und bytegleicher nativer Export bestanden.
+[Gezielte Modell- und Bestandstests](https://github.com/nauen/adventure_studio/actions/runs/53175528421/job/164667143589).
+[Exaktes Spiel in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53175528421/job/164667420350):
+bisherige Rätselkette, Stimme, Musik, Kurszettel, Funkruf ohne Rufzeichen
+verweigert; gemalter Funkarchiv-Raum, sichtbare Karte auf dem Schreibtisch
+oberhalb der Verbleiste, tatsächliches fünftes Inventarobjekt, Rückweg und
+erfolgreicher Funkruf mit sichtbarem grünen Zustand und 906-Pixel-Schlusszeile;
+alle acht unteren Bildzeilen nach Rückweg 100 % original. Reguläres Spielende.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53173400842/artifacts/18415637810)
+· [Studio-Belege](https://github.com/nauen/adventure_studio/actions/runs/53173400842/artifacts/18414783885) · [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53175528421/artifacts/18415104447).
+Projekt-SHA256 `2d0b1266ba8fc93ed8c30a23852d6d7200104f06bfc9f33a29d9789caa9e759b`;
+Spiel-ZIP `715010be414df33b6a28cc29447814c9bd1e3307245ca4b02490f06f4d0d3ea6`.
+Keine behauptete direkte ComfyUI-/RunComfy-Verbindung, kein unabhängiger Ersttest.
+
+**Nächstes Paket – KI-Neuprojekt aus einer Spielidee (Phase 4).**
+Der reguläre Neuprojekt-Editor verlangt derzeit manuell Start, Gegenstand
+und ersten Erfolg und baut daraus ein vorgegebenes erstes Rätsel.
+Die geprüfte KI-Story-Regie kann einen bestehenden gültigen Entwurf wie
+die Funkwache zusammenhängend ändern, aber noch kein völlig neues,
+eigenständiges Projekt ohne diese manuelle Vorstufe erzeugen. Einen
+vollständigen neuen typisierten KI-Vorschlag in der gewöhnlichen
+Projektanlage prüfen, bearbeitbar machen und ausdrücklich als neues
+Projekt übernehmen, ohne den bisherigen Projektstand still zu verändern.
+Bei unvollständiger oder unlösbarer Auswahl nicht übernehmen; keine
+zusätzliche Runtime, kein KI-generierter Programmcode. Vorhandene
+Story-, Solver-, Vorschau-, Medien- und native Exportwege wiederverwenden.
+Ein konkret aus der Idee neu authoriertes Mehrraumspiel mit eigenen
+Originalmedien im Studio speichern, wieder öffnen, exportieren und in
+unverändertem ScummVM bis zum Ende prüfen. Ein importierter tatsächlicher
+Anbietervorschlag genügt; kein kostenpflichtiger Live-Aufruf erforderlich.
 
 **Gesamtprodukt: vom neuen Projekt zum gleichwertig
 gestalteten mehrraumigen Adventure.** Die drei Originalkapitel als konkrete

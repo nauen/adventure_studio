@@ -2,11 +2,13 @@
 
 ## Ziel und aktueller Stand
 
-Adventure Studio nimmt storygetriebene Bildaufträge entgegen. Der spätere
-Bildanbieter liefert **fertige Pixel-Art in der richtigen Auflösung und
-indizierten Farbpalette**. Die vorhandene deterministische Grafikgenerierung
-bleibt bis zur Bereitstellung der echten ComfyUI-Workflows der Standard.
-Es gibt **noch keine** ComfyUI- oder RunComfy-Verbindung.
+Adventure Studio erstellt im regulären Raumeditor storygetriebene Bildaufträge.
+Ein Bildanbieter kann fertige indizierte Pixel-Art oder ein Original-PNG
+liefern. Ein RGB-PNG wird ausschließlich im ausdrücklich geprüften normalen
+Studio-Bildworkflow für den nativen Raum aufbereitet. Der deterministische
+Platzhalter bleibt die Grundlage unbebilderter Story-Räume; es gibt **noch
+keine** direkte ComfyUI- oder RunComfy-Verbindung. Der Export erzeugt keine
+neuen Bilder und kontaktiert keinen Anbieter.
 
 ## Grenzen und Verantwortlichkeiten
 
@@ -36,6 +38,27 @@ Der Bildanbieter selbst bestimmt die Pixel-Art-Auflösung und Farbpalette;
 Adventure Studio darf Ergebnisse nicht stillschweigend neu quantisieren.
 Ein nicht indiziertes Bild benötigt einen **explizit beauftragten**
 Konvertierungsschritt mit eigenem Prüfbericht.
+
+## Abgenommener normaler Bildauftrag und tatsächliche Ressourcenfreigabe
+
+[Studio-Bildauftrag](https://github.com/nauen/adventure_studio/actions/runs/53171044225/job/164653288674) aus einem neuen Story-Raum
+ableiten, externes Originalbild mit tatsächlicher Herkunft einreichen,
+[regulär prüfen und übernehmen](https://github.com/nauen/adventure_studio/actions/runs/53173400842/job/164660728170). Der Auftrag unterscheidet
+native Rastergröße und den normalen sichtbaren Spielbereich; die goldene
+Vorschaulinie bei y144 wird nicht ins Spielbild geschrieben. Story-AssetRef
+verweist auf den tatsächlichen eingebetteten indizierten Raumhintergrund;
+Hash umfasst seine Pixel und notwendigen Palettenpräfix. Die Provenienz
+enthält die angegebene Herkunft und den SHA256 des Original-PNG. Erweiterung
+nur unbenutzter Palettenplätze ändert die Freigabe nicht. Quell-PNG und
+freigegebene native Ressource sind unterschiedliche Artefakte; das Studio
+speichert die eingebettete native Ressource ohne die ursprüngliche große
+PNG-Datei zu duplizieren. Fehlende oder veränderte Ressource wird erkannt.
+Bei bewusstem Neugestalten die Freigabe im normalen Bildauftrag ausdrücklich
+aufheben; die Kulisse bleibt erhalten. Andere AssetRef-Rollen sind nicht
+still implementiert. Keine erfundenen Provider-Parameter oder Seed-Angaben.
+[Spiel und editierbares Projekt](https://github.com/nauen/adventure_studio/actions/runs/53173400842/artifacts/18415637810) und [Stock-ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/53175528421/job/164667420350)
+belegen den tatsächlichen Raum mit benutzbarer Rufzeichenkarte oberhalb der
+Bedienleiste und dem vollständigen Spielweg.
 
 ## Palettenanimation
 
