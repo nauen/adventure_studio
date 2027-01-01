@@ -59,6 +59,13 @@ jobs:
           run-id: 53152907731
           github-token: ${{ github.token }}
           path: /tmp/fresh-media
+      - name: Resume exact normally saved signal artwork
+        uses: actions/download-artifact@v4
+        with:
+          name: Nachtwache Signalfinale Studio-Belege
+          run-id: 53155339239
+          github-token: ${{ github.token }}
+          path: /tmp/finale-art
       - name: Install release-pinned local voice models
         run: |
           python tests/fetch_professor_piper_models.py examples/station_chapter/audio/piper-models.json /tmp/piper-voices
@@ -74,7 +81,11 @@ jobs:
           echo "225e3199030344620634e8fe46d243a35c1ee16bb091756d93e3e1773812e1da  $project" | sha256sum -c
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
           for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
-          python tests/author_fresh_finale.py "$project" /tmp/fresh-export examples/nachtwache_chapter/signal-dark-source.png examples/nachtwache_chapter/ferry-signal-source.png
+          art=$(find /tmp/finale-art -name nachtwache-finale-art-authoring.studio.json -print -quit)
+          test -n "$art"
+          mkdir -p /tmp/fresh-export
+          cp "$(dirname "$art")"/{SignalLamp,FerrySignal}-studio.png /tmp/fresh-export/
+          python tests/author_fresh_finale.py "$project" /tmp/fresh-export examples/nachtwache_chapter/signal-dark-source.png examples/nachtwache_chapter/ferry-signal-source.png "$art"
       - name: Upload the exact normal Studio export
         uses: actions/upload-artifact@v4
         with:

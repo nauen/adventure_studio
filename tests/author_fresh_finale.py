@@ -32,7 +32,7 @@ STEPS=(VoiceLineStep(None,FIRST,ACTOR,placement=PLACEMENT),
 DECO=((LAMP,"Signallampe","Fenna warnt die Schiffe mit Lichtzeichen.",256,60,48,48),
       (FERRY,"Faehre in der Ferne","Die Faehre wartet auf den sicheren Kurs.",112,64,48,32))
 
-def author(source,output,lamp,ferry):
+def author(source,output,lamp,ferry,resume_art=None):
     assert sha256(source.read_bytes()).hexdigest()==SOURCE
     output.mkdir(parents=True,exist_ok=True)
     story,raw=parse_studio_project(source.read_text());old=parse_document(raw)
@@ -70,26 +70,29 @@ def author(source,output,lamp,ferry):
         def room():
             select(p,"native-room",KAI);expect(field("native-workspace-context")).to_have_value(KAI)
         try:
-            open_project(source);select_studio_tab(p,"Gegenstände")
-            for identity,name,desc,*_ in DECO:
-                fill("story-new-item-id",identity);fill("story-new-item-name",name)
-                fill("story-new-item-description",desc);select(p,"story-new-item-role","Dekoration")
-                confirm(p.locator("#story-new-item-preview"),"hinzugefügt: item "+identity)
-            select_studio_tab(p,"Native Interaktionsabläufe");click("native-sync")
-            expect(field("native-project-report")).to_have_value(re.compile("Story-Räume übernommen"))
-            room();select(p,"native-hotspot",LAMP)
-            p.locator("#full-object-art button").first.press("Enter")
-            for (identity,_,_,x,y,w,h),asset in zip(DECO,(lamp,ferry)):
-                select(p,"native-hotspot",identity)
-                click("full-object-art-load");expect(field("full-object-art-context")).to_have_value(f"{KAI} / {identity}")
-                for label,v in (("x",x),("y",y),("width",w),("height",h)):fill("full-object-art-"+label,v)
-                p.locator("#full-object-art-base input").set_checked(True)
-                p.locator("#full-object-art-files input[type=file]").set_input_files(str(asset))
-                click("full-object-art-review");expect(field("full-object-art-status")).to_have_value(re.compile("^2 Bildzustände auf gemeinsamer Fläche geprüft"))
-                p.locator("#full-object-art-preview").screenshot(path=str(output/f"{identity}-studio.png"))
-                click("full-object-art-adopt");expect(field("full-object-art-status")).to_have_value("Bildfläche und Zustände übernommen.")
             art_checkpoint=output/"nachtwache-finale-art-authoring.studio.json"
-            download(p,"studio-project-save","studio-project-download",art_checkpoint)
+            if resume_art is None:
+                open_project(source);select_studio_tab(p,"Gegenstände")
+                for identity,name,desc,*_ in DECO:
+                    fill("story-new-item-id",identity);fill("story-new-item-name",name)
+                    fill("story-new-item-description",desc);select(p,"story-new-item-role","Dekoration")
+                    confirm(p.locator("#story-new-item-preview"),"hinzugefügt: item "+identity)
+                select_studio_tab(p,"Native Interaktionsabläufe");click("native-sync")
+                expect(field("native-project-report")).to_have_value(re.compile("Story-Räume übernommen"))
+                room();select(p,"native-hotspot",LAMP)
+                p.locator("#full-object-art button").first.press("Enter")
+                for (identity,_,_,x,y,w,h),asset in zip(DECO,(lamp,ferry)):
+                    select(p,"native-hotspot",identity)
+                    click("full-object-art-load");expect(field("full-object-art-context")).to_have_value(f"{KAI} / {identity}")
+                    for label,v in (("x",x),("y",y),("width",w),("height",h)):fill("full-object-art-"+label,v)
+                    p.locator("#full-object-art-base input").set_checked(True)
+                    p.locator("#full-object-art-files input[type=file]").set_input_files(str(asset))
+                    click("full-object-art-review");expect(field("full-object-art-status")).to_have_value(re.compile("^2 Bildzustände auf gemeinsamer Fläche geprüft"))
+                    p.locator("#full-object-art-preview").screenshot(path=str(output/f"{identity}-studio.png"))
+                    click("full-object-art-adopt");expect(field("full-object-art-status")).to_have_value("Bildfläche und Zustände übernommen.")
+                download(p,"studio-project-save","studio-project-download",art_checkpoint)
+            else:
+                art_checkpoint.write_bytes(resume_art.read_bytes())
             ss,rr=parse_studio_project(art_checkpoint.read_text());assert ss==expected_story and parse_document(rr)==art_model
             print("Actual original harbor and ferry signal art made in normal Studio.",flush=True)
             open_project(art_checkpoint);select_studio_tab(p,"Native Interaktionsabläufe")
@@ -103,7 +106,7 @@ def author(source,output,lamp,ferry):
                 select(p,"native-action-kind",kind)
                 if form:form()
                 click("native-action-add-selected");count+=1
-                expect(field("native-action-steps")).to_have_value(re.compile(rf"(?m)^{count}\. Spiel beenden$"))
+                expect(field("native-action-steps")).to_have_value(re.compile(rf"^{count}\. Spiel beenden$",re.MULTILINE))
             def voice(text):
                 def form():
                     select(p,"native-action-actor",ACTOR)
@@ -160,7 +163,7 @@ def author(source,output,lamp,ferry):
             download(p,"native-game-export-button","native-game-export-file",game)
             open_project(actual,430);select_studio_tab(p,"Native Interaktionsabläufe")
             expect(field("native-condition-sequence")).to_have_value(re.compile("Story-Schlussregie"))
-            expect(field("native-action-steps")).to_have_value(re.compile(rf"(?m)^{len(STEPS)}\. Spiel beenden$"))
+            expect(field("native-action-steps")).to_have_value(re.compile(rf"^{len(STEPS)}\. Spiel beenden$",re.MULTILINE))
             download(p,"native-game-export-button","native-game-export-file",mobile)
             assert game.read_bytes()==mobile.read_bytes()
             with ZipFile(game) as z:assert parse_document(z.read("project.json").decode())==voiced
