@@ -204,11 +204,18 @@ def play(archive,output,route):
         assert point,item
         begin=audio_mark()
         click((408,506));click(point);click(npc_target(character));park()
-        response=wait(label+"-response",lambda im:room_is(im,name) and caption(im,name) and inventory_ok(im))
-        if label=="SpeakerLabAssistant-notebook":
-            glyphs=ink(response,name)
-            assert len(glyphs)>250 and max(x for x,y in glyphs)<305
-            assert max(y for x,y in glyphs)-min(y for x,y in glyphs)>=15, "Long native speech should wrap into multiple lines"
+        def actual_response(im):
+            if not (room_is(im,name) and caption(im,name) and inventory_ok(im)):
+                return False
+            if label!="SpeakerLabAssistant-notebook":
+                return True
+            # The actual scripted "Ich zeige das Notizbuch." precedes the
+            # 106-character assistant reply. Wait for the reply, not the
+            # earlier short player's caption. Retain the multiline check.
+            glyphs=ink(im,name)
+            return (len(glyphs)>250 and max(x for x,y in glyphs)<305
+                    and max(y for x,y in glyphs)-min(y for x,y in glyphs)>=15)
+        response=wait(label+"-response",actual_response)
         clear_text(label+"-finished",name)
         audible_lines={"witness-photo":"sequence:2:1",
                        "SpeakerProfessor-notebook":"sequence:5:1",
