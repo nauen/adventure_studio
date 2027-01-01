@@ -1,0 +1,150 @@
+name: Sternzeichen actual original world, performance and native play
+on:
+  push:
+    branches: [plan/sternzeichen-expansion]
+    paths:
+      - 'src/adventure_studio/**'
+      - 'tests/finish_sternzeichen_actor.py'
+      - 'tests/author_sternzeichen_performance.py'
+      - 'tests/play_sternzeichen_expansion.py'
+      - '.github/workflows/sternzeichen-expansion-performance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13'
+      - run: python -m unittest discover -s tests -p test_studio_original_reference_art.py
+      - run: python -m unittest discover -s tests -p test_studio_position.py
+
+  actor:
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sternzeichen reguläre Weltgestaltung
+          run-id: 53214758240
+          github-token: ${{ github.token }}
+          path: /tmp/sternzeichen-media
+      - name: Finish the exact actual saved world using the normal visual Actor controls
+        env:
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/sternzeichen-media -name 'sternzeichen-media-authoring.studio.json' -print -quit)
+          test -n "$project"
+          echo "a79fe688ad197ec12015e2d52d14ffcd788055a68292b7845b99ac171f9a9d7f  $project" | sha256sum -c
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/finish_sternzeichen_actor.py "$project" /tmp/sternzeichen-actor
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sternzeichen Weltgestaltung und Actor
+          path: |
+            /tmp/sternzeichen-actor/*.studio.json
+            /tmp/sternzeichen-actor/*.png
+            /tmp/sternzeichen-actor/project-sha256.txt
+            /tmp/studio.log
+          if-no-files-found: warn
+
+  performance:
+    needs: actor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ordinary authoring and local voice dependencies
+        run: |
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install ffmpeg
+          pip install -e '.[studio,voice]' 'Pillow>=10,<13' playwright
+          bash .devcontainer/install-scummc.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sternzeichen Weltgestaltung und Actor
+          path: /tmp/sternzeichen-world
+      - name: Install release-pinned local voice models
+        run: python tests/fetch_professor_piper_models.py examples/ai_new_adventure/expansion/audio/piper-models.json /tmp/piper-voices
+      - name: Author actual room ambience, Jonas acting and local spoken dialogue
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
+          ADVENTURE_STUDIO_PIPER_MODELS: /tmp/piper-voices
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/sternzeichen-world -name 'sternzeichen-media-authoring.studio.json' -print -quit)
+          hash=$(cat "$(dirname "$project")/project-sha256.txt")
+          echo "$hash  $project" | sha256sum -c
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/author_sternzeichen_performance.py "$project" "$hash" examples/ai_new_adventure/expansion/audio /tmp/sternzeichen-final
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sternzeichen Originalkapitel mit vier Räumen und Studio-Projekt
+          path: |
+            /tmp/sternzeichen-final/das-letzte-sternzeichen.studio.json
+            /tmp/sternzeichen-final/das-letzte-sternzeichen.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sternzeichen Studio Regie und Stimmen
+          path: |
+            /tmp/sternzeichen-final/*.studio.json
+            /tmp/sternzeichen-final/*.png
+            /tmp/studio.log
+          if-no-files-found: warn
+
+  play:
+    needs: performance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged stock interpreter
+        run: |
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          pip install -e '.[studio]' 'Pillow>=10,<13' numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sternzeichen Originalkapitel mit vier Räumen und Studio-Projekt
+          path: /tmp/sternzeichen-game
+      - name: Play the actual complete mystery in unchanged ScummVM
+        env:
+          PYTHONPATH: src:.
+        run: |
+          archive=$(find /tmp/sternzeichen-game -name 'das-letzte-sternzeichen.zip' -print -quit)
+          test -n "$archive"
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_sternzeichen_expansion.py "$archive" /tmp/sternzeichen-play
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sternzeichen vollständiger nativer Spielweg
+          path: |
+            /tmp/sternzeichen-play/*.png
+            /tmp/sternzeichen-play/*.wav
+            /tmp/sternzeichen-play/completed.json
+            /tmp/sternzeichen-play/scummvm.log
+          if-no-files-found: warn
