@@ -1,0 +1,38 @@
+{
+  "dialogue_nodes": {
+    "TechnicianGreeting": "Nika! K-4 und ich haben die Reserve noch nicht erreicht. Loese den Alarm aus, dann suchen wir auf beiden Ebenen.",
+    "RobotGreeting": "Status: aeusserst ungemuetlich. Das Ersatzmodul liegt im Regal. Dein Werkzeug ist noch auf der Bruecke.",
+    "PilotGreeting": "Die Kapsel wartet. Sobald du die Schleuse oeffnest, bringe ich alle an Bord. Noch gebe ich niemanden auf."
+  },
+  "items": {
+    "AlarmPanel": {"name": "Alarm", "description": "Der Alarm ruft Ada und K-4 zur Inspektion auf. Wir muessen wissen, ob die Reserve noch funktioniert."},
+    "StatusPanel": {"name": "Kontrollpult", "description": "Mit diesem Pult kann ich die Inspektion bestaetigen, sobald der Alarm laeuft."},
+    "Tool": {"name": "Werkzeug", "description": "Nikas Werkzeug aus der Bruecke. Damit kann ich das beschaedigte Modul loesen."},
+    "Relay": {"name": "Ersatzmodul", "description": "Ein unbeschaedigtes Reservemodul aus Adas Regal. Es passt in die Fassung im Energieraum."},
+    "Coolant": {"name": "Kuehlmodul", "description": "Das kleine blaue Reservemodul fuer die Kuehlung. Ohne Notstrom bleibt die Anzeige dunkel."},
+    "WindowPanel": {"name": "Schleusenfreigabe", "description": "Freigabe leuchtet blau. Zwoelf Sekunden, dann wird sie rot. Ich kann es erneut versuchen."},
+    "HatchPanel": {"name": "Luftschleuse", "description": "Die Schleuse laesst sich nur waehrend der blauen Freigabe oeffnen."},
+    "CoolingPanel": {"name": "Kuehlpult", "description": "Erst wenn der Notstrom wieder laeuft, kann ich das blaue Kuehlmodul einsetzen."},
+    "EvacuationPanel": {"name": "Rettung vorbereiten", "description": "Nach dem Oeffnen der Schleuse kann Liv die Menschen zur Kapsel bringen."},
+    "LaunchPanel": {"name": "Startfreigabe", "description": "Erst wenn alle an Bord sind, darf ich den Start freigeben."}
+  },
+  "pickup_feedback": {
+    "Tool": "Das brauche ich bestimmt noch.",
+    "Relay": "Ein intaktes Ersatzmodul.",
+    "Coolant": "Das blaue Kuehlmodul. Besser als nichts."
+  },
+  "use_miss_feedback": {
+    "DoorLocalRepairPower": "So sitzt es nicht richtig. Ich brauche das passende Werkzeug und ein Ersatzmodul.",
+    "CoolingPanel": "Ohne Notstrom und das passende Modul tut sich nichts."
+  },
+  "append_voice": [
+    {"object": "StatusPanel", "verb": "Push", "speaker": "SpeakerTechnician", "text": "Wir haben die Reserve gefunden! Bring das Ersatzmodul in den Energieraum."},
+    {"object": "DoorLocalRepairPower", "verb": "Use", "speaker": "Ego", "text": "Der Notstrom ist wieder da. Jetzt fehlt nur noch das blaue Kuehlmodul."},
+    {"object": "CoolingPanel", "verb": "Use", "speaker": "Ego", "text": "Die Anzeige ist gruen. Jetzt kann ich zur Kapsel."}
+  ],
+  "replace_voice": [
+    {"object": "LaunchPanel", "verb": "Push", "step": 2, "speaker": "SpeakerPilot", "text": "Station Sieben ist leer. Alle sind in Sicherheit. Willkommen an Bord, Nika."}
+  ],
+  "intro": {"room": "Control", "speaker": "Ego", "text": "Der Funk ist tot. Station Sieben verliert ihre Umlaufbahn. Ich muss die anderen finden."},
+  "timing_constraint": "Keine neuen gesprochenen Zeilen in die laufende 12-Sekunden-Schleusenfreigabe oder vor die parallel laufende Alarm-Inspektion einsetzen. Das Vorhandensein voller Sprachausgabe darf diese Bedienbarkeit nicht verschlechtern."
+}

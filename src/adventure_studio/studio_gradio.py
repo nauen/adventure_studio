@@ -865,6 +865,17 @@ def make_app():
         except (ValueError, OSError) as error:
             raise gr.Error(str(error)) from error
 
+    def native_midi_entry(raw, room, automatic):
+        from .studio_sequences import set_room_music_entry
+        if raw is None:
+            raise gr.Error("Bitte zuerst ein Projekt und einen Musikraum wählen.")
+        try:
+            updated = set_room_music_entry(raw, room, automatic)
+            mode = "beim Betreten" if automatic else "nur durch Abläufe"
+            return updated, f"MIDI für {room} startet {mode}."
+        except ValueError as error:
+            raise gr.Error(str(error)) from error
+
     def native_sound_import(raw, room, sound_id, file_path):
         if raw is None or not file_path:
             raise gr.Error("Bitte zuerst ein Projekt und eine VOC-Datei wählen")
@@ -2172,6 +2183,10 @@ def make_app():
                 native_music_id = gr.Textbox(label="Musik-ID", value="RoomTheme")
                 native_music_add = gr.Button("MIDI dem Raum zuweisen")
                 native_music_layer = gr.Button("Als zusätzliches Musikstück speichern", elem_id="native-music-layer")
+            gr.Markdown("Zugewiesene Raummusik im gewählten Raum automatisch starten oder nur gezielt aus einer Interaktion/Regie verwenden. Das MIDI-Stück bleibt zugewiesen.")
+            with gr.Row():
+                midi_entry_manual = gr.Button("MIDI nur durch Abläufe starten", elem_id="native-midi-entry-manual")
+                midi_entry_auto = gr.Button("MIDI beim Betreten starten", elem_id="native-midi-entry-auto")
             with gr.Row():
                 native_music_group_name = gr.Textbox(label="Name der Musikgruppe", placeholder="z. B. Alarmmusik",
                                                      elem_id="native-music-group-name")
@@ -2197,7 +2212,7 @@ def make_app():
                                             ACTOR_FIXED_SCALE_KIND, ACTOR_WALKBOX_SCALE_KIND, ACTOR_SCALE_KINDS,
                                             ACTOR_WALK_PACE_KIND, ACTOR_ANIM_CADENCE_KIND, ACTOR_PACING_KINDS)
             with gr.Row():
-                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Actor versetzen", SWITCH_PLAYER_KIND, *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, ACTOR_LEAVE_KIND, ACTOR_RESET_KIND, "Auf Actor warten", WAIT_ACTOR_REDRAW_KIND, WAIT_ACTOR_DRAW_IDLE_KIND, WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, RESTORE_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, OBJECT_IMAGE_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_POSITION_LABELS.values(), *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_SHADOW_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", ACTOR_RENAME_KIND, TURN_FIGURE_KIND, HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND, *ACTOR_PATH_KINDS, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_SET_KIND, ACTOR_APPROACH_WIDTH_SET, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *PUZZLE_FLAG_ACTIONS, *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *TEXT_CHARSET_LABELS.values(), TEXT_CHARSET_PRELOAD_KIND, TEXT_CHARSET_RELEASE_KIND, TEXT_CHARSET_COLORS_KIND, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", STOP_ALL_MUSIC_KIND, MASTER_MUSIC_LEVEL_SET, MUSIC_LEVEL_KIND, *MUSIC_GROUP_ACTIONS, *MUSIC_PART_ACTIONS.values(), *MUSIC_PLAYBACK_ACTIONS.values(), MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, STOP_OTHER_SCRIPTS_KIND, *ROOM_NOTICE_KINDS, "Gesprochene Zeile", THOUGHT_KIND], value="Actor animieren")
+                native_kind = gr.Dropdown(label="Aktion hinzufügen / bearbeiten", elem_id="native-action-kind", choices=["Actor animieren", "Gesprochene Zeile", THOUGHT_KIND, "Actor versetzen", SWITCH_PLAYER_KIND, *SAVED_ACTOR_POSITION_KINDS, "Actor laufen lassen", *MOVEMENT_ANIMATION_KINDS, *NAMED_TARGET_KINDS, STOP_ACTOR_KIND, ACTOR_LEAVE_KIND, ACTOR_RESET_KIND, "Auf Actor warten", WAIT_ACTOR_REDRAW_KIND, WAIT_ACTOR_DRAW_IDLE_KIND, WAIT_ANIMATION_MARKER_KIND, WAIT_ROOM_OBJECT_KIND, "Kamera folgt Actor", CAMERA_FOLLOW_EGO_KIND, *CAMERA_POSITION_KINDS, *CAMERA_SAVED_KINDS, CAMERA_BOUND_KIND, CAMERA_RELEASE_KIND, "Auf Kamera warten", "Bildschirmwackeln starten", "Bildschirmwackeln stoppen", DRAW_SCREEN_RECTANGLE_KIND, RESTORE_SCREEN_RECTANGLE_KIND, SCREEN_OVERLAY_KIND, CAPTURE_PLAYFIELD_CURSOR, OBJECT_IMAGE_CURSOR, RESTORE_PROJECT_CURSOR, VERB_PRESENTATION_KIND, *ACTION_BAR_POSITION_LABELS.values(), *ACTION_BAR_SLOT_LABELS.values(), ACTION_ROOM_IMAGE_KIND, RESTORE_ACTION_LABEL_KIND, "Bild ausblenden", "Bild einblenden", "Raumwechsel-Effekte einstellen", *ROOM_PALETTE_ACTION_KINDS, ROOM_SHADOW_KIND, ROOM_CYCLE_SPEED_KIND, ROOM_PALETTE_SWITCH_KIND, ROOM_PALETTE_TRANSITION_KIND, "Actor drehen", ACTOR_RENAME_KIND, TURN_FIGURE_KIND, HOLD_FIGURE_FACING_KIND, RELEASE_FIGURE_FACING_KIND, *ACTOR_PATH_KINDS, *ACTOR_SCALE_KINDS, *ACTOR_PACING_KINDS, *COSTUME_CACHE_KINDS, ACTOR_COSTUME_CHANGE_KIND, ACTOR_PALETTE_KIND, ACTOR_DRAW_LAYER_KIND, ACTOR_ELEVATION_KIND, ACTOR_SHADOW_ON_KIND, ACTOR_SHADOW_OFF_KIND, ACTOR_VALUE_SET_KIND, ACTOR_APPROACH_WIDTH_SET, "Actor Sprechfarbe", "Actor Sprechtext-Position", "Actor Z-Clipping", "Actor-Raumtransfer mit Z-Clipping", "Warten", FRAME_WAIT_KIND, "Objekt-Zeitfenster starten", START_ROOM_OBJECT_KIND, STOP_ROOM_OBJECT_KIND, "Objekt versetzen", STAMP_ROOM_OBJECT, REMOVE_PLACED_PROP_KIND, "Objekt umbenennen", "Objektzustand setzen", "Objekt anklickbar", "Objekt unanklickbar", "Objektklasse setzen", "Objektklasse entfernen", "Spielvariable setzen", "Spielvariable ändern", *PUZZLE_FLAG_ACTIONS, *value_source_actions, "Spielvariable zufällig setzen", SHUFFLE_STATE_LIST_KIND, *VERB_SNAPSHOT_LABELS.values(), "Gegenstand aufnehmen", *INVENTORY_HANDOFF_KINDS, "Inventar kombinieren", *ROOM_CACHE_KINDS, "Raum wechseln", REMAP_SHARED_ROOM_ROUTE_KIND, *PLAY_MENU_KINDS, *TEXT_CHARSET_LABELS.values(), TEXT_CHARSET_PRELOAD_KIND, TEXT_CHARSET_RELEASE_KIND, TEXT_CHARSET_COLORS_KIND, *GAMEPLAY_CONTROL_LABELS.values(), *CHECKPOINT_LABELS.values(), "Spiel beenden", "Musik starten", "Musik stoppen", STOP_ALL_MUSIC_KIND, MASTER_MUSIC_LEVEL_SET, MUSIC_LEVEL_KIND, *MUSIC_GROUP_ACTIONS, *MUSIC_PART_ACTIONS.values(), *MUSIC_PLAYBACK_ACTIONS.values(), MUSIC_LOOP_KIND, MUSIC_LOOP_CLEAR_KIND, *MUSIC_POSITION_KINDS, QUEUE_MUSIC_KIND, CLEAR_MUSIC_QUEUE_KIND, *SOUND_EFFECT_KINDS, *ROOM_CUE_KINDS, STOP_OTHER_SCRIPTS_KIND, *ROOM_NOTICE_KINDS], value="Actor animieren")
                 native_actor = gr.Dropdown(label="Actor", elem_id="native-action-actor")
                 native_group_track = gr.Dropdown(label="Laufendes Musikstück", visible=False,
                                                     elem_id="native-action-music-track")
@@ -3772,6 +3787,11 @@ def make_app():
         native_music_layer.click(native_music_import_layer,
                                  [native_state, native_room, native_music_id, native_music_file],
                                  [native_state, *native_outputs, native_report])
+        midi_entry_manual.click(lambda raw, room: native_midi_entry(raw, room, False),
+                                [native_state, native_room], [native_state, native_report])
+        midi_entry_auto.click(lambda raw, room: native_midi_entry(raw, room, True),
+                              [native_state, native_room], [native_state, native_report])
+
         def native_music_group_create(raw, label):
             if raw is None:
                 raise gr.Error("Bitte zuerst ein Studio-Projekt öffnen.")

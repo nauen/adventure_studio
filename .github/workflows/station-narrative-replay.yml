@@ -1,0 +1,65 @@
+name: Station 7 vollständiger nativer Wiederholungslauf
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged stock interpreter
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          pip install -e '.[studio]' 'Pillow>=10,<13' numpy
+      - name: Retrieve exact browser-authored and mobile-identical export from run 53128610642
+        uses: actions/download-artifact@v4
+        with:
+          name: Notfall auf Station 7
+          run-id: 53128610642
+          github-token: ${{ github.token }}
+          path: /tmp/station-game
+      - name: Retrieve genuine saved checkpoint and first-route evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: Station 7 Sprache und Musik unabhängige Spielbelege
+          run-id: 53129868220
+          github-token: ${{ github.token }}
+          path: /tmp/station-checkpoint
+      - name: Complete actual native adventure and recorded dialogue/musical continuity through normal and Escape
+        env:
+          PYTHONPATH: src:.
+        run: |
+          archive=$(find /tmp/station-game -name notfall-station-7.zip -print -quit)
+          project=$(find /tmp/station-game -name notfall-station-7.studio.json -print -quit)
+          test -n "$archive"
+          test -n "$project"
+          echo "57cafb51af204364999903c4e3cfed678af99ce053281863abdd2ae8bdc24c2c  $archive" | sha256sum -c
+          echo "3f93c5443e6940a2c688ff77eb0e33696495cd574fda161a1099db4c4655c4db  $project" | sha256sum -c
+          mkdir -p /tmp/station-play
+          sha256sum "$archive" "$project" | tee /tmp/station-play/studio-export-sha256.txt
+          checkpoint=$(find /tmp/station-checkpoint -path '*/normal/saves/tentacle.s01' -print -quit)
+          prior=$(find /tmp/station-checkpoint -path '*/normal/completed.json' -print -quit)
+          test -n "$checkpoint" && test -n "$prior"
+          echo "b5156ccfaa12689730acc5eef5c8cc60a2eee8fb2e65e06c5d48884e432ebec7  $checkpoint" | sha256sum -c
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_station_narrative.py "$archive" /tmp/station-play resume "$checkpoint" "$prior"
+      - name: Retain actual gameplay, native saved checkpoint, voices and audio
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Station 7 Sprache und Musik unabhängige Spielbelege
+          path: |
+            /tmp/station-play/completed.json
+            /tmp/station-play/studio-export-sha256.txt
+            /tmp/station-play/*/completed.json
+            /tmp/station-play/*/*.png
+            /tmp/station-play/*/*.wav
+            /tmp/station-play/*/scummvm.log
+            /tmp/station-play/*/saves/tentacle.s01
+          if-no-files-found: warn

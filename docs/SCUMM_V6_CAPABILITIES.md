@@ -75,6 +75,15 @@ normalen Studio gespeichert](https://github.com/nauen/adventure_studio/actions/r
 [aktuelle native Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53114727872)
 und [verdeckte, gleichzeitig bewegte Figuren](https://github.com/nauen/adventure_studio/actions/runs/53113264152/artifacts/18389979785)
 belegen die bestehenden Grundfunktionen im gestalteten Originalspiel.
+**Repräsentativer Raum- und Szenenmusik-Autorenweg (#1069):**
+Vorhandenen Original-VOC in vier Räumen als durchgehende Raumkulisse
+übernehmen; Raummusik bei Beginn einer Zwischenszene pausieren und am
+Ende fortsetzen. Die zugewiesene MIDI-Raummusik kann ausdrücklich nur
+durch Abläufe statt automatisch beim Betreten gestartet werden; die
+MIDI-Ressource und die vorhandene Regie bleiben erhalten. [Reguläres
+Studio und bytegleicher Export](https://github.com/nauen/adventure_studio/actions/runs/53128610642/artifacts/18397119679), [tatsächliche native Musik-/Stimmen-
+und Endwege](https://github.com/nauen/adventure_studio/actions/runs/53132101303/artifacts/18398459046), [abschließende Auswertung des Originalsignaltons](https://github.com/nauen/adventure_studio/actions/runs/53133268969/artifacts/18399117551)
+belegen die realen Autorenschritte und sieben Sprechzeilen. 
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 

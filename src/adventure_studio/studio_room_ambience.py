@@ -5,7 +5,8 @@ from io import BytesIO
 import wave
 import re
 
-from .scumm_project import parse_document, canonical_json, RoomCue, SoundAsset, SoundEffectStep, VoiceLineStep
+from .scumm_project import (parse_document, canonical_json, RoomCue, SoundAsset, SoundEffectStep,
+                            VoiceLineStep, SetGameVariableStep, game_variable_names)
 from .scumm_cue_condition import BranchCue, walk_cue_actions
 from .scumm_frame_wait import WaitScriptUpdates
 from .scumm_room_palette_actions import RoomColor
@@ -53,7 +54,7 @@ def _preview_wav(voc):
     return file.getvalue()
 
 
-def prepare_room_ambience(raw, source, targets, suffix, title, copy_colors):
+def prepare_room_ambience(raw, source, targets, suffix, title, copy_colors, *, pause_during_scene=False):
     doc=parse_document(raw)
     if source not in {i for _,i in ambience_sources(raw)}:
         raise ValueError("Bitte einen vorhandenen Ton für die Raumkulisse wählen.")
@@ -71,7 +72,10 @@ def prepare_room_ambience(raw, source, targets, suffix, title, copy_colors):
     profile=_color_profile(doc,source_room) if copy_colors else None
     if copy_colors and profile is None:
         raise ValueError("Der Quellraum besitzt keine reine Bedienleisten-Farbvorlage.")
+    if type(pause_during_scene) is not bool:
+        raise ValueError("Bitte die Szenenpause eindeutig wählen.")
     sounds=list(doc.sound_assets);cues=list(doc.room_cues);descriptions=[]
+    used_values=set(game_variable_names(doc))
     for target in targets:
         sid=target+suffix
         existing=next((asset for asset in sounds if asset.id==sid),None)
@@ -91,19 +95,48 @@ def prepare_room_ambience(raw, source, targets, suffix, title, copy_colors):
             cues.append(RoomCue(target,next_id(),profile.label,profile.steps,start_on_entry=True))
         if not reuse:
             sounds.append(SoundAsset(sid,target,sound.voc))
-        cues.append(RoomCue(target,next_id(),title,
-            (BranchCue("sound-active:"+sid,"==",0,(SoundEffectStep(sid,"start"),),()),
-             WaitScriptUpdates(2)),start_on_entry=True,continue_during_scene=True,repeat_until_stopped=True))
+        play=BranchCue("sound-active:"+sid,"==",0,(SoundEffectStep(sid,"start"),),())
+        if pause_during_scene:
+            # Native scene-boundary hooks run after both normal closure and
+            # Escape. A global hook only sets a game value; the room-local
+            # repeating cue owns its own audio and therefore its cleanup.
+            # Do not stop or start arbitrary room scripts from a skippable
+            # action, and do not rely on a one-off stop of a repeated sound.
+            token=sha256((target+"|"+sid).encode()).hexdigest()[:10]
+            variable="AmbPause"+token
+            n=1
+            while variable in used_values:
+                variable=f"AmbPause{token}_{n}";n+=1
+            used_values.add(variable)
+            def global_id(prefix):
+                all_ids={c.id for c in cues}|ids
+                identity=prefix+token;i=1
+                while identity in all_ids:
+                    identity=f"{prefix}{token}_{i}";i+=1
+                ids.add(identity)
+                return identity
+            for phase,amount,label in (("start",1,title+" bei Szenenbeginn pausieren"),
+                                       ("end",0,title+" nach Szenenende fortsetzen")):
+                if any(c.room==target and c.label.casefold()==label.casefold() for c in cues):
+                    raise ValueError(f"{target}: Ein gleich benannter Ablauf besteht bereits.")
+                cues.append(RoomCue(target,global_id("AmbScene"+phase.title()),label,
+                    (SetGameVariableStep(variable,amount),),scope="game",
+                    scene_boundary_trigger=phase,continue_during_scene=True))
+            play=BranchCue(variable,"==",0,(play,),(
+                BranchCue("sound-active:"+sid,"!=",0,(SoundEffectStep(sid,"stop"),),()),))
+        cues.append(RoomCue(target,next_id(),title,(play,WaitScriptUpdates(2)),
+            start_on_entry=True,continue_during_scene=True,repeat_until_stopped=True))
         cues.append(RoomCue(target,next_id(),title+" beim Verlassen aus",(SoundEffectStep(sid,"stop"),),start_on_exit=True))
         descriptions.append(f"{target}: {sid} startet beim Betreten, wiederholt ohne Überlagerung und stoppt beim Verlassen."
-                            +(" Bedienleistenfarben aus der Vorlage übernommen." if profile else ""))
+                            +(" Bedienleistenfarben aus der Vorlage übernommen." if profile else "")
+                            +(" Pausiert in Zwischenszenen und wird nach Normal oder Escape fortgesetzt." if pause_during_scene else ""))
     candidate=_checked(replace(doc,sound_assets=tuple(sounds),room_cues=tuple(cues)))
     return AmbienceReview(candidate,tuple(descriptions),audio,
-                         (sha256(raw.encode()).hexdigest(),source,targets,suffix,title,copy_colors))
+                         (sha256(raw.encode()).hexdigest(),source,targets,suffix,title,copy_colors,pause_during_scene))
 
 
-def adopt_room_ambience(raw,source,targets,suffix,title,copy_colors,ticket):
-    plan=prepare_room_ambience(raw,source,targets,suffix,title,copy_colors)
+def adopt_room_ambience(raw,source,targets,suffix,title,copy_colors,ticket,*,pause_during_scene=False):
+    plan=prepare_room_ambience(raw,source,targets,suffix,title,copy_colors,pause_during_scene=pause_during_scene)
     if plan.ticket!=ticket:
         raise ValueError("Bitte aktuelle Raumkulisse erneut prüfen.")
     return plan.project

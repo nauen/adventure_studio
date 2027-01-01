@@ -1929,6 +1929,7 @@ def document_dict(document: GameDocument) -> dict:
             **({"room_trns_index": room.room_trns_index} if room.room_trns_index is not None else {}),
             **({"story_subtitles": asdict(room.story_subtitles)} if room.story_subtitles is not None else {}),
             **({"music_id": room.music_id} if room.music_id is not None else {}),
+            **({"music_start_on_entry": False} if not room.music_start_on_entry else {}),
             **({"talk_rules": [{"speaker_id": rule.speaker_id,
                                  "opening_lines": list(rule.opening_lines),
                                  **({"legacy_opening_keys": True} if rule.legacy_opening_keys else {}),
@@ -4622,7 +4623,7 @@ def parse_document(source: str) -> GameDocument:
     rooms = []
     for raw in data["rooms"]:
         room = _only(raw, {"name", "geometry", "pixels", "palette", "hotspots", "use_rules", "combine_rules", "palette_cycles", "palette_sets", "music_id", "talk_rules", "zplanes", "walkboxes", "box_routes", "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues",
-                           "demo_walk_to_x", "demo_walk_to_y", "ego_start_x", "ego_start_y", "goal_text", "authored_background", "room_trns_index", "story_subtitles"},
+                           "demo_walk_to_x", "demo_walk_to_y", "ego_start_x", "ego_start_y", "goal_text", "authored_background", "room_trns_index", "story_subtitles", "music_start_on_entry"},
                      {"name", "geometry", "pixels", "palette", "hotspots", "use_rules",
                       "demo_walk_to_x", "goal_text"})
         g = _only(room["geometry"], {"width", "height", "viewport_width", "viewport_height"},
@@ -4919,6 +4920,7 @@ def parse_document(source: str) -> GameDocument:
             tuple(palette_sets), room.get("room_trns_index"),
             SpeechPlacement(**_only(room["story_subtitles"], {"x", "y", "alignment", "clip_right"},
                                     {"x", "y", "alignment"})) if "story_subtitles" in room else None,
+            room.get("music_start_on_entry", True),
         ))
         if "box_matrix_bytes" in room and _room_matrix_bytes(rooms[-1]) is None:
             raise ValueError("Compressed BOXM bytes disagree with the saved room routes")

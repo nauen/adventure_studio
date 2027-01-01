@@ -1,0 +1,135 @@
+name: Station 7 Geschichte, Sprache und Originalmusik
+on:
+  push:
+    branches: [plan/station-narrative]
+    paths:
+      - 'examples/station_chapter/audio/**'
+      - 'src/adventure_studio/**'
+      - 'tests/author_station_narrative.py'
+      - 'tests/fetch_professor_piper_models.py'
+      - 'tests/test_studio_room_ambience_reuse.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  author:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ordinary authoring dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install bison flex xsltproc libglib2.0-dev ffmpeg
+          pip install -e '.[studio,voice]' 'Pillow>=10,<13' playwright
+      - name: Build pinned SCUMM v6 compiler
+        run: |
+          git clone https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git checkout 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+      - name: Retrieve exact accepted visual chapter
+        uses: actions/download-artifact@v4
+        with:
+          name: Notfall auf Station 7
+          run-id: 53113264152
+          github-token: ${{ github.token }}
+          path: /tmp/station-import
+      - name: Retrieve exact fully authored desktop/mobile identical export
+        uses: actions/download-artifact@v4
+        with:
+          name: Notfall auf Station 7
+          run-id: 53126736674
+          github-token: ${{ github.token }}
+          path: /tmp/station-story-checkpoint
+      - name: Install release-pinned local voice models
+        run: |
+          python tests/fetch_professor_piper_models.py examples/station_chapter/audio/piper-models.json /tmp/piper-voices
+      - name: Focused authoring regression and ordinary Studio workflow
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          ADVENTURE_STUDIO_PIPER_MODELS: /tmp/piper-voices
+          PYTHONPATH: src:.
+        run: |
+          python -m unittest discover -s tests -p test_studio_room_ambience_reuse.py
+          python -m unittest discover -s tests -p test_studio_role_voices.py
+          python -m unittest discover -s tests -p test_dialogue_voice.py
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          source=$(find /tmp/station-import -name 'notfall-station-7.studio.json' -print -quit)
+          test -n "$source"
+          echo "3ab8354a322b209be23c8bc3ca0df70cc74ba86644ffe56d6778300c539545b7  $source" | sha256sum -c
+          (cd examples/station_chapter/audio && sha256sum -c original-music.sha256)
+          checkpoint=$(find /tmp/station-story-checkpoint -name notfall-station-7.studio.json -print -quit)
+          test -n "$checkpoint"
+          echo "75bfc73046208e6d7615eea7420810f2c0568e54860369b77e7229d9f3a7475d  $checkpoint" | sha256sum -c
+          python tests/author_station_narrative.py "$checkpoint" /tmp/station-export examples/station_chapter/audio pilot-position
+      - name: Upload the exact normal Studio export
+        uses: actions/upload-artifact@v4
+        with:
+          name: Notfall auf Station 7
+          path: |
+            /tmp/station-export/notfall-station-7.studio.json
+            /tmp/station-export/notfall-station-7.zip
+      - name: Retain ordinary authoring evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Station 7 Sprache und Musik Studio-Belege
+          path: |
+            /tmp/station-export/*.png
+            /tmp/station-export/station-*-authoring.studio.json
+            /tmp/studio.log
+          if-no-files-found: warn
+  native:
+    needs: author
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged stock interpreter
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          pip install -e '.[studio]' 'Pillow>=10,<13' numpy
+      - name: Retrieve exact browser-authored and mobile-identical export from this run
+        uses: actions/download-artifact@v4
+        with:
+          name: Notfall auf Station 7
+          path: /tmp/station-game
+      - name: Complete actual native adventure and recorded dialogue/musical continuity through normal and Escape
+        env:
+          PYTHONPATH: src:.
+        run: |
+          archive=$(find /tmp/station-game -name notfall-station-7.zip -print -quit)
+          project=$(find /tmp/station-game -name notfall-station-7.studio.json -print -quit)
+          test -n "$archive"
+          test -n "$project"
+          mkdir -p /tmp/station-play
+          sha256sum "$archive" "$project" | tee /tmp/station-play/studio-export-sha256.txt
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_station_narrative.py "$archive" /tmp/station-play both
+      - name: Retain actual gameplay, native saved checkpoint, voices and audio
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Station 7 Sprache und Musik Spielbelege
+          path: |
+            /tmp/station-play/completed.json
+            /tmp/station-play/studio-export-sha256.txt
+            /tmp/station-play/*/completed.json
+            /tmp/station-play/*/*.png
+            /tmp/station-play/*/*.wav
+            /tmp/station-play/*/scummvm.log
+            /tmp/station-play/*/saves/tentacle.s01
+          if-no-files-found: warn

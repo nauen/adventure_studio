@@ -2175,6 +2175,19 @@ def import_room_music(raw: str, room_name: str, music_id: str, midi_path: str, *
                             music_assets=(*document.music_assets, MusicAsset(music_id, midi))))
 
 
+def set_room_music_entry(raw: str, room_name: str, automatic: bool) -> str:
+    """Retain the assigned MIDI resource for scenes without auto-playing it."""
+    document = parse_document(raw)
+    room = next((r for r in document.rooms if r.name == room_name), None)
+    if room is None or room.music_id is None:
+        raise ValueError("Bitte einen Raum mit zugewiesener MIDI-Musik wählen.")
+    if type(automatic) is not bool:
+        raise ValueError("Bitte eine MIDI-Startart wählen.")
+    return _checked(replace(document, rooms=tuple(
+        replace(r, music_start_on_entry=automatic) if r.name == room_name else r
+        for r in document.rooms)))
+
+
 def import_room_sound(raw: str, room_name: str, sound_id: str, voc_path: str) -> str:
     """Attach a native Creative Voice File effect to one authored room."""
     document = parse_document(raw)
@@ -4741,6 +4754,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             bool(previous.camera_cues)
             or (previous.geometry == room.geometry and previous.demo_walk_to_x is None))
         rooms.append(replace(room, music_id=music_by_room.get(room.name), zplanes=zplanes,
+                             music_start_on_entry=previous.music_start_on_entry if previous is not None else True,
                              hotspots=tuple(authored_hotspots),
                              walkboxes=previous.walkboxes if previous is not None else (),
                              box_routes=previous.box_routes if previous is not None else (),

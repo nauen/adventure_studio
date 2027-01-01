@@ -13,6 +13,7 @@ def build_room_ambience(gr):
         suffix=gr.Textbox(label="Endung der Sound-ID (Raum-ID wird vorangestellt)",value="Wache",elem_id="room-ambience-suffix")
         name=gr.Textbox(label="Name des Hintergrundablaufs",value="Nachtwache",elem_id="room-ambience-name")
         colors=gr.Checkbox(label="Bedienleisten-Farben der Vorlage übernehmen",value=False,elem_id="room-ambience-colors")
+        pause=gr.Checkbox(label="In Zwischenszenen pausieren und danach fortsetzen",value=False,elem_id="room-ambience-pause-scene")
         review=gr.Button("Raumkulisse prüfen und anhören",elem_id="room-ambience-review")
         summary=gr.Textbox(label="Geplanter Ablauf",interactive=False,lines=4,elem_id="room-ambience-summary")
         preview=gr.Audio(label="Vorhandener Originalton",interactive=False,elem_id="room-ambience-audio")
@@ -25,20 +26,20 @@ def build_room_ambience(gr):
             doc=parse_document(raw)
             return ctx(raw),"Räume und Töne geladen.",gr.update(choices=ambience_sources(raw),value=None),gr.update(choices=[r.name for r in doc.rooms],value=[]),None,"",None,gr.update(interactive=False)
         load.click(choose,native,[loaded,ready,source,targets,ticket,summary,preview,adopt],**serial)
-        def check(raw,bound,src,dest,end,label,copy):
+        def check(raw,bound,src,dest,end,label,copy,scene_pause):
             try:
                 if ctx(raw)!=bound: raise ValueError("Bitte aktuelle Räume und Töne erneut laden.")
-                plan=prepare_room_ambience(raw,src,dest,end,label,copy)
+                plan=prepare_room_ambience(raw,src,dest,end,label,copy,pause_during_scene=scene_pause)
                 return plan.ticket,"\n".join(plan.descriptions)+"\nNoch nicht übernommen.",plan.audio,gr.update(interactive=True)
             except ValueError as exc:
                 return None,str(exc),None,gr.update(interactive=False)
-        review.click(check,[native,loaded,source,targets,suffix,name,colors],[ticket,summary,preview,adopt],**serial)
-        def apply(raw,bound,src,dest,end,label,copy,plan):
+        review.click(check,[native,loaded,source,targets,suffix,name,colors,pause],[ticket,summary,preview,adopt],**serial)
+        def apply(raw,bound,src,dest,end,label,copy,scene_pause,plan):
             try:
                 if ctx(raw)!=bound: raise ValueError("Bitte aktuelle Räume und Töne erneut laden.")
-                updated=adopt_room_ambience(raw,src,dest,end,label,copy,plan)
+                updated=adopt_room_ambience(raw,src,dest,end,label,copy,plan,pause_during_scene=scene_pause)
             except ValueError as exc: raise gr.Error(str(exc)) from exc
             return updated,"Raumkulisse gespeichert.",None,"",None,"Raumkulisse gespeichert.",gr.update(interactive=False)
-        adopt.click(apply,[native,loaded,source,targets,suffix,name,colors,ticket],
+        adopt.click(apply,[native,loaded,source,targets,suffix,name,colors,pause,ticket],
                     [native,report,loaded,ready,ticket,summary,adopt],**serial)
     return bind

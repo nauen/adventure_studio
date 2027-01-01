@@ -1,0 +1,48 @@
+name: Station 7 recorded end-to-end acceptance
+on:
+  push:
+    branches: [plan/station-narrative]
+    paths:
+      - 'tests/verify_station_recorded_endings.py'
+      - '.github/workflows/station-narrative-recorded.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13' numpy
+      - name: Retrieve exact browser-authored game and project
+        uses: actions/download-artifact@v4
+        with:
+          name: Notfall auf Station 7
+          run-id: 53128610642
+          github-token: ${{ github.token }}
+          path: /tmp/station-game
+      - name: Retrieve genuine full stock-ScummVM gameplay recordings
+        uses: actions/download-artifact@v4
+        with:
+          name: Station 7 Sprache und Musik unabhängige Spielbelege
+          run-id: 53132101303
+          github-token: ${{ github.token }}
+          path: /tmp/station-play
+      - name: Verify the original native signal played before the separately recorded MIDI phase; confirm both endings
+        env:
+          PYTHONPATH: src:tests:.
+        run: |
+          game=$(find /tmp/station-game -name notfall-station-7.zip -print -quit)
+          project=$(find /tmp/station-game -name notfall-station-7.studio.json -print -quit)
+          report=/tmp/station-play/completed.json
+          test -n "$game" && test -n "$project" && test -f "$report"
+          python tests/verify_station_recorded_endings.py "$game" "$project" "$(dirname "$report")" /tmp/station-accepted.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Station 7 abschließende Abnahme
+          path: /tmp/station-accepted.json
