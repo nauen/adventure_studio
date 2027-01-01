@@ -311,6 +311,9 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     referenced = {item for puzzle in story.puzzles for item in puzzle.requires}
     by_id = {i.id: i for i in story.items}
 
+    def puzzle_rewards(puzzle):
+        return tuple(i.id for i in story.items if i.given_by_puzzle == puzzle.id)
+
     def inventory_ref(item, scene_id):
         return item.id if item.scene_id == scene_id else f"{item.scene_id}::{item.id}"
 
@@ -396,11 +399,13 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                 UseRule(inventory_ref(pickups_by_puzzle[p.id][0], scene_id),
                         door_ids[p.id], _text(p.title), open_target=True,
                         requires_inventory=tuple(inventory_ref(item, scene_id)
-                                                 for item in pickups_by_puzzle[p.id][1:]))
+                                                 for item in pickups_by_puzzle[p.id][1:]),
+                        reward_items=puzzle_rewards(p))
                 for p, _, _ in outgoing if p.requires) + tuple(
                            UseRule(inventory_ref(local_pickups[p.id][0], scene_id), f"DoorLocal{p.id}",
                                    _text(p.title), open_target=True,
-                                   requires_inventory=tuple(inventory_ref(item, scene_id) for item in local_pickups[p.id][1:]))
+                                   requires_inventory=tuple(inventory_ref(item, scene_id) for item in local_pickups[p.id][1:]),
+                                   reward_items=puzzle_rewards(p))
                            for p in room_local_puzzles if p.requires),
             goal_text=_text(final.title) if goal else None,
             combine_rules=tuple(CombineRule(inventory_ref(by_id[r.ingredients[0]], scene_id),

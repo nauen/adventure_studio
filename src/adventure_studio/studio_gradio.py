@@ -198,7 +198,10 @@ def item_giver_fields(raw: str, item_id: str) -> dict:
     speakers = {n.speaker_id for d in story.dialogues for n in story.dialogue_nodes
                 if n.id == d.entry_node_id and d.scene_id == item.scene_id}
     choices = [("Im Raum aufnehmen", "")] + [(c.name, c.id) for c in story.characters if c.id in speakers]
-    return {"choices": choices, "value": item.given_by or "", "interactive": True}
+    choices += [(f"Rätsel lösen: {p.title} · {p.id}", "puzzle:"+p.id)
+                for p in story.puzzles if p.scene_id==item.scene_id and p.requires]
+    value = "puzzle:"+item.given_by_puzzle if item.given_by_puzzle else item.given_by or ""
+    return {"choices": choices, "value": value, "interactive": True}
 
 
 def item_reward_choice_fields(raw: str, item_id: str, giver_id: str | None = None) -> dict:
@@ -1470,7 +1473,7 @@ def make_app():
             item_name = gr.Textbox(label="Name")
             item_description = gr.Textbox(label="Beschreibung", lines=3)
             save_item = gr.Button("Gegenstandsänderung prüfen")
-            item_giver = gr.Dropdown(label="Erhalt durch NPC-Gespräch (leer: im Raum aufnehmen)", elem_id="story-item-giver")
+            item_giver = gr.Dropdown(label="Inventarquelle (Raum, Gespräch oder Rätsel)", elem_id="story-item-giver")
             item_reward_choice = gr.Dropdown(label="Übergabe nach dieser Antwort (optional)", elem_id="story-item-reward-choice",
                                              info="Der Gegenstand bleibt bis zum Abschluss der gewählten Antwort verborgen.")
             save_item_giver = gr.Button("Inventarquelle prüfen", elem_id="story-item-giver-save")
@@ -1518,6 +1521,14 @@ def make_app():
             puzzle_target_name = gr.Textbox(label="Objektname", info="Leer: Rätseltitel verwenden.", visible=False)
             puzzle_target_description = gr.Textbox(label="Objektbeschreibung", info="Leer: Rätseltitel verwenden.", visible=False)
             save_puzzle = gr.Button("Rätseländerung prüfen")
+            with gr.Accordion("Neuen Gegenstand als Rätselbelohnung anlegen", open=False, elem_id="story-puzzle-reward"):
+                gr.Markdown("Wähle oben das Quellrätsel. Die Spielfigur erhält den neuen Inventargegenstand erst nach seiner Lösung. "
+                            "Der Story-Solver berücksichtigt diese Abhängigkeit; der Gegenstand kann danach andere Rätsel freischalten. "
+                            "Gestalte sein Inventarbild wie gewohnt im Objekteditor.")
+                puzzle_reward_id = gr.Textbox(label="Stabile Gegenstands-ID", elem_id="story-puzzle-reward-id")
+                puzzle_reward_name = gr.Textbox(label="Name der Belohnung", elem_id="story-puzzle-reward-name")
+                puzzle_reward_description = gr.Textbox(label="Beschreibung der Belohnung", elem_id="story-puzzle-reward-description")
+                puzzle_reward_preview = gr.Button("Rätselbelohnung prüfen", elem_id="story-puzzle-reward-preview")
             with gr.Accordion("Neues örtliches Rätsel anlegen", open=False, elem_id="story-new-local-puzzle"):
                 gr.Markdown("Wähle einen Raum und den Gegenstand, mit dem die Spielfigur das neue Rätsel löst. "
                             "Die Spielfigur erhält einen eigenen Interaktionspunkt, dessen Position und Bilder du im Raumeditor gestaltest. "
@@ -3244,7 +3255,10 @@ def make_app():
                        [state, scene_select, new_id, new_name, new_description, new_role], [pending, report])
         save_puzzle.click(propose_puzzle, [state, puzzle_select, puzzle_title, puzzle_key, puzzle_items, puzzle_target_name, puzzle_target_description],
                           [pending, report])
-        from .studio_service import add_local_puzzle
+        from .studio_service import add_local_puzzle, add_puzzle_reward
+        puzzle_reward_preview.click(lambda *args: propose(add_puzzle_reward, *args),
+                                    [state, puzzle_select, puzzle_reward_id, puzzle_reward_name, puzzle_reward_description],
+                                    [pending, report], concurrency_id=story_review_queue)
 
         def local_puzzle_choices(raw, room, item):
             if not raw:

@@ -107,8 +107,30 @@ def change_item_giver(raw: str, item_id: str, giver_id: str | None,
     item = next((item for item in story.items if item.id == item_id), None)
     if item is None or item.role != "pickup":
         raise ValueError("Dialogue giver requires an inventory pickup")
+    if giver_id and giver_id.startswith("puzzle:"):
+        if choice_id:
+            raise ValueError("Eine Rätselbelohnung benötigt keine Dialogantwort.")
+        return _commit(story, PutEntity("item", replace(item, given_by=None, given_on_choice=None,
+                                                           given_by_puzzle=giver_id.removeprefix("puzzle:"))))
     return _commit(story, PutEntity("item", replace(item, given_by=giver_id or None,
-                                                       given_on_choice=choice_id or None)))
+                                                       given_on_choice=choice_id or None,
+                                                       given_by_puzzle=None)))
+
+
+def add_puzzle_reward(raw: str, puzzle_id: str, item_id: str,
+                      name: str, description: str) -> StudioEdit:
+    """Create a portable, initially unavailable inventory reward as one reviewed edit."""
+    story = parse_story_document(raw)
+    puzzle = next((p for p in story.puzzles if p.id == puzzle_id), None)
+    if puzzle is None or not puzzle.requires:
+        raise ValueError("Bitte ein vorhandenes Inventarrätsel als Quelle wählen.")
+    if (not item_id or not item_id.isascii() or not item_id.isidentifier()
+            or not item_id[0].isalpha() or any(i.id.lower()==item_id.lower() for i in story.items)):
+        raise ValueError("Bitte eine neue gültige Gegenstands-ID angeben.")
+    if not name.strip() or not description.strip():
+        raise ValueError("Name und Beschreibung der Belohnung sind erforderlich.")
+    return _commit(story, PutEntity("item", Item(item_id, name.strip(), description.strip(),
+                        puzzle.scene_id, "pickup", keep_unreferenced=True, given_by_puzzle=puzzle_id)))
 
 
 def add_decoration(raw: str, scene_id: str, item_id: str,
