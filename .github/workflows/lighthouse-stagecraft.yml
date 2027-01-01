@@ -335,6 +335,7 @@ jobs:
             /tmp/lighthouse-export/fenna-ohne-schluesselgeste.studio.json
             /tmp/lighthouse-export/fenna-ohne-schlussregie.studio.json
             /tmp/lighthouse-export/werkstatt-ohne-reparaturkette.studio.json
+            /tmp/lighthouse-export/world-authoring-diagnostic.studio.json
             /tmp/lighthouse-play/*.png
             /tmp/lighthouse-play/*.gif
             /tmp/lighthouse-play/*.log

@@ -1,10 +1,12 @@
 """Author the real workshop door and an optional discoverable portable clue."""
 from pathlib import Path
+from dataclasses import fields
 import os, re, sys
 from playwright.sync_api import expect, sync_playwright
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.scumm_project import parse_document
-from adventure_studio.studio_service import add_room_item, change_position
+from adventure_studio.studio_service import add_room_item, change_position, item_position
+from adventure_studio.story_document import parse_story_document
 from adventure_studio.studio_sequences import compose_story_project, author_object_parent, author_object_feedback, append_sequence_step
 from adventure_studio.studio_full_object_artwork import prepare_full_object_artwork
 from author_lighthouse_chapter import select
@@ -51,7 +53,8 @@ def author(source, output):
                 p.get_by_role('button',name='Geprüfte Änderung jetzt übernehmen',exact=True).click()
                 expect(report).to_have_value(re.compile("^ÜBERNOMMEN"))
             if width==1440:
-                for identity,name,desc,_,role,x,y in (DRAWER,CARD):
+                current_story=story
+                for identity,name,desc,kind,role,x,y in (DRAWER,CARD):
                     select_studio_tab(p,"Szenen")
                     select(p,"story-scene-select","Fennas Hafenboot")
                     select_studio_tab(p,"Gegenstände")
@@ -59,12 +62,23 @@ def author(source, output):
                         p.locator(f'#story-new-item-{field} :is(input,textarea)').fill(value)
                     select(p,"story-new-item-role",role)
                     confirm("story-new-item-preview")
+                    current_story=add_room_item(current_story,"BoatCabin",identity,name,desc,kind).story_json
                     select_studio_tab(p,"Szenen")
                     select(p,"story-scene-select","Fennas Hafenboot")
                     select(p,"story-position-item",name)
+                    # Selecting a Story object queues a separate position-field
+                    # load. Wait for its actual initial coordinates before edits.
+                    for axis,value in zip(("x","y"),item_position(current_story,identity)):
+                        expect(p.locator(f'#story-position-{axis} input')).to_have_value(str(value))
                     for axis,value in (("x",x),("y",y)):
                         p.locator(f'#story-position-{axis} input').fill(str(value))
                     confirm("story-position-save")
+                    current_story=change_position(current_story,identity,x,y).story_json
+                    # Reopen the accepted placement through the normal selector.
+                    select(p,"story-scene-select","Fennas Hafenboot")
+                    select(p,"story-position-item",name)
+                    for axis,value in (("x",x),("y",y)):
+                        expect(p.locator(f'#story-position-{axis} input')).to_have_value(str(value))
             select_studio_tab(p,"Native Interaktionsabläufe")
             native_report=p.locator('#native-project-report :is(input,textarea)').first
             if width==1440:
@@ -86,6 +100,7 @@ def author(source, output):
                     expect(p.locator('#full-object-art-status :is(input,textarea)')).to_have_value(re.compile(f"^{2 if base else 1} Bildzustände auf gemeinsamer Fläche geprüft"))
                     p.locator('#full-object-art-preview').screenshot(path=str(output/f"autoren-{obj}-zustaende.png"))
                     p.locator('#full-object-art-adopt').click()
+                    expect(p.locator('#full-object-art-status :is(input,textarea)')).to_have_value("Bildfläche und Zustände übernommen.")
                     expect(native_report).to_have_value("Bildfläche und Zustände übernommen.")
                 else:
                     for field,value in (("x",x),("y",y),("width",w),("height",h)):
@@ -118,7 +133,22 @@ def author(source, output):
         browser.close()
     s,n=parse_studio_project(saved.read_text())
     final=parse_document(n)
-    assert s==expected_story and final==expected
+    if s!=expected_story or final!=expected:
+        # Preserve the exact ordinary Studio save whenever a discrepancy
+        # occurs. Identify the changed fields without printing embedded art.
+        (output/"world-authoring-diagnostic.studio.json").write_bytes(saved.read_bytes())
+        got_story,want_story=parse_story_document(s),parse_story_document(expected_story)
+        print("Story differences:",[f.name for f in fields(got_story) if getattr(got_story,f.name)!=getattr(want_story,f.name)],flush=True)
+        print("Actual placements:",[(p.item_id,p.x,p.y) for p in got_story.placements],flush=True)
+        print("Expected placements:",[(p.item_id,p.x,p.y) for p in want_story.placements],flush=True)
+        print("Native differences:",[f.name for f in fields(final) if getattr(final,f.name)!=getattr(expected,f.name)],flush=True)
+        for actual,wanted in zip(final.rooms,expected.rooms):
+            if actual!=wanted:
+                print(actual.name,[f.name for f in fields(actual) if getattr(actual,f.name)!=getattr(wanted,f.name)],flush=True)
+                for a,w in zip(actual.hotspots,wanted.hotspots):
+                    if a!=w:
+                        print(a.id,w.id,[f.name for f in fields(a) if getattr(a,f.name)!=getattr(w,f.name)],flush=True)
+        raise AssertionError("Normal Studio project diverged from reviewed authoring changes")
     assert final.costumes==original.costumes and final.actors==original.actors and final.sound_assets==original.sound_assets
     assert final.room_cues==original.room_cues
     assert all(r==next(o for o in original.rooms if o.name==r.name) for r in final.rooms if r.name not in {"Harbor","BoatCabin"})
