@@ -118,23 +118,36 @@ def author(source,output):
                 current=old_story
                 select_studio_tab(p,"Szenen")
                 for room_id,obj,name,x,y in [(r,o,n,x,y) for r,o,n,x,y,*_ in PICKUPS]+[(r,o,n,ox,oy) for r,o,n,ox,oy,*_ in DECISIONS]:
-                    select(p,"story-scene-select",ROOMS[room_id])
-                    select(p,"story-position-item",name)
-                    oldx,oldy=item_position(current,obj)
-                    expect(field("story-position-context")).to_have_value(f"{obj}: {oldx},{oldy}")
-                    for axis,value in (("x",oldx),("y",oldy)):
-                        expect(field("story-position-"+axis)).to_have_value(str(value))
-                    field("story-position-x").fill(str(x));field("story-position-y").fill(str(y))
-                    expect(field("story-position-x")).to_have_value(str(x))
-                    expect(field("story-position-y")).to_have_value(str(y))
-                    confirm("story-position-save",f"placement {obj} bei ({x}, {y})")
-                    current=change_position(current,obj,x,y).story_json
-                    # Re-read the stored position through the ordinary form.
-                    select(p,"story-scene-select",ROOMS[room_id])
-                    select(p,"story-position-item",name)
-                    expect(field("story-position-context")).to_have_value(f"{obj}: {x},{y}")
-                    expect(field("story-position-x")).to_have_value(str(x))
-                    expect(field("story-position-y")).to_have_value(str(y))
+                    try:
+                        select(p,"story-scene-select",ROOMS[room_id])
+                        select(p,"story-position-item",name)
+                        oldx,oldy=item_position(current,obj)
+                        expect(field("story-position-context")).to_have_value(f"{obj}: {oldx},{oldy}")
+                        click("story-position-reload")
+                        expect(field("story-position-context")).to_have_value(f"Entwurf geladen – {obj}: {oldx},{oldy}")
+                        for axis,value in (("x",oldx),("y",oldy)):
+                            expect(field("story-position-"+axis)).to_have_value(str(value))
+                        field("story-position-x").fill(str(x))
+                        field("story-position-x").press("Tab")
+                        expect(field("story-position-x")).to_have_value(str(x))
+                        field("story-position-y").fill(str(y))
+                        field("story-position-y").press("Tab")
+                        expect(field("story-position-x")).to_have_value(str(x))
+                        expect(field("story-position-y")).to_have_value(str(y))
+                        confirm("story-position-save",f"placement {obj} bei ({x}, {y})")
+                        current=change_position(current,obj,x,y).story_json
+                        print(f"Story position confirmed: {room_id}/{obj} ({x},{y})", flush=True)
+                        # Re-read the stored position through the ordinary form.
+                        select(p,"story-scene-select",ROOMS[room_id])
+                        select(p,"story-position-item",name)
+                        expect(field("story-position-context")).to_have_value(f"{obj}: {x},{y}")
+                        click("story-position-reload")
+                        expect(field("story-position-context")).to_have_value(f"Entwurf geladen – {obj}: {x},{y}")
+                        expect(field("story-position-x")).to_have_value(str(x))
+                        expect(field("story-position-y")).to_have_value(str(y))
+                    except Exception:
+                        p.screenshot(path=str(output/f"position-{obj}-failure.png"),full_page=True)
+                        raise
                 select_studio_tab(p,"Dialogzeilen")
                 select(p,"story-dialogue-line-select","Assistant: Was kann ich fuer Sie tun?")
                 p.locator("#story-dialogue-answer-list input[type=checkbox]").check()
