@@ -379,7 +379,7 @@ oder der Kalenderzeit bis zur Fertigstellung.
 
 Der [ScummC-Abgleich](scumm-v6-reference/SCUMMC_ABGLEICH.md) trennt implementierte und getestete Grundfunktionen von Varianten und Zielgrenzen. Technische Einträge und PRs sind kein Maß für die Produktfertigstellung.
 
-## Jetzt – Leuchtturm: ein gestaltetes Adventure-Kapitel
+## Jetzt – Gestaltete Referenzadventures
 
 Die bisherigen CI-Abnahmen belegen den technischen Autoren- und Exportpfad.
 Sie ersetzen nicht die gestalterische Abnahme eines Spiels. Die bisherigen
@@ -719,16 +719,55 @@ SHA256 Studio-Projekt:
 Spiel-ZIP:
 `bab19a753593f1e5adfcd595bd3f0615e41cea810d54f23ccc49bdf4c17f15ab`.
 
-**Danach – eigenständiger Professor (R2).**
-Die technischen drei Referenzen sind abgenommen; die gestalterische
-Qualität bleibt davon getrennt. Statt weiterer isolierter Leuchtturm-
-Varianten wird der bereits nativ abgenommene Professor mit seinen
-alternativen Ermittlungswegen im normalen Studio zu einem eigenen
-illustrierten Adventure ausgebaut: vier Originalkulissen, eigene
-bewegte Hauptfigur und unterscheidbare Nebenfiguren, erkennbare
-Gegenstände und Entscheidungsszenen, vorhandene Lösungswege und Enden
-weiterhin spielbar. Ein unabhängiger ungeführter Ersttest des Leuchtturms
-und der künstlerische Vergleich mit den Klassikern bleiben offen.
+**Autorenpaket eigenständiger Professor (R2, PR #1066, abgenommen).**
+Aus dem exakt früher abgenommenen PF06-Studio-Projekt (50205706266)
+entstand im normalen Editor eine eigene illustrierte Ermittlungswelt:
+vier Originalkulissen, Ida Falk mit 24 Posen in vier Richtungen, vier
+unterscheidbare animierte Kostüme für fünf Nebenfiguren, fünf gemalte
+Inventarobjekte, echte Zugänge und zwei sichtbare Entscheidungszustände.
+Große Originalbilder gemeinsam an die Raumpalette anpassen, eine
+Hauptfigur direkt aus zwei Bildbögen anlegen und vorhandene Nebenfiguren
+mit Stand-/Sprechposen aktualisieren, ohne Actor-Identität oder Bindungen
+zu verlieren. Story-Positionen und native Hintergrundabläufe behalten
+den jeweils geladenen Entwurf; eine neue vollständige Objektbildfläche
+prüft die native horizontale 8-Pixel-Streifenposition und zeigt die
+erhaltenen Anlaufpunkte. Im tatsächlichen Spiel wurden der
+Passierschein und das Aktenpult streifengenau korrigiert sowie die
+klassische Verbleiste mit warmhellem Text auf dunklem Grund gestaltet.
+Der vollständige Modellvergleich, normale Speicherung und mobile
+Wiederöffnung mit bytegleichem Export sind bestanden.
+[Editor-Abnahme 53089094956](https://github.com/nauen/adventure_studio/actions/runs/53089094956/job/164396225677)
+· [vorherige vollständige Autorenbelege](https://github.com/nauen/adventure_studio/actions/runs/53087598102/artifacts/18380537822).
+Foto- und Notizbuchwege erreichten im unveränderten ScummVM unterschiedliche
+Enden. Der Archivweg prüft echte Annäherung und erst nach Weggehen der
+Figur den unverdeckten abgewiesenen und den erfolgreichen Aktenpultzustand,
+beide Laborbriefings und beide Enden aus demselben nativen Kontrollspielstand
+am exakt gleichen Spiel-ZIP:
+[Archivweg](https://github.com/nauen/adventure_studio/actions/runs/53090429759/job/164400453930),
+[Fotoweg](https://github.com/nauen/adventure_studio/actions/runs/53089094956/job/164399163101),
+[Notizbuchweg](https://github.com/nauen/adventure_studio/actions/runs/53089094956/job/164399163120).
+[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53089094956/artifacts/18381916190)
+· [Archiv-Spielbelege samt Kontrollspielstand](https://github.com/nauen/adventure_studio/actions/runs/53090429759/artifacts/18381927072).
+SHA256 Studio-Projekt:
+`e202fd5afa03ef8879c1edf4cf0e39880819f1321350ff2e1d5d3828f2ebedb5`;
+Spiel-ZIP:
+`4e65b5dd6a5cc4b8957d380ae02d350bf643b9e0e51083c24fba7038ed9e0a5b`.
+Dies ist die visuelle und spielmechanische Abnahme, kein ungeführter
+Ersttest und noch kein Beleg der künstlerischen Gesamtqualität.
+
+**Danach – Professor: eigene Geschichte, Rollenstimmen und Raumklang.**
+Ausgehend vom exakt gespeicherten visuellen Studio-Projekt werden
+Nachforschung, Hinweise und die beiden Konsequenzen als nachvollziehbare
+eigene Geschichte ausgestaltet. Der Rollenworkflow erfasst derzeit
+nicht alle tatsächlich gesprochenen Zeilen: lineare NPC-Begrüßungen
+und vom Spieler gewählte gesprochene Antworten fehlen in der Rollenliste.
+Das zusammenhängende Paket schließt diese Autorenlücke, vertont alle
+20 vorhandenen Dialogziele lokal und ordnet vier eigene, unterscheidbare
+durchgehende Originalraumtracks zu; Abnahme über reguläres Studio,
+bytegleichen Export, vorhandene alternative Spielwege und tatsächlich
+hörbare native Sprache und Musik. Bereits belegte Gesten, Objektzustände
+und Rätselbedingungen bleiben erhalten. Keine zusätzliche Variantenmatrix.
+Danach Station 7 entsprechend als eigenständige Referenz gestalten.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge
