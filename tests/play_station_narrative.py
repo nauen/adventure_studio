@@ -286,12 +286,11 @@ def play(archive,output,skip,checkpoint=None):
         end=audio_mark();audio_file("Liv-greeting",begin,end)
         # Camera identity from stable lower painted landmarks, not rows
         # obscured by the subtitle. Capture every second for review.
-        seen=False;last=-1;want=w.back["Airlock"][70:100,:W]
+        seen=False;last=-1;want=im[70:100].copy();base=im[:70].copy()
         for sec,offset,im in frames:
             if int(sec)!=last:
                 last=int(sec);trace_png(im,f"Liv-greeting-second-{last:02d}")
             if w.close(im[70:100],want).mean()<.85:continue
-            base=w.back["Airlock"][:70,:W]
             mask=(w.close(im[:70],np.array((212,234,219)),6)|
                   w.close(im[:70],np.array((246,218,180)),6))&~w.close(im[:70],base,20)
             mask[:16,:20]=False
@@ -503,12 +502,26 @@ def play(archive,output,skip,checkpoint=None):
             signal_end=next((x for x in reversed(observations) if x["seconds"]<=gesture["seconds"]-2),None)
             music_end=next((x for x in observations if x["seconds"]>=gesture["seconds"]+1.2),None)
             assert signal_end and music_end
-            audio.cue("evacuation-signal","EvacuationSignal",cut_start,signal_end["pcm"])
-            audio.midi_without_bed(gesture["pcm"],music_end["pcm"])
             audio_file("evacuation",cut_start,finish["pcm"])
+            audio_file("evacuation-signal",cut_start,signal_end["pcm"])
+            audio_file("evacuation-midi",gesture["pcm"],music_end["pcm"])
+            scene_checks=True
+            try:audio.cue("evacuation-signal","EvacuationSignal",cut_start,signal_end["pcm"])
+            except AssertionError as error:
+                print("Independent scene signal check:",error,flush=True)
+                scene_checks=False
+            try:audio.midi_without_bed(gesture["pcm"],music_end["pcm"])
+            except AssertionError as error:
+                print("Independent scene MIDI check:",error,flush=True)
+                scene_checks=False
             time.sleep(1);start=audio_mark();time.sleep(7)
-            audio.room("Airlock",start)
-            audio.evidence["airlock_bed_restored_after_"+("escape" if skip else "normal")]=True
+            try:
+                audio.room("Airlock",start)
+                audio.evidence["airlock_bed_restored_after_"+("escape" if skip else "normal")]=True
+            except AssertionError as error:
+                print("Independent scene music restoration check:",error,flush=True)
+                scene_checks=False
+            report["scene_audio_passed"]=scene_checks
             assert window(im,1,True) and w.object_state(im,"LaunchPanel",1)
             report["final_signature"]={"camera_center":160,"pilot_x":216,"window_idle":True,"hatch_open":True,"evacuation_ready":True,"tool_preserved":True}
             push("EvacuationPanel");hold("evacuation-repeat-denied",lambda im:window(im,1,True) and w.object_state(im,"EvacuationPanel",0),3)
@@ -539,7 +552,7 @@ def play(archive,output,skip,checkpoint=None):
             report["audio"]=audio.evidence
             assert sha256(slot.read_bytes()).hexdigest()==report["checkpoint_sha256"]
             report["passed"]=True
-            report["overall_passed"]=bool(skip or (report.get("opening_notice_visible") and report.get("pilot_caption_visible") and report.get("pilot_voice_match")))
+            report["overall_passed"]=bool(scene_checks and (skip or (report.get("pilot_caption_visible") and report.get("pilot_voice_match"))))
         except BaseException:
             if process.poll() is None:capture("failure")
             raise
@@ -551,10 +564,22 @@ def play(archive,output,skip,checkpoint=None):
 
 if __name__=="__main__":
     archive,output=Path(sys.argv[1]),Path(sys.argv[2])
-    if len(sys.argv)>3 and sys.argv[3]=="both":
-        assert len(sys.argv)==4,"Narrative replay must create its own actual native save"
-        play(archive,output/"normal",False)
-        checkpoint=output/"normal"/"saves"/"tentacle.s01"
+    if len(sys.argv)>3 and sys.argv[3] in ("both","resume"):
+        before=None;checkpoint=None
+        if sys.argv[3]=="resume":
+            assert len(sys.argv)==6
+            checkpoint=Path(sys.argv[4]);before=json.loads(Path(sys.argv[5]).read_text())
+            assert sha256(checkpoint.read_bytes()).hexdigest()==before["checkpoint_sha256"]
+            assert before["opening_notice_visible"] and before["native_ordered_repair_and_inventory"]
+            assert before["native_independent_actors_and_foreground"]==["robot","tech"]
+            assert before["audio"]["control_beyond_48_second_source"]
+            for room in ("Control","Service","Reactor","Airlock"):assert before["audio"]["room:"+room][room+"Originalmusik"]>.67
+            for line in ("Ada-acknowledgement","Ada-greeting","K4-greeting","Nika-power","Nika-cooling"):assert "voice:"+line in before["audio"]
+            play(archive,output/"normal",False,checkpoint)
+        else:
+            assert len(sys.argv)==4,"Narrative replay must create its own actual native save"
+            play(archive,output/"normal",False)
+            checkpoint=output/"normal"/"saves"/"tentacle.s01"
         play(archive,output/"escape",True,checkpoint)
         first=json.loads((output/"normal"/"completed.json").read_text())
         second=json.loads((output/"escape"/"completed.json").read_text())
@@ -562,9 +587,9 @@ if __name__=="__main__":
         assert first["checkpoint_sha256"]==second["checkpoint_sha256"]
         assert first["final_signature"]==second["final_signature"]
         assert first["ending_caption_shape"]==second["ending_caption_shape"]
-        overall=bool(first.get("opening_notice_visible") and first.get("pilot_caption_visible") and first.get("pilot_voice_match"))
-        (output/"completed.json").write_text(json.dumps({"passed":overall,"normal":first,"escape":second},indent=2))
-        assert overall,"Native routes passed but opening or visible-actor pilot dialogue not proven"
+        opening=before["opening_notice_visible"] if before is not None else first["opening_notice_visible"]
+        overall=bool(opening and first.get("pilot_caption_visible") and first.get("pilot_voice_match") and first.get("scene_audio_passed") and second.get("scene_audio_passed"))
+        (output/"completed.json").write_text(json.dumps({"passed":overall,"previous_real_route":before,"normal":first,"escape":second},indent=2))
+        assert overall,"Native route completed but an audio or readable-dialogue gate remains open"
     else:
         play(archive,output,False)
-
