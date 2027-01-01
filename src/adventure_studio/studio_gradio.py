@@ -201,6 +201,22 @@ def item_giver_fields(raw: str, item_id: str) -> dict:
     return {"choices": choices, "value": item.given_by or "", "interactive": True}
 
 
+def item_reward_choice_fields(raw: str, item_id: str, giver_id: str | None = None) -> dict:
+    story = parse_story_document(raw)
+    item = next((i for i in story.items if i.id == item_id), None)
+    if item is None or item.role != "pickup":
+        return {"choices": [], "value": None, "interactive": False}
+    giver = item.given_by if giver_id is None else giver_id
+    nodes = {node.id: node for node in story.dialogue_nodes}
+    dialogs = {dialogue.id for dialogue in story.dialogues if dialogue.scene_id == item.scene_id
+               and nodes[dialogue.entry_node_id].speaker_id == giver}
+    choices = [("Beim Gesprächsbeginn (bisheriger Ablauf)", "")] + [
+        (f"{choice.id}: {choice.text}", choice.id) for choice in story.dialogue_choices
+        if nodes[choice.node_id].dialogue_id in dialogs]
+    return {"choices": choices, "value": (item.given_on_choice or "") if giver == item.given_by else "",
+            "interactive": bool(giver and len(choices) > 1)}
+
+
 def puzzle_inventory_choices(story):
     scenes = {scene.id: scene.title for scene in story.scenes}
     base = [(f"{item.name} ({scenes[item.scene_id]})", item.id)
@@ -421,6 +437,7 @@ def make_app():
                 f"**Kapitel**\n{chapters}\n\n**Spielbarer Pfad:** {path}",
                 *scene_fields(raw, scene), *item_fields(raw, item or ""),
                 gr.update(**item_giver_fields(raw, item or "")),
+                gr.update(**item_reward_choice_fields(raw, item or "")),
                 *puzzle_editor(raw, puzzle or ""), *position_fields(raw, selected_object or ""),
                 safe_render_scene(raw, scene),
                 gr.update(choices=[(f"{n.speaker_id}: {n.text[:48]}", n.id) for n in dialogue_nodes],
@@ -1418,12 +1435,14 @@ def make_app():
                     f'<p>{columns * rows} sichtbare Plätze; weitere Gegenstände bleiben über die Pfeile erreichbar.</p>')
 
         with gr.Tab("Gegenstände"):
-            item_select = gr.Dropdown(label="Gegenstand")
+            item_select = gr.Dropdown(label="Gegenstand", elem_id="story-item-select")
             item_name = gr.Textbox(label="Name")
             item_description = gr.Textbox(label="Beschreibung", lines=3)
             save_item = gr.Button("Gegenstandsänderung prüfen")
-            item_giver = gr.Dropdown(label="Erhalt durch NPC-Gespräch (leer: im Raum aufnehmen)")
-            save_item_giver = gr.Button("Inventarquelle prüfen")
+            item_giver = gr.Dropdown(label="Erhalt durch NPC-Gespräch (leer: im Raum aufnehmen)", elem_id="story-item-giver")
+            item_reward_choice = gr.Dropdown(label="Übergabe nach dieser Antwort (optional)", elem_id="story-item-reward-choice",
+                                             info="Der Gegenstand bleibt bis zum Abschluss der gewählten Antwort verborgen.")
+            save_item_giver = gr.Button("Inventarquelle prüfen", elem_id="story-item-giver-save")
             gr.Markdown("### Raumobjekt hinzufügen\nDekoration oder aufnehmbaren Gegenstand anlegen. Ein bewusst angelegter Pickup bleibt auch ohne Rätselreferenz erhalten.")
             new_id = gr.Textbox(label="Stabile Objekt-ID (z. B. Fridge)")
             new_name = gr.Textbox(label="Name")
@@ -1500,6 +1519,9 @@ def make_app():
             dialogue_text = gr.Textbox(label="Sprechtext", lines=4)
             dialogue_speaker = gr.Dropdown(label="Sprecher dieser Zeile")
             save_dialogue = gr.Button("Dialogänderung prüfen")
+            dialogue_next = gr.Dropdown(label="Nach dieser Sprechzeile weiter zu", choices=[("Gespräch beenden", None)],
+                                        elem_id="story-dialogue-next-line")
+            save_dialogue_next = gr.Button("Gesprächsverlauf prüfen", elem_id="story-dialogue-next-save")
             dialogue_facing = gr.Dropdown(label="Blickrichtung beim Sprechen",
                                           choices=[("Keine Änderung", None), ("Norden", "N"),
                                                    ("Osten", "E"), ("Süden", "S"),
@@ -2451,13 +2473,13 @@ def make_app():
             from .studio_classic_voice_controls import build_classic_voice_controls
             bind_classic_voice = build_classic_voice_controls(gr)
             gr.Markdown("**Dialog-Stimmen:** Ordne einer NPC-Gesprächszeile eine zuvor importierte VOC-Aufnahme zu. Zuerst die Standardsprache, danach weitere Sprachen auswählen. Der gesprochene Text stammt aus der Story-Übersetzung.")
-            native_dialogue_line = gr.Dropdown(label="NPC-Dialogzeile (Öffnung oder Antwort)")
+            native_dialogue_line = gr.Dropdown(label="NPC-Dialogzeile (Öffnung oder Antwort)", elem_id="native-dialogue-voice-line")
             with gr.Row():
-                native_dialogue_language = gr.Textbox(label="Sprache der Aufnahme (z. B. en)", value="en")
+                native_dialogue_language = gr.Textbox(label="Sprache der Aufnahme (z. B. en)", value="en", elem_id="native-dialogue-voice-language")
                 native_dialogue_sound = gr.Dropdown(label="VOC-Aufnahme für Dialogzeile")
             with gr.Row():
                 native_dialogue_voice_save = gr.Button("Dialogaufnahme zuweisen / ersetzen")
-                native_dialogue_voice_remove = gr.Button("Dialogaufnahme entfernen")
+                native_dialogue_voice_remove = gr.Button("Dialogaufnahme entfernen", elem_id="native-dialogue-voice-remove")
             gr.Markdown("**Sprecher-Animation:** Wähle eine Dialogzeile mit nativem Actor und eine seiner indizierten Costume-Animationen. Der Actor startet die Geste während der Sprechzeile. Für die Rückkehr zur Standpose muss zusätzlich die Costume-Animation `stand` den nativen Stand-Index 12 besitzen (bei neuen PNG-Costumes automatisch). Beide Animationen müssen die gewünschte Blickrichtung unterstützen.")
             with gr.Row():
                 native_dialogue_animation_line = gr.Dropdown(label="Sprecher-Dialogzeile", elem_id="native-dialogue-line")
@@ -2978,7 +3000,7 @@ def make_app():
                     interactive=False, elem_id="native-dialogue-ending-status")
             with gr.Row():
                 native_dialogue_animation_save = gr.Button("Sprechanimation zuweisen")
-                native_dialogue_animation_remove = gr.Button("Sprechanimation entfernen")
+                native_dialogue_animation_remove = gr.Button("Sprechanimation entfernen", elem_id="native-dialogue-animation-remove")
             with gr.Row():
                 native_replace = gr.Button("Ausgewählten Schritt mit Formularwerten ersetzen", elem_id="native-action-replace")
                 native_up = gr.Button("Schritt nach oben", elem_id="native-action-step-up")
@@ -3035,7 +3057,7 @@ def make_app():
         confirm_button = gr.Button("Geprüfte Änderung jetzt übernehmen", variant="primary")
 
         refreshed = [scene_select, item_select, puzzle_select, position_item, overview, scene_title,
-                     scene_description, item_name, item_description, item_giver, puzzle_title, puzzle_key, puzzle_items,
+                     scene_description, item_name, item_description, item_giver, item_reward_choice, puzzle_title, puzzle_key, puzzle_items,
                      position_x, position_y, preview, dialogue_node_select, dialogue_text,
                      dialogue_speaker,
                      catalog_summary, chapter_grid, scene_grid,
@@ -3068,14 +3090,29 @@ def make_app():
         preview.select(choose_pixel, inputs=[state, scene_select, position_item],
                        outputs=[position_x, position_y])
         item_select.input(item_fields, inputs=[state, item_select], outputs=[item_name, item_description])
-        item_select.input(lambda raw, item: gr.update(**item_giver_fields(raw, item)),
-                           inputs=[state, item_select], outputs=[item_giver])
+        item_select.input(lambda raw, item: (gr.update(**item_giver_fields(raw, item)),
+                                             gr.update(**item_reward_choice_fields(raw, item))),
+                           inputs=[state, item_select], outputs=[item_giver, item_reward_choice])
+        item_giver.input(lambda raw, item, giver: gr.update(**item_reward_choice_fields(raw, item, giver or "")),
+                         [state, item_select, item_giver], [item_reward_choice])
         puzzle_select.input(puzzle_editor, inputs=[state, puzzle_select],
                             outputs=[puzzle_title, puzzle_key, puzzle_items])
         puzzle_key.input(puzzle_carried_choices, [state, puzzle_key, puzzle_items], [puzzle_items])
         recipe_select.input(recipe_editor, inputs=[state, recipe_select],
                              outputs=[recipe_edit_title, recipe_edit_first, recipe_edit_second, recipe_edit_result])
         dialogue_node_select.change(dialogue_line_fields, inputs=[state, dialogue_node_select], outputs=[dialogue_text])
+        def dialogue_next_fields(raw, node_id):
+            story = parse_story_document(raw)
+            node = next((n for n in story.dialogue_nodes if n.id == node_id), None)
+            if node is None or any(c.node_id == node_id for c in story.dialogue_choices):
+                return gr.update(choices=[("Gespräch beenden", None)], value=None, interactive=False), gr.update(interactive=False)
+            choices = [("Gespräch beenden", None)] + [(n.id + ": " + n.text, n.id)
+                       for n in story.dialogue_nodes if n.dialogue_id == node.dialogue_id and n.id != node.id]
+            return gr.update(choices=choices, value=node.next_node_id, interactive=True), gr.update(interactive=True)
+
+        gr.on([state.change, dialogue_node_select.change], dialogue_next_fields,
+              [state, dialogue_node_select], [dialogue_next, save_dialogue_next],
+              show_progress="hidden", trigger_mode="always_last")
         def dialogue_list_fields(raw, node_id):
             if not raw or not node_id:
                 return gr.update(value=False, interactive=False)
@@ -3107,7 +3144,7 @@ def make_app():
         save_item.click(lambda *args: propose(change_item, *args),
                         [state, item_select, item_name, item_description], [pending, report])
         save_item_giver.click(lambda *args: propose(change_item_giver, *args),
-                              [state, item_select, item_giver], [pending, report])
+                              [state, item_select, item_giver, item_reward_choice], [pending, report])
         add_item.click(lambda *args: propose(add_room_item, *args),
                        [state, scene_select, new_id, new_name, new_description, new_role], [pending, report])
         save_puzzle.click(propose_puzzle, [state, puzzle_select, puzzle_title, puzzle_key, puzzle_items],
@@ -3136,6 +3173,10 @@ def make_app():
                             concurrency_id=story_review_queue)
         save_recipe.click(lambda *args: propose(change_inventory_recipe, *args),
                           [state, recipe_select, recipe_edit_title, recipe_edit_first, recipe_edit_second], [pending, report])
+        from .studio_service import change_dialogue_next
+        save_dialogue_next.click(lambda *args: propose(change_dialogue_next, *args),
+                                 [state, dialogue_node_select, dialogue_next], [pending, report],
+                                 concurrency_id=story_review_queue)
         save_dialogue.click(lambda *args: propose(change_dialogue_line, *args),
                             [state, dialogue_node_select, dialogue_text, dialogue_speaker], [pending, report])
         save_dialogue_list.click(lambda *args: propose(change_dialogue_answer_list, *args),

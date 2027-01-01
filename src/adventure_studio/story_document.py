@@ -75,7 +75,7 @@ def parse_story_document(raw: str) -> Story:
             elif entity_type is DialogueChoice and isinstance(entry, dict) and "requires_inventory" not in entry:
                 values = _object(entry, expected - {"requires_inventory"}, entity_type.__name__)
             elif entity_type is Item and isinstance(entry, dict):
-                optional = {"given_by", "keep_unreferenced"}
+                optional = {"given_by", "keep_unreferenced", "given_on_choice"}
                 values = _object(entry, expected - (optional - entry.keys()), entity_type.__name__)
             else:
                 values = _object(entry, expected, entity_type.__name__)
@@ -91,7 +91,7 @@ def parse_story_document(raw: str) -> Story:
                       or (entity_type in (DialogueNode, DialogueChoice) and field_name == "next_node_id")
                       or (entity_type is DialogueNode and field_name == "face_direction")
                       or (entity_type is Dialogue and field_name == "topic_title")
-                      or (entity_type is Item and field_name == "given_by")) and value is None:
+                      or (entity_type is Item and field_name in ("given_by", "given_on_choice"))) and value is None:
                     continue
                 elif ((entity_type is Item and field_name == "keep_unreferenced")
                       or (entity_type is Dialogue and field_name == "answer_list")):
@@ -125,6 +125,8 @@ def canonical_story_json(story: Story) -> str:
     for item in data["items"]:
         if item["given_by"] is None:
             del item["given_by"]
+        if item["given_on_choice"] is None:
+            del item["given_on_choice"]
         if not item["keep_unreferenced"]:
             del item["keep_unreferenced"]
     for dialogue in data["dialogues"]:

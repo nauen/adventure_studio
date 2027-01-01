@@ -46,6 +46,7 @@ class Item:
     role: str = "pickup"
     given_by: str | None = None  # receive on speaking to this local character
     keep_unreferenced: bool = False  # intentional inventory item, even without a puzzle
+    given_on_choice: str | None = None  # optional answer whose completed reply grants the gift
 
 
 @dataclass(frozen=True)
@@ -253,6 +254,14 @@ def validate_story(story: Story) -> None:
                                and dialogue_nodes[d.entry_node_id].speaker_id == giver.id
                                for d in dialogues.values())):
                 raise ValueError(f"Invalid dialogue item giver: {item.id}")
+        if item.given_on_choice is not None:
+            choice = dialogue_choices.get(item.given_on_choice) if isinstance(item.given_on_choice, str) else None
+            node = dialogue_nodes.get(choice.node_id) if choice else None
+            dialogue = dialogues.get(node.dialogue_id) if node else None
+            entry = dialogue_nodes.get(dialogue.entry_node_id) if dialogue else None
+            if (item.given_by is None or entry is None or dialogue.scene_id != item.scene_id
+                    or entry.speaker_id != item.given_by):
+                raise ValueError(f"Dialogbelohnung braucht eine Antwort des gewählten NPC: {item.id}")
     for node in dialogue_nodes.values():
         dialogue = dialogues.get(node.dialogue_id)
         if dialogue is None:
@@ -324,6 +333,39 @@ def validate_story(story: Story) -> None:
             raise ValueError(f"Invalid asset digest: {asset.id}")
 
 
+def _choice_inventory_paths(story: Story, choice_id: str) -> tuple[frozenset[str], ...]:
+    """Minimal inventory requirements for reaching a particular answer.
+
+    Dialogue navigation consumes nothing. Revisiting a node with a superset
+    of known requirements cannot unlock a cheaper path, so discard that
+    route rather than enumerating dialogue loops or inventory combinations.
+    """
+    nodes = {node.id: node for node in story.dialogue_nodes}
+    target = next(choice for choice in story.dialogue_choices if choice.id == choice_id)
+    dialogue = next(d for d in story.dialogues if d.id == nodes[target.node_id].dialogue_id)
+    choices = {}
+    for answer in story.dialogue_choices:
+        choices.setdefault(answer.node_id, []).append(answer)
+    seen = {}
+    pending = [(dialogue.entry_node_id, frozenset(dialogue.requires_inventory))]
+    while pending:
+        node_id, required = pending.pop()
+        if node_id is None:
+            continue
+        paths = seen.setdefault(node_id, set())
+        if any(previous <= required for previous in paths):
+            continue
+        paths.difference_update([previous for previous in paths if required < previous])
+        paths.add(required)
+        node = nodes[node_id]
+        if node.next_node_id is not None:
+            pending.append((node.next_node_id, required))
+        for answer in choices.get(node_id, ()):
+            pending.append((answer.next_node_id, required | frozenset(answer.requires_inventory)))
+    return tuple(sorted((path | frozenset(target.requires_inventory) for path in seen.get(target.node_id, ())),
+                        key=lambda path: tuple(sorted(path))))
+
+
 def compile_story(story: Story) -> Project:
     """Compile a small, deterministic puzzle subset into the generic engine.
 
@@ -342,13 +384,27 @@ def compile_story(story: Story) -> Project:
                                   (Condition(f"scene.{item.scene_id}"), Condition(f"picked.{item.id}", False)),
                                   (Effect(f"item.{item.id}", True), Effect(f"picked.{item.id}", True))))
     for character in story.characters:
-        gifts = tuple(item for item in story.items if item.given_by == character.id)
+        gifts = tuple(item for item in story.items if item.given_by == character.id
+                      and item.given_on_choice is None)
         if gifts:
             actions.append(Action(f"talk:{character.id}", f"Sprich mit {character.name}",
                                   (Condition(f"scene.{character.scene_id}"),
                                    *(Condition(f"picked.{item.id}", False) for item in gifts)),
                                   tuple(effect for item in gifts for effect in
                                         (Effect(f"item.{item.id}", True), Effect(f"picked.{item.id}", True)))))
+        rewards = {item.given_on_choice for item in story.items
+                   if item.given_by == character.id and item.given_on_choice is not None}
+        for choice_id in sorted(rewards):
+            selected = tuple(item for item in story.items
+                             if item.given_by == character.id and item.given_on_choice == choice_id)
+            caption = next(choice.text for choice in story.dialogue_choices if choice.id == choice_id)
+            for path_index, required in enumerate(_choice_inventory_paths(story, choice_id)):
+                actions.append(Action(f"talk:{character.id}:{choice_id}:{path_index}", caption,
+                                      (Condition(f"scene.{character.scene_id}"),
+                                       *(Condition(f"item.{item}") for item in sorted(required)),
+                                       *(Condition(f"picked.{item.id}", False) for item in selected)),
+                                      tuple(effect for item in selected for effect in
+                                            (Effect(f"item.{item.id}", True), Effect(f"picked.{item.id}", True)))))
     for recipe in story.recipes:
         actions.append(Action(f"combine:{recipe.id}", recipe.title,
                               (Condition(f"item.{recipe.ingredients[0]}"),

@@ -85,7 +85,7 @@ class RoomHotspot:
     authored_exit_position: bool = False
     arrival_position: tuple[int, int] | None = None
     authored_exit_connection: bool = False
-    talk_rewards: tuple[str, ...] = ()  # hidden pickups granted once by TalkTo
+    talk_rewards: tuple[str, ...] = ()  # hidden pickups granted once after dialogue or the selected reply
     authored_sprite: bool = False  # explicit IM01 override of Story-generated artwork
     return_of: str | None = None  # reciprocal Room::Object passage, traversed before return
     authored_hotspot_position: bool = False  # explicit native placement of a generated hotspot
@@ -740,8 +740,8 @@ def _validate(room: RoomAsset) -> None:
     for hotspot in room.hotspots:
         if not isinstance(hotspot.talk_rewards, tuple):
             raise ValueError("Talk rewards require an ordered tuple of item IDs")
-        if hotspot.talk_rewards and (hotspot.pickup or not (hotspot.talk_lines or hotspot.id in used_speakers)):
-            raise ValueError("Talk rewards require a dialogue speaker")
+        if hotspot.talk_rewards and (hotspot.pickup or not (hotspot.talk_lines or hotspot.id in used_speakers or hotspot.id in used_choices)):
+            raise ValueError("Talk rewards require a dialogue speaker or answer")
         for item in hotspot.talk_rewards:
             if (not isinstance(item, str) or item not in pickups or item in rewards
                     or item in {rule.result_id for rule in room.combine_rules}
@@ -1538,6 +1538,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                           "            waitForMessage();\n"])
             for line_index, line in enumerate(selected.reply_lines):
                 parts.append(spoken(f"{prefix}.choice.{selected_index}.reply.{line_index}", line, 12))
+            parts.append(reward_source(hotspot))
             if selected.next_stage_id is not None:
                 # Redraws during spoken replies can leave an old choice
                 # sprite visible in the SCUMM object layer. Invalidate the
@@ -1549,7 +1550,13 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                               next(item for item in rule.stages if item.id == selected.next_stage_id))
                 next_prefix = (base if next_stage is rule else
                                f"{base}.stage.{rule.stages.index(next_stage)}")
-                for line_index, line in enumerate(next_stage.opening_lines):
+                # "Entry" is the original question node; pre-question lines
+                # were already traversed by the selected answer if requested.
+                # Preserve the last opening line's original voice/gesture ID.
+                opening = tuple(enumerate(next_stage.opening_lines))
+                if next_stage is rule:
+                    opening = opening[-1:]
+                for line_index, line in opening:
                     parts.append(spoken(talk_opening_line_id(
                         room.name, rule.speaker_id, next_prefix, line_index,
                         next_stage is rule and rule.legacy_opening_keys), line, 12))

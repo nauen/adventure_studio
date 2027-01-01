@@ -56,7 +56,7 @@ def parse_operations(raw: str) -> tuple[PutEntity | DeleteEntity, ...]:
                 elif ((cls is Puzzle and name == "opens_scene_id")
                       or (cls in (DialogueNode, DialogueChoice) and name == "next_node_id")
                       or (cls is Dialogue and name == "topic_title")
-                      or (cls is Item and name == "given_by")) and value is None:
+                      or (cls is Item and name in ("given_by", "given_on_choice"))) and value is None:
                     continue
                 elif ((cls is Item and name == "keep_unreferenced")
                       or (cls is Dialogue and name == "answer_list")):

@@ -211,7 +211,10 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                         label = f"Antwort {choice_index + 1}" if dialogue.answer_list else _text(choice.text)
                         result.append(RoomHotspot(answer_id, label, _text(choice.text),
                                                   answer_x, answer_y, width, height,
-                                                  sprite_pixels=_sprite(7, 3) if width == 16 else bytes([7])*width*height))
+                                                  sprite_pixels=_sprite(7, 3) if width == 16 else bytes([7])*width*height,
+                                                  talk_rewards=tuple(item.id for item in story.items
+                                                                     if item.given_by == actor.id
+                                                                     and item.given_on_choice == choice.id)))
                         stage_choices.append(TalkChoice(answer_id, _text(choice.text), response,
                                                         "Entry" if target == entry_choice_node else
                                                         f"Stage{target}" if target is not None else None,
@@ -241,7 +244,8 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
                                   talk_lines=tuple(lines) if not rules or rules[-1].speaker_id != actor.id else (),
                                   talk_actor_lines=linear_actor_ids,
                                   talk_face_directions=linear_directions,
-                                  talk_rewards=tuple(i.id for i in story.items if i.given_by == actor.id)))
+                                  talk_rewards=tuple(i.id for i in story.items if i.given_by == actor.id
+                                                     and i.given_on_choice is None)))
     return tuple(hotspot for group in objects for hotspot in group), tuple(rules)
 
 

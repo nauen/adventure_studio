@@ -1,5 +1,4 @@
 """Review a batch of PNG poses as one reusable native speaker gesture."""
-from collections import Counter
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
@@ -8,7 +7,7 @@ from tempfile import mkdtemp
 
 from .scumm_project import parse_document
 from .studio_actors import add_costume_frame, set_costume_animation, render_costume_preview
-from .studio_sequences import _dialogue_animation_targets, edit_dialogue_animation
+from .studio_sequences import _dialogue_animation_targets, edit_dialogue_animation, qualified_dialogue_labels
 
 
 @dataclass(frozen=True)
@@ -29,15 +28,7 @@ def gesture_lines(raw, costume_name):
     choices = [(f"{actor} / {line}", identity)
                for identity, (line, actor) in _dialogue_animation_targets(doc).items()
                if actor in actors]
-    counts = Counter(label for label, _ in choices)
-    parts = {"dialogue": "Gespräch", "stage": "Folgestufe", "choice": "Antwort",
-             "reply": "Zeile", "talk": "Zeile", "opening": "Einstieg"}
-    def qualifier(identity):
-        return re.sub(r"\.(dialogue|stage|choice|reply|talk|opening)\.(\d+)",
-                      lambda m: f" · {parts[m[1]]} {int(m[2])+1}",
-                      identity.removeprefix("room."))
-    return tuple((label if counts[label] == 1 else f"{label} ({qualifier(identity)})", identity)
-                 for label, identity in choices)
+    return qualified_dialogue_labels(choices)
 
 
 def prepare_named_gesture(raw, costume_name, name, direction, paths, order, lines):

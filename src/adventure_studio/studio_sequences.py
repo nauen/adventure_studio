@@ -2255,9 +2255,24 @@ def _dialogue_animation_targets(document):
     return targets
 
 
+def qualified_dialogue_labels(choices):
+    """Distinguish repeated text by the existing stable native occurrence."""
+    choices = tuple(choices)
+    counts = Counter(label for label, _ in choices)
+    parts = {"dialogue": "Gespräch", "stage": "Folgestufe", "choice": "Antwort",
+             "reply": "Zeile", "talk": "Zeile", "opening": "Einstieg"}
+
+    def qualifier(identity):
+        return re.sub(r"\.(dialogue|stage|choice|reply|talk|opening)\.(\d+)",
+                      lambda m: f" · {parts[m[1]]} {int(m[2])+1}",
+                      identity.removeprefix("room."))
+    return tuple((label if counts[label] == 1 else f"{label} ({qualifier(identity)})", identity)
+                 for label, identity in choices)
+
+
 def dialogue_animation_lines(raw: str) -> tuple[tuple[str, str], ...]:
     targets = _dialogue_animation_targets(parse_document(raw))
-    return tuple((f"{actor} / {line}", key) for key, (line, actor) in targets.items())
+    return qualified_dialogue_labels((f"{actor} / {line}", key) for key, (line, actor) in targets.items())
 
 
 def dialogue_costume_isolation_preview(raw: str | None, line_id: str | None) -> str:
