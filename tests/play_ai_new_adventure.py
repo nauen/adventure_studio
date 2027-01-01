@@ -2,7 +2,7 @@
 from pathlib import Path
 from zipfile import ZipFile
 from hashlib import sha256
-import json,os,subprocess,sys,time,wave
+import json,os,subprocess,sys,time,wave,threading
 import numpy as np
 from PIL import ImageGrab,Image
 from adventure_studio.scumm_project import parse_document
@@ -123,15 +123,25 @@ def play(archive,output,expected_costume="FennaOriginal",gesture=None):
             click((55,188))
             xy=at((208-left,116));subprocess.run(["xdotool","mousemove","--sync",str(xy[0]),str(xy[1])],check=True)
             time.sleep(.65);grab("fenna-hover");begin=mark()
+            # Capture the fast, once-only named animation independently of
+            # slow camera/actor analysis and PNG compression. Earlier
+            # witness observed the final key2 pose but missed the short
+            # transitions at dialogue onset.
+            gesture_trace=[];gesture_stop=threading.Event();gesture_errors=[]
+            if gesture:
+                def trace():
+                    try:
+                        while not gesture_stop.is_set():
+                            frame=ImageGrab.grab(xdisplay=os.environ["DISPLAY"])
+                            pixels=np.asarray(frame.convert("RGB"),np.int16)[TOP:TOP+2*H:2,LEFT:LEFT+2*W:2].copy()
+                            gesture_trace.append((time.monotonic(),pixels))
+                            gesture_stop.wait(.025)
+                    except BaseException as exc:gesture_errors.append(exc)
+                gesture_thread=threading.Thread(target=trace,daemon=True);gesture_thread.start()
             subprocess.run(["xdotool","click","1"],check=True);time.sleep(.4);park()
             best=0;box=None;owned=False;until=time.monotonic()+15
             while time.monotonic()<until:
                 im=grab("fenna-speech-sample");left=world_offset(im,start)
-                if gesture and left is not None:
-                    pose=w.actor(im,"SpeakerFenna",left=left,goal=208)
-                    if pose and pose["frame"] in gesture_frames:
-                        observed_gesture.add(pose["frame"])
-                        Image.fromarray(im.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/f"scummvm-fenna-gesture-{len(observed_gesture):02d}.png")
                 matches=[caption(im,start,left,c) for c in ((243,219,183),(255,226,166))]
                 count,bounds=max(matches,key=lambda v:v[0])
                 if count>best:
@@ -140,10 +150,30 @@ def play(archive,output,expected_costume="FennaOriginal",gesture=None):
                 if w.slot(im,key.id) is not None:owned=True
                 time.sleep(.16)
             audio=read(begin);retain("fenna-voice",audio)
+            if gesture:
+                gesture_stop.set();gesture_thread.join(timeout=5)
+                assert not gesture_thread.is_alive() and not gesture_errors,gesture_errors
+                # Evaluate the real high-frequency native trace after the
+                # dialogue so no analysis can cause missing animation frames.
+                print("Independent native gesture samples:",len(gesture_trace),flush=True)
+                seen_pixels=set()
+                for sec,frame in gesture_trace:
+                    left=world_offset(frame,start)
+                    if left is None:continue
+                    x=208-left
+                    if not 22<=x<298:continue
+                    digest=sha256(frame[80:135,x-22:x+23].tobytes()).digest()
+                    if digest in seen_pixels:continue
+                    seen_pixels.add(digest)
+                    pose=w.actor(frame,"SpeakerFenna",left=left,goal=208)
+                    if pose and pose["frame"] in gesture_frames and pose["frame"] not in observed_gesture:
+                        observed_gesture.add(pose["frame"])
+                        Image.fromarray(frame.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/f"scummvm-fenna-gesture-{len(observed_gesture):02d}.png")
+                        print("Captured named gesture pose",pose["frame"],pose["score"],flush=True)
+                result["actual_named_gesture_frames"]=sorted(observed_gesture)
             assert recorded_voice(voc,audio) and owned and best>120 and box[0]>2 and box[2]<318,(owned,best,box)
             if gesture:
                 assert len(observed_gesture)>=2,("named gesture not visible",observed_gesture)
-                result["actual_named_gesture_frames"]=sorted(observed_gesture)
             result.update({"voice_source_matched":True,"caption_pixels":best,"caption_box":box,"gift_after_visible_dialogue":True})
             im,left=seek_world(center);assert w.slot(im,key.id) is not None
             click((108,160));click(w.slot(im,key.id));click((center-left,door.y+door.height//2));park()
