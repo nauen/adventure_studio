@@ -1,8 +1,9 @@
-name: Fresh adventure exact native acceptance
+name: Fresh adventure presentation and exact native acceptance
 on:
   push:
     branches: [plan/fresh-story-authoring]
     paths:
+      - 'tests/author_fresh_style.py'
       - 'tests/play_fresh_dialogue.py'
       - '.github/workflows/fresh-story-native.yml'
   workflow_dispatch:
@@ -10,7 +11,66 @@ permissions:
   contents: read
   actions: read
 jobs:
+  author:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ordinary authoring dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install bison flex xsltproc libglib2.0-dev ffmpeg
+          pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - name: Build pinned SCUMM v6 compiler
+        run: |
+          git clone https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git checkout 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+      - name: Retrieve exact voiced, mobile-identical Studio checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: Die letzte Nachtwache
+          run-id: 53138504365
+          github-token: ${{ github.token }}
+          path: /tmp/fresh-voiced
+      - name: Author readable original night action-bar colors through Studio
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/fresh-voiced -name 'die-letzte-nachtwache.studio.json' -print -quit)
+          test -n "$project"
+          echo "0036e6218541514933b6270e1501dc5eb0da7f80bb0596f35217c19fae094d93  $project" | sha256sum -c
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/author_fresh_style.py "$project" /tmp/fresh-export
+      - name: Upload the exact normal Studio export
+        uses: actions/upload-artifact@v4
+        with:
+          name: Die letzte Nachtwache
+          path: |
+            /tmp/fresh-export/die-letzte-nachtwache.studio.json
+            /tmp/fresh-export/die-letzte-nachtwache.zip
+      - name: Retain ordinary authoring evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nachtwache Studio-Belege
+          path: |
+            /tmp/fresh-export/*.png
+            /tmp/fresh-export/nachtwache-*-authoring.studio.json
+            /tmp/studio.log
+          if-no-files-found: warn
   native:
+    needs: author
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -23,12 +83,10 @@ jobs:
           sudo apt-get update
           sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
           pip install -e '.[studio]' 'Pillow>=10,<13' numpy
-      - name: Retrieve exact browser-authored and mobile-identical export
+      - name: Retrieve exact browser-authored and mobile-identical export from this run
         uses: actions/download-artifact@v4
         with:
           name: Die letzte Nachtwache
-          run-id: 53138504365
-          github-token: ${{ github.token }}
           path: /tmp/fresh-game
       - name: Complete actual native adventure and recorded dialogue and musical continuity
         env:
@@ -38,8 +96,6 @@ jobs:
           project=$(find /tmp/fresh-game -name die-letzte-nachtwache.studio.json -print -quit)
           test -n "$archive"
           test -n "$project"
-          echo "b37e5848890426a6d079366e567e8b5843489a48c4f3b6d74c3c543865c6132d  $archive" | sha256sum -c
-          echo "0036e6218541514933b6270e1501dc5eb0da7f80bb0596f35217c19fae094d93  $project" | sha256sum -c
           mkdir -p /tmp/fresh-play
           sha256sum "$archive" "$project" | tee /tmp/fresh-play/studio-export-sha256.txt
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_fresh_dialogue.py "$archive" /tmp/fresh-play

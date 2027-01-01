@@ -59,7 +59,7 @@ def play(archive,output):
         # A visible sprite or cursor may overlap a few pixels. Each strip's
         # stable upper painted area must agree with the actual original.
         for off in range(0,320,8):
-            assert w.close(im[70:91:3,off:off+8:2],w.back[r.name][70:91:3,left+off:left+off+8:2]).mean()>.65,(r.name,off)
+            assert w.close(im[38:65:3,off:off+8:2],w.back[r.name][38:65:3,left+off:left+off+8:2]).mean()>.65,(r.name,off)
     env={**os.environ,"SDL_AUDIODRIVER":"disk","SDL_DISKAUDIOFILE":str(pcm.resolve())}
     with (output/"scummvm.log").open("w") as log:
         process=subprocess.Popen(["scummvm","--subtitles","--no-aspect-ratio","--scale-factor=2",
@@ -67,6 +67,11 @@ def play(archive,output):
         try:
             im=wait("kai-original",lambda im:w.in_room(im,START) and w.actor(im,"SpeakerFenna",goal=211),40)
             check_art(im,start);assert w.slot(im,key.id) is None
+            # The actual authored bar must match the dark warm original style,
+            # not the blue/magenta fixture palette.
+            assert w.close(im[151:198,270:315],np.array((32,42,51)),5).mean()>.90
+            assert np.count_nonzero(w.close(im[156:200,:150],np.array((243,219,183)),8))>60
+            result["original_action_bar_visible"]=True
             _walk_click(*at((door.x+door.width//2,door.y+door.height//2)));time.sleep(4);park()
             im=grab("boot-locked-before-dialogue");assert w.in_room(im,START) and w.slot(im,key.id) is None
             # The actual original room theme must still be playing beyond
