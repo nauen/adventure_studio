@@ -6,6 +6,7 @@ on:
       - 'src/adventure_studio/**'
       - 'tests/test_studio_editable_costume.py'
       - 'tests/author_editable_costume_reuse.py'
+      - 'tests/play_ai_new_adventure.py'
       - '.github/workflows/editable-costume-reuse.yml'
   workflow_dispatch:
 permissions:
@@ -22,3 +23,113 @@ jobs:
           python-version: '3.12'
       - run: pip install -e '.[studio]' 'Pillow>=10,<13'
       - run: python -m unittest discover -s tests -p test_studio_editable_costume.py
+  author:
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Refresh authoring runner package lists
+        run: sudo timeout 150 apt-get -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25 -o Acquire::Retries=2 update
+      - name: Install pinned compiler prerequisites
+        run: sudo timeout 240 apt-get -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install bison flex xsltproc libglib2.0-dev ffmpeg
+      - name: Install Studio and local voice dependencies
+        run: timeout 300 pip install --retries 2 --timeout 35 -e '.[studio]' 'Pillow>=10,<13' playwright
+      - name: Build pinned SCUMM v6 compiler
+        run: |
+          git clone https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git checkout 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+      - name: Retrieve accepted original editable Lighthouse source
+        uses: actions/download-artifact@v4
+        with:
+          name: Das Geheimnis des Leuchtturms
+          run-id: 53075552768
+          github-token: ${{ github.token }}
+          path: /tmp/costume-source
+      - name: Retrieve accepted independent Sternzeichen target
+        uses: actions/download-artifact@v4
+        with:
+          name: Das letzte Sternzeichen Spiel und editierbares Studio-Projekt
+          run-id: 53186806613
+          github-token: ${{ github.token }}
+          path: /tmp/costume-target
+      - name: Copy exact original named editable costume and rehearse its named animation
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          source=$(find /tmp/costume-source -name das-geheimnis-des-leuchtturms.studio.json -print -quit)
+          target=$(find /tmp/costume-target -name das-letzte-sternzeichen.studio.json -print -quit)
+          test -n "$source"
+          test -n "$target"
+          python -m adventure_studio.studio_gradio >/tmp/studio-costume.log 2>&1 &
+          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/author_editable_costume_reuse.py "$source" "$target" /tmp/costume-reuse
+      - name: Upload exact normal Studio export
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sternzeichen mit editierbarer Original-Fenna
+          path: |
+            /tmp/costume-reuse/das-letzte-sternzeichen.studio.json
+            /tmp/costume-reuse/das-letzte-sternzeichen.zip
+      - name: Retain actual regular editor evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Studio Originalkostüm Wiederverwendung
+          path: |
+            /tmp/costume-reuse/*.png
+            /tmp/costume-reuse/*.studio.json
+            /tmp/studio-costume.log
+          if-no-files-found: warn
+  native:
+    needs: author
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged stock interpreter
+        run: |
+          sudo timeout 150 apt-get -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25 -o Acquire::Retries=2 update
+          sudo timeout 240 apt-get -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          timeout 300 pip install --retries 2 --timeout 35 -e '.[studio]' 'Pillow>=10,<13' numpy
+      - name: Retrieve exact browser-authored and mobile-identical export from this run
+        uses: actions/download-artifact@v4
+        with:
+          name: Sternzeichen mit editierbarer Original-Fenna
+          path: /tmp/fresh-game
+      - name: Complete actual native adventure and recorded dialogue and musical continuity
+        env:
+          PYTHONPATH: src:.
+        run: |
+          archive=$(find /tmp/fresh-game -name das-letzte-sternzeichen.zip -print -quit)
+          project=$(find /tmp/fresh-game -name das-letzte-sternzeichen.studio.json -print -quit)
+          test -n "$archive"
+          test -n "$project"
+          mkdir -p /tmp/fresh-play
+          sha256sum "$archive" "$project" | tee /tmp/fresh-play/studio-export-sha256.txt
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_ai_new_adventure.py "$archive" /tmp/fresh-play FennaLeuchtturm KeyTalk
+      - name: Retain actual gameplay, voices and audio
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sternzeichen Spielbelege Original-Fenna
+          path: |
+            /tmp/fresh-play/completed.json
+            /tmp/fresh-play/studio-export-sha256.txt
+            /tmp/fresh-play/*.png
+            /tmp/fresh-play/*.wav
+            /tmp/fresh-play/scummvm.log
+          if-no-files-found: warn

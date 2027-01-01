@@ -845,19 +845,22 @@ def make_app():
         except (ValueError, OSError) as error:
             raise gr.Error(str(error)) from error
 
+    from .studio_editable_costume import adopt_editable_costume_copy
+
     def native_asset_edit(action, raw, *args, **kwargs):
         if raw is None:
             raise gr.Error("Bitte zuerst die Story als natives Projekt übernehmen")
         try:
             updated = action(raw, *args, **kwargs)
-            chosen = (args[1] if action is create_costume else args[0]
+            chosen = (args[2].strip() if action is adopt_editable_costume_copy else
+                      args[1] if action is create_costume else args[0]
                       if action in (add_costume_frame, add_costume_layer, add_recovered_costume, add_linked_costume, set_costume_animation,
                                     set_costume_speaking_pose,
                                     set_costume_direction_speaking_pose,
                                     edit_costume_timeline) else
                       args[1] if action is add_actor else None)
-            selected_actor = args[0] if action in (set_actor_initial_zclip, set_actor_talk_target, move_actor) else (
-                args[0] if action is add_actor else None)
+            selected_actor = (args[3] if action is adopt_editable_costume_copy else
+                              args[0] if action in (set_actor_initial_zclip, set_actor_talk_target, move_actor, add_actor) else None)
             actor_room = next((actor.room for actor in parse_document(updated).actors
                                if actor.id == selected_actor), None)
             return (updated, *native_selectors(updated, selected_room=actor_room,
@@ -1694,6 +1697,8 @@ def make_app():
                     build_costume_view_controls(gr))
                 from .studio_linked_costume_controls import build_linked_costume_controls
                 bind_linked_costume = build_linked_costume_controls(gr, native_state)
+                from .studio_editable_costume_controls import build_editable_costume_controls
+                bind_editable_costume = build_editable_costume_controls(gr, native_state)
                 with gr.Row():
                     native_ego_current = gr.Textbox(label="Aktuelle Spielfigur-Costume", interactive=False, elem_id="native-ego-current")
                     native_ego_save = gr.Button("Gewählte Costume als Spielfigur", elem_id="native-ego-save")
@@ -4416,6 +4421,7 @@ def make_app():
                                [native_state, costume_recovery_name, costume_source_file, costume_palette_file],
                                [native_state, *native_outputs, native_report])
         bind_linked_costume(native_asset_edit, [native_state, *native_outputs, native_report])
+        bind_editable_costume(native_asset_edit, [native_state, *native_outputs, native_report])
         native_frame_button.click(lambda *args: native_asset_edit(add_costume_frame, *args),
                                   [native_state, native_costume_select, native_frame_file, native_frame_id],
                                   [native_state, *native_outputs, native_report])

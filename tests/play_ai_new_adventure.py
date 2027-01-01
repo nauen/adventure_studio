@@ -12,7 +12,7 @@ from play_station_narrative import ArtWitness,LEFT,TOP,W,H
 from play_lighthouse_chapter import recorded_voice
 from professor_audio_witness import assert_source,RATE,FRAME
 
-def play(archive,output):
+def play(archive,output,expected_costume="FennaOriginal",gesture=None):
     output.mkdir(parents=True,exist_ok=True)
     data=output/"game";data.mkdir()
     with ZipFile(archive) as z:
@@ -27,7 +27,13 @@ def play(archive,output):
     rooms={r.name:r for r in model.rooms};start,goal=rooms["Werkraum"],rooms["Kuppel"]
     assert model.rooms[0].name=="Werkraum" and set(rooms)=={"Werkraum","Kuppel"}
     assert start.authored_background and goal.authored_background and model.ego_costume=="MaraOriginal"
-    assert w.actors["SpeakerFenna"].costume=="FennaOriginal" and w.actors["SpeakerFenna"].talk_hotspot=="Fenna"
+    assert w.actors["SpeakerFenna"].costume==expected_costume and w.actors["SpeakerFenna"].talk_hotspot=="Fenna"
+    gesture_frames=set()
+    if gesture:
+        anim=next(a for a in w.costumes[expected_costume].animations if a.name==gesture)
+        gesture_frames=set(next(d.commands for d in anim.directions if d.direction=="W"))
+        assert len(gesture_frames)>1 and any(c.animation==gesture for c in model.dialogue_animation_cues)
+    observed_gesture=set()
     targets=voice_targets(raw);assert len(targets)==1 and targets[0].sound_id
     key=next(h for h in start.hotspots if h.id=="ItemCrank")
     disc="ItemStarDisc"
@@ -121,6 +127,11 @@ def play(archive,output):
             best=0;box=None;owned=False;until=time.monotonic()+15
             while time.monotonic()<until:
                 im=grab("fenna-speech-sample");left=world_offset(im,start)
+                if gesture and left is not None:
+                    pose=w.actor(im,"SpeakerFenna",left=left,goal=208)
+                    if pose and pose["frame"] in gesture_frames:
+                        observed_gesture.add(pose["frame"])
+                        Image.fromarray(im.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/f"scummvm-fenna-gesture-{len(observed_gesture):02d}.png")
                 matches=[caption(im,start,left,c) for c in ((243,219,183),(255,226,166))]
                 count,bounds=max(matches,key=lambda v:v[0])
                 if count>best:
@@ -130,6 +141,9 @@ def play(archive,output):
                 time.sleep(.16)
             audio=read(begin);retain("fenna-voice",audio)
             assert recorded_voice(voc,audio) and owned and best>120 and box[0]>2 and box[2]<318,(owned,best,box)
+            if gesture:
+                assert len(observed_gesture)>=2,("named gesture not visible",observed_gesture)
+                result["actual_named_gesture_frames"]=sorted(observed_gesture)
             result.update({"voice_source_matched":True,"caption_pixels":best,"caption_box":box,"gift_after_visible_dialogue":True})
             im,left=seek_world(center);assert w.slot(im,key.id) is not None
             click((108,160));click(w.slot(im,key.id));click((center-left,door.y+door.height//2));park()
@@ -170,4 +184,4 @@ def play(archive,output):
             if process.poll() is None:process.terminate();process.wait(timeout=8)
             (output/"completed.json").write_text(json.dumps(result,indent=2))
     pcm.unlink(missing_ok=True)
-if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]))
+if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]),*sys.argv[3:])
