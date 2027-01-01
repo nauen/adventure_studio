@@ -128,7 +128,7 @@ class ArtWitness:
         return min(309,max(10,h.x+h.width//2-left)),h.y+h.height//2
 
 
-def play(archive,output,skip,checkpoint=None):
+def play(archive,output,skip,checkpoint=None,prior_window=False):
     output.mkdir(parents=True,exist_ok=True)
     data=output/"game";data.mkdir(exist_ok=True)
     with ZipFile(archive) as z:
@@ -149,15 +149,28 @@ def play(archive,output,skip,checkpoint=None):
     def click(xy,delay=.16):
         _click(*at(xy));time.sleep(delay)
     def park():subprocess.run(["xdotool","mousemove","210","200"],check=True)
+    walk_reference=None
+    def action_caption(im):
+        return w.close(im[144:156],np.array((246,218,180)),6)
     def walk(identity):
         # Let the previous native verb finish and the native mouse watcher
         # sample the clicked object before parking the cursor. In Airlock
         # use the clear central door point, away from the pilot's costume.
         if identity=="Back4":
-            time.sleep(.45)
+            # Actual previous run showed Push still selected after a
+            # one-shot key event. Confirm the native Walk caption before
+            # moving onto the return portal and clicking it.
+            park();time.sleep(.45)
+            for _ in range(2):
+                subprocess.run(["xdotool","keydown","w"],check=True)
+                time.sleep(.25);subprocess.run(["xdotool","keyup","w"],check=True)
+                time.sleep(.45)
+                current=action_caption(capture("back4-walk-mode"))
+                if np.count_nonzero(current ^ walk_reference)<8:break
+            else:raise AssertionError("Native Walk verb not selected for return")
             xy=at((128,108))
-            subprocess.run(["xdotool","key","w","mousemove","--sync",str(xy[0]),str(xy[1])],check=True)
-            time.sleep(.32);capture("back4-target")
+            subprocess.run(["xdotool","mousemove","--sync",str(xy[0]),str(xy[1])],check=True)
+            time.sleep(.4);capture("back4-target")
             subprocess.run(["xdotool","click","1"],check=True)
             time.sleep(.3);capture("back4-clicked");park()
         else:
@@ -333,6 +346,7 @@ def play(archive,output,skip,checkpoint=None):
                 # Reload restores the visible native cursor at its saved position;
                 # park it in the excluded corner before caption measurement.
                 park();time.sleep(.35)
+                walk_reference=action_caption(capture("walk-reference"))
             else:
                 # Preserve actual early room frames even if the opening
                 # caption is missing. Continue independent game/audio gates;
@@ -356,6 +370,7 @@ def play(archive,output,skip,checkpoint=None):
                 report["opening_notice_visible"]=observed
                 print("Actual opening notice witness:",observed,flush=True)
                 clear_text("opening-done","Control");settled("control","Control")
+                park();time.sleep(.35);walk_reference=action_caption(capture("walk-reference"))
                 room_music("Control",long=True)
                 passage("Door","Service","service-ready");room_music("Service")
                 def ready(im):
@@ -440,28 +455,39 @@ def play(archive,output,skip,checkpoint=None):
             if not skip:
                 probe_pilot()
 
-            for name in ("LaunchPanel","EvacuationPanel","HatchPanel"):
-                push(name)
-                hold(name+"-before-window-denied",lambda im:window(im,1) and w.object_state(im,"EvacuationPanel",1) and w.object_state(im,"LaunchPanel",1),3)
-            push("WindowPanel");wait("window-active",lambda im:window(im,2))
-            started=time.monotonic();time.sleep(4);push("WindowPanel")
-            wait("window-expired",lambda im:window(im,0))
-            elapsed=time.monotonic()-started;assert 10<=elapsed<=14.5,elapsed
-            report["window_elapsed_seconds"]=round(elapsed,3)
-            push("HatchPanel");hold("late-hatch-denied",lambda im:window(im,0),3)
-            push("WindowPanel");wait("window-active-abandon",lambda im:window(im,2))
-            passage("Back4","Reactor","abandoned-return")
-            assert repair(capture("abandoned-repair"),True,True)
-            passage("Door3","Airlock","window-reentry")
-            wait("abandoned-window-expired",lambda im:window(im,0))
-            push("WindowPanel");wait("window-retry-active",lambda im:window(im,2));started=time.monotonic()
-            push("HatchPanel");wait("hatch-open-in-time",lambda im:window(im,1,True))
-            assert time.monotonic()-started<12
-            hold("hatch-open-beyond-duration",lambda im:window(im,1,True),14)
-            push("WindowPanel");hold("timer-after-success-denied",lambda im:window(im,1,True),3)
-            passage("Back4","Reactor","hatch-reactor-return");assert repair(capture("hatch-repair-intact"),True,True)
-            passage("Door3","Airlock","hatch-persisted");wait("hatch-open-persisted",lambda im:window(im,1,True))
-            report["native_window_expiry_retry_and_persistence"]=True
+            if prior_window:
+                # The exact same game's real first route already proved
+                # expiry, retry, abandonment and hatch persistence. Use the
+                # actual positive solution once from the same real save,
+                # rather than replay the already proven variants.
+                push("WindowPanel");wait("window-active",lambda im:window(im,2))
+                started=time.monotonic();push("HatchPanel")
+                wait("hatch-open-in-time",lambda im:window(im,1,True))
+                assert time.monotonic()-started<12
+                report["window_solution_from_proven_checkpoint"]=True
+            else:
+                for name in ("LaunchPanel","EvacuationPanel","HatchPanel"):
+                    push(name)
+                    hold(name+"-before-window-denied",lambda im:window(im,1) and w.object_state(im,"EvacuationPanel",1) and w.object_state(im,"LaunchPanel",1),3)
+                push("WindowPanel");wait("window-active",lambda im:window(im,2))
+                started=time.monotonic();time.sleep(4);push("WindowPanel")
+                wait("window-expired",lambda im:window(im,0))
+                elapsed=time.monotonic()-started;assert 10<=elapsed<=14.5,elapsed
+                report["window_elapsed_seconds"]=round(elapsed,3)
+                push("HatchPanel");hold("late-hatch-denied",lambda im:window(im,0),3)
+                push("WindowPanel");wait("window-active-abandon",lambda im:window(im,2))
+                passage("Back4","Reactor","abandoned-return")
+                assert repair(capture("abandoned-repair"),True,True)
+                passage("Door3","Airlock","window-reentry")
+                wait("abandoned-window-expired",lambda im:window(im,0))
+                push("WindowPanel");wait("window-retry-active",lambda im:window(im,2));started=time.monotonic()
+                push("HatchPanel");wait("hatch-open-in-time",lambda im:window(im,1,True))
+                assert time.monotonic()-started<12
+                hold("hatch-open-beyond-duration",lambda im:window(im,1,True),14)
+                push("WindowPanel");hold("timer-after-success-denied",lambda im:window(im,1,True),3)
+                passage("Back4","Reactor","hatch-reactor-return");assert repair(capture("hatch-repair-intact"),True,True)
+                passage("Door3","Airlock","hatch-persisted");wait("hatch-open-persisted",lambda im:window(im,1,True))
+                report["native_window_expiry_retry_and_persistence"]=True
             push("LaunchPanel");hold("launch-before-evacuation-denied",lambda im:window(im,1,True) and w.object_state(im,"LaunchPanel",1) and w.object_state(im,"EvacuationPanel",1),4)
             # Capture actual Airlock bed before native cut, then the
             # separate signal and MIDI phase. The regular scene-pause setting
@@ -573,17 +599,17 @@ if __name__=="__main__":
             assert len(sys.argv)==6
             checkpoint=Path(sys.argv[4]);before=json.loads(Path(sys.argv[5]).read_text())
             assert sha256(checkpoint.read_bytes()).hexdigest()==before["checkpoint_sha256"]
-            assert before["opening_notice_visible"] and before["native_ordered_repair_and_inventory"]
+            assert before["opening_notice_visible"] and before["native_ordered_repair_and_inventory"] and before["native_window_expiry_retry_and_persistence"]
             assert before["native_independent_actors_and_foreground"]==["robot","tech"]
             assert before["audio"]["control_beyond_48_second_source"]
             for room in ("Control","Service","Reactor","Airlock"):assert before["audio"]["room:"+room][room+"Originalmusik"]>.67
             for line in ("Ada-acknowledgement","Ada-greeting","K4-greeting","Nika-power","Nika-cooling"):assert "voice:"+line in before["audio"]
-            play(archive,output/"normal",False,checkpoint)
+            play(archive,output/"normal",False,checkpoint,prior_window=True)
         else:
             assert len(sys.argv)==4,"Narrative replay must create its own actual native save"
             play(archive,output/"normal",False)
             checkpoint=output/"normal"/"saves"/"tentacle.s01"
-        play(archive,output/"escape",True,checkpoint)
+        play(archive,output/"escape",True,checkpoint,prior_window=before is not None)
         first=json.loads((output/"normal"/"completed.json").read_text())
         second=json.loads((output/"escape"/"completed.json").read_text())
         assert first["passed"] and second["passed"]
