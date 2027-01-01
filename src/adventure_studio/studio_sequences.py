@@ -2217,6 +2217,10 @@ def dialogue_voice_lines(raw: str) -> tuple[tuple[str, str], ...]:
     document = parse_document(raw)
     result = []
     for room in document.rooms:
+        for hotspot in room.hotspots:
+            for index,line in enumerate(hotspot.talk_lines):
+                result.append((f"{room.name} / {hotspot.id} / {line}",
+                               f"room.{room.name.lower()}.object.{hotspot.id.lower()}.talk.{index}"))
         for rule_index, rule in enumerate(room.talk_rules):
             for stage_index, stage in enumerate((rule, *rule.stages)):
                 base = f"room.{room.name.lower()}.dialogue.{rule_index}"
@@ -2227,6 +2231,8 @@ def dialogue_voice_lines(raw: str) -> tuple[tuple[str, str], ...]:
                                    talk_opening_line_id(room.name, rule.speaker_id, base,
                                                         line_index, stage_index == 0 and rule.legacy_opening_keys)))
                 for choice_index, choice in enumerate(stage.choices):
+                    result.append((f"{room.name} / Spielfigur / {choice.caption}",
+                                   f"{base}.choice.{choice_index}.caption"))
                     for line_index, line in enumerate(choice.reply_lines):
                         result.append((f"{room.name} / {choice.caption} / {line}",
                                        f"{base}.choice.{choice_index}.reply.{line_index}"))
@@ -4297,17 +4303,24 @@ def edit_dialogue_voice(raw: str, line_id: str, language: str,
                 if line_id.startswith(f"room.{room.name.lower()}."))
     if ".object." in line_id:
         speaker, _, index = line_id.split(".object.", 1)[1].split(".")
-        rule = next(rule for rule in room.talk_rules if rule.legacy_opening_keys
-                    and rule.speaker_id.lower() == speaker)
-        source = rule.opening_lines[int(index)]
+        rule = next((rule for rule in room.talk_rules if rule.legacy_opening_keys
+                     and rule.speaker_id.lower() == speaker),None)
+        if rule is not None:
+            source = rule.opening_lines[int(index)]
+        else:
+            hotspot=next(h for h in room.hotspots if h.id.lower()==speaker)
+            source=hotspot.talk_lines[int(index)]
     else:
         rest = line_id.split(".dialogue.", 1)[1].split(".")
         rule = room.talk_rules[int(rest.pop(0))]
         stage = rule.stages[int(rest[1])] if rest[0] == "stage" else rule
         if rest[0] == "stage":
             rest = rest[2:]
-        source = (stage.opening_lines[int(rest[1])] if rest[0] == "opening"
-                  else stage.choices[int(rest[1])].reply_lines[int(rest[3])])
+        if rest[0] == "opening":
+            source=stage.opening_lines[int(rest[1])]
+        else:
+            choice=stage.choices[int(rest[1])]
+            source=choice.caption if rest[2]=="caption" else choice.reply_lines[int(rest[3])]
     cues = {cue.line_id: cue for cue in document.dialogue_voice_cues}
     existing = cues.get(line_id)
     if language == document.default_voice_language:

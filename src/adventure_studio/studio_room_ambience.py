@@ -74,7 +74,9 @@ def prepare_room_ambience(raw, source, targets, suffix, title, copy_colors):
     sounds=list(doc.sound_assets);cues=list(doc.room_cues);descriptions=[]
     for target in targets:
         sid=target+suffix
-        if any(a.room==target and a.id==sid for a in sounds):
+        existing=next((asset for asset in sounds if asset.id==sid),None)
+        reuse=existing is not None and (target,sid)==(source_room,source_id) and existing==sound
+        if existing is not None and not reuse:
             raise ValueError(f"{target}: Sound {sid} ist bereits belegt.")
         if any(c.room==target and c.label.casefold() in (title.casefold(),(title+" beim Verlassen aus").casefold()) for c in cues):
             raise ValueError(f"{target}: Ein gleich benannter Ablauf besteht bereits.")
@@ -87,7 +89,8 @@ def prepare_room_ambience(raw, source, targets, suffix, title, copy_colors):
             if _color_profile(doc,target):
                 raise ValueError(f"{target}: Eine Bedienleisten-Farbvorlage ist bereits vorhanden.")
             cues.append(RoomCue(target,next_id(),profile.label,profile.steps,start_on_entry=True))
-        sounds.append(SoundAsset(sid,target,sound.voc))
+        if not reuse:
+            sounds.append(SoundAsset(sid,target,sound.voc))
         cues.append(RoomCue(target,next_id(),title,
             (BranchCue("sound-active:"+sid,"==",0,(SoundEffectStep(sid,"start"),),()),
              WaitScriptUpdates(2)),start_on_entry=True,continue_during_scene=True,repeat_until_stopped=True))

@@ -35,6 +35,13 @@ def voice_targets(raw):
     cues = {cue.line_id: cue for cue in document.dialogue_voice_cues}
     result = []
     for room in document.rooms:
+        for hotspot in room.hotspots:
+            actor=next((a.id for a in document.actors if a.room==room.name and a.talk_hotspot==hotspot.id),None)
+            for index,text in enumerate(hotspot.talk_lines):
+                key=f"room.{room.name.lower()}.object.{hotspot.id.lower()}.talk.{index}"
+                role=(hotspot.talk_actor_lines[index] if hotspot.talk_actor_lines else
+                      actor or f"NPC:{room.name}:{hotspot.id}")
+                result.append(VoiceTarget(key,role,room.name,text,cues[key].sound_id if key in cues else None))
         for index, rule in enumerate(room.talk_rules):
             default_actor = next((a.id for a in document.actors
                                   if a.room == room.name and a.talk_hotspot == rule.speaker_id), None)
@@ -53,6 +60,8 @@ def voice_targets(raw):
                     add(talk_opening_line_id(room.name, rule.speaker_id, prefix, line_index,
                                              stage_index == 0 and rule.legacy_opening_keys), text)
                 for choice_index, choice in enumerate(stage.choices):
+                    key=f"{prefix}.choice.{choice_index}.caption"
+                    result.append(VoiceTarget(key,"Ego",room.name,choice.caption,cues[key].sound_id if key in cues else None))
                     for line_index, text in enumerate(choice.reply_lines):
                         add(f"{prefix}.choice.{choice_index}.reply.{line_index}", text)
     for seq_index, seq in enumerate(document.interaction_sequences):
