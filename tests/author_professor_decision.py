@@ -20,9 +20,9 @@ SOURCE_SHA="c64bcf4f1edfd3dc1a9b52b4f1feafca393b3a1d7fff54d6445551debe244092"
 
 def make_steps(raw,block,assets):
     doc,scene=selected_scene(raw,block["identity"])
-    placement=next(r.story_subtitles for r in doc.rooms if r.name==scene.room)
+    room=next(r for r in doc.rooms if r.name==scene.room)
     return tuple(build_staging_step(s["kind"],s.get("actor"),None,None,s.get("direction"),s.get("seconds"),
-        subtitle=s.get("text"),speech_placement=placement,overlay_path=assets/s["source"] if "source" in s else None)
+        subtitle=s.get("text"),speech_placement=room.story_subtitles,overlay_path=assets/s["source"] if "source" in s else None,shot_room=room)
         for s in block["steps"])
 
 def author(source,assets,models_path,out):

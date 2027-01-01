@@ -35,7 +35,7 @@ def scene_resources(raw, selection, actor_id=None):
     return [a.id for a in actors], [a.name for a in costume.animations if a.index is not None] if costume else [], list(room_sound_ids(raw, scene.room))
 
 def build_staging_step(kind, actor, animation, sound, direction, frames, *,
-                       subtitle=None, speech_placement=None, overlay_path=None):
+                       subtitle=None, speech_placement=None, overlay_path=None, shot_room=None):
     if kind not in KINDS:
         raise ValueError("Bitte eine Regieaktion wählen.")
     if actor == EGO_SPEAKER:
@@ -53,7 +53,7 @@ def build_staging_step(kind, actor, animation, sound, direction, frames, *,
                                text_right=speech_placement.clip_right)
         return _build_step(kind, actor, None, None, None, None, None, None, subtitle)
     if kind == SCREEN_OVERLAY_KIND:
-        return import_fullscreen_overlay(overlay_path,frames)
+        return import_fullscreen_overlay(overlay_path,frames,room=shot_room)
     return _build_step(kind, actor, animation, sound, frames, None, None, direction)
 
 def prepare_scene_block(raw, selection, position, steps):

@@ -1,14 +1,5 @@
 name: Professor – distinct clues and original cinematic consequences
 on:
-  push:
-    branches: [plan/professor-decision]
-    paths:
-      - 'examples/professor_chapter/decision/**'
-      - 'src/adventure_studio/**'
-      - 'tests/test_studio_dialogue_staging_block.py'
-      - 'tests/author_professor_decision.py'
-      - 'tests/play_professor_chapter.py'
-      - '.github/workflows/professor-decision.yml'
   workflow_dispatch:
 permissions:
   contents: read

@@ -6,7 +6,7 @@ from .studio_screen_overlay import SCREEN_OVERLAY_KIND
 
 def build_scene_block(gr):
     with gr.Accordion("Mehrere Regieschritte gemeinsam einfügen", open=False, elem_id="studio-scene-block"):
-        gr.Markdown("Wähle die vorhandene Interaktion oben und lade sie für den Regieentwurf. Bereite Ton, Blickrichtung, Gesten, Sprechzeilen, Vollbildeinstellungen und Pausen in Reihenfolge vor. Neue Sprechzeilen übernehmen die Untertitelposition des Raums und lassen sich danach mit der üblichen Rollenstimme vertonen. Ein großes Original-PNG wird für die Vollbildeinstellung direkt auf 320 × 200 angepasst. Der Block wird erst nach Prüfung vor dem gewählten Schritt eingefügt. Dialoge, Bedingungen und vorhandene Schritte bleiben erhalten.")
+        gr.Markdown("Wähle die vorhandene Interaktion oben und lade sie für den Regieentwurf. Bereite Ton, Blickrichtung, Gesten, Sprechzeilen, Vollbildeinstellungen und Pausen in Reihenfolge vor. Neue Sprechzeilen übernehmen die Untertitelposition des Raums und lassen sich danach mit der üblichen Rollenstimme vertonen. Ein großes Original-PNG wird für die Vollbildeinstellung direkt auf 320 × 200 und die vorhandenen stabilen Bildfarben angepasst; die Farbplätze der Figuren bleiben frei. Der Block wird erst nach Prüfung vor dem gewählten Schritt eingefügt. Dialoge, Bedingungen und vorhandene Schritte bleiben erhalten.")
         load_scene = gr.Button("Gewählte Interaktion für den Regieentwurf laden", elem_id="scene-block-load")
         loaded_label = gr.Textbox(label="Geladener Regiekontext", interactive=False, elem_id="scene-block-loaded")
         position = gr.Dropdown(label="Einfügen vor", elem_id="scene-block-position")
@@ -95,8 +95,8 @@ def build_scene_block(gr):
                 require_loaded(raw,selected,loaded_context)
                 bound,steps=draft_steps(raw,selected,draft)
                 doc,scene=selected_scene(raw,selected)
-                placement=next(room.story_subtitles for room in doc.rooms if room.name==scene.room)
-                step=build_staging_step(k,a,anim,s,d,n,subtitle=text,speech_placement=placement,overlay_path=path)
+                room=next(room for room in doc.rooms if room.name==scene.room)
+                step=build_staging_step(k,a,anim,s,d,n,subtitle=text,speech_placement=room.story_subtitles,overlay_path=path,shot_room=room)
             except ValueError as exc:
                 raise gr.Error(str(exc)) from exc
             # The imported shot is now stored in the draft; the upload input
