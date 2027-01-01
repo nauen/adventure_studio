@@ -41,6 +41,13 @@ jobs:
           run-id: 50191114197
           github-token: ${{ github.token }}
           path: /tmp/station-import
+      - name: Retrieve actual prior ordinary Studio navigation checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: Station 7 Studio-Autorenbelege
+          run-id: 53105082180
+          github-token: ${{ github.token }}
+          path: /tmp/station-checkpoint
       - name: Existing hero workflow regression and ordinary authoring
         env:
           ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
@@ -54,7 +61,10 @@ jobs:
           test -n "$source"
           echo "46638280425e2a39b79a3d6d9837af7b658601aca8564159e1c7a9f82e84ae88  $source" | sha256sum -c
           (cd examples/station_chapter && sha256sum -c authoring-inputs.sha256)
-          python tests/author_station_chapter.py "$source" /tmp/station-export
+          checkpoint=$(find /tmp/station-checkpoint -name 'station-navigation-authoring.studio.json' -print -quit)
+          test -n "$checkpoint"
+          echo "db4e52d088323a525cebc77f8ac57380bfb5b7197c431b0361948cca437c9900  $checkpoint" | sha256sum -c
+          python tests/author_station_chapter.py "$checkpoint" /tmp/station-export resume
       - name: Retain the exact ordinary Studio export
         uses: actions/upload-artifact@v4
         with:

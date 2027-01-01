@@ -25,7 +25,8 @@ from adventure_studio.scumm_verb_presentation import GERMAN_CLASSIC_ACTION_NAMES
 from author_lighthouse_chapter import select
 from gradio_browser_v6_costume_preload import download
 from studio_browser_tabs import select_studio_tab
-from gradio_browser_lighthouse import await_walkbox_selection
+from gradio_browser_lighthouse import await_walkbox_selection, visible_preview, click_image_pixel
+from adventure_studio.studio_object_image_walk_point import set_object_image_walk_point
 
 ART=Path(__file__).resolve().parents[1]/"examples/station_chapter"
 SOURCES=ART/"source-art"; OBJECTS=ART/"authoring-art"
@@ -35,7 +36,7 @@ LABELS=tuple((verb,GERMAN_CLASSIC_ACTION_NAMES[verb]) for verb in
 INK=((7,"#f6dab4"),(15,"#d4eadb"),(0,"#2b251e"),(6,"#f6dab4"),(11,"#ffe2a6"))
 POSITION=SpeechPlacement(160,18,"center",304)
 
-def author(source,output):
+def author(source,output,resume=False):
     output.mkdir(parents=True,exist_ok=True)
     story,raw=parse_studio_project(source.read_text())
     original=parse_document(raw)
@@ -83,121 +84,125 @@ def author(source,output):
             return path
         try:
             open_project(source)
-            select_studio_tab(p,"Szenen")
-            placements=[(r,obj,x,y) for r,obj,x,y,*_ in M["pickups"]]+[
-                (r,obj,min(x,304),y) for r,obj,x,y,*_ in M["states"] if obj in items]
-            for r,obj,x,y in placements:
-                select(p,"story-scene-select",scenes[r])
-                select(p,"story-position-item",items[obj])
-                oldx,oldy=item_position(story,obj)
-                expect(field("story-position-context")).to_have_value(f"{obj}: {oldx},{oldy}")
-                click("story-position-reload")
-                expect(field("story-position-context")).to_have_value(f"Entwurf geladen – {obj}: {oldx},{oldy}")
-                fill("story-position-x",x);fill("story-position-y",y)
-                click("story-position-save")
-                expect(field("story-change-report")).to_have_value(re.compile("^VORSCHAU"))
-                p.get_by_role("button",name="Geprüfte Änderung jetzt übernehmen",exact=True).click()
-                expect(field("story-change-report")).to_have_value(re.compile("^ÜBERNOMMEN"))
-                story=change_position(story,obj,x,y).story_json
-                print("Story placement",obj,x,y,flush=True)
-            raw=compose_story_project(story,raw)
-            assert parse_document(raw).interaction_sequences==original.interaction_sequences
-            assert parse_document(raw).actors==original.actors
-            story_saved=checkpoint("station-story-authoring.studio.json")
-            open_project(story_saved)
-            select_studio_tab(p,"Projektübersicht")
-            panel=p.locator("#studio-classic-actions");panel.locator("button").first.press("Enter")
-            panel.get_by_role("button",name="Gespeicherte Beschriftungen laden").click()
-            expect(field("studio-classic-status")).to_have_value("Gespeicherte Beschriftungen geladen.")
-            panel.get_by_role("button",name="Deutsche Kurzbeschriftungen").click()
-            expect(field("studio-classic-status")).to_have_value("Vorlage geladen. Noch nicht gespeichert.")
-            panel.get_by_role("button",name="Startbeschriftungen übernehmen").click()
-            expect(field("studio-classic-status")).to_have_value("Startbeschriftungen gespeichert.")
-            raw=canonical_json(replace(parse_document(raw),classic_action_labels=LABELS))
-            select_studio_tab(p,"Native Interaktionsabläufe")
-            accordion("native-shared-art");captions=[]
-            for name,settings in M["rooms"].items():
-                room(name)
-                p.locator("#native-shared-art-kind").get_by_role("radio",name="Hintergrund",exact=True).check()
-                p.locator("#native-shared-art-fit input[type=checkbox]").check()
-                upload("native-shared-art-source",SOURCES/settings["background"])
-                click("native-shared-art-add");captions.append(name+" / Hintergrund")
-                expect(field("native-shared-art-list")).to_have_value("\n".join(captions))
-                expect(p.locator("#native-shared-art-source input[type=file]")).to_be_attached()
-            click("native-shared-art-review")
-            expect(field("native-shared-art-status")).to_have_value(re.compile("4 Bilder, \\d+ gemeinsame Kunstfarbplätze"),timeout=240000)
-            p.locator("#native-shared-art-preview").screenshot(path=str(output/"studio-room-paintings.png"))
-            click("native-shared-art-adopt")
-            expect(field("native-shared-art-status")).to_have_value("Bilder übernommen.",timeout=240000)
-            raw=prepare_shared_artwork(raw,tuple(ArtSource(name,(SOURCES/settings["background"]).read_bytes(),fit_background=True)
-                                 for name,settings in M["rooms"].items())).project
-            checkpoint("station-paint-authoring.studio.json")
-            accordion("room-story-subtitles")
-            for name,settings in M["rooms"].items():
-                room(name);_,_,camera,stationary=room_camera_form_values(raw,name)
-                click("native-camera-reload")
-                expect(field("native-camera-context")).to_have_value(name)
-                fill("native-camera-ego-x",settings["start"][0]);fill("native-camera-ego-y",settings["start"][1])
-                fill("native-camera-cues",camera)
-                p.locator("#native-camera-stationary input[type=checkbox]").set_checked(stationary)
-                click("native-camera-add")
-                expect(field("native-project-report")).to_have_value(re.compile("Ego-Weltstart und native Kamerafolge übernommen"))
-                raw=author_room_camera_plan(raw,name,*settings["start"],camera,stationary)
-                fill("native-walkbox-index",1);await_walkbox_selection(p,name,1)
-                fill("native-walkbox-corners",settings["walkbox"]);click("native-walkbox-add")
-                expect(field("native-project-report")).to_have_value(re.compile(f"Walkbox 1 für {name} gespeichert"))
-                raw=author_room_walkbox(raw,name,1,settings["walkbox"])
-                select(p,"room-story-subtitle-align","Zentriert")
-                for id_,value in (("x",160),("y",18),("right",304)):fill("room-story-subtitle-"+id_,value)
-                click("room-story-subtitle-save");state_report("Story-Untertitel gespeichert.")
-                raw=author_story_subtitles(raw,name,POSITION)
-                # Existing standard room-entry palette cues, not custom runtime.
-                p.locator("#room-cue-editor").get_by_role("button",name="Neuer Ablauf",exact=True).click()
-                expect(field("room-cue-select")).to_have_value("")
-                fill("room-cue-name","Lesbare Sprechfarben")
-                p.locator("#room-cue-trigger").get_by_role("radio",name="Beim Betreten").check()
-                click("room-cue-save")
-                expect(field("room-cue-status")).to_have_value("Hintergrundablauf gespeichert.")
-                expect(field("room-cue-select")).to_have_value("Lesbare Sprechfarben")
-                raw,cue=save_room_cue(raw,name,None,"Lesbare Sprechfarben",start_on_entry=True,scope="room")
-                for number,(idx,color) in enumerate(INK,1):
-                    select(p,"room-cue-action","Raumfarbe setzen")
-                    fill("room-cue-value",idx);fill("room-cue-color",color)
-                    click("room-cue-add")
-                    expect(field("room-cue-status")).to_have_value(f"Aktionen gespeichert: {number} {'Schritt' if number==1 else 'Schritte'}.")
-                    raw=edit_room_cue_action(raw,name,cue,"steps","append",kind="Raumfarbe setzen",amount=idx,subtitle=color)
-                print("Room navigation and text",name,flush=True)
-            room("Service")
-            upload("native-zplane-file",OBJECTS/"service-foreground-mask.png")
-            fill("native-zplane-index",1);click("native-zplane-add")
-            expect(field("native-project-report")).to_have_value(re.compile("^Z-Ebene 1 für Service gespeichert"))
-            raw=import_room_zplane(raw,"Service",1,str(OBJECTS/"service-foreground-mask.png"))
-            # Actor foot points correspond to the painted deck. Their talk
-            # identity, mask plane and all other native behavior stay bound.
-            for actor,label,name,x,y,direction,_,_ in M["actors"]:
-                old=next(a for a in parse_document(raw).actors if a.id==actor)
-                if (old.x,old.y,old.direction)==(x,y,direction):continue
-                select(p,"native-placement-actor",actor)
-                expect(field("native-placement-room")).to_have_value(name)
-                expect(field("native-placement-y")).to_have_value(str(old.y))
-                fill("native-placement-x",x);fill("native-placement-y",y)
-                select(p,"native-placement-direction",direction)
-                click("native-placement-save");state_report("Actor-/Costume-Daten geändert und validiert")
-                raw=move_actor(raw,actor,name,x,y,direction)
-                print("Actual actor anchor",actor,x,y,flush=True)
-            room("Service")
-            label,key=next((label,key) for label,key in sequence_choices(raw) if key.startswith("Service|AlarmPanel|Push"))
-            select(p,"native-condition-sequence",label)
-            for n,dy in ((3,111),(4,142)):
-                select(p,"native-action-step-pick",f"{n+1}. {sequence_steps(raw,key)[n]}")
-                expect(field("native-action-step-selection")).to_have_value(re.compile(rf" / Schritt {n+1}$"))
-                current=sequence_step_fields(raw,key,n)
-                expect(field("native-action-y")).to_have_value(str(current[6]))
-                fill("native-action-y",dy);click("native-action-replace")
-                state_report("Interaktionsablauf geändert und validiert")
-                raw=replace_sequence_step(raw,key,n,*current[:6],dy,*current[7:9])
-                expect(field("native-action-steps")).to_have_value(re.compile(rf"\b{dy}\b"))
-            checkpoint("station-navigation-authoring.studio.json")
+            if resume:
+                select_studio_tab(p,"Native Interaktionsabläufe")
+                print("Continuing exact prior ordinary Story, paintings and navigation checkpoint",flush=True)
+            else:
+                select_studio_tab(p,"Szenen")
+                placements=[(r,obj,x,y) for r,obj,x,y,*_ in M["pickups"]]+[
+                    (r,obj,min(x,304),y) for r,obj,x,y,*_ in M["states"] if obj in items]
+                for r,obj,x,y in placements:
+                    select(p,"story-scene-select",scenes[r])
+                    select(p,"story-position-item",items[obj])
+                    oldx,oldy=item_position(story,obj)
+                    expect(field("story-position-context")).to_have_value(f"{obj}: {oldx},{oldy}")
+                    click("story-position-reload")
+                    expect(field("story-position-context")).to_have_value(f"Entwurf geladen – {obj}: {oldx},{oldy}")
+                    fill("story-position-x",x);fill("story-position-y",y)
+                    click("story-position-save")
+                    expect(field("story-change-report")).to_have_value(re.compile("^VORSCHAU"))
+                    p.get_by_role("button",name="Geprüfte Änderung jetzt übernehmen",exact=True).click()
+                    expect(field("story-change-report")).to_have_value(re.compile("^ÜBERNOMMEN"))
+                    story=change_position(story,obj,x,y).story_json
+                    print("Story placement",obj,x,y,flush=True)
+                raw=compose_story_project(story,raw)
+                assert parse_document(raw).interaction_sequences==original.interaction_sequences
+                assert parse_document(raw).actors==original.actors
+                story_saved=checkpoint("station-story-authoring.studio.json")
+                open_project(story_saved)
+                select_studio_tab(p,"Projektübersicht")
+                panel=p.locator("#studio-classic-actions");panel.locator("button").first.press("Enter")
+                panel.get_by_role("button",name="Gespeicherte Beschriftungen laden").click()
+                expect(field("studio-classic-status")).to_have_value("Gespeicherte Beschriftungen geladen.")
+                panel.get_by_role("button",name="Deutsche Kurzbeschriftungen").click()
+                expect(field("studio-classic-status")).to_have_value("Vorlage geladen. Noch nicht gespeichert.")
+                panel.get_by_role("button",name="Startbeschriftungen übernehmen").click()
+                expect(field("studio-classic-status")).to_have_value("Startbeschriftungen gespeichert.")
+                raw=canonical_json(replace(parse_document(raw),classic_action_labels=LABELS))
+                select_studio_tab(p,"Native Interaktionsabläufe")
+                accordion("native-shared-art");captions=[]
+                for name,settings in M["rooms"].items():
+                    room(name)
+                    p.locator("#native-shared-art-kind").get_by_role("radio",name="Hintergrund",exact=True).check()
+                    p.locator("#native-shared-art-fit input[type=checkbox]").check()
+                    upload("native-shared-art-source",SOURCES/settings["background"])
+                    click("native-shared-art-add");captions.append(name+" / Hintergrund")
+                    expect(field("native-shared-art-list")).to_have_value("\n".join(captions))
+                    expect(p.locator("#native-shared-art-source input[type=file]")).to_be_attached()
+                click("native-shared-art-review")
+                expect(field("native-shared-art-status")).to_have_value(re.compile("4 Bilder, \\d+ gemeinsame Kunstfarbplätze"),timeout=240000)
+                p.locator("#native-shared-art-preview").screenshot(path=str(output/"studio-room-paintings.png"))
+                click("native-shared-art-adopt")
+                expect(field("native-shared-art-status")).to_have_value("Bilder übernommen.",timeout=240000)
+                raw=prepare_shared_artwork(raw,tuple(ArtSource(name,(SOURCES/settings["background"]).read_bytes(),fit_background=True)
+                                     for name,settings in M["rooms"].items())).project
+                checkpoint("station-paint-authoring.studio.json")
+                accordion("room-story-subtitles")
+                for name,settings in M["rooms"].items():
+                    room(name);_,_,camera,stationary=room_camera_form_values(raw,name)
+                    click("native-camera-reload")
+                    expect(field("native-camera-context")).to_have_value(name)
+                    fill("native-camera-ego-x",settings["start"][0]);fill("native-camera-ego-y",settings["start"][1])
+                    fill("native-camera-cues",camera)
+                    p.locator("#native-camera-stationary input[type=checkbox]").set_checked(stationary)
+                    click("native-camera-add")
+                    expect(field("native-project-report")).to_have_value(re.compile("Ego-Weltstart und native Kamerafolge übernommen"))
+                    raw=author_room_camera_plan(raw,name,*settings["start"],camera,stationary)
+                    fill("native-walkbox-index",1);await_walkbox_selection(p,name,1)
+                    fill("native-walkbox-corners",settings["walkbox"]);click("native-walkbox-add")
+                    expect(field("native-project-report")).to_have_value(re.compile(f"Walkbox 1 für {name} gespeichert"))
+                    raw=author_room_walkbox(raw,name,1,settings["walkbox"])
+                    select(p,"room-story-subtitle-align","Zentriert")
+                    for id_,value in (("x",160),("y",18),("right",304)):fill("room-story-subtitle-"+id_,value)
+                    click("room-story-subtitle-save");state_report("Story-Untertitel gespeichert.")
+                    raw=author_story_subtitles(raw,name,POSITION)
+                    # Existing standard room-entry palette cues, not custom runtime.
+                    p.locator("#room-cue-editor").get_by_role("button",name="Neuer Ablauf",exact=True).click()
+                    expect(field("room-cue-select")).to_have_value("")
+                    fill("room-cue-name","Lesbare Sprechfarben")
+                    p.locator("#room-cue-trigger").get_by_role("radio",name="Beim Betreten").check()
+                    click("room-cue-save")
+                    expect(field("room-cue-status")).to_have_value("Hintergrundablauf gespeichert.")
+                    expect(field("room-cue-select")).to_have_value("Lesbare Sprechfarben")
+                    raw,cue=save_room_cue(raw,name,None,"Lesbare Sprechfarben",start_on_entry=True,scope="room")
+                    for number,(idx,color) in enumerate(INK,1):
+                        select(p,"room-cue-action","Raumfarbe setzen")
+                        fill("room-cue-value",idx);fill("room-cue-color",color)
+                        click("room-cue-add")
+                        expect(field("room-cue-status")).to_have_value(f"Aktionen gespeichert: {number} {'Schritt' if number==1 else 'Schritte'}.")
+                        raw=edit_room_cue_action(raw,name,cue,"steps","append",kind="Raumfarbe setzen",amount=idx,subtitle=color)
+                    print("Room navigation and text",name,flush=True)
+                room("Service")
+                upload("native-zplane-file",OBJECTS/"service-foreground-mask.png")
+                fill("native-zplane-index",1);click("native-zplane-add")
+                expect(field("native-project-report")).to_have_value(re.compile("^Z-Ebene 1 für Service gespeichert"))
+                raw=import_room_zplane(raw,"Service",1,str(OBJECTS/"service-foreground-mask.png"))
+                # Actor foot points correspond to the painted deck. Their talk
+                # identity, mask plane and all other native behavior stay bound.
+                for actor,label,name,x,y,direction,_,_ in M["actors"]:
+                    old=next(a for a in parse_document(raw).actors if a.id==actor)
+                    if (old.x,old.y,old.direction)==(x,y,direction):continue
+                    select(p,"native-placement-actor",actor)
+                    expect(field("native-placement-room")).to_have_value(name)
+                    expect(field("native-placement-y")).to_have_value(str(old.y))
+                    fill("native-placement-x",x);fill("native-placement-y",y)
+                    select(p,"native-placement-direction",direction)
+                    click("native-placement-save");state_report("Actor-/Costume-Daten geändert und validiert")
+                    raw=move_actor(raw,actor,name,x,y,direction)
+                    print("Actual actor anchor",actor,x,y,flush=True)
+                room("Service")
+                label,key=next((label,key) for label,key in sequence_choices(raw) if key.startswith("Service|AlarmPanel|Push"))
+                select(p,"native-condition-sequence",label)
+                for n,dy in ((3,111),(4,142)):
+                    select(p,"native-action-step-pick",f"{n+1}. {sequence_steps(raw,key)[n]}")
+                    expect(field("native-action-step-selection")).to_have_value(re.compile(rf" / Schritt {n+1}$"))
+                    current=sequence_step_fields(raw,key,n)
+                    expect(field("native-action-y")).to_have_value(str(current[6]))
+                    fill("native-action-y",dy);click("native-action-replace")
+                    state_report("Interaktionsablauf geändert und validiert")
+                    raw=replace_sequence_step(raw,key,n,*current[:6],dy,*current[7:9])
+                    expect(field("native-action-steps")).to_have_value(re.compile(rf"\b{dy}\b"))
+                checkpoint("station-navigation-authoring.studio.json")
             accordion("full-object-art")
             def object_art(name,obj,x,y,w,h,base,files=()):
                 nonlocal raw
@@ -223,12 +228,34 @@ def author(source,output):
                 raw=author_exit_position(raw,name,obj,ox,oy,arrival_position=tuple(arr))
                 object_art(name,obj,x,y,w,h,True)
             for name,obj,ox,oy,x,y,w,h,base,files in M["states"]:
-                room(name);select(p,"native-hotspot",obj);click("native-position-reload")
-                expect(field("native-position-context")).to_have_value(re.compile(r"^Entwurf geladen – "+name+" / "+obj))
-                fill("native-exit-x",ox);fill("native-exit-y",oy)
-                click("native-hotspot-save");state_report(f"Hotspot {obj} für {name} gespeichert")
-                raw=author_hotspot_position(raw,name,obj,ox,oy)
+                if obj not in items:
+                    # Free native object, unlike the already positioned Story items.
+                    room(name);select(p,"native-hotspot",obj);click("native-position-reload")
+                    expect(field("native-position-context")).to_have_value(re.compile(r"^Entwurf geladen – "+name+" / "+obj))
+                    fill("native-exit-x",ox);fill("native-exit-y",oy)
+                    click("native-hotspot-save");state_report(f"Hotspot {obj} für {name} gespeichert")
+                    raw=author_hotspot_position(raw,name,obj,ox,oy)
                 object_art(name,obj,x,y,w,h,base,files)
+                # Full artwork retains the actual absolute walk points. The
+                # panoramic Hatch is beyond the Story coordinate extent, so
+                # use the existing native per-image walk-point editor (not
+                # the separate object-footprint/Story placement control).
+                h0=next(h0 for r in parse_document(raw).rooms if r.name==name for h0 in r.hotspots if h0.id==obj)
+                for number,_ in h0.image_states():
+                    dx,dy=h0.image_walk_offset(number)
+                    old=(h0.x+dx,h0.y+dy)
+                    if old==(ox,oy):continue
+                    select(p,"native-object-walk-image",f"Bild {number}")
+                    position=field("native-object-walk-point")
+                    expect(position).to_have_value(f"Bild {number}: {old[0]}, {old[1]}")
+                    image=visible_preview(p,"native-object-walk-preview")
+                    room_width=next(r.geometry.room_width for r in parse_document(raw).rooms if r.name==name)
+                    p.wait_for_function(f"document.querySelector('#native-object-walk-preview img')?.naturalWidth === {room_width}")
+                    click_image_pixel(p,image,ox,oy)
+                    expect(field("native-project-report")).to_have_value("Anlaufpunkt übernommen.")
+                    expect(position).to_have_value(f"Bild {number}: {ox}, {oy}")
+                    raw=set_object_image_walk_point(raw,name,obj,number,(ox,oy))
+                    print("Actual native image walk-point",obj,number,ox,oy,flush=True)
             checkpoint("station-object-authoring.studio.json")
             # Actual costumes are fitted after final room and object palettes,
             # so the visible source colors reuse the final stable ink.
@@ -275,4 +302,4 @@ def author(source,output):
             raise
         finally:browser.close()
 
-if __name__=="__main__":author(*map(Path,sys.argv[1:]))
+if __name__=="__main__":author(Path(sys.argv[1]),Path(sys.argv[2]),len(sys.argv)>3 and sys.argv[3]=="resume")
