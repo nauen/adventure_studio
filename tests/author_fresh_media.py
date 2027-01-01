@@ -28,6 +28,7 @@ from gradio_browser_lighthouse import await_walkbox_selection
 
 START,GOAL,KEY="StartKai","GoalKajute","ItemSchluessel"
 SOURCE_HASH="713d19068e9b64c348da76abd923ab7198d8334ad84af37c82b7f020335f0c21"
+ACTOR_HASH="b0b360ae61de63b55f32f5acfccfc2661260c35c07f008c0034e22e4dd2bcf48"
 ART_HASH="79ec99b0b78a1fcf6b0cdf841d3aed53b34fc37a99b2ad2ecf9a88e9ac279fef"
 CORNERS={START:"10,111; 629,111; 629,141; 10,141",GOAL:"10,111; 309,111; 309,141; 10,141"}
 
@@ -53,11 +54,18 @@ def original_inputs(media,output):
 
 def author(source,media,archive,output):
     output.mkdir(parents=True,exist_ok=True)
-    assert sha256(source.read_bytes()).hexdigest()==SOURCE_HASH
+    digest=sha256(source.read_bytes()).hexdigest()
+    assert digest in (SOURCE_HASH,ACTOR_HASH)
     story,raw=parse_studio_project(source.read_text())
     files,sound=original_inputs(media,output)
     original=parse_document(raw)
-    assert not original.costumes and not original.actors
+    if digest==SOURCE_HASH:
+        assert not original.costumes and not original.actors
+    else:
+        assert [c.name for c in original.costumes]==["MaraOriginal","FennaOriginal"]
+        assert original.ego_costume=="MaraOriginal" and len(original.actors)==1
+        actor=original.actors[0]
+        assert (actor.id,actor.costume,actor.room,actor.x,actor.y,actor.direction,actor.talk_hotspot)==("SpeakerFenna","FennaOriginal",START,211,134,"W",None)
     rows=tuple(row for row in inspect_export(archive) if row.tag in ("COST","PALS"))
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox"])
@@ -85,43 +93,46 @@ def author(source,media,archive,output):
             return path,rr
         try:
             open_project(source);room(START)
-            # Keep one indexed game package open while adopting both costumes.
-            # Re-uploading the unchanged file races Gradio's source-change reset.
-            src=page.locator("#linked-costume-archive")
-            src.locator("input[type=file]").set_input_files(str(archive))
-            expect(src).to_contain_text(archive.name)
-            click("linked-costume-load")
-            for name,number in (("MaraOriginal",1),("FennaOriginal",2)):
-                select(page,"linked-costume-choice",f"Kostüm {number} · abgelegt in Raum 3")
-                select(page,"linked-costume-palette","Raum 4");fill("linked-costume-name",name)
-                key=f"room-3/COST-{number}";colors="room-4/room/PALS-3"
-                _,summary,ticket=preview_linked_costume(raw,name,rows,key,colors)
-                click("linked-costume-preview")
-                expect(page.locator("#linked-costume-note")).to_contain_text(summary)
-                page.locator("#linked-costume-image").screenshot(path=str(output/f"original-figur-{name}.png"))
-                click("linked-costume-apply")
+            if digest==SOURCE_HASH:
+                # Keep one indexed game package open while adopting both costumes.
+                # Re-uploading the unchanged file races Gradio's source-change reset.
+                src=page.locator("#linked-costume-archive")
+                src.locator("input[type=file]").set_input_files(str(archive))
+                expect(src).to_contain_text(archive.name)
+                click("linked-costume-load")
+                for name,number in (("MaraOriginal",1),("FennaOriginal",2)):
+                    select(page,"linked-costume-choice",f"Kostüm {number} · abgelegt in Raum 3")
+                    select(page,"linked-costume-palette","Raum 4");fill("linked-costume-name",name)
+                    key=f"room-3/COST-{number}";colors="room-4/room/PALS-3"
+                    _,summary,ticket=preview_linked_costume(raw,name,rows,key,colors)
+                    click("linked-costume-preview")
+                    expect(page.locator("#linked-costume-note")).to_contain_text(summary)
+                    page.locator("#linked-costume-image").screenshot(path=str(output/f"original-figur-{name}.png"))
+                    click("linked-costume-apply")
+                    expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
+                    raw=add_linked_costume(raw,name,rows,key,colors,ticket)
+                    print("Recovered original costume through Studio:",name,flush=True)
+                    _,raw=checkpoint(f"nachtwache-{name}-authoring.studio.json",raw)
+                select(page,"native-costume-select","MaraOriginal");click("native-ego-save")
                 expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
-                raw=add_linked_costume(raw,name,rows,key,colors,ticket)
-                print("Recovered original costume through Studio:",name,flush=True)
-                _,raw=checkpoint(f"nachtwache-{name}-authoring.studio.json",raw)
-            select(page,"native-costume-select","MaraOriginal");click("native-ego-save")
-            expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
-            raw=set_ego_costume(raw,"MaraOriginal")
-            room(START);select(page,"native-costume-select","FennaOriginal")
-            page.get_by_role("textbox",name="Actor-ID",exact=True).fill("SpeakerFenna")
-            page.get_by_role("textbox",name="Anzeigename",exact=True).fill("Fenna")
-            page.get_by_role("spinbutton",name="Position X",exact=True).fill("211")
-            page.get_by_role("spinbutton",name="Position Y",exact=True).fill("134")
-            page.get_by_role("combobox",name="Blickrichtung",exact=True).click()
-            page.get_by_role("option",name="W",exact=True).click()
-            page.get_by_role("button",name="Actor im gewählten Raum anlegen",exact=True).click()
-            expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
-            raw=add_actor(raw,"SpeakerFenna","FennaOriginal",START,211,134,"W","Fenna")
+                raw=set_ego_costume(raw,"MaraOriginal")
+                room(START);select(page,"native-costume-select","FennaOriginal")
+                page.get_by_role("textbox",name="Actor-ID",exact=True).fill("SpeakerFenna")
+                page.get_by_role("textbox",name="Anzeigename",exact=True).fill("Fenna")
+                page.get_by_role("spinbutton",name="Position X",exact=True).fill("211")
+                page.get_by_role("spinbutton",name="Position Y",exact=True).fill("134")
+                page.get_by_role("combobox",name="Blickrichtung",exact=True).click()
+                page.get_by_role("option",name="W",exact=True).click()
+                page.get_by_role("button",name="Actor im gewählten Raum anlegen",exact=True).click()
+                expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
+                raw=add_actor(raw,"SpeakerFenna","FennaOriginal",START,211,134,"W","Fenna")
+                path,raw=checkpoint("nachtwache-actors-placed.studio.json",raw);open_project(path);room(START)
             select(page,"native-action-actor","SpeakerFenna");select(page,"native-hotspot","Fenna")
+            expect(field("native-project-report")).not_to_have_value("Actor-/Costume-Daten geändert und validiert")
             click("native-actor-talk-save")
             expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
             raw=set_actor_talk_target(raw,"SpeakerFenna",START,"Fenna")
-            path,raw=checkpoint("nachtwache-actors-authoring.studio.json",raw);open_project(path);room(START)
+            path,raw=checkpoint("nachtwache-bound-actors-authoring.studio.json",raw);open_project(path);room(START)
             select(page,"native-hotspot","Door")
             expect(field("native-arrival-target")).to_have_value(re.compile("^"+GOAL+": Raumstart "))
             for id_,value in (("native-exit-x",55),("native-exit-y",96),("native-arrival-x",94),("native-arrival-y",125)):fill(id_,value)
