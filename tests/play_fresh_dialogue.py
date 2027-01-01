@@ -160,9 +160,10 @@ def play(archive,output,logbook=False):
                 def caption(frame,opened=False):
                     if not cabin(frame):return 0
                     upper=frame[:72]
-                    ink=(w.close(upper,np.array((243,219,183)),10) |
-                         w.close(upper,np.array((255,226,166)),10) |
-                         w.close(upper,np.array((255,255,255)),10))
+                    # The pinned native bootstrap sets Ego's talk color to
+                    # BEASTY_COLOR (palette slot 7), not Fenna's slot 15.
+                    # Read the actual room's authored runtime color for it.
+                    ink=w.close(upper,ego_ink,10)
                     added=ink&~w.close(upper,w.back[GOAL][:72,:320],18)
                     added[:10,:]=False
                     # Only exclude actually changed image pixels after opening;
@@ -175,10 +176,28 @@ def play(archive,output,logbook=False):
                         end=min(72,h.y+h.height)
                         added[h.y:end,h.x:h.x+h.width]&=w.close(original[:end-h.y],revealed[:end-h.y],16)
                     return int(np.count_nonzero(added))
+                ego_colors=[(step["red"],step["green"],step["blue"])
+                            for cue in json.loads(raw)["room_cues"]
+                            if cue["room"]==GOAL and cue.get("start_on_entry")
+                            for step in cue["steps"]
+                            if step["type"]=="room_color" and step["index"]==7]
+                assert ego_colors==[(197,179,148)],ego_colors
+                ego_ink=np.array(ego_colors[0])
                 best=0
+                trace=0
+                last_change=None
                 def clue_visible(frame):
-                    nonlocal best
+                    nonlocal best,trace,last_change
                     count=caption(frame)
+                    # Preserve any actual new upper-screen drawing even if
+                    # the declared color differs, for visual diagnosis.
+                    upper=frame[10:64].copy()
+                    change=~w.close(upper,w.back[GOAL][10:64,:320],18)
+                    if trace<12 and np.count_nonzero(change)>120 and (
+                            last_change is None or np.count_nonzero(change!=last_change)>40):
+                        Image.fromarray(frame.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/f"scummvm-clue-trace-{trace:02d}.png")
+                        trace+=1
+                        last_change=change
                     if count>best:
                         best=count
                         Image.fromarray(frame.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-logbuch-clue-best.png")
