@@ -8,6 +8,7 @@ on:
       - 'tests/author_story_scene_asset.py'
       - 'tests/adopt_story_scene_asset.py'
       - 'tests/play_story_scene_asset.py'
+      - 'tests/play_station_narrative.py'
       - 'examples/story_scene_asset/**'
       - '.github/workflows/story-scene-assets.yml'
   workflow_dispatch:
