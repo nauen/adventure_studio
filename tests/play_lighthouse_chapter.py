@@ -401,7 +401,8 @@ def play(archive, output):
             _walk_click(*at(248,108))
             workshop=await_frame('03-workshop',lambda im:room_is(im,'Workshop'))
             time.sleep(2)
-            undamaged_strips(frame('03-workshop'),'Workshop')
+            workshop_clear=frame('03-workshop')
+            undamaged_strips(workshop_clear,'Workshop')
             card = next((h for h in workshop_model.hotspots
                          if h.id == "MaintenanceCard" and h.use_miss_text), None)
             if card is not None:
@@ -412,18 +413,26 @@ def play(archive, output):
                 subprocess.run(["xdotool","mousemove","205","196"],check=True)
                 await_frame('03-dienstkarte-falsches-werkzeug',lambda im:text_bands(before,im)>=1
                             and different(before,im,inv)<40)
-                time.sleep(4)
+                await_frame('03-dienstkarte-feedback-finished',lambda im:text_bands(workshop_clear,im)==0)
             for label,point in [('wire',(93,108)),('fuse',(198,108))]:
                 before=frame(label+'-before')
                 click((328,506)); click(at(*point))
                 await_frame(label,lambda im:different(before,im,inv)>65
-                            and text_bands(before,im)>=1)
+                            and text_bands(workshop_clear,im)>=1)
+                # The actual failure evidence shows the pickup subtitle still
+                # filling three glyph bands when the next Use clicks began.
+                # Wait until native feedback has finished, not a guessed delay.
+                await_frame(label+'-feedback-finished',lambda im:text_bands(workshop_clear,im)==0)
             before=frame('recipe-before')
-            use(key_pos,fuse_pos)  # key is not a substitute for copper wire
+            click((408,506)); click(key_pos)
+            subprocess.run(["xdotool","mousemove",str(fuse_pos[0]),str(fuse_pos[1])],check=True)
+            time.sleep(.28)
+            frame('04-key-selected-before-fuse')
+            click(fuse_pos)  # key is not a substitute for copper wire
             subprocess.run(["xdotool","mousemove","205","196"],check=True)
-            await_frame('04-falsches-werkzeug',lambda im:text_bands(before,im)>=1
+            await_frame('04-falsches-werkzeug',lambda im:text_bands(workshop_clear,im)>=1
                         and different(before,im,inv)<40)
-            time.sleep(3)
+            await_frame('04-wrong-tool-feedback-finished',lambda im:text_bands(workshop_clear,im)==0)
             before=frame('recipe-before')
             assert box_matches(before,1), "Closed fuse box initially expected"
             use(wire_pos,fuse_pos)
