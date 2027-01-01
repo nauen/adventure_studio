@@ -1,0 +1,182 @@
+name: Current Studio release candidate – original adventures
+on:
+  push:
+    branches: [plan/current-studio-release]
+    paths:
+      - 'src/adventure_studio/**'
+      - 'tests/check_current_studio_release.py'
+      - '.github/workflows/current-studio-release.yml'
+      - 'docs/acceptance/CURRENT_STUDIO_START.txt'
+      - 'pyproject.toml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  wheel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build current distributable wheel and exact compiler setup
+        run: |
+          mkdir -p /tmp/release-input/.devcontainer /tmp/release-input/scripts
+          python -m pip wheel --no-deps . --wheel-dir /tmp/release-input
+          cp .devcontainer/install-scummc.sh /tmp/release-input/.devcontainer/
+          cp scripts/scummc-v6-geometric-walkbox.patch scripts/scummc-v6-classic-costume-sound.patch /tmp/release-input/scripts/
+          cp docs/acceptance/CURRENT_STUDIO_START.txt /tmp/release-input/START-HERE.txt
+          printf '%s\n' "$GITHUB_SHA" >/tmp/release-input/source-snapshot.txt
+          cd /tmp/release-input
+          sha256sum *.whl .devcontainer/install-scummc.sh scripts/*.patch START-HERE.txt source-snapshot.txt > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Studio Releasekandidat Wheel und Compiler-Setup
+          path: /tmp/release-input
+          include-hidden-files: true
+
+  qualify:
+    needs: wheel
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: Leuchtturm
+            file: das-geheimnis-des-leuchtturms
+            run: 53075552768
+            artifact: Das Geheimnis des Leuchtturms
+            project: 79ec99b0b78a1fcf6b0cdf841d3aed53b34fc37a99b2ad2ecf9a88e9ac279fef
+            game: bab19a753593f1e5adfcd595bd3f0615e41cea810d54f23ccc49bdf4c17f15ab
+          - id: Professor
+            file: der-verschwundene-professor
+            run: 53099157363
+            artifact: Der verschwundene Professor
+            project: c64bcf4f1edfd3dc1a9b52b4f1feafca393b3a1d7fff54d6445551debe244092
+            game: 12d127a3388a18478650509634ae8f7af4974b7027f926453730d2f3a8e1bee9
+          - id: Station7
+            file: notfall-station-7
+            run: 53128610642
+            artifact: Notfall auf Station 7
+            project: 3f93c5443e6940a2c688ff77eb0e33696495cd574fda161a1099db4c4655c4db
+            game: 57cafb51af204364999903c4e3cfed678af99ce053281863abdd2ae8bdc24c2c
+          - id: Sternzeichen
+            file: das-letzte-sternzeichen
+            run: 53194484535
+            artifact: Sternzeichen Originalobjekte
+            project: dde8a6a31945b03497cc44fe594f4e9c88e7e7609f92f79d5d916e6082467c15
+            game: 95687dbba0d97b2bc096f4c35d2e79c76a5719a1dab3c5cb5f328bbedd43a3bc
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve exact same distributable wheel and compiler profile
+        uses: actions/download-artifact@v4
+        with:
+          name: Studio Releasekandidat Wheel und Compiler-Setup
+          path: /tmp/release-input
+      - name: Retrieve exact accepted editable original project and game baseline
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          path: /tmp/accepted-original
+      - name: Install current wheel without checkout
+        run: |
+          mkdir -p /tmp/outside-checkout /tmp/qualification /tmp/release-home
+          cd /tmp/release-input
+          sha256sum -c SHA256SUMS
+          test "$(cat source-snapshot.txt)" = "$GITHUB_SHA"
+          python -m venv /tmp/wheel-venv
+          wheel=$(find /tmp/release-input -name 'adventure_studio-*.whl' -print -quit)
+          /tmp/wheel-venv/bin/python -m pip install "$wheel[studio]" 'playwright>=1.55,<2' numpy
+          /tmp/wheel-venv/bin/python -m pip check
+          HOME=/tmp/release-home PATH="/tmp/wheel-venv/bin:$PATH" env -u PYTHONPATH bash .devcontainer/install-scummc.sh
+          cp /tmp/release-home/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2/.adventure-studio-revision /tmp/qualification/toolchain-profile.txt
+          cp SHA256SUMS source-snapshot.txt /tmp/qualification/
+      - name: Start installed Studio outside checkout and without source path
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /tmp/release-home/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
+          GRADIO_ANALYTICS_ENABLED: 'False'
+        run: |
+          cd /tmp/outside-checkout
+          env -u PYTHONPATH /tmp/wheel-venv/bin/python -c 'from pathlib import Path; import adventure_studio.studio_gradio as m; p=Path(m.__file__).resolve(); assert "/tmp/wheel-venv/" in str(p) and "site-packages" in str(p); print(p)' | tee /tmp/qualification/startup-source.txt
+          nohup env -u PYTHONPATH /tmp/wheel-venv/bin/python -m adventure_studio.studio_gradio >/tmp/qualification/studio.log 2>&1 </dev/null &
+          for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:7860/ >/dev/null
+      - name: Open genuine previous project, save, reopen, export desktop and mobile
+        env:
+          PROJECT_FILE: ${{ matrix.file }}
+          PROJECT_SHA: ${{ matrix.project }}
+          GAME_SHA: ${{ matrix.game }}
+        run: |
+          source=$(find /tmp/accepted-original -name "$PROJECT_FILE.studio.json" -print -quit)
+          archive=$(find /tmp/accepted-original -name "$PROJECT_FILE.zip" -print -quit)
+          test -n "$source"; test -n "$archive"
+          cd /tmp/outside-checkout
+          env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/check_current_studio_release.py" "$source" "$archive" /tmp/qualification "$PROJECT_SHA" "$GAME_SHA"
+      - name: Install unchanged stock interpreter for current authored Sternzeichen
+        if: matrix.id == 'Sternzeichen'
+        run: sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+      - name: Play exact installed-Studio export to actual ending
+        if: matrix.id == 'Sternzeichen'
+        run: |
+          cd /tmp/outside-checkout
+          xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_ai_new_adventure.py" /tmp/qualification/das-letzte-sternzeichen.zip /tmp/qualification/native FennaLeuchtturm KeyTalk
+      - name: Preserve actual installed Studio and native evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Releasebelege ${{ matrix.id }}
+          path: |
+            /tmp/qualification/
+          if-no-files-found: warn
+      - name: Retain qualified editable project and exact export
+        uses: actions/upload-artifact@v4
+        with:
+          name: Release Originalspiel ${{ matrix.id }}
+          path: |
+            /tmp/qualification/${{ matrix.file }}.studio.json
+            /tmp/qualification/${{ matrix.file }}.zip
+            /tmp/qualification/release-evidence.json
+
+  distribute:
+    needs: [wheel, qualify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Studio Releasekandidat Wheel und Compiler-Setup
+          path: /tmp/distribution
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Release Originalspiel *
+          path: /tmp/distribution/Originalspiele
+      - name: Verify the one accepted distribution
+        run: |
+          cd /tmp/distribution
+          sha256sum -c SHA256SUMS
+          test "$(cat source-snapshot.txt)" = "$GITHUB_SHA"
+          python - <<'PY'
+          from pathlib import Path
+          import json,hashlib
+          roots=list(Path("Originalspiele").iterdir())
+          assert len(roots)==4
+          for root in roots:
+              evidence=json.loads((root/"release-evidence.json").read_text())
+              assert evidence["previous_native_files_equal"] and evidence["desktop_mobile_zip_equal"]
+              for path, key in [(next(root.glob("*.studio.json")),"saved_project_sha256"),(next(root.glob("*.zip")),"new_game_sha256")]:
+                  assert hashlib.sha256(path.read_bytes()).hexdigest()==evidence[key]
+          PY
+          find . -type f ! -name SHA256SUMS ! -name DISTRIBUTION-SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > DISTRIBUTION-SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Adventure Studio Releasekandidat und Originalspiele
+          path: /tmp/distribution
+          include-hidden-files: true
