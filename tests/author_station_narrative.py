@@ -66,15 +66,6 @@ def author(source,output,assets,stage="start"):
         def fill(id_,value):
             f=field(id_);f.fill(str(value));f.press("Tab")
         def click(id_):p.locator("#"+id_).click()
-        def choose_action(id_,label):
-            # Long native selector is virtualized. Use its ordinary search
-            # field, then confirm the visible matching option.
-            box=field(id_)
-            if box.input_value()!=label:
-                box.click()
-                box.fill(label)
-                p.locator("#"+id_).get_by_role("option",name=label,exact=True).click()
-                expect(box).to_have_value(label)
         def choose_room(name):
             select(p,"native-room",name);expect(field("native-workspace-context")).to_have_value(name)
         def confirm(name):
@@ -128,7 +119,9 @@ def author(source,output,assets,stage="start"):
                         select(p,"native-action-step-pick",f"{n+1}. {sequence_steps(raw,identity)[n]}")
                         expect(field("native-action-step-selection")).to_have_value(re.compile(rf" / Schritt {n+1}$"))
                         expect(field("native-action-subtitle")).to_have_value(row["old"])
-                    choose_action("native-action-kind","Gesprochene Zeile")
+                    expect(field("native-action-steps")).to_have_value(re.compile(re.escape(sequence_steps(raw,identity)[0])))
+                    select(p,"native-action-kind","Gesprochene Zeile")
+                    expect(p.get_by_role("radio",name="Fest, zentriert",exact=True)).to_be_visible()
                     select(p,"native-action-actor",ACTORS[row["speaker"]])
                     fill("native-action-subtitle",row["text"])
                     p.get_by_role("radio",name="Fest, zentriert",exact=True).check()
