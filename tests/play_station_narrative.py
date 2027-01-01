@@ -302,7 +302,7 @@ def play(archive,output,skip,checkpoint=None):
                         last=int(elapsed);trace_png(im,f"opening-second-{last:02d}")
                     if w.in_room(im,"Control") and np.count_nonzero(ink(im,"Control"))>=25:
                         ys,xs=np.nonzero(ink(im,"Control"))
-                        if xs.min()>=5 and xs.max()<315:
+                        if len(xs)>=300 and xs.min()>=1 and xs.max()<319 and ys.max()-ys.min()>=15:
                             observed=True;trace_png(im,"opening-notice-visible");break
                     time.sleep(.10)
                 report["opening_notice_visible"]=observed

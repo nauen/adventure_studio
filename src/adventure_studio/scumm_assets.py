@@ -288,6 +288,7 @@ class RoomAsset:
     palette_sets: tuple[RoomPaletteSet, ...] = ()
     room_trns_index: int | None = None
     story_subtitles: SpeechPlacement | None = None
+    music_start_on_entry: bool = True
 
 
 def _scumm_string(value: str) -> str:
@@ -766,6 +767,8 @@ def _validate(room: RoomAsset) -> None:
     if room.music_id is not None and (not isinstance(room.music_id, str)
                                       or not _IDENTIFIER.fullmatch(room.music_id)):
         raise ValueError("Invalid SCUMM music resource ID")
+    if type(room.music_start_on_entry) is not bool:
+        raise ValueError("Bitte eine gültige MIDI-Startart wählen.")
     targets: set[str] = set()
     use_pairs = set()
     gated_walkboxes: set[int] = set()
@@ -1749,7 +1752,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
         "        ResRoom::showVerbs(1);\n",
         "        ResRoom::showCursor();\n",
     ])
-    if room.music_id is not None:
+    if room.music_id is not None and room.music_start_on_entry:
         parts.append(f"        startMusic({room.music_id});\n")
     if room.demo_walk_to_x is not None and not room.camera_cues:
         target_y = room.demo_walk_to_y if room.demo_walk_to_y is not None else 100

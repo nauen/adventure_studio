@@ -49,6 +49,7 @@ def author(source,output,assets,stage="start"):
     if stage=="feedback":assert sha256(source.read_bytes()).hexdigest()=="341369d3cfbc84f2afd8db1493f019266ae64cee8249366f6c1bd92dc3d6542b"
     if stage=="voice":assert sha256(source.read_bytes()).hexdigest()=="dd6346f7af3fc32e38f3bee38747d9e98cb9e578a4f152ae96187210053baaea"
     if stage=="intro-delay":assert sha256(source.read_bytes()).hexdigest()=="ac730da8fc76c5e277c4dbfea94a21f0b13aac722516c005af7f2e1aab4cc9fa"
+    if stage=="midi-entry":assert sha256(source.read_bytes()).hexdigest()=="d455bf1a7ae656ce671f418d08ba0da62b37431d867c8a2f2123f367d65bf19f"
     manifest=json.loads((assets/"story-authoring-manifest.json").read_text())
     pronunciations=json.loads((assets/"speech-pronunciation-de.json").read_text())
     models=json.loads((assets/"piper-models.json").read_text())["roles"]
@@ -91,7 +92,7 @@ def author(source,output,assets,stage="start"):
         def native_tab():select_studio_tab(p,"Native Interaktionsabläufe")
         try:
             open_project(source)
-            if stage not in ("voice","intro-delay"):
+            if stage not in ("voice","intro-delay","midi-entry"):
                 if stage=="start":
                     select_studio_tab(p,"Dialogzeilen")
                     for row in manifest["nodes"]:
@@ -221,7 +222,28 @@ def author(source,output,assets,stage="start"):
             else:
                 native_tab()
                 assert len(voice_targets(raw))==7 and all(t.sound_id for t in voice_targets(raw))
-            if stage=="intro-delay":
+            if stage=="midi-entry":
+                # Real native capture showed two overlapping scores:
+                # the airlock VOC and the old automatically started MIDI.
+                # Retain the latter as an assigned, explicitly cued scene score.
+                from adventure_studio.studio_sequences import set_room_music_entry
+                from adventure_studio.scumm_assets import scummc_room_source
+                choose_room("Airlock")
+                before=parse_document(raw)
+                room=next(r for r in before.rooms if r.name=="Airlock")
+                assert room.music_id=="EvacuationTheme" and room.music_start_on_entry
+                assert "startMusic(EvacuationTheme);" in scummc_room_source(room)
+                click("native-midi-entry-manual")
+                expect(field("native-project-report")).to_have_value("MIDI für Airlock startet nur durch Abläufe.")
+                raw=set_room_music_entry(raw,"Airlock",False)
+                after=parse_document(raw)
+                changed=next(r for r in after.rooms if r.name=="Airlock")
+                assert changed==replace(room,music_start_on_entry=False)
+                assert replace(after,rooms=before.rooms)==before
+                assert "startMusic(EvacuationTheme);" not in scummc_room_source(changed)
+                assert 'sound EvacuationTheme = "EvacuationTheme.soun";' in scummc_room_source(changed)
+                print("Airlock MIDI remains assigned for scene cues but no longer starts on room entry.",flush=True)
+            elif stage=="intro-delay":
                 # Real native playback showed the initial text was absent.
                 # Give room entry / palette / music startup time to settle.
                 choose_room("Control");select(p,"room-cue-select","Notfallmeldung")

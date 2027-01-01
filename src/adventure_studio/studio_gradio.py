@@ -865,6 +865,17 @@ def make_app():
         except (ValueError, OSError) as error:
             raise gr.Error(str(error)) from error
 
+    def native_midi_entry(raw, room, automatic):
+        from .studio_sequences import set_room_music_entry
+        if raw is None:
+            raise gr.Error("Bitte zuerst ein Projekt und einen Musikraum wählen.")
+        try:
+            updated = set_room_music_entry(raw, room, automatic)
+            mode = "beim Betreten" if automatic else "nur durch Abläufe"
+            return updated, f"MIDI für {room} startet {mode}."
+        except ValueError as error:
+            raise gr.Error(str(error)) from error
+
     def native_sound_import(raw, room, sound_id, file_path):
         if raw is None or not file_path:
             raise gr.Error("Bitte zuerst ein Projekt und eine VOC-Datei wählen")
@@ -2172,6 +2183,10 @@ def make_app():
                 native_music_id = gr.Textbox(label="Musik-ID", value="RoomTheme")
                 native_music_add = gr.Button("MIDI dem Raum zuweisen")
                 native_music_layer = gr.Button("Als zusätzliches Musikstück speichern", elem_id="native-music-layer")
+            gr.Markdown("Zugewiesene Raummusik im gewählten Raum automatisch starten oder nur gezielt aus einer Interaktion/Regie verwenden. Das MIDI-Stück bleibt zugewiesen.")
+            with gr.Row():
+                midi_entry_manual = gr.Button("MIDI nur durch Abläufe starten", elem_id="native-midi-entry-manual")
+                midi_entry_auto = gr.Button("MIDI beim Betreten starten", elem_id="native-midi-entry-auto")
             with gr.Row():
                 native_music_group_name = gr.Textbox(label="Name der Musikgruppe", placeholder="z. B. Alarmmusik",
                                                      elem_id="native-music-group-name")
@@ -3772,6 +3787,11 @@ def make_app():
         native_music_layer.click(native_music_import_layer,
                                  [native_state, native_room, native_music_id, native_music_file],
                                  [native_state, *native_outputs, native_report])
+        midi_entry_manual.click(lambda raw, room: native_midi_entry(raw, room, False),
+                                [native_state, native_room], [native_state, native_report])
+        midi_entry_auto.click(lambda raw, room: native_midi_entry(raw, room, True),
+                              [native_state, native_room], [native_state, native_report])
+
         def native_music_group_create(raw, label):
             if raw is None:
                 raise gr.Error("Bitte zuerst ein Studio-Projekt öffnen.")

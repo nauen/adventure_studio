@@ -46,7 +46,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: Notfall auf Station 7
-          run-id: 53122065987
+          run-id: 53124956473
           github-token: ${{ github.token }}
           path: /tmp/station-story-checkpoint
       - name: Install release-pinned local voice models
@@ -70,8 +70,8 @@ jobs:
           (cd examples/station_chapter/audio && sha256sum -c original-music.sha256)
           checkpoint=$(find /tmp/station-story-checkpoint -name notfall-station-7.studio.json -print -quit)
           test -n "$checkpoint"
-          echo "ac730da8fc76c5e277c4dbfea94a21f0b13aac722516c005af7f2e1aab4cc9fa  $checkpoint" | sha256sum -c
-          python tests/author_station_narrative.py "$checkpoint" /tmp/station-export examples/station_chapter/audio intro-delay
+          echo "d455bf1a7ae656ce671f418d08ba0da62b37431d867c8a2f2123f367d65bf19f  $checkpoint" | sha256sum -c
+          python tests/author_station_narrative.py "$checkpoint" /tmp/station-export examples/station_chapter/audio midi-entry
       - name: Upload the exact normal Studio export
         uses: actions/upload-artifact@v4
         with:
