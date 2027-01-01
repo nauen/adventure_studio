@@ -1199,20 +1199,49 @@ Git, Internet und für Compiler-Abhängigkeiten sudo. Kein Offline- oder
 universeller Installer. Aktuelle technische Qualifikation und kreativer
 Gesamtvergleich bleiben getrennt.
 
-**Nächstes zusammenhängendes Qualitäts-/Autorenpaket – Der verschwundene Professor.**
-Die drei Ermittlungswege und zwei Entscheidungen sind technisch real.
-Der konkrete Spielvergleich der Originalkapitel zeigt aber, dass die
-Entscheidung im Labor noch eine knappe Reaktion auf zwei anklickbare
-Objekte ist; in den tatsächlichen Dialogen bleiben Kommission, Motivation
-und Konsequenz nur allgemein beschrieben. Die Hinweise der drei Wege
-sollen unterscheidbare Erkenntnisse über die Personen und ihre
-Interessen liefern. Im normalen Studio die beiden Positionen im Labor
-dramaturgisch verständlich machen und die Entscheidung mit einer
-sichtbaren und hörbaren Konsequenz inszenieren, ohne die drei bestehenden
-Ermittlungswege oder beiden Enden zu verlieren. Den tatsächlichen
-Autorenworkflow und die beiden Auswirkungen als zusammenhängendes
-Spielpaket abnehmen; nur eine dabei nachweisbare fehlende Studio-
-Autorenfunktion ergänzen. Ungeführten Ersttest separat halten.
+**Abgenommen: Professor – unterscheidbare Ermittlungen, menschliche
+Entscheidungsfolgen und native Vollbildeinstellungen (#1080).**
+Drei verschiedene Hinweise und die zwei Positionen im Labor sind im normalen
+Studio als sieben Regieblöcke inszeniert und um zehn gesprochene Zeilen
+erweitert. Die 30 tatsächlichen lokalen Sprachaufnahmen, ursprünglichen
+Räume, Figuren, Musikstücke, Inventarregeln und beiden Enden bleiben erhalten.
+Zwei Original-PNGs wurden im Studio als deckende 320×200-Einstellungen
+geprüft, jeweils in den 199 stabilen, bereits gemalten Raumfarben; dadurch
+bleiben die nativen COST-Farbplätze frei. Der Export schaltet für eine
+deckende Vollbildeinstellung den gesamten nativen Bildschirm ein und stellt
+anschließend das bisherige Spielfeld und seine Verben wieder her.
+[Normaler Regie-/Rollenworkflow](https://github.com/nauen/adventure_studio/actions/runs/53202482774/artifacts/18426494152),
+[geprüfter Bildimport](https://github.com/nauen/adventure_studio/actions/runs/53205877726/artifacts/18427773599),
+[exakter Studio-Reexport](https://github.com/nauen/adventure_studio/actions/runs/53208683996/job/164772411731)
+und [vollständiger nativer Abnahmelauf](https://github.com/nauen/adventure_studio/actions/runs/53208683996)
+für `bb8cce41181159d04dbe98e74ce7e0116960791a`. In unverändertem ScummVM:
+[Archivweg, beide Enden aus demselben Spielstand](https://github.com/nauen/adventure_studio/actions/runs/53208683996/artifacts/18428613339),
+[Fotoweg](https://github.com/nauen/adventure_studio/actions/runs/53208683996/artifacts/18430095038),
+[Notizbuchweg](https://github.com/nauen/adventure_studio/actions/runs/53208683996/artifacts/18428914306).
+Alle zehn neuen Stimmen über die drei Wege im tatsächlichen Spiel
+nachgewiesen; beide Schlussbilder stimmen in allen gemessenen Bildpunkten
+einschließlich der unteren 56 Zeilen mit der gewählten Originaleinstellung
+überein. [Aktuelles Professor-Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53208683996/artifacts/18429541721),
+Projekt-SHA256 `d8d67c885bdee7385c8b108c3db4b36dd52c62ac95a52cbba0720b6e0147904c`,
+Spiel-ZIP-SHA256 `2d13e586a78f00594a5d83c8998a9a37e6773d03ede9889c499310506016deae`.
+Die gemeinsame geprüfte Releasekandidaten-Distribution bleibt #1079;
+dies ist eine jüngere individuelle Autorenfassung, kein neuer Gesamtvergleich.
+
+**Nächstes zusammenhängendes Qualitäts-/Autorenpaket – Sternzeichen:
+eigenständig erstelltes, vollständiges mehrraumiges Originaladventure.**
+Das im normalen Studio aus einer neuen Story angelegte Zweiraumspiel ist
+abgenommen; es besitzt jedoch noch keine verwobene Mehrraum-Ermittlung mit
+mehreren handelnden Figuren und Rückwegen. Aus dem exakt abgenommenen
+editierbaren Projekt ein zusammenhängendes Kapitel mit mindestens vier
+eigenen, sinnvoll verbundenen Räumen, einer zusätzlichen wirklichen
+Originalfigur mit Lauf-/Aktionsanimationen, einer über mehrere Räume
+verteilten Rätsel- und Dialogkette, hörbarer Inszenierung und einem
+spielerisch begründeten Abschluss gestalten. Bestehende normale
+Autorenwerkzeuge verwenden; nur eine dabei konkret blockierende
+Autorenaufgabe korrigieren. Normales Speichern, erneutes Bearbeiten,
+Exportieren und tatsächliches Spielen des Kapitels bis zum Ende
+abnehmen. Keine generierte Hintertür und keine neuen Varianten um ihrer
+selbst willen. Der ungeführte Ersttest bleibt separat offen.
 
 **Gesamtprodukt: vom neuen Projekt zum gleichwertig
 gestalteten mehrraumigen Adventure.** Die drei Originalkapitel als konkrete

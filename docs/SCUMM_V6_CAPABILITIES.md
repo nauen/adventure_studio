@@ -168,6 +168,20 @@ die bereits vorhandene native Position. Eine gewollte Story-Position
 bleibt änderbar. [Normaler Wheel-Studio-Export](https://github.com/nauen/adventure_studio/actions/runs/53196814382/job/164734714685),
 [vollständiger nativer Spieltest](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18424843600).
 
+**Gesprochene Regieblöcke und echte temporäre Vollbildeinstellungen (#1080):**
+Sieben regulär übernommene Regieblöcke mit Figurenwendungen,
+zehn neuen gesprochenen Zeilen und zwei deckenden Original-PNGs
+(320×200, je 199 stabile gemalte Farben). Unveränderte bestehende
+Costumes und 30 lokale Sprachaufnahmen. [Normale Studio-Autorenabnahme](https://github.com/nauen/adventure_studio/actions/runs/53205877726/artifacts/18427773599),
+[Reexport auf Desktop und Mobil](https://github.com/nauen/adventure_studio/actions/runs/53208683996/job/164772411731).
+Die native Hauptspielfeld-Clippinggrenze wird für die Vollbildeinstellung
+temporär auf 200 Zeilen erweitert; normale kleinere Einblendungen behalten
+ihren bisherigen Ausgabebereich. [Unverändertes ScummVM: beide Enden und
+tatsächliche Stimmen](https://github.com/nauen/adventure_studio/actions/runs/53208683996/artifacts/18428613339),
+[alle drei Ermittlungswege](https://github.com/nauen/adventure_studio/actions/runs/53208683996).
+Alle gemessenen Originalbildpunkte einschließlich der unteren 56 Zeilen
+stimmen mit dem jeweiligen Schlussbild überein.
+
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 
