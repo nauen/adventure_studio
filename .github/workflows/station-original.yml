@@ -7,6 +7,7 @@ on:
       - 'src/adventure_studio/**'
       - 'tests/author_station_chapter.py'
       - 'tests/finish_station_chapter.py'
+      - 'tests/repair_station_coolant.py'
       - 'tests/play_station_chapter.py'
       - '.github/workflows/station-original.yml'
   workflow_dispatch:
@@ -14,7 +15,66 @@ permissions:
   contents: read
   actions: read
 jobs:
+  author:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ordinary authoring dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install bison flex xsltproc libglib2.0-dev
+          pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - name: Build pinned SCUMM v6 compiler
+        run: |
+          git clone https://github.com/AlbanBedel/scummc.git /tmp/scummc-upstream
+          cd /tmp/scummc-upstream
+          git checkout 2f61ce0f7b5051e920876dc4b71935dc99f38fff
+          sed -i 's@$(SRCDIR)/man/%.xml@$(SRCDIR)/man/tools/%.xml@g; s@$(SRCDIR)/man/header.xslt@$(SRCDIR)/man/tools/header.xslt@g' Makefile.target
+          ./configure
+          make -j2
+          make -C examples/road
+      - name: Retrieve exact previous Studio-authored project
+        uses: actions/download-artifact@v4
+        with:
+          name: Notfall auf Station 7
+          run-id: 53110488208
+          github-token: ${{ github.token }}
+          path: /tmp/station-before
+      - name: Clear observed native overlap through normal painted-object authoring
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /tmp/scummc-upstream
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..60}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          source=$(find /tmp/station-before -name notfall-station-7.studio.json -print -quit)
+          test -n "$source"
+          echo "4810035f800ac111e0e7df9c10440b4ff2c09bf50ab57e2d97082bfe41dc9dc8  $source" | sha256sum -c
+          (cd examples/station_chapter && sha256sum -c authoring-inputs.sha256)
+          python tests/repair_station_coolant.py "$source" /tmp/station-export
+      - name: Retain the exact ordinary Studio export
+        uses: actions/upload-artifact@v4
+        with:
+          name: Notfall auf Station 7
+          path: |
+            /tmp/station-export/notfall-station-7.studio.json
+            /tmp/station-export/notfall-station-7.zip
+      - name: Retain normal authoring correction proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Station 7 Studio-Freistellung
+          path: |
+            /tmp/station-export/*.png
+            /tmp/studio.log
+          if-no-files-found: warn
   native:
+    needs: author
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -27,12 +87,10 @@ jobs:
           sudo apt-get update
           sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
           pip install -e '.[studio]' 'Pillow>=10,<13' numpy
-      - name: Retrieve exact prior browser-authored and mobile-identical export
+      - name: Retrieve corrected actual browser-authored and mobile-identical export from this run
         uses: actions/download-artifact@v4
         with:
           name: Notfall auf Station 7
-          run-id: 53110488208
-          github-token: ${{ github.token }}
           path: /tmp/station-game
       - name: Native gameplay, original art, simultaneous movement, timed hatch, both evacuation paths
         env:
@@ -42,8 +100,6 @@ jobs:
           project=$(find /tmp/station-game -name notfall-station-7.studio.json -print -quit)
           test -n "$archive"
           test -n "$project"
-          echo "5fed3197478ddbf933d37954354d38ff725b67506e52537449056a23c081b70f  $archive" | sha256sum -c
-          echo "4810035f800ac111e0e7df9c10440b4ff2c09bf50ab57e2d97082bfe41dc9dc8  $project" | sha256sum -c
           mkdir -p /tmp/station-play
           sha256sum "$archive" "$project" | tee /tmp/station-play/studio-export-sha256.txt
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_station_chapter.py "$archive" /tmp/station-play both
