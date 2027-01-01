@@ -975,24 +975,58 @@ reguläres Spielende. Originalgrafik erhalten. Projekt-SHA256
 Spiel-ZIP `a0bc9834020a6b663c0adb21347e8a4161b076ab9470fd70b31c69dba750a5bd`.
 Kein unabhängiger ungeführter Ersttest oder künstlerischer Gesamtvergleich.
 
-**Nächstes Paket – KI-Story-Regie für einen zusammenhängenden
-Spielentwurf ausbauen (Phase 4).** Der aktuell belegte KI-Weg ändert
-und überprüft einzelne Entitäten (4-KI). Ein Vorschlag kann aber
-ausschließlich put/delete für Entities enthalten; der bestehende
-Story-Compiler verlangt ein gültiges Start- und Endziel, und der
-normale manuelle Editor kann das Ziel ändern. Der KI-Vorschlag kann
-hingegen weder Startszene noch Spielziel als Teil derselben geprüften
-und auswählbaren Änderung anlegen oder umstellen. Damit ist der
-normale Weg von einer Spielidee zu einem zusammenhängenden
-mehrraumigen, lösbaren Entwurf ohne zusätzliche Handarbeit blockiert.
-Die vorhandene Vorschau, Selektion, Solverprüfung und Übernahme
-gemeinsam erweitern, nicht einen neuen Chat oder Skriptgenerator
-bauen. Eine konkrete zusammenhängende Story aus einem normalen
-KI-Entwurf prüfen, gezielt übernehmen, mit den bestehenden
-Autorenwerkzeugen gestalten, speichern, wieder öffnen, exportieren
-und im unveränderten ScummVM spielen. Vorhandene native Bilder und
-Regie nicht still verlieren. Ein reproduzierbarer importierter
-Anbietervorschlag genügt; kein kostenpflichtiger Live-Aufruf erforderlich.
+**Autorenpaket – zusammenhängender KI-Spielentwurf (#1074, abgenommen).**
+Die normale KI-Story-Regie kann mit typisierten, separat auswähl- und
+bearbeitbaren Operationen die Startszene und das Spielziel gemeinsam mit
+neuen Entitäten ändern. Die bestehende Solver- und Vorschauprüfung
+verhindert eine unlösbare Teilauswahl; die aktuelle native Komposition
+prüft einen Zielwechsel vor der Übernahme und erneut beim Bestätigen.
+Ein bereits inszeniertes Ende darf nicht still verschwinden.
+
+[Die Funkwache – Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53168182579/artifacts/18413491127)
+· [Autorenschritte und Bildvorschauen](https://github.com/nauen/adventure_studio/actions/runs/53166089150/artifacts/18413440414)
+· [ScummVM-Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53168182579/artifacts/18413661013).
+Ein konkreter importierter KI-Vorschlag wurde im [normalen Studio](https://github.com/nauen/adventure_studio/actions/runs/53166089150/job/164637594177)
+aus dem abgenommenen Logbuch-Projekt geprüft, selektiv geändert, übernommen
+und gespeichert: neuer Start, Wachschlüssel, Rückweg und Kurszettel als
+Belohnung der Hafenkarte vor dem neuen Funkruf-Spielziel. Originalkulisse,
+beide Übergänge, bemalte Tür- und Funkgerätzustände, Inventarbilder,
+Laufbereiche, Untertitel und Originalton wurden mit regulären Studio-Werkzeugen
+authoriert. Neue unbemalte Story-Räume übernehmen die kompatible vorhandene
+Kunstpalette auch nach erweitertem Inventar; die alten Bildpixel, Palettenplätze,
+Figuren und Stimmen bleiben erhalten. [Gezielte Modelltests](https://github.com/nauen/adventure_studio/actions/runs/53168182579/job/164643935619).
+Im anschließenden visuellen Review zeigte der von ScummC übernommene
+V1/V2-Inversiris-Standard nach dem Rückweg die letzten acht Zeilen des
+vorherigen Raums. Der gemeinsame Exportstandard verwendet jetzt die bereits
+belegte native V6-Pixelblende; individuell gesetzte Übergänge bleiben
+unverändert. [Reexport des exakt gleichen gespeicherten Projekts auf
+Desktop und 430 px](https://github.com/nauen/adventure_studio/actions/runs/53168182579/job/164644146925) ist bytegleich.
+[Stock-ScummVM-Gesamtlauf](https://github.com/nauen/adventure_studio/actions/runs/53168182579/job/164645055259): Wachschlüssel vor Ausgang,
+Fenna-Stimme und Schlüsselerhalt, Truhe, Logbuch, Kartenvergleich und neuer
+Kurszettel, Rückweg und grünes Funkgerät mit lesbarer Schlusszeile
+(906 Pixel), reguläres Ende. Alle acht unteren Bildzeilen zeigen bei
+der Schlussreaktion wieder das eigene Gemälde (100 % RGB-Treffer).
+Projekt-SHA256 `1e32c73ff08f77fde88543ade23fb188ee2bb91699b4122115b092c3efce7f1c`;
+Spiel-ZIP `cd6946168365d6b3fa5de083a863e5b6275ce5fcd608987a4a659d3c20c04d57`.
+Kein bezahlter Live-Anbieteraufruf oder unabhängiger ungeführter Ersttest
+behauptet. Das Signalfinale #1073 bleibt als getrenntes Beispiel erhalten.
+
+**Nächstes Paket – KI-Bildauftrag und geprüfte Raumressource (Phase 4).**
+Der Story-Compiler bietet eine Bildprovider-Schnittstelle, verwendet aber
+standardmäßig technische Platzhalter; die KI-Story-Regie kennt AssetRef,
+kann dessen tatsächliche Ressource noch nicht im normalen Workflow prüfen
+und binden. Die Autorenabnahme musste Originalbildaufträge und Zuordnung
+außerhalb des Studios vorbereiten. Einen konkreten storygetriebenen
+Bildauftrag für eine neue Szene aus Titel, Beschreibung, Rolle und nativen
+Zielmaßen im normalen Studio erstellen, die tatsächliche Originalgrafik
+als Anbieterergebnis zuordnen, mit der vorhandenen Bildvorschau prüfen,
+freigegebenen Inhalt und Herkunft dauerhaft mit dem Raum verbinden.
+Vorhandene Grafiken nicht still überschreiben; fehlende oder abweichende
+Ressourcen klar melden. Reguläres Studio-Speichern, Wiederöffnung,
+Export und spielbarer Weg mit tatsächlich eingebundener Originalgrafik
+belegen. Den vorhandenen Import und die Bildprovider-Grenze nutzen,
+kein neuer Bildeditor, keine automatische Netzwerkanfrage beim Build;
+keine ComfyUI-/RunComfy-Verbindung ohne bereitgestellten Workflow.
 
 **Gesamtprodukt: vom neuen Projekt zum gleichwertig
 gestalteten mehrraumigen Adventure.** Die drei Originalkapitel als konkrete

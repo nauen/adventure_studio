@@ -17,6 +17,7 @@ stehen getrennt davon noch aus.
 **Vom leeren Studio-Projekt zum spielbaren Autorenbeispiel:**
 [Die letzte Nachtwache – Autorenweg und aktueller Export](docs/PROJECT_STATUS.md#die-letzte-nachtwache-autorenbeispiel).
 Dieses kleinere Beispiel belegt den normalen Autorenweg und ist kein viertes Referenzspiel.
+[Die Funkwache – zusammenhängender KI-Entwurf mit Originalgrafik](examples/ai_story_chapter/README.md) zeigt den geprüften Weg vom Vorschlag bis zum gespielten Export.
 
 **Documentation:** [Start here – thematic documentation index](docs/scumm-v6-reference/DOCUMENTATION_INDEX.md)
 (German). Find source audits, the room/export contract, the canonical
@@ -258,7 +259,8 @@ Optional kann das Studio daraus über die OpenAI Responses API strukturierte
 Story-Operationen erzeugen. Die KI schreibt **keinen** SCUMM-/Python-Code und
 verändert die Story nicht direkt: Ein typisierter JSON-Parser, der Story-Solver,
 die Konsolidierung und der SCUMM-Adapter prüfen den Vorschlag. Die Vorschau
-zeigt alte und neue Werte. Wähle die gewünschten Punkte aus, korrigiere bei
+zeigt alte und neue Werte, einschließlich Startszene und Spielziel eines
+zusammenhängenden Entwurfs. Wähle die gewünschten Punkte aus, korrigiere bei
 Bedarf einen Feldwert und klicke **Auswahl prüfen**. Erst **Geprüfte Auswahl
 übernehmen** ändert das Projekt. Nicht gewählte Punkte bleiben unverändert;
 **KI-Entwurf verwerfen** lässt die Story unverändert. Nach einer Änderung am
