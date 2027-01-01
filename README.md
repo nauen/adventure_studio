@@ -17,7 +17,7 @@ stehen getrennt davon noch aus.
 **Vom leeren Studio-Projekt zum spielbaren Autorenbeispiel:**
 [Die letzte Nachtwache – Autorenweg und aktueller Export](docs/PROJECT_STATUS.md#die-letzte-nachtwache-autorenbeispiel).
 Dieses kleinere Beispiel belegt den normalen Autorenweg und ist kein viertes Referenzspiel.
-[Die Funkwache – zusammenhängender KI-Entwurf mit Originalgrafik](examples/ai_story_chapter/README.md) zeigt den geprüften Weg vom Vorschlag bis zum gespielten Export.
+[Die Funkwache – zusammenhängender KI-Entwurf mit Originalgrafik](examples/ai_story_chapter/README.md) zeigt den geprüften Weg vom Vorschlag bis zum gespielten Export. [Das Funkarchiv](examples/story_scene_asset/README.md) erweitert den Weg um einen Studio-Bildauftrag und die freigegebene Original-Raumressource.
 
 **Documentation:** [Start here – thematic documentation index](docs/scumm-v6-reference/DOCUMENTATION_INDEX.md)
 (German). Find source audits, the room/export contract, the canonical

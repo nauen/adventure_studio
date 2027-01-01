@@ -1,0 +1,9 @@
+{
+  "operations": [
+    {"op":"put","kind":"scene","entity":{"id":"SignalArchiv","chapter_id":"ChapterDieLetzteNachtwache","title":"Funkarchiv","description":"Das Funkarchiv ist der Nebenraum der sturmumtosten Funkwache. Historischer, warm beleuchteter Raum mit Holzbohlen, hohen dunklen Regalen und Seekarten. Links eine offene Verbindungstür zurück zur Funkwache, gut sichtbar. Gleich daneben steht ein Schreibtisch mit einer kleinen freiliegenden Stelle für die abrufbare Rufzeichenkarte; sie liegt bei x144/y88, vollständig oberhalb der Bedienleiste. Deutlich begehbarer Vordergrund, alle bedeutsamen Dinge oberhalb y144; der breite Raum setzt sich rechts in Archivregalen fort."}},
+    {"op":"put","kind":"puzzle","entity":{"id":"ArchivWeg","title":"Zum Funkarchiv","scene_id":"WatchHut","requires":[],"opens_scene_id":"SignalArchiv"}},
+    {"op":"put","kind":"item","entity":{"id":"ItemCallCard","name":"Rufzeichenkarte","description":"Die amtliche Kennung der Faehre. Ohne Rufzeichen und sicheren Kurs laesst sich die Warnung nicht absetzen.","scene_id":"SignalArchiv","role":"pickup"}},
+    {"op":"put","kind":"placement","entity":{"item_id":"ItemCallCard","x":144,"y":88}},
+    {"op":"put","kind":"puzzle","entity":{"id":"Funkruf","scene_id":"WatchHut","requires":["ItemCourseSlip","ItemCallCard"],"opens_scene_id":null,"target_label":"Funkgeraet","target_description":"Zum Funken braucht Mara den sicheren Kurs von der Hafenkarte und das Rufzeichen aus dem Funkarchiv.","title":"Funkmeldung gesendet. Die Faehre bestaetigt den sicheren Kurs."}}
+  ]
+}

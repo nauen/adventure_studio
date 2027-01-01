@@ -47,8 +47,12 @@ def assess_export(story: Story) -> ExportCompatibility:
         issues.append(ExportBlocker(code, kind, id_, target, reason))
 
     for asset in story.assets:
-        block("ASSET_REFERENCE_UNSUPPORTED", "asset", asset.id,
-              "Versioned asset references are not supported by the current SCUMM adapter")
+        if (asset.target_kind, asset.asset_kind)==("scene","background"):
+            block("ASSET_BACKGROUND_REQUIRED", "asset", asset.id,
+                  "Das freigegebene Raumbild benötigt das gemeinsame Studio-Projekt; die einzelne Story enthält keine Bilddaten.")
+        else:
+            block("ASSET_REFERENCE_UNSUPPORTED", "asset", asset.id,
+                  "Versioned asset references are not supported by the current SCUMM adapter")
 
     if not 1 <= len(story.scenes) <= MAX_PROJECT_ROOMS:
         block("ROOM_GRAPH_EXPORT_UNSUPPORTED", "story", story.starting_scene_id,

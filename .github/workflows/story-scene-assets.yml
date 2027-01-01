@@ -1,0 +1,72 @@
+name: Story-driven original room image
+on:
+  push:
+    branches: [plan/story-scene-assets]
+    paths:
+      - 'src/adventure_studio/**'
+      - 'tests/test_story_scene_assets.py'
+      - 'tests/author_story_scene_asset.py'
+      - 'tests/adopt_story_scene_asset.py'
+      - 'tests/play_story_scene_asset.py'
+      - 'tests/play_station_narrative.py'
+      - 'examples/story_scene_asset/**'
+      - '.github/workflows/story-scene-assets.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13'
+      - run: |
+          python -m unittest discover -s tests -p test_story_scene_assets.py
+          python -m unittest discover -s tests -p test_studio_project.py
+          python -m unittest discover -s tests -p test_story_v4.py
+          python -m unittest discover -s tests -p test_studio_ai_review.py
+  native:
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged stock interpreter
+        run: |
+          sudo apt-get update
+          sudo apt-get -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          pip install -e '.[studio]' 'Pillow>=10,<13' numpy
+      - uses: actions/download-artifact@v4
+        with:
+          name: Funkarchiv Spiel und editierbares Studio-Projekt
+          run-id: 53173400842
+          github-token: ${{ github.token }}
+          path: /tmp/scene-game
+      - name: Play the bound original room and required call-sign puzzle
+        env:
+          PYTHONPATH: src:.
+        run: |
+          mkdir -p /tmp/scene-play
+          sha256sum /tmp/scene-game/funkarchiv.zip /tmp/scene-game/funkarchiv.studio.json | tee /tmp/scene-play/studio-export-sha256.txt
+          echo "715010be414df33b6a28cc29447814c9bd1e3307245ca4b02490f06f4d0d3ea6  /tmp/scene-game/funkarchiv.zip" | sha256sum -c
+          echo "2d0b1266ba8fc93ed8c30a23852d6d7200104f06bfc9f33a29d9789caa9e759b  /tmp/scene-game/funkarchiv.studio.json" | sha256sum -c
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_story_scene_asset.py /tmp/scene-game/funkarchiv.zip /tmp/scene-play
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Funkarchiv tatsächliches Spiel in ScummVM
+          path: |
+            /tmp/scene-play/completed.json
+            /tmp/scene-play/studio-export-sha256.txt
+            /tmp/scene-play/*.png
+            /tmp/scene-play/*.wav
+            /tmp/scene-play/scummvm.log
+          if-no-files-found: warn

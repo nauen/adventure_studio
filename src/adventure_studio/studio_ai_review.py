@@ -134,7 +134,8 @@ def checked_proposal(raw, review, selected, checked):
 def validate_linked_review(proposal, native_raw, linked):
     """The selected Story must still compose with an already authored native layer."""
     if linked and native_raw and (proposal.edit.report.starting_scene_change or
-                                  proposal.edit.report.final_goal_change):
+                                  proposal.edit.report.final_goal_change or
+                                  any(c.kind == 'asset' for c in proposal.edit.report.changes)):
         from .studio_sequences import compose_story_project
         compose_story_project(proposal.edit.story_json, native_raw)
     return proposal

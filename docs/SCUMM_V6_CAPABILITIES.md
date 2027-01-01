@@ -124,6 +124,14 @@ und [ScummVM-Gesamtlauf der Funkwache](https://github.com/nauen/adventure_studio
 neuer tragbarer Rätselbelohnung, Rückweg, Originalgrafik, Stimme und Spielziel.
 Der korrigierte native Standardübergang zeigt auch die unteren acht Bildzeilen
 nach dem Rückweg korrekt.
+**Story-Bildauftrag und freigegebene Raumressource (#1075):** [Reguläres
+Studio](https://github.com/nauen/adventure_studio/actions/runs/53173400842/job/164660728170) prüft das aus dem
+[tatsächlichen Story-Bildauftrag](https://github.com/nauen/adventure_studio/actions/runs/53171044225/job/164653288674) erzeugte
+Original-PNG, zeigt den sichtbaren Spielbereich, übernimmt die tatsächliche
+Raumgrafik mit Herkunft und Inhaltshash, speichert und öffnet erneut.
+[Unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53175528421/job/164667420350) belegt den tatsächlich gemalten
+Archivraum, die sichtbare Rufzeichenkarte, den Rückweg und das Ende erst
+mit beiden tragbaren Hinweisen. Alte Räume, Ton und Stimme erhalten.
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 
