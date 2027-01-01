@@ -12,7 +12,7 @@ from play_station_narrative import ArtWitness,LEFT,TOP,W,H
 from play_lighthouse_chapter import recorded_voice
 from professor_audio_witness import assert_source,RATE,FRAME
 
-def play(archive,output,logbook=False,reward=False):
+def play(archive,output,logbook=False,reward=False,finale=False):
     output.mkdir(parents=True,exist_ok=True)
     data=output/"game";data.mkdir()
     with ZipFile(archive) as z:
@@ -28,11 +28,15 @@ def play(archive,output,logbook=False,reward=False):
     assert (start.name,goal.name)==("StartKai","GoalKajute")
     assert start.authored_background and goal.authored_background and model.ego_costume=="MaraOriginal"
     assert w.actors["SpeakerFenna"].costume=="FennaOriginal" and w.actors["SpeakerFenna"].talk_hotspot=="Fenna"
-    targets=voice_targets(raw);assert len(targets)==1 and targets[0].sound_id
+    targets=voice_targets(raw)
+    assert len(targets)==(3 if finale else 1) and all(t.sound_id for t in targets)
+    finale_voices=tuple(t for t in targets if t.id.startswith("sequence:"))
+    intro=next(t for t in targets if not t.id.startswith("sequence:"))
+    if finale:assert len(finale_voices)==2 and all(t.role=="SpeakerFenna" for t in finale_voices)
     key=next(h for h in start.hotspots if h.pickup)
     assert key.id=="ItemSchluessel"
     door=next(h for h in start.hotspots if h.exit_destination==goal.name)
-    sounds={a.id:a.voc for a in model.sound_assets};voc=sounds[targets[0].sound_id]
+    sounds={a.id:a.voc for a in model.sound_assets};voc=sounds[intro.sound_id]
     pcm=output/"audio.pcm";result={"passed":False}
     def at(xy):return LEFT+2*xy[0],TOP+2*xy[1]
     def click(xy):_click(*at(xy));time.sleep(.32)
@@ -240,6 +244,7 @@ def play(archive,output,logbook=False,reward=False):
                     left=w.camera(home,START);assert left is not None
                     assert w.object_state(home,chart,1,left)
                     # Compare the portable book against the actual painted chart.
+                    finale_audio_start=mark()
                     click((108,160));click(point);click(w.target(chart,left))
                     def harbor_caption(frame):
                         world=w.back[START]
@@ -273,6 +278,46 @@ def play(archive,output,logbook=False,reward=False):
                     assert finish is not None,"No actual resolved chart image and readable final payoff"
                     assert w.slot(finish,book) is not None
                     result["portable_reward_used_at_linked_goal"]=True
+                    if finale:
+                        lamp,ferry="SignalLamp","FerrySignal"
+                        pattern=[];gestures=set();reply=False;best_caption=0
+                        deadline=time.monotonic()+35
+                        while time.monotonic()<deadline and process.poll() is None:
+                            frame=grab("schlussregie-sample")
+                            _,left,_=harbor_caption(frame)
+                            if left is not None:
+                                for state in (1,2):
+                                    if w.object_state(frame,lamp,state,left):
+                                        if not pattern or pattern[-1]!=state:
+                                            pattern.append(state)
+                                            grab(f"warnlicht-{len(pattern)}-zustand-{state}")
+                                        break
+                                actor=w.actor(frame,"SpeakerFenna",left,goal=211)
+                                if actor and actor["frame"] in {f"Bild0_{i}" for i in (8,9,10,11,12,24,25,26)}:
+                                    if actor["frame"] not in gestures:
+                                        gestures.add(actor["frame"])
+                                        grab(f"fenna-schlussgeste-{actor['frame']}")
+                                if w.object_state(frame,ferry,2,left):
+                                    if not reply:grab("faehre-antwortet")
+                                    reply=True
+                                    top=frame[:72]
+                                    warm=(w.close(top,np.array((243,219,183)),10) |
+                                          w.close(top,np.array((255,226,166)),10))
+                                    count=int(np.count_nonzero(warm&~w.close(top,w.back[START][:72,left:left+320],18)))
+                                    if count>best_caption:
+                                        best_caption=count
+                                        Image.fromarray(frame.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-fenna-schlusswort.png")
+                            time.sleep(.12)
+                        result.update({"signal_lamp_states":pattern,"fenna_gesture_frames":sorted(gestures),
+                                       "ferry_signal_visible":reply,"finale_caption_pixels":best_caption})
+                        assert pattern==[1,2,1,2,1],pattern
+                        assert any(f"Bild0_{i}" in gestures for i in (8,9,10,11,12)) and any(f"Bild0_{i}" in gestures for i in (24,25,26)),gestures
+                        assert reply and best_caption>100,("Ferry reply or final line not visible",reply,best_caption)
+                        finale_audio=read(finale_audio_start,mark());retain("fenna-finale",finale_audio)
+                        matches={t.text:bool(recorded_voice(sounds[t.sound_id],finale_audio)) for t in finale_voices}
+                        result["finale_voices_matched"]=matches
+                        assert all(matches.values()),matches
+                        assert process.poll() is not None, "Actual authored finale did not reach its protected end"
                 # Existing terminal native EndGame yields a clean interpreter
                 # exit after the caption, rather than an entry-room ending.
                 process.wait(timeout=20)
@@ -289,4 +334,4 @@ def play(archive,output,logbook=False,reward=False):
 START,GOAL="StartKai","GoalKajute"
 if __name__=="__main__":
     mode=sys.argv[3] if len(sys.argv)>3 else ""
-    play(Path(sys.argv[1]),Path(sys.argv[2]),mode in ("logbook","reward"),mode=="reward")
+    play(Path(sys.argv[1]),Path(sys.argv[2]),mode in ("logbook","reward","finale"),mode in ("reward","finale"),mode=="finale")

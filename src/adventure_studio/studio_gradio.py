@@ -7471,7 +7471,11 @@ def make_app():
             data = dict(zip(variant_outputs, result))
             identity = data[native_sequence]["value"]
             choices = data[native_step]["choices"]
-            number = None if not choices else choices[-1][1] if number is None else number
+            if number is None and choices:
+                sequence=next((seq for seq in parse_document(data[native_state]).interaction_sequences
+                               if seq.story_finale and identity==f"{seq.room}|{seq.hotspot_id}|{seq.verb}"),None)
+                number=choices[-2][1] if sequence and len(choices)>1 else choices[-1][1]
+            number = None if not choices else number
             data[native_step] = gr.update(choices=choices, value=number)
             data.update(zip(step_form, native_step_update(data[native_state], identity, number)))
             return data
@@ -9499,19 +9503,24 @@ def make_app():
                 updated=promote_story_finale(raw)
                 finale=next(item for item in parse_document(updated).interaction_sequences if item.story_finale)
                 identity=f"{finale.room}|{finale.hotspot_id}|{finale.verb}"
-                return (updated,*native_selectors(updated,selected_room=finale.room,selected_sequence=identity,selected_hotspot=finale.hotspot_id),
+                result=(updated,*native_selectors(updated,selected_room=finale.room,selected_sequence=identity,selected_hotspot=finale.hotspot_id),
                         "Story-Spielende als Schlussregie übernommen. Spielende bleibt letzter Schritt.")
+                return publish_condition(publish_action(result,0),finale.room)
             except ValueError as error:
                 raise gr.Error(str(error)) from error
         def reset_finale(story,raw):
             if not raw: raise gr.Error("Bitte zuerst ein Story-Projekt übernehmen.")
             try:
                 updated=reset_story_finale(story,raw)
-                return (updated,*native_selectors(updated),"Ursprüngliches Story-Spielende wiederhergestellt.")
+                result=(updated,*native_selectors(updated),"Ursprüngliches Story-Spielende wiederhergestellt.")
+                return publish_condition(publish_action(result),result[1]["value"])
             except ValueError as error:
                 raise gr.Error(str(error)) from error
-        native_finale_promote.click(promote_finale,[native_state],[native_state,*native_outputs,native_report])
-        native_finale_reset.click(reset_finale,[state,native_state],[native_state,*native_outputs,native_report])
+        native_finale_outputs=list(dict.fromkeys([*action_outputs,*condition_outputs]))
+        native_finale_promote.click(promote_finale,[native_state],native_finale_outputs,
+                                    concurrency_id="native-step-editor",concurrency_limit=1)
+        native_finale_reset.click(reset_finale,[state,native_state],native_finale_outputs,
+                                  concurrency_id="native-step-editor",concurrency_limit=1)
         native_add.click(add_with_use_source,
                          [native_movement_draft, native_state, native_room, native_hotspot, native_verb,
                           native_kind, native_actor, native_animation, native_target, native_amount,
