@@ -155,7 +155,7 @@ def play(archive,output,logbook=False):
                 # The fixed actor caption overlaps the original upper camera
                 # probes. Identify this room using stable paint below the chest.
                 def cabin(frame):
-                    xx,yy=np.meshgrid(np.arange(5,316,9),[108,114,128,136])
+                    xx,yy=np.meshgrid(np.arange(5,316,9),[104,112,120,128])
                     return w.close(frame[yy,xx],w.back[GOAL][yy,xx]).mean()>=.76
                 def caption(frame,opened=False):
                     if not cabin(frame):return 0
@@ -204,6 +204,7 @@ def play(archive,output,logbook=False):
                         print("Native clue caption pixels:",best,flush=True)
                     return count>90
                 clue=wait("logbuch-schloss-hinweis",clue_visible,15)
+                result["clue_caption_pixels"]=caption(clue)
                 assert w.object_state(clue,obj,1)
                 current=wait("logbuch-before-key",lambda frame:cabin(frame) and caption(frame)<35,20)
                 assert process.poll() is None and w.object_state(current,obj,1)
