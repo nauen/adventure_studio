@@ -74,7 +74,11 @@ def author(source,outline,out):
             assert (story.starting_scene_id,story.final_puzzle_id)==("Werkraum","AimTelescope")
             assert set(r.name for r in new.rooms)=={"Werkraum","Kuppel"}
             assert set(r.name for r in new.rooms).isdisjoint(r.name for r in previous.rooms)
-            assert not new.actors and len(new.costumes)==1 and new.ego_costume==previous.ego_costume
+            assert new.ego_costume==previous.ego_costume
+            assert len(new.actors)==1 and new.actors[0].room=="Werkraum"
+            assert new.actors[0].id=="SpeakerFenna" and new.actors[0].costume=="DialogueFigure"
+            assert {c.name for c in new.costumes}=={previous.ego_costume,"DialogueFigure"}
+            assert next(c for c in new.costumes if c.name==new.ego_costume)==next(c for c in previous.costumes if c.name==previous.ego_costume)
             assert not new.sound_assets and not story.assets
             assert not any(p.id=="FirstGoal" for p in story.puzzles)
             all_old=p.context;all_old.close()

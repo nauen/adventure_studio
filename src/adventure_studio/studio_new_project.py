@@ -55,7 +55,16 @@ def new_story_project(story_raw,current_native=None,reuse_hero=False,reuse_style
         hero = next((c for c in current.costumes if c.name == current.ego_costume), None)
         if hero is None:
             raise ValueError("Im geöffneten Projekt ist keine eigene Spielfigur gewählt.")
-        native = replace(native, costumes=(hero,), ego_costume=hero.name)
+        # A complete independent Story may already contain generated NPC
+        # costumes and actors. Reuse just the chosen hero without dropping
+        # those required starter resources or overwriting one of their IDs.
+        occupied={c.name:c for c in native.costumes}
+        if hero.name in occupied and occupied[hero.name]!=hero:
+            name="HeroVorlage"
+            while name in occupied:
+                name += "_"
+            hero=replace(hero,name=name)
+        native = replace(native,costumes=native.costumes+((hero,) if hero.name not in occupied else ()),ego_costume=hero.name)
     if reuse_style:
         profile = next((cue for cue in current.room_cues if cue.start_on_entry and not cue.repeat_until_stopped
                         and not cue.on_cancel and cue.steps and all(isinstance(step,RoomColor) and 0<=step.index<16 for step in cue.steps)),None)

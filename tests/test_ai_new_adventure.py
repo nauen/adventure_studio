@@ -1,5 +1,6 @@
 """An independently reviewed KI story needs no manually seeded adventure."""
 import json
+from dataclasses import replace
 from pathlib import Path
 import unittest
 
@@ -40,6 +41,21 @@ class NewKIProjectTests(unittest.TestCase):
         self.assertNotIn("FirstGoal",{p.id for p in story.puzzles})
         self.assertEqual(verify_story(story)[-1],"solve:AimTelescope")
         self.assertIn("solve:OpenDome",verify_story(story))
+
+    def test_reused_hero_does_not_remove_the_new_storys_generated_speaker(self):
+        from adventure_studio.scumm_project import parse_document, canonical_json
+        review,_=start_new_review(REPLY)
+        selected=[key for _,key in choices(review)[:-1]]
+        story_raw=check_new_selection(review,selected).proposal.edit.story_json
+        _,native_raw=parse_studio_project(new_story_project(story_raw))
+        base=parse_document(native_raw)
+        hero=replace(base.costumes[0],name="ExistingHero")
+        old=canonical_json(replace(base,costumes=(*base.costumes,hero),ego_costume=hero.name))
+        _,new_raw=parse_studio_project(new_story_project(story_raw,old,True))
+        new=parse_document(new_raw)
+        self.assertEqual(new.actors,base.actors)
+        self.assertEqual(new.costumes,(*base.costumes,hero))
+        self.assertEqual(new.ego_costume,hero.name)
 
     def test_provider_receives_only_the_new_idea_and_explicit_empty_context(self):
         seen=[]
