@@ -117,6 +117,22 @@ Langer Fährenzettel, Aufheben und falsches Werkzeug zeigen ihren Text
 innerhalb des Spielbilds; Dialogauswahl, Brandung und hörbare Stimmen
 bleiben im selben Export erhalten.
 
+**Station 7 – gestaltete Originalwelt und Evakuierung (#1068):**
+[Reguläre Studio-Bild-/Figurenbearbeitung](https://github.com/nauen/adventure_studio/actions/runs/53108699943/artifacts/18389741745)
+und [Freistellung des verdeckten Inventarobjekts, mobiles Wiederöffnen
+und bytegleicher Export](https://github.com/nauen/adventure_studio/actions/runs/53113264152/job/164471725451).
+Vier eigene Räume (einschließlich 640-Pixel-Panorama), 100 eigene
+Lauf-/Sprech-/Signalposen und echte gemalte Objektzustände. Die native
+[Reparatur-, Alarm-, Verdeckungs- und Inventarfolge](https://github.com/nauen/adventure_studio/actions/runs/53113264152/artifacts/18389979785)
+erzeugte einen echten Kontrollspielstand. [Normal- und Escape-Finale](https://github.com/nauen/adventure_studio/actions/runs/53114727872/artifacts/18390524708)
+aus exakt diesem Spielstand im unveränderten ScummVM: je 12-Sekunden-
+Zeitfenster, Rückkehr und erneuter Versuch, realer Kamera-/Actor-Ablauf,
+hörbares Signal und getrenntes MIDI, identische notwendige Endzustände
+und sichtbarer Abschlusstext. [Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53113264152/artifacts/18391023512).
+Der Spiel- und Autorenweg ist abgenommen; die gesonderte Ausarbeitung von
+Geschichte, Stimmen und dauerhafter Originalmusik sowie der ungeführte
+Ersttest bleiben offen.
+
 ## Release-Abnahme
 
 - **Reguläre Pflichtspiele:** [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/50205706197/job/154837573591), [Professor](https://github.com/nauen/adventure_studio/actions/runs/50205706266/job/154837573015) und

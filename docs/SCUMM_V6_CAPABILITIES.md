@@ -65,6 +65,16 @@ Die tatsächlichen zwölf nativen Dialogzeilen lassen sich fest sichtbar
 positionieren, ohne ihre Aufnahmen zu verändern. Reguläres Studio,
 bytegleicher Export und [native Drei-Spielwege-/Audio-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53100453474)
 belegen die realen Stimmen und Raumtracks einschließlich Weiterlauf.
+**Repräsentativer bewegter Nebenfiguren-Autorenweg (#1068):**
+Vollständige Lauf-/Sprechbildbögen für gebundene Nebenfiguren mit vier
+Richtungen, stabilen Actor-Identitäten und ausdrücklich eigener
+Signalpose einsetzen. Transparente Trennungen korrigieren ungleichmäßige
+Bildraster; gemeinsam nutzbare Raumfarben erlauben die vollständigen
+Originalfiguren bei bereits gemalten Hintergründen. [100 Posen im
+normalen Studio gespeichert](https://github.com/nauen/adventure_studio/actions/runs/53108699943/artifacts/18389741745);
+[aktuelle native Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53114727872)
+und [verdeckte, gleichzeitig bewegte Figuren](https://github.com/nauen/adventure_studio/actions/runs/53113264152/artifacts/18389979785)
+belegen die bestehenden Grundfunktionen im gestalteten Originalspiel.
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 
