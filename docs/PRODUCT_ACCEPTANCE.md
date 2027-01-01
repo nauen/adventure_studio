@@ -249,6 +249,17 @@ Spiel-ZIP `20975a3747cf7ea35fdfee3784dcba160d249cfb7ddc6682b699937f6ffd1ba1`.
 Dies belegt die gekoppelte Autorenfunktion, nicht einen ungeführten
 Ersttest oder den künstlerischen Gesamtvergleich.
 
+**Autorenpaket – Story-Spielende im normalen Regieeditor (#1073, abgenommen).**
+Der Autor übernimmt den lokalen Story-Abschluss als gewöhnliche Schlussregie;
+Rätselvoraussetzung, geschützter EndGame und optionales Zurücksetzen bleiben
+verbindlich. [Normales Studio und ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53160337962)
+belegen die aus dem gespeicherten Projekt authorierte Warnlichtfolge,
+animierte Fenna, sichtbare Antwort der Fähre, zwei lokal erzeugte
+Sprecherzeilen und das reguläre Ende nach derselben vollständigen
+Rätselkette. [Aktuelles Autorenbeispiel und Nachweise](PROJECT_STATUS.md#die-letzte-nachtwache-autorenbeispiel).
+Die bestehenden Pflichtabnahmen und die offene kreative Gesamtbewertung
+bleiben unverändert.
+
 ## Release-Abnahme
 
 - **Reguläre Pflichtspiele:** [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/50205706197/job/154837573591), [Professor](https://github.com/nauen/adventure_studio/actions/runs/50205706266/job/154837573015) und
