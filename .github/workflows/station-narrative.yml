@@ -45,11 +45,11 @@ jobs:
           run-id: 53113264152
           github-token: ${{ github.token }}
           path: /tmp/station-import
-      - name: Retrieve exact already authored Story checkpoint
+      - name: Retrieve exact already authored speech and feedback checkpoint
         uses: actions/download-artifact@v4
         with:
           name: Station 7 Sprache und Musik Studio-Belege
-          run-id: 53116639392
+          run-id: 53119595499
           github-token: ${{ github.token }}
           path: /tmp/station-story-checkpoint
       - name: Install release-pinned local voice models
@@ -71,10 +71,10 @@ jobs:
           test -n "$source"
           echo "3ab8354a322b209be23c8bc3ca0df70cc74ba86644ffe56d6778300c539545b7  $source" | sha256sum -c
           (cd examples/station_chapter/audio && sha256sum -c original-music.sha256)
-          checkpoint=$(find /tmp/station-story-checkpoint -name station-story-authoring.studio.json -print -quit)
+          checkpoint=$(find /tmp/station-story-checkpoint -name station-feedback-authoring.studio.json -print -quit)
           test -n "$checkpoint"
-          echo "3dc42620a6261b12ea496bd8aa1145ffc80844bc509e1f46485725c36819ed58  $checkpoint" | sha256sum -c
-          python tests/author_station_narrative.py "$checkpoint" /tmp/station-export examples/station_chapter/audio story
+          echo "341369d3cfbc84f2afd8db1493f019266ae64cee8249366f6c1bd92dc3d6542b  $checkpoint" | sha256sum -c
+          python tests/author_station_narrative.py "$checkpoint" /tmp/station-export examples/station_chapter/audio feedback
       - name: Upload the exact normal Studio export
         uses: actions/upload-artifact@v4
         with:

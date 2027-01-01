@@ -46,6 +46,7 @@ def author(source,output,assets,stage="start"):
     output.mkdir(parents=True,exist_ok=True)
     if stage=="start":assert sha256(source.read_bytes()).hexdigest()==SOURCE_HASH
     if stage=="story":assert sha256(source.read_bytes()).hexdigest()=="3dc42620a6261b12ea496bd8aa1145ffc80844bc509e1f46485725c36819ed58"
+    if stage=="feedback":assert sha256(source.read_bytes()).hexdigest()=="341369d3cfbc84f2afd8db1493f019266ae64cee8249366f6c1bd92dc3d6542b"
     manifest=json.loads((assets/"story-authoring-manifest.json").read_text())
     pronunciations=json.loads((assets/"speech-pronunciation-de.json").read_text())
     models=json.loads((assets/"piper-models.json").read_text())["roles"]
@@ -108,59 +109,61 @@ def author(source,output,assets,stage="start"):
                     open_project(path);native_tab()
                 else:
                     native_tab()
-                    print("Continuing exact ordinary Studio story checkpoint.",flush=True)
-                for row in manifest["steps"]:
-                    identity=row["identity"];room=identity.split("|")[0]
-                    choose_room(room);select(p,"native-condition-sequence",row["label"])
-                    append=row.get("append",False)
-                    actor=None if row["speaker"]=="Ego" else row["speaker"]
-                    if not append:
-                        n=row["step"]
-                        select(p,"native-action-step-pick",f"{n+1}. {sequence_steps(raw,identity)[n]}")
-                        expect(field("native-action-step-selection")).to_have_value(re.compile(rf" / Schritt {n+1}$"))
-                        expect(field("native-action-subtitle")).to_have_value(row["old"])
-                    expect(field("native-action-steps")).to_have_value(re.compile(re.escape(sequence_steps(raw,identity)[0])))
-                    select(p,"native-action-kind","Gesprochene Zeile")
-                    expect(p.get_by_role("radio",name="Fest, zentriert",exact=True)).to_be_visible()
-                    select(p,"native-action-actor",ACTORS[row["speaker"]])
-                    fill("native-action-subtitle",row["text"])
-                    p.get_by_role("radio",name="Fest, zentriert",exact=True).check()
-                    for id_,v in (("x",160),("y",18),("right",304)):fill("native-speech-"+id_,v)
-                    click("native-action-add-selected" if append else "native-action-replace")
-                    expect(field("native-project-report")).to_have_value("Interaktionsablauf geändert und validiert")
-                    if append:
-                        raw=append_selected_sequence_step(raw,identity,"Gesprochene Zeile",actor,None,None,None,
-                            160,18,"center",row["text"],text_right=304)
-                    else:
-                        raw=replace_sequence_step(raw,identity,n,"Gesprochene Zeile",actor,None,None,None,
-                            160,18,"center",row["text"],text_right=304)
-                    expect(field("native-action-steps")).to_have_value(re.compile(re.escape(row["text"])))
-                    print("Native readable spoken step:",identity,flush=True)
-                path,raw=checkpoint("station-spoken-authoring.studio.json",story,raw)
-                open_project(path);native_tab()
-                p.get_by_text("Rückmeldungen zu diesem Gegenstand",exact=True).click()
-                for row in manifest["feedback"]:
-                    choose_room(row["room"]);select(p,"native-hotspot",row["object"])
-                    # Non-pickable controls correctly disable the pickup
-                    # field. Edit only applicable feedback, not disabled text.
-                    take=field("object-pickup-text");miss=field("object-use-miss-text")
-                    expect(take).to_be_visible();expect(miss).to_be_visible()
-                    if row["pickup"] is not None:
-                        expect(take).to_be_editable();fill("object-pickup-text",row["pickup"])
-                    else:
-                        expect(take).to_have_value("")
-                    if row["miss"] is not None:
-                        expect(miss).to_be_editable();fill("object-use-miss-text",row["miss"])
-                    else:
-                        expect(miss).to_have_value("")
-                    click("object-feedback-save")
-                    expect(field("native-project-report")).to_have_value(re.compile("^Objektrückmeldungen gespeichert"))
-                    raw=author_object_feedback(raw,row["room"],row["object"],row["pickup"],row["miss"])
-                    print("Actual feedback:",row["object"],flush=True)
-                path,raw=checkpoint("station-feedback-authoring.studio.json",story,raw)
-                open_project(path);native_tab()
-                # A once-per-game opening notice is a speakerless status, not
-                # a spoken line. Every actual character line is voiced below.
+                    print("Continuing exact ordinary Studio checkpoint:",stage,flush=True)
+                if stage in ("start","story"):
+                    for row in manifest["steps"]:
+                        identity=row["identity"];room=identity.split("|")[0]
+                        choose_room(room);select(p,"native-condition-sequence",row["label"])
+                        append=row.get("append",False)
+                        actor=None if row["speaker"]=="Ego" else row["speaker"]
+                        if not append:
+                            n=row["step"]
+                            select(p,"native-action-step-pick",f"{n+1}. {sequence_steps(raw,identity)[n]}")
+                            expect(field("native-action-step-selection")).to_have_value(re.compile(rf" / Schritt {n+1}$"))
+                            expect(field("native-action-subtitle")).to_have_value(row["old"])
+                        expect(field("native-action-steps")).to_have_value(re.compile(re.escape(sequence_steps(raw,identity)[0])))
+                        select(p,"native-action-kind","Gesprochene Zeile")
+                        expect(p.get_by_role("radio",name="Fest, zentriert",exact=True)).to_be_visible()
+                        select(p,"native-action-actor",ACTORS[row["speaker"]])
+                        fill("native-action-subtitle",row["text"])
+                        p.get_by_role("radio",name="Fest, zentriert",exact=True).check()
+                        for id_,v in (("x",160),("y",18),("right",304)):fill("native-speech-"+id_,v)
+                        click("native-action-add-selected" if append else "native-action-replace")
+                        expect(field("native-project-report")).to_have_value("Interaktionsablauf geändert und validiert")
+                        if append:
+                            raw=append_selected_sequence_step(raw,identity,"Gesprochene Zeile",actor,None,None,None,
+                                160,18,"center",row["text"],text_right=304)
+                        else:
+                            raw=replace_sequence_step(raw,identity,n,"Gesprochene Zeile",actor,None,None,None,
+                                160,18,"center",row["text"],text_right=304)
+                        expect(field("native-action-steps")).to_have_value(re.compile(re.escape(row["text"])))
+                        print("Native readable spoken step:",identity,flush=True)
+                    path,raw=checkpoint("station-spoken-authoring.studio.json",story,raw)
+                    open_project(path);native_tab()
+                    p.get_by_text("Rückmeldungen zu diesem Gegenstand",exact=True).click()
+                    for row in manifest["feedback"]:
+                        choose_room(row["room"]);select(p,"native-hotspot",row["object"])
+                        # Non-pickable controls correctly disable the pickup
+                        # field. Edit only applicable feedback, not disabled text.
+                        take=field("object-pickup-text");miss=field("object-use-miss-text")
+                        expect(take).to_be_visible();expect(miss).to_be_visible()
+                        if row["pickup"] is not None:
+                            expect(take).to_be_editable();fill("object-pickup-text",row["pickup"])
+                        else:
+                            expect(take).to_have_value("")
+                        if row["miss"] is not None:
+                            expect(miss).to_be_editable();fill("object-use-miss-text",row["miss"])
+                        else:
+                            expect(miss).to_have_value("")
+                        click("object-feedback-save")
+                        expect(field("native-project-report")).to_have_value(re.compile("^Objektrückmeldungen gespeichert"))
+                        raw=author_object_feedback(raw,row["room"],row["object"],row["pickup"],row["miss"])
+                        print("Actual feedback:",row["object"],flush=True)
+                    path,raw=checkpoint("station-feedback-authoring.studio.json",story,raw)
+                    open_project(path);native_tab()
+                # The emergency notice remains relevant until the alarm is
+                # activated. On returning after that, it must not repeat.
+                # This reuses the actual already-authored Alarm story state.
                 choose_room("Control")
                 p.locator("#room-cue-editor").get_by_role("button",name="Neuer Ablauf",exact=True).click()
                 expect(field("room-cue-select")).to_have_value("")
@@ -169,22 +172,12 @@ def author(source,output,assets,stage="start"):
                 click("room-cue-save");expect(field("room-cue-status")).to_have_value("Hintergrundablauf gespeichert.")
                 expect(field("room-cue-select")).to_have_value("Notfallmeldung")
                 raw,cue=save_room_cue(raw,"Control",None,"Notfallmeldung",start_on_entry=True,scope="room")
-                select(p,"room-cue-action","Spielvariable setzen")
-                editable=field("room-cue-target");editable.fill("var:StationIntro");editable.press("Enter")
-                expect(editable).to_have_value("var:StationIntro")
-                fill("room-cue-value",1);click("room-cue-add")
-                expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 1 Schritt.")
-                raw=edit_room_cue_action(raw,"Control",cue,"steps","append",kind="Spielvariable setzen",target_id="var:StationIntro",amount=1)
-                select(p,"room-cue-action",CONTINUE_CUE_KIND);select(p,"room-cue-target","StationIntro")
+                select(p,"room-cue-action",CONTINUE_CUE_KIND);select(p,"room-cue-target","Alarm")
                 select(p,"room-cue-comparison","gleich");fill("room-cue-value",0);click("room-cue-add")
-                expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 2 Schritte.")
-                raw=edit_room_cue_action(raw,"Control",cue,"steps","append",kind=CONTINUE_CUE_KIND,target_id="var:StationIntro",amount=0)
-                picker=field("room-cue-step");picker.click()
-                p.locator("#room-cue-step").get_by_role("option",name=re.compile(r"^2\. ")).click()
-                click("room-cue-step-up");expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 2 Schritte.")
-                raw=edit_room_cue_action(raw,"Control",cue,"steps","up",position=1)
+                expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 1 Schritt.")
+                raw=edit_room_cue_action(raw,"Control",cue,"steps","append",kind=CONTINUE_CUE_KIND,target_id="var:Alarm",amount=0)
                 select(p,"room-cue-action",ROOM_NOTICE_KIND);fill("room-cue-color",INTRO);click("room-cue-add")
-                expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 3 Schritte.")
+                expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 2 Schritte.")
                 raw=edit_room_cue_action(raw,"Control",cue,"steps","append",kind=ROOM_NOTICE_KIND,subtitle=INTRO)
                 path,raw=checkpoint("station-narrative-authoring.studio.json",story,raw)
                 open_project(path);native_tab()
