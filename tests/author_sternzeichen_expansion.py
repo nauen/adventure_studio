@@ -63,7 +63,7 @@ def author(source,outline,out):
                 assert current.pixels==r.pixels and current.palette[:len(r.palette)]==r.palette
                 for h in r.hotspots:
                     retained=next(item for item in current.hotspots if item.id==h.id)
-                    assert retained.image_states()==h.image_states()
+                    assert tuple(retained.image_states())==tuple(h.image_states()), (r.name,h.id)
             for name in ROOMS:
                 select(p,"native-room",name)
                 expect(p.locator("#native-workspace-context :is(input,textarea)").first).to_have_value(name)
