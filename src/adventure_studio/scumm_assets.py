@@ -103,6 +103,7 @@ class RoomHotspot:
 
     pickup_text: str | None = None
     use_miss_text: str | None = None
+    authored_image_bounds: bool = False  # explicitly authored complete visual footprint and native click area
 
     def image_walk_offset(self, number: int) -> tuple[int, int]:
         return next(((x, y) for state, x, y in self.image_walk_points if state == number), (0, 0))
@@ -496,6 +497,9 @@ def _validate(room: RoomAsset) -> None:
             raise ValueError("Hotspot outside room bounds")
         if type(hotspot.authored_hotspot_position) is not bool:
             raise ValueError("Authored hotspot position must be a Boolean")
+        if (type(hotspot.authored_image_bounds) is not bool
+                or hotspot.authored_image_bounds and not hotspot.authored_sprite):
+            raise ValueError("Authored image bounds require an authored base image")
         if (type(hotspot.authored_sprite) is not bool
                 or hotspot.authored_sprite and hotspot.sprite_pixels is None):
             raise ValueError("Authored IM01 requires an existing sprite")

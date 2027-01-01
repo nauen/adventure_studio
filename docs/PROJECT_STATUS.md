@@ -688,21 +688,47 @@ den Nebelhorn-Hinweis und die Rückkehr zur Frage ohne Belohnung,
 dann die animierte Übergabe und den Schlüssel im Inventar. Die gesamte
 Rettung in unverändertem ScummVM bleibt spielbar; ursprüngliche Musik,
 Brandung, Kostüme, Stimmen und Schlussreaktion sind erhalten.
-[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53069042848/artifacts/18374000394)
+[Spielstand dieses Autorenpakets](https://github.com/nauen/adventure_studio/actions/runs/53069042848/artifacts/18374000394)
 · [Editor- und native Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53069042848/artifacts/18373117291).
 SHA256 Studio-Projekt:
 `fb49c789fba08e77adbd7c42a78d4629ad56bd907d887f0375ee689a437ab6e1`;
 Spiel-ZIP:
 `a59e5e8e0cc905a692db8e03d22530e9aea3ccb552d097c9c351182670b6574c`.
 
-**Danach – Spielwelt und Rätselgewinn.**
-Der technische Release-Nachweis bleibt getrennt gültig. Das Hafenboot
-enthält bisher nur einen optionalen Hinweis. Ein sinnvoller neuer
-Ermittlungsschritt soll aus dem vorhandenen Raum und den vorhandenen
-Werkzeugen entstehen; glaubwürdige sichtbare Objektzustände (etwa das
-rechteckige offene Werkstatttürbild) sollen Handlung und Welt erkennbar
-machen. Ein unabhängiger ungeführter Ersttest bleibt offen. Der technische
-Lauf belegt noch nicht die künstlerische Qualität der Klassiker.
+**Autorenpaket begehbare Spielwelt und tragbarer Hinweis (PR #1065).**
+[Nachweis am Commit 0f18d5d](https://github.com/nauen/adventure_studio/actions/runs/53075552768/job/164352961500):
+Im Story-Editor Schublade und aufnehmbaren Signalzettel angelegt, im
+regulären Raumeditor die vollständige Bildfläche und alle Zustände aus
+der tatsächlichen Kulisse und eigenen PNGs gemeinsam geprüft und
+übernommen. Die native Werkstatttür zeigt eine gemalte 56 × 64 große
+Öffnung statt eines rechteckigen Diagnosemarkers. Die 48 × 40 große
+Schublade öffnet sich sichtbar und legt Vaters Signalzettel auf dem
+Tisch frei; der Spieler kann ihn aufnehmen und im Laternenraum erneut
+lesen (Rot: lang, kurz; Weiß: kurz, lang). Der Hinweis ist optional,
+der bisherige Weg über die Hafenkarte bleibt erhalten. Der Story-Sync
+bewahrt die eigene Bildfläche und die volle bereits authorierte
+Raumpalette; neue Platzhalter verwenden vorhandene gemeinsame statische
+Farben, sofern kein zusätzlicher Platz verfügbar ist. Desktop und
+430-px-Wiederöffnung exportieren bytegleich. Die vollständige Rettung
+einschließlich falschem Werkzeug, Reparatur, falschem Signal, Animation,
+Stimmen und Musik ist in unverändertem ScummVM bestanden.
+[Aktuelles Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53075552768/artifacts/18375667533)
+· [Editor- und native Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53075552768/artifacts/18374709615).
+SHA256 Studio-Projekt:
+`79ec99b0b78a1fcf6b0cdf841d3aed53b34fc37a99b2ad2ecf9a88e9ac279fef`;
+Spiel-ZIP:
+`bab19a753593f1e5adfcd595bd3f0615e41cea810d54f23ccc49bdf4c17f15ab`.
+
+**Danach – eigenständiger Professor (R2).**
+Die technischen drei Referenzen sind abgenommen; die gestalterische
+Qualität bleibt davon getrennt. Statt weiterer isolierter Leuchtturm-
+Varianten wird der bereits nativ abgenommene Professor mit seinen
+alternativen Ermittlungswegen im normalen Studio zu einem eigenen
+illustrierten Adventure ausgebaut: vier Originalkulissen, eigene
+bewegte Hauptfigur und unterscheidbare Nebenfiguren, erkennbare
+Gegenstände und Entscheidungsszenen, vorhandene Lösungswege und Enden
+weiterhin spielbar. Ein unabhängiger ungeführter Ersttest des Leuchtturms
+und der künstlerische Vergleich mit den Klassikern bleiben offen.
 
 Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
 abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge

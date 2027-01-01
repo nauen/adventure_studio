@@ -1,7 +1,7 @@
 name: Leuchtturm Spielabnahme
 on:
   push:
-    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art, plan/lighthouse-named-gesture, plan/lighthouse-scene-block, plan/lighthouse-crafting-chain, plan/lighthouse-new-room, plan/lighthouse-room-ambience, plan/lighthouse-new-project, plan/lighthouse-hero-sheet, plan/lighthouse-fenna-skin, plan/lighthouse-presentation, plan/lighthouse-choice-reward]
+    branches: [plan/lighthouse-stagecraft, plan/lighthouse-rescue, plan/lighthouse-motion, plan/lighthouse-acting, plan/lighthouse-playtest, plan/lighthouse-text, plan/lighthouse-authoring, plan/lighthouse-painted-art, plan/lighthouse-shared-art, plan/lighthouse-named-gesture, plan/lighthouse-scene-block, plan/lighthouse-crafting-chain, plan/lighthouse-new-room, plan/lighthouse-room-ambience, plan/lighthouse-new-project, plan/lighthouse-hero-sheet, plan/lighthouse-fenna-skin, plan/lighthouse-presentation, plan/lighthouse-choice-reward, plan/lighthouse-world]
     paths:
       - 'examples/build_lighthouse*.py'
       - 'examples/lighthouse_chapter/*.py'
@@ -36,6 +36,8 @@ on:
       - 'src/adventure_studio/studio_new_project*.py'
       - 'src/adventure_studio/studio_hero_sheet*.py'
       - 'src/adventure_studio/studio_costume_skin*.py'
+      - 'src/adventure_studio/studio_full_object_artwork*.py'
+      - 'tests/test_full_object_artwork.py'
       - 'src/adventure_studio/scumm_costume.py'
       - 'src/adventure_studio/scumm_project.py'
       - 'src/adventure_studio/scumm_costume_room_palette.py'
@@ -177,6 +179,14 @@ jobs:
           run-id: 53066748230
           github-token: ${{ github.token }}
           path: /tmp/lighthouse-import
+      - name: Retrieve accepted Lighthouse chapter with player-selected key handoff
+        if: github.ref_name == 'plan/lighthouse-world'
+        uses: actions/download-artifact@v4
+        with:
+          name: Das Geheimnis des Leuchtturms
+          run-id: 53069042848
+          github-token: ${{ github.token }}
+          path: /tmp/lighthouse-import
       - name: Install local speaker model for the ordinary authoring acceptance
         if: github.ref_name == 'plan/lighthouse-authoring'
         run: |
@@ -274,6 +284,12 @@ jobs:
             test -n "$source"
             echo "c62b536c342f22f093dbcc9103b25eb2fe3230a479c8c70de57c9f3c7c45ea6a  $source" | sha256sum -c
             python tests/reward_lighthouse_chapter.py "$source" /tmp/lighthouse-export
+          elif [[ "${GITHUB_REF_NAME}" == plan/lighthouse-world ]]; then
+            python -m unittest discover -s tests -p test_full_object_artwork.py
+            source=$(find /tmp/lighthouse-import -name 'das-geheimnis-des-leuchtturms.studio.json' -print -quit)
+            test -n "$source"
+            echo "fb49c789fba08e77adbd7c42a78d4629ad56bd907d887f0375ee689a437ab6e1  $source" | sha256sum -c
+            python tests/world_lighthouse_chapter.py "$source" /tmp/lighthouse-export
           else
             python examples/build_lighthouse_chapter.py /tmp/lighthouse-project
             python tests/check_lighthouse_chapter.py /tmp/lighthouse-project/das-geheimnis-des-leuchtturms.studio.json /tmp/lighthouse-export
@@ -319,6 +335,7 @@ jobs:
             /tmp/lighthouse-export/fenna-ohne-schluesselgeste.studio.json
             /tmp/lighthouse-export/fenna-ohne-schlussregie.studio.json
             /tmp/lighthouse-export/werkstatt-ohne-reparaturkette.studio.json
+            /tmp/lighthouse-export/world-authoring-diagnostic.studio.json
             /tmp/lighthouse-play/*.png
             /tmp/lighthouse-play/*.gif
             /tmp/lighthouse-play/*.log

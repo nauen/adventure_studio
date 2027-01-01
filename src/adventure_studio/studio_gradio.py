@@ -485,9 +485,11 @@ def make_app():
             raise gr.Error("Wähle auch den Gegenstand, der am Rätsel benutzt wird.")
         return propose(change_puzzle, raw, puzzle_id, title, (key, *(carried or ())) if key else ())
 
-    def propose_position(raw, item_id, x, y):
+    def propose_position(raw, item_id, x, y, native_raw=None):
         if x is None or y is None or int(x) != x or int(y) != y:
             raise gr.Error("Koordinaten müssen ganze Zahlen sein")
+        if native_raw and any(h.id == item_id and h.authored_image_bounds for r in parse_document(native_raw).rooms for h in r.hotspots):
+            raise gr.Error("Dieses Objekt hat eine eigene gestaltete Bildfläche. Bitte seine Position im nativen Raumeditor anpassen.")
         return propose(change_position, raw, item_id, int(x), int(y))
 
 
@@ -1406,12 +1408,12 @@ def make_app():
             scene_description = gr.Textbox(label="Beschreibung", lines=4)
             save_scene = gr.Button("Szenenänderung prüfen")
             preview = gr.Image(label="Raumvorschau (Hotspots markiert)", interactive=False)
-            gr.Markdown("**Objekt platzieren:** Gegenstand auswählen und auf die Raumvorschau klicken. Die Position wird erst nach der Prüfung übernommen.")
-            position_item = gr.Dropdown(label="Sichtbares Objekt in dieser Szene")
+            gr.Markdown("**Objekt platzieren:** Gegenstand auswählen und auf die Raumvorschau klicken. Die Position wird erst nach der Prüfung übernommen. Vollständig gestaltete Bildflächen werden im nativen Raumeditor positioniert.")
+            position_item = gr.Dropdown(label="Sichtbares Objekt in dieser Szene", elem_id="story-position-item")
             with gr.Row():
-                position_x = gr.Number(label="X (Pixel)", precision=0)
-                position_y = gr.Number(label="Y (Pixel)", precision=0)
-            save_position = gr.Button("Position prüfen")
+                position_x = gr.Number(label="X (Pixel)", precision=0, elem_id="story-position-x")
+                position_y = gr.Number(label="Y (Pixel)", precision=0, elem_id="story-position-y")
+            save_position = gr.Button("Position prüfen", elem_id="story-position-save")
             with gr.Accordion("Neuen erreichbaren Raum anlegen", open=False, elem_id="story-new-scene"):
                 gr.Markdown("Wähle oben den vorhandenen Ausgangsraum. Der neue Raum und sein freier Hin- und Rückweg werden zusammen geprüft. Optional lässt sich ein anklickbares Dekorationsobjekt mit Beschreibung vorbereiten.")
                 new_scene_id = gr.Textbox(label="Neue stabile Szenen-ID", elem_id="story-new-scene-id")
@@ -1444,12 +1446,12 @@ def make_app():
                                              info="Der Gegenstand bleibt bis zum Abschluss der gewählten Antwort verborgen.")
             save_item_giver = gr.Button("Inventarquelle prüfen", elem_id="story-item-giver-save")
             gr.Markdown("### Raumobjekt hinzufügen\nDekoration oder aufnehmbaren Gegenstand anlegen. Ein bewusst angelegter Pickup bleibt auch ohne Rätselreferenz erhalten.")
-            new_id = gr.Textbox(label="Stabile Objekt-ID (z. B. Fridge)")
-            new_name = gr.Textbox(label="Name")
-            new_description = gr.Textbox(label="Beschreibung")
-            new_role = gr.Dropdown(label="Objektart", choices=[("Dekoration", "decoration"),
+            new_id = gr.Textbox(label="Stabile Objekt-ID (z. B. Fridge)", elem_id="story-new-item-id")
+            new_name = gr.Textbox(label="Name", elem_id="story-new-item-name")
+            new_description = gr.Textbox(label="Beschreibung", elem_id="story-new-item-description")
+            new_role = gr.Dropdown(label="Objektart", elem_id="story-new-item-role", choices=[("Dekoration", "decoration"),
                                    ("Inventargegenstand", "pickup")], value="decoration")
-            add_item = gr.Button("Objekt hinzufügen: Vorschau")
+            add_item = gr.Button("Objekt hinzufügen: Vorschau", elem_id="story-new-item-preview")
             gr.Markdown("### Startinventar\nWähle die Gegenstände, die eine Figur schon beim neuen Spiel besitzt. "
                         "Sie liegen dann nicht mehr in ihren Herkunftsräumen. "
                         "Für einen Besitzerwechsel den Gegenstand zuerst bei der bisherigen Figur entfernen.")
@@ -1798,6 +1800,8 @@ def make_app():
                 build_indexed_palette_controls(gr)
                 from .studio_shared_artwork_controls import build_shared_artwork_controls
                 bind_shared_artwork, shared_artwork_outputs, reset_shared_artwork = build_shared_artwork_controls(gr)
+                from .studio_full_object_artwork_controls import build_full_object_artwork
+                bind_full_object_artwork = build_full_object_artwork(gr)
                 from .studio_scene_artwork_controls import build_scene_artwork
                 bind_new_scene_artwork = build_scene_artwork(gr)
                 from .studio_room_palette_cycle_controls import build_room_palette_cycle_controls
@@ -3256,7 +3260,7 @@ def make_app():
         dialogue_extend.click(lambda *args: propose(extend_dialogue_choice, *args),
                               [state, dialogue_terminal_choice, dialogue_new_node_id,
                                dialogue_new_node_text, dialogue_new_speaker], [pending, report])
-        save_position.click(propose_position, [state, position_item, position_x, position_y],
+        save_position.click(propose_position, [state, position_item, position_x, position_y, native_state],
                             [pending, report])
         bind_ai_review(state, pending, refreshed, report, confirm, story_review_queue)
         confirm_button.click(confirm, [state, pending], [state, pending, *refreshed, report],
@@ -3834,7 +3838,7 @@ def make_app():
                                  for h in r.hotspots if h.id == hotspot), None)
                 if selected is None:
                     raise ValueError("Bitte einen vorhandenen Hotspot auswählen")
-                if (linked and selected.exit_destination is None
+                if (linked and not selected.authored_image_bounds and selected.exit_destination is None
                         and hotspot in {identifier for _, identifier in room_items(story_raw, room)}):
                     proposal = prepare_native_story_position(story_raw, raw, room, hotspot, int(x), int(y))
                     return (gr.skip(), proposal, "VORSCHAU – noch nicht übernommen:\n" + report_text(proposal.edit.report),
@@ -3864,6 +3868,7 @@ def make_app():
         bind_object_background_key(native_state, native_room, native_hotspot)
         bind_indexed_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
         bind_shared_artwork(native_state, native_room, native_hotspot, native_report)
+        bind_full_object_artwork(native_state, native_room, native_hotspot, native_report)
         bind_new_scene_artwork(native_state, native_room, native_report)
         bind_linked_object(native_state, native_room, native_hotspot, native_selectors, native_outputs, native_report)
         native_background_add.click(native_background_import,

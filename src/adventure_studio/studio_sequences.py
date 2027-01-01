@@ -4434,6 +4434,23 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
         if room.name not in room_names:
             for removed in room.hotspots:
                 reject_removed_hotspot(room, removed)
+    # New Story objects start as generated placeholders. A detailed authored
+    # game can already occupy its native palette; its paintings must not be
+    # recolored just to reserve colors for placeholders. Reuse an existing
+    # common, non-animated slot when the generated palette cannot be appended.
+    dynamic = ({i for r in native.rooms for c in r.palette_cycles for i in range(c.first,c.last+1)}
+               | {i for r in native.rooms for p in r.palette_sets for i,_ in p.changes} | {0,255})
+    for steps in (*(seq.steps for seq in native.interaction_sequences),
+                  *((*cue.steps, *cue.on_cancel) for cue in native.room_cues)):
+        for action in walk_cue_actions(steps):
+            if isinstance(action, (RoomLight, RoomPaletteTransition)):
+                dynamic.update(range(action.first, action.last+1))
+            elif isinstance(action, RoomColor):
+                dynamic.add(action.index)
+            elif isinstance(action, RoomPaletteTransfer):
+                dynamic.add(action.target)
+    common_slots = tuple(i for i in range(1,min(len(r.palette) for r in native.rooms))
+                         if i not in dynamic and all(r.palette[i]==native.rooms[0].palette[i] for r in native.rooms))
     rooms = []
     for room in project.rooms:
         previous = native_by_room.get(room.name)
@@ -4445,9 +4462,12 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
             palette = (*previous.palette, *dict.fromkeys(
                 rgb for rgb in room.palette if rgb not in previous.palette))
             if len(palette) > 256:
-                raise ValueError(f"Story palette exceeds 256 entries with authored background: {room.name}")
+                palette = previous.palette
+                if not common_slots:
+                    raise ValueError(f"{room.name}: Keine gemeinsamen statischen Palettenfarben für neue Story-Objekte verfügbar.")
             indices = {rgb: i for i, rgb in reversed(tuple(enumerate(palette)))}
-            mapping = bytes(indices[rgb] for rgb in room.palette)
+            mapping = bytes(indices[rgb] if rgb in indices else min(common_slots,
+                key=lambda slot: (sum((a-b)**2 for a,b in zip(rgb,palette[slot])),slot)) for rgb in room.palette)
             hotspots = tuple(replace(h, **{
                 field: bytes(mapping[i] for i in getattr(h, field))
                 for field in ("sprite_pixels", "open_sprite_pixels", "third_sprite_pixels")
@@ -4511,6 +4531,20 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 hotspot = replace(hotspot, pickup_text=old_hotspot.pickup_text)
             if old_hotspot.use_miss_text is not None:
                 hotspot = replace(hotspot, use_miss_text=old_hotspot.use_miss_text)
+
+            if old_hotspot.authored_image_bounds:
+                if (hotspot.id in direct or hotspot.pickup != old_hotspot.pickup
+                        or hotspot.sprite_pixels is None
+                        or (hotspot.exit_destination != old_hotspot.exit_destination
+                            and not (old_hotspot.authored_exit_connection and hotspot.exit_destination is None))):
+                    raise ValueError(f"Story änderte das Objekt mit eigener Bildfläche: {room.name}/{hotspot.id}")
+                # A reviewed entire footprint owns the native click area. Later
+                # native position edits still work; do not silently shrink
+                # the artwork back to generated Story fixture dimensions.
+                hotspot = replace(hotspot, x=old_hotspot.x, y=old_hotspot.y,
+                                  width=old_hotspot.width, height=old_hotspot.height,
+                                  authored_image_bounds=True,
+                                  authored_hotspot_position=old_hotspot.authored_hotspot_position)
 
             key = old_hotspot.object_background_key
             if key is not None:

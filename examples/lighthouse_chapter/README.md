@@ -15,9 +15,9 @@ als normales Studio-Projekt gebaut.
 
 ## Spiel herunterladen oder im Studio öffnen
 
-[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53069042848/artifacts/18374000394).
-Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/53069042848/job/164331961714) spielt exakt den regulären Studio-Export in ScummVM.
-[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/53069042848/artifacts/18373117291).
+[Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53075552768/artifacts/18375667533).
+Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/53075552768/job/164352961500) spielt exakt den regulären Studio-Export in ScummVM.
+[Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/53075552768/artifacts/18374709615).
 
 **Spielen:** Das heruntergeladene Archiv entpacken; das darin enthaltene Spiel-ZIP erneut vollständig in einen eigenen Ordner entpacken (einschließlich der `.sou`-Datei). Den Ordner mit `tentacle.000` und `tentacle.001` in ScummVM als eigenes Spiel hinzufügen. Nachtwache und ältere Versionen in separaten Ordnern und Launcher-Einträgen behalten. Falls Text oder Sprache fehlt, in den Audio-Einstellungen Text und Sprache gemeinsam aktivieren.
 
@@ -25,6 +25,17 @@ Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/530690428
 und die heruntergeladene `das-geheimnis-des-leuchtturms.studio.json` als
 **Gemeinsames Studio-Projekt** öffnen. Unter **Native Interaktionsabläufe**
 mit **Natives SCUMM-ZIP bauen** exportieren.
+
+**Vollständige Objektzustände gestalten:** Unter **Native Interaktionsabläufe
+→ Visueller Raumeditor → Objektbildfläche und Zustände gemeinsam gestalten**
+das Raumobjekt laden, seine gemeinsame native Bildfläche und das Klickziel
+festlegen, IM01 optional exakt aus dem Raumgemälde übernehmen und die
+weiteren Original-PNGs geordnet laden. Vorschau prüfen und übernehmen.
+Der Story-Sync erhält die Bildfläche. Die [geöffnete Werkstatttür](werkstatttuer-offen-original.png)
+und [Schublade](schublade-offen-original.png) zeigen echte gemalte
+Zustandswechsel. Im Hafenboot den [Signalzettel](signalzettel-original.png)
+als Inventarobjekt anlegen und vom geöffneten Schubladenzustand abhängig
+machen. Der Zettel ist aufnehmbar und oben am Leuchtfeuer erneut lesbar.
 
 **Spieloberfläche gestalten:** Unter **Projektübersicht → Klassische
 Aktionsleiste: Startbeschriftungen** vorhandene Beschriftungen laden oder
