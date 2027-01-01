@@ -5,7 +5,7 @@ import unittest
 
 from adventure_studio.studio_ai_review import (
     start_review, choices, editable_fields, change_field, check_selection,
-    checked_proposal)
+    checked_proposal, validate_linked_review)
 from adventure_studio.studio_service import accept_proposal
 from adventure_studio.story_document import parse_story_document
 from adventure_studio.story import verify_story
@@ -60,6 +60,35 @@ class StoryEndpointReviewTest(unittest.TestCase):
         updated=parse_story_document(accept_proposal(SOURCE,checked_proposal(SOURCE,draft,["0"],checked)))
         self.assertEqual(updated.final_puzzle_id,"OpenCellar")
         self.assertEqual(updated.starting_scene_id,"Harbor")
+
+    def test_linked_authored_finale_conflict_requires_explicit_reset(self):
+        from adventure_studio.studio_new_project import new_adventure
+        from adventure_studio.studio_project import parse_studio_project
+        from adventure_studio.studio_service import add_local_puzzle
+        from adventure_studio.studio_sequences import compose_story_project, promote_story_finale, reset_story_finale
+        story, native = parse_studio_project(new_adventure(
+            "Nachtwache", "Logbuch retten", "Kai", "Fenna wartet",
+            "Kajute", "Hier liegt das Logbuch", "Schluessel",
+            "Er oeffnet das Boot", "Die Kajute ist offen."))
+        local=add_local_puzzle(story,"GoalKajute","Logbuch","Vaters Truhe",
+                               "Vaters Truhe.","Das Logbuch ist gerettet.",
+                               "ItemSchluessel",True).story_json
+        base=compose_story_project(local,native)
+        staged=promote_story_finale(base)
+        candidate={"operations":[{"op":"put","kind":"puzzle","entity":{
+            "id":"Hafenkarte","title":"Der Kurs stimmt.","scene_id":"StartKai",
+            "requires":["ItemSchluessel"],"opens_scene_id":None,
+            "target_label":"Hafenkarte","target_description":"Vaters Kurs."}},
+            endpoint("final_puzzle_id","Hafenkarte")]}
+        draft,_=start_review(local,json.dumps(candidate))
+        checked=check_selection(local,draft,["0","1"])
+        # Before and at commit: existing cinematic staging is protected.
+        with self.assertRaisesRegex(ValueError,"Schlussregie"):
+            validate_linked_review(checked.proposal,staged,True)
+        reset=reset_story_finale(local,staged)
+        self.assertIs(validate_linked_review(checked.proposal,reset,True),checked.proposal)
+        with self.assertRaisesRegex(ValueError,"Schlussregie"):
+            validate_linked_review(checked.proposal,staged,True)
 
     def test_invalid_or_duplicate_endpoint_is_never_an_edit(self):
         for entries in (

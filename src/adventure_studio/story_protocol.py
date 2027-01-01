@@ -7,7 +7,7 @@ from dataclasses import MISSING, fields
 
 from .story import (AssetRef, Chapter, Character, Dialogue, DialogueChoice,
                     DialogueNode, Item, Placement, Puzzle, Recipe, Scene)
-from .story_changes import DeleteEntity, PutEntity
+from .story_changes import DeleteEntity, PutEntity, SetStoryEndpoint
 
 _TYPES = {"chapter": Chapter, "scene": Scene, "character": Character,
           "item": Item, "puzzle": Puzzle, "recipe": Recipe, "placement": Placement,
@@ -19,7 +19,7 @@ def _string(value: object) -> bool:
     return isinstance(value, str) and 0 < len(value) <= 4096
 
 
-def parse_operations(raw: str) -> tuple[PutEntity | DeleteEntity, ...]:
+def parse_operations(raw: str) -> tuple[PutEntity | DeleteEntity | SetStoryEndpoint, ...]:
     """Decode a bounded, allowlisted mutation request from an untrusted model."""
     if len(raw) > 200_000:
         raise ValueError("Proposal too large")
@@ -31,7 +31,16 @@ def parse_operations(raw: str) -> tuple[PutEntity | DeleteEntity, ...]:
         raise ValueError("Too many operations")
     parsed = []
     for entry in entries:
-        if not isinstance(entry, dict) or entry.get("kind") not in _TYPES:
+        if not isinstance(entry, dict):
+            raise ValueError("Invalid entity kind")
+        if entry.get("op") == "set" and entry.get("kind") == "story":
+            if (set(entry) != {"op", "kind", "field", "value"}
+                    or entry.get("field") not in ("starting_scene_id", "final_puzzle_id")
+                    or not _string(entry.get("value")) or not entry["value"].strip()):
+                raise ValueError("Invalid Story endpoint operation")
+            parsed.append(SetStoryEndpoint(entry["field"], entry["value"]))
+            continue
+        if entry.get("kind") not in _TYPES:
             raise ValueError("Invalid entity kind")
         kind = entry["kind"]
         if entry.get("op") == "delete" and set(entry) == {"op", "kind", "id"}:
