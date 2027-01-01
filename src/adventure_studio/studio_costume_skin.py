@@ -7,10 +7,7 @@ from PIL import Image
 from io import BytesIO
 
 from .scumm_project import parse_document, canonical_json, _align_costume_room_palettes
-from .studio_hero_sheet import _fit, _palette
-from .scumm_cue_condition import walk_cue_actions
-from .studio_screen_overlay import ScreenOverlayStep
-from .scumm_costume_room_palette import _overlay_used
+from .studio_hero_sheet import _fit, _palette, _palette_reuse_candidates
 from .studio_actors import render_costume_preview
 
 @dataclass(frozen=True)
@@ -82,50 +79,14 @@ def prepare_costume_skin(raw,name,stand_data,gesture_data,assignments,*,stand_ro
         mapping[frame]=(sheet,int(cell),flip)
     if set(mapping)!=ids:raise ValueError("Bitte sämtliche vorhandenen Frame-IDs zuordnen.")
     initial,indices=_palette(stand+gestures)
-    visible=sorted({i for pixels in indices for i in pixels if i})
-    original={i:initial[16+i] for i in visible}
-    counts={i:sum(pixels.count(i) for pixels in indices) for i in visible}
-    # Reuse actual stable room colors first for the closest-looking ink.
-    # This preserves much richer source artwork than throwing away all
-    # colors simply because the few unused room slots are nearly full.
-    packed_rooms,_=_align_costume_room_palettes(doc)
-    related={actor.room for actor in doc.actors if actor.costume==name}
-    actor_ids={actor.id for actor in doc.actors if actor.costume==name}
-    steps=[(owner,step) for owner in (*doc.interaction_sequences,*doc.room_cues)
-           for step in walk_cue_actions((*owner.steps,*getattr(owner,"on_cancel",())))]
-    if not related or doc.ego_costume==name or any(
-        type(step).__name__ in ("SwitchPlayerStep","TransferActorZClipStep","PlaceActorAtObjectStep","ActorCostumeStep")
-        and (getattr(step,"actor_id",None) in actor_ids or getattr(step,"costume",None)==name)
-        for _,step in steps):
-        related={room.name for room in doc.rooms}
-    common=None
-    for room in doc.rooms:
-        if room.name not in related:continue
-        packed=next(p for p in packed_rooms if p.name==room.name)
-        reserved={i for cycle in room.palette_cycles for i in range(cycle.first,cycle.last+1)}
-        reserved.update(i for variant in room.palette_sets for i,_ in variant.changes)
-        for owner,step in steps:
-            if owner.room==room.name and isinstance(step,ScreenOverlayStep):
-                reserved.update(_overlay_used(step,room.palette,room.palette_cycles))
-        possible={i:packed.palette[i] for i in range(17,min(255,len(packed.palette))) if i not in reserved}
-        common=possible if common is None else {i:rgb for i,rgb in common.items() if possible.get(i)==rgb}
-    available=sorted(set((common or {}).values()))
-    if not available:raise ValueError("Keine stabilen Raumfarben für die Figur vorhanden.")
-    def distance(a,b):
-        return sum((x-y)**2 for x,y in zip(a,b))
-    nearest={i:min(available,key=lambda c:(distance(original[i],c),c)) for i in visible}
-    priority=sorted(visible,key=lambda i:(-counts[i]**.5*distance(original[i],nearest[i]),i))
-    for budget in range(len(priority),-1,-1):
-        chosen=set(priority[:budget])
-        colors={i:original[i] if i in chosen else nearest[i] for i in visible}
-        opaque=tuple(dict.fromkeys(colors[i] for i in visible))
-        local={i:opaque.index(colors[i])+1 for i in visible}
-        table=bytes([0]+[local.get(i,0) for i in range(1,256)])
-        palette=tuple([(0,0,0)]*17+list(opaque)+[(0,0,0)]*(31-len(opaque)))
+    # Use the same native room palette fitting as complete new movement
+    # sheets, while keeping existing frame identities and animation tracks.
+    for palette,mapped,reused in _palette_reuse_candidates(doc,name,initial,indices,include_full=True):
+        opaque={i for pixels in mapped for i in pixels if i}
         frames=[]
         for frame in old.frames:
             sheet,cell,flip=mapping[frame.id]
-            idx=indices[(0 if sheet=="Stand/Sprechen" else len(stand))+cell-1].translate(table)
+            idx=mapped[(0 if sheet=="Stand/Sprechen" else len(stand))+cell-1]
             if flip:idx=b"".join(idx[y*width:(y+1)*width][::-1] for y in range(height))
             frames.append(replace(frame,pixels=idx))
         costume=replace(old,palette=old.palette[:17]+palette[17:48]+old.palette[48:],frames=tuple(frames))
@@ -148,7 +109,7 @@ def prepare_costume_skin(raw,name,stand_data,gesture_data,assignments,*,stand_ro
             gallery.append((str(path),f"{a.name} · {direction.direction}"))
     ticket=(sha256(raw.encode()).hexdigest(),name,sha256(stand_data).hexdigest(),
             sha256(gesture_data).hexdigest() if gesture_data else None,stand_rows,tuple(sorted(mapping.items())))
-    return SkinReview(candidate,ticket,tuple(gallery),len(frames),len(opaque),len(set(opaque)&set(available)))
+    return SkinReview(candidate,ticket,tuple(gallery),len(frames),len(opaque),reused)
 
 def adopt_costume_skin(raw,name,stand_data,gesture_data,assignments,ticket):
     review=prepare_costume_skin(raw,name,stand_data,gesture_data,assignments)
