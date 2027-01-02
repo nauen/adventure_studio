@@ -1630,6 +1630,37 @@ Die gestalterischen Referenzspiele sind keine vier kommerziellen
 Vollspiele und ein technischer Lauf belegt nicht das Übertreffen der
 Klassiker.
 
+**Nutzer-Ersttest vom 02.01.2027, 13:43 UTC – konkrete offene Abnahme.**
+Der Nutzer hat alle vier ausgelieferten #1092-Spiele selbst ausprobiert
+und die Grafiken ausdrücklich gelobt. Die technischen Pflichtabnahmen
+bleiben als Regressionsbasis erhalten; der echte Spieltest zeigt
+folgende zusammenhängende Qualitäts-/Bedienblocker. Diese sind endlich
+zu schließen, nicht als neue Variantenmatrix zu behandeln:
+
+| Spiel | Konkrete Nutzerbeobachtung | Abnahmeziel |
+| --- | --- | --- |
+| Station 7 | Schweben vom Roboter zur erhöhten Türebene, Figurengröße/Fußpunkt am Tisch, nach Ersatzmodul unklarer nächster Schritt | Gemalte Treppen und physisch passende verbundene Laufbereiche, stimmige Figurengröße, hör- und lesbarer Hinweis auf den tatsächlichen Einsatz des Kühlmoduls, vollständige Rettung |
+| Sternzeichen | Unpassender Maßstab/Anlaufpunkt, gemischte Sprache, fehlende Stimmen und Hintergrundanimation, unlogische Sternplatte als Türschlüssel, Kurbel am Archivgang ohne Reaktion, Sicherung unklar | Gemalte Szenen und glaubwürdige Laufpunkte, gemeinsamer Ausgangspunkt aller Bildzustände, sichtbare gezielte Animation, verständliche deutsche Rückmeldungen/Vertonung, Kurbel öffnet physische Funkluke und Ersatzsicherung wird tatsächlich am Funkgerät eingesetzt, vorhandene Regie/Ende erhalten |
+| Professor | Dissonantes Geklimper, Tür „Labor erreicht“, Figur geht hin ohne einzutreten | Zusammenhängende originale Musik, verständliche Türnamen, hör-/lesbare gesperrte Türreaktion mit tatsächlicher Voraussetzung; alle drei Wege und beide Enden erhalten |
+| Leuchtturm | Brandung nur links, Dialog links abgeschnitten, Inventarbilder mit Raumhintergrund, Laufwege und Größen | Bereits gemalte Brandung rechts mit gleichem Zyklus animieren, Dialoge im sichtbaren Kamerabereich direkt auswählbar, transparente originale Inventarsymbole, glaubwürdige Wege und Perspektive; Rettung erhalten |
+
+**Jetzt: Spielerfeedback-Paket (#1093).** Parallel unabhängige
+Autorenarbeiten, gemeinsame Studio-Ursachen nur einmal beheben.
+Zuerst real sichtbare Laufwege, ein gemeinsamer Anlaufpunkt für alle
+Objektbildzustände und proportionale Figurenmaßstäbe ohne Verlust
+bestehender Animationen; in Station 7 konkret an gemalten Treppen,
+beiden Ebenen und einem verständlichen Kühlschritt nachweisen.
+Danach (im selben zusammenhängenden Paket soweit möglich) echte
+Tür-/Rätsel-/Text-/Stimm-/Grafikprobleme aller vier Fälle abnehmen.
+Je Spiel reguläre Studio-Autorierung aus dem exakt abgenommenen
+editierbaren #1092-Stand, Speichern/Wiederöffnen, Desktop-/Mobil-ZIP
+und tatsächliche Stock-ScummVM-Spielabnahme; vorhandene Pfade erhalten.
+Keine manuelle Reparatur der Exportdateien. Keine neue vierte
+Sternzeichen-Kapitelzahl. Nach den Korrekturen gemeinsamer Download und
+gesonderte Erklärung des verwendeten ImageGen-/Studio-Bildworkflows
+für den Nutzer. Künstlerische Gleichwertigkeit nicht ohne Nachweis
+behaupten.
+
 ### Offen
 
 - Kreatives Ziel: die Adventure-Klassiker Monkey Island und Indiana Jones 4
