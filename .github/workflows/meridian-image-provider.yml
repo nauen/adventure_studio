@@ -49,6 +49,8 @@ jobs:
           for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:7860/ >/dev/null
       - name: Direct image requests, ordinary review and adoption, saved current original project
+        env:
+          PYTHONPATH: ${{ github.workspace }}
         run: |
           project=$(find /tmp/accepted-original -name 'das-letzte-sternzeichen.studio.json' -print -quit)
           python tests/author_meridian_images.py "$project" examples/ai_new_adventure/meridian /tmp/meridian /tmp/meridian/provider-calls.jsonl
@@ -57,6 +59,8 @@ jobs:
           sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
           sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
       - name: Full native game including visible hidden staircase and necessary ocular clue
+        env:
+          PYTHONPATH: ${{ github.workspace }}
         run: |
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_sternzeichen_expansion.py /tmp/meridian/das-letzte-sternzeichen.zip /tmp/meridian/native
       - name: Preserve actual Studio and native evidence
