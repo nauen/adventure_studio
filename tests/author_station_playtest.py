@@ -41,7 +41,7 @@ POINTS={
 ARRIVALS=(("Control","Door",(24,111)),("Service","Back2",(288,136)),
           ("Reactor","Back3",(296,111)))
 
-def author(source,assets,out,resume=None):
+def author(source,assets,out,resume=None,route_checkpoint=None):
     assert sha256(source.read_bytes()).hexdigest()==SOURCE
     story,raw=parse_studio_project(source.read_text())
     old=parse_document(raw);out.mkdir(parents=True,exist_ok=True)
@@ -200,12 +200,25 @@ def author(source,assets,out,resume=None):
             # Multiple authored floor areas must be connected by explicit native
             # Next-Hop routes. Geometry alone intentionally does not infer reachability.
             before_routes=parse_document(raw)
-            for name,links in (("Control","1-2"),("Service","1-2; 1-3; 2-4; 3-4")):
-                restart();room(name)
+            routes=(("Control","1-2"),("Service","1-2; 1-3; 2-4; 3-4"))
+            if route_checkpoint is not None:
+                assert resume is not None
+                assert sha256(route_checkpoint.read_bytes()).hexdigest()=="da881211910b9cad5ea7ab9b9e623d95ca823d56101ab4926872129dd2f391e3"
+                expected=author_room_box_connections(raw,"Control","1-2")
+                cs,cr=parse_studio_project(route_checkpoint.read_text())
+                assert cs==story and parse_document(cr)==parse_document(compose_story_project(story,expected))
+                path=route_checkpoint;raw=cr;routes=routes[1:]
+                print("Resuming exact connected Control checkpoint",sha256(path.read_bytes()).hexdigest(),flush=True)
+            for name,links in routes:
+                restart();room(name);click("native-box-routes-load")
+                expect(field("native-box-routes-note")).to_have_value("Keine explizite BOXM-Matrix; Walkboxen sind beim Export getrennt.")
+                count=next(len(r.walkboxes) for r in parse_document(raw).rooms if r.name==name)
+                expect(field("native-box-routes-draft-note")).to_have_value(re.compile(f"{name}: {count} Walkboxen;.*gültiger Entwurf: keine"))
                 fill("native-box-routes-connections",links)
-                expect(field("native-box-routes-draft-note")).to_have_value(re.compile("gültiger Entwurf"))
+                expect(field("native-box-routes-connections")).to_have_value(links)
+                expect(field("native-box-routes-draft-note")).to_have_value(re.compile(f"{name}: {count} Walkboxen;.*gültiger Entwurf: {re.escape(links)},"))
                 click("native-box-routes-add")
-                expect(field("native-project-report")).to_have_value(re.compile(f"BOXM-Wege für {name} gespeichert"))
+                expect(field("native-project-report")).to_have_value(re.compile(f"BOXM-Wege für {name} gespeichert: {re.escape(links)};"))
                 expect(field("native-box-routes-note")).to_have_value(re.compile("verlustfrei darstellbar"))
                 raw=author_room_box_connections(raw,name,links)
                 save("09-verbundene-laufwege-"+name)

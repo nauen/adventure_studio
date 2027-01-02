@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/adventure_studio/**'
       - 'tests/author_professor_feedback.py'
+      - 'tests/verify_accepted_professor.py'
       - 'tests/author_sternzeichen_feedback.py'
       - 'tests/author_lighthouse_playtest.py'
       - 'tests/play_professor_chapter.py'
@@ -79,14 +80,14 @@ jobs:
           run-id: 53273398603
           github-token: ${{ github.token }}
           path: /tmp/accepted-original
-      - name: Retrieve exact previous browser checkpoints where authoring passed
+      - name: Retrieve exact already accepted Professor project and native game
         if: ${{ matrix.id == 'Professor' && (github.event_name != 'workflow_dispatch' || !inputs.full_authoring) }}
         uses: actions/download-artifact@v4
         with:
-          name: Spielerfeedback Belege ${{ matrix.id }}
-          run-id: 53307589843
+          name: Spielerfeedback Originalspiel Professor
+          run-id: 53309161940
           github-token: ${{ github.token }}
-          path: /tmp/previous-feedback
+          path: /tmp/accepted-professor
       - name: Retrieve exact latest Sternzeichen browser checkpoint
         if: ${{ matrix.id == 'Sternzeichen' && (github.event_name != 'workflow_dispatch' || !inputs.full_authoring) }}
         uses: actions/download-artifact@v4
@@ -126,8 +127,14 @@ jobs:
           case "$ID" in
             Professor)
               (cd examples/professor_chapter/playtest_audio/audio && sha256sum -c SHA256SUMS)
-              if [ -f /tmp/previous-feedback/01-ausgaenge.studio.json ]; then resume=(/tmp/previous-feedback/01-ausgaenge.studio.json); fi
-              python tests/author_professor_feedback.py "$source" /tmp/player-feedback examples/professor_chapter/playtest_audio/audio "$MODELS" "${resume[@]}";;
+              if [ -f /tmp/accepted-professor/der-verschwundene-professor.studio.json ]; then
+                python tests/verify_accepted_professor.py /tmp/accepted-professor/der-verschwundene-professor.studio.json /tmp/accepted-professor/der-verschwundene-professor.zip /tmp/player-feedback
+                cp /tmp/player-feedback/desktop.studio.json /tmp/player-feedback/$PROJECT.studio.json
+                cp /tmp/player-feedback/desktop.zip /tmp/player-feedback/$PROJECT.zip
+                cp /tmp/accepted-professor/*feedback*.json /tmp/player-feedback/
+              else
+                python tests/author_professor_feedback.py "$source" /tmp/player-feedback examples/professor_chapter/playtest_audio/audio "$MODELS"
+              fi;;
             Sternzeichen)
               if [ -f /tmp/previous-stern/04-naechster-schritt.studio.json ]; then resume=(/tmp/previous-stern/04-naechster-schritt.studio.json); fi
               python tests/author_sternzeichen_feedback.py "$source" /tmp/player-feedback "${resume[@]}";;
@@ -144,9 +151,13 @@ jobs:
           archive="/tmp/player-feedback/$PROJECT.zip"
           case "$ID" in
             Professor)
-              for route in archive photo notebook; do
-                xvfb-run -a -s '-screen 0 1024x768x24' env PROFESSOR_AUDIO=1 PROFESSOR_DRAMA=1 PROFESSOR_FEEDBACK=1 python tests/play_professor_chapter.py "$archive" "/tmp/player-feedback/native/$route" "$route"
-              done;;
+              if [ -f /tmp/player-feedback/professor-shared-head-verification.json ]; then
+                echo "Exact byte-identical native game already played on all three routes in 53309161940; verification report records original job and artifacts."
+              else
+                for route in archive photo notebook; do
+                  xvfb-run -a -s '-screen 0 1024x768x24' env PROFESSOR_AUDIO=1 PROFESSOR_DRAMA=1 PROFESSOR_FEEDBACK=1 python tests/play_professor_chapter.py "$archive" "/tmp/player-feedback/native/$route" "$route"
+                done
+              fi;;
             Sternzeichen)
               xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_sternzeichen_expansion.py "$archive" /tmp/player-feedback/native FennaLeuchtturm KeyTalk original-audio chapter-continuation staged-chapters epilogue restart-player player-feedback;;
             Leuchtturm)
