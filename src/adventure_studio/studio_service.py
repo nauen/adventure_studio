@@ -261,12 +261,11 @@ def change_puzzle(raw: str, puzzle_id: str, title: str,
     if not required_item_ids and puzzle.opens_scene_id is None:
         raise ValueError("Local inventory lock needs at least one required item")
     names = {}
-    if puzzle.opens_scene_id is None:
-        for field,value in (("target_label",target_label),("target_description",target_description)):
-            if value is not None:
-                if not isinstance(value,str):
-                    raise ValueError("Bitte einen Text für das Rätselobjekt eingeben.")
-                names[field]=value.strip() or None
+    for field,value in (("target_label",target_label),("target_description",target_description)):
+        if value is not None:
+            if not isinstance(value,str):
+                raise ValueError("Bitte einen Text für das Rätselobjekt eingeben.")
+            names[field]=value.strip() or None
     updated = replace(puzzle, title=title.strip(), requires=required_item_ids, **names)
     referenced = {item for other in story.puzzles if other.id != puzzle_id for item in other.requires}
     referenced.update(item for recipe in story.recipes for item in recipe.ingredients)

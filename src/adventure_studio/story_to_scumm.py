@@ -385,7 +385,7 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         for puzzle, label, (x, y) in outgoing:
             locked = bool(puzzle.requires)
             hotspots.append(RoomHotspot(door_ids[puzzle.id], _text(label),
-                                        _text(puzzle.title), x, y, 16, 16, False,
+                                        _text(puzzle.target_description or puzzle.title), x, y, 16, 16, False,
                                         _sprite(4, 1) if locked else _sprite(1, 4),
                                         open_sprite_pixels=_sprite(5, 2) if locked else None,
                                         exit_destination=puzzle.opens_scene_id))
