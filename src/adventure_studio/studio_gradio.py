@@ -1469,7 +1469,7 @@ def make_app():
                     new_scene_prop_y = gr.Number(label="Optionale Position Y", precision=0, elem_id="story-new-scene-prop-y")
                 new_scene_preview = gr.Button("Neuen Raum und Zugang gemeinsam prüfen", elem_id="story-new-scene-preview")
             with gr.Accordion("Neues Handlungskapitel anschließen", open=False, elem_id="story-chapter-continuation"):
-                gr.Markdown("Wähle oben den bisherigen Raum für den neuen Zugang. Das bisherige Inventar-Spielziel bleibt als Rätsel erhalten und gibt den neuen Gegenstand. Erst damit kann die Figur das neue Kapitel betreten und das neue Spielziel erreichen. Prüfe alle Änderungen gemeinsam; vorhandene Bilder und Spielzustände werden nicht ersetzt.")
+                gr.Markdown("Wähle oben den bisherigen Raum für den neuen Zugang. Das bisherige Inventar-Spielziel bleibt als Rätsel erhalten und gibt den neuen Gegenstand. Erst damit kann die Figur das neue Kapitel betreten und das neue Spielziel erreichen. Prüfe alle Änderungen gemeinsam; vorhandene Bilder, Regieschritte und Spielzustände werden nicht ersetzt. Nur das bisherige Spielende wandert zum neuen Ziel.")
                 chapter_previous_goal = gr.Textbox(label="Bisheriges Spielziel", interactive=False, elem_id="story-chapter-previous")
                 with gr.Row():
                     chapter_id = gr.Textbox(label="Neue Kapitel-ID", elem_id="story-chapter-id")
@@ -3313,8 +3313,19 @@ def make_app():
             return f"{goal.id}: {goal.title}" if goal.requires else f"{goal.id}: Dieses Spielziel ist kein Inventarrätsel; bitte zuerst eine Inventarbelohnung als Ziel vorbereiten."
         gr.on([state.change, app.load], chapter_goal_context, [state], [chapter_previous_goal],
               queue=False, show_progress="hidden", trigger_mode="always_last")
-        chapter_preview.click(lambda *args: propose(append_story_chapter, *args),
-            [state, scene_select, chapter_id, chapter_title, chapter_synopsis,
+        def propose_chapter(raw, native_raw, linked, *args):
+            proposal, description = propose(append_story_chapter, raw, *args)
+            if native_raw and linked:
+                previous = parse_document(native_raw)
+                if any(s.story_finale for s in previous.interaction_sequences):
+                    try:
+                        compose_story_project(proposal.edit.story_json, native_raw)
+                    except ValueError as error:
+                        raise gr.Error(str(error)) from error
+                    description += "\nDie bisherige Schlussregie bleibt erhalten; nur ihr Spielende wird zum neuen Kapitelziel verlagert."
+            return proposal, description
+        chapter_preview.click(propose_chapter,
+            [state, native_state, native_linked, scene_select, chapter_id, chapter_title, chapter_synopsis,
              chapter_scene_id, chapter_scene_title, chapter_scene_description,
              chapter_evidence, chapter_evidence_description, chapter_entrance, chapter_entrance_description,
              chapter_goal, chapter_goal_description, chapter_goal_text], [pending, report],
