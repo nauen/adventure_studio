@@ -63,11 +63,18 @@ class CostumeAsset:
     mirror_west: bool = False
     # Export-only absolute room indices; not part of saved Studio documents.
     export_palette_slots: tuple[int, ...] | None = None
+    # Historical original imported sheet receipts, not current edited frame hashes.
+    source_sheets: tuple[tuple[str,str], ...] = ()
 
 
 def validate_costume(costume: CostumeAsset) -> None:
     if not _IDENTIFIER.fullmatch(costume.name):
         raise ValueError("Invalid native costume name")
+    if (not isinstance(costume.source_sheets,tuple)
+            or any(not isinstance(entry,tuple) or len(entry)!=2 or entry[0] not in ("walk","speech")
+                   or not isinstance(entry[1],str) or not entry[1].strip() for entry in costume.source_sheets)
+            or len({entry[0] for entry in costume.source_sheets})!=len(costume.source_sheets)):
+        raise ValueError("Ungültige Herkunft der Figurenbildbögen.")
     if type(costume.mirror_west) is not bool:
         raise ValueError("West-Spiegelung muss ein eindeutiger Schalter sein.")
     if (type(costume.palette_first) is not int or type(costume.palette_last) is not int

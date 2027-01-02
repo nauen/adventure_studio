@@ -1636,6 +1636,7 @@ def document_dict(document: GameDocument) -> dict:
             "palette_first": costume.palette_first,
             "palette_last": costume.palette_last,
             **({"mirror_west": True} if costume.mirror_west else {}),
+            **({"source_sheets":[list(entry) for entry in costume.source_sheets]} if costume.source_sheets else {}),
             **({"layer_order": list(costume.layer_order)} if costume.layer_order != ("body",) else {}),
             "frames": [{"id": frame.id, "width": frame.width, "height": frame.height,
                         "pixels": _encode_pixels(frame.pixels),
@@ -4437,7 +4438,7 @@ def parse_document(source: str) -> GameDocument:
     costumes = []
     for raw_costume in raw_costumes:
         costume = _only(raw_costume, {"name", "palette", "palette_first", "palette_last",
-                                     "frames", "animations", "layer_order", "mirror_west"},
+                                     "frames", "animations", "layer_order", "mirror_west", "source_sheets"},
                         {"name", "palette", "frames", "animations"})
         if not isinstance(costume["frames"], list) or not isinstance(costume["animations"], list):
             raise ValueError("Costume frames and animations must be lists")
@@ -4476,10 +4477,14 @@ def parse_document(source: str) -> GameDocument:
         layer_order = costume.get("layer_order", ["body"])
         if not isinstance(layer_order, list):
             raise ValueError("Costume layer order must be a list")
+        source_sheets=costume.get("source_sheets",[])
+        if not isinstance(source_sheets,list) or any(not isinstance(entry,list) for entry in source_sheets):
+            raise ValueError("Ungültige Herkunft der Figurenbildbögen.")
         costumes.append(CostumeAsset(costume["name"], tuple(tuple(rgb) for rgb in costume["palette"]),
                                      tuple(frames), tuple(animations),
                                      costume.get("palette_first", 16), costume.get("palette_last", 47),
-                                     tuple(layer_order), mirror_west=costume.get("mirror_west", False)))
+                                     tuple(layer_order), mirror_west=costume.get("mirror_west", False),
+                                     source_sheets=tuple(tuple(entry) for entry in source_sheets)))
     raw_actors = data.get("actors", [])
     if not isinstance(raw_actors, list):
         raise ValueError("Actors must be a list")

@@ -4429,7 +4429,7 @@ def make_app():
                                   [native_state, *native_outputs, native_report])
         bind_costume_layout(native_report)
         bind_named_gesture(native_state, native_costume_select, native_costume_summary)
-        bind_hero_sheet(native_state, native_costume_select, native_report)
+        bind_hero_sheet(native_state, native_costume_select, native_report, state, native_linked)
         bind_standing_npc(native_state, native_costume_select, native_report)
         bind_costume_skin(native_state, native_costume_select, native_report)
         native_speaking_save.click(lambda *args: native_asset_edit(set_costume_speaking_pose, *args),
