@@ -4102,7 +4102,7 @@ def make_app():
             [native_state, native_linked, state, native_room, native_hotspot, native_exit_x, native_exit_y, native_exit_loaded],
             [native_state, pending, report, native_report],
             concurrency_id="native-position-edit", concurrency_limit=1)
-        bind_palette_cycles(native_state, native_room)
+        bind_palette_cycles(native_state, native_room, state, native_linked)
         bind_palette_sets(native_state, native_room)
         bind_room_trns(native_state,native_room,native_report)
         bind_object_feedback(native_state, native_room, native_hotspot, native_report)

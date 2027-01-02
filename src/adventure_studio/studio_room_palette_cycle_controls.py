@@ -87,8 +87,8 @@ def build_room_palette_cycle_controls(gr):
             raise gr.Error(str(exc)) from exc
         return updated, update, f"Farbzyklus {current} für {room} entfernt."
 
-    def bind(native_state, native_room):
-        bind_painted_cycle(native_state, native_room)
+    def bind(native_state, native_room, story_state, linked_state):
+        bind_painted_cycle(native_state, native_room, story_state, linked_state)
         inputs = [native_state, native_room, selected]
         fields_ = [name, first, last, period, reverse]
         # Refresh the choices without writing a selection captured while a

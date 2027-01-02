@@ -574,8 +574,9 @@ def author_object_feedback(raw: str, room_name: str, hotspot_id: str,
     updated = replace(room, hotspots=tuple(
         replace(h, pickup_text=pickup_text, use_miss_text=use_miss_text)
         if h.id == hotspot_id else h for h in room.hotspots))
-    return _checked(replace(document, rooms=tuple(
-        updated if r.name == room_name else r for r in document.rooms)))
+    from .scumm_project import reconcile_changed_voice_cues
+    return _checked(reconcile_changed_voice_cues(replace(document, rooms=tuple(
+        updated if r.name == room_name else r for r in document.rooms))))
 
 
 OBJECT_CLASS_ACTIONS = ("Objektklasse setzen", "Objektklasse entfernen")
@@ -4556,6 +4557,40 @@ def reset_story_finale(story_raw: str, native_raw: str) -> str:
         target if item.story_finale else item for item in document.interaction_sequences)))
 
 
+def _rebind_story_use_source(old_rule, rules, sequence):
+    """Preserve stages for an unambiguous swap of already-required inventory.
+
+    Story owns the physical input order; an author may make the tool the
+    primary operand instead of merely carrying it. Do not silently move a
+    stage to another puzzle, an authored rule, or a different success effect.
+    """
+    if old_rule.authored or old_rule.consume_item:
+        return None  # Swapping a consumed item changes the actual effect.
+    complete_inventory = {old_rule.item_id, *old_rule.requires_inventory}
+    candidates = [rule for rule in rules
+                  if not rule.authored and rule.item_id in old_rule.requires_inventory
+                  and old_rule.item_id in rule.requires_inventory
+                  and {rule.item_id, *rule.requires_inventory} == complete_inventory
+                  and replace(rule, item_id=old_rule.item_id,
+                              requires_inventory=old_rule.requires_inventory,
+                              response=old_rule.response) == old_rule]
+    if len(candidates) != 1:
+        return None
+    # The explicit old source must have genuinely disappeared. If an
+    # independently usable rule still owns it, keep that stage unambiguous.
+    if sequence.use_item_id is not None and any(
+            rule.target_id == old_rule.target_id and rule.item_id == old_rule.item_id
+            for rule in rules):
+        return None
+    candidate = candidates[0]
+    # A legacy implicit source remains valid only if still unambiguous.
+    if sequence.use_item_id is None and sum(
+            rule.target_id == old_rule.target_id for rule in rules) != 1:
+        return None
+    return replace(sequence, use_item_id=(candidate.item_id
+                   if sequence.use_item_id is not None else None))
+
+
 def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     """Combine current authored Story rooms with typed native Actor and verb actions.
 
@@ -4659,6 +4694,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     common_slots = tuple(i for i in range(1,min(len(r.palette) for r in native.rooms))
                          if i not in dynamic and all(r.palette[i]==native.rooms[0].palette[i] for r in native.rooms))
     rooms = []
+    authored_sequences = list(native.interaction_sequences)
     for room in project.rooms:
         previous = native_by_room.get(room.name)
         if previous is not None and previous.authored_background:
@@ -4917,7 +4953,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
         # source/target references are rejected by the normal document validator.
         if previous is not None:
             story_rules.extend(rule for rule in previous.use_rules if rule.authored)
-            for sequence in native.interaction_sequences:
+            for sequence_index, sequence in enumerate(native.interaction_sequences):
                 if sequence.story_generated or sequence.room != room.name:
                     continue
                 if sequence.verb == "WalkTo":
@@ -4930,11 +4966,15 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                 old_rule = resolve_sequence_use_rule(previous.use_rules, sequence)
                 try:
                     new_rule = resolve_sequence_use_rule(story_rules, sequence)
-                except ValueError as error:
-                    raise ValueError(f"Story changed native Use sequence requirements: {room.name}/{sequence.hotspot_id}") from error
-                if (new_rule.item_id, new_rule.requires_inventory) != (
+                except ValueError:
+                    new_rule = None
+                if new_rule is not None and (new_rule.item_id, new_rule.requires_inventory) == (
                         old_rule.item_id, old_rule.requires_inventory):
+                    continue
+                rebound = _rebind_story_use_source(old_rule, story_rules, sequence)
+                if rebound is None:
                     raise ValueError(f"Story changed native Use sequence requirements: {room.name}/{sequence.hotspot_id}")
+                authored_sequences[sequence_index] = rebound
         # A stationary existing room must not regain synthetic movement
         # on Story sync merely because its camera cue list is empty.
         # Geometry changes still use the regenerated default unless a
@@ -4973,7 +5013,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        animation_rules=native.animation_rules,
                        animation_input_rules=native.animation_input_rules,
                        animation_triggers=native.animation_triggers,
-                       interaction_sequences=_merged_story_sequences(project.interaction_sequences,native.interaction_sequences,story,native,rooms),
+                       interaction_sequences=_merged_story_sequences(project.interaction_sequences,authored_sequences,story,native,rooms),
                        music_assets=native.music_assets,
                        sound_assets=native.sound_assets,
                        device_sound_assets=native.device_sound_assets,
@@ -4993,7 +5033,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     composed = replace(composed, dialogue_animation_cues=native.dialogue_animation_cues,
                        speaking_sequence_templates=native.speaking_sequence_templates)
     validate_scene_assets(story,composed.rooms)
-    return canonical_json(composed)
+    from .scumm_project import reconcile_changed_voice_cues
+    return canonical_json(reconcile_changed_voice_cues(composed))
 
 
 NAMED_CALCULATION_KIND = "Benannte Berechnung anwenden"

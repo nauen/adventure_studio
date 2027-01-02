@@ -161,7 +161,12 @@ def play(archive, output):
     actress=next(a for a in model.actors if a.id=='SpeakerHarborMaster')
     costume=next(c for c in model.costumes if c.name==actress.costume)
     fenna_frames={f.id:f for f in costume.frames}
-
+    # The playtest correction intentionally changes the authored COST size and
+    # native walkbox scale. Compare the effective visible frame, not the
+    # unscaled asset. Allow the engine's one-pixel integer COST scaling step.
+    fenna_scale=next(b.scale for b in room_data['Harbor'].walkboxes
+                     if min(x for x,y in b.corners)<=actress.x<=max(x for x,y in b.corners)
+                     and min(y for x,y in b.corners)<=actress.y<=max(y for x,y in b.corners))
     def fenna_pose(im,name,against='W0'):
         desired, plain=fenna_frames[name],fenna_frames[against]
         samples=[]
@@ -172,11 +177,15 @@ def play(archive, output):
             other=plain.pixels[i]
             if other and close(rgb,costume.palette[costume.palette_first+other]):
                 continue
-            x=actress.x+desired.offset_x+i%desired.width
-            y=actress.y+desired.offset_y+i//desired.width
+            x=actress.x+round((desired.offset_x+i%desired.width)*fenna_scale/255)
+            y=actress.y+round((desired.offset_y+i//desired.width)*fenna_scale/255)
             samples.append((x,y,rgb))
         assert len(samples)>10,name
-        return sum(close(im.getpixel(at(x,y)),rgb) for x,y,rgb in samples)>=len(samples)*.65
+        if fenna_scale==255:
+            return sum(close(im.getpixel(at(x,y)),rgb) for x,y,rgb in samples)>=len(samples)*.65
+        return sum(any(close(im.getpixel(at(x+dx,y+dy)),rgb)
+                       for dx,dy in ((0,0),(-1,0),(1,0),(0,-1),(0,1)))
+                   for x,y,rgb in samples)>=len(samples)*.65
 
     def capture_gesture(label, name, action, seconds, against='W0'):
         """Observe the actual short gesture independently of input helper sleeps."""
@@ -420,7 +429,10 @@ def play(archive, output):
                             if x < 130 or x >= 190 for y in range(145,155)]
                 assert sum(close(pixel,ink) for pixel in sentence) < 10, "Internal dialogue answer shown as a game command"
             # Mara's legs remain on the same quay pixels during selection.
-            assert different(displayed,key_handoff,(*at(165,119),*at(187,132))) < 40, (
+            speaker=next(h for h in room_data['Harbor'].hotspots if h.id=='HarborMaster')
+            ox,oy=speaker.image_walk_offset(1)
+            px,py=speaker.x+ox,speaker.y+oy
+            assert different(displayed,key_handoff,(*at(px-9,py-10),*at(px+8,py))) < 40, (
                 "Selecting a dialogue answer also moved Mara")
             await_frame('02-fenna',lambda im:different(harbor,im,inv)>70,30)
             time.sleep(4)
@@ -456,9 +468,10 @@ def play(archive, output):
                 await_frame('03-dienstkarte-falsches-werkzeug',lambda im:text_bands(before,im)>=1
                             and different(before,im,inv)<40)
                 await_frame('03-dienstkarte-feedback-finished',lambda im:text_bands(workshop_clear,im)==0)
-            for label,point in [('wire',(93,108)),('fuse',(198,108))]:
+            for label,obj_id in [('wire','Wire'),('fuse','BrokenFuse')]:
+                item=next(h for h in workshop_model.hotspots if h.id==obj_id)
                 before=frame(label+'-before')
-                click((328,506)); click(at(*point))
+                click((328,506)); click(at(item.x+item.width//2,item.y+item.height//2))
                 await_frame(label,lambda im:different(before,im,inv)>65
                             and text_bands(workshop_clear,im)>=1)
                 # The actual failure evidence shows the pickup subtitle still
@@ -628,3 +641,4 @@ def play(archive, output):
 
 if __name__=='__main__':
     play(Path(sys.argv[1]),Path(sys.argv[2]))
+

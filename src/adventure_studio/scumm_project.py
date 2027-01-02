@@ -1090,10 +1090,10 @@ INTERACTION_SEQUENCE_CHOICES = (*INTERACTION_SEQUENCE_VERBS[:-1], (OBJECT_FALLBA
 
 
 def allows_unmatched_interaction_fallback(verb):
-    # Existing LookAt/TalkTo/Use scripts own their fallback path; WalkTo
-    # fails closed rather than bypassing an authored traversal condition.
+    # LookAt/TalkTo/Use scripts own their fallback path. Guarded WalkTo can
+    # give feedback when denied, but its original traversal remains guarded.
     from .scumm_verb_presentation import CUSTOM_VERB_ID
-    return verb in ("Push", "Pull", "Open", "Close") or CUSTOM_VERB_ID.fullmatch(verb) is not None
+    return verb in ("Push", "Pull", "Open", "Close", "WalkTo") or CUSTOM_VERB_ID.fullmatch(verb) is not None
 
 
 @dataclass(frozen=True)
@@ -2019,6 +2019,44 @@ def assign_starting_inventory(document: GameDocument, actor: str, items):
     return updated
 
 
+def dialogue_voice_line_sources(document):
+    """Voice binding source text and owning room, with stable native identities."""
+    dialogue_lines = {}
+    from .scumm_assets import native_feedback_lines
+    for room in document.rooms:
+        dialogue_lines.update((key, (room.name, text)) for key, text in native_feedback_lines(room))
+        for hotspot in room.hotspots:
+            for index, line in enumerate(hotspot.talk_lines):
+                dialogue_lines[f"room.{room.name.lower()}.object.{hotspot.id.lower()}.talk.{index}"] = (
+                    room.name, line)
+        prefix = f"room.{room.name.lower()}.dialogue"
+        for rule_index, rule in enumerate(room.talk_rules):
+            for stage_index, stage in enumerate((rule, *rule.stages)):
+                stage_prefix = (f"{prefix}.{rule_index}" if stage_index == 0 else
+                                f"{prefix}.{rule_index}.stage.{stage_index - 1}")
+                for line_index, line in enumerate(stage.opening_lines):
+                    key = talk_opening_line_id(room.name, rule.speaker_id, stage_prefix, line_index,
+                                               stage_index == 0 and rule.legacy_opening_keys)
+                    dialogue_lines[key] = (room.name, line)
+                for choice_index, choice in enumerate(stage.choices):
+                    dialogue_lines[f"{stage_prefix}.choice.{choice_index}.caption"] = (room.name, choice.caption)
+                    for line_index, line in enumerate(choice.reply_lines):
+                        dialogue_lines[f"{stage_prefix}.choice.{choice_index}.reply.{line_index}"] = (room.name, line)
+    return dialogue_lines
+
+
+def reconcile_changed_voice_cues(document):
+    """Detach recordings whose exact text was changed by an authoring edit.
+
+    The sound assets are retained; only the now-stale associations are removed.
+    Strict validation still rejects stale externally supplied native projects.
+    """
+    sources = dialogue_voice_line_sources(document)
+    return replace(document, dialogue_voice_cues=tuple(
+        cue for cue in document.dialogue_voice_cues
+        if cue.line_id in sources and cue.source_text == sources[cue.line_id][1]))
+
+
 def _validate_document(document: GameDocument) -> None:
     notice_name_bindings = None
 
@@ -2226,25 +2264,7 @@ def _validate_document(document: GameDocument) -> None:
         sound_ids.add(asset.id)
     validate_device_sound_targets(document.device_sound_assets, rooms=set(room_names),
                                   reserved_ids=music_ids | sound_ids)
-    dialogue_lines = {}
-    for room in document.rooms:
-        for hotspot in room.hotspots:
-            for index, line in enumerate(hotspot.talk_lines):
-                dialogue_lines[f"room.{room.name.lower()}.object.{hotspot.id.lower()}.talk.{index}"] = (
-                    room.name, line)
-        prefix = f"room.{room.name.lower()}.dialogue"
-        for rule_index, rule in enumerate(room.talk_rules):
-            for stage_index, stage in enumerate((rule, *rule.stages)):
-                stage_prefix = (f"{prefix}.{rule_index}" if stage_index == 0 else
-                                f"{prefix}.{rule_index}.stage.{stage_index - 1}")
-                for line_index, line in enumerate(stage.opening_lines):
-                    key = talk_opening_line_id(room.name, rule.speaker_id, stage_prefix, line_index,
-                                               stage_index == 0 and rule.legacy_opening_keys)
-                    dialogue_lines[key] = (room.name, line)
-                for choice_index, choice in enumerate(stage.choices):
-                    dialogue_lines[f"{stage_prefix}.choice.{choice_index}.caption"] = (room.name, choice.caption)
-                    for line_index, line in enumerate(choice.reply_lines):
-                        dialogue_lines[f"{stage_prefix}.choice.{choice_index}.reply.{line_index}"] = (room.name, line)
+    dialogue_lines = dialogue_voice_line_sources(document)
     seen_cues = set()
     for cue in document.dialogue_voice_cues:
         if (not isinstance(cue, DialogueVoiceCue) or not isinstance(cue.line_id, str)

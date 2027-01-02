@@ -1,0 +1,54 @@
+{
+  "WorkshopKey": {
+    "origin": "#1092 native 16x16 sprite, original painted object isolated by its palette indices",
+    "foreground_indices": [
+      48,
+      181
+    ],
+    "opaque_pixels": 68,
+    "sha256": "ebfe23179b4a28d169dec9c07a2208fe29e207bca61d20f87fc32a87bd82abe4"
+  },
+  "HarborNote": {
+    "origin": "#1092 native 16x16 sprite, original painted object isolated by its palette indices",
+    "foreground_indices": [
+      48,
+      71,
+      181
+    ],
+    "opaque_pixels": 133,
+    "sha256": "5ef5af790d1c8449e6fda92fad7d0f3cf68478a22d4b6c0d176d209a3715aaef"
+  },
+  "Wire": {
+    "origin": "#1092 native 16x16 sprite, original painted object isolated by its palette indices",
+    "foreground_indices": [
+      48,
+      55,
+      181
+    ],
+    "opaque_pixels": 83,
+    "sha256": "8e05c05cc21d9d0d41c72b9fcfee528b798807e77c3b4bea23b266034c507fbc"
+  },
+  "BrokenFuse": {
+    "origin": "#1092 native 16x16 sprite, original painted object isolated by its palette indices",
+    "foreground_indices": [
+      48,
+      53,
+      90,
+      181
+    ],
+    "opaque_pixels": 90,
+    "sha256": "8b852ab59265ceed1aff3584e1ba837cb43b6f60246ab7e1fef6b398de9ff849"
+  },
+  "RepairedFuse": {
+    "origin": "#1092 native 16x16 sprite, original painted object isolated by its palette indices",
+    "foreground_indices": [
+      48,
+      53,
+      55,
+      90,
+      181
+    ],
+    "opaque_pixels": 90,
+    "sha256": "9016b6e2a66b3d64234c4b84f06c66d2be14be464f29357a4c372b72b6ff2a95"
+  }
+}

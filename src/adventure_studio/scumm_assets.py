@@ -1208,6 +1208,43 @@ def object_state_code(room, object_id, state, indent, *, reference=None, guard=N
     return f"{indent}if({guard}) {{\n" + indent + "    " + operation + refresh + indent + "}\n"
 
 
+def native_feedback_lines(room):
+    """Stable actual player feedback in the ordinary native room model."""
+    prefix = f"room.{room.name.lower()}"
+    choices = {choice.object_id for rule in room.talk_rules
+               for stage in (rule, *rule.stages) for choice in stage.choices}
+    rewards = ({item for hotspot in room.hotspots for item in hotspot.talk_rewards}
+               | {item for rule in room.use_rules for item in rule.reward_items})
+    for hotspot in room.hotspots:
+        base = f"{prefix}.object.{hotspot.id.lower()}"
+        if hotspot.id not in choices and hotspot.description.strip():
+            yield f"{base}.description", hotspot.description
+        if hotspot.pickup and hotspot.id not in rewards and hotspot.pickup_text:
+            yield f"{base}.pickup", hotspot.pickup_text
+        if hotspot.use_miss_text:
+            yield f"{base}.use_miss", hotspot.use_miss_text
+        elif hotspot.exit_destination is not None and hotspot.open_sprite_pixels is not None:
+            yield f"{base}.locked", "The door is locked."
+    for index, rule in enumerate(room.use_rules):
+        if rule.response.strip():
+            yield f"{prefix}.use.{index}.response", rule.response
+
+
+def direct_dialogue_scroll_code(room, object_id, indent, *, reference=None, visible_only=False):
+    """Position a direct-answer row in the viewport, not at a fixed world X."""
+    obj = next(h for h in room.hotspots if h.id == object_id)
+    half = room.geometry.viewport_width // 2
+    xstrip = f"((VAR_CAMERA_POS_X < {half} ? {half} : VAR_CAMERA_POS_X) / 8 - {half // 8} + {obj.x // 8})"
+    ref = reference or object_id
+    if visible_only:
+        check = f"getObjectState({ref}) == 1 && getRoomObjectX({ref}) != ({xstrip}) * 8"
+        return (f"{indent}if({check}) {{\n"
+                + direct_dialogue_scroll_code(room, object_id, indent + "    ", reference=ref)
+                + f"{indent}}}\n")
+    return (f"{indent}setObjectState({ref},0);\n"
+            f"{indent}drawObjectAt({ref},{xstrip},{obj.y // 8});\n")
+
+
 def scummc_room_source(room: RoomAsset, catalog=None,
                        graphical_language_buttons: bool = False,
                        dialogue_voice_cues=(), dialogue_animation_cues=(),
@@ -1386,6 +1423,14 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             {cue.sound_id, *(variant[1] for variant in cue.variants)}))
         return face + sound("startSound") + say(key, original, indent) + animate + \
             f"{pad}waitForMessage();\n" + stops + closing + standing
+    def feedback(key: str, original: str, indent: int, *, reset=False) -> str:
+        # Legacy unvoiced feedback retains its exact native timing. A recorded
+        # line waits before returning, just like ordinary spoken dialogue.
+        if key not in cues:
+            return say(key, original, indent) + (story_text_done(indent) if reset else "")
+        return (spoken(key, original, indent) +
+                (" " * indent + "egoPrintBegin();\n" if room.story_subtitles is not None else ""))
+
     def localized_name(hotspot: RoomHotspot) -> str:
         if catalog is None:
             return ""
@@ -1444,6 +1489,14 @@ def scummc_room_source(room: RoomAsset, catalog=None,
     def show_choice(choice):
         guard = " && ".join(f"getObjectOwner({item}) == VAR_EGO"
                             for item in choice.requires_inventory)
+        from .studio_dialogue_list import direct_answer_ids
+        if room.geometry.room_width > room.geometry.viewport_width and choice.object_id in direct_answer_ids(room):
+            indent = "            "
+            if guard:
+                return (f"{indent}if({guard}) {{\n"
+                        + direct_dialogue_scroll_code(room, choice.object_id, indent + "    ")
+                        + f"{indent}}}\n")
+            return direct_dialogue_scroll_code(room, choice.object_id, indent)
         return object_state_code(room, choice.object_id, 1, "            ", guard=guard)
     parts.append(f'\nroom {room.name} {{\n    image = "{room.name}.bmp";\n')
     from .scumm_room_trns import room_trns_source
@@ -1545,7 +1598,7 @@ def scummc_room_source(room: RoomAsset, catalog=None,
             parts.append(f"        class = {{ {', '.join(classes)} }};\n")
         parts.extend([
             "        verb(int vrb, int objA, int objB) {\n",
-            "        case LookAt:\n" + say(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.description", hotspot.description, 12) + story_text_done(12) + "            return;\n",
+            "        case LookAt:\n" + feedback(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.description", hotspot.description, 12, reset=True) + "            return;\n",
         ])
         if hotspot.talk_lines:
             parts.append("        case TalkTo:\n")
@@ -1638,7 +1691,10 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 parts.extend(["            if(getObjectState(objA) == 2) {\n",
                               *transition,
                               "            } else {\n",
-                              say(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.locked", "The door is locked.", 16),
+                              (feedback(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.use_miss",
+                                        hotspot.use_miss_text, 16, reset=True) if hotspot.use_miss_text else
+                               feedback(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.locked",
+                                        "The door is locked.", 16)),
                               "            }\n"])
             else:
                 parts.extend(transition)
@@ -1656,23 +1712,24 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                 parts.extend(["        case PickUp:\n", f"            pickupObject(objA,{asset_room});\n",
                               object_state_code(room, hotspot.id, 0, "            ", reference="objA")])
                 if hotspot.pickup_text is not None:
-                    parts.append(say(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.pickup",
-                                     hotspot.pickup_text, 12) + story_text_done(12))
+                    parts.append(feedback(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.pickup",
+                                          hotspot.pickup_text, 12, reset=True))
                 parts.append("            return;\n")
             if hotspot.sprite_pixels is not None:
                 parts.extend(["        case Icon:\n",
                               f"            startScript2(vrb,[ResRoom::{hotspot.id}Icon,objA,objB]);\n",
                               "            return;\n"])
         matching_use = [rule for rule in room.use_rules if rule.target_id == hotspot.id]
-        miss = (say(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.use_miss",
-                    hotspot.use_miss_text, 12) + story_text_done(12)
+        miss = (feedback(f"room.{room.name.lower()}.object.{hotspot.id.lower()}.use_miss",
+                         hotspot.use_miss_text, 12, reset=True)
                 if hotspot.use_miss_text is not None else "")
         if matching_use:
             parts.append("        case Use:\n")
             for rule in matching_use:
+                response_key = f"room.{room.name.lower()}.use.{room.use_rules.index(rule)}.response"
                 parts.extend([
                     f"            if({use_rule_guard(rule)}) {{\n",
-                    say(f"room.{room.name.lower()}.use.{room.use_rules.index(rule)}.response", rule.response, 16),
+                    say(response_key, rule.response, 16) if response_key not in cues else "",
                 ])
                 if rule.consume_item:
                     parts.append(f"                setObjectOwner({rule.item_id}, 0);\n")
@@ -1697,6 +1754,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                         parts.append("                createBoxMatrix();\n")
                 if rule.reward_items:
                     parts.append(reward_source(rule.reward_items, "                "))
+                if response_key in cues:
+                    parts.append(feedback(response_key, rule.response, 16))
                 if rule.destination_room:
                     parts.append(f"                startRoom({rule.destination_room});\n")
                 parts.extend(["                return;\n", "            }\n"])

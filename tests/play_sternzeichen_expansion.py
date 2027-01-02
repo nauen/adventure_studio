@@ -15,7 +15,7 @@ from play_station_narrative import ArtWitness,LEFT,TOP,W,H
 from play_lighthouse_chapter import recorded_voice
 from professor_audio_witness import assert_source,RATE,FRAME
 
-def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",meridian_original_audio=False,chapter_continuation=False,staged_chapters=False,epilogue=False,restart_after_rescue=False):
+def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",meridian_original_audio=False,chapter_continuation=False,staged_chapters=False,epilogue=False,restart_after_rescue=False,player_feedback=False):
     output.mkdir(parents=True,exist_ok=True)
     data=output/"game";data.mkdir()
     with ZipFile(archive) as z:
@@ -46,7 +46,7 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
         gesture_frames=set(next(d.commands for d in anim.directions if d.direction=="W"))
         assert len(gesture_frames)>1 and any(c.animation==gesture for c in model.dialogue_animation_cues)
     observed_gesture=set()
-    targets=voice_targets(raw);assert len(targets)>=6 and all(t.sound_id for t in targets)
+    targets=voice_targets(raw,include_feedback=bool(player_feedback));assert len(targets)>=6 and all(t.sound_id for t in targets)
     fenna=next(t for t in targets if "Nimm die Kurbel" in t.text or "Nimm" in t.text and "Kurbel" in t.text or "Kurbel, Mara" in t.text)
     key=next(h for h in start.hotspots if h.id=="ItemCrank")
     disc="ItemStarDisc"
@@ -94,19 +94,24 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
     def retain(name,raw):
         with wave.open(str(output/f"{name}.wav"),"wb") as file:
             file.setnchannels(2);file.setsampwidth(2);file.setframerate(RATE);file.writeframes(raw)
+    def cycle_mask(r):
+        indices=np.frombuffer(r.pixels,np.uint8).reshape((r.geometry.room_height,r.geometry.room_width))
+        return np.isin(indices,[i for c in r.palette_cycles for i in range(c.first,c.last+1)]) if player_feedback else np.zeros(indices.shape,bool)
     def world_offset(im,r):
         left=w.camera(im,r.name)
-        if left is not None:return left
+        if left is not None and not (player_feedback and r.palette_cycles):return left
         xx,yy=np.meshgrid(np.arange(5,316,9),[40,48,56,64,104,112,120,128])
         xx=xx.ravel();yy=yy.ravel();world=w.back[r.name]
         offsets=np.arange(world.shape[1]-320+1)
-        scores=w.close(world[yy[None,:],xx[None,:]+offsets[:,None]],im[yy,xx][None,:]).mean(axis=1)
+        valid=~cycle_mask(r)[yy[None,:],xx[None,:]+offsets[:,None]]
+        scores=(w.close(world[yy[None,:],xx[None,:]+offsets[:,None]],im[yy,xx][None,:])&valid).sum(axis=1)/np.maximum(valid.sum(axis=1),1)
         best=int(np.argmax(scores))
         return int(offsets[best]) if scores[best]>=.76 else None
     def caption(im,r,left,color,exclude=None):
         if left is None:return (0,None)
         upper=im[:72];m=w.close(upper,np.array(color),10)&~w.close(upper,w.back[r.name][:72,left:left+320],18)
         m[:10]=False
+        m &= ~cycle_mask(r)[:72,left:left+320]
         if exclude is not None:
             _,obj=w.objects[exclude]
             palette=np.array(r.palette,dtype=np.int16)
@@ -149,19 +154,49 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                 else:
                     region[:]=painted[:,lo-h.x:hi-h.x]
         return world
+    def strip_ready(im,r,left,off):
+        static=~cycle_mask(r)[38:65:3,left+off:left+off+8:2]
+        matched=w.close(im[38:65:3,off:off+8:2],expected_paint(r,left)[38:65:3,off:off+8:2])
+        return not static.any() or matched[static].mean()>.65
     def art_ready(im,r):
         left=world_offset(im,r)
         if left is None:return False
         # The native pixel-dissolve can already satisfy camera matching
         # before filling the final strips or redrawing the action bar.
         # Wait for the same complete art predicate used by the witness.
-        return (all(w.close(im[38:65:3,off:off+8:2],expected_paint(r,left)[38:65:3,off:off+8:2]).mean()>.65
+        return (all(strip_ready(im,r,left,off)
                     for off in range(0,320,8)) and
                 np.count_nonzero(w.close(im[156:200,:150],np.array((243,219,183)),8))>60)
     def check_art(im,r):
         left=world_offset(im,r);assert left is not None
         for off in range(0,320,8):
-            assert w.close(im[38:65:3,off:off+8:2],expected_paint(r,left)[38:65:3,off:off+8:2]).mean()>.65,(r.name,off)
+            assert strip_ready(im,r,left,off),(r.name,off)
+    def witness_cycle(r,label):
+        park();time.sleep(2)
+        base=grab(label+"-phase-a");left=world_offset(base,r);assert left is not None
+        mask=cycle_mask(r)[:,left:left+320];assert np.count_nonzero(mask)>100
+        best=0
+        for i in range(14):
+            time.sleep(.19);frame=grab(label+"-phase-b")
+            assert world_offset(frame,r)==left
+            changed=int(np.count_nonzero((~w.close(frame[:r.geometry.room_height],base[:r.geometry.room_height],4))&mask))
+            best=max(best,changed)
+            if best>100:break
+        assert best>100,(r.name,label,best)
+        result[label+"_painted_pixels_changed"]=best
+    def feedback_hint(r,label,fragment,begin,obj=None,state=None):
+        target=next(t for t in targets if fragment in t.text)
+        def shown(im):
+            left=world_offset(im,r)
+            if left is None or (state is not None and not w.object_state(im,obj,state,left)):return False
+            n,box=caption(im,r,left,(197,179,148),obj if state is not None else None)
+            return n>80 and box and 2<box[0]<=box[2]<318
+        wait(label,shown,30)
+        time.sleep(8)
+        audio=read(begin);retain(label+"-voice",audio)
+        assert recorded_voice(sounds[target.sound_id],audio),target.text
+        result[label+"_voice"]=target.sound_id
+        return grab(label+"-settled")
     def room_music(name,seconds=6,others=()):
         a=mark();time.sleep(seconds);audio=read(a);retain(name+"-actual",audio)
         return assert_source(audio,(name,sounds[name]),tuple((other,sounds[other]) for other in others))
@@ -390,6 +425,10 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                     break
                 if world_offset(im,goal) is not None:arrived=im;break
                 time.sleep(.16)
+            if player_feedback and opened is not None:
+                time.sleep(5)
+                now=grab("kuppeltuer-nach-sprachausgabe")
+                if world_offset(now,goal) is not None:arrived=now
             if arrived is None:
                 assert opened is not None,"Painted open passage was not visible"
                 left=world_offset(opened,start);_walk_click(*at((center-left,door.y+door.height//2)))
@@ -402,8 +441,10 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
             if chapter_continuation:
                 gate="DoorRouteTallichtEntrance"
                 assert w.slot(arrived,"TallichtEvidence") is None and w.object_state(arrived,gate,1)
-                _walk_click(*at(w.target(gate)));park();time.sleep(3)
-                denied=grab("zweites-kapitel-noch-gesperrt")
+                begin=mark();_walk_click(*at(w.target(gate)));park()
+                if player_feedback:denied=feedback_hint(goal,"zweites-kapitel-noch-gesperrt","Die Luke hat eine Kurbelaufnahme",begin,gate,1)
+                else:
+                    time.sleep(3);denied=grab("zweites-kapitel-noch-gesperrt")
                 assert process.poll() is None and world_offset(denied,goal)==0 and w.object_state(denied,gate,1)
                 result["chapter_locked_before_first_goal"]=True
             click((68,160));click(w.target(disc));park()
@@ -421,6 +462,9 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
             talk_j(False)
             transition(chart,deck,"wettersteg-original")
             rain_started=time.monotonic()
+            if player_feedback:
+                seek_world(150,deck);witness_cycle(deck,"wettersteg-links-animation")
+                seek_world(490,deck);witness_cycle(deck,"wettersteg-rechts-animation")
             meter="DoorLocalReadWeather"
             im,left=seek_world(520,deck);assert w.object_state(im,meter,1,left)
             click((108,160));click(w.slot(im,key.id));click(w.target(meter,left));park()
@@ -519,20 +563,30 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                     wait("kinoszene-notsignal",lambda im:shot_matches(im,"Kuppel"),25)
                     first=wait("kuppel-nach-kinoszene",lambda im:world_offset(im,goal)==0 and w.slot(im,evidence) is not None,25)
                     # Wait for the newly staged spoken reaction to finish before the next player action.
-                    time.sleep(8);prove_chapter_voice("Kuppel",chapter_voice_start)
+                    time.sleep(15 if player_feedback else 8);prove_chapter_voice("Kuppel",chapter_voice_start)
+                    if player_feedback:
+                        hint=next(t for t in targets if 'Mit der Kurbel oeffne ich' in t.text)
+                        assert recorded_voice(sounds[hint.sound_id],read(chapter_voice_start)),hint.text
                     first=grab("kapitelregie-inventar-erhalten")
                     assert w.slot(first,evidence) is not None and w.object_state(first,scope,2)
-                click((108,160));click(w.slot(first,evidence));click(w.target(gate));park()
+                if player_feedback:
+                    begin=mark();click((108,160));click(w.slot(first,evidence));click(w.target(gate));park()
+                    first=feedback_hint(goal,'sternplatte-ist-kein-tuerwerkzeug','Die Luke hat eine Kurbelaufnahme',begin,gate,1)
+                click((108,160));click(w.slot(first,key.id if player_feedback else evidence));click(w.target(gate));park()
                 opened=wait("funkluke-offen",lambda im:world_offset(im,goal)==0 and w.object_state(im,gate,2),25)
                 assert opened is not None
                 result["reward_unlocks_second_chapter"]=True
+                if player_feedback:time.sleep(6)
                 second=transition(goal,signal,"zweites-kapitel-funkzentrale")
                 check_art(second,signal)
+                if player_feedback:witness_cycle(signal,"funkfenster-animation")
                 assert w.slot(second,evidence) and w.slot(second,disc) and w.slot(second,"ItemPolarisLens") and w.object_state(second,radio,1)
                 result["inventory_preserved_between_chapters"]=True
                 result["signal_room_audio"]=room_music("SignalRoomScore",others=("WeatherDeckStorm",))
-                click((108,160));click(w.slot(second,evidence));click(w.target(radio));park();time.sleep(3)
-                denied=grab("funkgeraet-ohne-sicherung")
+                begin=mark();click((108,160));click(w.slot(second,evidence));click(w.target(radio));park()
+                if player_feedback:denied=feedback_hint(signal,"funkgeraet-ohne-sicherung","Ohne Sicherung kein Funk",begin,radio,1)
+                else:
+                    time.sleep(3);denied=grab("funkgeraet-ohne-sicherung")
                 assert process.poll() is None and world_offset(denied,signal)==0 and w.object_state(denied,radio,1) and w.slot(denied,fuse) is None
                 result["radio_requires_fuse"]=True
                 machinery=transition(signal,relay,"maschinenraum-original");check_art(machinery,relay)
@@ -542,22 +596,32 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                     gate_obj=next(h for h in relay.hotspots if h.id==third_gate)
                     im,left=seek_world(gate_obj.x+gate_obj.width//2,relay)
                     assert w.object_state(im,third_gate,1,left) and w.slot(im,third_key) is None
-                    _walk_click(*at(w.target(third_gate,left)));park();time.sleep(3)
-                    blocked=grab("morgenarchiv-vor-rettung-verschlossen")
+                    begin=mark();_walk_click(*at(w.target(third_gate,left)));park()
+                    if player_feedback:blocked=feedback_hint(relay,"morgenarchiv-vor-rettung-verschlossen","Hier passt keine Kurbel",begin,third_gate,1)
+                    else:
+                        time.sleep(3);blocked=grab("morgenarchiv-vor-rettung-verschlossen")
                     left=world_offset(blocked,relay)
                     assert left is not None and w.object_state(blocked,third_gate,1,left) and process.poll() is None
                     result["epilogue_locked_before_rescue"]=True
+                    if player_feedback:
+                        begin=mark();click((108,160));click(w.slot(blocked,key.id));click(w.target(third_gate,left));park()
+                        feedback_hint(relay,"archivgang-falsches-werkzeug","Hier passt keine Kurbel",begin,third_gate,1)
                 fuse_obj=next(h for h in relay.hotspots if h.id==fuse)
                 im,left=seek_world(fuse_obj.x+fuse_obj.width//2,relay)
                 assert w.object_state(im,fuse,1,left)
-                click((68,160));click(w.target(fuse,left));park()
+                begin=mark();click((68,160));click(w.target(fuse,left));park()
+                if player_feedback:feedback_hint(relay,"sicherung-hinweis","Das ist die Ersatzsicherung",begin)
                 owned=wait("sicherung-aufgenommen",lambda im:world_offset(im,relay) is not None and w.slot(im,fuse) is not None,25)
                 assert w.slot(owned,evidence)
                 back=transition(relay,signal,"funkzentrale-mit-sicherung")
                 result["relay_return_with_fuse"]=True
                 assert w.slot(back,evidence) and w.slot(back,fuse)
+                if player_feedback:
+                    begin=mark();click((108,160));click(w.slot(back,evidence));click(w.target(radio));park()
+                    back=feedback_hint(signal,"sternplatte-ersetzt-keine-sicherung","Ohne Sicherung kein Funk",begin,radio,1)
+                    assert w.slot(back,fuse) is not None
                 second_voice_start=mark()
-                click((108,160));click(w.slot(back,evidence));click(w.target(radio));park()
+                click((108,160));click(w.slot(back,fuse if player_feedback else evidence));click(w.target(radio));park()
                 def second_complete(im):
                     left=world_offset(im,signal)
                     if left is None or not w.object_state(im,radio,2,left):return False
@@ -575,7 +639,8 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                     # The prior real voiced rescue and original full-screen shot
                     # must not end the game. The new key leads onward.
                     second=wait("rettung-archivschluessel-erhalten",lambda im:world_offset(im,signal)==0 and w.slot(im,third_key) is not None,35)
-                    assert process.poll() is None and w.slot(second,evidence) and w.slot(second,fuse)
+                    assert process.poll() is None and w.slot(second,evidence)
+                    assert (w.slot(second,fuse) is None)==bool(player_feedback)
                     time.sleep(8)
                     hint=next(t for t in targets if "Archivgang ist hinter" in t.text)
                     audio=read(second_voice_start);retain("archivhinweis-actual",audio)
@@ -602,7 +667,8 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                         process=subprocess.Popen([*args,"--save-slot=1","tentacle"],stdout=log,stderr=subprocess.STDOUT,env=env)
                         assert process.pid!=first_pid
                         restored=wait("spieler-nach-neustart-geladen",lambda im:art_ready(im,signal) and w.slot(im,third_key) is not None and w.object_state(im,radio,2),45)
-                        assert all(w.slot(restored,x) is not None for x in (key.id,disc,"ItemCalibration","ItemWeatherStrip","ItemPolarisLens",evidence,fuse,third_key))
+                        assert all(w.slot(restored,x) is not None for x in (key.id,disc,"ItemCalibration","ItemWeatherStrip","ItemPolarisLens",evidence,third_key))
+                        assert (w.slot(restored,fuse) is None)==bool(player_feedback)
                         assert sha256(slot.read_bytes()).hexdigest()==result["native_save_sha256"]
                         result["native_restart_inventory_and_rescued_state"]=True
                         park()
@@ -624,8 +690,10 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                     opened=wait("archivgang-offen",lambda im:(off:=world_offset(im,relay)) is not None and w.object_state(im,third_gate,2,off),30)
                     assert opened is not None
                     result["epilogue_gate_open"]=True
+                    if player_feedback:time.sleep(5)
                     first_dawn=transition(relay,dawn,"morgenarchiv-original")
                     check_art(first_dawn,dawn)
+                    if player_feedback:witness_cycle(dawn,"morgenlicht-animation")
                     assert w.slot(first_dawn,third_key) is not None and w.object_state(first_dawn,third_goal,1)
                     result["dawn_archive_audio"]=room_music("DawnArchiveScore",others=("RelayRoomScore",))
                     returned=transition(dawn,relay,"morgenarchiv-rueckweg")
@@ -656,6 +724,7 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
             (output/"completed.json").write_text(json.dumps(result,indent=2))
     pcm.unlink(missing_ok=True)
 if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]),*sys.argv[3:])
+
 
 
 

@@ -26,7 +26,9 @@ def play(archive,output,route):
     from professor_audio_witness import NativeProfessorAudio, RATE, FRAME, segment
     available_sounds={s.id for s in model.sound_assets}
     drama=os.environ.get("PROFESSOR_DRAMA")=="1"
+    feedback=os.environ.get("PROFESSOR_FEEDBACK")=="1"
     audio_required=os.environ.get("PROFESSOR_AUDIO")=="1"
+    if feedback:assert audio_required and drama
     if drama:
         assert audio_required
         plan=json.loads((Path(__file__).resolve().parents[1]/"examples/professor_chapter/decision/decision-authoring-plan.json").read_text())
@@ -37,7 +39,7 @@ def play(archive,output,route):
     if audio_required:
         assert all(r.name+"Originalmusik" in available_sounds for r in model.rooms)
         voices={t.id:t.sound_id for t in voice_targets(raw)}
-        assert len(voices)==(30 if drama else 20) and all(voices.values())
+        assert len(voices)==(35 if feedback else 30 if drama else 20) and all(voices.values())
         audio=NativeProfessorAudio(model,output/"scummvm-audio.pcm")
     else:
         audio=None
@@ -55,14 +57,32 @@ def play(archive,output,route):
             time.sleep(50 if long else 8)
             audio.room(name,start)
             if long:
-                # The original source is only 41.7 seconds. This separate
-                # capture is wholly after that and verifies the actual loop.
+                # Both authored scores are under 43 seconds. This separate
+                # capture is wholly after one complete source and verifies the actual loop.
                 audio.room(name,start+43*RATE*FRAME)
                 audio.evidence["office_beyond_source_duration"]=True
     assert model.ego_costume=="IdaFalk" and len(model.rooms)==4
     rooms={r.name:r for r in model.rooms}
     objects={h.id:(r,h) for r in model.rooms for h in r.hotspots}
     actors={a.id:a for a in model.actors};costumes={c.name:c for c in model.costumes}
+    player_feedback=[]
+    if feedback:
+        from author_professor_feedback import PORTAL_LABELS,DOOR_HINT,DECISION_HINT,CLUES
+        assert model.classic_presentation.return_label=="Ausgang" and model.classic_presentation.use_with=="mit"
+        assert {k:h.label for k,(r,h) in objects.items() if h.exit_destination}==PORTAL_LABELS
+        indexed_fallbacks={seq.hotspot_id:(i,seq) for i,seq in enumerate(model.interaction_sequences)
+                           if seq.verb=="ASUnhandledObjectAction"}
+        assert set(indexed_fallbacks)=={"Door3","PublishResearch","ProtectResearch"}
+        assert all(seq.fallback_when_unmatched for seq in model.interaction_sequences
+                   if (seq.hotspot_id,seq.verb) in (("Door3","WalkTo"),("PublishResearch","Push"),("ProtectResearch","Push")))
+        assert all(seq.requires_inventory==("Archive::LabPass",) for seq in model.interaction_sequences
+                   if seq.hotspot_id=="Door3" and seq.verb=="WalkTo")
+        for identity,(i,seq) in indexed_fallbacks.items():
+            text=DOOR_HINT if identity=="Door3" else DECISION_HINT
+            assert len(seq.steps)==1 and seq.steps[0].text==text and seq.steps[0].sound_id
+        for room in model.rooms:
+            sound=audio.sounds[room.name+"Originalmusik"]
+            assert sound[30]==206 and len(sound)==800033 # 40 s, native 20 kHz PCM VOC
     assert len(costumes["IdaFalk"].frames)==24
     assert all(len(costumes[a.costume].frames)>=4 for a in actors.values())
     def at(x,y):return 192+2*x,184+2*y
@@ -280,6 +300,12 @@ def play(archive,output,route):
                        "SpeakerProfessor-notebook":"sequence:5:1",
                        "SpeakerLabAssistant-notebook":"sequence:7:1"}
         if label in audible_lines:heard(label,audible_lines[label],begin)
+        if feedback and label in ("witness-photo","witness-notebook"):
+            # New clue spell-out must actually be heard, not just stored.
+            seq_id=2 if label=="witness-photo" else 11
+            seq=model.interaction_sequences[seq_id]
+            heard(label+":next-action",f"sequence:{seq_id}:{len(seq.steps)-1}",begin)
+            player_feedback.append(label+":next-action")
     def use(item,identity,label):
         r,_=objects[identity];im=clear_text(label+"-ready",r.name)
         pt=item_slot(im,item);assert pt,item
@@ -287,6 +313,9 @@ def play(archive,output,route):
     def passage(identity,source,dest,label,allowed=True):
         clear_text(label+"-ready",source)
         begin=audio_mark()
+        if feedback:
+            subprocess.run(["xdotool","mousemove","--sync",*map(str,target(identity))],check=True)
+            time.sleep(.45);frame(label+"-zielname")
         _walk_click(*target(identity));park()
         if allowed:
             im=wait(label,lambda im:room_is(im,dest) and inventory_ok(im))
@@ -296,6 +325,14 @@ def play(archive,output,route):
                 heard(label,"sequence:13:0" if route=="notebook" else "sequence:4:0",begin)
             room_music(dest)
             return settled
+        if feedback:
+            blocked=wait(label+"-hinweis",lambda im:room_is(im,source) and caption(im,source) and inventory_ok(im))
+            glyphs=ink(blocked,source)
+            assert len(glyphs)>80 and min(x for x,y in glyphs)>=8 and max(x for x,y in glyphs)<312
+            i,seq=indexed_fallbacks[identity]
+            clear_text(label+"-hinweis-gelesen",source)
+            heard(label+":blocked-hint",f"sequence:{i}:0",begin)
+            player_feedback.append(label+":blocked-hint")
         until=time.monotonic()+5
         while time.monotonic()<until:
             assert process.poll() is None
@@ -330,7 +367,15 @@ def play(archive,output,route):
     def block_decision(identity,label):
         before=clear_text(label+"-ready","Labor")
         assert object_match(before,identity,changed=True)
+        begin=audio_mark()
         _push_terminal(*target(identity))
+        if feedback:
+            blocked=wait(label+"-hinweis",lambda im:room_is(im,"Labor") and caption(im,"Labor") and inventory_ok(im))
+            assert len(ink(blocked,"Labor"))>80 and not background_revealed(blocked,identity)
+            i,seq=indexed_fallbacks[identity]
+            clear_text(label+"-hinweis-gelesen","Labor")
+            heard(label+":blocked-hint",f"sequence:{i}:0",begin)
+            player_feedback.append(label+":blocked-hint")
         until=time.monotonic()+5
         while time.monotonic()<until:
             assert process.poll() is None, "Ending allowed before both briefings"
@@ -477,9 +522,14 @@ def play(archive,output,route):
             assert audio.evidence["office_beyond_source_duration"]
         for recording in output.glob("scummvm-audio*.pcm"):
             recording.unlink()
+    if feedback:
+        assert "unbriefed-decision-blocked:blocked-hint" in player_feedback
+        assert "one-briefing-blocked:blocked-hint" in player_feedback
+        assert ("pass-without-knowledge:blocked-hint" if route=="archive" else "no-clue-no-pass:blocked-hint") in player_feedback
+        if route!="archive":assert "clue-without-pass:blocked-hint" in player_feedback and f"witness-{route}:next-action" in player_feedback
     (output/"completed.json").write_text(json.dumps({"passed":True,"route":route,"endings":endings,
         "native_save_both_endings":save_restored,"original_hero":True,"both_lab_npcs":True,
         "retained_inventory":carried,"engine":"stock ScummVM",
-        "audio":audio.evidence if audio else None},indent=2))
+        "audio":audio.evidence if audio else None,"player_feedback":player_feedback if feedback else None},indent=2))
 
 if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]),sys.argv[3])
