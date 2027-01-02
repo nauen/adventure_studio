@@ -14,7 +14,7 @@ from play_station_narrative import ArtWitness,LEFT,TOP,W,H
 from play_lighthouse_chapter import recorded_voice
 from professor_audio_witness import assert_source,RATE,FRAME
 
-def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",meridian_original_audio=False,chapter_continuation=False,staged_chapters=False):
+def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",meridian_original_audio=False,chapter_continuation=False,staged_chapters=False,epilogue=False):
     output.mkdir(parents=True,exist_ok=True)
     data=output/"game";data.mkdir()
     with ZipFile(archive) as z:
@@ -32,6 +32,7 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
     if ruth:assert w.actors["SpeakerRuth"].costume=="RuthOriginal" and w.actors["SpeakerRuth"].talk_hotspot=="Ruth"
     expected_rooms={"Werkraum","Kuppel","ChartArchive","WeatherDeck"} | ({"MeridianChamber"} if meridian else set())
     if chapter_continuation:expected_rooms.update(("SignalRoom","RelayRoom"))
+    if epilogue:expected_rooms.add("DawnArchive")
     assert model.rooms[0].name=="Werkraum" and set(rooms)==expected_rooms
     chart,deck=rooms["ChartArchive"],rooms["WeatherDeck"]
     assert chart.authored_background and deck.authored_background
@@ -132,6 +133,8 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
             if result.get("door_open_visible"):states.append((door.id,2))
         if r.name=="ChartArchive" and result.get("meridian_door_open"):
             states.append(("DoorRouteMeridianRoute",2))
+        if epilogue and r.name=="RelayRoom":
+            states.append(("DoorRouteVermaechtnisEntrance",2 if result.get("epilogue_gate_open") else 1))
         for identity,state in states:
             _,h=w.objects[identity]
             lo=max(h.x,left);hi=min(h.x+h.width,left+320)
@@ -530,6 +533,16 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                 result["radio_requires_fuse"]=True
                 machinery=transition(signal,relay,"maschinenraum-original");check_art(machinery,relay)
                 result["relay_room_audio"]=room_music("RelayRoomScore",others=("SignalRoomScore",))
+                if epilogue:
+                    third_gate="DoorRouteVermaechtnisEntrance";third_key="VermaechtnisEvidence";third_goal="DoorLocalVermaechtnisGoal"
+                    gate_obj=next(h for h in relay.hotspots if h.id==third_gate)
+                    im,left=seek_world(gate_obj.x+gate_obj.width//2,relay)
+                    assert w.object_state(im,third_gate,1,left) and w.slot(im,third_key) is None
+                    _walk_click(*at(w.target(third_gate,left)));park();time.sleep(3)
+                    blocked=grab("morgenarchiv-vor-rettung-verschlossen")
+                    left=world_offset(blocked,relay)
+                    assert left is not None and w.object_state(blocked,third_gate,1,left) and process.poll() is None
+                    result["epilogue_locked_before_rescue"]=True
                 fuse_obj=next(h for h in relay.hotspots if h.id==fuse)
                 im,left=seek_world(fuse_obj.x+fuse_obj.width//2,relay)
                 assert w.object_state(im,fuse,1,left)
@@ -553,7 +566,51 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                 if staged_chapters:
                     wait("kinoszene-rettung",lambda im:shot_matches(im,"SignalRoom"),30)
                     prove_chapter_voice("SignalRoom",second_voice_start)
+                if epilogue:
+                    dawn=rooms["DawnArchive"]
+                    # The prior real voiced rescue and original full-screen shot
+                    # must not end the game. The new key leads onward.
+                    second=wait("rettung-archivschluessel-erhalten",lambda im:world_offset(im,signal)==0 and w.slot(im,third_key) is not None,35)
+                    assert process.poll() is None and w.slot(second,evidence) and w.slot(second,fuse)
+                    time.sleep(8)
+                    hint=next(t for t in targets if "Archivgang ist hinter" in t.text)
+                    audio=read(second_voice_start);retain("archivhinweis-actual",audio)
+                    assert recorded_voice(sounds[hint.sound_id],audio),hint.text
+                    result["retained_rescue_and_new_archive_key"]=True
+                    result["epilogue_hint_voice"]=hint.sound_id
+                    transition(signal,relay,"maschinenraum-nach-rettung")
+                    im,left=seek_world(gate_obj.x+gate_obj.width//2,relay)
+                    assert w.slot(im,third_key) is not None and w.object_state(im,third_gate,1,left)
+                    click((108,160));click(w.slot(im,third_key));click(w.target(third_gate,left));park()
+                    opened=wait("archivgang-offen",lambda im:(off:=world_offset(im,relay)) is not None and w.object_state(im,third_gate,2,off),30)
+                    assert opened is not None
+                    result["epilogue_gate_open"]=True
+                    first_dawn=transition(relay,dawn,"morgenarchiv-original")
+                    check_art(first_dawn,dawn)
+                    assert w.slot(first_dawn,third_key) is not None and w.object_state(first_dawn,third_goal,1)
+                    result["dawn_archive_audio"]=room_music("DawnArchiveScore",others=("RelayRoomScore",))
+                    returned=transition(dawn,relay,"morgenarchiv-rueckweg")
+                    assert w.slot(returned,third_key) is not None
+                    final_room=transition(relay,dawn,"morgenarchiv-erneut")
+                    result["epilogue_return_route"]=True
+                    assert w.slot(final_room,third_key) is not None and w.object_state(final_room,third_goal,1)
+                    final_voice_start=mark()
+                    click((108,160));click(w.slot(final_room,third_key));click(w.target(third_goal));park()
+                    def book_open(im):
+                        left=world_offset(im,dawn)
+                        if left is None or not w.object_state(im,third_goal,2,left):return False
+                        count,box=caption(im,dawn,left,color,third_goal)
+                        if count>80 and box and 2<box[0]<=box[2]<318:
+                            result["epilogue_final_caption_pixels"]=int(count);return True
+                        return False
+                    wait("morgenarchiv-sternbuch-offen",book_open,35)
+                    result["third_chapter_completed_in_game"]=True
             process.wait(timeout=20);assert process.returncode==0
+            if epilogue:
+                final_voice=next(t for t in targets if "den Menschen den Weg zu zeigen" in t.text)
+                audio=read(final_voice_start);retain("neues-spielende-actual",audio)
+                assert recorded_voice(sounds[final_voice.sound_id],audio),final_voice.text
+                result["epilogue_final_voice"]=final_voice.sound_id
             result.update({"independent_story_completed":True,"visible_comet_state":True,"native_ending_clean":True,"passed":True})
         finally:
             if process.poll() is None:process.terminate();process.wait(timeout=8)

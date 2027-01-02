@@ -1,25 +1,59 @@
 # Das letzte Sternzeichen
 
-Ein eigenständiges Point-and-Click-Adventure in zwei Kapiteln: Mara muss vor dem
+Ein eigenständiges Point-and-Click-Adventure in drei Kapiteln: Mara muss vor dem
 Wolkenbruch das Bergobservatorium wieder öffnen, Hinweise aus dem
 Kartenarchiv und vom Wettersteg verbinden, das Polaris-Okular aus der
-verborgenen Meridiankammer von Ruth erhalten und den seltenen Kometen beobachten. Doch sein Licht enthüllt eine neue Gefahr im Tal. Sieben original illustrierte, begehbare Räume, animierte
+verborgenen Meridiankammer von Ruth erhalten und den seltenen Kometen beobachten. Doch sein Licht enthüllt eine neue Gefahr im Tal. Die Geschichte reicht bis zu Vaters Vermächtnis. Acht original illustrierte, begehbare Räume, animierte
 Originalfiguren, zwei originale Kinoeinstellungen, hörbarer Sturm, Originalmusik und deutsche
 synthetische Sprachzeilen.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18452216675)**
+**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53270951630/artifacts/18454254043)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
 in ScummVM auswählen; die gemeinsam gelieferten nativen Dateien
 nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 
-[Gemeinsame Distribution mit Studio-Start für Ubuntu und Apple Silicon und vier Originalspielen (#1090)](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18453260534) · [aktuelle installierte Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18451749266) · [Mac-Autoren-/Exportnachweis](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18451479144).
+[Gemeinsame Distribution mit Studio-Start für Ubuntu und Apple Silicon und vier Originalspielen (#1090)](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18453260534) (noch mit zwei Kapiteln) · [damalige installierte Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18451749266) · [Mac-Autoren-/Exportnachweis](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18451479144).
 
 <details>
 <summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>
 
-## Aktuelle inszenierte zweikapitelige Fassung (#1089)
+## Aktuelle dreikapitelige Fassung (#1091)
+
+**Abgenommen: inszeniertes Spielende ohne Regieverlust weiterführen (#1091).**
+Der normale Story-Kapitelanschluss erhält die bisherige lokale
+Inventar-Schlussregie als geschützte Zwischenhandlung mit ursprünglicher
+Use-Regel; nur das bisherige terminale Spielende wird an das neue Ziel
+verlagert. Ein andersartiger Zielwechsel bleibt gesperrt, statt Regie zu
+verwerfen. Aus dem exakt abgenommenen #1089/#1090-Projekt entstand
+„Vaters Vermächtnis“: nach der hör- und sichtbaren Gondelrettung übergibt
+das Funkpult den Archivschlüssel, damit der gemalte Archivgang hinter dem
+Maschinenraum geöffnet und Vaters Sternbuch im originalen Morgenarchiv
+gefunden werden kann. Acht Räume, drei Handlungskapitel, neue gemalte
+Objektzustände, lokaler Raumton und zwei neue lokale Sprachaufnahmen.
+[Normale Kapitel-, Raum-, Objekt-, Ton- und Regieautorierung](https://github.com/nauen/adventure_studio/actions/runs/53268194191/artifacts/18454211699)
+bis zum gespeicherten Checkpoint `c523673e6f6e245fd367a49aa324a44a96c7dc74a5cf92bb2499872d3145c802`.
+Nach einer sichtbaren Rücksetzung des Sprechtextfeldes bei der
+Aussprachekorrektur zeigt das Speichern den tatsächlich übernommenen
+Sprechtext an. [Abschließende Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53270951630)
+auf `bb7f85a44b2b919ff7f1826f86ac146a8ae18e71`: genau diesen
+Browser-Speicherstand weiterbearbeitet, beide Stimmen zugeordnet,
+Desktop-/Mobilprojekt und ZIP bytegleich. In unverändertem ScummVM
+sind alle drei Kapitel einschließlich beider früheren Kinoeinstellungen
+(je 1,0 Bildübereinstimmung), alter und neuer Stimmen, gesperrtem
+Archivgang vor Rettung, sichtbarer Belohnung, gemalter Türöffnung,
+Morgenarchiv-Raumton, Rückweg und sichtbarem Sternbuch-Ende bestanden.
+Beide Artefakte, beide Projekt-/ZIP-Fassungen und die tatsächlich
+gespielten nativen Dateien einschließlich Sprachbank geprüft.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53270951630/artifacts/18454254043)
+· [Studio-/Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53270951630/artifacts/18455371260).
+Projekt-SHA256 `460db86983ef8e1190c851b0d8196658ecba3071e9aa404be76de5f221ca3d52`;
+Spiel-ZIP-SHA256 `355c9febe4ce3c46e1ce844ed7bb45cb3c56738f840fe06475782375aa7ac00c`.
+Die gemeinsame #1090-Distribution bleibt beim früheren zweikapiteligen
+Stand. Kein neuer Opcode-Umfang, kein ungeführter Ersttest behauptet.
+
+## Historische inszenierte zweikapitelige Fassung (#1089)
 
 **Abgenommen: Kapitelbelohnung und Rettung als ursprüngliche Regie im Studio (#1089).**
 Der normale Interaktionseditor bietet „Story-Rätselbelohnung inszenieren“:

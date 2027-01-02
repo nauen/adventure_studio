@@ -219,6 +219,8 @@ Kontinuitätsschwellen bleiben unverändert.
 
 **Aktuelle Distribution einschließlich Apple Silicon (#1090):** [Vier echte Linux-Studio-/ScummVM-Pfade](https://github.com/nauen/adventure_studio/actions/runs/53263273795) mit exakt aktuellem Wheel, Startskript und Compilerprofil. [Mac-Autoren-/Exportnachweis und gemeinsame Distribution](https://github.com/nauen/adventure_studio/actions/runs/53265316547) mit nativen ARM64-Compilerprogrammen, echter normaler Bearbeitung/Speicherung/Wiederöffnung/Export einer Kopie und bytegleichem ursprünglichem Desktop-/Mobil-/Linux-Export des zweikapiteligen Sternzeichens. [Gemeinsamer Download](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18453260534). Kein neuer Opcode-Umfang oder nativer Mac-ScummVM-Spieltest.
 
+**Inszeniertes Story-Spielende als Zwischenhandlung erhalten (#1091):** [Vollständiger normaler Autoren-/ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/53270951630). Neue geprüfte belohnungsabhängige Kapitelfortsetzung bewahrt vorhandene Use- und Regieschritte einschließlich Originalbildern und Stimmen, verlagert nur das terminale Spielende, lehnt andere Zielwechsel ab. Acht Räume, drei Kapitel; beide früheren Vollbildeinstellungen, neuer Schlüssel, gemalter Archivgang, Raumton, Rückweg und Sternbuch-Ende in stock ScummVM. Aussprachekorrektur zeigt gespeicherten Sprechtext, bytegleicher Desktop-/Mobil-Export. [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53270951630/artifacts/18455371260). Kein neuer Opcode-Umfang.
+
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 

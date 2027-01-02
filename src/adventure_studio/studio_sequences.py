@@ -4427,15 +4427,56 @@ def _story_ending_identity(sequence):
     return sequence.room,sequence.hotspot_id,sequence.verb
 
 
-def _merged_story_sequences(generated, authored):
+def _continued_story_finale(finale, story, native, rooms):
+    """Keep authored staging only for a real reward-gated chapter continuation."""
+    if finale.verb != "Use" or not finale.hotspot_id.startswith("DoorLocal"):
+        return None
+    old_puzzle = next((p for p in story.puzzles if p.scene_id == finale.room
+                       and f"DoorLocal{p.id}" == finale.hotspot_id), None)
+    goal = next(p for p in story.puzzles if p.id == story.final_puzzle_id)
+    chapters = {s.id: s.chapter_id for s in story.scenes}
+    previous_rooms = {r.name: r for r in native.rooms}
+    if (old_puzzle is None or old_puzzle.opens_scene_id is not None
+            or goal.scene_id in previous_rooms or chapters[goal.scene_id] == chapters[finale.room]):
+        return None
+    room = next((r for r in rooms if r.name == finale.room), None)
+    if room is None:
+        return None
+    old = resolve_sequence_use_rule(previous_rooms[finale.room].use_rules, finale)
+    new = resolve_sequence_use_rule(room.use_rules, finale)
+    reward = set(new.reward_items) - set(old.reward_items)
+    # The old inventory Use branch, including response and open effects, is
+    # unchanged. Its new gift must actually gate a scene in the new chapter.
+    if (old.authored or new.authored or not reward or replace(new, reward_items=old.reward_items) != old
+            or not any(p.opens_scene_id is not None and p.opens_scene_id not in previous_rooms
+                       and chapters[p.opens_scene_id] == chapters[goal.scene_id]
+                       and reward & set(p.requires) for p in story.puzzles)):
+        return None
+    # A promoted ending without any staging needs no empty Use override.
+    if finale.steps == (EndGameStep(),):
+        return ()
+    return (replace(finale, steps=finale.steps[:-1], story_finale=False,
+                    use_item_id=old.item_id),)
+
+
+def _merged_story_sequences(generated, authored, story, native, rooms):
     authored=tuple(item for item in authored if not item.story_generated)
     finales=[item for item in authored if item.story_finale]
     if finales:
+        if len(finales)!=1:
+            raise ValueError("Nur eine Story-Schlussregie ist möglich.")
+        finale=finales[0]
         matches=[item for item in generated if item.story_generated
-                 and _story_ending_identity(item)==_story_ending_identity(finales[0])]
-        if len(finales)!=1 or len(matches)!=1:
-            raise ValueError("Die Schlussregie gehört zu einem anderen Spielziel. Bitte zuerst die bisherige Schlussregie zurücksetzen.")
-        generated=tuple(item for item in generated if item!=matches[0])
+                 and _story_ending_identity(item)==_story_ending_identity(finale)]
+        if len(matches)==1:
+            generated=tuple(item for item in generated if item!=matches[0])
+        elif not matches:
+            continuation=_continued_story_finale(finale,story,native,rooms)
+            if continuation is None:
+                raise ValueError("Die Schlussregie gehört zu einem anderen Spielziel. Bitte zuerst die bisherige Schlussregie zurücksetzen.")
+            authored=tuple(step for item in authored for step in (continuation if item is finale else (item,)))
+        else:
+            raise ValueError("Die Schlussregie muss zu einem eindeutigen Spielziel gehören.")
     return (*generated,*authored)
 
 
@@ -4932,7 +4973,7 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                        animation_rules=native.animation_rules,
                        animation_input_rules=native.animation_input_rules,
                        animation_triggers=native.animation_triggers,
-                       interaction_sequences=_merged_story_sequences(project.interaction_sequences,native.interaction_sequences),
+                       interaction_sequences=_merged_story_sequences(project.interaction_sequences,native.interaction_sequences,story,native,rooms),
                        music_assets=native.music_assets,
                        sound_assets=native.sound_assets,
                        device_sound_assets=native.device_sound_assets,

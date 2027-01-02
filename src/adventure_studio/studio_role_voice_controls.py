@@ -68,7 +68,7 @@ def build_role_voice_controls(gr):
         if not any(row[0] == key for row in values) or not isinstance(text, str) or not text.strip():
             raise gr.Error("Bitte eine Zeile und ihren Sprechtext auswählen.")
         updated = [[*row[:3], text] if row[0] == key else row for row in values]
-        return updated, display(updated), None, None, f"{len(updated)} Zeilen geladen. Aussprachekorrektur gespeichert."
+        return updated, display(updated), text, None, None, f"{len(updated)} Zeilen geladen. Aussprachekorrektur gespeichert."
 
     def prepare_role(raw, chosen, selected_model, replace_existing, values, selection, key, text):
         try:
@@ -103,7 +103,7 @@ def build_role_voice_controls(gr):
         load.click(plan, [native, role, overwrite], plan_outputs,
                    show_progress="hidden", concurrency_id="role-voice-record")
         line.input(current_text, [rows, line], spoken, show_progress="hidden", concurrency_id="role-voice-record")
-        save.click(correct, [rows, line, spoken], [rows, table, pending, audio, plan_status],
+        save.click(correct, [rows, line, spoken], [rows, table, spoken, pending, audio, plan_status],
                    show_progress="hidden", concurrency_id="role-voice-record")
         inputs = [native, role, model, overwrite, rows, selection, line, spoken]
         prepare.click(prepare_role, inputs, [pending, audio, status], concurrency_id="role-voice-record")

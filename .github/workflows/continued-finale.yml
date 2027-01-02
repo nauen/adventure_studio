@@ -1,0 +1,95 @@
+name: Preserve an authored finale and play its original epilogue
+on:
+  push:
+    branches: [plan/continue-authored-finale]
+    paths:
+      - 'src/adventure_studio/**'
+      - 'tests/test_continued_story_finale.py'
+      - 'tests/author_epilogue.py'
+      - 'tests/play_sternzeichen_expansion.py'
+      - 'examples/ai_new_adventure/vermaechtnis_art/**'
+      - '.github/workflows/continued-finale.yml'
+  workflow_dispatch:
+    inputs:
+      full_authoring:
+        description: Re-author from exact original rather than continue verified browser checkpoint
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  author-and-play:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install current Studio, local voice and native compiler
+        run: |
+          python -m pip install '.[studio,voice]' 'playwright>=1.55,<2' numpy
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install ffmpeg scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          bash .devcontainer/install-scummc.sh
+      - name: Test authored ending continuation and reject unrelated goal replacement
+        run: python -m unittest discover -s tests -p test_continued_story_finale.py
+      - name: Configure pinned existing local role voices
+        run: python tests/fetch_professor_piper_models.py examples/ai_new_adventure/ruth/piper-models.json /tmp/piper-voices
+      - name: Retrieve exact latest accepted and staged editable two-chapter Sternzeichen
+        uses: actions/download-artifact@v4
+        with:
+          name: Release Originalspiel Sternzeichen
+          run-id: 53263273795
+          github-token: ${{ github.token }}
+          path: /tmp/accepted-original
+      - name: Retrieve exact browser-authored epilogue before voice preparation
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.full_authoring }}
+        uses: actions/download-artifact@v4
+        with:
+          name: Sternzeichen erhaltene Schlussregie und Epilogbelege
+          run-id: 53268194191
+          github-token: ${{ github.token }}
+          path: /tmp/epilogue-checkpoint
+      - name: Start normal Studio
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
+          ADVENTURE_STUDIO_PIPER_MODELS: /tmp/piper-voices
+          GRADIO_ANALYTICS_ENABLED: 'False'
+        run: |
+          mkdir -p /tmp/epilogue
+          (cd examples/ai_new_adventure/vermaechtnis_art && sha256sum -c SHA256SUMS)
+          nohup python -m adventure_studio.studio_gradio >/tmp/epilogue/studio.log 2>&1 </dev/null &
+          for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:7860/ >/dev/null
+      - name: Ordinary continuation, preserve authored rescue, original epilogue and save/mobile export
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          project=$(find /tmp/accepted-original -name 'das-letzte-sternzeichen.studio.json' -print -quit)
+          if [ -f /tmp/epilogue-checkpoint/06-neues-spielende.studio.json ]; then
+            python tests/author_epilogue.py "$project" examples/ai_new_adventure/vermaechtnis_art /tmp/epilogue /tmp/epilogue-checkpoint/06-neues-spielende.studio.json
+          else
+            python tests/author_epilogue.py "$project" examples/ai_new_adventure/vermaechtnis_art /tmp/epilogue
+          fi
+      - name: Play all three chapters and original authored rescue in stock ScummVM
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_sternzeichen_expansion.py /tmp/epilogue/das-letzte-sternzeichen.zip /tmp/epilogue/native FennaLeuchtturm KeyTalk original-audio chapter-continuation staged-chapters epilogue
+      - name: Preserve actual Studio and native evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sternzeichen erhaltene Schlussregie und Epilogbelege
+          path: /tmp/epilogue/
+          if-no-files-found: warn
+      - name: Retain the exact accepted game and editable project
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sternzeichen drei Kapitel und Studio Projekt
+          path: |
+            /tmp/epilogue/das-letzte-sternzeichen.studio.json
+            /tmp/epilogue/das-letzte-sternzeichen.zip
+            /tmp/epilogue/epilogue-evidence.json
