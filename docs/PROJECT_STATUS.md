@@ -1396,24 +1396,56 @@ Wettereffekt und Rätsel erhalten.
 · [Studio- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53242422537/artifacts/18442808638).
 Projekt-SHA256 `b1ba101fa30607ea197511f22a1d93acc38b845cdb4471a305aefc93618b6000`;
 Spiel-ZIP-SHA256 `9963005c268b5407244f494725a2954efe6931ef051b110c7b72dd04ce0fdfb6`.
-Diese aktuelle fünf Räume umfassende individuelle Sternzeichen-Fassung
+Diese frühere fünf Räume umfassende individuelle Sternzeichen-Fassung
 ist noch nicht Teil der gemeinsamen #1082-Distribution.
 
-**Nächstes zusammenhängendes Paket – animierte Originalfiguren aus
-dem Figureneditor heraus entwerfen und übernehmen.** Raum-/Objektbilder
-haben einen direkten, überprüfbaren Erzeugungsweg; für die bisherige
-eigenständige Figurenqualität müssen Autoren weiterhin Lauf-,
-Sprech- und Gestenbögen extern entwerfen und separat hochladen.
-Zusammenführen des konkreten Story-Actor-/Rollenbildauftrags, des
-ausdrücklich gewählten Bildanbieters und der vorhandenen überprüften
-Richtungsgarderoben-/Posenübernahme. Keine automatische Ersetzung
-bestehender Kostüme oder Animationsbindungen; Original-PNG-Import
-beibehalten. Abnahme an einem tatsächlich verwendeten neuen
-eigenständigen Actor: konsistente Originalgrafik, im regulären
-Figureneditor bestätigte Lauf-/Sprech-/Aktionspose(n), Anschluss an
-Story und Dialog, normaler Save/Reopen, vollständige native
-Spielabnahme. Kein Liveanbieter-Nachweis ohne Liveaufruf und keine
-Variantenliste.
+**Abgenommen: direkte Originalfiguren im normalen Figureneditor (#1085).**
+Aus gewählter Story-Rolle und Gestaltungsbeschreibung entstehen sichtbare
+Aufträge für ein konsistentes Lauf- und Sprech-/Gestenraster. Jeder
+Anbieteraufruf braucht eine eigene ausdrückliche Freigabe. Der zweite
+Auftrag zeigt und verwendet genau den ersten Original-Laufbogen als
+Referenz; kein automatischer Aufruf oder Übernahme. Der reguläre
+Figureneditor prüft beide Bögen und die tatsächlichen nativen Posen vor
+Übernahme. Die Herkunft der Originalbögen bleibt gespeichert; manuelle
+PNG-Importe und bestehende Bindungen bleiben erhalten. Zwei originale
+ImageGen-PNGs wurden als lokale Anbieterantwort im normalen Browser
+angefragt; die gespeicherte Story blieb vor Übernahme bytegleich.
+[Erster Autorenlauf](https://github.com/nauen/adventure_studio/actions/runs/53245154448/artifacts/18445220114).
+Die tatsächlich gesicherte Dialogbindung wurde im nächsten
+[Autorenlauf](https://github.com/nauen/adventure_studio/actions/runs/53246185157/artifacts/18443569523)
+abgenommen. Der Hintergrundablauf-Editor zeigt nun ausdrücklich an, wann
+ein neuer Entwurf bereit ist. Kein kostenpflichtiger Live-Aufruf behauptet.
+
+Aus dem exakt akzeptierten #1084-Projekt wurde Ruth als neue Figur in
+der Meridiankammer autoriert: 28 native Originalposen, eigenständiger
+Lauf und sichtbare Geste, passend gebundener Dialog, neue fünf lokal
+synthetisierte Sprachzeilen (Ruth drei, Ego zwei). In unverändertem
+ScummVM wurden vier Bewegungsbilder und elf Positionen wahrgenommen,
+der Hinweis gibt kein Okular, die Antwort mit Jonas' Korrekturblatt
+löst die sichtbare, hörbare Übergabe aus; das Okular wird fürs Finale
+benötigt. Alle bisherigen fünf Raumgrafiken, Figuren, Töne, Dialoge,
+Rückwege und das vollständige Kometenfinale bleiben erhalten.
+[Normale Studio-/Native-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53247238757) auf `dc24b5b5f7efe751d5f2395353183f1e91758073`,
+Speichern/Wiederöffnen und bytegleiche Desktop-/Mobil-ZIPs.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53247238757/artifacts/18445671350)
+· [Studio-/Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53247238757/artifacts/18445706283).
+Projekt-SHA256 `9bd6580b023ca6b68cb58e226c1bdd4c8d44e2f32210aa0de9c4560363b2eea4`;
+Spiel-ZIP-SHA256 `fd26fdd5abe651d12cc7d3b0d54a5ee46f9ef20a494a8cb276e8b4a3582072c7`.
+Diese aktuelle individuelle Sternzeichen-Fassung ist nicht bereits Teil
+der gemeinsamen #1082-Distribution.
+
+**Nächstes zusammenhängendes Paket – Originalton unmittelbar im Studio
+für ein Spiel vorbereiten, anhören und zuordnen.** Der reguläre Editor
+importiert MIDI, VOC oder rohe 8-Bit-Mono-PCM-Samples, verlangt aber für
+gewöhnliche original produzierte PCM-WAV-Dateien vorab eine externe
+Formatkonvertierung. Die neue normale Autorenstrecke soll aus einem
+Originalton direkt eine geeignete native, hörbare Vorschau vorbereiten,
+das Ziel und mögliche Ersetzen eines bestehenden Tons eindeutig
+anzeigen und erst nach bewusster Übernahme speichern. Bereits gebundene
+Raum-/Interaktionsabläufe bleiben verwendbar. Abnahme an einem
+eigenständigen Originalton im vorhandenen Sternzeichen, nativem Hören,
+normalem Save/Reopen und vollständigem Spielweg. Kein externer Dienst-
+oder Kostenversprechen und keine Formatvarianten als Sonderbacklog.
 
 ### Offen
 

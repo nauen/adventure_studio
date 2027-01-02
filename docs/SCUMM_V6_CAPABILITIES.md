@@ -207,6 +207,8 @@ Kontinuitätsschwellen bleiben unverändert.
 
 **Direkter überprüfter Bildauftrag aus Story-Raum und Objekt (#1084):** Ausdrücklich gewählter optionaler Anbieteraufruf, unveränderte Original-PNG-Ausgabe als unübernommener Entwurf, Herkunfts-/Auftrags-/Referenzhash und bestehende native Bildfreigabe. Die [tatsächliche fünfraumige Sternzeichen-Autorierung](https://github.com/nauen/adventure_studio/actions/runs/53239603510/artifacts/18442107438) nutzt drei originale KI-Bilder als lokale Anbieterantwort, kein Live-API-Nachweis. Schutz der echten nativen COST-RGB-Zuordnung und gemeinsam animierter Bedienleistenfarben beim Einpassen eines tragbaren Bildes. [Normale Studio-Wiederöffnung, bytegleicher Export und vollständiger nativer Spielweg](https://github.com/nauen/adventure_studio/actions/runs/53242422537/artifacts/18442808638). Art, Actor-Animation, Musik und bisherige Rätselweichen erhalten.
 
+**Direkte überprüfte Originalfiguren aus Story-Rolle (#1085):** Sichtbarer Lauf- und Sprech-/Gestenbildauftrag mit je eigener ausdrücklicher Freigabe; zweiter Auftrag verwendet genau den sichtbaren ersten Originalbogen. [Normale Bildübernahme](https://github.com/nauen/adventure_studio/actions/runs/53245154448/artifacts/18445220114) von 28 nativen Posen mit Originalquellenhash und [vollständiger Studio-/ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/53247238757/artifacts/18445706283) zeigen Ruths eigenständigen Lauf, Stimme, Geste und notwendige Okularübergabe. Bestehende Räume, Originalfiguren, Audio und native Rätsel erhalten. Kein Live-API-Aufruf.
+
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 

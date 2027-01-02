@@ -3,11 +3,11 @@
 Ein eigenständiges Point-and-Click-Kapitel: Mara muss vor dem
 Wolkenbruch das Bergobservatorium wieder öffnen, Hinweise aus dem
 Kartenarchiv und vom Wettersteg verbinden, das Polaris-Okular aus der
-verborgenen Meridiankammer holen und den seltenen Kometen beobachten. Fünf original illustrierte, begehbare Räume, animierte
-Originalfiguren, hörbarer Sturm, Originalmusik und sechs deutsche
+verborgenen Meridiankammer von Ruth erhalten und den seltenen Kometen beobachten. Fünf original illustrierte, begehbare Räume, animierte
+Originalfiguren, hörbarer Sturm, Originalmusik und elf deutsche
 synthetische Sprachzeilen.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53242422537/artifacts/18443322193)**
+**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53247238757/artifacts/18445671350)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
@@ -17,7 +17,12 @@ nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 <details>
 <summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>
 
-## Aktuelle fünfraumige Fassung (#1084)
+## Aktuelle fünfraumige Fassung (#1085)
+
+Ruth, Vaters Optikerin, bewacht das Okular. Sie läuft aus dem Instrumentengang, beantwortet die Frage ohne Geschenk und übergibt das Okular erst bei der richtigen Antwort mit Jonas' Korrekturblatt. Zwei konsistente Originalbildbögen wurden über die regulären Studio-Bildaufträge mit getrennten Freigaben und sichtbarer Referenz erzeugt und als 28 native Posen geprüft und übernommen. Fünf neue Sprachzeilen wurden lokal vertont. [Figuren-Autorenbeleg](https://github.com/nauen/adventure_studio/actions/runs/53245154448/artifacts/18445220114); [vollständige normale Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53247238757/artifacts/18445706283). Das Finale, die vorherigen fünf Raumgrafiken, Figuren, Musik, Töne und Hinweise bleiben erhalten. Kein Live-API-Aufruf.
+Projekt-SHA256 `9bd6580b023ca6b68cb58e226c1bdd4c8d44e2f32210aa0de9c4560363b2eea4`; Spiel-ZIP-SHA256 `fd26fdd5abe651d12cc7d3b0d54a5ee46f9ef20a494a8cb276e8b4a3582072c7`.
+
+## Historische fünfraumige Fassung (#1084)
 
 [Reguläre Studio-Bildaufträge und Freigabe](https://github.com/nauen/adventure_studio/actions/runs/53239603510/artifacts/18442107438), [finale normale Export-/Spielabnahme](https://github.com/nauen/adventure_studio/actions/runs/53242422537/artifacts/18442808638). Originalgemälde der Meridiankammer, sichtbarer sich öffnender Schrank, echtes tragbares Okular, gemeinsamer Farb-/Kostümvorrat und wiederkehrende Tonkulisse. Das zuvor akzeptierte Vier-Raum-Projekt wurde im normalen Studio erweitert, alle übrigen Bilder, Figuren, Stimmen und Räume bleiben erhalten. Das Finale ist erst mit allen drei notwendigen Hinweisen erreichbar.
 Die optionalen direkten Bildaufträge wurden mit tatsächlichen originalen ImageGen-PNGs über einen lokalen Anbieter-Prüfadapter integriert, nicht mit einer behaupteten Live-API-Anfrage. Für Live-Aufrufe optional `pip install '.[ai]'`, `OPENAI_API_KEY` in der Umgebung setzen, Modellzugriff und mögliche Kosten prüfen; manueller PNG-Import bleibt möglich. [Images-API](https://developers.openai.com/api/docs/guides/image-generation).
