@@ -11,8 +11,8 @@ VIER ORIGINALSPIELE (ohne Lösungswege)
   Das Geheimnis des Leuchtturms – Sturm und Rettung an der Küste.
   Der verschwundene Professor – Ermittlungen mit alternativen Wegen.
   Notfall auf Station 7 – Rettung im Weltraum, Alarm und Evakuierung.
-  Das letzte Sternzeichen – Bergobservatorium mit sieben Räumen, zwei Kapiteln,
-      Originalmusik, Stimmen und Kinoinszenierung der Rettung.
+  Das letzte Sternzeichen – Bergobservatorium mit acht Räumen, drei Kapiteln,
+      Originalmusik, Stimmen, Kinoinszenierung und einem abschließenden Epilog.
 
 SPIELTEST OHNE HILFE
 Beginne nach Möglichkeit ohne Lösungsweg. Beurteile nach dem Spielen:
@@ -21,6 +21,7 @@ Beginne nach Möglichkeit ohne Lösungsweg. Beurteile nach dem Spielen:
   3. Waren Grafik, Bewegung und Regie stimmig und ausdrucksstark?
   4. Waren alle Texte lesbar, Stimmen und Ton durchgehend verständlich?
   5. Hat sich das Rätsel und sein Abschluss verdient angefühlt?
+Zum Unterbrechen in ScummVM das globale Menü (Ctrl+F5) öffnen und speichern.
 Wenn etwas nicht klappt, notiere Raum, letzte Handlung und beobachtetes
 Ergebnis. Die technische Abnahme ersetzt diese kreative Bewertung nicht.
 

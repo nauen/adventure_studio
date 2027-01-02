@@ -1,15 +1,17 @@
 # Der verschwundene Professor
 
+[Gemeinsame Distribution mit Studio und vier Originalspielen](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947).
+
 Illustriertes Original-Adventure mit Ida Falk und drei alternativen
 Ermittlungswegen (Archiv, Foto, Notizbuch) sowie zwei Entscheidungen.
 
-[Aktuelles Spiel und editierbares Studio-Projekt (#1090)](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18452590466)
+[Aktuelles Spiel und editierbares Studio-Projekt (#1092)](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456033522)
 herunterladen. Das innere Spiel-ZIP vollständig entpacken und den
 Spielordner mit ScummVM (SCUMM v6, Day of the Tentacle-Zielprofil) öffnen.
 Die `.sou`-Sprachdatei muss neben den `.000`- und
 `.001`-Dateien im Spielordner bleiben.
 Die Studio-JSON lässt sich über „Gemeinsames Studio-Projekt öffnen“
-weiterbearbeiten und regulär exportieren. [Aktuelle vollständige Spielabnahme aller drei Wege und beider Enden](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18452016891); [frühere Original-Autorenfassung (#1067)](https://github.com/nauen/adventure_studio/actions/runs/53099157363/artifacts/18386040999).
+weiterbearbeiten und regulär exportieren. [Aktuelle vollständige Spielabnahme aller drei Wege und beider Enden](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456840466); [frühere Original-Autorenfassung (#1067)](https://github.com/nauen/adventure_studio/actions/runs/53099157363/artifacts/18386040999).
 
 Dieses Verzeichnis enthält die Original-PNGs für vier Hintergründe,
 Idas Lauf-/Sprechbögen, vier Nebenfiguren, fünf Inventarbilder und zwei

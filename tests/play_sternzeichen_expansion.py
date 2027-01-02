@@ -10,11 +10,12 @@ from adventure_studio.studio_role_voices import voice_targets
 from adventure_studio.studio_screen_overlay import ScreenOverlayStep
 from adventure_studio.scumm_project import VoiceLineStep
 from adventure_studio.scumm_dialogue_probe import _click,_walk_click
+from adventure_studio.scumm_save_load_probe import open_native_global_menu,verify_global_menu_ready,verify_save_menu_open
 from play_station_narrative import ArtWitness,LEFT,TOP,W,H
 from play_lighthouse_chapter import recorded_voice
 from professor_audio_witness import assert_source,RATE,FRAME
 
-def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",meridian_original_audio=False,chapter_continuation=False,staged_chapters=False,epilogue=False):
+def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",meridian_original_audio=False,chapter_continuation=False,staged_chapters=False,epilogue=False,restart_after_rescue=False):
     output.mkdir(parents=True,exist_ok=True)
     data=output/"game";data.mkdir()
     with ZipFile(archive) as z:
@@ -294,9 +295,12 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
         assert owned==complete and captions and (not complete or seen_signal),(owned,seen_signal,captions)
         result["ruth-actual-handover" if complete else "ruth-hint-no-gift"]={"gift":owned,"signal":seen_signal,"voice_ids":[t.sound_id for t in matching],"caption_pixels":max(captions)}
     env={**os.environ,"SDL_AUDIODRIVER":"disk","SDL_DISKAUDIOFILE":str(pcm.resolve())}
+    saves=output/"saves";saves.mkdir()
+    args=["scummvm","--subtitles","--no-aspect-ratio","--scale-factor=2",
+          "--config="+str(output.resolve()/"scummvm.ini"),"--savepath="+str(saves.resolve()),
+          "--path="+str(data.resolve())]
     with (output/"scummvm.log").open("w") as log:
-        process=subprocess.Popen(["scummvm","--subtitles","--no-aspect-ratio","--scale-factor=2",
-                "--config="+str(output.resolve()/"scummvm.ini"),"--path="+str(data.resolve()),"tentacle"],stdout=log,stderr=subprocess.STDOUT,env=env)
+        process=subprocess.Popen([*args,"tentacle"],stdout=log,stderr=subprocess.STDOUT,env=env)
         try:
             first=wait("werkraum-original",lambda im:art_ready(im,start),40)
             check_art(first,start);assert w.actor(first,"SpeakerFenna",left=world_offset(first,start),goal=208)
@@ -578,6 +582,41 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                     assert recorded_voice(sounds[hint.sound_id],audio),hint.text
                     result["retained_rescue_and_new_archive_key"]=True
                     result["epilogue_hint_voice"]=hint.sound_id
+                    if restart_after_rescue:
+                        # Save via the actual native GMM, fully stop the original
+                        # session, then launch the exact same export at slot 1.
+                        # No generated state, project edit or test-game shortcut.
+                        park();time.sleep(3)
+                        before=wait("spieler-vor-speichern",lambda im:art_ready(im,signal) and w.slot(im,third_key) is not None and w.object_state(im,radio,2))
+                        open_native_global_menu();time.sleep(2);grab("spieler-speichermenue")
+                        verify_global_menu_ready(output/"scummvm-spieler-speichermenue.png")
+                        verify_save_menu_open(output/"scummvm-spieler-vor-speichern.png",output/"scummvm-spieler-speichermenue.png")
+                        _click(512,367);time.sleep(2);_click(298,285);time.sleep(2)
+                        subprocess.run(["xdotool","type","--clearmodifiers","--delay","60","Sternzeichen nach Rettung"],check=True)
+                        _click(618,414);slot=saves/"tentacle.s01"
+                        wait("spieler-gespeichert",lambda im:slot.is_file() and slot.stat().st_size>0 and w.slot(im,third_key) is not None and world_offset(im,signal)==0)
+                        result["native_save_sha256"]=sha256(slot.read_bytes()).hexdigest()
+                        first_pid=process.pid
+                        process.terminate();process.wait(timeout=10)
+                        pcm.unlink(missing_ok=True)
+                        process=subprocess.Popen([*args,"--save-slot=1","tentacle"],stdout=log,stderr=subprocess.STDOUT,env=env)
+                        assert process.pid!=first_pid
+                        restored=wait("spieler-nach-neustart-geladen",lambda im:art_ready(im,signal) and w.slot(im,third_key) is not None and w.object_state(im,radio,2),45)
+                        assert all(w.slot(restored,x) is not None for x in (key.id,disc,"ItemCalibration","ItemWeatherStrip","ItemPolarisLens",evidence,fuse,third_key))
+                        assert sha256(slot.read_bytes()).hexdigest()==result["native_save_sha256"]
+                        result["native_restart_inventory_and_rescued_state"]=True
+                        park()
+                        click((68,174));click(w.slot(restored,third_key));park()
+                        def clue(im):
+                            left=world_offset(im,signal)
+                            count,box=caption(im,signal,left,color,radio)
+                            if count>80 and box and 2<box[0]<=box[2]<318:
+                                result["reloaded_key_look_caption_pixels"]=int(count)
+                                result["reloaded_key_look_caption_box"]=box
+                                return True
+                            return False
+                        wait("spieler-archivschluessel-gelesen",clue,25)
+                        time.sleep(8)
                     transition(signal,relay,"maschinenraum-nach-rettung")
                     im,left=seek_world(gate_obj.x+gate_obj.width//2,relay)
                     assert w.slot(im,third_key) is not None and w.object_state(im,third_gate,1,left)
