@@ -37,7 +37,7 @@ OLD_STAGE='SignalRoom|DoorLocalTallichtGoal|Use|item:Kuppel::TallichtEvidence'
 FINAL_STAGE='DawnArchive|DoorLocalVermaechtnisGoal|Use'
 def origin(data):return 'Original ImageGen / Vermaechtnis / PNG SHA256 '+', '.join(sha256(d).hexdigest() for d in data)
 
-def author(source,assets,out):
+def author(source,assets,out,resume=None):
     assert sha256(source.read_bytes()).hexdigest()==SOURCE_SHA
     story,raw=parse_studio_project(source.read_text());old= parse_document(raw)
     old_story=parse_story_document(story)
@@ -177,45 +177,55 @@ def author(source,assets,out):
             step=build_staging_step("Gesprochene Zeile",EGO_SPEAKER,None,None,None,None,subtitle=text,speech_placement=r.story_subtitles)
             raw=prepare_scene_block(raw,identity,position,(step,)).candidate
         try:
-            open_project(source);select_studio_tab(p,"Szenen");select(p,"story-scene-select","Maschinenraum")
-            accordion("story-chapter-continuation","story-chapter-preview")
-            expect(field("story-chapter-previous")).to_have_value(re.compile("TallichtGoal"))
-            for id_,value in zip(("id","title","synopsis","scene-id","scene-title","scene-description",
-                "evidence","evidence-description","entrance","entrance-description","goal","goal-description","goal-text"),ARGS[1:]):
-                fill("story-chapter-"+id_,value)
-            click("story-chapter-preview")
-            expect(field("story-change-report")).to_have_value(re.compile(r"VORSCHAU[\s\S]*Die bisherige Schlussregie bleibt erhalten"))
-            p.locator("#story-change-report").screenshot(path=str(out/"vorschau-regie-erhalten.png"))
-            download(p,"studio-project-save","studio-project-download",out/"not-applied.studio.json")
-            assert (out/"not-applied.studio.json").read_bytes()==source.read_bytes()
-            extended=append_story_chapter(story,*ARGS).story_json
-            confirm(extended)
-            select_studio_tab(p,"Native Interaktionsabläufe");click("native-sync")
-            expect(field("native-project-report")).to_have_value(re.compile("Story-Räume übernommen"))
-            raw=compose_story_project(story,raw)
-            transferred=next(seq for seq in parse_document(raw).interaction_sequences if seq.hotspot_id=="DoorLocalTallichtGoal")
-            assert transferred.steps==previous_finale.steps[:-1] and not transferred.story_finale
-            assert transferred.use_item_id=="Kuppel::TallichtEvidence"
-            save("01-kapitel-mit-erhaltener-regie")
-            open_project(path);select_studio_tab(p,"Native Interaktionsabläufe");background(D,"dawn-archive.png");save("02-morgenarchiv")
-            for i,args in enumerate(OBJECTS):
-                open_project(path);select_studio_tab(p,"Native Interaktionsabläufe");object_art(*args);save(f"03-objekt-{i}")
-            open_project(path);select_studio_tab(p,"Native Interaktionsabläufe");room(D);ambience("ChartArchive|ChartArchiveScore",D);save("04-morgenarchiv-ton")
-            open_project(path);select_studio_tab(p,"Native Interaktionsabläufe")
-            accordion("native-reward-staging","native-reward-stage-start")
-            info=next(l for l,k in story_reward_staging_choices(raw) if k==OLD_STAGE)
-            select(p,"native-reward-stage",info.split(" – ",1)[0])
-            expect(field("native-reward-stage-info")).to_have_value(info)
-            assert "Archivschlussel" in info
-            click("native-reward-stage-start")
-            expect(field("native-project-report")).to_have_value("Belohnungsregie geladen. Inventarbedingung und Übergabe bleiben erhalten.")
-            raw,identity=stage_story_reward(raw,OLD_STAGE,"");assert identity==OLD_STAGE
-            spoken_block(OLD_STAGE,HINT,len(sequence_steps(raw,OLD_STAGE)));save("05-rettung-und-archivhinweis")
-            open_project(path);select_studio_tab(p,"Native Interaktionsabläufe")
-            click("native-finale-promote")
-            expect(field("native-project-report")).to_have_value("Story-Spielende als Schlussregie übernommen. Spielende bleibt letzter Schritt.")
-            raw=promote_story_finale(raw)
-            spoken_block(FINAL_STAGE,LAST,0);save("06-neues-spielende")
+            if resume is None:
+                open_project(source);select_studio_tab(p,"Szenen");select(p,"story-scene-select","Maschinenraum")
+                accordion("story-chapter-continuation","story-chapter-preview")
+                expect(field("story-chapter-previous")).to_have_value(re.compile("TallichtGoal"))
+                for id_,value in zip(("id","title","synopsis","scene-id","scene-title","scene-description",
+                    "evidence","evidence-description","entrance","entrance-description","goal","goal-description","goal-text"),ARGS[1:]):
+                    fill("story-chapter-"+id_,value)
+                click("story-chapter-preview")
+                expect(field("story-change-report")).to_have_value(re.compile(r"VORSCHAU[\s\S]*Die bisherige Schlussregie bleibt erhalten"))
+                p.locator("#story-change-report").screenshot(path=str(out/"vorschau-regie-erhalten.png"))
+                download(p,"studio-project-save","studio-project-download",out/"not-applied.studio.json")
+                assert (out/"not-applied.studio.json").read_bytes()==source.read_bytes()
+                extended=append_story_chapter(story,*ARGS).story_json
+                confirm(extended)
+                select_studio_tab(p,"Native Interaktionsabläufe");click("native-sync")
+                expect(field("native-project-report")).to_have_value(re.compile("Story-Räume übernommen"))
+                raw=compose_story_project(story,raw)
+                transferred=next(seq for seq in parse_document(raw).interaction_sequences if seq.hotspot_id=="DoorLocalTallichtGoal")
+                assert transferred.steps==previous_finale.steps[:-1] and not transferred.story_finale
+                assert transferred.use_item_id=="Kuppel::TallichtEvidence"
+                save("01-kapitel-mit-erhaltener-regie")
+                open_project(path);select_studio_tab(p,"Native Interaktionsabläufe");background(D,"dawn-archive.png");save("02-morgenarchiv")
+                for i,args in enumerate(OBJECTS):
+                    open_project(path);select_studio_tab(p,"Native Interaktionsabläufe");object_art(*args);save(f"03-objekt-{i}")
+                open_project(path);select_studio_tab(p,"Native Interaktionsabläufe");room(D);ambience("ChartArchive|ChartArchiveScore",D);save("04-morgenarchiv-ton")
+                open_project(path);select_studio_tab(p,"Native Interaktionsabläufe")
+                accordion("native-reward-staging","native-reward-stage-start")
+                info=next(l for l,k in story_reward_staging_choices(raw) if k==OLD_STAGE)
+                select(p,"native-reward-stage",info.split(" – ",1)[0])
+                expect(field("native-reward-stage-info")).to_have_value(info)
+                assert "Archivschlussel" in info
+                click("native-reward-stage-start")
+                expect(field("native-project-report")).to_have_value("Belohnungsregie geladen. Inventarbedingung und Übergabe bleiben erhalten.")
+                raw,identity=stage_story_reward(raw,OLD_STAGE,"");assert identity==OLD_STAGE
+                spoken_block(OLD_STAGE,HINT,len(sequence_steps(raw,OLD_STAGE)));save("05-rettung-und-archivhinweis")
+                open_project(path);select_studio_tab(p,"Native Interaktionsabläufe")
+                click("native-finale-promote")
+                expect(field("native-project-report")).to_have_value("Story-Spielende als Schlussregie übernommen. Spielende bleibt letzter Schritt.")
+                raw=promote_story_finale(raw)
+                spoken_block(FINAL_STAGE,LAST,0);save("06-neues-spielende")
+            else:
+                assert sha256(resume.read_bytes()).hexdigest()=="c523673e6f6e245fd367a49aa324a44a96c7dc74a5cf92bb2499872d3145c802"
+                path=resume
+                story,raw=parse_studio_project(path.read_text())
+                assert path.read_text()==canonical_studio_project(story,raw)
+                transferred=next(seq for seq in parse_document(raw).interaction_sequences if seq.hotspot_id=="DoorLocalTallichtGoal")
+                assert transferred.steps[:len(previous_finale.steps)-1]==previous_finale.steps[:-1] and not transferred.story_finale
+                assert len(parse_story_document(story).chapters)==3 and len(parse_document(raw).rooms)==8
+                print("Resuming exact previously browser-authored checkpoint:",sha256(path.read_bytes()).hexdigest(),flush=True)
             staged=parse_document(raw)
             open_project(path);select_studio_tab(p,"Native Interaktionsabläufe")
             accordion("studio-role-voice","studio-voice-load")
@@ -227,8 +237,11 @@ def author(source,assets,out):
                 spoken=subtitle.replace("Archivschluessel","Archivschlüssel")
                 if spoken!=subtitle:
                     select(p,"studio-voice-line",f"{j}. {name}: {subtitle}")
+                    expect(field("studio-voice-spoken")).to_have_value(subtitle)
                     fill("studio-voice-spoken",spoken);click("studio-voice-correct")
                     expect(p.locator("#studio-voice-plan-status")).to_contain_text("Aussprachekorrektur gespeichert.")
+                    expect(field("studio-voice-spoken")).to_have_value(spoken)
+                    p.locator("#studio-voice-plan").screenshot(path=str(out/"aussprache-korrigiert.png"))
             click("studio-voice-prepare");expect(p.locator("#studio-voice-status")).to_contain_text("2 Zeilen vorbereitet. Noch nicht zugeordnet.",timeout=240000)
             expect(p.get_by_test_id("waveform-Alle vorbereiteten Aufnahmen").locator("button.play-pause-button")).to_be_enabled()
             click("studio-voice-adopt");expect(p.locator("#studio-voice-status")).to_contain_text("2 Sprachzeilen gespeichert.")

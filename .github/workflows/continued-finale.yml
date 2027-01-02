@@ -10,6 +10,11 @@ on:
       - 'examples/ai_new_adventure/vermaechtnis_art/**'
       - '.github/workflows/continued-finale.yml'
   workflow_dispatch:
+    inputs:
+      full_authoring:
+        description: Re-author from exact original rather than continue verified browser checkpoint
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -39,6 +44,14 @@ jobs:
           run-id: 53263273795
           github-token: ${{ github.token }}
           path: /tmp/accepted-original
+      - name: Retrieve exact browser-authored epilogue before voice preparation
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.full_authoring }}
+        uses: actions/download-artifact@v4
+        with:
+          name: Sternzeichen erhaltene Schlussregie und Epilogbelege
+          run-id: 53268194191
+          github-token: ${{ github.token }}
+          path: /tmp/epilogue-checkpoint
       - name: Start normal Studio
         env:
           ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
@@ -55,7 +68,11 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}
         run: |
           project=$(find /tmp/accepted-original -name 'das-letzte-sternzeichen.studio.json' -print -quit)
-          python tests/author_epilogue.py "$project" examples/ai_new_adventure/vermaechtnis_art /tmp/epilogue
+          if [ -f /tmp/epilogue-checkpoint/06-neues-spielende.studio.json ]; then
+            python tests/author_epilogue.py "$project" examples/ai_new_adventure/vermaechtnis_art /tmp/epilogue /tmp/epilogue-checkpoint/06-neues-spielende.studio.json
+          else
+            python tests/author_epilogue.py "$project" examples/ai_new_adventure/vermaechtnis_art /tmp/epilogue
+          fi
       - name: Play all three chapters and original authored rescue in stock ScummVM
         env:
           PYTHONPATH: ${{ github.workspace }}
