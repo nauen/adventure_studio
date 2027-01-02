@@ -203,12 +203,18 @@ def author(source,assets,out,resume=None,route_checkpoint=None):
             routes=(("Control","1-2"),("Service","1-2; 1-3; 2-4; 3-4"))
             if route_checkpoint is not None:
                 assert resume is not None
-                assert sha256(route_checkpoint.read_bytes()).hexdigest()=="da881211910b9cad5ea7ab9b9e623d95ca823d56101ab4926872129dd2f391e3"
+                checkpoint_sha=sha256(route_checkpoint.read_bytes()).hexdigest()
+                assert checkpoint_sha in ("da881211910b9cad5ea7ab9b9e623d95ca823d56101ab4926872129dd2f391e3",
+                                          "563f5d96468a998198542c7240426a592325fa063520e6106a0a26a956199640")
                 expected=author_room_box_connections(raw,"Control","1-2")
+                remaining=routes[1:]
+                if checkpoint_sha=="563f5d96468a998198542c7240426a592325fa063520e6106a0a26a956199640":
+                    expected=author_room_box_connections(expected,"Service","1-2; 1-3; 2-4; 3-4")
+                    remaining=()
                 cs,cr=parse_studio_project(route_checkpoint.read_text())
                 assert cs==story and parse_document(cr)==parse_document(compose_story_project(story,expected))
-                path=route_checkpoint;raw=cr;routes=routes[1:]
-                print("Resuming exact connected Control checkpoint",sha256(path.read_bytes()).hexdigest(),flush=True)
+                path=route_checkpoint;raw=cr;routes=remaining
+                print("Resuming exact connected walkbox checkpoint",checkpoint_sha,flush=True)
             for name,links in routes:
                 restart();room(name);click("native-box-routes-load")
                 expect(field("native-box-routes-note")).to_have_value("Keine explizite BOXM-Matrix; Walkboxen sind beim Export getrennt.")
@@ -227,8 +233,13 @@ def author(source,assets,out,resume=None,route_checkpoint=None):
                     assert a==replace(b,box_routes=a.box_routes)
                     assert all(v is not None for row in b.box_routes[1:] for v in row[1:])
                 else: assert a==b
+            # Reopen the last actual browser checkpoint in a fresh desktop
+            # session. Saving identical bytes on the previous page reuses its
+            # existing file URL and cannot provide a new download witness.
+            restart()
             final=out/"notfall-station-7.studio.json"
             download(p,"studio-project-save","studio-project-download",final)
+            assert final.read_bytes()==path.read_bytes()
             ss,raw=parse_studio_project(final.read_text());assert ss==story
             voiced={ (t.room,t.text,t.sound_id) for t in voice_targets(raw)}
             _ss,old_raw=parse_studio_project(source.read_text())

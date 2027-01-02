@@ -51,12 +51,12 @@ jobs:
           run-id: 53307589754
           github-token: ${{ github.token }}
           path: /tmp/previous-station
-      - name: Retrieve exact linked Control checkpoint
+      - name: Retrieve exact fully linked Control and Service checkpoint
         if: ${{ github.event_name != 'workflow_dispatch' || !inputs.full_authoring }}
         uses: actions/download-artifact@v4
         with:
           name: Station7 Spielerfeedback Laufwege und Hinweise Belege
-          run-id: 53311266293
+          run-id: 53312854079
           github-token: ${{ github.token }}
           path: /tmp/previous-station-routes
       - name: Start normal Studio
@@ -86,7 +86,7 @@ jobs:
           source=$(find /tmp/accepted-original -name 'notfall-station-7.studio.json' -print -quit)
           resume=()
           if [ -f /tmp/previous-station/notfall-station-7.studio.json ]; then resume=(/tmp/previous-station/notfall-station-7.studio.json); fi
-          if [ -f /tmp/previous-station-routes/09-verbundene-laufwege-Control.studio.json ]; then resume+=(/tmp/previous-station-routes/09-verbundene-laufwege-Control.studio.json); fi
+          if [ -f /tmp/previous-station-routes/09-verbundene-laufwege-Service.studio.json ]; then resume+=(/tmp/previous-station-routes/09-verbundene-laufwege-Service.studio.json); fi
           python tests/author_station_playtest.py "$source" examples/station_chapter/playtest_art /tmp/station-feedback "${resume[@]}"
       - name: Actual native Stella gameplay, stairs, repair and both endings
         env:
