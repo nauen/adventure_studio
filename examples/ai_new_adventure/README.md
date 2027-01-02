@@ -1,25 +1,51 @@
 # Das letzte Sternzeichen
 
-Ein eigenständiges Point-and-Click-Kapitel: Mara muss vor dem
+Ein eigenständiges Point-and-Click-Adventure in zwei Kapiteln: Mara muss vor dem
 Wolkenbruch das Bergobservatorium wieder öffnen, Hinweise aus dem
 Kartenarchiv und vom Wettersteg verbinden, das Polaris-Okular aus der
-verborgenen Meridiankammer von Ruth erhalten und den seltenen Kometen beobachten. Fünf original illustrierte, begehbare Räume, animierte
+verborgenen Meridiankammer von Ruth erhalten und den seltenen Kometen beobachten. Doch sein Licht enthüllt eine neue Gefahr im Tal. Sieben original illustrierte, begehbare Räume, animierte
 Originalfiguren, hörbarer Sturm, Originalmusik und deutsche
 synthetische Sprachzeilen.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18447256224)**
+**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53257685535/artifacts/18450350672)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
 in ScummVM auswählen; die gemeinsam gelieferten nativen Dateien
 nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 
-[Gemeinsame Distribution mit aktueller Studio-Installation und allen vier Originalkapiteln (#1087)](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015) · [aktuelle installierte Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446852202).
+[Gemeinsame Distribution mit Studio-Installation und vier Originalspielen (Stand vor Kapitel 2, #1087)](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015) · [installierte Studio-/ScummVM-Abnahme #1087](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446852202).
 
 <details>
 <summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>
 
-## Aktuelle fünfraumige Fassung (#1086)
+## Aktuelle zweikapitelige Fassung (#1088)
+
+**Abgenommen: echte mehrkapitelige Handlung im normalen Studio (#1088).**
+Ein bestehendes Inventar-Spielziel lässt sich unter Szenen mit einem neuen
+Handlungskapitel, eigener Belohnung, Zugang und neuem Ziel gemeinsam prüfen
+und übernehmen. Aus dem exakt akzeptierten fünf Räume umfassenden
+Sternzeichen (#1086) entstand „Das Licht im Tal“: zwei neue originale Räume
+(Funkzentrale und 640-Pixel-Maschinenraum), Sternplatte, sichtbar öffnende
+Funkluke, sichtbare Sicherung und Funkgerät-Zustand. Der Kometenmoment
+bleibt als erstes erreichtes Ziel bestehen, die Sternplatte öffnet erst
+danach die Luke. Das Funkgerät verlangt zusätzlich die Sicherung aus dem
+Maschinenraum. Bestehende Bilder, Figuren, Dialoge und Töne erhalten.
+Die [früheren normalen Autoren-Checkpoints](https://github.com/nauen/adventure_studio/actions/runs/53253943311/artifacts/18446929558)
+und [Originalraum-/Objektübernahmen](https://github.com/nauen/adventure_studio/actions/runs/53255378336/artifacts/18449331928)
+wurden im [abschließenden Browser-/Native-Lauf](https://github.com/nauen/adventure_studio/actions/runs/53257685535)
+auf `2e4319219d09a0f011c4de893253295af6f7be51` aus dem exakt geprüften
+Speicherstand fortgeführt. Save/Reopen und Desktop-/Mobil-ZIP bytegleich,
+unverändertes ScummVM durch beide Kapitel bis zur Rettungsbestätigung;
+Sperre vor dem Kometen, Inventarübernahme, fehlende Sicherung, begehbares
+Panorama, Raumklangwechsel und beide Erfolgszustände nachgewiesen.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53257685535/artifacts/18450350672)
+· [Studio-/Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53257685535/artifacts/18450630649).
+Projekt-SHA256 `a33e4f0c21124965223f843a01df779d5ab478ee1c4d19c2b4a22f78431c2ed4`;
+Spiel-ZIP-SHA256 `961447699fb28df2b8368fa8b18b80d8dab5b4832a04d549d816a08ee59e8074`.
+Die gemeinsame #1087-Distribution bleibt der Stand vor Kapitel 2.
+
+## Historische fünfraumige Fassung (#1086)
 
 Eigenständiger Originalton in der Meridiankammer: gewöhnliches Stereo-WAV im normalen Studio lokal aufbereitet, native 15-Sekunden-Vorschau geprüft und die vorhandene Sound-ID bewusst ersetzt. Der Originalton spielt auch nach Ablauf der Quellclipdauer weiter; der Rückweg wechselt zum Archivton. Alle übrigen Daten, Ruths Handlung und das Kometenfinale blieben erhalten. [Normale Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53249344844/artifacts/18445469441). Projekt-SHA256 `7f39a40fcb3a0d4b4de126e77d5f2373a0b7200fde0f5d30fd84772f38fff8f5`; Spiel-ZIP-SHA256 `88d122c7c61cf8489e343a41593645507f223ad590888b743995479c9c414d2c`.
 

@@ -1471,24 +1471,45 @@ Wheel-SHA256 `38070ba79fcfce963c2d76d4bf3cfa1a3c33478407b31dd3808b836cb5e20bf1`;
 Archiv-SHA256 `370c2ac6aad46d2ae54c68bc138c9082c81cd3fb6455494a89fd847042395a3d`.
 Technische Requalifikation, kein unabhängiger ungeführter Ersttest.
 
-**Nächstes zusammenhängendes Paket – ein wirklich mehrkapiteliges
-Adventure im regulären Studio weiterentwickeln.** Alle vier aktuellen
-Originalspiele bestehen trotz begehbarer Räume, Rätseln und Figuren
-aus genau einem Story-Kapitel. Die Projektübersicht zeigt Kapitel
-nur lesend; der normale neue-Raum-Workflow übernimmt das Kapitel des
-Ausgangsraums. Für längere eigenständige Adventures soll der Autor ein
-neues Kapitel mit eigenem Ziel und einer wirklich spielbaren Verbindung
-anlegen können, ohne Story-JSON oder Exportskript manuell zu bearbeiten.
-Die vorhandene Story-Validierung und Start-/Endziel-Operationen verwenden.
-Abnahme am echten Sternzeichen: bisherige Kometenbeobachtung bleibt eine
-sichtbare Errungenschaft am Ende des ersten Kapitels und wird zur
-Voraussetzung für die nächste Handlung; ein zweites Kapitel mit eigener
-Originalszene, sinnvollem Rätsel, erzählerischem Abschluss und erhaltenem
-Inventar-/Figuren-/Ton-Kontext. Normaler Studio-Entwurf, Prüfung, Übernahme,
-Save/Reopen, bytegleicher Desktop-/Mobil-Export, unverändertes ScummVM
-durch beide Kapitel. Als echte Erweiterung, nicht als neues Technikdemo
-oder getrennten manuellen Builder. Kein Anspruch auf kommerziellen
-Vollspielumfang oder künstlerischen Vergleich allein durch ein zweites Kapitel.
+**Abgenommen: echte mehrkapitelige Handlung im normalen Studio (#1088).**
+Ein bestehendes Inventar-Spielziel lässt sich unter Szenen mit einem neuen
+Handlungskapitel, eigener Belohnung, Zugang und neuem Ziel gemeinsam prüfen
+und übernehmen. Aus dem exakt akzeptierten fünf Räume umfassenden
+Sternzeichen (#1086) entstand „Das Licht im Tal“: zwei neue originale Räume
+(Funkzentrale und 640-Pixel-Maschinenraum), Sternplatte, sichtbar öffnende
+Funkluke, sichtbare Sicherung und Funkgerät-Zustand. Der Kometenmoment
+bleibt als erstes erreichtes Ziel bestehen, die Sternplatte öffnet erst
+danach die Luke. Das Funkgerät verlangt zusätzlich die Sicherung aus dem
+Maschinenraum. Bestehende Bilder, Figuren, Dialoge und Töne erhalten.
+Die [früheren normalen Autoren-Checkpoints](https://github.com/nauen/adventure_studio/actions/runs/53253943311/artifacts/18446929558)
+und [Originalraum-/Objektübernahmen](https://github.com/nauen/adventure_studio/actions/runs/53255378336/artifacts/18449331928)
+wurden im [abschließenden Browser-/Native-Lauf](https://github.com/nauen/adventure_studio/actions/runs/53257685535)
+auf `2e4319219d09a0f011c4de893253295af6f7be51` aus dem exakt geprüften
+Speicherstand fortgeführt. Save/Reopen und Desktop-/Mobil-ZIP bytegleich,
+unverändertes ScummVM durch beide Kapitel bis zur Rettungsbestätigung;
+Sperre vor dem Kometen, Inventarübernahme, fehlende Sicherung, begehbares
+Panorama, Raumklangwechsel und beide Erfolgszustände nachgewiesen.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53257685535/artifacts/18450350672)
+· [Studio-/Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53257685535/artifacts/18450630649).
+Projekt-SHA256 `a33e4f0c21124965223f843a01df779d5ab478ee1c4d19c2b4a22f78431c2ed4`;
+Spiel-ZIP-SHA256 `961447699fb28df2b8368fa8b18b80d8dab5b4832a04d549d816a08ee59e8074`.
+Die gemeinsame #1087-Distribution bleibt der Stand vor Kapitel 2.
+
+**Nächstes zusammenhängendes Paket – Kapitelübergang und Abschluss als
+erlebbare Regie statt bloßer Meldung.** Die native Prüfung zeigt ein
+vollständig lösbares zweites Kapitel, aber Kometenfund und Funkrettung
+werden hauptsächlich durch Texte vermittelt. Der reguläre
+„Story-Spielende inszenieren“-Ablauf schützt das letzte Spielziel;
+für das frühere, zur Kapitelbelohnung gewordene Ziel muss die normale
+Regieübernahme die Inventarübergabe und nachfolgende Freigabe ebenso
+bewahren. Am echten Sternzeichen einen sichtbaren und hörbaren Übergang
+und einen inszenierten Abschluss autorieren, vorhandene Actions,
+Figuren-/Sprach- und Regiewerkzeuge wiederverwenden. Vorherige
+Rätselbedingungen, Belohnung und beide Kapitelzustände bleiben
+verbindlich; vollständiges normales Speichern/Wiederöffnen,
+bytegleicher Desktop-/Mobil-Export, unverändertes ScummVM einschließlich
+der alten und neuen Handlung bis zum Ende. Keine bloßen Varianten oder
+neuen technischen Demos. Künstlerische Gesamtbewertung bleibt offen.
 
 ### Offen
 

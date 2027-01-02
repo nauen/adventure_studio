@@ -2,9 +2,9 @@
 
 Story-first adventure creation, with a strictly data-driven, testable engine.
 
-**[Aktueller Studio-Releasekandidat mit vier Originalspielen herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015)** (#1087). Enthält das installierbare Wheel, das zugehörige Compiler-Setup, alle vier Spiel-ZIPs, editierbare Studio-Projekte und geprüfte Manifeste. [Startanleitung](docs/acceptance/CLEAN_WHEEL_START_PLAN.md).
+**[Gemeinsamen Studio-Releasekandidaten mit vier Originalspielen herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015)** (#1087). Enthält das installierbare Wheel, das zugehörige Compiler-Setup, alle vier Spiel-ZIPs, editierbare Studio-Projekte und geprüfte Manifeste. Stand vor der Sternzeichen-Erweiterung #1088. [Startanleitung](docs/acceptance/CLEAN_WHEEL_START_PLAN.md).
 
-**Vier gestaltete Abenteuerkapitel ausprobieren:**
+**Vier gestaltete Adventures ausprobieren:**
 [Das Geheimnis des Leuchtturms](examples/lighthouse_chapter/README.md) ·
 [Der verschwundene Professor](examples/professor_chapter/README.md) ·
 [Notfall auf Station 7](examples/station_chapter/README.md) ·
@@ -13,14 +13,14 @@ Story-first adventure creation, with a strictly data-driven, testable engine.
 Jede Spielseite enthält den aktuellen geprüften Download und das editierbare
 Studio-Projekt. Zum Spielen genügt ScummVM; zum Bearbeiten
 [Studio im Browser starten](#gradio-studio-erste-lokale-vorschau).
-Dies sind gestaltete, spielbare Referenzkapitel, keine früheren
+Dies sind gestaltete, spielbare Referenzspiele, keine früheren
 Technikdemos. Der ungeführte Ersttest und die künstlerische Gesamtbewertung
 stehen getrennt davon noch aus.
 
 **Vom leeren Studio-Projekt zum spielbaren Autorenbeispiel:**
 [Die letzte Nachtwache – Autorenweg und aktueller Export](docs/PROJECT_STATUS.md#die-letzte-nachtwache-autorenbeispiel).
 Dieses kleinere Beispiel belegt den normalen Autorenweg und ist kein viertes Referenzspiel.
-[Die Funkwache – zusammenhängender KI-Entwurf mit Originalgrafik](examples/ai_story_chapter/README.md) zeigt den geprüften Weg vom Vorschlag bis zum gespielten Export. [Das Funkarchiv](examples/story_scene_asset/README.md) erweitert den Weg um einen Studio-Bildauftrag und die freigegebene Original-Raumressource. [Das letzte Sternzeichen](examples/ai_new_adventure/README.md) ist als unabhängiges KI-Projekt mit fünf Originalräumen, eigenen Rätseln, direkt im Studio entworfenen animierten Figuren, lokalen Stimmen, direkt im Studio vorbereitetem Originalton und spielbarem Export abgenommen.
+[Die Funkwache – zusammenhängender KI-Entwurf mit Originalgrafik](examples/ai_story_chapter/README.md) zeigt den geprüften Weg vom Vorschlag bis zum gespielten Export. [Das Funkarchiv](examples/story_scene_asset/README.md) erweitert den Weg um einen Studio-Bildauftrag und die freigegebene Original-Raumressource. [Das letzte Sternzeichen](examples/ai_new_adventure/README.md) ist als unabhängiges KI-Projekt mit sieben Originalräumen in zwei zusammenhängenden Handlungskapiteln, eigenen Rätseln, direkt im Studio entworfenen animierten Figuren, lokalen Stimmen, direkt im Studio vorbereitetem Originalton und spielbarem Export abgenommen.
 
 **Documentation:** [Start here – thematic documentation index](docs/scumm-v6-reference/DOCUMENTATION_INDEX.md)
 (German). Find source audits, the room/export contract, the canonical

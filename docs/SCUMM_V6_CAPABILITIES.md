@@ -213,6 +213,8 @@ Kontinuitätsschwellen bleiben unverändert.
 
 **Aktuelle gemeinsame Requalifikation (#1087):** [Vier reguläre installierte Studio-Exporte und native Spielwege](https://github.com/nauen/adventure_studio/actions/runs/53250912819) aus demselben Wheel; exakt die vier zuvor akzeptierten Projekt-/Spiel-/inneren Dateihashes erhalten, einschließlich Ruth und Original-WAV-Ton in fünf Sternzeichen-Räumen. [Gemeinsamer Download](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015). Kein neuer Opcode- oder Variantenumfang.
 
+**Zusammenhängende Story-Kapitel (#1088):** Vorhandenes Inventar-Spielziel als erreichte Zwischenhandlung mit neuem Inventargeschenk, davon abhängigem Kapitelzugang, eigener Szene und neuem Ziel im normalen Studio prüfen und übernehmen. [Normale Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53257685535) in Sternzeichen mit zwei Originalkapiteln, sieben Räumen, 640-Pixel-Maschinenraum, erhaltenem Inventar und zwei notwendigen Gegenständen für die Funkrettung. [Belege](https://github.com/nauen/adventure_studio/actions/runs/53257685535/artifacts/18450630649) einschließlich sichtbarem Kometen und neuer Rettung, Musikwechsel sowie bytegleichem Desktop-/Mobil-Export. Kein neuer Opcode-Umfang.
+
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 

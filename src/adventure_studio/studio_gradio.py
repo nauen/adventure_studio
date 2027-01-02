@@ -1468,6 +1468,29 @@ def make_app():
                     new_scene_prop_x = gr.Number(label="Optionale Position X", precision=0, elem_id="story-new-scene-prop-x")
                     new_scene_prop_y = gr.Number(label="Optionale Position Y", precision=0, elem_id="story-new-scene-prop-y")
                 new_scene_preview = gr.Button("Neuen Raum und Zugang gemeinsam prüfen", elem_id="story-new-scene-preview")
+            with gr.Accordion("Neues Handlungskapitel anschließen", open=False, elem_id="story-chapter-continuation"):
+                gr.Markdown("Wähle oben den bisherigen Raum für den neuen Zugang. Das bisherige Inventar-Spielziel bleibt als Rätsel erhalten und gibt den neuen Gegenstand. Erst damit kann die Figur das neue Kapitel betreten und das neue Spielziel erreichen. Prüfe alle Änderungen gemeinsam; vorhandene Bilder und Spielzustände werden nicht ersetzt.")
+                chapter_previous_goal = gr.Textbox(label="Bisheriges Spielziel", interactive=False, elem_id="story-chapter-previous")
+                with gr.Row():
+                    chapter_id = gr.Textbox(label="Neue Kapitel-ID", elem_id="story-chapter-id")
+                    chapter_title = gr.Textbox(label="Kapiteltitel", elem_id="story-chapter-title")
+                chapter_synopsis = gr.Textbox(label="Handlung und Ziel des neuen Kapitels", lines=2, elem_id="story-chapter-synopsis")
+                with gr.Row():
+                    chapter_scene_id = gr.Textbox(label="Erster Raum (ID)", elem_id="story-chapter-scene-id")
+                    chapter_scene_title = gr.Textbox(label="Raumtitel", elem_id="story-chapter-scene-title")
+                chapter_scene_description = gr.Textbox(label="Raumbeschreibung", lines=2, elem_id="story-chapter-scene-description")
+                gr.Markdown("**Sichtbare Belohnung des bisherigen Ziels und neuer Zugang**")
+                with gr.Row():
+                    chapter_evidence = gr.Textbox(label="Name des neuen Inventargegenstands", elem_id="story-chapter-evidence")
+                    chapter_entrance = gr.Textbox(label="Name des neuen Zugangs", elem_id="story-chapter-entrance")
+                chapter_evidence_description = gr.Textbox(label="Was beweist oder ermöglicht der Gegenstand?", lines=2, elem_id="story-chapter-evidence-description")
+                chapter_entrance_description = gr.Textbox(label="Beschreibung des Zugangs", lines=2, elem_id="story-chapter-entrance-description")
+                gr.Markdown("**Neuer Abschluss** – das neue Zielobjekt verwendet zunächst den neuen Inventargegenstand. Weitere Rätsel und Anforderungen ergänzt du im normalen Rätsel-Editor.")
+                chapter_goal = gr.Textbox(label="Name des neuen Zielobjekts", elem_id="story-chapter-goal")
+                chapter_goal_description = gr.Textbox(label="Beschreibung des Zielobjekts", lines=2, elem_id="story-chapter-goal-description")
+                chapter_goal_text = gr.Textbox(label="Erfolgsmeldung am neuen Spielende", lines=2, elem_id="story-chapter-goal-text")
+                chapter_preview = gr.Button("Kapitel, Übergabe und neues Spielziel gemeinsam prüfen", elem_id="story-chapter-preview", variant="primary")
+
 
         def inventory_preview(columns, rows):
             columns, rows = inventory_layout((columns, rows))
@@ -3268,6 +3291,21 @@ def make_app():
         new_scene_preview.click(lambda *args: propose(add_connected_scene, *args),
             [state,scene_select,new_scene_id,new_scene_title,new_scene_description,new_scene_exit,
              new_scene_prop_id,new_scene_prop_title,new_scene_prop_description,new_scene_prop_x,new_scene_prop_y],[pending,report],
+            concurrency_id=story_review_queue)
+        from .studio_service import append_story_chapter
+        def chapter_goal_context(raw):
+            if not raw:
+                return ""
+            story = parse_story_document(raw)
+            goal = next(p for p in story.puzzles if p.id == story.final_puzzle_id)
+            return f"{goal.id}: {goal.title}" if goal.requires else f"{goal.id}: Dieses Spielziel ist kein Inventarrätsel; bitte zuerst eine Inventarbelohnung als Ziel vorbereiten."
+        gr.on([state.change, app.load], chapter_goal_context, [state], [chapter_previous_goal],
+              queue=False, show_progress="hidden", trigger_mode="always_last")
+        chapter_preview.click(lambda *args: propose(append_story_chapter, *args),
+            [state, scene_select, chapter_id, chapter_title, chapter_synopsis,
+             chapter_scene_id, chapter_scene_title, chapter_scene_description,
+             chapter_evidence, chapter_evidence_description, chapter_entrance, chapter_entrance_description,
+             chapter_goal, chapter_goal_description, chapter_goal_text], [pending, report],
             concurrency_id=story_review_queue)
         save_scene.click(lambda *args: propose(change_scene, *args),
                          [state, scene_select, scene_title, scene_description], [pending, report])

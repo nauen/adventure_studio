@@ -134,6 +134,30 @@ nicht einen ungeführten Ersttest oder den künstlerischen Vergleich.
 
 **Aktuelle gemeinsame Requalifikation (#1087):** [Vier unabhängige saubere Installationen, unveränderte Projekt-Roundtrips und vollständige native Spielwege](https://github.com/nauen/adventure_studio/actions/runs/53250912819). Alle vier exakten Projektdateien, Spiel-ZIPs und inneren nativen Dateien erhalten; aktuelles fünfraumiges Sternzeichen einschließlich Ruth und wiederkehrendem Meridianton. [Gemeinsamer Download mit aktuellem Studio und vier Originalspielen](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015), [Installation und Einzelbelege](acceptance/CLEAN_WHEEL_START_PLAN.md). Die technische Pflichtabnahme bleibt 13/13; eigenständiger kreativer Vergleich und ungeführter Ersttest bleiben getrennt.
 
+**Abgenommen: echte mehrkapitelige Handlung im normalen Studio (#1088).**
+Ein bestehendes Inventar-Spielziel lässt sich unter Szenen mit einem neuen
+Handlungskapitel, eigener Belohnung, Zugang und neuem Ziel gemeinsam prüfen
+und übernehmen. Aus dem exakt akzeptierten fünf Räume umfassenden
+Sternzeichen (#1086) entstand „Das Licht im Tal“: zwei neue originale Räume
+(Funkzentrale und 640-Pixel-Maschinenraum), Sternplatte, sichtbar öffnende
+Funkluke, sichtbare Sicherung und Funkgerät-Zustand. Der Kometenmoment
+bleibt als erstes erreichtes Ziel bestehen, die Sternplatte öffnet erst
+danach die Luke. Das Funkgerät verlangt zusätzlich die Sicherung aus dem
+Maschinenraum. Bestehende Bilder, Figuren, Dialoge und Töne erhalten.
+Die [früheren normalen Autoren-Checkpoints](https://github.com/nauen/adventure_studio/actions/runs/53253943311/artifacts/18446929558)
+und [Originalraum-/Objektübernahmen](https://github.com/nauen/adventure_studio/actions/runs/53255378336/artifacts/18449331928)
+wurden im [abschließenden Browser-/Native-Lauf](https://github.com/nauen/adventure_studio/actions/runs/53257685535)
+auf `2e4319219d09a0f011c4de893253295af6f7be51` aus dem exakt geprüften
+Speicherstand fortgeführt. Save/Reopen und Desktop-/Mobil-ZIP bytegleich,
+unverändertes ScummVM durch beide Kapitel bis zur Rettungsbestätigung;
+Sperre vor dem Kometen, Inventarübernahme, fehlende Sicherung, begehbares
+Panorama, Raumklangwechsel und beide Erfolgszustände nachgewiesen.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53257685535/artifacts/18450350672)
+· [Studio-/Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53257685535/artifacts/18450630649).
+Projekt-SHA256 `a33e4f0c21124965223f843a01df779d5ab478ee1c4d19c2b4a22f78431c2ed4`;
+Spiel-ZIP-SHA256 `961447699fb28df2b8368fa8b18b80d8dab5b4832a04d549d816a08ee59e8074`.
+Die gemeinsame #1087-Distribution bleibt der Stand vor Kapitel 2.
+
 **Historischer Textnachweis (LH-KAPITEL, #1051):** [Studio-Save/Reopen, bytegleicher Export
 und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547).
 [Damaliges Spiel mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17452031772) · [Belege aus dem laufenden Spiel](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17450649973).
