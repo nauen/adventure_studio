@@ -1,17 +1,7 @@
-name: Current Studio release candidate – original adventures and Apple Silicon
+name: Player-feedback Studio distribution – accepted original adventures and Apple Silicon
+# A release explicitly pins already accepted project/ZIP inputs; dispatch
+# deliberately rather than rebuilding the whole matrix on a recovery commit.
 on:
-  push:
-    branches: [plan/final-studio-release]
-    paths:
-      - 'src/adventure_studio/**'
-      - 'tests/check_current_studio_release.py'
-      - 'tests/play_sternzeichen_expansion.py'
-      - '.github/workflows/current-studio-release.yml'
-      - 'docs/acceptance/CURRENT_STUDIO_START.txt'
-      - 'pyproject.toml'
-      - '.devcontainer/install-scummc.sh'
-      - 'scripts/start-studio-release.sh'
-      - 'scripts/scummc-v6-*.patch'
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,32 +41,60 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - id: Leuchtturm
-            file: das-geheimnis-des-leuchtturms
-            run: 53198657379
-            artifact: Release Originalspiel Leuchtturm
-            project: 0f3e3951cae80bcc28e1d223ef6ed805a044b30608d239b715a7716b154781d8
-            game: 7aa725e75a47401c4f823d0d4bdd9fba2defc0f4ca388ac8f2766b5faa6ba46b
-          - id: Professor
-            file: der-verschwundene-professor
-            run: 53208683996
-            artifact: Professor Originalkapitel Ermittlungen und Entscheidung
-            project: d8d67c885bdee7385c8b108c3db4b36dd52c62ac95a52cbba0720b6e0147904c
-            game: 2d13e586a78f00594a5d83c8998a9a37e6773d03ede9889c499310506016deae
-          - id: Station7
-            file: notfall-station-7
-            run: 53196814382
-            artifact: Release Originalspiel Station7
-            project: f3120403cb2a965ce94d191934954a652af51e16e1469c836d91c60399db18d3
-            game: 9d413d8adeeb2a7e99ab8beabc58ac8485c4d59b445f2322e3027b8488a784e2
-          - id: Sternzeichen
-            file: das-letzte-sternzeichen
-            run: 53270951630
-            artifact: Sternzeichen drei Kapitel und Studio Projekt
-            project: 460db86983ef8e1190c851b0d8196658ecba3071e9aa404be76de5f221ca3d52
-            game: 355c9febe4ce3c46e1ce844ed7bb45cb3c56738f840fe06475782375aa7ac00c
+          - id: "Leuchtturm"
+            file: "das-geheimnis-des-leuchtturms"
+            run: "53323603694"
+            job: "165137776072"
+            head: "a76571c0ba0e9ee2e5908997865e954066127c73"
+            artifact: "Spielerfeedback Originalspiel Leuchtturm"
+            artifact-id: "18477100219"
+            artifact-sha: "37653d03c2e415822b745f86b5485a339ff5f2f58b1d5db202ee9d8d04fc48a9"
+            evidence: "Spielerfeedback Belege Leuchtturm"
+            evidence-id: "18476293443"
+            evidence-sha: "6ba7be6d4baf94e0d49c013ff01437d1c9b76ea866a05758b48da8eff39a5cec"
+            project: "112732a5f654f9ebfc6684cfeac43bc45fd6983fcd33ee7a294693f9995d0914"
+            game: "d15d2f3b9b38946e5c93719ccd80435094b2d0d0a8c02eccf0544f53e555242c"
+          - id: "Professor"
+            file: "der-verschwundene-professor"
+            run: 53309161940
+            job: 165092363603
+            head: "f94a350993dfe3b9bc28c2b1ced10b07fef5628e"
+            artifact: "Spielerfeedback Originalspiel Professor"
+            artifact-id: 18471835525
+            artifact-sha: "c99b1d458e36e9f89e19309c3522a70db36b22b8a824633adf93a48eb5f9cb2d"
+            evidence: "Spielerfeedback Belege Professor"
+            evidence-id: 18471213454
+            evidence-sha: "7897af3824c0b8eab40d929fd6e119c48823dc2da689151ef5fd94e107cc4606"
+            project: "52319086d2e8c00170110bf78a01434335cc6d608a1879b565dd033ef1222d98"
+            game: "b0a6695e5216c2d7db0340cef97adeaae0f6bf8cdab5e47c27029b6d4c5d6c4f"
+          - id: "Station7"
+            file: "notfall-station-7"
+            run: 53316296562
+            job: 165114540650
+            head: "6dfd8297b6f74b3264eba639d93db98261140443"
+            artifact: "Station7 korrigiertes Originalspiel und Studio Projekt"
+            artifact-id: 18473667370
+            artifact-sha: "333d3bc63fd671222c3c47bc34173ea892cbb257bc0a9173884fd2fcc72c1e13"
+            evidence: "Station7 Spielerfeedback Laufwege und Hinweise Belege"
+            evidence-id: 18473288391
+            evidence-sha: "443dbae44d1fe8575e158e73224a6747dbc8be3887ebee25e08e27a15f998840"
+            project: "563f5d96468a998198542c7240426a592325fa063520e6106a0a26a956199640"
+            game: "345abf212fa0a761600b828a56efaedf967d0de3752cffb7f3f7da12abb65a00"
+          - id: "Sternzeichen"
+            file: "das-letzte-sternzeichen"
+            run: 53316295800
+            job: 165114696468
+            head: "6dfd8297b6f74b3264eba639d93db98261140443"
+            artifact: "Spielerfeedback Originalspiel Sternzeichen"
+            artifact-id: 18473579022
+            artifact-sha: "2b55fca7c5694249cfbb5f7d5e4ac5de071371acb9c4b1c66e862ce24eea8558"
+            evidence: "Spielerfeedback Belege Sternzeichen"
+            evidence-id: 18473269921
+            evidence-sha: "ea1850ea24890869b2f1ab2f622152eadc623080bf0321dd66db7d48cd16aac5"
+            project: "e3a66a7f3a3a903fd117d7f01278c3d9502ed3ce975dc0daa4498fd81dc6ce6b"
+            game: "a5ea55b1a978745476e3a44563ac70947cf8a4ef8c988fac033159b7b34441d4"
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -87,6 +105,36 @@ jobs:
         with:
           name: Studio Releasekandidat Wheel und Compiler-Setup
           path: /tmp/release-input
+      - name: Verify the pinned previous successful job and exact artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR_RUN: ${{ matrix.run }}
+          PRIOR_JOB: ${{ matrix.job }}
+          PRIOR_HEAD: ${{ matrix.head }}
+          GAME_ID: ${{ matrix.artifact-id }}
+          GAME_NAME: ${{ matrix.artifact }}
+          GAME_DIGEST: ${{ matrix.artifact-sha }}
+          EVIDENCE_ID: ${{ matrix.evidence-id }}
+          EVIDENCE_NAME: ${{ matrix.evidence }}
+          EVIDENCE_DIGEST: ${{ matrix.evidence-sha }}
+        run: |
+          mkdir -p /tmp/qualification/prior-metadata
+          gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$PRIOR_JOB" > /tmp/qualification/prior-metadata/job.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$GAME_ID" > /tmp/qualification/prior-metadata/game-artifact.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$EVIDENCE_ID" > /tmp/qualification/prior-metadata/evidence-artifact.json
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root=Path("/tmp/qualification/prior-metadata")
+          job=json.loads((root/"job.json").read_text())
+          assert job["id"]==int(os.environ["PRIOR_JOB"]) and job["run_id"]==int(os.environ["PRIOR_RUN"])
+          assert job["conclusion"]=="success" and job["head_sha"]==os.environ["PRIOR_HEAD"]
+          for prefix,kind in (("GAME","game"),("EVIDENCE","evidence")):
+              a=json.loads((root/(kind+"-artifact.json")).read_text())
+              assert not a["expired"] and a["id"]==int(os.environ[prefix+"_ID"]) and a["name"]==os.environ[prefix+"_NAME"]
+              assert a["digest"]=="sha256:"+os.environ[prefix+"_DIGEST"]
+              assert a["workflow_run"]["id"]==int(os.environ["PRIOR_RUN"]) and a["workflow_run"]["head_sha"]==os.environ["PRIOR_HEAD"]
+          PY
       - name: Retrieve exact accepted editable original project and game baseline
         uses: actions/download-artifact@v4
         with:
@@ -94,6 +142,13 @@ jobs:
           run-id: ${{ matrix.run }}
           github-token: ${{ github.token }}
           path: /tmp/accepted-original
+      - name: Retrieve the actual successful native evidence for the same accepted bytes
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.evidence }}
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          path: /tmp/accepted-native
       - name: Start the actual extracted Studio distribution on Ubuntu
         run: |
           mkdir -p /tmp/outside-checkout /tmp/qualification /tmp/release-home
@@ -127,52 +182,27 @@ jobs:
           test -n "$source"; test -n "$archive"
           cd /tmp/outside-checkout
           env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/check_current_studio_release.py" "$source" "$archive" /tmp/qualification "$PROJECT_SHA" "$GAME_SHA"
-      - name: Install unchanged stock interpreter
-        run: |
-          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
-          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
-      - name: Play all four exact installed-Studio exports in unchanged stock interpreter
+      - name: Bind exact installed export to actual prior full native proof
         env:
           ID: ${{ matrix.id }}
           PROJECT_FILE: ${{ matrix.file }}
+          PROJECT_SHA: ${{ matrix.project }}
+          GAME_SHA: ${{ matrix.game }}
+          PRIOR_RUN: ${{ matrix.run }}
+          PRIOR_JOB: ${{ matrix.job }}
+          PRIOR_HEAD: ${{ matrix.head }}
+          PRIOR_GAME_ARTIFACT_ID: ${{ matrix.artifact-id }}
+          PRIOR_EVIDENCE_ARTIFACT_ID: ${{ matrix.evidence-id }}
+          PRIOR_GAME_ARTIFACT_SHA: ${{ matrix.artifact-sha }}
+          PRIOR_EVIDENCE_ARTIFACT_SHA: ${{ matrix.evidence-sha }}
         run: |
           cd /tmp/outside-checkout
-          archive="/tmp/qualification/$PROJECT_FILE.zip"
-          case "$ID" in
-            Leuchtturm)
-              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/play_lighthouse_chapter.py" "$archive" /tmp/qualification/native
-              ;;
-            Professor)
-              for route in archive photo notebook; do
-                xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/play_professor_chapter.py" "$archive" "/tmp/qualification/native/$route" "$route"
-              done
-              ;;
-            Station7)
-              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/play_station_narrative.py" "$archive" /tmp/qualification/native both
-              ;;
-            Sternzeichen)
-              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/play_sternzeichen_expansion.py" "$archive" /tmp/qualification/native FennaLeuchtturm KeyTalk original-audio chapter-continuation staged-chapters epilogue restart-player
-              ;;
-            *) exit 1;;
-          esac
-      - name: Record full native qualification and installed wheel identity
-        env:
-          ID: ${{ matrix.id }}
-        run: |
+          env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/verify_prior_player_feedback.py" "$ID" "$PROJECT_FILE" /tmp/accepted-original /tmp/accepted-native /tmp/qualification "$PROJECT_SHA" "$GAME_SHA"
           /tmp/release-input/.studio-venv/bin/python - <<'PY'
           import json, os, hashlib
           from pathlib import Path
           p=Path("/tmp/qualification/release-evidence.json")
           evidence=json.loads(p.read_text())
-          root=p.parent/"native"
-          checks=[root/route/"completed.json" for route in ("archive","photo","notebook")] if os.environ["ID"]=="Professor" else [root/"completed.json"]
-          assert all(json.loads(c.read_text())["passed"] for c in checks)
-          if os.environ["ID"]=="Sternzeichen":
-              player=json.loads(checks[0].read_text())
-              assert player["native_restart_inventory_and_rescued_state"] and player["native_save_sha256"] and player["reloaded_key_look_caption_pixels"]>80 and player["third_chapter_completed_in_game"]
-              evidence["native_player_checkpoint_reloaded"]=True
-              evidence["native_player_save_sha256"]=player["native_save_sha256"]
-          evidence["native_qualification"]="actual-current-stock-ScummVM"
           wheel=next(Path("/tmp/release-input").glob("adventure_studio-*.whl"))
           evidence["wheel_sha256"]=hashlib.sha256(wheel.read_bytes()).hexdigest()
           evidence["source_snapshot"]=(Path("/tmp/release-input")/"source-snapshot.txt").read_text().strip()
@@ -195,6 +225,8 @@ jobs:
             /tmp/qualification/${{ matrix.file }}.studio.json
             /tmp/qualification/${{ matrix.file }}.zip
             /tmp/qualification/release-evidence.json
+            /tmp/qualification/prior-native
+            /tmp/qualification/prior-metadata
 
   apple-silicon:
     needs: wheel
@@ -215,8 +247,8 @@ jobs:
       - name: Retrieve exact accepted three-chapter Sternzeichen
         uses: actions/download-artifact@v4
         with:
-          name: Sternzeichen drei Kapitel und Studio Projekt
-          run-id: 53270951630
+          name: Spielerfeedback Originalspiel Sternzeichen
+          run-id: 53316295800
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/accepted-original
       - name: Start actual extracted Studio on native Apple Silicon
@@ -246,7 +278,7 @@ jobs:
         run: |
           original="$RUNNER_TEMP/accepted-original"
           cd "$RUNNER_TEMP/outside-checkout"
-          env -u PYTHONPATH "$RUNNER_TEMP/release-input/.studio-venv/bin/python" "$GITHUB_WORKSPACE/tests/check_current_studio_release.py" "$original/das-letzte-sternzeichen.studio.json" "$original/das-letzte-sternzeichen.zip" "$RUNNER_TEMP/qualification" 460db86983ef8e1190c851b0d8196658ecba3071e9aa404be76de5f221ca3d52 355c9febe4ce3c46e1ce844ed7bb45cb3c56738f840fe06475782375aa7ac00c
+          env -u PYTHONPATH "$RUNNER_TEMP/release-input/.studio-venv/bin/python" "$GITHUB_WORKSPACE/tests/check_current_studio_release.py" "$original/das-letzte-sternzeichen.studio.json" "$original/das-letzte-sternzeichen.zip" "$RUNNER_TEMP/qualification" e3a66a7f3a3a903fd117d7f01278c3d9502ed3ce975dc0daa4498fd81dc6ce6b a5ea55b1a978745476e3a44563ac70947cf8a4ef8c988fac033159b7b34441d4
       - name: Reopen installed profile without reinstalling and verify exact Mac evidence
         run: |
           cd "$RUNNER_TEMP/release-input"
@@ -260,8 +292,9 @@ jobs:
           evidence=json.loads((out/"release-evidence.json").read_text())
           assert evidence["mac_authored_edit_reopened_and_exported"]
           assert evidence["previous_zip_equal"] and evidence["previous_native_files_equal"]
+          assert evidence["saved_project_sha256"]=="e3a66a7f3a3a903fd117d7f01278c3d9502ed3ce975dc0daa4498fd81dc6ce6b"
           evidence["platform"]="macOS 15 Apple Silicon"
-          evidence["native_qualification"]="byte-identical to current Linux stock-ScummVM export, not Mac interpreter replay"
+          evidence["native_qualification"]="byte-identical to current Linux installed export and prior actual stock-ScummVM game, not Mac interpreter replay"
           evidence["wheel_sha256"]=hashlib.sha256(next((root/"release-input").glob("*.whl")).read_bytes()).hexdigest()
           evidence["source_snapshot"]=(root/"release-input"/"source-snapshot.txt").read_text().strip()
           assert evidence["source_snapshot"]==os.environ["RELEASE_SNAPSHOT"]
@@ -316,9 +349,15 @@ jobs:
           for root in roots:
               evidence=json.loads((root/"release-evidence.json").read_text())
               assert evidence["normal_save_equivalent"] and evidence["normal_reopen_byte_identical"] and evidence["desktop_mobile_zip_equal"]
-              assert evidence["native_qualification"] == "actual-current-stock-ScummVM"
+              assert evidence["native_qualification"] == "prior-actual-stock-ScummVM-byte-identical-to-current-installed-export"
               assert evidence["previous_zip_equal"] and evidence["previous_native_files_equal"]
               assert evidence["wheel_sha256"]==wheel and evidence["source_snapshot"]==source
+              prior=evidence["prior_native_acceptance"]
+              assert prior["project_sha256"]==evidence["saved_project_sha256"] and prior["game_sha256"]==evidence["new_game_sha256"]
+              assert prior["run_id"] and prior["job_id"] and prior["game_artifact_id"] and prior["evidence_artifact_id"]
+              assert prior["actual_passed_reports"]
+              for name,digest in prior["actual_passed_reports"].items():
+                  assert hashlib.sha256((root/"prior-native"/name).read_bytes()).hexdigest()==digest
               for path, key in [(next(root.glob("*.studio.json")),"saved_project_sha256"),(next(root.glob("*.zip")),"new_game_sha256")]:
                   assert hashlib.sha256(path.read_bytes()).hexdigest()==evidence[key]
           mac=json.loads(Path("Apple-Silicon-Nachweis.json").read_text())
@@ -335,6 +374,8 @@ jobs:
           find . -type f ! -name SHA256SUMS ! -name DISTRIBUTION-SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > DISTRIBUTION-SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: Adventure Studio Releasekandidat und Originalspiele
+          name: Adventure Studio Spielerfeedback und vier Originalspiele
           path: /tmp/distribution
           include-hidden-files: true
+
+

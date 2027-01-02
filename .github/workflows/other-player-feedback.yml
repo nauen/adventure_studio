@@ -1,0 +1,172 @@
+name: Player feedback – Professor and Sternzeichen
+on:
+  push:
+    branches: [plan/player-feedback]
+    paths:
+      - 'src/adventure_studio/**'
+      - 'tests/author_professor_feedback.py'
+      - 'tests/verify_accepted_professor.py'
+      - 'tests/author_sternzeichen_feedback.py'
+      - 'tests/verify_accepted_sternzeichen.py'
+      - 'tests/play_professor_chapter.py'
+      - 'tests/play_sternzeichen_expansion.py'
+      - 'examples/professor_chapter/playtest_audio/**'
+  workflow_dispatch:
+    inputs:
+      full_authoring:
+        description: Re-author from exact original rather than preserved browser checkpoints
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install . pillow numpy
+          python -m unittest discover -s tests -p test_player_feedback_guard.py
+          python -m unittest discover -s tests -p test_player_feedback_voice.py
+          python -m unittest discover -s tests -p test_studio_painted_palette_cycle.py
+          python -m unittest discover -s tests -p test_studio_dialogue_list.py
+  author-and-play:
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: Professor
+            artifact: Release Originalspiel Professor
+            file: der-verschwundene-professor
+            models: examples/professor_chapter/audio/piper-models.json
+          - id: Sternzeichen
+            artifact: Release Originalspiel Sternzeichen
+            file: das-letzte-sternzeichen
+            models: examples/ai_new_adventure/ruth/piper-models.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ordinary Studio and stock native interpreter
+        run: |
+          python -m pip install '.[studio,voice]' 'playwright>=1.55,<2' numpy
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install ffmpeg scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          bash .devcontainer/install-scummc.sh
+      - name: Configure pinned existing local role voices
+        if: matrix.models != ''
+        run: python tests/fetch_professor_piper_models.py "${{ matrix.models }}" /tmp/piper-voices
+      - name: Retrieve exact latest accepted editable project
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: 53273398603
+          github-token: ${{ github.token }}
+          path: /tmp/accepted-original
+      - name: Retrieve exact already accepted Professor project and native game
+        if: ${{ matrix.id == 'Professor' && (github.event_name != 'workflow_dispatch' || !inputs.full_authoring) }}
+        uses: actions/download-artifact@v4
+        with:
+          name: Spielerfeedback Originalspiel Professor
+          run-id: 53309161940
+          github-token: ${{ github.token }}
+          path: /tmp/accepted-professor
+      - name: Retrieve complete prior ordinary Sternzeichen authoring and native export
+        if: ${{ matrix.id == 'Sternzeichen' && (github.event_name != 'workflow_dispatch' || !inputs.full_authoring) }}
+        uses: actions/download-artifact@v4
+        with:
+          name: Spielerfeedback Belege Sternzeichen
+          run-id: 53311266288
+          github-token: ${{ github.token }}
+          path: /tmp/previous-stern
+      - name: Start normal Studio
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
+          ADVENTURE_STUDIO_PIPER_MODELS: /tmp/piper-voices
+          GRADIO_ANALYTICS_ENABLED: 'False'
+        run: |
+          mkdir -p /tmp/player-feedback
+          export NO_PROXY="127.0.0.1,localhost,::1${NO_PROXY:+,$NO_PROXY}"
+          export no_proxy="$NO_PROXY"
+          nohup python -m adventure_studio.studio_gradio >/tmp/player-feedback/studio.log 2>&1 </dev/null &
+          pid=$!
+          ready=0; streak=0
+          for _ in {1..90}; do
+            if ! kill -0 "$pid" 2>/dev/null; then cat /tmp/player-feedback/studio.log; exit 1; fi
+            if curl --noproxy '*' -fsS --max-time 10 http://127.0.0.1:7860/ >/dev/null; then streak=$((streak+1)); else streak=0; fi
+            if [ "$streak" -ge 5 ] && kill -0 "$pid" 2>/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then cat /tmp/player-feedback/studio.log; exit 1; fi
+      - name: Actual ordinary author corrections, save/reopen, desktop/mobile ZIP
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          ID: ${{ matrix.id }}
+          PROJECT: ${{ matrix.file }}
+          MODELS: ${{ matrix.models }}
+        run: |
+          source=$(find /tmp/accepted-original -name "$PROJECT.studio.json" -print -quit)
+          resume=()
+          case "$ID" in
+            Professor)
+              (cd examples/professor_chapter/playtest_audio/audio && sha256sum -c SHA256SUMS)
+              if [ -f /tmp/accepted-professor/der-verschwundene-professor.studio.json ]; then
+                python tests/verify_accepted_professor.py /tmp/accepted-professor/der-verschwundene-professor.studio.json /tmp/accepted-professor/der-verschwundene-professor.zip /tmp/player-feedback
+                cp /tmp/player-feedback/desktop.studio.json /tmp/player-feedback/$PROJECT.studio.json
+                cp /tmp/player-feedback/desktop.zip /tmp/player-feedback/$PROJECT.zip
+                cp /tmp/accepted-professor/*feedback*.json /tmp/player-feedback/
+              else
+                python tests/author_professor_feedback.py "$source" /tmp/player-feedback examples/professor_chapter/playtest_audio/audio "$MODELS"
+              fi;;
+            Sternzeichen)
+              if [ -f /tmp/previous-stern/das-letzte-sternzeichen.studio.json ]; then
+                python tests/verify_accepted_sternzeichen.py /tmp/previous-stern/das-letzte-sternzeichen.studio.json /tmp/previous-stern/das-letzte-sternzeichen.zip /tmp/previous-stern/sternzeichen-feedback-evidence.json /tmp/player-feedback
+              else
+                python tests/author_sternzeichen_feedback.py "$source" /tmp/player-feedback
+              fi;;
+            *) exit 1;;
+          esac
+      - name: Actual unchanged stock ScummVM, original game paths and player-visible fixes
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          ID: ${{ matrix.id }}
+          PROJECT: ${{ matrix.file }}
+        run: |
+          archive="/tmp/player-feedback/$PROJECT.zip"
+          case "$ID" in
+            Professor)
+              if [ -f /tmp/player-feedback/professor-shared-head-verification.json ]; then
+                echo "Exact byte-identical native game already played on all three routes in 53309161940; verification report records original job and artifacts."
+              else
+                for route in archive photo notebook; do
+                  xvfb-run -a -s '-screen 0 1024x768x24' env PROFESSOR_AUDIO=1 PROFESSOR_DRAMA=1 PROFESSOR_FEEDBACK=1 python tests/play_professor_chapter.py "$archive" "/tmp/player-feedback/native/$route" "$route"
+                done
+              fi;;
+            Sternzeichen)
+              xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_sternzeichen_expansion.py "$archive" /tmp/player-feedback/native FennaLeuchtturm KeyTalk original-audio chapter-continuation staged-chapters epilogue restart-player player-feedback;;
+            *) exit 1;;
+          esac
+      - name: Retain actual Studio and native evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spielerfeedback Belege ${{ matrix.id }}
+          path: /tmp/player-feedback
+          if-no-files-found: warn
+      - name: Retain exact accepted original game and editable project
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spielerfeedback Originalspiel ${{ matrix.id }}
+          path: |
+            /tmp/player-feedback/${{ matrix.file }}.studio.json
+            /tmp/player-feedback/${{ matrix.file }}.zip
+            /tmp/player-feedback/*feedback*.json

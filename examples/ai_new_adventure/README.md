@@ -7,19 +7,35 @@ verborgenen Meridiankammer von Ruth erhalten und den seltenen Kometen beobachten
 Originalfiguren, zwei originale Kinoeinstellungen, hörbarer Sturm, Originalmusik und deutsche
 synthetische Sprachzeilen.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456895835)**
+**[Korrigiertes Spiel und editierbares Studio-Projekt herunterladen (#1093)](https://github.com/nauen/adventure_studio/actions/runs/53316295800/artifacts/18473579022)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
 in ScummVM auswählen; die gemeinsam gelieferten nativen Dateien
 nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 
-[Gemeinsame Distribution mit Studio-Start für Ubuntu und Apple Silicon und vier Originalspielen (#1092)](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947) · [Aktuelle installierte Studio-/ScummVM-Abnahme mit Spieler-Save/Load](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456481741) · [Mac-Autoren-/Exportnachweis](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18455698820).
+[Aktuelle reguläre Studio- und Stock-ScummVM-Abnahme (#1093)](https://github.com/nauen/adventure_studio/actions/runs/53316295800/artifacts/18473269921) · [Gemeinsame Distribution mit Studio-Start für Ubuntu und Apple Silicon und vier korrigierten Originalspielen (#1093)](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18477843835) · [Mac-Autoren-/Exportnachweis](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18479155425) · [historische Distribution #1092](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947).
 
 <details>
 <summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>
 
-## Aktuelle dreikapitelige Fassung (#1092)
+## Korrekturen aus dem Nutzer-Spieltest (#1093)
+
+Alle acht Räume behalten die bisherigen eigenen Gemälde; sichtbare
+Animationen am Wettersteg, Funkfenster und Morgenarchiv nutzen gemalte
+Bildpixel. Acht gemeinsame Anlaufpunkte verhindern falsche Laufziele,
+vier Figuren sind proportional vergrößert, im Raum perspektivisch
+skaliert. 45 zusätzliche deutsche Sprechzeilen ergänzen die 15
+bestehenden Aufnahmen. Die Funkluke braucht die Kurbel, das Funkgerät
+die tatsächliche Ersatzsicherung, die dort verbraucht wird. Falsche
+Werkzeuge und der fehlende Gegenstand erhalten verständliche
+gesprochene Rückmeldungen. Alle drei Kapitel, die ursprünglichen
+Kinoeinstellungen, der gespeicherte Rettungszustand und das
+Sternbuch-Ende wurden in unverändertem ScummVM erreicht; nach echtem
+Neustart bleiben die sieben anderen Inventargegenstände erhalten.
+[Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53316295800/artifacts/18473269921).
+
+## Historische dreikapitelige Fassung (#1092)
 
 Im unveränderten ScummVM wurde nach der Rettung tatsächlich gespeichert,
 ScummVM vollständig beendet, neu gestartet und derselbe Spielstand geladen.

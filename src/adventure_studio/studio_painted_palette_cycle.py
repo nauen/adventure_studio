@@ -9,7 +9,7 @@ from .scumm_actor_palette_mapping import ActorPaletteStep
 from .scumm_charset_switch import TextCharsetColorsStep
 from .scumm_cue_condition import walk_cue_actions
 from .scumm_palette_transition import RoomPaletteTransition
-from .scumm_project import ActorTalkColorStep, DrawScreenRectangleStep, canonical_json
+from .scumm_project import ActorTalkColorStep, DrawScreenRectangleStep, canonical_json, parse_document, _align_costume_room_palettes
 from .scumm_room_notice import RoomNoticeStep
 from .scumm_room_palette_actions import RoomColor, RoomLight, RoomPaletteTransfer
 from .scumm_verb_presentation import VerbPresentationStep
@@ -70,12 +70,12 @@ def _reserved_slots(document, room):
     return used
 
 
-def _ticket(raw, room_name, polygon, sample, tolerance, contrast, name, period, phases):
+def _ticket(raw, room_name, polygon, sample, tolerance, contrast, name, period, phases, extend_name):
     return (sha256(raw.encode('utf-8')).hexdigest(), room_name, tuple(map(tuple, polygon)),
-            tuple(sample), tolerance, contrast, name, period, phases)
+            tuple(sample), tolerance, contrast, name, period, phases, extend_name)
 
 
-def prepare_painted_cycle(raw, room_name, polygon, sample, tolerance, contrast, name, period, phases=8):
+def prepare_painted_cycle(raw, room_name, polygon, sample, tolerance, contrast, name, period, phases=8, *, extend_name=""):
     document, room = _room(raw, room_name)
     before = painted_background(room)
     width, height = before.size
@@ -85,7 +85,11 @@ def prepare_painted_cycle(raw, room_name, polygon, sample, tolerance, contrast, 
         raise ValueError('Mindestens drei Punkte im Raum und einen Farbpunkt wählen.')
     if any(type(v) is not int or not 0 <= v <= 255 for v in (tolerance, contrast)):
         raise ValueError('Farbtoleranz und lokaler Helligkeitskontrast müssen zwischen 0 und 255 liegen.')
-    if type(phases) is not int or phases < 2:
+    ticket = _ticket(raw, room_name, polygon, sample, tolerance, contrast, name, period, phases, extend_name)
+    existing = next((cycle for cycle in room.palette_cycles if cycle.name == extend_name), None)
+    if extend_name and existing is None:
+        raise ValueError("Der gewählte Farbzyklus ist nicht mehr in diesem Raum.")
+    if existing is None and (type(phases) is not int or phases < 2):
         raise ValueError('Mindestens zwei Farben für die Animation wählen.')
     area = Image.new('L', before.size)
     ImageDraw.Draw(area).polygon(polygon, fill=255)
@@ -99,35 +103,48 @@ def prepare_painted_cycle(raw, room_name, polygon, sample, tolerance, contrast, 
                 continue
             selected.append(i)
             colors.append(rgb)
-    animated = {index for cycle in room.palette_cycles for index in range(cycle.first, cycle.last + 1)}
+    animated = {index for cycle in room.palette_cycles if cycle is not existing
+                for index in range(cycle.first, cycle.last + 1)}
     if any(room.pixels[i] in animated for i in selected):
         raise ValueError('Die Auswahl enthält bereits animierte Pixel. Diesen Farbzyklus zuerst anpassen oder entfernen.')
-    if not selected or len(set(colors)) < 2:
-        raise ValueError('Die Auswahl braucht mindestens zwei gemalte Farbtöne. Bereich oder Toleranz anpassen.')
-    used = _reserved_slots(document, room)
-    max_colors = min(phases, len(set(colors)))
-    first = next((i for i in range(48, 256 - max_colors)
-                  if all(slot not in used for slot in range(i, i + max_colors))), None)
-    if first is None:
-        raise ValueError('Kein zusammenhängender freier Palettenbereich. Weniger Animationsfarben wählen.')
-    # Quantize only the selected paint, never the rest of the room. Ordering
-    # alternate shades up and down softens the transition at the loop seam.
-    if len(set(colors)) > max_colors:
-        strip = Image.new('RGB', (len(colors), 1))
-        strip.putdata(colors)
-        quantized = strip.quantize(colors=max_colors, method=Image.Quantize.MEDIANCUT)
-        flat = quantized.getpalette()
-        ramp = [tuple(flat[slot * 3:slot * 3 + 3]) for slot in sorted(set(quantized.getdata()))]
-    else:
-        ramp = list(set(colors))
-    ramp.sort(key=lambda rgb: (sum(rgb), rgb))
-    ramp = ramp[::2] + ramp[1::2][::-1]
-    if len(ramp) < 2:
-        raise ValueError('Die Farbauswahl enthält nach der Vorbereitung nur einen Farbton.')
-    last = first + len(ramp) - 1
     palette = list(room.palette)
-    palette.extend([(0, 0, 0)] * max(0, last + 1 - len(palette)))
-    palette[first:last + 1] = ramp
+    reverse = False
+    if existing is not None:
+        first, last = existing.first, existing.last
+        name, period, reverse = existing.name, existing.period_ticks, existing.reverse
+        # Already animated paint must retain its exact original phase.
+        new = [(index, rgb) for index, rgb in zip(selected, colors)
+               if not first <= room.pixels[index] <= last]
+        if not new:
+            raise ValueError('Keine neuen gemalten Pixel für diesen Farbzyklus ausgewählt.')
+        selected, colors = map(list, zip(*new))
+        ramp = palette[first:last + 1]
+    else:
+        if not selected or len(set(colors)) < 2:
+            raise ValueError('Die Auswahl braucht mindestens zwei gemalte Farbtöne. Bereich oder Toleranz anpassen.')
+        used = _reserved_slots(document, room)
+        max_colors = min(phases, len(set(colors)))
+        first = next((i for i in range(48, 256 - max_colors)
+                      if all(slot not in used for slot in range(i, i + max_colors))), None)
+        if first is None:
+            raise ValueError('Kein zusammenhängender freier Palettenbereich. Weniger Animationsfarben wählen.')
+        # Quantize only the selected paint, never the rest of the room. Ordering
+        # alternate shades up and down softens the transition at the loop seam.
+        if len(set(colors)) > max_colors:
+            strip = Image.new('RGB', (len(colors), 1))
+            strip.putdata(colors)
+            quantized = strip.quantize(colors=max_colors, method=Image.Quantize.MEDIANCUT)
+            flat = quantized.getpalette()
+            ramp = [tuple(flat[slot * 3:slot * 3 + 3]) for slot in sorted(set(quantized.getdata()))]
+        else:
+            ramp = list(set(colors))
+        ramp.sort(key=lambda rgb: (sum(rgb), rgb))
+        ramp = ramp[::2] + ramp[1::2][::-1]
+        if len(ramp) < 2:
+            raise ValueError('Die Farbauswahl enthält nach der Vorbereitung nur einen Farbton.')
+        last = first + len(ramp) - 1
+        palette.extend([(0, 0, 0)] * max(0, last + 1 - len(palette)))
+        palette[first:last + 1] = ramp
     lookup = {rgb: first + min(range(len(ramp)), key=lambda index: sum(
         (a - b) ** 2 for a, b in zip(rgb, ramp[index]))) for rgb in set(colors)}
     pixels = bytearray(room.pixels)
@@ -137,18 +154,20 @@ def prepare_painted_cycle(raw, room_name, polygon, sample, tolerance, contrast, 
         mask.putpixel((index % width, index // width), 160)
     changed = replace(room, pixels=bytes(pixels), palette=tuple(palette), authored_background=True)
     prepared = canonical_json(replace(document, rooms=tuple(changed if other is room else other for other in document.rooms)))
-    project = author_palette_cycle(prepared, room_name, '', name, first, last, period, False)
-    # Isolate the new cycle in the preview; existing cycles are kept in the saved project.
+    project = prepared if existing is not None else author_palette_cycle(prepared, room_name, '', name, first, last, period, False)
+    # The reviewed painting must still leave a valid native COST palette.
+    _align_costume_room_palettes(parse_document(project))
+    # Isolate the selected cycle in the preview; existing cycles are kept in the saved project.
     still = canonical_json(replace(document, rooms=tuple(replace(changed, palette_cycles=())
                            if other is room else other for other in document.rooms)))
-    preview = preview_palette_cycle(still, room_name, '', name, first, last, period, False,
+    preview = preview_palette_cycle(still, room_name, '', name, first, last, period, reverse,
                                     16384 // (16384 // period))
     selection = Image.composite(Image.new('RGB', before.size, '#facc15'), before, mask)
     return PaintedCyclePreview(project, before, preview.progressed, selection, len(selected), first, last,
-                               _ticket(raw, room_name, polygon, sample, tolerance, contrast, name, period, phases))
+                               ticket)
 
 
-def apply_painted_cycle(raw, room_name, polygon, sample, tolerance, contrast, name, period, ticket, phases=8):
-    if ticket != _ticket(raw, room_name, polygon, sample, tolerance, contrast, name, period, phases):
+def apply_painted_cycle(raw, room_name, polygon, sample, tolerance, contrast, name, period, ticket, phases=8, *, extend_name=""):
+    if ticket != _ticket(raw, room_name, polygon, sample, tolerance, contrast, name, period, phases, extend_name):
         raise ValueError('Bitte aktuelle Auswahl erneut prüfen.')
-    return prepare_painted_cycle(raw, room_name, polygon, sample, tolerance, contrast, name, period, phases).project
+    return prepare_painted_cycle(raw, room_name, polygon, sample, tolerance, contrast, name, period, phases, extend_name=extend_name).project

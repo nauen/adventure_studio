@@ -2,7 +2,7 @@
 
 Story-first adventure creation, with a strictly data-driven, testable engine.
 
-**[Gemeinsamen Studio-Releasekandidaten mit vier Originalspielen herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947)** (#1092). Enthält das aktuelle installierbare Wheel, das zugehörige Compiler-Setup, alle vier Spiel-ZIPs, editierbare Studio-Projekte und geprüfte Manifeste. Aktueller Stand mit drei inszenierten Sternzeichen-Kapiteln und echtem Spieler-Save/Load; geprüfter Start unter Ubuntu und Apple Silicon. [Startanleitung](docs/acceptance/CLEAN_WHEEL_START_PLAN.md). Die fünf technischen Produktphasen (13/13 Pflichtabnahmen) und acht grundlegenden normalen Autorenaufgaben sind repräsentativ abgenommen.
+**Spielerfeedback-Korrekturen (#1093):** [Professor](https://github.com/nauen/adventure_studio/actions/runs/53309161940/artifacts/18471835525), [Station 7](https://github.com/nauen/adventure_studio/actions/runs/53316296562/artifacts/18473667370) und [Sternzeichen](https://github.com/nauen/adventure_studio/actions/runs/53316295800/artifacts/18473579022) sind regulär im Studio bearbeitet und im unveränderten ScummVM abgenommen. [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/53323603694/artifacts/18477100219) ist ebenfalls vollständig abgenommen. **[Gemeinsame installierbare Distribution mit allen vier korrigierten Spielen (#1093)](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18477843835).** Geprüfter privater Start unter Ubuntu und Apple Silicon. [Historische Distribution #1092](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947). [Startanleitung](docs/acceptance/CLEAN_WHEEL_START_PLAN.md). Die fünf technischen Produktphasen (13/13 Pflichtabnahmen) und acht grundlegenden normalen Autorenaufgaben bleiben repräsentativ abgenommen.
 
 **Vier gestaltete Adventures ausprobieren:**
 [Das Geheimnis des Leuchtturms](examples/lighthouse_chapter/README.md) ·
@@ -10,12 +10,13 @@ Story-first adventure creation, with a strictly data-driven, testable engine.
 [Notfall auf Station 7](examples/station_chapter/README.md) ·
 [Das letzte Sternzeichen](examples/ai_new_adventure/README.md).
 
-Jede Spielseite enthält den aktuellen geprüften Download und das editierbare
+Jede Spielseite bezeichnet den aktuellen individuell geprüften Download und das editierbare
 Studio-Projekt. Zum Spielen genügt ScummVM; zum Bearbeiten
 [Studio im Browser starten](#gradio-studio-erste-lokale-vorschau).
 Dies sind gestaltete, spielbare Referenzspiele, keine früheren
-Technikdemos. Der ungeführte Ersttest und die künstlerische Gesamtbewertung
-stehen getrennt davon noch aus.
+Technikdemos. Der erste Nutzer-Spieltest hat die konkreten Korrekturen ausgelöst;
+ein erneuter ungeführter Spieltest und die künstlerische Gesamtbewertung
+bleiben getrennt von der technischen Abnahme.
 
 **Vom leeren Studio-Projekt zum spielbaren Autorenbeispiel:**
 [Die letzte Nachtwache – Autorenweg und aktueller Export](docs/PROJECT_STATUS.md#die-letzte-nachtwache-autorenbeispiel).

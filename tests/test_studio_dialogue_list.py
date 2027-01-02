@@ -40,3 +40,37 @@ class DialogueListTest(unittest.TestCase):
         edge = {new[0].sprite_pixels[y * new[0].width + new[0].width - 1]
                 for y in range(new[0].height)}
         self.assertEqual(edge, {new[0].sprite_pixels[0]})
+
+
+    def test_direct_rows_follow_wide_viewport_only(self):
+        from adventure_studio.scumm_assets import scummc_room_source
+        from adventure_studio.scumm_bootstrap import inject_direct_dialogue_input
+        story = parse_story_document(chapter_story())
+        authored = change_dialogue_answer_list(canonical_story_json(story), "FennaChart", True).story_json
+        from adventure_studio.story_to_scumm import compile_story_to_scumm
+        room = compile_story_to_scumm(parse_story_document(authored), room_widths={story.starting_scene_id: 640}).rooms[0]
+        self.assertGreater(room.geometry.room_width, room.geometry.viewport_width)
+        ids = direct_answer_ids(room)
+        rows = [h for h in room.hotspots if h.id in ids]
+        source = scummc_room_source(room)
+        for row in rows:
+            self.assertIn(f"drawObjectAt({row.id},((VAR_CAMERA_POS_X", source)
+        bootstrap = ('room ResRoom {\n'
+                     '    script main (int bootParam) {\n'
+                     '        int i,j;\n'
+                     '        VAR_INVENTORY_SCRIPT = inventoryHandler;\n'
+                     '    }\n'
+                     '        // look who own the object\n        owner = getObjectOwner(objA);\n'
+                     '                setCurrentVerb(SntcLine);\n                redrawVerb();\n'
+                     '        selVerb = vrb;\n        setCurrentVerb(SntcLine);\n        redrawVerb();\n'
+                     '        setCurrentVerb(SntcLine);\n        initVerb();\n        setVerbName("");\n}')
+        injected = inject_direct_dialogue_input(bootstrap, (room,))
+        self.assertIn("script ASDialogueScroll()", injected)
+        self.assertIn("VAR_CAMERA_SCRIPT = ASDialogueScroll;", injected)
+        self.assertLess(injected.index("int i,j;"), injected.index("VAR_CAMERA_SCRIPT = "))
+        for row in rows:
+            ref = f"{room.name}::{row.id}"
+            self.assertIn(f"if(getObjectState({ref}) == 1 && getRoomObjectX({ref})", injected)
+            self.assertIn(f"drawObjectAt({ref},((VAR_CAMERA_POS_X", injected)
+        narrow = replace(room, geometry=replace(room.geometry, room_width=room.geometry.viewport_width))
+        self.assertNotIn("VAR_CAMERA_SCRIPT", inject_direct_dialogue_input(bootstrap, (narrow,)))

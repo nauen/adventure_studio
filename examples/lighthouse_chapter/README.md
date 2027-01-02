@@ -1,6 +1,6 @@
 # Das Geheimnis des Leuchtturms
 
-[Gemeinsame Distribution mit Studio und vier Originalspielen](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947).
+**[Gemeinsame Distribution mit Studio und vier korrigierten Originalspielen (#1093)](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18477843835).** [Historische Distribution #1092](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947).
 
 Die letzte Fähre treibt vor den Klippen. Die Hafenmeisterin Fenna behält
 das Blinklicht im Auge. Mara Voss muss das Leuchtfeuer wieder in Gang
@@ -17,8 +17,12 @@ als normales Studio-Projekt gebaut.
 
 ## Spiel herunterladen oder im Studio öffnen
 
-**[Aktueller Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456137611) (#1092).**
-[Aktuelle vollständige Spielabnahme](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18455847558);
+**[Aktuelles korrigiertes Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53323603694/artifacts/18477100219) (#1093).**
+Die auf Nutzerfeedback korrigierte Fassung (#1093) animiert gemalte Brandung
+beidseitig, zeigt Dialogauswahl im sichtbaren Kamerabereich, verwendet
+freigestellte Originalinventarbilder und überarbeitet Laufwege,
+Anlaufpunkte und Perspektive. [Reguläre Studio-Bearbeitung und vollständiger nativer Spielnachweis](https://github.com/nauen/adventure_studio/actions/runs/53323603694/artifacts/18476293443) bestanden: beidseitig sichtbar bewegte Brandung, direkt auswählbare Dialoge, durchsichtiges Schlüsselbild, komplette Rettung mit Ton und Stimmen.
+[Historische vollständige Spielabnahme #1092](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18455847558);
 [frühere Original-Autorenfassung (#1065)](https://github.com/nauen/adventure_studio/actions/runs/53075552768/artifacts/18375667533).
 Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/53075552768/job/164352961500) spielt exakt den regulären Studio-Export in ScummVM.
 [Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/53075552768/artifacts/18374709615).

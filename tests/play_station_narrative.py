@@ -10,6 +10,7 @@ from hashlib import sha256
 import numpy as np
 from PIL import Image, ImageGrab
 from adventure_studio.scumm_project import parse_document
+from adventure_studio.scumm_assets import expected_vertical_scale
 from adventure_studio.studio_role_voices import voice_targets
 from station_audio_witness import StationAudio
 from adventure_studio.scumm_dialogue_probe import _click,_walk_click,_push_terminal
@@ -99,10 +100,15 @@ class ArtWitness:
         if not len(positions):return None
         best=None
         for f in frames:
-            pixels=np.frombuffer(f.pixels,np.uint8).reshape(f.height,f.width)
+            curve=next((v for v in self.rooms[a.room].scale_curves if v.slot==1),None)
+            scale=expected_vertical_scale(a.y,y1=curve.y1,scale1=curve.scale1,y2=curve.y2,scale2=curve.scale2) if curve else 255
+            if scale!=255:
+                image=Image.frombytes("L",(f.width,f.height),f.pixels).resize((max(1,round(f.width*scale/255)),max(1,round(f.height*scale/255))),Image.Resampling.NEAREST)
+                pixels=np.asarray(image)
+            else:pixels=np.frombuffer(f.pixels,np.uint8).reshape(f.height,f.width)
             dy,dx=np.nonzero(pixels)
             ink=palette[c.palette_first+pixels[dy,dx]]
-            dy=dy+a.y+f.offset_y;dx=dx+f.offset_x
+            dy=dy+a.y+round(f.offset_y*scale/255);dx=dx+round(f.offset_x*scale/255)
             for yoff in (-1,0,1):
                 ys=dy+yoff
                 xs=positions[:,None]+dx[None,:]
@@ -124,6 +130,22 @@ class ArtWitness:
                     best={"x":int(positions[i]+left),"frame":f.id,"score":float(scores[i]),
                           "visible":int(count[i]),"concealed":covered,"paint_intact":intact}
         return best
+    def hero_matches(self,im,room,points):
+        c=self.costumes["StationHero"];pal=np.asarray(c.palette,dtype=np.int16)
+        curve=next(v for v in self.rooms[room].scale_curves if v.slot==1)
+        bg=self.back[room];best=0.
+        for x,y in points:
+            scale=expected_vertical_scale(y,y1=curve.y1,scale1=curve.scale1,y2=curve.y2,scale2=curve.scale2)
+            for f in c.frames:
+                image=Image.frombytes("L",(f.width,f.height),f.pixels).resize((max(1,round(f.width*scale/255)),max(1,round(f.height*scale/255))),Image.Resampling.NEAREST)
+                pix=np.asarray(image);dy,dx=np.nonzero(pix);ink=pal[c.palette_first+pix[dy,dx]]
+                xs=x+dx+round(f.offset_x*scale/255);ys=y+dy+round(f.offset_y*scale/255)
+                valid=(xs>=0)&(xs<W)&(ys>=0)&(ys<144)
+                xs=xs[valid];ys=ys[valid];ink=ink[valid]
+                unique=~self.close(bg[ys,xs],ink,16)
+                if unique.sum()<30:continue
+                score=float(self.close(im[ys,xs],ink,16)[unique].mean());best=max(best,score)
+        return best
     def target(self,identity,left=0):
         _,h=self.objects[identity]
         return min(309,max(10,h.x+h.width//2-left)),h.y+h.height//2
@@ -143,7 +165,8 @@ def play(archive,output,skip,checkpoint=None,prior_window=False):
     assert cut.skippable and cut.steps[3].x==496 and cut.steps[7].x==472 and cut.steps[4].seconds==2 and cut.steps[11].seconds==4
     carried=["Tool"] if checkpoint else []
     voice_ids={t.id:t.sound_id for t in voice_targets((data/"project.json").read_text())}
-    assert len(voice_ids)==7 and all(voice_ids.values())
+    revised=len(w.rooms["Service"].walkboxes)==4
+    assert len(voice_ids)==(8 if revised else 7) and all(voice_ids.values())
     audio=StationAudio(model,output/"station-audio.pcm")
     report={"passed":False,"mode":"Escape" if skip else "normal","actor_trace":[],"evacuation_trace":[]}
     def at(xy):return LEFT+2*xy[0],TOP+2*xy[1]
@@ -206,8 +229,17 @@ def play(archive,output,skip,checkpoint=None,prior_window=False):
         before=clear_text(identity+"-before",room);assert w.object_state(before,identity,1)
         click((68,160));click(w.target(identity));park()
         carried.append(identity)
-        wait(identity+"-owned",lambda im:w.in_room(im,room) and inventory(im) and w.object_state(im,identity,0))
-        show_text(identity+"-pickup",room);clear_text(identity+"-pickup-done",room)
+        if revised and identity=="Tool":
+            # The enlarged actor stands in front of the former tool footprint.
+            # Prove the exact inventory pixels and pickup caption first,
+            # then walk away before inspecting the now empty painted surface.
+            wait(identity+"-owned",lambda im:w.in_room(im,room) and inventory(im))
+            show_text(identity+"-pickup",room);clear_text(identity+"-pickup-done",room)
+            _walk_click(*at((100,141)));park()
+            wait(identity+"-origin-empty",lambda im:w.in_room(im,room) and inventory(im) and w.object_state(im,identity,0))
+        else:
+            wait(identity+"-owned",lambda im:w.in_room(im,room) and inventory(im) and w.object_state(im,identity,0))
+            show_text(identity+"-pickup",room);clear_text(identity+"-pickup-done",room)
     def use(item,identity,room,label):
         im=clear_text(label+"-ready",room);point=w.slot(im,item);assert point,item
         click((108,160));click(point);click(w.target(identity));park()
@@ -377,6 +409,22 @@ def play(archive,output,skip,checkpoint=None,prior_window=False):
                 def ready(im):
                     return w.in_room(im,"Service") and w.object_state(im,"AlarmPanel",1) and w.object_state(im,"StatusPanel",1) and w.actor(im,"SpeakerTechnician",goal=32) and w.actor(im,"SpeakerRobot",goal=288)
                 wait("service-original-actors",ready)
+                if len(w.rooms["Service"].walkboxes)==4:
+                    # Walk from the painted upper landing down the actual
+                    # diagonal staircase, then return to the deck. Check a
+                    # visible intermediate foot anchor rather than infer
+                    # physically grounded navigation from door arrival alone.
+                    trace=start_trace();_walk_click(*at((120,141)));park()
+                    wait("spieler-unteres-deck",lambda im:w.hero_matches(im,"Service",[(x,y) for x in range(117,124,3) for y in range(139,144,2)])>.55,25)
+                    frames=stop_trace(trace)
+                    seen=False
+                    for index,(_,_,im) in enumerate(frames):
+                        if w.hero_matches(im,"Service",[(x,y) for y in range(121,132,3) for x in range(92+(y-121),110+(y-121),4)])>.55:
+                            trace_png(im,"spieler-auf-gemalter-treppe");seen=True;break
+                    assert seen,"No visible grounded intermediate stair pose"
+                    _walk_click(*at((66,111)));park()
+                    wait("spieler-oberes-deck",lambda im:w.hero_matches(im,"Service",[(x,y) for x in range(63,70,3) for y in range(109,114,2)])>.55,25)
+                    report["actual_visible_stair_traversal"]=True
                 push("StatusPanel");hold("ack-before-alarm-denied",ready,3)
                 baseline=audio_mark();time.sleep(1);alarm_start=audio_mark()
                 trace=start_trace()
@@ -430,9 +478,31 @@ def play(archive,output,skip,checkpoint=None,prior_window=False):
                 passage("Door","Service","service-with-tool")
                 passage("Door2","Reactor","reactor-with-tool")
                 denied("Coolant","DoorLocalRepairPower","wrong-item")
+                hint_trace=start_trace() if revised else None
                 begin=audio_mark();use("Relay","DoorLocalRepairPower","Reactor","repair-power");carried.remove("Relay")
                 wait("power-restored",lambda im:repair(im,True))
-                spoken("Nika-power","sequence:2:1","Reactor",begin)
+                first_caption=show_text("Nika-power","Reactor")
+                spoken("Nika-power","sequence:2:1","Reactor",begin,show=False)
+                if revised:
+                    hint=next(t for t in voice_targets((data/"project.json").read_text()) if "Setze das blaue Kuehlmodul in das Pult rechts" in t.text)
+                    # Preserve a distinct visible second subtitle as well as its
+                    # actual native voice. Use the longer caption's visible ink.
+                    voc=audio.sounds[hint.sound_id]
+                    time.sleep((len(voc)-33)/(1_000_000/(256-voc[30]))+1)
+                    clear_text("Nika-naechster-schritt-beendet","Reactor")
+                    frames=stop_trace(hint_trace)
+                    first_ink=ink(first_caption,"Reactor")
+                    candidates=[]
+                    for _,_,frame in frames:
+                        mask=ink(frame,"Reactor")
+                        ys,xs=np.nonzero(mask)
+                        if len(xs)>first_ink.sum()*1.25 and xs.min()>=5 and xs.max()<315 and ys.max()-ys.min()>=10:
+                            candidates.append((len(xs),frame))
+                    assert candidates,"Missing visible separate coolant instruction caption"
+                    trace_png(max(candidates,key=lambda v:v[0])[1],"Nika-konkreter-naechster-schritt-caption")
+                    audio.voice("Nika-konkreter-naechster-schritt",hint.sound_id,begin)
+                    report["actual_power_followup_voice"]=hint.sound_id
+                    report["actual_power_followup_caption"]=True
                 walk("Door3");hold("airlock-no-cooling",lambda im:repair(im,True),4)
                 begin=audio_mark();use("Coolant","CoolingPanel","Reactor","cooling");carried.remove("Coolant")
                 wait("cooling-active",lambda im:repair(im,True,True))

@@ -1,0 +1,171 @@
+name: Complete qualified Studio release with corrected private Mac launch
+on:
+  push:
+    branches: [plan/player-feedback]
+    paths:
+      - '.github/workflows/current-studio-release-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  WHEEL_SOURCE_SNAPSHOT: 498e750cdfc357db155097675e3ece492a161465
+  LAUNCHER_SHA: cffbb7c574f51d2d533a016e5d63cc48ffa853f3c14e28510c2f4f48c736a29b
+  RELEASE_ARTIFACT_RUN: ${{ github.run_id }}
+jobs:
+  recover-inputs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Recover only exact previously qualified inputs and corrected launcher
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python tests/recover_player_feedback_release.py prepare /tmp/recovery
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Studio Recovery Wheel und Compiler-Setup
+          path: /tmp/recovery/input
+          include-hidden-files: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Studio Recovery vier exakt qualifizierte Originalspiele
+          path: /tmp/recovery/games
+
+  apple-silicon:
+    needs: recover-inputs
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve exact same distributable wheel and compiler profile
+        uses: actions/download-artifact@v4
+        with:
+          name: Studio Recovery Wheel und Compiler-Setup
+          run-id: ${{ env.RELEASE_ARTIFACT_RUN }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/release-input
+      - name: Retrieve exact accepted three-chapter Sternzeichen
+        uses: actions/download-artifact@v4
+        with:
+          name: Studio Recovery vier exakt qualifizierte Originalspiele
+          path: ${{ runner.temp }}/qualified-original
+      - name: Start actual extracted Studio on native Apple Silicon
+        run: |
+          test "$(uname -m)" = arm64
+          mkdir -p "$RUNNER_TEMP/qualification" "$RUNNER_TEMP/release-home" "$RUNNER_TEMP/outside-checkout"
+          cd "$RUNNER_TEMP/release-input"
+          shasum -a 256 -c SHA256SUMS
+          test "$(cat source-snapshot.txt)" = "$WHEEL_SOURCE_SNAPSHOT"
+          test "$(shasum -a 256 Start-Studio.sh | cut -d" " -f1)" = "$LAUNCHER_SHA"
+          nohup env HOME="$RUNNER_TEMP/release-home" bash Start-Studio.sh >"$RUNNER_TEMP/qualification/studio.log" 2>&1 </dev/null &
+          pid=$!
+          ready=0; streak=0
+          for _ in {1..600}; do
+            if ! kill -0 "$pid" 2>/dev/null; then cat "$RUNNER_TEMP/qualification/studio.log"; exit 1; fi
+            if curl --noproxy '*' -fsS --max-time 10 http://127.0.0.1:7860/ >/dev/null; then streak=$((streak+1)); else streak=0; fi
+            if [ "$streak" -ge 5 ] && kill -0 "$pid" 2>/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then cat "$RUNNER_TEMP/qualification/studio.log"; exit 1; fi
+          # Test browser and exact export also use the loopback bypass. The
+          # Studio process itself used the corrected packaged launcher above.
+          loopback_no_proxy="127.0.0.1,localhost,::1${NO_PROXY:+,$NO_PROXY}${no_proxy:+,$no_proxy}"
+          printf 'NO_PROXY=%s\nno_proxy=%s\n' "$loopback_no_proxy" "$loopback_no_proxy" >> "$GITHUB_ENV"
+          .studio-venv/bin/python -m pip install 'playwright>=1.55,<2' numpy
+          .studio-venv/bin/python -m playwright install chromium
+          .studio-venv/bin/python -m pip check
+          cp SHA256SUMS source-snapshot.txt launcher-provenance.json "$RUNNER_TEMP/qualification/"
+          compiler="$RUNNER_TEMP/release-home/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2"
+          cp "$compiler/.adventure-studio-revision" "$RUNNER_TEMP/qualification/toolchain-profile.txt"
+          for name in scc sld cost; do
+            bin=$(find "$compiler" -type f -name "$name" -perm -111 -print -quit)
+            file "$bin" | tee -a "$RUNNER_TEMP/qualification/scummc-architectures.txt"
+          done
+          test "$(grep -c 'Mach-O.*arm64' "$RUNNER_TEMP/qualification/scummc-architectures.txt")" -eq 3
+          cd "$RUNNER_TEMP/outside-checkout"
+          env -u PYTHONPATH "$RUNNER_TEMP/release-input/.studio-venv/bin/python" -c 'import adventure_studio.studio_gradio as m; import platform; from pathlib import Path; p=Path(m.__file__).resolve(); assert "/.studio-venv/" in str(p) and "site-packages" in str(p) and platform.machine()=="arm64"; print(p)' | tee "$RUNNER_TEMP/qualification/startup-source.txt"
+      - name: Normal Mac author edit, save and reopen, exact desktop and mobile native exports
+        run: |
+          original="$RUNNER_TEMP/qualified-original/Originalspiele/Release Originalspiel Sternzeichen"
+          cd "$RUNNER_TEMP/qualified-original"
+          shasum -a 256 -c qualified-games-SHA256SUMS
+          cd "$RUNNER_TEMP/outside-checkout"
+          env -u PYTHONPATH "$RUNNER_TEMP/release-input/.studio-venv/bin/python" "$GITHUB_WORKSPACE/tests/check_current_studio_release.py" "$original/das-letzte-sternzeichen.studio.json" "$original/das-letzte-sternzeichen.zip" "$RUNNER_TEMP/qualification" e3a66a7f3a3a903fd117d7f01278c3d9502ed3ce975dc0daa4498fd81dc6ce6b a5ea55b1a978745476e3a44563ac70947cf8a4ef8c988fac033159b7b34441d4
+      - name: Reopen installed profile without reinstalling and verify exact Mac evidence
+        run: |
+          cd "$RUNNER_TEMP/release-input"
+          HOME="$RUNNER_TEMP/release-home" PATH="$RUNNER_TEMP/release-input/.studio-venv/bin:$PATH" env -u PYTHONPATH bash .devcontainer/install-scummc.sh | tee "$RUNNER_TEMP/qualification/toolchain-reopen.txt"
+          grep -F 'already installed' "$RUNNER_TEMP/qualification/toolchain-reopen.txt"
+          .studio-venv/bin/python - <<'PY'
+          from pathlib import Path
+          import os, json, hashlib
+          root=Path(os.environ["RUNNER_TEMP"])
+          out=root/"qualification"
+          evidence=json.loads((out/"release-evidence.json").read_text())
+          assert evidence["mac_authored_edit_reopened_and_exported"]
+          assert evidence["previous_zip_equal"] and evidence["previous_native_files_equal"]
+          assert evidence["saved_project_sha256"]=="e3a66a7f3a3a903fd117d7f01278c3d9502ed3ce975dc0daa4498fd81dc6ce6b"
+          evidence["platform"]="macOS 15 Apple Silicon"
+          evidence["native_qualification"]="byte-identical to current Linux installed export and prior actual stock-ScummVM game, not Mac interpreter replay"
+          evidence["wheel_sha256"]=hashlib.sha256(next((root/"release-input").glob("*.whl")).read_bytes()).hexdigest()
+          evidence["source_snapshot"]=(root/"release-input"/"source-snapshot.txt").read_text().strip()
+          assert evidence["source_snapshot"]==os.environ["WHEEL_SOURCE_SNAPSHOT"]
+          evidence["launcher_source_snapshot"]=os.environ["GITHUB_SHA"]
+          evidence["launcher_sha256"]=hashlib.sha256((root/"release-input"/"Start-Studio.sh").read_bytes()).hexdigest()
+          evidence["launcher_provenance_sha256"]=hashlib.sha256((root/"release-input"/"launcher-provenance.json").read_bytes()).hexdigest()
+          launcher=json.loads((root/"release-input"/"launcher-provenance.json").read_text())
+          assert launcher["launcher_source_snapshot"]==evidence["launcher_source_snapshot"] and launcher["corrected_launcher_sha256"]==evidence["launcher_sha256"]
+          evidence["managed_compiler_architectures"]=(out/"scummc-architectures.txt").read_text().splitlines()
+          (out/"Apple-Silicon-Nachweis.json").write_text(json.dumps(evidence,indent=2)+"\n")
+          PY
+      - name: Preserve actual Mac authoring and native export evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Release Recovery Apple Silicon Belege
+          path: ${{ runner.temp }}/qualification
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Recovery Apple Silicon Exportnachweis
+          path: ${{ runner.temp }}/qualification/Apple-Silicon-Nachweis.json
+
+  distribute:
+    needs: [recover-inputs, apple-silicon]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Studio Recovery Wheel und Compiler-Setup
+          path: /tmp/distribution
+      - uses: actions/download-artifact@v4
+        with:
+          name: Studio Recovery vier exakt qualifizierte Originalspiele
+          path: /tmp/distribution
+      - uses: actions/download-artifact@v4
+        with:
+          name: Recovery Apple Silicon Exportnachweis
+          path: /tmp/distribution
+      - name: Verify the exact recovered distribution and actual new Mac evidence
+        run: |
+          cd /tmp/distribution
+          sha256sum -c SHA256SUMS
+          sha256sum -c qualified-games-SHA256SUMS
+          python "$GITHUB_WORKSPACE/tests/recover_player_feedback_release.py" verify /tmp/distribution
+          find . -type f ! -name SHA256SUMS ! -name DISTRIBUTION-SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > DISTRIBUTION-SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Adventure Studio Spielerfeedback und vier Originalspiele
+          path: /tmp/distribution
+          include-hidden-files: true
+

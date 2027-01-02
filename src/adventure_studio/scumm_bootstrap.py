@@ -36,7 +36,7 @@ from .scumm_palette_lookup import SamplePaletteColorStep
 from .scumm_cursor import ObjectImageCursorStep, PlayfieldCursorStep, RestoreProjectCursorStep
 from .scumm_frame_wait import StopActiveMessage, WaitForActiveMessage, WaitScriptUpdates
 from .scumm_speech_placement import emit_positioned_speech
-from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children
+from .scumm_assets import DEFAULT_INVENTORY_LAYOUT, inventory_layout, object_state_code, refresh_object_children, direct_dialogue_scroll_code
 
 # Bottom HUD row, below the three standard verbs and outside the room bitmap.
 LANGUAGE_VERB_ROW = 193
@@ -269,7 +269,7 @@ def inject_authored_scene_control_hooks(source: str) -> str:
 
 def inject_direct_dialogue_input(source: str, rooms):
     """Treat visible list rows as dialogue controls, not sentence targets."""
-    routes, symbols = [], set()
+    routes, symbols, scrolling = [], set(), []
     for room in rooms:
         options = [choice.object_id for rule in room.talk_rules if rule.direct_selection
                    for stage in (rule, *rule.stages) for choice in stage.choices]
@@ -281,6 +281,12 @@ def inject_direct_dialogue_input(source: str, rooms):
                 symbols.add(declaration)
         ids = ",".join(references)
         routes.append(f"(VAR_ROOM == {room.name} && isAnyOf(OBJECT,[{ids}]))")
+        if room.geometry.room_width > room.geometry.viewport_width:
+            scrolling.append(f"        if(VAR_ROOM == {room.name}) {{\n"
+                             + "".join(direct_dialogue_scroll_code(
+                                 room, name, "            ", reference=f"{room.name}::{name}", visible_only=True)
+                                 for name in dict.fromkeys(options))
+                             + "        }\n")
     if routes:
         marker = "        // look who own the object\n        owner = getObjectOwner(objA);"
         watch = "                setCurrentVerb(SntcLine);\n                redrawVerb();"
@@ -320,6 +326,17 @@ def inject_direct_dialogue_input(source: str, rooms):
                  "            return;\n"
                  "        }\n")
         source = source.replace(marker, route + marker, 1)
+        if scrolling:
+            main = "    script main (int bootParam) {\n"
+            registration = "        VAR_INVENTORY_SCRIPT = inventoryHandler;\n"
+            if (source.count(main) != 1 or source.count(registration) != 1
+                    or "VAR_CAMERA_SCRIPT =" in source):
+                raise ValueError("Unexpected upstream direct dialogue camera callback")
+            callback = "    script ASDialogueScroll() {\n" + "".join(scrolling) + "    }\n\n"
+            # The stock engine publishes VAR_CAMERA_POS_X while the callback is
+            # installed, allowing both initial placement and live camera updates.
+            source = source.replace(main, callback + main, 1)
+            source = source.replace(registration, registration + "        VAR_CAMERA_SCRIPT = ASDialogueScroll;\n", 1)
     return source
 
 
@@ -3363,13 +3380,17 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                            for item in group for step in item.steps)):
                 raise ValueError("WalkTo sequence requires an explicitly guarded free exit")
 
+            # A denied passage can tell the player why it is blocked. Every
+            # denial must still return before the original traversal below.
+            denied = "{ " + fallback_code + "return; }" if fallback_code else "return;"
+
             def walk_actions(item):
-                ownership = "".join(f"            if(getObjectOwner({ref}) != VAR_EGO) return;\n"
+                ownership = "".join(f"            if(getObjectOwner({ref}) != VAR_EGO) {denied}\n"
                                     for ref in item.requires_inventory)
                 return ownership + playable_sequence(item)
 
             if len(group) == 1:
-                native = f"            if(!({full_condition(sequence)})) return;\n" + walk_actions(sequence)
+                native = f"            if(!({full_condition(sequence)})) {denied}\n" + walk_actions(sequence)
             else:
                 native = ""
                 for index, variant in enumerate(group):
@@ -3378,7 +3399,7 @@ def inject_interaction_sequences(source: str, room_name: str, sequences, actors,
                                + "".join("    " + line for line in walk_actions(variant).splitlines(True))
                                + "            }\n")
                 # Only a matched variant can reach the original traversal below.
-                native += "            else { return; }\n"
+                native += "            else { " + fallback_code + "return; }\n"
         elif sequence.verb == "Use":
             if not extend_use or room_asset is None:
                 raise ValueError("Use sequence requires an existing guarded Use branch")

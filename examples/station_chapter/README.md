@@ -1,15 +1,27 @@
 # Notfall auf Station 7
 
-[Gemeinsame Distribution mit Studio und vier Originalspielen](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947).
+**[Gemeinsame Distribution mit Studio und vier korrigierten Originalspielen (#1093)](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18477843835).** [Historische Distribution #1092](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947).
 
-**Aktueller [Spiel- und Studio-Projekt-Download](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18455947727) (#1092).**
-[Aktuelle vollständige Spielabnahme beider Enden und Audio](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456258075).
+**Aktueller [Spiel- und Studio-Projekt-Download](https://github.com/nauen/adventure_studio/actions/runs/53316296562/artifacts/18473667370) (#1093).**
+[Aktuelle vollständige Spielabnahme, Normal-/Escape-Evakuierung und Audio](https://github.com/nauen/adventure_studio/actions/runs/53316296562/artifacts/18473288391);
+[historische #1092-Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456258075).
 ZIP entpacken und den Spieleordner in ScummVM hinzufügen; alle Spieldateien
 inklusive `.sou` zusammen im selben Ordner belassen. Das editierbare
 Studio-Projekt ist separat im Download enthalten. GitHub-Anmeldung und
 Repository-Lesezugriff können für Actions-Artefakte nötig sein.
 
-## Abgenommene Geschichte, Rollenstimmen und Originalmusik (#1069)
+## Korrigierter Spielstand nach Nutzerfeedback (#1093)
+
+Zwei gemalte Treppen verbinden jetzt die beiden Decks im Roboterraum.
+Der Weg führt tatsächlich über die Stufen; am Tisch und an den Türen
+passen Bodenbereiche, Fußpunkt und Figurenmaßstab. Nach der Modulreparatur
+erklärt eine neue sichtbare und gesprochene Zeile den nächsten
+Reparaturschritt. Vorherige Geschichte, Hinweise, Zustandsbilder und
+Originalmusik bleiben erhalten. Die reguläre Studio-Autorierung mit
+Desktop-/Mobil-Export und unverändertes ScummVM haben die Reparatur,
+Inventar und beide Ablaufvarianten derselben Evakuierung bestanden.
+
+## Historische abgenommene Geschichte, Rollenstimmen und Originalmusik (#1069)
 
 Im regulären Studio wurden Einleitung, drei NPC-Dialoge, zehn Hinweise,
 fünf Objektrückmeldungen und vier weitere lesbare Sprechzeilen erstellt.

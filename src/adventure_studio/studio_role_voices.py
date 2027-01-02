@@ -10,7 +10,7 @@ import os
 import subprocess
 import wave
 
-from .scumm_assets import talk_opening_line_id
+from .scumm_assets import native_feedback_lines, talk_opening_line_id
 from .scumm_project import (DialogueVoiceCue, SoundAsset, VoiceLineStep,
                             canonical_json, parse_document)
 from .scumm_raw_pcm_voc import encode_raw_pcm
@@ -29,12 +29,16 @@ class VoiceTarget:
     step: int | None = None
 
 
-def voice_targets(raw):
+def voice_targets(raw, include_feedback=False):
     """Stable line identities plus the actual speakers of the native dialogue."""
     document = parse_document(raw)
     cues = {cue.line_id: cue for cue in document.dialogue_voice_cues}
     result = []
     for room in document.rooms:
+        if include_feedback:
+            for key, text in native_feedback_lines(room):
+                result.append(VoiceTarget(key, "Ego", room.name, text,
+                                          cues[key].sound_id if key in cues else None))
         for hotspot in room.hotspots:
             actor=next((a.id for a in document.actors if a.room==room.name and a.talk_hotspot==hotspot.id),None)
             for index,text in enumerate(hotspot.talk_lines):
@@ -77,21 +81,21 @@ def voice_targets(raw):
     return tuple(result)
 
 
-def role_choices(raw):
+def role_choices(raw, include_feedback=False):
     if not raw:
         return ()
     doc = parse_document(raw)
     labels = {a.id: a.display_name or a.id for a in doc.actors}
     labels["Ego"] = "Spielfigur"
-    roles = dict.fromkeys(t.role for t in voice_targets(raw))
+    roles = dict.fromkeys(t.role for t in voice_targets(raw, include_feedback))
     return tuple((f"{labels.get(role, role)} ({role})" if role in labels else role, role)
                  for role in roles)
 
 
-def role_plan(raw, role, replace_existing=False):
+def role_plan(raw, role, replace_existing=False, include_feedback=False):
     if not raw or not role:
         return []
-    return [[t.id, t.room, t.text, t.text] for t in voice_targets(raw)
+    return [[t.id, t.room, t.text, t.text] for t in voice_targets(raw, include_feedback)
             if t.role == role and (replace_existing or not t.sound_id)]
 
 
@@ -147,15 +151,16 @@ class RoleVoicePreview:
     rows: tuple[tuple[str, ...], ...]
     native_project: str
     recordings: tuple[bytes, ...]
+    include_feedback: bool = False
 
 
 def _digest(raw):
     return sha256(raw.encode("utf-8")).hexdigest()
 
 
-def prepare_role_voice(raw, role, replace_existing, rows, synthesize):
+def prepare_role_voice(raw, role, replace_existing, rows, synthesize, include_feedback=False):
     """Preview all selected role lines atomically; do not touch current project."""
-    expected = role_plan(raw, role, replace_existing)
+    expected = role_plan(raw, role, replace_existing, include_feedback)
     if not isinstance(rows, (list, tuple)):
         raise ValueError("Bitte zuerst die Rollenliste laden.")
     rows = tuple(tuple(row) for row in rows)
@@ -173,7 +178,7 @@ def prepare_role_voice(raw, role, replace_existing, rows, synthesize):
     if any(len(row) != 4 or not isinstance(row[3], str) or not row[3].strip() for row in rows):
         raise ValueError("Jede Zeile braucht einen Sprechtext.")
     doc = parse_document(raw)
-    targets = {t.id: t for t in voice_targets(raw)}
+    targets = {t.id: t for t in voice_targets(raw, include_feedback)}
     existing = {s.id: s for s in doc.sound_assets}
     reserved = set(existing) | {a.id for a in (*doc.music_assets, *doc.device_sound_assets)}
     cues = {c.line_id: c for c in doc.dialogue_voice_cues}
@@ -214,11 +219,11 @@ def prepare_role_voice(raw, role, replace_existing, rows, synthesize):
                                       dialogue_voice_cues=tuple(cues[k] for k in sorted(cues)),
                                       interaction_sequences=sequences))
     parse_document(candidate)
-    return RoleVoicePreview(_digest(raw), role, replace_existing, rows, candidate, tuple(heard))
+    return RoleVoicePreview(_digest(raw), role, replace_existing, rows, candidate, tuple(heard), include_feedback)
 
 
-def apply_role_voice(raw, role, replace_existing, rows, checked):
-    if (checked is None or _digest(raw) != checked.project_hash or
+def apply_role_voice(raw, role, replace_existing, rows, checked, include_feedback=False):
+    if (checked is None or include_feedback != checked.include_feedback or _digest(raw) != checked.project_hash or
             (role, replace_existing, tuple(tuple(r) for r in rows)) !=
             (checked.role, checked.replace_existing, checked.rows)):
         raise ValueError("Projekt, Rolle oder Sprechtexte wurden geändert. Bitte nochmals vorbereiten.")

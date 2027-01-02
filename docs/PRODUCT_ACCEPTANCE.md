@@ -31,7 +31,7 @@ liefert die getrennten Zahlen für technische Nachweise.
 | 4-PLAY | Aus KI-unterstützter Arbeit ein spielbares Projekt machen | Übernommene Änderungen speichern, erneut öffnen, ohne Nacharbeit exportieren und spielen | Abgenommen | [Browser- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/50201621815/artifacts/17184396580): Projekt speichern, auf 430 px öffnen, regulär exportieren und genau die verlinkten Dateien in unverändertem ScummVM durchspielen. [Funkwache, normale Originalbild-/Objektgestaltung, exakter Reexport](https://github.com/nauen/adventure_studio/actions/runs/53168182579/job/164644146925) und [gesamter Stock-ScummVM-Pfad](https://github.com/nauen/adventure_studio/actions/runs/53168182579/job/164645055259). [Funkarchiv-Ressource und native Rätselkette](https://github.com/nauen/adventure_studio/actions/runs/53175528421/job/164667420350). [Eigenständiges Sternzeichen: regulärer Studio-Export und lokaler Ton](https://github.com/nauen/adventure_studio/actions/runs/53186806613/job/164702833468), [genau dieses ZIP in unverändertem ScummVM vollständig gespielt](https://github.com/nauen/adventure_studio/actions/runs/53186806613/job/164703922596). [Benannte editierbare Originalfigur und Dialoggeste im normalen Studio](https://github.com/nauen/adventure_studio/actions/runs/53190284909/job/164714039508), [vier Originalgesten und vollständiger nativer Spielpfad](https://github.com/nauen/adventure_studio/actions/runs/53192450557/job/164720707471). [Story-Bildauftrag, unbearbeitetes Original-Inventar-PNG und gemalter Rätselzustand](https://github.com/nauen/adventure_studio/actions/runs/53194484535/job/164727500330), [Spiel bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/53194484535/job/164729149272). [Professor: sieben Regieblöcke, 30 lokale Stimmen, regulärer Export](https://github.com/nauen/adventure_studio/actions/runs/53208683996/job/164772411731), [alle drei Ermittlungswege und beide vollständigen Schlussbilder in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53208683996). [Sternzeichen: komplettes Vier-Raum-Projekt, Regie/Ton, Save/Reopen und bytegleicher Export](https://github.com/nauen/adventure_studio/actions/runs/53227889041/job/164834094979), [genau derselbe Export vollständig in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53229915923/job/164840736515). |
 | 5-SETUP | Studio in sauberer Umgebung starten | Dokumentierter Start ohne Entwickler-Workarounds; vorhandenes Projekt öffnen und exportieren | Abgenommen | [Frisches Wheel unter Ubuntu, dokumentierter Compiler, normaler Browser-Export und unverändertes ScummVM](https://github.com/nauen/adventure_studio/actions/runs/50203049169/job/154828790665); [Wheel](https://github.com/nauen/adventure_studio/actions/runs/50203049169/artifacts/17185268659) und [Belege](https://github.com/nauen/adventure_studio/actions/runs/50203049169/artifacts/17185982552). [Vier aktuelle Ubuntu-Starts und Apple Silicon](https://github.com/nauen/adventure_studio/actions/runs/53273398603). |
 | 5-BUILD | Spiel reproduzierbar exportieren und verteilen | Dasselbe Projekt und Profil reproduzierbar exportieren; Paket unabhängig spielen und typische Fehler verständlich diagnostizieren | Abgenommen | [Zweiter sauberer Runner: unabhängige ZIP-Gleichheit, falschen Compilerpfad erkennen, kein Teil-ZIP, nach Korrektur neu exportieren und in Stock ScummVM spielen](https://github.com/nauen/adventure_studio/actions/runs/50206794888/job/154841146195); [Belege](https://github.com/nauen/adventure_studio/actions/runs/50206794888/artifacts/17187337496). [Aktuelle vier Projekte mit bytegleichen Desktop-/Handy-Exporten](https://github.com/nauen/adventure_studio/actions/runs/53273398603), [geprüfte Distribution](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947). |
-| 5-RELEASE | Gesamtprodukt freigeben | Alle fünf Phasen, Rückwärtskompatibilität und Pflichtspiele bestanden; keine Produktblocker | Abgenommen | [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/50205706197/job/154837573591), [Professor](https://github.com/nauen/adventure_studio/actions/runs/50205706266/job/154837573015), [Station 7](https://github.com/nauen/adventure_studio/actions/runs/50206794888/job/154841146195); [Rückwärtskompatibilität und korrigierte Kern-Gates](https://github.com/nauen/adventure_studio/actions/runs/50210620865/job/154853924835). [Umfang der Freigabe](#release-abnahme). Aktueller #1092: [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456137611), [Professor](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456033522), [Station 7](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18455947727), [Sternzeichen](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456895835). [Gemeinsamer Download](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947); kreativer Gesamtvergleich und ungeführter Ersttest bleiben getrennt. |
+| 5-RELEASE | Gesamtprodukt freigeben | Alle fünf Phasen, Rückwärtskompatibilität und Pflichtspiele bestanden; keine Produktblocker | Abgenommen | [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/50205706197/job/154837573591), [Professor](https://github.com/nauen/adventure_studio/actions/runs/50205706266/job/154837573015), [Station 7](https://github.com/nauen/adventure_studio/actions/runs/50206794888/job/154841146195); [Rückwärtskompatibilität und korrigierte Kern-Gates](https://github.com/nauen/adventure_studio/actions/runs/50210620865/job/154853924835). [Umfang der Freigabe](#release-abnahme). Historischer Gesamtstand #1092: [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456137611), [Professor](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456033522), [Station 7](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18455947727), [Sternzeichen](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456895835). [Gemeinsamer Download](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947); kreativer Gesamtvergleich und weiterer ungeführter Spieltest bleiben getrennt. #1093: konkrete Nutzerkorrekturen im Abschnitt unten; [gemeinsamer Download abgenommen](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18477843835). |
 
 
 ## Gestalterische Spielabnahme
@@ -245,7 +245,7 @@ Spiel-ZIP-SHA256 `355c9febe4ce3c46e1ce844ed7bb45cb3c56738f840fe06475782375aa7ac0
 Die historische #1090-Distribution enthält den früheren zweikapiteligen
 Stand; #1092 enthält diese aktuelle Fassung. Kein neuer Opcode-Umfang, kein ungeführter Ersttest behauptet.
 
-**Abgenommen: abschließendes aktuelles Gesamtpaket und Spieler-Save/Load (#1092).**
+**Historisch abgenommen: Gesamtpaket und Spieler-Save/Load (#1092).**
 [Gemeinsamer Download mit Studio, Compiler-Setup, vier Originalspielen
 und editierbaren Projekten](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947).
 [Alle sieben Jobs der aktuellen Distribution](https://github.com/nauen/adventure_studio/actions/runs/53273398603)
@@ -277,6 +277,47 @@ Archiv-SHA256 `5095f16bfe6cb8a7c7244f83826ab9a401d88c05aa7ebf5860ce56728abf0857`
 Mac-Exportvergleich, kein Mac-ScummVM-Spieltest, kein universeller
 oder Offline-Installer. Kein neu implementierter Opcode und kein
 ungeführter kreativer Ersttest behauptet.
+
+**Spielerfeedback (#1093): alle vier korrigierten Spiele abgenommen.** Ausgangspunkt waren konkrete
+Beobachtungen des Nutzers an der gemeinsamen #1092-Distribution.
+Station 7: [Autoren- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53316296562/artifacts/18473288391),
+tatsächlich sichtbare gemalte Treppen, verbundene Laufwege, Raummaßstab,
+gesprochener Kühlschritt und vollständige Normal-/Escape-Evakuierung auf
+demselben nativen Kontrollspielstand. Sternzeichen:
+[Autoren- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53316295800/artifacts/18473269921),
+acht gemeinsame Anlaufpunkte, perspektivische Figuren, drei gemalte
+Animationsbereiche, 45 zusätzliche deutsche Sprechzeilen, korrigierte
+Kurbel-/Sicherungslogik, alle drei Kapitel und tatsächlicher Save/Neustart
+mit verbrauchter Sicherung und den sieben erhaltenen übrigen Gegenständen.
+Professor: [Autoren- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53309161940/artifacts/18471213454),
+vier neue Originalmusikstücke, fünf zusätzliche Stimmen, verständlicher
+Laborzugang und alle drei Wege einschließlich beider unterschiedlichen
+Enden. Leuchtturm:
+[Autoren- und vollständige Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53323603694/artifacts/18476293443)
+für beidseitige Brandung (740/938 tatsächlich geänderte Bildpixel),
+freigestellte Inventarbilder und alle drei direkt ausgewählten Dialogzeilen
+bei verschobener Kamera (Ursprung 104), falsches Signal, Ton und vollständige
+Rettung. [Projekt und Spiel](https://github.com/nauen/adventure_studio/actions/runs/53323603694/artifacts/18477100219).
+Alle Korrekturen stammen aus regulären Studio-Bearbeitungen, nicht aus
+nachträglicher Änderung der Exportdateien. **Abgenommen: gemeinsamer installierbarer #1093-Kandidat.**
+[Distribution](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18477843835) mit unverändertem, auf Ubuntu installiert
+qualifiziertem Wheel und vier bytegleichen Spiel-/Projekt-/Belegdateisätzen.
+Normales Speichern, Wiederöffnen und Desktop-/Mobil-Export: [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/53325612496/job/165144357739) · [Professor](https://github.com/nauen/adventure_studio/actions/runs/53325612496/job/165144357744) · [Station 7](https://github.com/nauen/adventure_studio/actions/runs/53325612496/job/165144357686) · [Sternzeichen](https://github.com/nauen/adventure_studio/actions/runs/53325612496/job/165144357712).
+[Recovery](https://github.com/nauen/adventure_studio/actions/runs/53329152439) übernahm diese nachgewiesen bytegleichen Dateien, statt
+unveränderte native Spielpfade zu wiederholen. Nur der Launcher wurde für
+die private lokale Mac-Erreichbarkeit korrigiert, das Manifest und die
+getrennte Launcher-Herkunft aktualisiert. Der tatsächliche Apple-Silicon-
+Start, native ARM64-Compiler, erneutes Compilerprofil, bytegleicher
+Sternzeichen-Desktop-/Mobil-Export und separate Autorenkopie sind
+[im Mac-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18479155425) und [Bericht](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18478062464) belegt;
+kein separater ScummVM-Mac-Spieltest. Wheel-SHA256 `c4a3ac71a5a54b3e5aa8aefc2f4e0dcaa479861e33bfbb113467083de12e9e81`, Wheel-Quellstand
+`498e750cdfc357db155097675e3ece492a161465`; korrigierter Launcher
+`302403704706aba3a05aa6a40143521a7ffc1fb0`, Launcher-SHA256
+`cffbb7c574f51d2d533a016e5d63cc48ffa853f3c14e28510c2f4f48c736a29b`.
+Downloadarchiv-SHA256 `1c9472af06caf9f074a591413a17603d46db6d7aae314e37cdc481ab1cc9c1cd`.
+13/13 technische Pflichtabnahmen und acht normale Grundaufgaben bleiben
+die bestehende Regressionsbasis, kein zusätzlicher Opcode-Scope und
+keine Variantenmatrix.
 
 **Historischer Textnachweis (LH-KAPITEL, #1051):** [Studio-Save/Reopen, bytegleicher Export
 und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547).

@@ -52,9 +52,9 @@ def qualify(project,baseline,output,expected_source,expected_game,checkpoint=Non
     story,raw=parse_studio_project(project.read_text())
     model=parse_document(raw)
     if name=="das-geheimnis-des-leuchtturms":
-        # Actual accepted legacy wide painted project: the key must stay
-        # at its original native location on an ordinary save. A deliberate
-        # Story placement still moves the item, rather than freezing it.
+        # Actual accepted wide painted project: an ordinary save preserves the
+        # native artwork position. A reviewed whole footprint owns its click
+        # rectangle; only legacy art without that claim follows Story placement.
         old=next(h for r in model.rooms if r.name=="Harbor" for h in r.hotspots if h.id=="WorkshopKey")
         assert old.x==200 and old.authored_sprite
         ss=parse_story_document(story)
@@ -63,8 +63,13 @@ def qualify(project,baseline,output,expected_source,expected_game,checkpoint=Non
         assert next(h for r in current.rooms if r.name=="Harbor" for h in r.hotspots if h.id=="WorkshopKey").x==old.x
         edit=canonical_story_json(replace(ss,placements=(*ss.placements,Placement("WorkshopKey",208,100))))
         moved=parse_document(compose_story_project(edit,raw))
-        assert next(h for r in moved.rooms if r.name=="Harbor" for h in r.hotspots if h.id=="WorkshopKey").x==208
-        print("Legacy original artwork position retained; deliberate Story placement remains editable.",flush=True)
+        position=next(h for r in moved.rooms if r.name=="Harbor" for h in r.hotspots if h.id=="WorkshopKey")
+        if old.authored_image_bounds:
+            assert (position.x,position.y,position.width,position.height)==(old.x,old.y,old.width,old.height)
+            print("Reviewed native artwork footprint and click area retained.",flush=True)
+        else:
+            assert position.x==208
+            print("Legacy original artwork position retained; deliberate Story placement remains editable.",flush=True)
     with sync_playwright() as pw:
         browser=pw.chromium.launch(**({} if platform.system()=="Darwin" else {"channel":"chrome"}),headless=True,args=["--no-sandbox"])
         expect.set_options(timeout=120000)
@@ -175,3 +180,4 @@ def qualify(project,baseline,output,expected_source,expected_game,checkpoint=Non
 
 if __name__=="__main__":
     qualify(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]),sys.argv[4],sys.argv[5],Path(sys.argv[6]) if len(sys.argv)>6 else None)
+

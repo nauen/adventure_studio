@@ -161,7 +161,12 @@ def play(archive, output):
     actress=next(a for a in model.actors if a.id=='SpeakerHarborMaster')
     costume=next(c for c in model.costumes if c.name==actress.costume)
     fenna_frames={f.id:f for f in costume.frames}
-
+    # The playtest correction intentionally changes the authored COST size and
+    # native walkbox scale. Compare the effective visible frame, not the
+    # unscaled asset. Allow the engine's one-pixel integer COST scaling step.
+    fenna_scale=next(b.scale for b in room_data['Harbor'].walkboxes
+                     if min(x for x,y in b.corners)<=actress.x<=max(x for x,y in b.corners)
+                     and min(y for x,y in b.corners)<=actress.y<=max(y for x,y in b.corners))
     def fenna_pose(im,name,against='W0'):
         desired, plain=fenna_frames[name],fenna_frames[against]
         samples=[]
@@ -172,11 +177,15 @@ def play(archive, output):
             other=plain.pixels[i]
             if other and close(rgb,costume.palette[costume.palette_first+other]):
                 continue
-            x=actress.x+desired.offset_x+i%desired.width
-            y=actress.y+desired.offset_y+i//desired.width
+            x=actress.x+round((desired.offset_x+i%desired.width)*fenna_scale/255)
+            y=actress.y+round((desired.offset_y+i//desired.width)*fenna_scale/255)
             samples.append((x,y,rgb))
         assert len(samples)>10,name
-        return sum(close(im.getpixel(at(x,y)),rgb) for x,y,rgb in samples)>=len(samples)*.65
+        if fenna_scale==255:
+            return sum(close(im.getpixel(at(x,y)),rgb) for x,y,rgb in samples)>=len(samples)*.65
+        return sum(any(close(im.getpixel(at(x+dx,y+dy)),rgb)
+                       for dx,dy in ((0,0),(-1,0),(1,0),(0,-1),(0,1)))
+                   for x,y,rgb in samples)>=len(samples)*.65
 
     def capture_gesture(label, name, action, seconds, against='W0'):
         """Observe the actual short gesture independently of input helper sleeps."""
@@ -221,11 +230,11 @@ def play(archive, output):
         print(f"Captured actual native gesture: {name}",flush=True)
         return matched[0]
 
-    def text_bands(before, after):
+    def text_bands(before, after, *, limit=313):
         # The fixed subtitle area is above the actors. Count newly drawn
         # pale glyph rows, not scenery or the inventory's changed pixels.
         active = []
-        for y in range(218,313):
+        for y in range(218,limit):
             bright = 0
             for x in range(192,832):
                 r,g,b = after.getpixel((x,y))
@@ -337,20 +346,29 @@ def play(archive, output):
                     assert not object_matches(shut,boat,signal_card,1,scroll=scroll), "Hidden note already shows"
                     click((220,534))
                     click(at(drawer.x+8-scroll,drawer.y+16))
-                    def opened_drawer(im):
-                        off=scroll_position(im,boat)
-                        return drawer_visible(im) and object_matches(im,boat,drawer,2,scroll=off,changed=True)
-                    opened=await_frame('01-open-drawer',opened_drawer)
-                    time.sleep(2)
-                    opened=frame('01-open-drawer')
-                    scroll=scroll_position(opened,boat)
-                    assert different(shut,opened,inv)<40
-                    # Look only at the opaque signal card; its transparent
-                    # edge must not obscure the furniture behind it.
+                    # The card is gated on drawer state 2. Wait for its actual
+                    # painted pixels before moving Mara: the newly scaled figure
+                    # covers part of the drawer exactly while doing the action.
                     card_pixels=signal_card.image_state(1).pixels
                     opaque=[i for i,v in enumerate(card_pixels) if v!=signal_card.object_background_key]
-                    assert sum(close(opened.getpixel(at(signal_card.x+i%signal_card.width-scroll,signal_card.y+i//signal_card.width)),boat.palette[card_pixels[i]])
-                               for i in opaque) >= .67*len(opaque)
+                    def card_appeared(im):
+                        off=scroll_position(im,boat)
+                        return drawer_visible(im) and sum(
+                            close(im.getpixel(at(signal_card.x+i%signal_card.width-off,signal_card.y+i//signal_card.width)),
+                                  boat.palette[card_pixels[i]]) for i in opaque) >= .67*len(opaque)
+                    revealed=await_frame('01-drawer-card-appeared',card_appeared)
+                    assert different(shut,revealed,inv)<40
+                    # A normal walking action clears the actor from the drawer
+                    # without changing its state; retain the full old threshold
+                    # on the opened graphic rather than lowering it for occlusion.
+                    off=scroll_position(revealed,boat)
+                    _walk_click(*at(drawer.x-44-off,132))
+                    def opened_drawer(im):
+                        off=scroll_position(im,boat)
+                        return drawer_visible(im) and object_matches(im,boat,drawer,2,scroll=off,changed=True) and card_appeared(im)
+                    opened=await_frame('01-open-drawer',opened_drawer)
+                    scroll=scroll_position(opened,boat)
+                    assert different(shut,opened,inv)<40
                     click((328,506)); click(at(signal_card.x+12-scroll,signal_card.y+8))
                     acquired=await_frame('01-signal-card-picked-up',lambda im:different(opened,im,inv)>65)
                     time.sleep(5)
@@ -419,9 +437,35 @@ def play(archive, output):
                 sentence = [key_handoff.getpixel(at(x,y)) for x in range(80,240)
                             if x < 130 or x >= 190 for y in range(145,155)]
                 assert sum(close(pixel,ink) for pixel in sentence) < 10, "Internal dialogue answer shown as a game command"
-            # Mara's legs remain on the same quay pixels during selection.
-            assert different(displayed,key_handoff,(*at(165,119),*at(187,132))) < 40, (
-                "Selecting a dialogue answer also moved Mara")
+            # Check Mara's actual lower-leg/foot silhouette in registered
+            # room coordinates. The enlarged Fenna handoff extends into the
+            # old broad rectangle, while the menu covers the upper landmarks.
+            speaker=next(h for h in room_data['Harbor'].hotspots if h.id=='HarborMaster')
+            ox,oy=speaker.image_walk_offset(1)
+            px,py=speaker.x+ox,speaker.y+oy
+            quay=room_data['Harbor']
+            static_rows=[(x,y) for x in range(13,307,19) for y in (78,90,103)]
+            animated={i for cycle in quay.palette_cycles for i in range(cycle.first,cycle.last+1)}
+            def mara_feet(im):
+                actual=[im.getpixel(at(x,y)) for x,y in static_rows]
+                def landmarks(off):
+                    stable=[(p,quay.pixels[y*quay.geometry.room_width+x+off])
+                            for p,(x,y) in zip(actual,static_rows)
+                            if quay.pixels[y*quay.geometry.room_width+x+off] not in animated]
+                    return sum(close(p,quay.palette[i]) for p,i in stable),len(stable)
+                off=max(range(0,quay.geometry.room_width-319,8),
+                        key=lambda candidate:landmarks(candidate)[0]/max(1,landmarks(candidate)[1]))
+                count,total=landmarks(off)
+                assert count>=.70*total and total>20,'Cannot register quay landmarks'
+                # The actual foot pixels extend left of the sprite's nominal
+                # anchor; stop before Fenna's adjacent costume even at handoff.
+                region=[(x,y) for x in range(px-18,px+4) for y in range(py-8,py+2)]
+                feet={(x,y) for x,y in region if not close(im.getpixel(at(x-off,y)),room_rgb(quay,x,y))}
+                assert len(feet)>=40 and max(y for x,y in feet) in (py-1,py,py+1), (
+                    'Mara foot silhouette missing at authored approach',len(feet))
+                return feet
+            before_feet,after_feet=mara_feet(displayed),mara_feet(key_handoff)
+            assert before_feet==after_feet, "Selecting a dialogue answer also moved Mara"
             await_frame('02-fenna',lambda im:different(harbor,im,inv)>70,30)
             time.sleep(4)
             fenna_after=pcm.stat().st_size
@@ -456,9 +500,10 @@ def play(archive, output):
                 await_frame('03-dienstkarte-falsches-werkzeug',lambda im:text_bands(before,im)>=1
                             and different(before,im,inv)<40)
                 await_frame('03-dienstkarte-feedback-finished',lambda im:text_bands(workshop_clear,im)==0)
-            for label,point in [('wire',(93,108)),('fuse',(198,108))]:
+            for label,obj_id in [('wire','Wire'),('fuse','BrokenFuse')]:
+                item=next(h for h in workshop_model.hotspots if h.id==obj_id)
                 before=frame(label+'-before')
-                click((328,506)); click(at(*point))
+                click((328,506)); click(at(item.x+item.width//2,item.y+item.height//2))
                 await_frame(label,lambda im:different(before,im,inv)>65
                             and text_bands(workshop_clear,im)>=1)
                 # The actual failure evidence shows the pickup subtitle still
@@ -513,9 +558,17 @@ def play(archive, output):
             locked=frame('07-drehwerk-steht')
             time.sleep(.38)
             assert exact_crop(locked, frame('07-drehwerk-steht'), rotor_bounds)
-            # Release the red brake with the normal Pull verb.
+            # Release the red brake with the normal Pull verb. The new
+            # arrival is the painted doorway at x285, rather than the old x240;
+            # a fixed three-second wait can interrupt the longer auto-approach.
             pull(brake)
-            time.sleep(3)
+            # Its authored notice is at y18, above the larger actor and moving
+            # rotor. Wait for the actual interaction's feedback and its end,
+            # then clear the actor and retain the complete open-state witness.
+            await_frame('07-brake-action-feedback',
+                        lambda im:text_bands(locked,im,limit=270)>=1,30)
+            await_frame('07-brake-action-finished',
+                        lambda im:text_bands(locked,im,limit=270)==0,30)
             _walk_click(*at(111,128))
             subprocess.run(['xdotool','mousemove','205','196'],check=True)
             await_frame('07-brake-released',lambda im:object_matches(im,room_data['MachineRoom'],brake,2,changed=True))
@@ -628,3 +681,6 @@ def play(archive, output):
 
 if __name__=='__main__':
     play(Path(sys.argv[1]),Path(sys.argv[2]))
+
+
+

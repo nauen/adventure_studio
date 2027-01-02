@@ -1778,6 +1778,8 @@ def make_app():
                 bind_standing_npc = build_standing_npc(gr)
                 from .studio_costume_skin_controls import build_costume_skin
                 bind_costume_skin = build_costume_skin(gr)
+                from .studio_costume_size import build_costume_size_controls
+                bind_costume_size = build_costume_size_controls(gr)
                 with gr.Accordion("Visuelle Animationsfolge", open=True):
                     gr.Markdown("Wähle eine vorhandene Animation, Blickrichtung und Kostümebene. Jeder Frame und jedes native COST-Kommando wird in Reihenfolge gezeigt. Du kannst einen Schritt anklicken, verschieben oder entfernen sowie einen Frame bzw. ein Kommando anhängen.")
                     native_timeline_animation = gr.Dropdown(label="Animation auswählen", elem_id="native-timeline-animation")
@@ -2101,6 +2103,7 @@ def make_app():
             gr.Markdown("**Native Walkbox-Wege (BOXM):** Nach dem Anlegen von mindestens zwei benachbarten Walkboxen Verbindungen als `1-2; 2-3` eingeben. Nur gemeinsame Kanten können verbunden werden. Aus den Verbindungen entstehen native kürzeste Next-Hop-Wege. Leere Eingabe entfernt alle Verbindungen; getrennte Boxen bleiben unerreichbar.")
             with gr.Row():
                 native_box_routes_connections = gr.Textbox(label="Walkbox-Verbindungen", value="", elem_id="native-box-routes-connections")
+            native_box_routes_load = gr.Button("Wegenetz des gewählten Raums laden", elem_id="native-box-routes-load")
             native_box_routes_loaded = gr.State(None)
             native_box_routes_view = gr.State(None)
             gr.Markdown("Zwei Walkboxen nacheinander anklicken oder per Auswahlfeld bestimmen. Gelb = erste Box, Weiß = zweite Box und ausgewählte Verbindung, Cyan = weitere Entwurfsverbindungen. Gemeinsame Grenzen sind beim Klick mehrdeutig. Erst Übernehmen speichert das Wegenetz.")
@@ -4100,7 +4103,7 @@ def make_app():
             [native_state, native_linked, state, native_room, native_hotspot, native_exit_x, native_exit_y, native_exit_loaded],
             [native_state, pending, report, native_report],
             concurrency_id="native-position-edit", concurrency_limit=1)
-        bind_palette_cycles(native_state, native_room)
+        bind_palette_cycles(native_state, native_room, state, native_linked)
         bind_palette_sets(native_state, native_room)
         bind_room_trns(native_state,native_room,native_report)
         bind_object_feedback(native_state, native_room, native_hotspot, native_report)
@@ -4496,6 +4499,7 @@ def make_app():
         bind_hero_sheet(native_state, native_costume_select, native_report, state, native_linked)
         bind_standing_npc(native_state, native_costume_select, native_report)
         bind_costume_skin(native_state, native_costume_select, native_report)
+        bind_costume_size(native_state, native_costume_select, native_report)
         native_speaking_save.click(lambda *args: native_asset_edit(set_costume_speaking_pose, *args),
                                    [native_state, native_costume_select, native_speaking_frame],
                                    [native_state, *native_outputs, native_report])
@@ -6195,6 +6199,10 @@ def make_app():
               concurrency_id="box-routes-editor", concurrency_limit=1,
               trigger_mode="always_last", show_progress="hidden")
 
+        native_box_routes_load.click(lambda raw, room: native_box_routes_fields(raw, room, None),
+                                     [native_state, native_room], box_route_outputs,
+                                     concurrency_id="box-routes-editor", concurrency_limit=1)
+
         def box_routes_check(raw, room, loaded):
             selected = next((r for r in parse_document(raw).rooms if r.name == room), None) if raw else None
             if selected is None or loaded != room_box_connections_context(raw, room):
@@ -6207,8 +6215,9 @@ def make_app():
                 if len(selected.walkboxes) < 2:
                     return gr.update(value=None, visible=False), None, "Mindestens zwei Walkboxen anlegen"
                 image = render_room_box_links_preview(raw, room, text, first, second)
+                reviewed = "; ".join(part.strip() for part in text.split(";") if part.strip()) or "keine"
                 return (gr.update(value=image, visible=True), loaded,
-                        f"{room}: {len(selected.walkboxes)} Walkboxen; Auswahl {first or '-'} / {second or '-'}; gültiger Entwurf, noch nicht übernommen")
+                        f"{room}: {len(selected.walkboxes)} Walkboxen; Auswahl {first or '-'} / {second or '-'}; gültiger Entwurf: {reviewed}, noch nicht übernommen")
             except ValueError as error:
                 return gr.update(value=None, visible=False), None, str(error)
 

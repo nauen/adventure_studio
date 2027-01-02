@@ -1,8 +1,9 @@
 # Studio ohne Entwickler-Checkout starten
 
-## Aktueller Releasekandidat (#1092)
+## Aktueller Releasekandidat (#1093)
 
-**[Ein gemeinsamer Download: Studio, Compiler-Setup und vier Originalspiele](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947).**
+**[Ein gemeinsamer Download: Studio, Compiler-Setup und vier korrigierte Originalspiele](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18477843835).**
+[Historischer gemeinsamer Download #1092](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947).
 
 Zum Spielen genügt ScummVM: eines der mitgelieferten Spiel-ZIPs in einen
 eigenen Ordner vollständig entpacken und in ScummVM hinzufügen.
@@ -40,7 +41,57 @@ nicht für bestehende Spiele nötig. Für eigene PCM-WAV-Aufbereitung lokal
 FFmpeg installieren (`sudo apt-get install ffmpeg` bzw. `brew install ffmpeg`).
 START-HERE.txt enthält eine kurze spoilerfreie Spieltest-Anleitung.
 
-### Aktuelle technische Qualifikation
+### Aktuelle technische Qualifikation (#1093)
+
+Die vier vollständig korrigierten Originalprojekte wurden mit demselben
+installierten Wheel ohne Entwickler-Checkout/PYTHONPATH normal geöffnet,
+gespeichert und erneut geöffnet; Desktop-/430px-Export und die zuvor
+tatsächlich gespielten ZIP-/Ressourcendateien stimmen bytegenau überein.
+Vier erfolgreiche installierte Ubuntu-Prüfungen:
+[Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/53325612496/job/165144357739) ·
+[Professor](https://github.com/nauen/adventure_studio/actions/runs/53325612496/job/165144357744) ·
+[Station 7](https://github.com/nauen/adventure_studio/actions/runs/53325612496/job/165144357686) ·
+[Sternzeichen](https://github.com/nauen/adventure_studio/actions/runs/53325612496/job/165144357712).
+
+| Originalprojekt | Spiel und editierbares Studio-Projekt | Vollständige Spielabnahme |
+| --- | --- | --- |
+| Das Geheimnis des Leuchtturms | [Download](https://github.com/nauen/adventure_studio/actions/runs/53323603694/artifacts/18477100219) | [Vollständige Rettung, beidseitige Brandung, sichtbare Dialogauswahl, Inventar](https://github.com/nauen/adventure_studio/actions/runs/53323603694/artifacts/18476293443) |
+| Der verschwundene Professor | [Download](https://github.com/nauen/adventure_studio/actions/runs/53309161940/artifacts/18471835525) | [Drei Ermittlungswege, beide unterschiedlichen Enden, verständliche Türen, Originalmusik](https://github.com/nauen/adventure_studio/actions/runs/53309161940/artifacts/18471213454) |
+| Notfall auf Station 7 | [Download](https://github.com/nauen/adventure_studio/actions/runs/53316296562/artifacts/18473667370) | [Gemalte Treppen, Reparatur und Normal-/Escape-Evakuierung](https://github.com/nauen/adventure_studio/actions/runs/53316296562/artifacts/18473288391) |
+| Das letzte Sternzeichen | [Download](https://github.com/nauen/adventure_studio/actions/runs/53316295800/artifacts/18473579022) | [Drei Kapitel, Kurbel/Sicherung, gemalte Animation, deutsche Stimmen, nativer Save/Neustart](https://github.com/nauen/adventure_studio/actions/runs/53316295800/artifacts/18473269921) |
+
+Der [abschließende Recovery-Lauf](https://github.com/nauen/adventure_studio/actions/runs/53329152439)
+übernahm die vier erfolgreichen installierten Spielpakete einschließlich
+ihrer ursprünglichen Projekt-, Spiel- und Belegbytes, statt dieselben
+nativen Spielpfade erneut auszuführen. Beim ersten Apple-Silicon-Start
+war die private Gradio-Loopback-Prüfung gescheitert. Der korrigierte
+Launcher ergänzt jetzt beide Proxy-Ausnahmelisten um lokale Adressen;
+bereits gesetzte Ausnahmen bleiben erhalten, keine öffentliche Freigabe.
+Das unveränderte Wheel stammt aus
+`498e750cdfc357db155097675e3ece492a161465`, der Launcher aus
+`302403704706aba3a05aa6a40143521a7ffc1fb0`; beide Herkunftsangaben
+und Prüfsummen sind im Paket enthalten. Auf echtem Apple Silicon
+lief der korrigierte gepackte Launcher privat, die drei Compilerprogramme
+scc, sld und cost sind ARM64; derselbe Sternzeichen-Desktop-/Mobil-Export
+ist bytegleich. Eine separate reale Autorenkopie mit geändertem
+Sternbuch-Rätseltitel wurde gespeichert, erneut geöffnet und exportiert.
+[Mac-Belege](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18479155425)
+· [Mac-Bericht](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18478062464).
+Bearbeitetes Projekt-SHA256 `9dc15d568817fe0f3729f869274b2f182241670a0a8fb6bc2c40594c00226bf5`;
+bearbeiteter Spiel-ZIP-SHA256 `06313a06af78437a8bc0ff72d68a26f9ad35ca439aca11f7eec8433b10670213`.
+Mac-Exportvergleich, kein separat durchgespieltes Mac-ScummVM;
+kein Intel-Mac- oder Windows-Nachweis.
+
+[Gemeinsame Distribution](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18477843835)
+mit geprüftem Original-Wheel, neuem Launcher und allen vier unveränderten
+qualifizierten Spielpaketen:
+Wheel-SHA256 `c4a3ac71a5a54b3e5aa8aefc2f4e0dcaa479861e33bfbb113467083de12e9e81`,
+Launcher-SHA256 `cffbb7c574f51d2d533a016e5d63cc48ffa853f3c14e28510c2f4f48c736a29b`,
+Downloadarchiv-SHA256 `1c9472af06caf9f074a591413a17603d46db6d7aae314e37cdc481ab1cc9c1cd`.
+Ungeführter Nutzer-Spieltest und künstlerische Gesamtbewertung bleiben
+von der technischen Installationsabnahme getrennt.
+
+### Historische technische Qualifikation (#1092)
 
 [Vier unabhängige saubere installierte Starts und reguläre Exporte](https://github.com/nauen/adventure_studio/actions/runs/53273398603)
 mit demselben Wheel, ohne Entwickler-Checkout/PYTHONPATH, echter
