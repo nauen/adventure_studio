@@ -674,3 +674,48 @@ def add_connected_scene(raw: str, parent_id: str, scene_id: str, title: str,
                 raise ValueError("Bitte zwei ganzzahlige, nichtnegative Objektkoordinaten eingeben.")
             operations.append(PutEntity("placement",Placement(prop_id,int(prop_x),int(prop_y))))
     return _commit_many(story, tuple(operations))
+
+
+def append_story_chapter(raw: str, parent_id: str, chapter_id: str,
+                         chapter_title: str, synopsis: str, scene_id: str,
+                         scene_title: str, scene_description: str,
+                         evidence_name: str, evidence_description: str,
+                         entrance_name: str, entrance_description: str,
+                         goal_name: str, goal_description: str, goal_text: str) -> StudioEdit:
+    """Continue an inventory-based ending with a reviewed, reward-gated chapter."""
+    from .story import Chapter, Scene
+    from .studio_preview import primary_route, rooted_room_tree
+    story = parse_story_document(raw)
+    previous = next(p for p in story.puzzles if p.id == story.final_puzzle_id)
+    if not previous.requires:
+        raise ValueError("Für diese Handlungsfortsetzung muss das bisherige Spielziel ein Inventarrätsel sein.")
+    if parent_id not in {scene.id for scene in story.scenes}:
+        raise ValueError("Bitte einen vorhandenen Ausgangsraum wählen.")
+    def new_id(value, existing):
+        return (value and value.isascii() and value.isidentifier()
+                and value[0].isalpha() and value.lower() not in {x.id.lower() for x in existing})
+    evidence_id, entrance_id, goal_id = (chapter_id + suffix for suffix in ("Evidence", "Entrance", "Goal"))
+    if not (new_id(chapter_id, story.chapters) and new_id(scene_id, story.scenes)
+            and new_id(evidence_id, story.items) and new_id(entrance_id, story.puzzles)
+            and new_id(goal_id, story.puzzles)):
+        raise ValueError("Kapitel- und Raum-ID müssen neu und gültig sein; auch die daraus gebildeten Rätsel- und Gegenstands-IDs dürfen noch nicht existieren.")
+    if not all(isinstance(t, str) and t.strip() for t in (chapter_title, synopsis, scene_title,
+            scene_description, evidence_name, evidence_description, entrance_name,
+            entrance_description, goal_name, goal_description, goal_text)):
+        raise ValueError("Bitte Kapitel, Raum, Übergabe, Zugang und neues Spielziel vollständig beschreiben.")
+    operations = [
+        PutEntity("chapter", Chapter(chapter_id, chapter_title.strip(), synopsis.strip())),
+        PutEntity("scene", Scene(scene_id, chapter_id, scene_title.strip(), scene_description.strip())),
+        PutEntity("item", Item(evidence_id, evidence_name.strip(), evidence_description.strip(),
+                              previous.scene_id, "pickup", given_by_puzzle=previous.id)),
+        PutEntity("puzzle", Puzzle(entrance_id, f"Der Zugang zu {scene_title.strip()} ist offen.",
+                                  parent_id, (evidence_id,), scene_id,
+                                  target_label=entrance_name.strip(),
+                                  target_description=entrance_description.strip())),
+        PutEntity("puzzle", Puzzle(goal_id, goal_text.strip(), scene_id, (evidence_id,),
+                                  target_label=goal_name.strip(), target_description=goal_description.strip())),
+    ]
+    if rooted_room_tree(story) and not any(p.legacy_route_index is not None for p in story.puzzles):
+        operations.extend(PutEntity("puzzle", replace(p, legacy_route_index=i))
+                          for i, p in enumerate(primary_route(story), 1) if p.opens_scene_id is not None)
+    return _commit_many(story, tuple(operations), final_puzzle_id=goal_id)

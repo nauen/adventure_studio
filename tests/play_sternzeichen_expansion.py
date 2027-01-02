@@ -12,7 +12,7 @@ from play_station_narrative import ArtWitness,LEFT,TOP,W,H
 from play_lighthouse_chapter import recorded_voice
 from professor_audio_witness import assert_source,RATE,FRAME
 
-def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",meridian_original_audio=False):
+def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",meridian_original_audio=False,chapter_continuation=False):
     output.mkdir(parents=True,exist_ok=True)
     data=output/"game";data.mkdir()
     with ZipFile(archive) as z:
@@ -29,6 +29,7 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
     ruth="SpeakerRuth" in w.actors
     if ruth:assert w.actors["SpeakerRuth"].costume=="RuthOriginal" and w.actors["SpeakerRuth"].talk_hotspot=="Ruth"
     expected_rooms={"Werkraum","Kuppel","ChartArchive","WeatherDeck"} | ({"MeridianChamber"} if meridian else set())
+    if chapter_continuation:expected_rooms.update(("SignalRoom","RelayRoom"))
     assert model.rooms[0].name=="Werkraum" and set(rooms)==expected_rooms
     chart,deck=rooms["ChartArchive"],rooms["WeatherDeck"]
     assert chart.authored_background and deck.authored_background
@@ -369,6 +370,13 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
             check_art(arrived,goal);assert w.slot(arrived,disc) is None and w.object_state(arrived,disc,1)
             assert w.object_state(arrived,scope,1) and process.poll() is None
             result["dome_music"]=room_music("KuppelScore")
+            if chapter_continuation:
+                gate="DoorRouteTallichtEntrance"
+                assert w.slot(arrived,"TallichtEvidence") is None and w.object_state(arrived,gate,1)
+                _walk_click(*at(w.target(gate)));park();time.sleep(3)
+                denied=grab("zweites-kapitel-noch-gesperrt")
+                assert process.poll() is None and world_offset(denied,goal)==0 and w.object_state(denied,gate,1)
+                result["chapter_locked_before_first_goal"]=True
             click((68,160));click(w.target(disc));park()
             owned=wait("sternscheibe-inventory",lambda im:world_offset(im,goal) is not None and w.slot(im,disc) is not None,20)
             # The original disc is deliberately insufficient until the
@@ -470,6 +478,45 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                     result["final_caption_pixels"]=int(count);return True
                 return False
             wait("komet-und-abschluss",complete,30)
+            if chapter_continuation:
+                evidence="TallichtEvidence";gate="DoorRouteTallichtEntrance";fuse="ItemRelayFuse";radio="DoorLocalTallichtGoal"
+                signal,relay=rooms["SignalRoom"],rooms["RelayRoom"]
+                assert signal.authored_background and relay.authored_background
+                first=wait("komet-sternplatte-und-neue-handlung",lambda im:world_offset(im,goal)==0 and w.slot(im,evidence) is not None,35)
+                assert process.poll() is None and w.object_state(first,scope,2) and w.object_state(first,gate,1)
+                result["first_chapter_completed_in_game"]=True
+                click((108,160));click(w.slot(first,evidence));click(w.target(gate));park()
+                opened=wait("funkluke-offen",lambda im:world_offset(im,goal)==0 and w.object_state(im,gate,2),25)
+                assert opened is not None
+                result["reward_unlocks_second_chapter"]=True
+                second=transition(goal,signal,"zweites-kapitel-funkzentrale")
+                check_art(second,signal)
+                assert w.slot(second,evidence) and w.slot(second,disc) and w.slot(second,"ItemPolarisLens") and w.object_state(second,radio,1)
+                result["inventory_preserved_between_chapters"]=True
+                result["signal_room_audio"]=room_music("SignalRoomScore",others=("WeatherDeckStorm",))
+                click((108,160));click(w.slot(second,evidence));click(w.target(radio));park();time.sleep(3)
+                denied=grab("funkgeraet-ohne-sicherung")
+                assert process.poll() is None and world_offset(denied,signal)==0 and w.object_state(denied,radio,1) and w.slot(denied,fuse) is None
+                result["radio_requires_fuse"]=True
+                machinery=transition(signal,relay,"maschinenraum-original");check_art(machinery,relay)
+                assert w.object_state(machinery,fuse,1)
+                result["relay_room_audio"]=room_music("RelayRoomScore",others=("SignalRoomScore",))
+                click((68,160));click(w.target(fuse));park()
+                owned=wait("sicherung-aufgenommen",lambda im:world_offset(im,relay)==0 and w.slot(im,fuse) is not None,25)
+                assert w.slot(owned,evidence)
+                back=transition(relay,signal,"funkzentrale-mit-sicherung")
+                result["relay_return_with_fuse"]=True
+                assert w.slot(back,evidence) and w.slot(back,fuse)
+                click((108,160));click(w.slot(back,evidence));click(w.target(radio));park()
+                def second_complete(im):
+                    left=world_offset(im,signal)
+                    if left is None or not w.object_state(im,radio,2,left):return False
+                    count,box=caption(im,signal,left,color,radio)
+                    if count>80 and box and 2<box[0]<=box[2]<318:
+                        result["second_ending_caption_pixels"]=int(count);return True
+                    return False
+                wait("rettungsfunk-und-abschluss",second_complete,35)
+                result["second_chapter_completed_in_game"]=True
             process.wait(timeout=20);assert process.returncode==0
             result.update({"independent_story_completed":True,"visible_comet_state":True,"native_ending_clean":True,"passed":True})
         finally:
@@ -477,6 +524,7 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
             (output/"completed.json").write_text(json.dumps(result,indent=2))
     pcm.unlink(missing_ok=True)
 if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]),*sys.argv[3:])
+
 
 
 
