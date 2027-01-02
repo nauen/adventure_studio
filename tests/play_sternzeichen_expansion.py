@@ -144,6 +144,9 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
                     frames.append(np.asarray(im.convert("RGB"),np.int16)[TOP:TOP+2*H:2,LEFT:LEFT+2*W:2].copy())
                     stop.wait(.015)
             thread=threading.Thread(target=sample,daemon=True);thread.start()
+        if model.classic_presentation and h.label==model.classic_presentation.return_label:
+            subprocess.run(["xdotool","mousemove","--sync",*map(str,at((h.x+h.width//2-left,h.y+h.height//2)))],check=True)
+            time.sleep(.5);grab("localized-return-"+r.name)
         _walk_click(*at((h.x+h.width//2-left,h.y+h.height//2)));time.sleep(.4);park()
         arrived=wait(label,lambda im:art_ready(im,dest),40)
         if trace:
@@ -295,7 +298,11 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
                 assert len(observed_gesture)>=2,("named gesture not visible",observed_gesture)
             result.update({"voice_source_matched":True,"caption_pixels":best,"caption_box":box,"gift_after_visible_dialogue":True})
             im,left=seek_world(center);assert w.slot(im,key.id) is not None
-            click((108,160));click(w.slot(im,key.id));click((center-left,door.y+door.height//2));park()
+            click((108,160));click(w.slot(im,key.id))
+            if model.classic_presentation:
+                subprocess.run(["xdotool","mousemove","--sync",*map(str,at((center-left,door.y+door.height//2)))],check=True)
+                time.sleep(.5);grab("localized-use-sentence")
+            click((center-left,door.y+door.height//2));park()
             # Record the actual open artwork before walking through, or while
             # the native authored transition automatically takes place.
             opened=None;arrived=None;deadline=time.monotonic()+18
@@ -366,3 +373,4 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
             (output/"completed.json").write_text(json.dumps(result,indent=2))
     pcm.unlink(missing_ok=True)
 if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]),*sys.argv[3:])
+

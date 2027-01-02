@@ -3,16 +3,19 @@ from dataclasses import replace
 from html import escape
 from hashlib import sha256
 from pathlib import Path
+import re
 from tempfile import mkdtemp
 
 from .localization import canonical_catalog_json, parse_catalog
 from .scumm_custom_verbs import action_label_key
 from .story_localization import put_action_label
 
-from .scumm_project import INTERACTION_SEQUENCE_CHOICES, canonical_json, parse_document
+from .scumm_project import INTERACTION_SEQUENCE_CHOICES, canonical_json, parse_document, RoomCue
 from .scumm_verb_presentation import (SCREEN_VERBS, CLASSIC_ACTION_NAMES, GERMAN_CLASSIC_ACTION_NAMES,
+                                     ClassicPresentation, CLASSIC_STYLE_SLOTS,
                                      classic_action_names, key_for_form, key_from_form)
-from .studio_sequences import remove_custom_verb, save_custom_verb, sequence_choices
+from .scumm_room_palette_actions import RoomColor
+from .studio_sequences import compose_story_project, remove_custom_verb, save_custom_verb, sequence_choices, remove_room_cue
 
 
 def build_custom_verb_controls(gr):
@@ -39,6 +42,44 @@ def build_custom_verb_controls(gr):
                                     value="Beschriftungen laden oder Vorlage wählen.",
                                     elem_id="studio-classic-status")
         classic_loaded = gr.State("")
+    with gr.Accordion("Spielweite Präsentation: Farben und Aktionswörter", open=False,
+                      elem_id="studio-classic-presentation"):
+        gr.Markdown("Stelle die gemeinsame Bedienleiste einmal ein. Alle Räume, auch neu "
+                    "angelegte, erhalten die Farben beim Betreten. Bewusste lokale "
+                    "Farbabläufe bleiben danach wirksam. Die Farben ändern native "
+                    "Palettenplätze; Grafiken, die dieselben Plätze nutzen, reagieren ebenfalls. "
+                    "Die Rückwegtexte gelten für automatisch erzeugte Story-Ausgänge; "
+                    "bestehende Sprachkataloge müssen nach einer Quelltextänderung aktualisiert werden.")
+        with gr.Row():
+            load_style = gr.Button("Gespeicherte Spielpräsentation laden", elem_id="studio-presentation-load")
+            german_words = gr.Button("Deutsche Aktionswörter", elem_id="studio-presentation-german")
+        with gr.Row():
+            word_with = gr.Textbox(label="Verbindungswort beim Benutzen", value="with",
+                                  elem_id="studio-presentation-with")
+            word_back = gr.Textbox(label="Automatischer Rückweg", value="back",
+                                  elem_id="studio-presentation-back")
+            word_description = gr.Textbox(label="Beschreibung des Rückwegs", value="Back to previous room.",
+                                         elem_id="studio-presentation-back-description")
+        shared_colors = gr.Checkbox(label="Gemeinsame Bedienleistenfarben verwenden", value=False,
+                                   elem_id="studio-presentation-colors-enabled")
+        with gr.Row():
+            style_room = gr.Dropdown(label="Vorhandene Farbvorlage eines Raums", choices=[],
+                                    elem_id="studio-presentation-source")
+            copy_style = gr.Button("Farben aus Raum laden", elem_id="studio-presentation-copy")
+        color_fields = {}
+        slot_labels = {0:"Hintergrund", 6:"Aktionstext", 7:"Deaktiviert", 11:"Hervorhebung", 15:"Aktionszeile"}
+        for row_slots in ((0,6,7), (11,15)):
+            with gr.Row():
+                for slot in row_slots:
+                    color_fields[slot] = gr.ColorPicker(label=slot_labels[slot], value="#000000",
+                                                       elem_id=f"studio-presentation-color-{slot}")
+        replace_duplicates = gr.Checkbox(label="Identische lokale Farbabläufe durch Projektvorgabe ersetzen",
+                                        value=False, elem_id="studio-presentation-replace-duplicates")
+        style_save = gr.Button("Spielpräsentation übernehmen", variant="primary",
+                               elem_id="studio-presentation-save")
+        style_report = gr.Textbox(label="Gespeicherte Spielpräsentation", interactive=False,
+                                  value="Gespeicherte Vorgaben laden.", elem_id="studio-presentation-status")
+        style_context = gr.State("")
     with gr.Group(elem_id="studio-custom-verbs"):
         gr.Markdown("### Eigene Spielaktionen\n"
                     "Eine zusätzliche Aktion anzeigen, zum Beispiel „Scannen“. "
@@ -119,7 +160,7 @@ def build_custom_verb_controls(gr):
                 '<g font-size="7" font-family="monospace">' + "".join(marks) + '</g>'
                 '<text x="202" y="26" fill="#818d9a" font-size="8">Inventarbereich</text></svg>')
 
-    def bind(native, action, sequence, translation_file):
+    def bind(native, action, sequence, translation_file, story, linked):
         classic_fields = list(names.values())
 
         def classic_context(raw):
@@ -156,6 +197,97 @@ def build_custom_verb_controls(gr):
                             [native], classic_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
         save_classic.click(store_classic, [native, classic_loaded, *classic_fields], [native, *classic_outputs],
                            concurrency_id="native-step-editor", concurrency_limit=1)
+        style_fields = [*color_fields.values()]
+
+        def room_profiles(doc):
+            # Reuse the existing pure local color cues; other room actions
+            # never become part of a global presentation.
+            return {room.name: next((cue for cue in doc.room_cues
+                if cue.room == room.name and cue.scope == "room" and cue.start_on_entry
+                and cue.steps and not cue.on_cancel and not cue.repeat_until_stopped
+                and all(isinstance(step, RoomColor) and step.index in CLASSIC_STYLE_SLOTS
+                        for step in cue.steps)), None) for room in doc.rooms}
+
+        def style_hex(colors, room):
+            values = {color.index: color.rgb for color in colors}
+            return tuple("#%02x%02x%02x" % (values.get(slot) or
+                         (room.palette[slot] if len(room.palette)>slot else (0,0,0)))
+                         for slot in color_fields)
+
+        def matching_cues(doc, colors):
+            return [cue for cue in doc.room_cues if cue == RoomCue(
+                cue.room, cue.id, cue.label, colors, start_on_entry=True)]
+
+        def load_presentation(raw):
+            context = classic_context(raw)
+            doc = parse_document(raw)
+            profile = doc.classic_presentation or ClassicPresentation()
+            choices = [(name, name) for name, cue in room_profiles(doc).items() if cue is not None]
+            return (profile.use_with, profile.return_label, profile.return_description,
+                    bool(profile.colors), gr.update(choices=choices, value=choices[0][1] if choices else None),
+                    *style_hex(profile.colors, doc.rooms[0]), False, context,
+                    "Gespeicherte Projektvorgaben geladen.")
+
+        def copy_presentation(raw, context, selected):
+            if classic_context(raw) != context:
+                raise gr.Error("Bitte die aktuelle Spielpräsentation erneut laden.")
+            doc = parse_document(raw)
+            cue = room_profiles(doc).get(selected)
+            if cue is None:
+                raise gr.Error("Bitte einen Raum mit vorhandener Farbvorlage wählen.")
+            room = next(room for room in doc.rooms if room.name == selected)
+            matches = len(matching_cues(doc, cue.steps))
+            return True, *style_hex(cue.steps, room), (
+                f"Raumfarben geladen; {matches} identische reine Farbabläufe können ersetzt werden. Noch nicht gespeichert.")
+
+        def store_presentation(raw, context, story_raw, is_linked,
+                               use_with, return_label, return_description, enabled, replace_existing, *values):
+            if classic_context(raw) != context:
+                raise gr.Error("Bitte die aktuelle Spielpräsentation erneut laden.")
+            try:
+                if enabled and any(not isinstance(value, str) or not re.fullmatch(r"#[a-fA-F0-9]{6}", value)
+                                   for value in values):
+                    raise ValueError("Bitte gültige gemeinsame Farben wählen.")
+                colors = tuple(RoomColor(slot, *bytes.fromhex(value[1:]))
+                               for slot,value in zip(color_fields,values)) if enabled else ()
+                profile = ClassicPresentation(use_with.strip(), return_label.strip(),
+                                              return_description.strip(), colors)
+                document = replace(parse_document(raw), classic_presentation=(
+                    profile if profile != ClassicPresentation() else None))
+                result = canonical_json(document)
+                removed = []
+                if replace_existing:
+                    if not colors:
+                        raise ValueError("Zum Ersetzen von Raumfarben zuerst gemeinsame Farben aktivieren.")
+                    for cue in matching_cues(document, colors):
+                        # Existing reference validation prevents removing a
+                        # named routine that another gameplay action needs.
+                        result = remove_room_cue(result, cue.room, cue.id)
+                        removed.append(cue.room)
+                if is_linked:
+                    result = compose_story_project(story_raw, result)
+            except (ValueError,TypeError,AttributeError) as error:
+                raise gr.Error(str(error)) from error
+            return result, classic_context(result), (
+                (f"Projektvorgaben gespeichert. {len(removed)} identische lokale Farbabläufe ersetzt: " +
+                 ", ".join(removed) if removed else "Projektvorgaben gespeichert. Lokale Farbabläufe unverändert.")
+                + " Übrige Ressourcen unverändert.")
+
+        style_outputs = [word_with, word_back, word_description, shared_colors, style_room,
+                         *style_fields, replace_duplicates, style_context, style_report]
+        load_style.click(load_presentation, [native], style_outputs,
+                         concurrency_id="native-step-editor", concurrency_limit=1)
+        german_words.click(lambda: ("mit", "Zurueck", "Zurueck zum vorigen Raum."),
+                           None, [word_with, word_back, word_description],
+                           concurrency_id="native-step-editor", concurrency_limit=1)
+        copy_style.click(copy_presentation, [native, style_context, style_room],
+                         [shared_colors, *style_fields, style_report],
+                         concurrency_id="native-step-editor", concurrency_limit=1)
+        style_save.click(store_presentation, [native, style_context, story, linked,
+                         word_with, word_back, word_description, shared_colors, replace_duplicates, *style_fields],
+                         [native, style_context, style_report],
+                         concurrency_id="native-step-editor", concurrency_limit=1)
+
         def read_catalog(path):
             return parse_catalog(Path(path).read_text(encoding="utf-8")) if path else None
 

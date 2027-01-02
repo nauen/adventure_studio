@@ -21,7 +21,7 @@ def build_scene_artwork(gr):
             detach=gr.Button("Bildfreigabe aufheben (Kulisse bleibt)", interactive=False, elem_id="scene-image-detach")
         source = gr.File(label="Original-PNG für einen neuen Raum (optional)", file_types=[".png"], type="filepath", elem_id="scene-artwork-source")
         height = gr.Number(label="Höhe des sichtbaren Spielbilds", value=144, precision=0, elem_id="scene-artwork-height")
-        inherit = gr.Checkbox(label="Bedienleisten-Farbvorlage des kompatiblen Raums übernehmen (neue Kulisse)", value=True, elem_id="scene-artwork-ui-colors")
+        inherit = gr.Checkbox(label="Ohne gemeinsame Projektfarben: Bedienleisten-Farbvorlage des kompatiblen Raums übernehmen", value=True, elem_id="scene-artwork-ui-colors")
         objects = gr.Dropdown(label="Klickobjekte aus bemaltem Hintergrund", multiselect=True, choices=[], elem_id="scene-artwork-objects")
         review = gr.Button("Kulisse und Klickbereiche prüfen", elem_id="scene-artwork-review")
         preview = gr.Image(format="png", interactive=False, label="Vorschau", elem_id="scene-artwork-preview")

@@ -139,7 +139,7 @@ def room_exit_layout(story: Story, scene_id: str, *, preview: bool = False, room
                             for ox, oy in occupied)]
     if len(outgoing) > len(positions) and not preview:
         raise ValueError("Automatic passage placement exhausted the visible room area; author explicit positions")
-    return tuple((p, "the exit" if p.requires and p in primary else p.title,
+    return tuple((p, p.target_label or ("the exit" if p.requires and p in primary else p.title),
                   positions[index] if index < len(positions) else (width, 100))
                  for index, p in enumerate(outgoing))
 

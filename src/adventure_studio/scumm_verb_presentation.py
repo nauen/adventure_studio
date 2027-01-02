@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import re
 
 from .scumm_room_notice import RoomNoticeStep, room_notice_literal
+from .scumm_room_palette_actions import RoomColor
 
 
 VERB_PRESENTATION_KIND = "Spielverb beschriften oder Taste ändern"
@@ -28,6 +29,45 @@ GERMAN_CLASSIC_ACTION_NAMES = {
     "Open": "Auf", "LookAt": "Schau", "Push": "Drueck", "Close": "Zu",
     "TalkTo": "Rede", "Pull": "Zieh",
 }
+
+
+# Shared by the native Road menu and the existing room-color workflow.
+CLASSIC_STYLE_SLOTS = (0, 6, 7, 11, 15)
+
+
+@dataclass(frozen=True)
+class ClassicPresentation:
+    use_with: str = "with"
+    return_label: str = "back"
+    return_description: str = "Back to previous room."
+    colors: tuple[RoomColor, ...] = ()
+
+    def __post_init__(self):
+        for value in (self.use_with, self.return_label, self.return_description):
+            if (not isinstance(value, str) or not value.strip()
+                    or any(not 32 <= ord(ch) < 127 for ch in value)):
+                raise ValueError("Spieltexte der klassischen Bedienung benötigen druckbare ASCII-Zeichen.")
+            from .scumm_assets import _scumm_string
+            _scumm_string(value)
+        if (not isinstance(self.colors, tuple)
+                or any(not isinstance(color, RoomColor) or color.index not in CLASSIC_STYLE_SLOTS
+                       for color in self.colors)
+                or len({color.index for color in self.colors}) != len(self.colors)):
+            raise ValueError("Bitte eindeutige Farbwerte der klassischen Bedienleiste wählen.")
+
+
+def decode_classic_presentation(data):
+    if data is None:
+        return None
+    if not isinstance(data, dict) or set(data) != {"use_with", "return_label", "return_description", "colors"}:
+        raise ValueError("Ungültige Spielpräsentation.")
+    colors = data["colors"]
+    if (not isinstance(colors, list)
+            or any(not isinstance(color, dict) or set(color) != {"index", "red", "green", "blue"}
+                   for color in colors)):
+        raise ValueError("Ungültige gemeinsame Bedienleistenfarben.")
+    return ClassicPresentation(data["use_with"], data["return_label"], data["return_description"],
+                               tuple(RoomColor(**color) for color in colors))
 
 
 def validate_classic_action_labels(labels):

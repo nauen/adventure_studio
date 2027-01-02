@@ -489,10 +489,10 @@ def make_app():
     def puzzle_editor(raw, puzzle_id):
         title, key, carried = puzzle_fields(raw, puzzle_id)
         puzzle = next((p for p in parse_story_document(raw).puzzles if p.id == puzzle_id), None)
-        local = puzzle is not None and puzzle.opens_scene_id is None
+        available = puzzle is not None
         return (title, gr.update(**key), gr.update(**carried),
-                gr.update(value=puzzle.target_label or "" if local else "",visible=local),
-                gr.update(value=puzzle.target_description or "" if local else "",visible=local))
+                gr.update(value=puzzle.target_label or "" if available else "",visible=available),
+                gr.update(value=puzzle.target_description or "" if available else "",visible=available))
 
     def puzzle_carried_choices(raw, key, carried):
         return gr.update(
@@ -1520,15 +1520,17 @@ def make_app():
             inventory_layout_report = gr.Markdown("Öffne zuerst ein Studio-Projekt.",
                                                   elem_id="inventory-layout-report")
         with gr.Tab("Rätsel"):
-            puzzle_select = gr.Dropdown(label="Rätsel")
+            puzzle_select = gr.Dropdown(label="Rätsel", elem_id="story-puzzle-select")
             puzzle_title = gr.Textbox(label="Rätseltitel")
             puzzle_key = gr.Dropdown(label="Gegenstand zum Benutzen", elem_id="story-puzzle-key",
                                      info="Diesen Gegenstand wählt die Spielfigur für die Aktion.")
             puzzle_items = gr.Dropdown(label="Weitere Gegenstände im Inventar", multiselect=True,
                                        elem_id="story-puzzle-carried",
                                        info="Diese Gegenstände muss sie nur dabeihaben.")
-            puzzle_target_name = gr.Textbox(label="Objektname", info="Leer: Rätseltitel verwenden.", visible=False)
-            puzzle_target_description = gr.Textbox(label="Objektbeschreibung", info="Leer: Rätseltitel verwenden.", visible=False)
+            puzzle_target_name = gr.Textbox(label="Objektname", info="Kurzer Name für die Aktionszeile; leer: automatisch.", visible=False,
+                                           elem_id="story-puzzle-target-name")
+            puzzle_target_description = gr.Textbox(label="Objektbeschreibung", info="Leer: Rätseltitel verwenden.", visible=False,
+                                                  elem_id="story-puzzle-target-description")
             save_puzzle = gr.Button("Rätseländerung prüfen")
             with gr.Accordion("Neuen Gegenstand als Rätselbelohnung anlegen", open=False, elem_id="story-puzzle-reward"):
                 gr.Markdown("Wähle oben das Quellrätsel. Die Spielfigur erhält den neuen Inventargegenstand erst nach seiner Lösung. "
@@ -3527,7 +3529,7 @@ def make_app():
                              [native_state, *verb_icon_fields],
                              concurrency_id="native-step-editor", concurrency_limit=1)
 
-        bind_custom_verbs(native_state, native_verb, native_sequence, native_translation_file)
+        bind_custom_verbs(native_state, native_verb, native_sequence, native_translation_file, state, native_linked)
         load_language_editor, language_editor_outputs = bind_language_editor(
             state, native_state, native_linked, native_translation_file, language_expansion, language_expansion_owner)
 

@@ -1321,19 +1321,47 @@ Die Prüfung belegt den normalen Weg zur verwendeten Qualität, nicht
 dass ein unabhängiger Autor ohne Anleitung gleich schnell arbeitet.
 Vier gestaltete Kapitel sind nicht bereits vier kommerzielle Vollspiele.
 
-**Nächstes zusammenhängendes Paket – einheitliche Spielpräsentation
-ohne erneute manuelle Einrichtung pro Raum.** In #1081 musste beim
-neuen Wettersteg die gewählte Spielleiste in fünf getrennten Schritten
-nachgetragen werden; sichtbare automatisch erzeugte Rückweg-/Aktionswörter
-waren teilweise Englisch in einem deutschen Spiel. Zuerst vorhandenen
-normalen Studio-Weg prüfen. Falls er fehlt, eine gemeinsame
-Projektvorgabe für Spielsprache und Präsentation in den normalen
-Autorenablauf integrieren; vorhandene gemalte Räume, bewusst abweichende
-Raumgestaltung und Rätsel bewahren. Abnahme an der tatsächlichen
-Sternzeichen-Erweiterung (einmal festlegen, neue Räume passend
-übernehmen, verständliche Aktionszeile und Rückwege, Save/Reopen,
-bytegleicher Mobil-Export und vollständiger nativer Spielweg).
-Keine isolierten Farb-/Textvarianten als weitere Pakete.
+**Abgenommen: gemeinsame Spielpräsentation im normalen Studio (#1083).**
+Im tatsächlichen Sternzeichen werden die fünf nativen Bedienleistenfarben einmal
+aus einer gewählten vorhandenen Farbvorlage übernommen und beim Betreten
+jedes Raums angewendet, auch bei einer neuen Story-Szene. Die vier
+identischen reinen lokalen Farbabläufe wurden mit ausdrücklicher Auswahl
+durch die gemeinsame Vorgabe ersetzt. Abweichende lokale Abläufe können
+die Vorgabe weiterhin ändern. Die deutschen Wörter der Aktionszeile
+und automatisch erzeugte Rückwegtexte sind im selben Projekt editierbar;
+Objektnamen und Beschreibungen von Vorwärtspassagen sind im regulären
+Rätsel-Editor von ihrer Erfolgsmeldung getrennt. Damit steht tatsächlich
+„Nutze Kurbel mit Kuppeltuer“ statt der Erfolgsmeldung in der Aktionszeile.
+Alle übrigen Raumgrafiken, Klickziele, Rätsel, Actors, Stimmen, Musik und
+Abläufe blieben unverändert. Vier ältere Originalprojekte ohne diese
+ausdrücklich gewählte neue Vorgabe lassen sich ohne Änderung bytegleich
+speichern. [Modell-, Browser- und komplette native Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53236865753)
+auf `b3d0c9613ab2a217187870fa5a809010053ce9b1`: drei echte Portalnamen bearbeitet,
+die vier redundanten Farbcues entfernt, normal gespeichert und mobil
+wieder geöffnet; Desktop-/Mobil-ZIPs bytegleich. Vollständiger Spielweg
+in unverändertem ScummVM, originale Figuren und Töne und gemaltes
+Wetterrätsel, sichtbare deutsche Aktionszeilen und Rückwege.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53236865753/artifacts/18441216391)
+· [Studio- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53236865753/artifacts/18440388775).
+Projekt-SHA256 `5306bad5577e15bac85a308a4ad15e0bf862f5b9837b062571472c90beeb2287`;
+Spiel-ZIP-SHA256 `4acc9f7d570d237b52a0f4682f1b99c888bbbf6503cc339d90f235c3d9fa12ba`.
+Diese jüngere individuelle Sternzeichen-Fassung ist nicht bereits Teil
+der abgenommenen gemeinsamen #1082-Distribution.
+
+**Nächstes zusammenhängendes Paket – Bildauftrag im normalen Studio
+ausführen und geprüft übernehmen.** Der vorhandene reguläre Bildauftrag
+und die geprüfte Freigabe funktionieren; für die Originalgrafiken mussten
+Autoren den Auftrag bisher aus dem Studio kopieren und das erzeugte PNG
+wieder separat hochladen. Der vorhandene optionale Text-KI-Anbieter kann
+aus dem normalen Studio ausdrücklich aufgerufen werden. Prüfen und,
+sofern möglich, denselben kontrollierten Ablauf für Original-Raumgrafik
+und geeignete Objektbilder anbieten: explizite Anfrage mit klarer
+Herkunft/gegebenenfalls Kosten, Bildvorschau, native Aufbereitung,
+geprüfte Übernahme, Projekt-Roundtrip und konkretes spielbares Original.
+Manueller Original-PNG-Import bleibt nutzbar; keine automatische
+Übernahme oder Anbieterkosten/Übertragung ohne ausdrücklich gewählten
+Auftrag. Eine nachgewiesene lokale Schnittstellen-/Editorabnahme ist
+kein ungeprüfter Liveanbieter-Nachweis. Nicht jede Bildvariante prüfen.
 
 ### Offen
 

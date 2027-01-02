@@ -1214,7 +1214,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                        authored_arrival: bool = False, use_source_ids=(),
                        combination_bindings=None, traversed_passages=frozenset(),
                        runtime_object_names=None, object_arrival: bool = False, shared_route_aliases=None,
-                       initial_class_symbols=None, recipe_probe=None, bound_dialogue_actors=None) -> str:
+                       initial_class_symbols=None, recipe_probe=None, bound_dialogue_actors=None,
+                       classic_presentation=None) -> str:
     shared_route_aliases = shared_route_aliases or {}
     # Assets still belong to the physical resource, even while the actor
     # and room scripts use a logical room number.
@@ -1648,7 +1649,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                     or any(hotspot.id in (rule.first_id, rule.second_id)
                            for _, _, rule in bindings)):
                 parts.extend(["        case Preposition:\n",
-                              '            sntcPrepo[0] = "with";\n',
+                              '            sntcPrepo[0] = ' + (_scumm_string(classic_presentation.use_with)
+                                  if classic_presentation is not None else '"with"') + ';\n',
                               "            return;\n"])
             if hotspot.id not in rewards:
                 parts.extend(["        case PickUp:\n", f"            pickupObject(objA,{asset_room});\n",
@@ -1761,6 +1763,8 @@ def scummc_room_source(room: RoomAsset, catalog=None,
                            *("    " + line for line in entry_placement), "        }\n"]
     parts.extend([
         "    local script entry() {\n",
+        *((f"        setRoomColor({c.red},{c.green},{c.blue},{c.index});\n"
+          for c in classic_presentation.colors) if classic_presentation is not None else ()),
         "        setCurrentActor(VAR_EGO);\n",
         # putActorAt adjusts coordinates immediately using the current box mode.
         "        setActorFollowBoxes();\n" if room.walkboxes else "        setActorIgnoreBoxes();\n",
@@ -1813,13 +1817,14 @@ def write_room_sources(room: RoomAsset, directory: Path, *, authored_arrival: bo
                        use_source_ids=(), inventory_icon_pixels: dict[str, bytes] | None = None,
                        combination_bindings=None, traversed_passages=frozenset(),
                        verb_icon_ids=frozenset(), object_arrival: bool = False, shared_route_aliases=None,
-                       initial_class_symbols=None) -> tuple[Path, Path]:
+                       initial_class_symbols=None, classic_presentation=None) -> tuple[Path, Path]:
     """Write independent ScummC room inputs, never claim a linked game."""
     binary = indexed_bmp(room)
     source = scummc_room_source(room, authored_arrival=authored_arrival, use_source_ids=use_source_ids,
                                 combination_bindings=combination_bindings,
                                 traversed_passages=traversed_passages, object_arrival=object_arrival,
-                                shared_route_aliases=shared_route_aliases, initial_class_symbols=initial_class_symbols)
+                                shared_route_aliases=shared_route_aliases, initial_class_symbols=initial_class_symbols,
+                                classic_presentation=classic_presentation)
     directory.mkdir(parents=True, exist_ok=True)
     bmp = directory / f"{room.name}.bmp"
     scc = directory / f"{room.name}.scc"
@@ -2006,7 +2011,8 @@ def _align_inventory_icon_palettes(rooms: tuple[RoomAsset, ...]) -> tuple[tuple[
 
 
 def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
-                       *, endings: tuple[dict, ...] = (), verb_icon_ids=frozenset(), shared_route_aliases=None) -> tuple[tuple[Path, Path], ...]:
+                       *, endings: tuple[dict, ...] = (), verb_icon_ids=frozenset(), shared_route_aliases=None,
+                       classic_presentation=None) -> tuple[tuple[Path, Path], ...]:
     """Validate all destinations before writing any linked-room source files."""
     validate_project_room_count(len(rooms))
     names = [room.name for room in rooms]
@@ -2042,7 +2048,8 @@ def write_game_sources(rooms: tuple[RoomAsset, ...], directory: Path,
                                         combination_bindings=room_combination_bindings(room.name, rooms),
                                         traversed_passages=traversed_passages,
                                         object_arrival=room.name in native_arrivals, shared_route_aliases=shared_route_aliases,
-                                        initial_class_symbols=initial_class_symbols)
+                                        initial_class_symbols=initial_class_symbols,
+                                        classic_presentation=classic_presentation)
                       for room in rooms)
     inventory = {(room.name, hotspot.id): (room, hotspot)
                  for room in rooms for hotspot in room.hotspots if hotspot.pickup}

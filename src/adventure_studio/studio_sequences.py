@@ -4489,7 +4489,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     # native artwork, so moving a finale cannot implicitly resize its rooms.
     room_widths = {room.name: room.geometry.room_width for room in native.rooms
                    if room.authored_background}
-    project = compile_story_to_scumm(story_without_bound_scene_assets(story), room_widths=room_widths)
+    project = compile_story_to_scumm(story_without_bound_scene_assets(story), room_widths=room_widths,
+                                     classic_presentation=native.classic_presentation)
     music_by_room = {room.name: room.music_id for room in native.rooms}
     native_by_room = {room.name: room for room in native.rooms}
     story_items = {(item.scene_id, item.id) for item in story.items if item.role != "crafted"}
@@ -4559,6 +4560,8 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
     # common, non-animated slot when the generated palette cannot be appended.
     dynamic = ({i for r in native.rooms for c in r.palette_cycles for i in range(c.first,c.last+1)}
                | {i for r in native.rooms for p in r.palette_sets for i,_ in p.changes} | {0,255})
+    if native.classic_presentation is not None:
+        dynamic.update(color.index for color in native.classic_presentation.colors)
     for steps in (*(seq.steps for seq in native.interaction_sequences),
                   *((*cue.steps, *cue.on_cancel) for cue in native.room_cues)):
         for action in walk_cue_actions(steps):

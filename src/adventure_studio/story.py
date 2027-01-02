@@ -191,8 +191,8 @@ def validate_story(story: Story) -> None:
                 raise ValueError(f"Invalid or duplicate legacy route identity: {puzzle.id}")
             legacy_routes.add(puzzle.legacy_route_index)
         for text in (puzzle.target_label, puzzle.target_description):
-            if text is not None and (puzzle.opens_scene_id is not None or not isinstance(text,str) or not text.strip()):
-                raise ValueError(f"Invalid local puzzle target text: {puzzle.id}")
+            if text is not None and (not isinstance(text,str) or not text.strip()):
+                raise ValueError(f"Invalid puzzle target text: {puzzle.id}")
         if puzzle.scene_id not in scenes:
             raise ValueError(f"Unknown puzzle scene: {puzzle.scene_id}")
         if puzzle.opens_scene_id is not None and puzzle.opens_scene_id not in scenes:
