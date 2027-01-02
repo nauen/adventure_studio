@@ -1,0 +1,9 @@
+{
+  "operations": [
+    {"op":"put","kind":"scene","entity":{"id":"MeridianChamber","chapter_id":"Observatorium","title":"Meridiankammer","description":"Vaters verborgene Meridiankammer über dem Kartenarchiv. Historisches Bergobservatorium: goldener Messing-Meridianring, gewölbte Fenster mit violetter Sturmnacht, linke steinerne Treppe führt zurück zum Kartenarchiv. Rechts liegt auf einem burgunderroten Samttablett eine freie Stelle für Vaters separat gezeichnetes Polaris-Okular. Freier begehbarer Vordergrund, keine eingebrannten Figuren oder Texte."}},
+    {"op":"put","kind":"puzzle","entity":{"id":"MeridianRoute","title":"Das Sternrad dreht sich. Hinter dem Schrank liegt der Weg zur Meridiankammer.","scene_id":"ChartArchive","requires":["ItemCrank"],"opens_scene_id":"MeridianChamber","target_label":"Meridianschrank","target_description":"Das Sternrad am Schrank hat eine Kurbelaufnahme. Vater muss dahinter etwas aufbewahrt haben."}},
+    {"op":"put","kind":"item","entity":{"id":"ItemPolarisLens","name":"Polaris-Okular","description":"Vaters Messingokular mit violettem Glas. Es bündelt das schwache Licht des Kometen im Teleskop.","scene_id":"MeridianChamber","role":"pickup"}},
+    {"op":"put","kind":"placement","entity":{"item_id":"ItemPolarisLens","x":496,"y":96}},
+    {"op":"put","kind":"puzzle","entity":{"id":"AimTelescope","scene_id":"Kuppel","requires":["ItemStarDisc","ItemCalibration","ItemPolarisLens"],"opens_scene_id":null,"target_label":"Teleskop","target_description":"Das Teleskop braucht Vaters Sternscheibe, Jonas' Windkorrektur und das Polaris-Okular aus der Meridiankammer.","title":"Da ist er! Der Komet zieht ueber dem Tal vorbei. Vaters Beobachtung ist vollendet."}}
+  ]
+}
