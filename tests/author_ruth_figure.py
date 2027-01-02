@@ -69,7 +69,7 @@ def author(source,assets,out,calls,resume=None):
                 hashes={"ruth-story.studio.json":"cd0abd8da9f7d10e349a55a416e231b413aa6cf4ec2698212c87b8a945ffd528",
                         "provider-draft-not-applied.studio.json":"cd0abd8da9f7d10e349a55a416e231b413aa6cf4ec2698212c87b8a945ffd528",
                         "ruth-original-figure.studio.json":"8f4cba490896179618af31dcf658ee6217ccd39914107f8b99617dc3027500eb",
-                        "ruth-actor-position.studio.json":"70210c60cb0c296354a8acaa6fc8385e374d2d90d6abc6885610c1a7f88273c5"}
+                        "ruth-actor-position.studio.json":"870befa359d620146e49b400e63870c6de07385a24391c58eb7e1b08e9641e00"}
                 for name,digest in hashes.items():
                     assert sha256((resume/name).read_bytes()).hexdigest()==digest,name
                 story,raw=new_story,new_raw
@@ -82,12 +82,12 @@ def author(source,assets,out,calls,resume=None):
                 want=prepare_hero_sheet(raw,COSTUME,walk,talk,30,44,create_new=True,gesture_column=True,actor_id=ACTOR,
                                         source_sheets=(("walk",wo),("speech",so)))
                 assert (resume/"ruth-original-figure.studio.json").read_text()==canonical_studio_project(story,want.project)
-                raw=move_actor(want.project,ACTOR,M,292,132,"W")
+                raw=set_actor_talk_target(move_actor(want.project,ACTOR,M,292,132,"W"),ACTOR,M,"Ruth")
                 path=resume/"ruth-actor-position.studio.json"
                 assert path.read_text()==canonical_studio_project(story,raw)
                 for name in (*hashes,"ruth-native-bewegung.png","provider-calls.jsonl"):
                     (out/name).write_bytes((resume/name).read_bytes())
-                print("Verified exact saved Studio provider/figure/placement checkpoints from 53245154448",flush=True)
+                print("Verified exact saved Studio provider/figure/placement/dialogue checkpoints from 53246185157",flush=True)
             else:
                 open_project(source)
                 select_studio_tab(p,"KI-Story-Regie")
@@ -147,20 +147,22 @@ def author(source,assets,out,calls,resume=None):
                 click("native-placement-save");expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
                 raw=move_actor(raw,ACTOR,M,292,132,"W")
                 save("ruth-placement-only")
-            # A fresh load avoids selecting a dialog against the prior actor-placement refresh
-            # and gives this distinct edit its own post-click completion status.
-            open_project(path);select_studio_tab(p,"Native Interaktionsabläufe");room(M)
-            select(p,"native-hotspot","Ruth");select(p,"native-action-actor",ACTOR)
-            expect(field("native-project-report")).not_to_have_value("Actor-/Costume-Daten geändert und validiert")
-            click("native-actor-talk-save");expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
-            raw=set_actor_talk_target(raw,ACTOR,M,"Ruth")
-            save("ruth-actor-position")
+                # A fresh load avoids selecting a dialog against the prior actor-placement refresh
+                # and gives this distinct edit its own post-click completion status.
+                open_project(path);select_studio_tab(p,"Native Interaktionsabläufe");room(M)
+                select(p,"native-hotspot","Ruth");select(p,"native-action-actor",ACTOR)
+                expect(field("native-project-report")).not_to_have_value("Actor-/Costume-Daten geändert und validiert")
+                click("native-actor-talk-save");expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
+                raw=set_actor_talk_target(raw,ACTOR,M,"Ruth")
+                save("ruth-actor-position")
             open_project(path);select_studio_tab(p,"Native Interaktionsabläufe");room(M)
             panel=p.locator("#room-cue-editor")
             panel.get_by_role("button",name="Neuer Ablauf",exact=True).click()
+            expect(field("room-cue-status")).to_have_value("Neuer Ablauf bereit.")
             expect(field("room-cue-name")).to_have_value("")
             fill("room-cue-name","Ruth tritt aus dem Instrumentengang")
             p.locator("#room-cue-trigger").get_by_role("radio",name="Beim Betreten").check()
+            expect(field("room-cue-name")).to_have_value("Ruth tritt aus dem Instrumentengang")
             click("room-cue-save");expect(field("room-cue-status")).to_have_value("Hintergrundablauf gespeichert.")
             raw,cid=save_room_cue(raw,M,None,"Ruth tritt aus dem Instrumentengang",start_on_entry=True)
             select(p,"room-cue-action","Actor laufen lassen")

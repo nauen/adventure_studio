@@ -48,7 +48,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: Ruth Figureneditor und native Spielbelege
-          run-id: 53245154448
+          run-id: 53246185157
           github-token: ${{ github.token }}
           path: /tmp/ruth-checkpoint
       - name: Start the normal Studio with a local provider boundary probe (no live key)

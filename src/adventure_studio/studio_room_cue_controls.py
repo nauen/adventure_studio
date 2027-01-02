@@ -351,9 +351,9 @@ def build_room_cue_controls(gr):
         def clear_cue(raw, selected_room, selected_section):
             picker, _, *details = view(raw, selected_room, None, selected_section, None,
                                        None, activate=True)
-            return picker, "", *details
+            return picker, "", *details, "Neuer Ablauf bereit."
 
-        clear.click(clear_cue, [native, room, section], outputs, show_progress="hidden",
+        clear.click(clear_cue, [native, room, section], [*outputs, status], show_progress="hidden",
                     concurrency_id="room-cue-editor", concurrency_limit=1)
 
         def scope_actions(mode, current, part, repeats, until_stopped, inline_departure):
@@ -762,3 +762,4 @@ def build_room_cue_controls(gr):
                          show_progress="hidden")
 
     return bind
+
