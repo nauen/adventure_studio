@@ -229,8 +229,17 @@ def play(archive,output,skip,checkpoint=None,prior_window=False):
         before=clear_text(identity+"-before",room);assert w.object_state(before,identity,1)
         click((68,160));click(w.target(identity));park()
         carried.append(identity)
-        wait(identity+"-owned",lambda im:w.in_room(im,room) and inventory(im) and w.object_state(im,identity,0))
-        show_text(identity+"-pickup",room);clear_text(identity+"-pickup-done",room)
+        if revised and identity=="Tool":
+            # The enlarged actor stands in front of the former tool footprint.
+            # Prove the exact inventory pixels and pickup caption first,
+            # then walk away before inspecting the now empty painted surface.
+            wait(identity+"-owned",lambda im:w.in_room(im,room) and inventory(im))
+            show_text(identity+"-pickup",room);clear_text(identity+"-pickup-done",room)
+            _walk_click(*at((100,141)));park()
+            wait(identity+"-origin-empty",lambda im:w.in_room(im,room) and inventory(im) and w.object_state(im,identity,0))
+        else:
+            wait(identity+"-owned",lambda im:w.in_room(im,room) and inventory(im) and w.object_state(im,identity,0))
+            show_text(identity+"-pickup",room);clear_text(identity+"-pickup-done",room)
     def use(item,identity,room,label):
         im=clear_text(label+"-ready",room);point=w.slot(im,item);assert point,item
         click((108,160));click(point);click(w.target(identity));park()

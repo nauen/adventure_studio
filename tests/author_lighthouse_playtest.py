@@ -18,7 +18,7 @@ from adventure_studio.studio_full_object_artwork import prepare_full_object_artw
 from adventure_studio.studio_object_asset import bind_object_images
 from adventure_studio.studio_painted_palette_cycle import prepare_painted_cycle
 from adventure_studio.studio_scene_asset import approve_scene_image_edit
-from gradio_browser_lighthouse import click_image_pixel,visible_preview,await_walkbox_selection
+from gradio_browser_lighthouse import visible_preview,await_walkbox_selection
 from author_lighthouse_chapter import select
 from gradio_browser_v6_costume_preload import download
 from studio_browser_tabs import select_studio_tab
@@ -89,13 +89,26 @@ def author(source,assets,out):
             assert parse_document(rr)==parse_document(compose_story_project(story,raw)),name
             raw=rr
             print('Ordinary Studio checkpoint:',name,sha256(path.read_bytes()).hexdigest(),flush=True)
+        def ready_room_image(id_,name,previous_src=None):
+            # An updated src is not yet a decoded PNG. Wait for the full native
+            # dimensions, including the 640-pixel rooms, before reviewing it.
+            geometry=next(r.geometry for r in parse_document(raw).rooms if r.name==name)
+            view=visible_preview(p,id_)
+            p.wait_for_function('''([id,width,height,old]) => {
+                const img=document.querySelector('#'+id+' img');
+                return !!img && img.complete && img.naturalWidth===width && img.naturalHeight===height
+                       && (!old || img.getAttribute('src')!==old);
+            }''',arg=[id_,geometry.room_width,geometry.room_height,previous_src])
+            return view
         def point(name,obj,pt):
             nonlocal raw
             room(name);select(p,'native-hotspot',obj);select(p,'native-object-walk-image','Bild 1')
-            view=visible_preview(p,'native-object-walk-preview')
-            width=next(r.geometry.room_width for r in parse_document(raw).rooms if r.name==name)
-            p.wait_for_function("(width) => document.querySelector('#native-object-walk-preview img')?.naturalWidth === width",arg=width)
-            click_image_pixel(p,view,*pt)
+            h=next(h for r in parse_document(raw).rooms if r.name==name for h in r.hotspots if h.id==obj)
+            dx,dy=h.image_walk_offset(1)
+            expect(field('native-object-walk-point')).to_have_value(f'Bild 1: {h.x+dx}, {h.y+dy}')
+            ready_room_image('native-object-walk-preview',name)
+            fill('native-object-walk-x',pt[0]);fill('native-object-walk-y',pt[1]);click('native-object-walk-exact')
+            expect(field('native-project-report')).to_have_value('Anlaufpunkt übernommen.')
             expect(field('native-object-walk-point')).to_have_value(f'Bild 1: {pt[0]}, {pt[1]}')
             click('native-object-walk-all')
             expect(field('native-project-report')).to_have_value('Anlaufpunkt für alle Bildzustände übernommen.')
@@ -144,18 +157,21 @@ def author(source,assets,out):
             accordion('native-painted-cycle','native-painted-cycle-load');click('native-painted-cycle-load')
             expect(field('native-painted-cycle-status')).to_have_value(re.compile('Umriss anklicken'))
             select(p,'native-painted-cycle-existing','Brandung')
+            expect(field('native-painted-cycle-name')).to_have_value('Brandung')
+            expect(field('native-painted-cycle-period')).to_have_value('7')
+            expect(field('native-painted-cycle-phases')).to_have_value('8')
+            expect(field('native-workspace-context')).to_have_value('Harbor')
+            art=ready_room_image('native-painted-cycle-view','Harbor')
+            def exact_paint(x,y):
+                previous_src=art.get_attribute('src');assert previous_src
+                fill('native-painted-cycle-x',x);fill('native-painted-cycle-y',y);click('native-painted-cycle-exact')
+                ready_room_image('native-painted-cycle-view','Harbor',previous_src)
             p.locator('#native-painted-cycle-mode').get_by_role('radio',name='Umriss markieren').check()
-            art=visible_preview(p,'native-painted-cycle-view')
-            # The accepted #1053 browser test waits for every painted selection
-            # to appear in the rendered image before issuing the next click.
-            for x,y in SEA:
-                previous_src=art.get_attribute('src')
-                click_image_pixel(p,art,x,y)
-                expect(art).not_to_have_attribute('src',previous_src)
+            # The precision fields are the ordinary Studio alternative to
+            # clicking a responsive image during its asynchronous redraw.
+            for x,y in SEA:exact_paint(x,y)
             p.locator('#native-painted-cycle-mode').get_by_role('radio',name='Farbton aufnehmen').check()
-            previous_src=art.get_attribute('src')
-            click_image_pixel(p,art,435,100)
-            expect(art).not_to_have_attribute('src',previous_src)
+            exact_paint(435,100)
             for id_,v in [('native-painted-cycle-tolerance',44),('native-painted-cycle-contrast',12)]:
                 number=p.locator('#'+id_+' input[type=number]')
                 number.fill(str(v));number.press('Tab')

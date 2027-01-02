@@ -7,6 +7,7 @@ on:
       - 'tests/author_professor_feedback.py'
       - 'tests/verify_accepted_professor.py'
       - 'tests/author_sternzeichen_feedback.py'
+      - 'tests/verify_accepted_sternzeichen.py'
       - 'tests/author_lighthouse_playtest.py'
       - 'tests/play_professor_chapter.py'
       - 'tests/play_sternzeichen_expansion.py'
@@ -88,12 +89,12 @@ jobs:
           run-id: 53309161940
           github-token: ${{ github.token }}
           path: /tmp/accepted-professor
-      - name: Retrieve exact latest Sternzeichen browser checkpoint
+      - name: Retrieve complete prior ordinary Sternzeichen authoring and native export
         if: ${{ matrix.id == 'Sternzeichen' && (github.event_name != 'workflow_dispatch' || !inputs.full_authoring) }}
         uses: actions/download-artifact@v4
         with:
           name: Spielerfeedback Belege Sternzeichen
-          run-id: 53309161940
+          run-id: 53311266288
           github-token: ${{ github.token }}
           path: /tmp/previous-stern
       - name: Start normal Studio
@@ -136,8 +137,11 @@ jobs:
                 python tests/author_professor_feedback.py "$source" /tmp/player-feedback examples/professor_chapter/playtest_audio/audio "$MODELS"
               fi;;
             Sternzeichen)
-              if [ -f /tmp/previous-stern/04-naechster-schritt.studio.json ]; then resume=(/tmp/previous-stern/04-naechster-schritt.studio.json); fi
-              python tests/author_sternzeichen_feedback.py "$source" /tmp/player-feedback "${resume[@]}";;
+              if [ -f /tmp/previous-stern/das-letzte-sternzeichen.studio.json ]; then
+                python tests/verify_accepted_sternzeichen.py /tmp/previous-stern/das-letzte-sternzeichen.studio.json /tmp/previous-stern/das-letzte-sternzeichen.zip /tmp/previous-stern/sternzeichen-feedback-evidence.json /tmp/player-feedback
+              else
+                python tests/author_sternzeichen_feedback.py "$source" /tmp/player-feedback
+              fi;;
             Leuchtturm)
               python tests/author_lighthouse_playtest.py "$source" examples/lighthouse_chapter/playtest_art /tmp/player-feedback;;
             *) exit 1;;

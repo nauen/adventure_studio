@@ -2,7 +2,7 @@
 from dataclasses import replace
 import unittest
 
-from adventure_studio.scumm_assets import scummc_room_source
+from adventure_studio.scumm_assets import scummc_room_source, inventory_use_sources
 from adventure_studio.scumm_bootstrap import inject_interaction_sequences
 from adventure_studio.scumm_project import (
     canonical_json, parse_document, InteractionSequence, VoiceLineStep, OBJECT_FALLBACK_VERB,
@@ -104,6 +104,34 @@ class PlayerFeedbackTest(unittest.TestCase):
                                    "Radio", "The wiring needs a fuse.").story_json
         with self.assertRaisesRegex(ValueError, "Story changed native Use sequence requirements"):
             compose_story_project(incomplete, raw)
+
+    def test_carried_clue_with_explicit_miss_is_a_two_noun_use_operand(self):
+        story = Story(
+            (Chapter("Chapter", "Chapter", "A chapter"),),
+            (Scene("Signal", "Chapter", "Signal", "An office"),), (),
+            (Item("Plate", "Plate", "The clue", "Signal"),
+             Item("Fuse", "Fuse", "The tool", "Signal"),
+             Item("Key", "Key", "The reward", "Signal", given_by_puzzle="Radio")),
+            (Puzzle("Radio", "Radio is on", "Signal", ("Fuse", "Plate")),
+             Puzzle("Goal", "Solved", "Signal", ("Key",))), "Signal", "Goal",
+        )
+        model = parse_document(compose_story_project(canonical_story_json(story)))
+        room = model.rooms[0]
+        self.assertIn(("Signal","Fuse"), inventory_use_sources(model.rooms))
+        self.assertNotIn(("Signal","Plate"), inventory_use_sources(model.rooms))
+        room = replace(room, hotspots=tuple(
+            replace(h, use_miss_text="Fit the fuse.") if h.id=="DoorLocalRadio" else h
+            for h in room.hotspots))
+        sources=inventory_use_sources((room,))
+        self.assertIn(("Signal","Plate"), sources)
+        text=scummc_room_source(room,use_source_ids={item for owner,item in sources if owner==room.name},
+                                classic_presentation=model.classic_presentation)
+        plate=text.split("    object Plate {",1)[1].split("    object ",1)[0]
+        radio=text.split("    object DoorLocalRadio {",1)[1].split("    object ",1)[0]
+        self.assertIn("case Preposition:",plate)
+        self.assertIn("objB == Fuse",radio)
+        self.assertIn("getObjectOwner(Plate) == VAR_EGO",radio)
+        self.assertIn("Fit the fuse.",radio)
 
 
 if __name__ == "__main__":

@@ -1055,12 +1055,22 @@ def room_combination_bindings(room_name: str, rooms: tuple[RoomAsset, ...]):
 
 
 def inventory_use_sources(rooms: tuple[RoomAsset, ...]) -> set[tuple[str, str]]:
-    """The native Preposition belongs to the original inventory object."""
+    """The native Preposition belongs to the original inventory object.
+
+    A required carried clue is also a selectable two-object Use operand when
+    the target has explicitly authored rejection feedback. It must not be a
+    silent one-noun action, while only the primary item can satisfy the rule.
+    """
     return ({_inventory_origin(room.name, rule.item_id)
              for room in rooms for rule in room.use_rules}
             | {_inventory_origin(room.name, item)
                for room in rooms for rule in room.combine_rules
-               for item in (rule.first_id, rule.second_id)})
+               for item in (rule.first_id, rule.second_id)}
+            | {_inventory_origin(room.name, item)
+               for room in rooms for rule in room.use_rules
+               if any(h.id == rule.target_id and h.use_miss_text is not None
+                      for h in room.hotspots)
+               for item in rule.requires_inventory})
 
 
 def _native_gate_neighbors(first: Walkbox, second: Walkbox) -> bool:

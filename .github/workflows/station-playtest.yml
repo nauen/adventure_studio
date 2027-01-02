@@ -3,6 +3,7 @@ on:
   push:
     branches: [plan/player-feedback]
     paths:
+      - 'src/adventure_studio/scumm_assets.py'
       - 'src/adventure_studio/studio_costume_size.py'
       - 'src/adventure_studio/studio_object_image_walk_point.py'
       - 'src/adventure_studio/studio_gradio.py'
