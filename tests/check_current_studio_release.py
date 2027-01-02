@@ -4,6 +4,7 @@ from dataclasses import replace
 import json
 import platform
 import re
+from shutil import copyfile
 from pathlib import Path
 import sys
 from zipfile import ZipFile
@@ -41,7 +42,7 @@ def native_files(archive):
         return {n:sha256(z.read(n)).hexdigest() for n in names}
 
 
-def qualify(project,baseline,output,expected_source,expected_game):
+def qualify(project,baseline,output,expected_source,expected_game,checkpoint=None):
     assert digest(project)==expected_source
     assert digest(baseline)==expected_game
     output.mkdir(parents=True,exist_ok=True)
@@ -75,21 +76,40 @@ def qualify(project,baseline,output,expected_source,expected_game):
                 expect(page.locator("#story-change-report :is(input,textarea)").first).to_have_value("Gemeinsames Studio-Projekt geladen")
                 select_studio_tab(page,"Native Interaktionsabläufe")
                 return page
-            page=open_project(project,1440)
-            download(page,"studio-project-save","studio-project-download",saved)
-            actual,actual_native=parse_studio_project(saved.read_text())
-            assert actual==story and parse_document(actual_native)==model,"Existing project changed on normal save"
-            download(page,"native-game-export-button","native-game-export-file",desktop)
-            page.screenshot(path=str(output/"desktop-export.png"))
-            page.context.close()
-            page=open_project(saved,430)
-            download(page,"studio-project-save","studio-project-download",mobile_saved)
-            assert mobile_saved.read_bytes()==saved.read_bytes(),"Reopened current save not byte-stable"
-            download(page,"native-game-export-button","native-game-export-file",mobile)
-            page.screenshot(path=str(output/"mobile-export.png"))
-            assert mobile.read_bytes()==desktop.read_bytes(),"Desktop/mobile exports differ"
-            with ZipFile(desktop) as z:
-                assert parse_document(z.read("project.json").decode())==model
+            page=None
+            if checkpoint is None:
+                page=open_project(project,1440)
+                download(page,"studio-project-save","studio-project-download",saved)
+                actual,actual_native=parse_studio_project(saved.read_text())
+                assert actual==story and parse_document(actual_native)==model,"Existing project changed on normal save"
+                download(page,"native-game-export-button","native-game-export-file",desktop)
+                page.screenshot(path=str(output/"desktop-export.png"))
+                page.context.close()
+                page=open_project(saved,430)
+                download(page,"studio-project-save","studio-project-download",mobile_saved)
+                assert mobile_saved.read_bytes()==saved.read_bytes(),"Reopened current save not byte-stable"
+                download(page,"native-game-export-button","native-game-export-file",mobile)
+                page.screenshot(path=str(output/"mobile-export.png"))
+                assert mobile.read_bytes()==desktop.read_bytes(),"Desktop/mobile exports differ"
+                with ZipFile(desktop) as z:
+                    assert parse_document(z.read("project.json").decode())==model
+            else:
+                # The prior real Mac browser already saved/reopened and exported
+                # both viewports. Reuse those exact bytes; only the author edit
+                # was blocked by the test's unnecessary fixture import.
+                assert platform.system()=="Darwin"
+                for dest,expected in ((saved,expected_source),(mobile_saved,expected_source),
+                                      (desktop,expected_game),(mobile,expected_game)):
+                    previous=checkpoint/dest.name
+                    assert digest(previous)==expected,(previous,digest(previous),expected)
+                    copyfile(previous,dest)
+                for image in ("desktop-export.png","mobile-export.png"):
+                    copyfile(checkpoint/image,output/image)
+                actual,actual_native=parse_studio_project(saved.read_text())
+                assert actual==story and parse_document(actual_native)==model
+                with ZipFile(desktop) as z:
+                    assert parse_document(z.read("project.json").decode())==model
+                print("Verified exact saved Mac baseline from prior browser run; resume only the author edit.",flush=True)
             old_files=native_files(baseline);new_files=native_files(desktop)
             evidence={"project":name,"source_project_sha256":digest(project),"source_game_sha256":digest(baseline),
                       "saved_project_sha256":digest(saved),"new_game_sha256":digest(desktop),
@@ -101,17 +121,22 @@ def qualify(project,baseline,output,expected_source,expected_game):
             if platform.system()=="Darwin":
                 # A real author edit on the installed Mac Studio, on a separate
                 # copy. Keep the release project and game comparison byte-exact.
-                from author_lighthouse_chapter import select
                 from adventure_studio.studio_service import change_puzzle
-                page.context.close()
+                if page is not None:page.context.close()
                 page=open_project(saved,1440)
                 select_studio_tab(page,"Rätsel")
                 puzzle=next(x for x in parse_story_document(story).puzzles if x.id=="TallichtGoal")
-                select(page,"story-puzzle-select",puzzle.title)
+                box=page.locator("#story-puzzle-select input")
+                if box.input_value()!=puzzle.title:
+                    box.click(no_wait_after=True)
+                    page.get_by_role("option",name=puzzle.title,exact=True).click(no_wait_after=True)
+                    expect(box).to_have_value(puzzle.title)
                 title=page.get_by_role("textbox",name="Rätseltitel",exact=True)
                 expect(title).to_have_value(puzzle.title)
+                expect(page.locator("#story-puzzle-target-name :is(input,textarea)").first).to_have_value(puzzle.target_label)
                 updated_title="Der Rettungstrupp ist angekommen."
                 title.fill(updated_title);title.press("Tab")
+                expect(title).to_have_value(updated_title)
                 page.get_by_role("button",name="Rätseländerung prüfen",exact=True).click()
                 report=page.locator("#story-change-report :is(input,textarea)").first
                 expect(report).to_have_value(re.compile(r"VORSCHAU[\s\S]*geändert: puzzle TallichtGoal"))
@@ -137,15 +162,16 @@ def qualify(project,baseline,output,expected_source,expected_game):
                 evidence["mac_edited_project_sha256"]=digest(edited)
                 evidence["mac_edited_game_sha256"]=digest(output/"edited-mac.zip")
                 assert evidence["previous_zip_equal"] and evidence["previous_native_files_equal"]
+            if checkpoint is not None:evidence["mac_baseline_checkpoint_verified"]=True
             (output/"release-evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
             print(json.dumps(evidence,indent=2),flush=True)
             if old_files!=new_files:
                 print("Actual native files differ from previously accepted game; full native playtest required before release.",flush=True)
         except BaseException:
-            if "page" in locals():page.screenshot(path=str(output/"release-browser-failure.png"),timeout=20000)
+            if "page" in locals() and page is not None:page.screenshot(path=str(output/"release-browser-failure.png"),timeout=20000)
             raise
         finally:
             browser.close()
 
 if __name__=="__main__":
-    qualify(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]),sys.argv[4],sys.argv[5])
+    qualify(Path(sys.argv[1]),Path(sys.argv[2]),Path(sys.argv[3]),sys.argv[4],sys.argv[5],Path(sys.argv[6]) if len(sys.argv)>6 else None)

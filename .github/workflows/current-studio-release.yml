@@ -15,8 +15,14 @@ on:
 permissions:
   contents: read
   actions: read
+# This branch's push is a focused retry of the passed Linux qualification.
+# Future manual release runs build and qualify all inputs afresh.
+env:
+  RELEASE_SNAPSHOT: ${{ github.event_name == 'push' && '027d81e496e762e071769ceb6662ad0b5f52305c' || github.sha }}
+  RELEASE_ARTIFACT_RUN: ${{ github.event_name == 'push' && '53263273795' || github.run_id }}
 jobs:
   wheel:
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -189,6 +195,7 @@ jobs:
 
   apple-silicon:
     needs: wheel
+    if: ${{ always() && (needs.wheel.result == 'success' || github.event_name == 'push') }}
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -200,6 +207,8 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: Studio Releasekandidat Wheel und Compiler-Setup
+          run-id: ${{ env.RELEASE_ARTIFACT_RUN }}
+          github-token: ${{ github.token }}
           path: ${{ runner.temp }}/release-input
       - name: Retrieve exact accepted two-chapter Sternzeichen
         uses: actions/download-artifact@v4
@@ -208,13 +217,26 @@ jobs:
           run-id: 53260473109
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/accepted-original
+      - name: Retrieve exact already exported Mac baseline for focused retry
+        if: github.event_name == 'push'
+        uses: actions/download-artifact@v4
+        with:
+          name: Releasebelege Apple Silicon
+          run-id: 53263273795
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/mac-baseline
+      - name: Confirm unchanged release product before reusing prior qualification
+        if: github.event_name == 'push'
+        run: |
+          git fetch --depth 1 origin "$RELEASE_SNAPSHOT"
+          git diff --exit-code "$RELEASE_SNAPSHOT" "$GITHUB_SHA" -- src/ .devcontainer/ scripts/ docs/acceptance/CURRENT_STUDIO_START.txt pyproject.toml
       - name: Start actual extracted Studio on native Apple Silicon
         run: |
           test "$(uname -m)" = arm64
           mkdir -p "$RUNNER_TEMP/qualification" "$RUNNER_TEMP/release-home" "$RUNNER_TEMP/outside-checkout"
           cd "$RUNNER_TEMP/release-input"
           shasum -a 256 -c SHA256SUMS
-          test "$(cat source-snapshot.txt)" = "$GITHUB_SHA"
+          test "$(cat source-snapshot.txt)" = "$RELEASE_SNAPSHOT"
           nohup env HOME="$RUNNER_TEMP/release-home" bash Start-Studio.sh >"$RUNNER_TEMP/qualification/studio.log" 2>&1 </dev/null &
           for _ in {1..600}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:7860/ >/dev/null
@@ -234,8 +256,14 @@ jobs:
       - name: Normal Mac author edit, save and reopen, exact desktop and mobile native exports
         run: |
           original="$RUNNER_TEMP/accepted-original"
+          checkpoint=()
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            checkpoint=("$RUNNER_TEMP/mac-baseline")
+            cmp "$RUNNER_TEMP/release-input/SHA256SUMS" "$RUNNER_TEMP/mac-baseline/SHA256SUMS"
+            cmp "$RUNNER_TEMP/release-input/source-snapshot.txt" "$RUNNER_TEMP/mac-baseline/source-snapshot.txt"
+          fi
           cd "$RUNNER_TEMP/outside-checkout"
-          env -u PYTHONPATH "$RUNNER_TEMP/release-input/.studio-venv/bin/python" "$GITHUB_WORKSPACE/tests/check_current_studio_release.py" "$original/das-letzte-sternzeichen.studio.json" "$original/das-letzte-sternzeichen.zip" "$RUNNER_TEMP/qualification" e9d2420ef91e0967c683fa1a89844ceb94c568055be320847ddb4cd60334c257 65a0dba09394c0332c83a627203e9f2a79bb45e3aab1285686b4e975837c58be
+          env -u PYTHONPATH "$RUNNER_TEMP/release-input/.studio-venv/bin/python" "$GITHUB_WORKSPACE/tests/check_current_studio_release.py" "$original/das-letzte-sternzeichen.studio.json" "$original/das-letzte-sternzeichen.zip" "$RUNNER_TEMP/qualification" e9d2420ef91e0967c683fa1a89844ceb94c568055be320847ddb4cd60334c257 65a0dba09394c0332c83a627203e9f2a79bb45e3aab1285686b4e975837c58be "${checkpoint[@]}"
       - name: Reopen installed profile without reinstalling and verify exact Mac evidence
         run: |
           cd "$RUNNER_TEMP/release-input"
@@ -253,7 +281,11 @@ jobs:
           evidence["native_qualification"]="byte-identical to current Linux stock-ScummVM export, not Mac interpreter replay"
           evidence["wheel_sha256"]=hashlib.sha256(next((root/"release-input").glob("*.whl")).read_bytes()).hexdigest()
           evidence["source_snapshot"]=(root/"release-input"/"source-snapshot.txt").read_text().strip()
-          assert evidence["source_snapshot"]==os.environ["GITHUB_SHA"]
+          assert evidence["source_snapshot"]==os.environ["RELEASE_SNAPSHOT"]
+          if os.environ["GITHUB_EVENT_NAME"]=="push":
+              assert evidence["mac_baseline_checkpoint_verified"]
+              evidence["mac_baseline_run"]=53263273795
+              evidence["mac_author_diagnostic_commit"]=os.environ["GITHUB_SHA"]
           evidence["managed_compiler_architectures"]=(out/"scummc-architectures.txt").read_text().splitlines()
           (out/"Apple-Silicon-Nachweis.json").write_text(json.dumps(evidence,indent=2)+"\n")
           PY
@@ -271,16 +303,21 @@ jobs:
 
   distribute:
     needs: [wheel, qualify, apple-silicon]
+    if: ${{ always() && needs.apple-silicon.result == 'success' && (github.event_name == 'push' || (needs.wheel.result == 'success' && needs.qualify.result == 'success')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: Studio Releasekandidat Wheel und Compiler-Setup
+          run-id: ${{ env.RELEASE_ARTIFACT_RUN }}
+          github-token: ${{ github.token }}
           path: /tmp/distribution
       - uses: actions/download-artifact@v4
         with:
           pattern: Release Originalspiel *
+          run-id: ${{ env.RELEASE_ARTIFACT_RUN }}
+          github-token: ${{ github.token }}
           path: /tmp/distribution/Originalspiele
       - uses: actions/download-artifact@v4
         with:
@@ -290,7 +327,7 @@ jobs:
         run: |
           cd /tmp/distribution
           sha256sum -c SHA256SUMS
-          test "$(cat source-snapshot.txt)" = "$GITHUB_SHA"
+          test "$(cat source-snapshot.txt)" = "$RELEASE_SNAPSHOT"
           python - <<'PY'
           from pathlib import Path
           import json,hashlib
