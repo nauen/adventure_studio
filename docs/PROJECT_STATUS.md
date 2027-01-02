@@ -1550,23 +1550,49 @@ Archiv-SHA256 `b9e82b26828fbfbffd9e5821584f126f89599efca3f0d4fc008ae6c90d30c5a8`
 Mac-Exportvergleich, kein Mac-ScummVM-Spieltest, kein universeller
 oder Offline-Installer. Ungeführter Ersttest bleibt getrennt.
 
-**Nächstes zusammenhängendes Paket – eine bereits inszenierte Geschichte
-ohne Regieverlust weiterführen.** Der direkte Modellversuch aus genau
-dem aktuellen Sternzeichen-Projekt (#1089/#1090), nach der inszenierten
-Funkrettung ein weiteres Story-Kapitel anzuschließen, scheitert mit
-„Die Schlussregie gehört zu einem anderen Spielziel. Bitte zuerst die
-bisherige Schlussregie zurücksetzen.“ Ein Autor müsste also die
-gestaltete Schlussregie verwerfen, bevor das Adventure wachsen kann.
-Beim regulären Kapitelanschluss die bisherige lokale Inventar-Schlussregie
-als geschützte Zwischenhandlung mit ursprünglichen Voraussetzungen,
-Bildern, Stimmen und neuer Story-Belohnung erhalten; nur das bisherige
-terminale Spielende an das neue Ziel verlagern. Am echten Sternzeichen
-eine zusammenhängende abschließende Original-Epilogszene erstellen,
-vorhandene Rettung als spielbare und sichtbare Zwischenhandlung behalten
-und den neuen Abschluss erreichen. Vollständiger normaler Autorenweg
-inklusive Save/Reopen, bytegleichem Desktop-/Mobil-Export und unverändertem
-ScummVM, kein manuelles Umbauen der alten Regie, keine willkürliche
-Kapitelanzahl oder neue Detailvariante.
+**Abgenommen: inszeniertes Spielende ohne Regieverlust weiterführen (#1091).**
+Der normale Story-Kapitelanschluss erhält die bisherige lokale
+Inventar-Schlussregie als geschützte Zwischenhandlung mit ursprünglicher
+Use-Regel; nur das bisherige terminale Spielende wird an das neue Ziel
+verlagert. Ein andersartiger Zielwechsel bleibt gesperrt, statt Regie zu
+verwerfen. Aus dem exakt abgenommenen #1089/#1090-Projekt entstand
+„Vaters Vermächtnis“: nach der hör- und sichtbaren Gondelrettung übergibt
+das Funkpult den Archivschlüssel, damit der gemalte Archivgang hinter dem
+Maschinenraum geöffnet und Vaters Sternbuch im originalen Morgenarchiv
+gefunden werden kann. Acht Räume, drei Handlungskapitel, neue gemalte
+Objektzustände, lokaler Raumton und zwei neue lokale Sprachaufnahmen.
+[Normale Kapitel-, Raum-, Objekt-, Ton- und Regieautorierung](https://github.com/nauen/adventure_studio/actions/runs/53268194191/artifacts/18454211699)
+bis zum gespeicherten Checkpoint `c523673e6f6e245fd367a49aa324a44a96c7dc74a5cf92bb2499872d3145c802`.
+Nach einer sichtbaren Rücksetzung des Sprechtextfeldes bei der
+Aussprachekorrektur zeigt das Speichern den tatsächlich übernommenen
+Sprechtext an. [Abschließende Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53270951630)
+auf `bb7f85a44b2b919ff7f1826f86ac146a8ae18e71`: genau diesen
+Browser-Speicherstand weiterbearbeitet, beide Stimmen zugeordnet,
+Desktop-/Mobilprojekt und ZIP bytegleich. In unverändertem ScummVM
+sind alle drei Kapitel einschließlich beider früheren Kinoeinstellungen
+(je 1,0 Bildübereinstimmung), alter und neuer Stimmen, gesperrtem
+Archivgang vor Rettung, sichtbarer Belohnung, gemalter Türöffnung,
+Morgenarchiv-Raumton, Rückweg und sichtbarem Sternbuch-Ende bestanden.
+Beide Artefakte, beide Projekt-/ZIP-Fassungen und die tatsächlich
+gespielten nativen Dateien einschließlich Sprachbank geprüft.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53270951630/artifacts/18454254043)
+· [Studio-/Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53270951630/artifacts/18455371260).
+Projekt-SHA256 `460db86983ef8e1190c851b0d8196658ecba3071e9aa404be76de5f221ca3d52`;
+Spiel-ZIP-SHA256 `355c9febe4ce3c46e1ce844ed7bb45cb3c56738f840fe06475782375aa7ac00c`.
+Die gemeinsame #1090-Distribution bleibt beim früheren zweikapiteligen
+Stand. Kein neuer Opcode-Umfang, kein ungeführter Ersttest behauptet.
+
+**Danach – endliche Gesamtprüfung des tatsächlichen Spielerlebnisses.**
+Die fünf technischen Produktphasen (13/13 Pflichtabnahmen) und acht
+Autorenaufgaben sind bereits repräsentativ abgenommen. Jetzt einmal im
+exakt abgenommenen längeren Sternzeichen nach der Rettung mit sichtbarem
+Archivschlüssel in ScummVM speichern, das Spiel beenden, neu starten und
+laden, den Schlüssel ansehen und bis zum Ende fortsetzen. Dieser
+Spielerfortschritt ist nicht dasselbe wie Studio-Speichern/Wiederöffnen;
+kein nachträglicher Pflichtnachweis für #1091, keine Variantenmatrix.
+Nur einen konkret beobachteten Produktblocker in einem neuen Paket
+beheben; keine willkürliche Fortsetzung nach dem beabsichtigten Epilog.
+Der ungeführte Ersttest und künstlerische Vergleich bleiben getrennt.
 
 ### Offen
 
