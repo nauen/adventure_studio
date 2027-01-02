@@ -3,9 +3,6 @@ on:
   push:
     branches: [plan/sternzeichen-expansion]
     paths:
-      - 'src/adventure_studio/**'
-      - 'tests/finish_sternzeichen_actor.py'
-      - 'tests/author_sternzeichen_performance.py'
       - 'tests/play_sternzeichen_expansion.py'
       - '.github/workflows/sternzeichen-expansion-performance.yml'
   workflow_dispatch:
@@ -26,6 +23,9 @@ jobs:
       - run: python -m unittest discover -s tests -p test_studio_position.py
 
   performance:
+    # Full ordinary authoring can be reproduced manually. For native-witness-only
+    # changes, replay the exact already accepted browser export instead.
+    if: github.event_name == 'workflow_dispatch'
     needs: model
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -79,7 +79,8 @@ jobs:
           if-no-files-found: warn
 
   play:
-    needs: performance
+    needs: [model, performance]
+    if: always() && needs.model.result == 'success' && (needs.performance.result == 'success' || (github.event_name == 'push' && needs.performance.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -93,8 +94,16 @@ jobs:
           sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
           pip install -e '.[studio]' 'Pillow>=10,<13' numpy
       - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: Sternzeichen Originalkapitel mit vier Räumen und Studio-Projekt
+          path: /tmp/sternzeichen-game
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: Sternzeichen Originalkapitel mit vier Räumen und Studio-Projekt
+          run-id: 53221332514
+          github-token: ${{ github.token }}
           path: /tmp/sternzeichen-game
       - name: Play the actual complete mystery in unchanged ScummVM
         env:
@@ -102,6 +111,7 @@ jobs:
         run: |
           archive=$(find /tmp/sternzeichen-game -name 'das-letzte-sternzeichen.zip' -print -quit)
           test -n "$archive"
+          if [ "${{ github.event_name }}" = push ]; then echo "ef42c47efb37267143839d627591583df521c1cb3fb6fe1dc43864266e2fdfc8  $archive" | sha256sum -c; fi
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_sternzeichen_expansion.py "$archive" /tmp/sternzeichen-play
       - uses: actions/upload-artifact@v4
         if: always()

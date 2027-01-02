@@ -99,12 +99,23 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
     def expected_paint(r,left):
         world=w.back[r.name][:,left:left+320].copy()
         if r.name=="Werkraum":
-            _,h=w.objects["DoorRouteArchiveRoute"]
-            lo=max(h.x,left);hi=min(h.x+h.width,left+320)
-            if hi>lo:
-                idx=np.frombuffer(h.image_state(1).pixels,np.uint8).reshape(h.height,h.width)
-                painted=np.asarray(r.palette,dtype=np.int16)[idx]
-                world[h.y:h.y+h.height,lo-left:hi-left]=painted[:,lo-h.x:hi-h.x]
+            # Use authored image states corresponding to the actual verified
+            # game progression. Returning from the dome must preserve its
+            # opened door, not match the closed original room painting.
+            states=[("DoorRouteArchiveRoute",1)]
+            if result.get("door_open_visible"):states.append((door.id,2))
+            for identity,state in states:
+                _,h=w.objects[identity]
+                lo=max(h.x,left);hi=min(h.x+h.width,left+320)
+                if hi>lo:
+                    idx=np.frombuffer(h.image_state(state).pixels,np.uint8).reshape(h.height,h.width)
+                    painted=np.asarray(r.palette,dtype=np.int16)[idx]
+                    region=world[h.y:h.y+h.height,lo-left:hi-left]
+                    if h.object_background_key is not None:
+                        tile=idx[:,lo-h.x:hi-h.x]
+                        region[:]=np.where((tile==h.object_background_key)[...,None],region,painted[:,lo-h.x:hi-h.x])
+                    else:
+                        region[:]=painted[:,lo-h.x:hi-h.x]
         return world
     def art_ready(im,r):
         left=world_offset(im,r)
