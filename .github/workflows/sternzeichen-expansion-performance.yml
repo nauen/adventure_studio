@@ -5,6 +5,7 @@ on:
     paths:
       - 'tests/play_sternzeichen_expansion.py'
       - 'tests/stage_sternzeichen_jonas.py'
+      - 'tests/style_sternzeichen_deck.py'
       - '.github/workflows/sternzeichen-expansion-performance.yml'
   workflow_dispatch:
 permissions:
@@ -132,9 +133,62 @@ jobs:
             /tmp/studio.log
           if-no-files-found: warn
 
-  play:
+  deck_style:
     needs: [model, staging]
     if: always() && needs.model.result == 'success' && (needs.staging.result == 'success' || (github.event_name == 'push' && needs.staging.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+          bash .devcontainer/install-scummc.sh
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: Sternzeichen inszeniertes Originalspiel und Studio-Projekt
+          path: /tmp/sternzeichen-source
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: Sternzeichen inszeniertes Originalspiel und Studio-Projekt
+          run-id: 53225932941
+          github-token: ${{ github.token }}
+          path: /tmp/sternzeichen-source
+      - name: Apply the actual existing night action-bar palette in the normal authoring UI
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/sternzeichen-source -name 'das-letzte-sternzeichen.studio.json' -print -quit)
+          test -n "$project"
+          echo "e5a258f2d11c610d14bf4a62cdb1fb18b3099e3e4a972c75a443d1f84c536eb0  $project" | sha256sum -c
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/style_sternzeichen_deck.py "$project" /tmp/sternzeichen-styled
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sternzeichen vier Räume und einheitliche Bedienleiste
+          path: |
+            /tmp/sternzeichen-styled/das-letzte-sternzeichen.studio.json
+            /tmp/sternzeichen-styled/das-letzte-sternzeichen.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sternzeichen tatsächlich im Studio gestaltete Bedienleistenfarben
+          path: |
+            /tmp/sternzeichen-styled/*.studio.json
+            /tmp/sternzeichen-styled/*.png
+            /tmp/studio.log
+          if-no-files-found: warn
+
+  play:
+    needs: deck_style
+    if: always() && needs.deck_style.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -148,16 +202,8 @@ jobs:
           sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
           pip install -e '.[studio]' 'Pillow>=10,<13' numpy
       - uses: actions/download-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
         with:
-          name: Sternzeichen inszeniertes Originalspiel und Studio-Projekt
-          path: /tmp/sternzeichen-game
-      - uses: actions/download-artifact@v4
-        if: github.event_name == 'push'
-        with:
-          name: Sternzeichen inszeniertes Originalspiel und Studio-Projekt
-          run-id: 53225932941
-          github-token: ${{ github.token }}
+          name: Sternzeichen vier Räume und einheitliche Bedienleiste
           path: /tmp/sternzeichen-game
       - name: Play the actual complete mystery in unchanged ScummVM
         env:
@@ -165,7 +211,6 @@ jobs:
         run: |
           archive=$(find /tmp/sternzeichen-game -name 'das-letzte-sternzeichen.zip' -print -quit)
           test -n "$archive"
-          if [ "${{ github.event_name }}" = push ]; then echo "f38568bf932134ef07b1d95cbf071268fa8da6b42c3cb8c758a2a6cce2137d20  $archive" | sha256sum -c; fi
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_sternzeichen_expansion.py "$archive" /tmp/sternzeichen-play
       - uses: actions/upload-artifact@v4
         if: always()
