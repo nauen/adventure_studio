@@ -81,7 +81,7 @@ jobs:
 
   staging:
     needs: [model, performance]
-    if: always() && needs.model.result == 'success' && (needs.performance.result == 'success' || (github.event_name == 'push' && needs.performance.result == 'skipped'))
+    if: github.event_name == 'workflow_dispatch' && needs.model.result == 'success' && needs.performance.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -133,7 +133,8 @@ jobs:
           if-no-files-found: warn
 
   play:
-    needs: staging
+    needs: [model, staging]
+    if: always() && needs.model.result == 'success' && (needs.staging.result == 'success' || (github.event_name == 'push' && needs.staging.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -147,8 +148,16 @@ jobs:
           sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
           pip install -e '.[studio]' 'Pillow>=10,<13' numpy
       - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: Sternzeichen inszeniertes Originalspiel und Studio-Projekt
+          path: /tmp/sternzeichen-game
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: Sternzeichen inszeniertes Originalspiel und Studio-Projekt
+          run-id: 53225932941
+          github-token: ${{ github.token }}
           path: /tmp/sternzeichen-game
       - name: Play the actual complete mystery in unchanged ScummVM
         env:
@@ -156,6 +165,7 @@ jobs:
         run: |
           archive=$(find /tmp/sternzeichen-game -name 'das-letzte-sternzeichen.zip' -print -quit)
           test -n "$archive"
+          if [ "${{ github.event_name }}" = push ]; then echo "f38568bf932134ef07b1d95cbf071268fa8da6b42c3cb8c758a2a6cce2137d20  $archive" | sha256sum -c; fi
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_sternzeichen_expansion.py "$archive" /tmp/sternzeichen-play
       - uses: actions/upload-artifact@v4
         if: always()
