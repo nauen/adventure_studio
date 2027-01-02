@@ -142,19 +142,27 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
                 while not stop.is_set():
                     im=ImageGrab.grab(xdisplay=os.environ["DISPLAY"])
                     frames.append(np.asarray(im.convert("RGB"),np.int16)[TOP:TOP+2*H:2,LEFT:LEFT+2*W:2].copy())
-                    stop.wait(.035)
+                    stop.wait(.015)
             thread=threading.Thread(target=sample,daemon=True);thread.start()
         _walk_click(*at((h.x+h.width//2-left,h.y+h.height//2)));time.sleep(.4);park()
         arrived=wait(label,lambda im:art_ready(im,dest),40)
         if trace:
             time.sleep(2);stop.set();thread.join(timeout=5)
             assert not thread.is_alive()
-            seen={};positions=set()
-            for im in frames[::4]:
+            seen={};positions=set();unique=set();trace_images=[]
+            # Inspect each independently captured distinct frame, not every
+            # fourth sample: the short native walk had already reached the
+            # second position before that sparse sampling could see its poses.
+            for im in frames:
                 if world_offset(im,dest) is None:continue
-                delta=~w.close(im[82:136,188:265],w.back[dest.name][82:136,188:265],18)
+                crop=im[82:136,188:265]
+                digest=sha256(crop.tobytes()).digest()
+                if digest in unique:continue
+                unique.add(digest)
+                delta=~w.close(crop,w.back[dest.name][82:136,188:265],18)
                 _ys,xs=np.nonzero(delta)
                 if len(xs)<40:continue
+                trace_images.append(Image.fromarray(crop.astype(np.uint8)).resize((154,108),Image.Resampling.NEAREST))
                 center=int(np.median(xs))+188
                 pose=w.actor(im,"SpeakerJonas",goal=center)
                 if not pose:continue
@@ -162,9 +170,13 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
                 if pose["frame"] not in seen:
                     seen[pose["frame"]]=pose["score"]
                     Image.fromarray(im.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/f"scummvm-jonas-walk-{len(seen)}.png")
-                if len(positions)>=3 and len([n for n in seen if "Contact" in n or "Passing" in n])>=2:break
+            if trace_images:
+                sheet=Image.new("RGB",(154*min(len(trace_images),8),108*((len(trace_images)+7)//8)))
+                for i,tile in enumerate(trace_images):sheet.paste(tile,((i%8)*154,(i//8)*108))
+                sheet.save(output/"scummvm-jonas-walk-trace.png")
+            result["jonas_native_walk"]={"frames":seen,"positions":sorted(positions),"samples":len(frames),"distinct":len(unique)}
+            print("Actual Jonas walk capture:",result["jonas_native_walk"],flush=True)
             assert len(positions)>=3 and len([n for n in seen if "Contact" in n or "Passing" in n])>=2,(positions,seen)
-            result["jonas_native_walk"]={"frames":seen,"positions":sorted(positions)}
         return arrived
     def talk_j(complete):
         pos=208
