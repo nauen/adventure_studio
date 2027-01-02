@@ -1160,8 +1160,8 @@ Stand e8772fc2750f5a4d4ce0f2ce77197f39b3dded59;
 Projekt-SHA256 `dde8a6a31945b03497cc44fe594f4e9c88e7e7609f92f79d5d916e6082467c15`;
 Spiel-ZIP `95687dbba0d97b2bc096f4c35d2e79c76a5719a1dab3c5cb5f328bbedd43a3bc`.
 
-**Installierbarer Studio-Releasekandidat (#1079, abgenommen).**
-Der aktuelle Studio-Stand ist mit dokumentiertem Compilerprofil und vier
+**Historischer installierbarer Studio-Releasekandidat (#1079, abgenommen).**
+Der damalige Studio-Stand ist mit dokumentiertem Compilerprofil und vier
 Originalprojekten in einer gemeinsamen, prüfsummengesicherten
 Distribution verfügbar: [Studio und Originalspiele herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18424473548).
 Vier unabhängige saubere Ubuntu-24.04-/Python-3.12-Installationen
@@ -1224,8 +1224,8 @@ einschließlich der unteren 56 Zeilen mit der gewählten Originaleinstellung
 überein. [Aktuelles Professor-Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53208683996/artifacts/18429541721),
 Projekt-SHA256 `d8d67c885bdee7385c8b108c3db4b36dd52c62ac95a52cbba0720b6e0147904c`,
 Spiel-ZIP-SHA256 `2d13e586a78f00594a5d83c8998a9a37e6773d03ede9889c499310506016deae`.
-Die gemeinsame geprüfte Releasekandidaten-Distribution bleibt #1079;
-dies ist eine jüngere individuelle Autorenfassung, kein neuer Gesamtvergleich.
+Diese individuelle Autorenfassung ist in #1082 gemeinsam neu qualifiziert;
+kein künstlerischer Gesamtvergleich.
 
 **Abgenommen: Sternzeichen als eigenständiges, zusammenhängendes
 vier Räume umfassendes Originaladventure (#1081).**
@@ -1266,37 +1266,74 @@ native Spiel-/Audioabnahme auf `fc996993cf1c0cc261421031fa1dea2663b9dbbf`
 mit unverändertem Produktcode. Ein geführter vollständiger Spieltest ist
 kein ungeführter Ersttest und keine künstlerische Vergleichsabnahme.
 
-**Nächstes zusammenhängendes Paket – aktualisierte Gesamt-Distribution
-und endliche Autoren-/Qualitätsprüfung.** Die jüngeren Professor- und
-Sternzeichen-Projekte samt Leuchtturm und Station 7 auf demselben frischen
-aktuellen Studio-Wheel regulär öffnen, speichern, erneut öffnen,
-bytegleich am Desktop/Mobil exportieren und die realen Spielwege in
-unverändertem ScummVM bestätigen. Die vier aktuellen Spiele und
-editierbaren Projekte gemeinsam ausliefern; die bisherige #1079-Distribution
-bleibt historisch nachgewiesen. Die acht zusammenhängenden Autorenaufgaben
-unten endlich anhand der vier realen Projekte beurteilen, je Aufgabe
-den belegten normal nutzbaren Weg bzw. den konkret noch fehlenden Weg
-nennen. Nur reale Produktblocker und konkrete spielerische Qualitätslücken
-verfolgen, nicht jede Parameterkombination. Den ungeführten ersten
-Spieldurchlauf und das künstlerische Ziel ausdrücklich getrennt halten.
+**Aktuelle gemeinsame Releasekandidaten-Distribution (#1082, abgenommen).**
+[Studio, Compiler-Setup und vier aktuelle Originalspiele herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18438134887).
+Vier unabhängige saubere Ubuntu-24.04-/Python-3.12-Installationen
+verwendeten exakt dasselbe Wheel (SHA256 `361dc0982ce26e5a44672182587c3884ba4e2340ef14ba460c32425db250992b`),
+Source-Snapshot `119bbbc3299bf989426cdf3ac99cd3a79ddd8ccb`.
+Das Studio startete außerhalb des Checkouts ohne PYTHONPATH. Die echten
+editierbaren Projekte wurden normal geöffnet, gespeichert, erneut
+geöffnet und Desktop/Mobil bytegleich exportiert. Gegenüber den letzten
+abgenommenen Einzelpaketen sind alle vier Projektdateien, Spiel-ZIPs
+und sämtliche inneren nativen Dateien ebenfalls bytegleich. Die vollständigen
+Spielwege wurden trotzdem erneut in unverändertem ScummVM ausgeführt.
+[Alle Installationen und native Spielprüfungen](https://github.com/nauen/adventure_studio/actions/runs/53231301875).
+Beide Distributionsmanifeste, alle vier Projekt-/Spiel-Manifeste,
+tatsächlichen nativen JSON-Abnahmeberichte und Hashes der inneren
+Spieldateien wurden separat geprüft. Äußeres Downloadarchiv-SHA256
+`253c36cb04e61a9471e2d97905458d6b3d9c3fe8a76bdf10918ccbefab6c00b8`.
 
-**Gesamtprodukt: vom neuen Projekt zum gleichwertig
-gestalteten mehrraumigen Adventure.** Die drei Originalkapitel als konkrete
-Qualitätsreferenzen vergleichen und die bereits abgenommenen normalen
-Autorenwege gegen einen zusammenhängenden Neuaufbau prüfen: Projektanlage,
-Räume/Grafik und Laufwege, Figuren/Animation, Inventar/Rätsel,
-Dialog/Sprachrollen, Ton/Regie, Speichern/Export und Spieltest. Für jede
-dieser acht Aufgaben den fehlenden regulären Weg konkret benennen, falls
-einer besteht; keine neue Variantenmatrix. Die erste tatsächlich blockierte
-zusammenhängende Autorenaufgabe lösen. Ungeführten Ersttest separat halten,
-keine Behauptung der künstlerischen Fertigstellung aus CI.
+| Originalprojekt | Spiel und editierbares Studio-Projekt | Vollständige Spielabnahme |
+| --- | --- | --- |
+| Das Geheimnis des Leuchtturms | [Download](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439355445) | [Rettung, Dialog, Stimmen, Brandung und Rätsel](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439046481) |
+| Der verschwundene Professor | [Download](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439525187) | [Drei Ermittlungswege, beide Schlussbilder und Enden](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439011038) |
+| Notfall auf Station 7 | [Download](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439515357) | [Normal und Escape aus demselben Kontrollspielstand](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18437829736) |
+| Das letzte Sternzeichen | [Download](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439510535) | [Vier Räume, Wetterrätsel, Figuren, Ton und Kometenfinale](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18437529982) |
 
-Bewertung pro Aufgabe: **vorhanden / fehlender normaler Weg / praktisch
-abgenommen**. Nicht jede mögliche Variante beweisen. Vorhandene Werkzeuge
-nutzen und Lücken in zusammenhängenden Autorenaufgaben schließen. Tatsächlich
-von der Referenz verwendete oder spätere neue Inhalte nicht über Code am
-Spielprojekt vorbei erstellen. Für die visuelle Qualität dient das bestehende
-Spiel als Vergleich, nicht eine technische Testszene.
+[Installationsanleitung und Plattformgrenzen](acceptance/CLEAN_WHEEL_START_PLAN.md).
+Die bereits qualifizierte #1079-Distribution bleibt historisch nachgewiesen.
+Spielen nur mit ScummVM; lokales Studio-Setup auf Ubuntu mit Python 3.12,
+venv, Git, Internet und sudo für Compiler-Abhängigkeiten. Kein
+universeller oder Offline-Installer.
+
+### Endliche Prüfung der acht normalen Autorenaufgaben
+
+Die technische Pflichtabnahme bleibt **13/13, fünf Produktphasen**. An
+den vier tatsächlich gestalteten, spielbaren Kapiteln sind nun auch die
+acht zusammenhängenden Autorenaufgaben einzeln nachgewiesen. Ja bedeutet
+hier ein implementierter regulärer Studio-Weg mit einem tatsächlich
+bestandenen repräsentativen Praxistest; keine Behauptung über jede
+Parameterkombination oder die künstlerische Gesamtqualität.
+
+| Autorenaufgabe | Implementiert | Praktisch getestet | Konkreter Autoren- und Spielnachweis |
+| --- | --- | --- | --- |
+| Idee und neues Projekt | Ja | Ja | [Sternzeichen aus geprüfter neuer Story, ohne vorbereitete Projektvorlage](https://github.com/nauen/adventure_studio/actions/runs/53180091682/job/164681886411); Story-Erweiterung #1081 |
+| Räume, Grafik, Laufwege | Ja | Ja | [Originale Räume, gemeinsame Palette, gemalte Hin-/Rückwege und Anlaufpunkte](https://github.com/nauen/adventure_studio/actions/runs/53214758240/artifacts/18431478842); fünf Leuchtturmräume |
+| Figuren und Animation | Ja | Ja | [Eigenständige Nebenfigur und Dialoggeste im normalen Studio](https://github.com/nauen/adventure_studio/actions/runs/53217472961/artifacts/18432473795); [tatsächlicher Auftritt und mehrere Laufbilder](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18437529982) |
+| Inventar und Rätsel | Ja | Ja | [Gemalte Zustände, tragbarer Hinweis und vollständige Rettung](https://github.com/nauen/adventure_studio/actions/runs/53075552768); [drei Ermittlungswege und zwei Entscheidungen](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439011038) |
+| Dialog und Sprachrollen | Ja | Ja | [Normale Rollenvertonung, Texte und direkt wählbare Antworten](https://github.com/nauen/adventure_studio/actions/runs/51843646806); [30 Professor-Sprachaufnahmen und Regie](https://github.com/nauen/adventure_studio/actions/runs/53208683996) |
+| Ton, Effekte und Regie | Ja | Ja | [Gemalte Brandung](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439046481), [Kamera, Actors, Musik, Skip und Kontrollspielstand](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18437829736), [Sturm über Quellschleife](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18437529982) |
+| Speichern, Wiederöffnen, Export | Ja | Ja | [Vier saubere aktuelle Installationen, exakt gleiche Projekte, Desktop-/Mobil-ZIPs](https://github.com/nauen/adventure_studio/actions/runs/53231301875) |
+| Vollständiges natives Spielen und Verteilen | Ja | Ja | [Gemeinsame Distribution](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18438134887) und die vier vollständigen Stock-ScummVM-Spielbelege oben |
+
+Kein fehlender **Grundablauf** festgestellt, keine neue Variantenliste.
+Die Prüfung belegt den normalen Weg zur verwendeten Qualität, nicht
+dass ein unabhängiger Autor ohne Anleitung gleich schnell arbeitet.
+Vier gestaltete Kapitel sind nicht bereits vier kommerzielle Vollspiele.
+
+**Nächstes zusammenhängendes Paket – einheitliche Spielpräsentation
+ohne erneute manuelle Einrichtung pro Raum.** In #1081 musste beim
+neuen Wettersteg die gewählte Spielleiste in fünf getrennten Schritten
+nachgetragen werden; sichtbare automatisch erzeugte Rückweg-/Aktionswörter
+waren teilweise Englisch in einem deutschen Spiel. Zuerst vorhandenen
+normalen Studio-Weg prüfen. Falls er fehlt, eine gemeinsame
+Projektvorgabe für Spielsprache und Präsentation in den normalen
+Autorenablauf integrieren; vorhandene gemalte Räume, bewusst abweichende
+Raumgestaltung und Rätsel bewahren. Abnahme an der tatsächlichen
+Sternzeichen-Erweiterung (einmal festlegen, neue Räume passend
+übernehmen, verständliche Aktionszeile und Rückwege, Save/Reopen,
+bytegleicher Mobil-Export und vollständiger nativer Spielweg).
+Keine isolierten Farb-/Textvarianten als weitere Pakete.
 
 ### Offen
 

@@ -7,7 +7,7 @@ beobachten. Vier original illustrierte, begehbare Räume, animierte
 Originalfiguren, hörbarer Sturm, Originalmusik und sechs deutsche
 synthetische Sprachzeilen.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53227889041/artifacts/18437261624)**
+**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439510535)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
@@ -17,7 +17,11 @@ nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 <details>
 <summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>
 
-## Aktuelle Fassung (#1081)
+## Aktuelle gemeinsame Requalifikation (#1082)
+
+[Regulärer installierter Studio-Roundtrip und vollständiger nativer Spielweg](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18437529982) mit bytegleichen vorherigen Projekt- und Spiel-Hashes, als Teil der [gemeinsamen Distribution](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18438134887).
+
+## Autorenfassung (#1081)
 
 - [Reguläre Story-Freigabe](https://github.com/nauen/adventure_studio/actions/runs/53212282543/artifacts/18430462302)
   und [Weltgestaltung](https://github.com/nauen/adventure_studio/actions/runs/53214758240/artifacts/18431478842):

@@ -1,7 +1,7 @@
 name: Current Studio release candidate – original adventures
 on:
   push:
-    branches: [plan/current-studio-release]
+    branches: [plan/current-studio-release-v2]
     paths:
       - 'src/adventure_studio/**'
       - 'tests/check_current_studio_release.py'
@@ -45,28 +45,28 @@ jobs:
         include:
           - id: Leuchtturm
             file: das-geheimnis-des-leuchtturms
-            run: 53075552768
-            artifact: Das Geheimnis des Leuchtturms
-            project: 79ec99b0b78a1fcf6b0cdf841d3aed53b34fc37a99b2ad2ecf9a88e9ac279fef
-            game: bab19a753593f1e5adfcd595bd3f0615e41cea810d54f23ccc49bdf4c17f15ab
+            run: 53198657379
+            artifact: Release Originalspiel Leuchtturm
+            project: 0f3e3951cae80bcc28e1d223ef6ed805a044b30608d239b715a7716b154781d8
+            game: 7aa725e75a47401c4f823d0d4bdd9fba2defc0f4ca388ac8f2766b5faa6ba46b
           - id: Professor
             file: der-verschwundene-professor
-            run: 53099157363
-            artifact: Der verschwundene Professor
-            project: c64bcf4f1edfd3dc1a9b52b4f1feafca393b3a1d7fff54d6445551debe244092
-            game: 12d127a3388a18478650509634ae8f7af4974b7027f926453730d2f3a8e1bee9
+            run: 53208683996
+            artifact: Professor Originalkapitel Ermittlungen und Entscheidung
+            project: d8d67c885bdee7385c8b108c3db4b36dd52c62ac95a52cbba0720b6e0147904c
+            game: 2d13e586a78f00594a5d83c8998a9a37e6773d03ede9889c499310506016deae
           - id: Station7
             file: notfall-station-7
-            run: 53128610642
-            artifact: Notfall auf Station 7
-            project: 3f93c5443e6940a2c688ff77eb0e33696495cd574fda161a1099db4c4655c4db
-            game: 57cafb51af204364999903c4e3cfed678af99ce053281863abdd2ae8bdc24c2c
+            run: 53196814382
+            artifact: Release Originalspiel Station7
+            project: f3120403cb2a965ce94d191934954a652af51e16e1469c836d91c60399db18d3
+            game: 9d413d8adeeb2a7e99ab8beabc58ac8485c4d59b445f2322e3027b8488a784e2
           - id: Sternzeichen
             file: das-letzte-sternzeichen
-            run: 53194484535
-            artifact: Sternzeichen Originalobjekte
-            project: dde8a6a31945b03497cc44fe594f4e9c88e7e7609f92f79d5d916e6082467c15
-            game: 95687dbba0d97b2bc096f4c35d2e79c76a5719a1dab3c5cb5f328bbedd43a3bc
+            run: 53227889041
+            artifact: Sternzeichen vier Räume und einheitliche Bedienleiste
+            project: 361610fe475f186c62218a537974ad78b785b2bc7ecd655bd9247bdaab32f08e
+            game: ae78f15e186f883163f8fac30a3bc330d56ee3e8cdbef24026cf7a9574009f65
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
@@ -120,22 +120,11 @@ jobs:
           test -n "$source"; test -n "$archive"
           cd /tmp/outside-checkout
           env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/check_current_studio_release.py" "$source" "$archive" /tmp/qualification "$PROJECT_SHA" "$GAME_SHA"
-      - name: Determine whether earlier actual native acceptance can be reused
-        id: replay
-        env:
-          ID: ${{ matrix.id }}
+      - name: Install unchanged stock interpreter
         run: |
-          /tmp/wheel-venv/bin/python - <<'PY'
-          import json,os
-          d=json.load(open("/tmp/qualification/release-evidence.json"))
-          required=(not d["previous_native_files_equal"] or os.environ["ID"]=="Sternzeichen")
-          with open(os.environ["GITHUB_OUTPUT"],"a") as f: print("required="+("true" if required else "false"),file=f)
-          PY
-      - name: Install unchanged stock interpreter for current changed native output
-        if: steps.replay.outputs.required == 'true'
-        run: sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
-      - name: Play exact installed-Studio export for changed native reference games
-        if: steps.replay.outputs.required == 'true'
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+      - name: Play all four exact installed-Studio exports in unchanged stock interpreter
         env:
           ID: ${{ matrix.id }}
           PROJECT_FILE: ${{ matrix.file }}
@@ -155,28 +144,27 @@ jobs:
               xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_station_narrative.py" "$archive" /tmp/qualification/native both
               ;;
             Sternzeichen)
-              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_ai_new_adventure.py" "$archive" /tmp/qualification/native FennaLeuchtturm KeyTalk
+              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_sternzeichen_expansion.py" "$archive" /tmp/qualification/native
               ;;
             *) exit 1;;
           esac
-      - name: Record actual native release evidence or exact accepted byte reuse
+      - name: Record full native qualification and installed wheel identity
         env:
           ID: ${{ matrix.id }}
-          REPLAY: ${{ steps.replay.outputs.required }}
         run: |
           /tmp/wheel-venv/bin/python - <<'PY'
-          import json, os
+          import json, os, hashlib
           from pathlib import Path
           p=Path("/tmp/qualification/release-evidence.json")
           evidence=json.loads(p.read_text())
-          if os.environ["REPLAY"]=="true":
-              root=p.parent/"native"
-              checks=[root/route/"completed.json" for route in ("archive","photo","notebook")] if os.environ["ID"]=="Professor" else [root/"completed.json"]
-              assert all(json.loads(c.read_text())["passed"] for c in checks)
-              evidence["native_qualification"]="actual-current-stock-ScummVM"
-          else:
-              assert evidence["previous_native_files_equal"]
-              evidence["native_qualification"]="exact-previous-native-files"
+          root=p.parent/"native"
+          checks=[root/route/"completed.json" for route in ("archive","photo","notebook")] if os.environ["ID"]=="Professor" else [root/"completed.json"]
+          assert all(json.loads(c.read_text())["passed"] for c in checks)
+          evidence["native_qualification"]="actual-current-stock-ScummVM"
+          wheel=next(Path("/tmp/release-input").glob("adventure_studio-*.whl"))
+          evidence["wheel_sha256"]=hashlib.sha256(wheel.read_bytes()).hexdigest()
+          evidence["source_snapshot"]=(Path("/tmp/release-input")/"source-snapshot.txt").read_text().strip()
+          assert evidence["source_snapshot"]==os.environ["GITHUB_SHA"]
           p.write_text(json.dumps(evidence,indent=2)+"\n")
           PY
       - name: Preserve actual installed Studio and native evidence
@@ -219,11 +207,13 @@ jobs:
           import json,hashlib
           roots=list(Path("Originalspiele").iterdir())
           assert len(roots)==4
+          wheel=hashlib.sha256(next(Path(".").glob("adventure_studio-*.whl")).read_bytes()).hexdigest()
+          source=Path("source-snapshot.txt").read_text().strip()
           for root in roots:
               evidence=json.loads((root/"release-evidence.json").read_text())
-              assert evidence["desktop_mobile_zip_equal"]
-              assert evidence["native_qualification"] == "actual-current-stock-ScummVM" or (
-                  evidence["native_qualification"] == "exact-previous-native-files" and evidence["previous_native_files_equal"])
+              assert evidence["normal_save_equivalent"] and evidence["normal_reopen_byte_identical"] and evidence["desktop_mobile_zip_equal"]
+              assert evidence["native_qualification"] == "actual-current-stock-ScummVM"
+              assert evidence["wheel_sha256"]==wheel and evidence["source_snapshot"]==source
               for path, key in [(next(root.glob("*.studio.json")),"saved_project_sha256"),(next(root.glob("*.zip")),"new_game_sha256")]:
                   assert hashlib.sha256(path.read_bytes()).hexdigest()==evidence[key]
           PY
