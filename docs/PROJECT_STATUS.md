@@ -1434,18 +1434,37 @@ Spiel-ZIP-SHA256 `fd26fdd5abe651d12cc7d3b0d54a5ee46f9ef20a494a8cb276e8b4a3582072
 Diese aktuelle individuelle Sternzeichen-Fassung ist nicht bereits Teil
 der gemeinsamen #1082-Distribution.
 
-**Nächstes zusammenhängendes Paket – Originalton unmittelbar im Studio
-für ein Spiel vorbereiten, anhören und zuordnen.** Der reguläre Editor
-importiert MIDI, VOC oder rohe 8-Bit-Mono-PCM-Samples, verlangt aber für
-gewöhnliche original produzierte PCM-WAV-Dateien vorab eine externe
-Formatkonvertierung. Die neue normale Autorenstrecke soll aus einem
-Originalton direkt eine geeignete native, hörbare Vorschau vorbereiten,
-das Ziel und mögliche Ersetzen eines bestehenden Tons eindeutig
-anzeigen und erst nach bewusster Übernahme speichern. Bereits gebundene
-Raum-/Interaktionsabläufe bleiben verwendbar. Abnahme an einem
-eigenständigen Originalton im vorhandenen Sternzeichen, nativem Hören,
-normalem Save/Reopen und vollständigem Spielweg. Kein externer Dienst-
-oder Kostenversprechen und keine Formatvarianten als Sonderbacklog.
+**Abgenommen: Originalton unmittelbar im Studio vorbereiten (#1086).**
+Ein Original-PCM-WAV lässt sich im normalen Toneditor gezielt in einem Raum
+prüfen und lokal durch FFmpeg in native 20-kHz-/8-Bit-Mono-PCM-VOC-Daten
+umwandeln. Die Vorschau enthält die tatsächliche 15-Sekunden-Tonfassung;
+bewusstes Ersetzen einer vorhandenen Sound-ID erhält sämtliche Bindungen.
+Keine externe Übertragung, keine automatische Übernahme, keine neue
+Projekt-Schemaanforderung. Der neue originale Meridianton (44,1 kHz, Stereo)
+wurde im normalen Studio aus dem exakt akzeptierten #1085-Projekt geprüft,
+übernommen, gespeichert und mobil erneut geöffnet. Alle übrigen Projektdaten
+blieben unverändert; die Desktop-/Mobil-ZIPs sind bytegleich.
+[Normaler Autoren- und vollständiger nativer Spieltest](https://github.com/nauen/adventure_studio/actions/runs/53249344844)
+auf `76067af387f04f58a1df60fce71948cda9d0d309`: ScummVM erkannte den
+eigenständigen Meridianton nach Ablauf des Originalclips (0,966 Übereinstimmung),
+den Archivton beim Rückweg (1,0; Meridianton 0,158), alle bisherigen
+Spielschritte sowie das vollständige Kometenfinale.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53249344844/artifacts/18446750882)
+· [Studio- und native Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53249344844/artifacts/18445469441).
+Projekt-SHA256 `7f39a40fcb3a0d4b4de126e77d5f2373a0b7200fde0f5d30fd84772f38fff8f5`;
+Spiel-ZIP-SHA256 `88d122c7c61cf8489e343a41593645507f223ad590888b743995479c9c414d2c`.
+
+**Nächstes zusammenhängendes Paket – aktuelles Studio mit allen vier
+Originalkapiteln gemeinsam spiel- und bearbeitbar ausliefern.**
+Die gemeinsame Distribution #1082 enthält noch nicht die neuen
+Autorenwerkzeuge und das aktuelle fünf Räume umfassende Sternzeichen
+(#1083–#1086). Den erprobten sauberen Wheel-/Compiler-/Projektweg
+wiederverwenden, die drei anderen exakt akzeptierten Projekte erhalten
+und das aktuelle Sternzeichen samt neuen Ton- und Bildressourcen
+integrieren. Ein gemeinsames geprüftes Downloadarchiv mit kurzen
+spoilerfreien Start-/Spieltest-Hinweisen und vollständigen nativen
+Spielbelegen. Das ist die Basis für die noch offene unabhängige kreative
+Bewertung, nicht deren Ersatz; keine zusätzliche Opcode-Variantenprüfung.
 
 ### Offen
 
