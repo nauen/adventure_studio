@@ -2,7 +2,7 @@
 
 Story-first adventure creation, with a strictly data-driven, testable engine.
 
-**[Gemeinsamen Studio-Releasekandidaten mit vier Originalspielen herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015)** (#1087). Enthält das installierbare Wheel, das zugehörige Compiler-Setup, alle vier Spiel-ZIPs, editierbare Studio-Projekte und geprüfte Manifeste. Stand vor der Sternzeichen-Erweiterung #1088/#1089. [Startanleitung](docs/acceptance/CLEAN_WHEEL_START_PLAN.md).
+**[Gemeinsamen Studio-Releasekandidaten mit vier Originalspielen herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18453260534)** (#1090). Enthält das installierbare Wheel, das zugehörige Compiler-Setup, alle vier Spiel-ZIPs, editierbare Studio-Projekte und geprüfte Manifeste. Aktueller Stand mit zwei inszenierten Sternzeichen-Kapiteln; geprüfter Start unter Ubuntu und Apple Silicon. [Startanleitung](docs/acceptance/CLEAN_WHEEL_START_PLAN.md).
 
 **Vier gestaltete Adventures ausprobieren:**
 [Das Geheimnis des Leuchtturms](examples/lighthouse_chapter/README.md) ·

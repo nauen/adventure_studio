@@ -181,6 +181,38 @@ Projekt-SHA256 `e9d2420ef91e0967c683fa1a89844ceb94c568055be320847ddb4cd60334c257
 Spiel-ZIP-SHA256 `65a0dba09394c0332c83a627203e9f2a79bb45e3aab1285686b4e975837c58be`.
 Keine behauptete unabhängige Erstabnahme, kein kostenpflichtiger Live-Aufruf.
 
+**Abgenommen: gemeinsame aktuelle Distribution mit Apple-Silicon-Start (#1090).**
+[Ein gemeinsamer Download mit Studio, vier Originalspielen und editierbaren
+Projekten](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18453260534).
+Normaler Start aus dem entpackten Archiv mit `bash Start-Studio.sh` unter
+Ubuntu 24.04 und macOS 15 Apple Silicon; Wheel und Start-/Compilerdateien
+werden geprüft, lokal isoliert installiert und das verwaltete ABI-Profil
+wiederverwendet. Kein fremdes Compilerprofil wird ersetzt. Gleiche
+Wheel-/Compiler-/Quellfassung auf beiden Plattformen
+(`027d81e496e762e071769ceb6662ad0b5f52305c`).
+[Vier reguläre Linux-Installationen und vollständige Spielwege in
+unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53263273795)
+inklusive aktuellem Sternzeichen mit beiden Kapiteln, sieben Räumen, zwei
+originalen Vollbildeinstellungen und Stimmen: alle Projektdateien,
+Desktop-/Mobil-ZIPs und inneren nativen Dateien bytegleich mit den
+akzeptierten Vorlagen. Mac startete dieselbe Distribution, alle drei
+Compilerprogramme scc/sld/cost sind native ARM64-Programme. Die tatsächlichen
+Desktop-/Mobil-ZIPs und Projektdateien stimmen exakt mit dem Linux-Spiel
+überein. Nach einem Testimport-Fehler ohne Produktänderung wurden diese
+geprüften Checkpoints erhalten: [gezielte Mac-Autorenbearbeitung und
+gemeinsame Paketprüfung](https://github.com/nauen/adventure_studio/actions/runs/53265316547)
+auf `bd1f7197e45dd082a70daefbea3ffb44671fe5bf` belegen echten geänderten
+Rätseltitel, Speichern, mobiles Wiederöffnen, Export der gesonderten Kopie
+und erneute Prüfung des bereits installierten Compilers.
+[Mac-Belege](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18451479144)
+· [Startanleitung](acceptance/CLEAN_WHEEL_START_PLAN.md).
+Beide Distributionsmanifeste, alle acht tatsächlich gespielten
+End-/Wegbelege, vier Projekt-/Spiel-/native Dateisätze und Mac-Kopie
+unabhängig geprüft. Wheel-SHA256 `f3097289734b4d3d239236ea4f6daa75db839e62918113ad049656cbe12e0f58`;
+Archiv-SHA256 `b9e82b26828fbfbffd9e5821584f126f89599efca3f0d4fc008ae6c90d30c5a8`.
+Mac-Exportvergleich, kein Mac-ScummVM-Spieltest, kein universeller
+oder Offline-Installer. Ungeführter Ersttest bleibt getrennt.
+
 **Historischer Textnachweis (LH-KAPITEL, #1051):** [Studio-Save/Reopen, bytegleicher Export
 und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547).
 [Damaliges Spiel mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17452031772) · [Belege aus dem laufenden Spiel](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17450649973).

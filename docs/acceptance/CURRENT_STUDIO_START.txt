@@ -7,12 +7,12 @@ Entpacke jedes Spiel-ZIP vollständig in einen eigenen Spielordner.
 Wähle diesen Ordner in ScummVM als neues Spiel; .000, .001 und eine
 vorhandene .sou-Datei müssen zusammenbleiben. Aktiviere Text und Sprache.
 
-VIER ORIGINALKAPITEL (ohne Lösungswege)
+VIER ORIGINALSPIELE (ohne Lösungswege)
   Das Geheimnis des Leuchtturms – Sturm und Rettung an der Küste.
   Der verschwundene Professor – Ermittlungen mit alternativen Wegen.
   Notfall auf Station 7 – Rettung im Weltraum, Alarm und Evakuierung.
-  Das letzte Sternzeichen – Bergobservatorium mit fünf Räumen,
-      animierten Figuren, Originalmusik und einer Kometenbeobachtung.
+  Das letzte Sternzeichen – Bergobservatorium mit sieben Räumen, zwei Kapiteln,
+      Originalmusik, Stimmen und Kinoinszenierung der Rettung.
 
 SPIELTEST OHNE HILFE
 Beginne nach Möglichkeit ohne Lösungsweg. Beurteile nach dem Spielen:
@@ -28,17 +28,28 @@ STUDIO NUTZEN
 Im Browser: GitHub-Repository nauen/adventure_studio, Code > Codespaces >
 Create codespace on main. Der Port 7860 bleibt privat. Kontingent beachten.
 
-Lokal (geprüft: Ubuntu 24.04, Python 3.12; Internet und sudo für Compiler-
-Abhängigkeiten). Entpacke die Dateien in einen eigenen Ordner, öffne dort
-ein Terminal. Falls die Ubuntu-Pakete noch fehlen:
-  sudo apt-get update && sudo apt-get install python3.12-venv git
+Lokal (Ubuntu 24.04 oder macOS 15 Apple Silicon, Python 3.12).
+Entpacke alle Dateien in einen frischen Ordner und öffne dort ein Terminal.
+Voraussetzungen, falls noch nicht installiert:
 
-  python3.12 -m venv .venv
-  source .venv/bin/activate
-  python -m pip install './adventure_studio-0.1.0-py3-none-any.whl[studio]'
-  bash .devcontainer/install-scummc.sh
-  export ADVENTURE_STUDIO_SCUMMC="$HOME/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2"
-  python -m adventure_studio.studio_gradio
+  Ubuntu:
+    sudo apt-get update && sudo apt-get install python3.12-venv git
+
+  Apple Silicon (M-Chip):
+    Xcode Command Line Tools: xcode-select --install
+    Homebrew: https://brew.sh/
+    Python 3.12: brew install python@3.12
+
+In beiden Fällen danach aus dem entpackten Studio-Ordner:
+
+    bash Start-Studio.sh
+
+Der Start prüft die Paketdateien, installiert das Wheel in eine eigene
+lokale .studio-venv und richtet den gepinnten ScummC-Compiler separat ein.
+Beim ersten Start benötigt dies Internet; Ubuntu ggf. sudo, macOS die
+Homebrew-Buildabhängigkeiten. Bereits erkannte Installationen werden
+geprüft und wiederverwendet; ein neuer Release gehört in einen frischen
+Ordner. Kein Eingriff in ein selbst installiertes ScummC-Profil.
 
 Öffne http://127.0.0.1:7860 im Browser. Unter Gemeinsames Studio-Projekt
 die gewünschte .studio.json laden. Über Native Interaktionsabläufe >
@@ -49,10 +60,13 @@ Optionale Funktionen: Das zusätzliche Paket [ai] ermöglicht einen
 ausdrücklich ausgelösten API-Aufruf mit eigenem Schlüssel; [voice]
 unterstützt lokal installierte Piper-Stimmen. Für die direkte lokale
 Original-PCM-WAV-Aufbereitung (und lokale Sprachkonvertierung) muss FFmpeg
-verfügbar sein; unter Ubuntu: sudo apt-get install ffmpeg. Zum Spielen oder Exportieren
+verfügbar sein; unter Ubuntu: sudo apt-get install ffmpeg, unter macOS: brew install ffmpeg.
+Zum Spielen oder Exportieren
 der gelieferten Kapitel sind weder API-Schlüssel noch Sprachmodelle nötig.
 
 Dieses Archiv ist ein installierbarer Kandidat (kein universeller
-Installer, kein Offline-Installationspaket). Die vier Originalkapitel sind
-im regulären Studio und in unverändertem ScummVM technisch abgenommen.
+Installer, kein Offline-Installationspaket). Die vier Originalspiele sind
+im regulären Studio und in unverändertem ScummVM unter Linux technisch
+abgenommen. Der Mac-Export wird gegen dieses exakte getestete ZIP geprüft;
+kein separater ScummVM-Spieltest auf dem Mac.
 Ein ungeführter Ersttest und die kreative Gesamtbewertung bleiben getrennt.
