@@ -230,11 +230,11 @@ def play(archive, output):
         print(f"Captured actual native gesture: {name}",flush=True)
         return matched[0]
 
-    def text_bands(before, after):
+    def text_bands(before, after, *, limit=313):
         # The fixed subtitle area is above the actors. Count newly drawn
         # pale glyph rows, not scenery or the inventory's changed pixels.
         active = []
-        for y in range(218,313):
+        for y in range(218,limit):
             bright = 0
             for x in range(192,832):
                 r,g,b = after.getpixel((x,y))
@@ -558,9 +558,17 @@ def play(archive, output):
             locked=frame('07-drehwerk-steht')
             time.sleep(.38)
             assert exact_crop(locked, frame('07-drehwerk-steht'), rotor_bounds)
-            # Release the red brake with the normal Pull verb.
+            # Release the red brake with the normal Pull verb. The new
+            # arrival is the painted doorway at x285, rather than the old x240;
+            # a fixed three-second wait can interrupt the longer auto-approach.
             pull(brake)
-            time.sleep(3)
+            # Its authored notice is at y18, above the larger actor and moving
+            # rotor. Wait for the actual interaction's feedback and its end,
+            # then clear the actor and retain the complete open-state witness.
+            await_frame('07-brake-action-feedback',
+                        lambda im:text_bands(locked,im,limit=270)>=1,30)
+            await_frame('07-brake-action-finished',
+                        lambda im:text_bands(locked,im,limit=270)==0,30)
             _walk_click(*at(111,128))
             subprocess.run(['xdotool','mousemove','205','196'],check=True)
             await_frame('07-brake-released',lambda im:object_matches(im,room_data['MachineRoom'],brake,2,changed=True))
