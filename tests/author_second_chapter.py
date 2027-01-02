@@ -180,7 +180,7 @@ def author(source,assets,out):
             p.get_by_role("button",name="Rätseländerung prüfen",exact=True).click()
             confirm(change_puzzle(story,"TallichtGoal",ARGS[-1],(EVIDENCE,FUSE),ARGS[-3],ARGS[-2]).story_json)
             select(p,"story-puzzle-select",OLD_TITLE)
-            p.get_by_role("textbox",name="Rätseltitel").fill(NEW_TITLE)
+            p.get_by_role("textbox",name="Rätseltitel",exact=True).fill(NEW_TITLE)
             p.get_by_role("button",name="Rätseländerung prüfen",exact=True).click()
             prev=next(x for x in old_story.puzzles if x.id=="AimTelescope")
             confirm(change_puzzle(story,prev.id,NEW_TITLE,prev.requires,prev.target_label,prev.target_description).story_json)
