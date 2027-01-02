@@ -203,6 +203,8 @@ Kontinuitätsschwellen bleiben unverändert.
 
 **Aktuelle Originalspiele auf demselben installierten Studio (#1082):** Vier saubere Installationen des gleichen Wheels, reguläres Öffnen, Speichern, Wiederöffnen, bytegleicher Desktop-/Mobil-Export und vollständige native Spielwege aller vier Originalprojekte. Alle Projekt-/Spiel-/inneren Dateihashes stimmen mit den zuletzt akzeptierten Fassungen überein. [Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53231301875) · [gemeinsame Distribution](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18438134887) · [endliche Acht-Aufgaben-Prüfung](PROJECT_STATUS.md#endliche-prüfung-der-acht-normalen-autorenaufgaben). Kein neuer Opcode- oder Variantenumfang.
 
+**Spielweite klassische Präsentation (#1083):** Vorhandene Bedienleistenfarben als gemeinsame Projektvorgabe übernehmen; bewusst nur identische redundante lokale Farbabläufe ablösen, weitere lokale Inszenierung erhalten. Neue Story-Räume erben die Vorgabe. Verbindungs-/Rückwegwörter und sichtbare Portalnamen unabhängig vom Rätselerfolg im normalen Studio bearbeiten. [Modell, reguläre Studio-Abnahme und vollständiger nativer Spielweg](https://github.com/nauen/adventure_studio/actions/runs/53236865753) · [tatsächliche deutsche Aktionszeilen und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53236865753/artifacts/18440388775). Unveränderte Altprojekte speichern bytegleich.
+
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 

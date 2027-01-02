@@ -7,7 +7,7 @@ beobachten. Vier original illustrierte, begehbare Räume, animierte
 Originalfiguren, hörbarer Sturm, Originalmusik und sechs deutsche
 synthetische Sprachzeilen.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439510535)**
+**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53236865753/artifacts/18441216391)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
@@ -17,7 +17,11 @@ nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 <details>
 <summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>
 
-## Aktuelle gemeinsame Requalifikation (#1082)
+## Aktuelle Spielpräsentation (#1083)
+
+[Regulärer Studio-Roundtrip und vollständiger nativer Spielweg](https://github.com/nauen/adventure_studio/actions/runs/53236865753/artifacts/18440388775) mit gemeinsamer Bedienleisten-Farbvorgabe für alle Räume, deutschen Verbindungs-/Rückwegwörtern und getrennten Namen/Beschreibungen der drei Vorwärtspassagen. Vier redundante reine lokale Farbhandlungen abgelöst, übrige Ressourcen unverändert. Projekt SHA256 `5306bad5577e15bac85a308a4ad15e0bf862f5b9837b062571472c90beeb2287`; Spiel-ZIP SHA256 `4acc9f7d570d237b52a0f4682f1b99c888bbbf6503cc339d90f235c3d9fa12ba`.
+
+## Historische gemeinsame Requalifikation (#1082)
 
 [Regulärer installierter Studio-Roundtrip und vollständiger nativer Spielweg](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18437529982) mit bytegleichen vorherigen Projekt- und Spiel-Hashes, als Teil der [gemeinsamen Distribution](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18438134887).
 
@@ -38,9 +42,9 @@ nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
   Messstreifen, wiederholter Originalsturm, sichtbare Korrekturblattübergabe,
   Rückwege und Kometenfinale. [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53229915923/artifacts/18437438270).
 
-Aktuelles Projekt-SHA256: `361610fe475f186c62218a537974ad78b785b2bc7ecd655bd9247bdaab32f08e`
+Projekt-SHA256 (#1081): `361610fe475f186c62218a537974ad78b785b2bc7ecd655bd9247bdaab32f08e`
 
-Aktuelles Spiel-ZIP-SHA256: `ae78f15e186f883163f8fac30a3bc330d56ee3e8cdbef24026cf7a9574009f65`
+Spiel-ZIP-SHA256 (#1081): `ae78f15e186f883163f8fac30a3bc330d56ee3e8cdbef24026cf7a9574009f65`
 
 ## Historische Zweiraumfassung (#1078, bytegleich erneut qualifiziert #1079)
 
