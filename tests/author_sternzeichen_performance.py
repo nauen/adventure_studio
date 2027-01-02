@@ -66,17 +66,21 @@ def author(source,expected_sha,assets,out):
             click("room-ambience-adopt");expect(field("room-ambience-summary")).to_have_value("Raumkulisse gespeichert.")
             raw=prepare_room_ambience(raw,f"{source_room}|{sound_id}",[target],suffix,title,False).project
         try:
-            if expected_sha=="c49b760b39faa949112c187e973d68a15e34194756347d3ab736f85670b981be":
-                # Resume the exact previously saved and validated ordinary Studio archive assignment.
+            if expected_sha=="34636542de7da5136d2127b1248f491bcf9c005cce95d1005db3aaf048806cfa":
+                # Resume actual, exact saved archive and storm audio; no regenerated project.
                 assert any(a.id=="ChartArchiveScore" and a.room==A for a in old.sound_assets)
+                assert any(a.id=="WeatherDeckStorm" and a.room==D and a.voc==storm.read_bytes() for a in old.sound_assets)
             else:
-                open_project(source);room(A);ambience("Werkraum","WerkraumScore",A,"Score","Kartenarchiv bei Nacht");save("01-archive-score")
-            open_project(path);room(D);fill("native-voc-id","WeatherDeckStorm")
-            p.locator("#native-voc-file input[type=file]").set_input_files(str(storm))
-            p.get_by_role("button",name="VOC dem Raum zuweisen",exact=True).click()
-            expect(field("native-project-report")).to_have_value(re.compile("VOC WeatherDeckStorm für WeatherDeck gespeichert"))
-            raw=import_room_sound(raw,D,"WeatherDeckStorm",str(storm))
-            ambience(D,"WeatherDeckStorm",D,"Storm","Sturm auf dem Wettersteg");save("02-outside-ambience")
+                if expected_sha=="c49b760b39faa949112c187e973d68a15e34194756347d3ab736f85670b981be":
+                    assert any(a.id=="ChartArchiveScore" and a.room==A for a in old.sound_assets)
+                else:
+                    open_project(source);room(A);ambience("Werkraum","WerkraumScore",A,"Score","Kartenarchiv bei Nacht");save("01-archive-score")
+                open_project(path);room(D);fill("native-voc-id","WeatherDeckStorm")
+                p.locator("#native-voc-file input[type=file]").set_input_files(str(storm))
+                p.get_by_role("button",name="VOC dem Raum zuweisen",exact=True).click()
+                expect(field("native-project-report")).to_have_value(re.compile("VOC WeatherDeckStorm für WeatherDeck gespeichert"))
+                raw=import_room_sound(raw,D,"WeatherDeckStorm",str(storm))
+                ambience(D,"WeatherDeckStorm",D,"Storm","Sturm auf dem Wettersteg");save("02-outside-ambience")
             open_project(path);room(A)
             panel=p.locator("#room-cue-editor")
             panel.get_by_role("button",name="Neuer Ablauf",exact=True).click()
@@ -95,7 +99,9 @@ def author(source,expected_sha,assets,out):
             select(p,"room-cue-target","Jonas (SpeakerJonas)")
             click("room-cue-add");expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 2 Schritte.")
             raw=edit_room_cue_action(raw,A,cid,"steps","append",kind="Auf Actor warten",target_id=ACTOR)
-            panel.screenshot(path=str(out/"jonas-native-laufregie.png"));save("03-jonas-walk")
+            save("03-jonas-walk")
+            field("room-cue-status").scroll_into_view_if_needed()
+            p.screenshot(path=str(out/"jonas-native-laufregie.png"))
             open_project(path);room(A)
             matching=[(label,line) for label,line in dialogue_animation_lines(raw) if "SpeakerJonas" in label and "Zwei Striche" in label]
             assert len(matching)==1,matching
