@@ -66,42 +66,47 @@ def author(source,expected_sha,assets,out):
             click("room-ambience-adopt");expect(field("room-ambience-summary")).to_have_value("Raumkulisse gespeichert.")
             raw=prepare_room_ambience(raw,f"{source_room}|{sound_id}",[target],suffix,title,False).project
         try:
-            if expected_sha=="34636542de7da5136d2127b1248f491bcf9c005cce95d1005db3aaf048806cfa":
-                # Resume actual, exact saved archive and storm audio; no regenerated project.
-                assert any(a.id=="ChartArchiveScore" and a.room==A for a in old.sound_assets)
+            if expected_sha=="a043f5e9aa558f76c060a00f34e5f3e90628bd9eae1693c55fbc0baf212e7f7e":
+                # Actual saved, compared ordinary Studio walk cue and both ambiences.
+                assert any(c.room==A and c.label=="Jonas geht zur Sternkarte" and len(c.steps)==2 for c in old.room_cues)
                 assert any(a.id=="WeatherDeckStorm" and a.room==D and a.voc==storm.read_bytes() for a in old.sound_assets)
             else:
-                if expected_sha=="c49b760b39faa949112c187e973d68a15e34194756347d3ab736f85670b981be":
+                if expected_sha=="34636542de7da5136d2127b1248f491bcf9c005cce95d1005db3aaf048806cfa":
+                    # Resume actual, exact saved archive and storm audio; no regenerated project.
                     assert any(a.id=="ChartArchiveScore" and a.room==A for a in old.sound_assets)
+                    assert any(a.id=="WeatherDeckStorm" and a.room==D and a.voc==storm.read_bytes() for a in old.sound_assets)
                 else:
-                    open_project(source);room(A);ambience("Werkraum","WerkraumScore",A,"Score","Kartenarchiv bei Nacht");save("01-archive-score")
-                open_project(path);room(D);fill("native-voc-id","WeatherDeckStorm")
-                p.locator("#native-voc-file input[type=file]").set_input_files(str(storm))
-                p.get_by_role("button",name="VOC dem Raum zuweisen",exact=True).click()
-                expect(field("native-project-report")).to_have_value(re.compile("VOC WeatherDeckStorm für WeatherDeck gespeichert"))
-                raw=import_room_sound(raw,D,"WeatherDeckStorm",str(storm))
-                ambience(D,"WeatherDeckStorm",D,"Storm","Sturm auf dem Wettersteg");save("02-outside-ambience")
-            open_project(path);room(A)
-            panel=p.locator("#room-cue-editor")
-            panel.get_by_role("button",name="Neuer Ablauf",exact=True).click()
-            expect(field("room-cue-name")).to_have_value("")
-            fill("room-cue-name","Jonas geht zur Sternkarte")
-            p.locator("#room-cue-trigger").get_by_role("radio",name="Beim Betreten").check()
-            click("room-cue-save");expect(field("room-cue-status")).to_have_value("Hintergrundablauf gespeichert.")
-            raw,cid=save_room_cue(raw,A,None,"Jonas geht zur Sternkarte",start_on_entry=True)
-            select(p,"room-cue-action","Actor laufen lassen")
-            select(p,"room-cue-target","Jonas (SpeakerJonas)")
-            fill("room-cue-extra-value",208)
-            yy=panel.get_by_label("Ziel Y im Raum",exact=True);yy.fill("132");yy.press("Tab")
-            click("room-cue-add");expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 1 Schritt.")
-            raw=edit_room_cue_action(raw,A,cid,"steps","append",kind="Actor laufen lassen",target_id=ACTOR,x=208,y=132)
-            select(p,"room-cue-action","Auf Actor warten")
-            select(p,"room-cue-target","Jonas (SpeakerJonas)")
-            click("room-cue-add");expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 2 Schritte.")
-            raw=edit_room_cue_action(raw,A,cid,"steps","append",kind="Auf Actor warten",target_id=ACTOR)
-            save("03-jonas-walk")
-            field("room-cue-status").scroll_into_view_if_needed()
-            p.screenshot(path=str(out/"jonas-native-laufregie.png"))
+                    if expected_sha=="c49b760b39faa949112c187e973d68a15e34194756347d3ab736f85670b981be":
+                        assert any(a.id=="ChartArchiveScore" and a.room==A for a in old.sound_assets)
+                    else:
+                        open_project(source);room(A);ambience("Werkraum","WerkraumScore",A,"Score","Kartenarchiv bei Nacht");save("01-archive-score")
+                    open_project(path);room(D);fill("native-voc-id","WeatherDeckStorm")
+                    p.locator("#native-voc-file input[type=file]").set_input_files(str(storm))
+                    p.get_by_role("button",name="VOC dem Raum zuweisen",exact=True).click()
+                    expect(field("native-project-report")).to_have_value(re.compile("VOC WeatherDeckStorm für WeatherDeck gespeichert"))
+                    raw=import_room_sound(raw,D,"WeatherDeckStorm",str(storm))
+                    ambience(D,"WeatherDeckStorm",D,"Storm","Sturm auf dem Wettersteg");save("02-outside-ambience")
+                open_project(path);room(A)
+                panel=p.locator("#room-cue-editor")
+                panel.get_by_role("button",name="Neuer Ablauf",exact=True).click()
+                expect(field("room-cue-name")).to_have_value("")
+                fill("room-cue-name","Jonas geht zur Sternkarte")
+                p.locator("#room-cue-trigger").get_by_role("radio",name="Beim Betreten").check()
+                click("room-cue-save");expect(field("room-cue-status")).to_have_value("Hintergrundablauf gespeichert.")
+                raw,cid=save_room_cue(raw,A,None,"Jonas geht zur Sternkarte",start_on_entry=True)
+                select(p,"room-cue-action","Actor laufen lassen")
+                select(p,"room-cue-target","Jonas (SpeakerJonas)")
+                fill("room-cue-extra-value",208)
+                yy=panel.get_by_label("Ziel Y im Raum",exact=True);yy.fill("132");yy.press("Tab")
+                click("room-cue-add");expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 1 Schritt.")
+                raw=edit_room_cue_action(raw,A,cid,"steps","append",kind="Actor laufen lassen",target_id=ACTOR,x=208,y=132)
+                select(p,"room-cue-action","Auf Actor warten")
+                select(p,"room-cue-target","Jonas (SpeakerJonas)")
+                click("room-cue-add");expect(field("room-cue-status")).to_have_value("Aktionen gespeichert: 2 Schritte.")
+                raw=edit_room_cue_action(raw,A,cid,"steps","append",kind="Auf Actor warten",target_id=ACTOR)
+                save("03-jonas-walk")
+                field("room-cue-status").scroll_into_view_if_needed()
+                p.screenshot(path=str(out/"jonas-native-laufregie.png"))
             open_project(path);room(A)
             matching=[(label,line) for label,line in dialogue_animation_lines(raw) if "SpeakerJonas" in label and "Zwei Striche" in label]
             assert len(matching)==1,matching

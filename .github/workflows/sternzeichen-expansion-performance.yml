@@ -43,7 +43,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Sternzeichen Studio Regie und Stimmen
-          run-id: 53219235125
+          run-id: 53220135858
           github-token: ${{ github.token }}
           path: /tmp/sternzeichen-world
       - name: Install release-pinned local voice models
@@ -55,9 +55,9 @@ jobs:
           GRADIO_ANALYTICS_ENABLED: 'False'
           PYTHONPATH: src:.
         run: |
-          project=$(find /tmp/sternzeichen-world -name '02-outside-ambience.studio.json' -print -quit)
+          project=$(find /tmp/sternzeichen-world -name '03-jonas-walk.studio.json' -print -quit)
           test -n "$project"
-          hash=34636542de7da5136d2127b1248f491bcf9c005cce95d1005db3aaf048806cfa
+          hash=a043f5e9aa558f76c060a00f34e5f3e90628bd9eae1693c55fbc0baf212e7f7e
           echo "$hash  $project" | sha256sum -c
           python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
           for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
