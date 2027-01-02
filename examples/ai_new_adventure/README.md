@@ -2,12 +2,12 @@
 
 Ein eigenständiges Point-and-Click-Kapitel: Mara muss vor dem
 Wolkenbruch das Bergobservatorium wieder öffnen, Hinweise aus dem
-Kartenarchiv und vom Wettersteg verbinden und den seltenen Kometen
-beobachten. Vier original illustrierte, begehbare Räume, animierte
+Kartenarchiv und vom Wettersteg verbinden, das Polaris-Okular aus der
+verborgenen Meridiankammer holen und den seltenen Kometen beobachten. Fünf original illustrierte, begehbare Räume, animierte
 Originalfiguren, hörbarer Sturm, Originalmusik und sechs deutsche
 synthetische Sprachzeilen.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53236865753/artifacts/18441216391)**
+**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53242422537/artifacts/18443322193)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
@@ -17,7 +17,13 @@ nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 <details>
 <summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>
 
-## Aktuelle Spielpräsentation (#1083)
+## Aktuelle fünfraumige Fassung (#1084)
+
+[Reguläre Studio-Bildaufträge und Freigabe](https://github.com/nauen/adventure_studio/actions/runs/53239603510/artifacts/18442107438), [finale normale Export-/Spielabnahme](https://github.com/nauen/adventure_studio/actions/runs/53242422537/artifacts/18442808638). Originalgemälde der Meridiankammer, sichtbarer sich öffnender Schrank, echtes tragbares Okular, gemeinsamer Farb-/Kostümvorrat und wiederkehrende Tonkulisse. Das zuvor akzeptierte Vier-Raum-Projekt wurde im normalen Studio erweitert, alle übrigen Bilder, Figuren, Stimmen und Räume bleiben erhalten. Das Finale ist erst mit allen drei notwendigen Hinweisen erreichbar.
+Die optionalen direkten Bildaufträge wurden mit tatsächlichen originalen ImageGen-PNGs über einen lokalen Anbieter-Prüfadapter integriert, nicht mit einer behaupteten Live-API-Anfrage. Für Live-Aufrufe optional `pip install '.[ai]'`, `OPENAI_API_KEY` in der Umgebung setzen, Modellzugriff und mögliche Kosten prüfen; manueller PNG-Import bleibt möglich. [Images-API](https://developers.openai.com/api/docs/guides/image-generation).
+Projekt-SHA256 `b1ba101fa30607ea197511f22a1d93acc38b845cdb4471a305aefc93618b6000`; Spiel-ZIP-SHA256 `9963005c268b5407244f494725a2954efe6931ef051b110c7b72dd04ce0fdfb6`.
+
+## Historische Spielpräsentation (#1083)
 
 [Regulärer Studio-Roundtrip und vollständiger nativer Spielweg](https://github.com/nauen/adventure_studio/actions/runs/53236865753/artifacts/18440388775) mit gemeinsamer Bedienleisten-Farbvorgabe für alle Räume, deutschen Verbindungs-/Rückwegwörtern und getrennten Namen/Beschreibungen der drei Vorwärtspassagen. Vier redundante reine lokale Farbhandlungen abgelöst, übrige Ressourcen unverändert. Projekt SHA256 `5306bad5577e15bac85a308a4ad15e0bf862f5b9837b062571472c90beeb2287`; Spiel-ZIP SHA256 `4acc9f7d570d237b52a0f4682f1b99c888bbbf6503cc339d90f235c3d9fa12ba`.
 
