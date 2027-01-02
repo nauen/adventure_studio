@@ -12,7 +12,7 @@ from play_station_narrative import ArtWitness,LEFT,TOP,W,H
 from play_lighthouse_chapter import recorded_voice
 from professor_audio_witness import assert_source,RATE,FRAME
 
-def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
+def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",meridian_original_audio=False):
     output.mkdir(parents=True,exist_ok=True)
     data=output/"game";data.mkdir()
     with ZipFile(archive) as z:
@@ -434,7 +434,12 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
                 if not art_ready(arrived,meridian):arrived=wait("meridiankammer-settled",lambda im:art_ready(im,meridian),40)
                 check_art(arrived,meridian)
                 assert w.slot(arrived,"ItemPolarisLens") is None
-                result["meridian_music"]=room_music("MeridianChamberScore")
+                if meridian_original_audio:
+                    assert sounds["MeridianChamberScore"][30]==206  # exact 20 kHz VOC
+                    time.sleep((len(sounds["MeridianChamberScore"])-33)/20000+1)
+                    result["meridian_music_after_loop"]=room_music("MeridianChamberScore",others=("ChartArchiveScore","WerkraumScore","KuppelScore","WeatherDeckStorm"))
+                else:
+                    result["meridian_music"]=room_music("MeridianChamberScore")
                 obj=next(h for h in meridian.hotspots if h.id=="ItemPolarisLens")
                 if ruth:
                     assert result.get("ruth_native_walk"),"Native Ruth entrance must be witnessed"
@@ -447,6 +452,8 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
                 result["actual_lens_pickup"]=True
                 im=transition(meridian,chart,"meridianschrank-zurueck")
                 assert w.object_state(im,h.id,2,world_offset(im,chart)) and w.slot(im,obj.id) is not None
+                if meridian_original_audio:
+                    result["archive_music_after_meridian"]=room_music("ChartArchiveScore",others=("MeridianChamberScore",))
                 result["opened_staircase_return"]=True
             transition(chart,start,"kartenarchiv-zurueck")
             transition(start,goal,"kuppel-erneuter-weg")
@@ -470,5 +477,6 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
             (output/"completed.json").write_text(json.dumps(result,indent=2))
     pcm.unlink(missing_ok=True)
 if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]),*sys.argv[3:])
+
 
 
