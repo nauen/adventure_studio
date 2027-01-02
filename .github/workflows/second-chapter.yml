@@ -37,6 +37,13 @@ jobs:
           run-id: 53249344844
           github-token: ${{ github.token }}
           path: /tmp/accepted-original
+      - name: Retrieve exact saved normal Studio chapter checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: Zweites Sternzeichenkapitel Studio und native Spielbelege
+          run-id: 53253943311
+          github-token: ${{ github.token }}
+          path: /tmp/chapter-checkpoint
       - name: Start normal Studio
         env:
           ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
@@ -54,7 +61,7 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}
         run: |
           project=$(find /tmp/accepted-original -name 'das-letzte-sternzeichen.studio.json' -print -quit)
-          python tests/author_second_chapter.py "$project" examples/ai_new_adventure/tallicht_art /tmp/chapter-story
+          python tests/author_second_chapter.py "$project" examples/ai_new_adventure/tallicht_art /tmp/chapter-story /tmp/chapter-checkpoint/zweites-kapitel-story.studio.json
       - name: Native both chapters, required inventory, new radio ending and original routes
         env:
           PYTHONPATH: ${{ github.workspace }}
@@ -75,4 +82,3 @@ jobs:
             /tmp/chapter-story/das-letzte-sternzeichen.studio.json
             /tmp/chapter-story/das-letzte-sternzeichen.zip
             /tmp/chapter-story/chapter-evidence.json
-

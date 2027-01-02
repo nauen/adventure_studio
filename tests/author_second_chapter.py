@@ -37,7 +37,7 @@ OBJECTS=[
  (R,"BackRouteEnterRelayRoom",(8,24,40,104),True,None,False,(32,132),(296,132)),
  (R,FUSE,(272,100,24,16),False,"fuse.png",True,(284,132),None),
  (R,"RelayMachine",(96,48,72,64),True,None,False,(132,132),None)]
-def author(source,assets,out):
+def author(source,assets,out,resume=None):
     assert sha256(source.read_bytes()).hexdigest()==SOURCE_SHA
     story,raw=parse_studio_project(source.read_text());old= parse_document(raw)
     old_story=parse_story_document(story)
@@ -157,31 +157,50 @@ def author(source,assets,out):
             click("room-ambience-adopt");expect(field("room-ambience-summary")).to_have_value("Raumkulisse gespeichert.")
             raw=prepare_room_ambience(raw,source,[target],"Score","Tallicht beim Betreten",False).project
         try:
-            open_project(source);select_studio_tab(p,"Szenen");select(p,"story-scene-select","Sternkuppel")
-            accordion("story-chapter-continuation","story-chapter-preview")
-            expect(field("story-chapter-previous")).to_have_value(re.compile("^AimTelescope:"))
-            ids=("id","title","synopsis","scene-id","scene-title","scene-description","evidence","evidence-description","entrance","entrance-description","goal","goal-description","goal-text")
-            for id_,value in zip(ids,ARGS[1:]):fill("story-chapter-"+id_,value)
-            click("story-chapter-preview")
-            expect(field("story-change-report")).to_have_value(re.compile(r"VORSCHAU[\s\S]*Spielziel geändert: AimTelescope → TallichtGoal"))
-            p.locator("#story-change-report").screenshot(path=str(out/"Kapitelvorschau.png"))
-            download(p,"studio-project-save","studio-project-download",out/"not-applied.studio.json")
-            assert (out/"not-applied.studio.json").read_bytes()==source.read_bytes()
-            confirm(append_story_chapter(story,*ARGS).story_json)
-            select(p,"story-scene-select","Funkzentrale");accordion("story-new-scene","story-new-scene-preview")
-            for id_,v in zip(("id","title","description","exit","prop-id","prop-title","prop-description","prop-x","prop-y"),ROOM_ARGS[1:]):fill("story-new-scene-"+id_,v)
-            click("story-new-scene-preview");confirm(add_connected_scene(story,*ROOM_ARGS).story_json)
-            select(p,"story-scene-select","Maschinenraum");select_studio_tab(p,"Gegenstände")
-            for id_,v in zip(("id","name","description"),FUSE_ARGS[1:4]):fill("story-new-item-"+id_,v)
-            select(p,"story-new-item-role","Inventargegenstand");click("story-new-item-preview");confirm(add_room_item(story,*FUSE_ARGS).story_json)
-            select_studio_tab(p,"Rätsel");select(p,"story-puzzle-select",ARGS[-1])
-            picker=p.locator("#story-puzzle-carried");picker.get_by_role("combobox").click()
-            picker.get_by_role("option",name="Ersatzsicherung (Maschinenraum)",exact=True).click()
-            p.get_by_role("button",name="Rätseländerung prüfen",exact=True).click()
-            confirm(change_puzzle(story,"TallichtGoal",ARGS[-1],(EVIDENCE,FUSE),ARGS[-3],ARGS[-2]).story_json)
+            if resume is not None:
+                # The previous real browser run saved exactly this approved story
+                # and native projection before the title edit was lost.
+                assert sha256(resume.read_bytes()).hexdigest()=="2c81440dcfc5be91078fcb1381b16686937828530e5d55e56b4dd943ba89e073"
+                expected=append_story_chapter(story,*ARGS).story_json
+                expected=add_connected_scene(expected,*ROOM_ARGS).story_json
+                expected=add_room_item(expected,*FUSE_ARGS).story_json
+                expected=change_puzzle(expected,"TallichtGoal",ARGS[-1],(EVIDENCE,FUSE),ARGS[-3],ARGS[-2]).story_json
+                assert resume.read_text()==canonical_studio_project(expected,compose_story_project(expected,raw))
+                story,raw=parse_studio_project(resume.read_text())
+                open_project(resume);select_studio_tab(p,"Rätsel")
+                path=resume
+                print("Verified exact saved Studio chapter checkpoint",sha256(resume.read_bytes()).hexdigest(),flush=True)
+            else:
+                open_project(source);select_studio_tab(p,"Szenen");select(p,"story-scene-select","Sternkuppel")
+                accordion("story-chapter-continuation","story-chapter-preview")
+                expect(field("story-chapter-previous")).to_have_value(re.compile("^AimTelescope:"))
+                ids=("id","title","synopsis","scene-id","scene-title","scene-description","evidence","evidence-description","entrance","entrance-description","goal","goal-description","goal-text")
+                for id_,value in zip(ids,ARGS[1:]):fill("story-chapter-"+id_,value)
+                click("story-chapter-preview")
+                expect(field("story-change-report")).to_have_value(re.compile(r"VORSCHAU[\s\S]*Spielziel geändert: AimTelescope → TallichtGoal"))
+                p.locator("#story-change-report").screenshot(path=str(out/"Kapitelvorschau.png"))
+                download(p,"studio-project-save","studio-project-download",out/"not-applied.studio.json")
+                assert (out/"not-applied.studio.json").read_bytes()==source.read_bytes()
+                confirm(append_story_chapter(story,*ARGS).story_json)
+                select(p,"story-scene-select","Funkzentrale");accordion("story-new-scene","story-new-scene-preview")
+                for id_,v in zip(("id","title","description","exit","prop-id","prop-title","prop-description","prop-x","prop-y"),ROOM_ARGS[1:]):fill("story-new-scene-"+id_,v)
+                click("story-new-scene-preview");confirm(add_connected_scene(story,*ROOM_ARGS).story_json)
+                select(p,"story-scene-select","Maschinenraum");select_studio_tab(p,"Gegenstände")
+                for id_,v in zip(("id","name","description"),FUSE_ARGS[1:4]):fill("story-new-item-"+id_,v)
+                select(p,"story-new-item-role","Inventargegenstand");click("story-new-item-preview");confirm(add_room_item(story,*FUSE_ARGS).story_json)
+                select_studio_tab(p,"Rätsel");select(p,"story-puzzle-select",ARGS[-1])
+                picker=p.locator("#story-puzzle-carried");picker.get_by_role("combobox").click()
+                picker.get_by_role("option",name="Ersatzsicherung (Maschinenraum)",exact=True).click()
+                p.get_by_role("button",name="Rätseländerung prüfen",exact=True).click()
+                confirm(change_puzzle(story,"TallichtGoal",ARGS[-1],(EVIDENCE,FUSE),ARGS[-3],ARGS[-2]).story_json)
             select(p,"story-puzzle-select",OLD_TITLE)
-            p.get_by_role("textbox",name="Rätseltitel",exact=True).fill(NEW_TITLE)
+            title=p.get_by_role("textbox",name="Rätseltitel",exact=True)
+            expect(title).to_have_value(OLD_TITLE)
+            expect(field("story-puzzle-target-name")).to_have_value("Teleskop")
+            title.fill(NEW_TITLE);title.press("Tab")
+            expect(title).to_have_value(NEW_TITLE)
             p.get_by_role("button",name="Rätseländerung prüfen",exact=True).click()
+            expect(field("story-change-report")).to_have_value(re.compile(r"VORSCHAU[\s\S]*geändert: puzzle AimTelescope"))
             prev=next(x for x in old_story.puzzles if x.id=="AimTelescope")
             confirm(change_puzzle(story,prev.id,NEW_TITLE,prev.requires,prev.target_label,prev.target_description).story_json)
             select_studio_tab(p,"Native Interaktionsabläufe");click("native-sync")
