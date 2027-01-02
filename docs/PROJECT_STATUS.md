@@ -1266,7 +1266,7 @@ native Spiel-/Audioabnahme auf `fc996993cf1c0cc261421031fa1dea2663b9dbbf`
 mit unverändertem Produktcode. Ein geführter vollständiger Spieltest ist
 kein ungeführter Ersttest und keine künstlerische Vergleichsabnahme.
 
-**Aktuelle gemeinsame Releasekandidaten-Distribution (#1082, abgenommen).**
+**Historische gemeinsame Releasekandidaten-Distribution (#1082, abgenommen).**
 [Studio, Compiler-Setup und vier aktuelle Originalspiele herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18438134887).
 Vier unabhängige saubere Ubuntu-24.04-/Python-3.12-Installationen
 verwendeten exakt dasselbe Wheel (SHA256 `361dc0982ce26e5a44672182587c3884ba4e2340ef14ba460c32425db250992b`),
@@ -1454,17 +1454,41 @@ Spielschritte sowie das vollständige Kometenfinale.
 Projekt-SHA256 `7f39a40fcb3a0d4b4de126e77d5f2373a0b7200fde0f5d30fd84772f38fff8f5`;
 Spiel-ZIP-SHA256 `88d122c7c61cf8489e343a41593645507f223ad590888b743995479c9c414d2c`.
 
-**Nächstes zusammenhängendes Paket – aktuelles Studio mit allen vier
-Originalkapiteln gemeinsam spiel- und bearbeitbar ausliefern.**
-Die gemeinsame Distribution #1082 enthält noch nicht die neuen
-Autorenwerkzeuge und das aktuelle fünf Räume umfassende Sternzeichen
-(#1083–#1086). Den erprobten sauberen Wheel-/Compiler-/Projektweg
-wiederverwenden, die drei anderen exakt akzeptierten Projekte erhalten
-und das aktuelle Sternzeichen samt neuen Ton- und Bildressourcen
-integrieren. Ein gemeinsames geprüftes Downloadarchiv mit kurzen
-spoilerfreien Start-/Spieltest-Hinweisen und vollständigen nativen
-Spielbelegen. Das ist die Basis für die noch offene unabhängige kreative
-Bewertung, nicht deren Ersatz; keine zusätzliche Opcode-Variantenprüfung.
+**Abgenommen: gemeinsame aktuelle Distribution mit vier Originalkapiteln (#1087).**
+[Vier unabhängige saubere installierte Studio-Roundtrips und vollständige
+Stock-ScummVM-Spielwege](https://github.com/nauen/adventure_studio/actions/runs/53250912819) aus dem exakt gleichen
+Wheel/Compilerprofil: Leuchtturm, Professor (alle drei Ermittlungswege
+und beide Enden), Station 7 (Normal-/Escape-Schluss), Sternzeichen in
+der aktuellen fünf Räume umfassenden Fassung mit Ruth und eigenständigem
+Meridianton. Alle vier Projektdateien, Spiel-ZIPs und inneren nativen Dateien
+stimmen mit den akzeptierten Vorgängerfassungen bytegleich überein;
+Desktop-/Mobil-ZIPs ebenfalls bytegleich. Lokaler WAV-Grundtest im
+installierten Wheel bestanden. [Ein gemeinsamer Download mit Studio und
+allen vier Spielen](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015)
+enthält auch die editierbaren Projekte, beide geprüften Manifeste und
+spoilerfreie Start-/Spieltest-Hinweise. [Installation und Einzelbelege](acceptance/CLEAN_WHEEL_START_PLAN.md).
+Wheel-SHA256 `38070ba79fcfce963c2d76d4bf3cfa1a3c33478407b31dd3808b836cb5e20bf1`;
+Archiv-SHA256 `370c2ac6aad46d2ae54c68bc138c9082c81cd3fb6455494a89fd847042395a3d`.
+Technische Requalifikation, kein unabhängiger ungeführter Ersttest.
+
+**Nächstes zusammenhängendes Paket – ein wirklich mehrkapiteliges
+Adventure im regulären Studio weiterentwickeln.** Alle vier aktuellen
+Originalspiele bestehen trotz begehbarer Räume, Rätseln und Figuren
+aus genau einem Story-Kapitel. Die Projektübersicht zeigt Kapitel
+nur lesend; der normale neue-Raum-Workflow übernimmt das Kapitel des
+Ausgangsraums. Für längere eigenständige Adventures soll der Autor ein
+neues Kapitel mit eigenem Ziel und einer wirklich spielbaren Verbindung
+anlegen können, ohne Story-JSON oder Exportskript manuell zu bearbeiten.
+Die vorhandene Story-Validierung und Start-/Endziel-Operationen verwenden.
+Abnahme am echten Sternzeichen: bisherige Kometenbeobachtung bleibt eine
+sichtbare Errungenschaft am Ende des ersten Kapitels und wird zur
+Voraussetzung für die nächste Handlung; ein zweites Kapitel mit eigener
+Originalszene, sinnvollem Rätsel, erzählerischem Abschluss und erhaltenem
+Inventar-/Figuren-/Ton-Kontext. Normaler Studio-Entwurf, Prüfung, Übernahme,
+Save/Reopen, bytegleicher Desktop-/Mobil-Export, unverändertes ScummVM
+durch beide Kapitel. Als echte Erweiterung, nicht als neues Technikdemo
+oder getrennten manuellen Builder. Kein Anspruch auf kommerziellen
+Vollspielumfang oder künstlerischen Vergleich allein durch ein zweites Kapitel.
 
 ### Offen
 

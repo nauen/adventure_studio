@@ -2,12 +2,13 @@
 
 Story-first adventure creation, with a strictly data-driven, testable engine.
 
-**[Aktueller Studio-Releasekandidat mit vier Originalspielen herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18438134887)** (#1082). Enthält das installierbare Wheel, das zugehörige Compiler-Setup, alle vier Spiel-ZIPs, editierbare Studio-Projekte und geprüfte Manifeste. [Startanleitung](docs/acceptance/CLEAN_WHEEL_START_PLAN.md).
+**[Aktueller Studio-Releasekandidat mit vier Originalspielen herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015)** (#1087). Enthält das installierbare Wheel, das zugehörige Compiler-Setup, alle vier Spiel-ZIPs, editierbare Studio-Projekte und geprüfte Manifeste. [Startanleitung](docs/acceptance/CLEAN_WHEEL_START_PLAN.md).
 
-**Drei gestaltete Abenteuerkapitel ausprobieren:**
+**Vier gestaltete Abenteuerkapitel ausprobieren:**
 [Das Geheimnis des Leuchtturms](examples/lighthouse_chapter/README.md) ·
 [Der verschwundene Professor](examples/professor_chapter/README.md) ·
-[Notfall auf Station 7](examples/station_chapter/README.md).
+[Notfall auf Station 7](examples/station_chapter/README.md) ·
+[Das letzte Sternzeichen](examples/ai_new_adventure/README.md).
 
 Jede Spielseite enthält den aktuellen geprüften Download und das editierbare
 Studio-Projekt. Zum Spielen genügt ScummVM; zum Bearbeiten
@@ -191,7 +192,7 @@ Das verwaltete Linux-Profil ist nach Installation von `.[studio]` über
 separaten Cache-Ordner.
 
 **Aus dem qualifizierten Python-Paket (Ubuntu 24.04 / Python 3.12):** Den
-[aktuellen Releasekandidaten](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18438134887) entpacken; der mitgelieferte
+[aktuellen Releasekandidaten](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015) entpacken; der mitgelieferte
 Bootstrap erstellt das separat verwaltete Compilerprofil. Bei minimalem
 Ubuntu zunächst fehlende Voraussetzungen installieren:
 
