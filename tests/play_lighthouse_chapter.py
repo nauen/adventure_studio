@@ -437,12 +437,35 @@ def play(archive, output):
                 sentence = [key_handoff.getpixel(at(x,y)) for x in range(80,240)
                             if x < 130 or x >= 190 for y in range(145,155)]
                 assert sum(close(pixel,ink) for pixel in sentence) < 10, "Internal dialogue answer shown as a game command"
-            # Mara's legs remain on the same quay pixels during selection.
+            # Check Mara's actual lower-leg/foot silhouette in registered
+            # room coordinates. The enlarged Fenna handoff extends into the
+            # old broad rectangle, while the menu covers the upper landmarks.
             speaker=next(h for h in room_data['Harbor'].hotspots if h.id=='HarborMaster')
             ox,oy=speaker.image_walk_offset(1)
             px,py=speaker.x+ox,speaker.y+oy
-            assert different(displayed,key_handoff,(*at(px-9,py-10),*at(px+8,py))) < 40, (
-                "Selecting a dialogue answer also moved Mara")
+            quay=room_data['Harbor']
+            static_rows=[(x,y) for x in range(13,307,19) for y in (78,90,103)]
+            animated={i for cycle in quay.palette_cycles for i in range(cycle.first,cycle.last+1)}
+            def mara_feet(im):
+                actual=[im.getpixel(at(x,y)) for x,y in static_rows]
+                def landmarks(off):
+                    stable=[(p,quay.pixels[y*quay.geometry.room_width+x+off])
+                            for p,(x,y) in zip(actual,static_rows)
+                            if quay.pixels[y*quay.geometry.room_width+x+off] not in animated]
+                    return sum(close(p,quay.palette[i]) for p,i in stable),len(stable)
+                off=max(range(0,quay.geometry.room_width-319,8),
+                        key=lambda candidate:landmarks(candidate)[0]/max(1,landmarks(candidate)[1]))
+                count,total=landmarks(off)
+                assert count>=.70*total and total>20,'Cannot register quay landmarks'
+                # The actual foot pixels extend left of the sprite's nominal
+                # anchor; stop before Fenna's adjacent costume even at handoff.
+                region=[(x,y) for x in range(px-18,px+4) for y in range(py-8,py+2)]
+                feet={(x,y) for x,y in region if not close(im.getpixel(at(x-off,y)),room_rgb(quay,x,y))}
+                assert len(feet)>=40 and max(y for x,y in feet) in (py-1,py,py+1), (
+                    'Mara foot silhouette missing at authored approach',len(feet))
+                return feet
+            before_feet,after_feet=mara_feet(displayed),mara_feet(key_handoff)
+            assert before_feet==after_feet, "Selecting a dialogue answer also moved Mara"
             await_frame('02-fenna',lambda im:different(harbor,im,inv)>70,30)
             time.sleep(4)
             fenna_after=pcm.stat().st_size
@@ -650,5 +673,6 @@ def play(archive, output):
 
 if __name__=='__main__':
     play(Path(sys.argv[1]),Path(sys.argv[2]))
+
 
 
