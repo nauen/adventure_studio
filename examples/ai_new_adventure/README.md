@@ -4,10 +4,10 @@ Ein eigenständiges Point-and-Click-Adventure in zwei Kapiteln: Mara muss vor de
 Wolkenbruch das Bergobservatorium wieder öffnen, Hinweise aus dem
 Kartenarchiv und vom Wettersteg verbinden, das Polaris-Okular aus der
 verborgenen Meridiankammer von Ruth erhalten und den seltenen Kometen beobachten. Doch sein Licht enthüllt eine neue Gefahr im Tal. Sieben original illustrierte, begehbare Räume, animierte
-Originalfiguren, hörbarer Sturm, Originalmusik und deutsche
+Originalfiguren, zwei originale Kinoeinstellungen, hörbarer Sturm, Originalmusik und deutsche
 synthetische Sprachzeilen.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53257685535/artifacts/18450350672)**
+**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53260473109/artifacts/18450233541)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
@@ -19,7 +19,32 @@ nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 <details>
 <summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>
 
-## Aktuelle zweikapitelige Fassung (#1088)
+## Aktuelle inszenierte zweikapitelige Fassung (#1089)
+
+**Abgenommen: Kapitelbelohnung und Rettung als ursprüngliche Regie im Studio (#1089).**
+Der normale Interaktionseditor bietet „Story-Rätselbelohnung inszenieren“:
+das tatsächliche Rätsel, Inventarvoraussetzungen und erhaltene Belohnung
+werden angezeigt; eine neue Regie beginnt mit einer Sprechzeile oder die
+vorhandene wird geöffnet, ohne die Story-Regel zu ersetzen. Die vorhandenen
+Regieblock-, Originalbild- und Rollenstimmwerkzeuge wurden weiterverwendet.
+In Sternzeichen aus dem exakt abgenommenen #1088-Projekt wurde der
+Kometenfund mit einer gemalten Notsignal-Einstellung und Maras vertonter
+Wegweisung, die Funkrettung mit Maras vertonter Reaktion und einer
+Originaleinstellung der sicher ausgestiegenen Passagiere inszeniert.
+[Normale Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53260473109)
+auf `a6c385a54eceba6b9e1ba8f3c3566e1342092422`:
+beide Vollbildeinstellungen in exakt der gespeicherten nativen Palette
+(je 1,0 Bildübereinstimmung), beide tatsächlichen neuen lokalen Sprachaufnahmen,
+unveränderte Rätselbedingungen, Belohnung, Räume, Figuren, Töne sowie
+vollständiges zweites Kapitel bis zum Spielende. Projekt und Desktop-/Mobil-ZIPs
+bytegleich; beide Artefakte und tatsächlich gespielte innere Dateien geprüft.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53260473109/artifacts/18450233541)
+· [Studio-/Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53260473109/artifacts/18450996929).
+Projekt-SHA256 `e9d2420ef91e0967c683fa1a89844ceb94c568055be320847ddb4cd60334c257`;
+Spiel-ZIP-SHA256 `65a0dba09394c0332c83a627203e9f2a79bb45e3aab1285686b4e975837c58be`.
+Keine behauptete unabhängige Erstabnahme, kein kostenpflichtiger Live-Aufruf.
+
+## Historische zweikapitelige Fassung (#1088)
 
 **Abgenommen: echte mehrkapitelige Handlung im normalen Studio (#1088).**
 Ein bestehendes Inventar-Spielziel lässt sich unter Szenen mit einem neuen

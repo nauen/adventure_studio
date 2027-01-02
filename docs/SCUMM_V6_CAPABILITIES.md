@@ -215,6 +215,8 @@ Kontinuitätsschwellen bleiben unverändert.
 
 **Zusammenhängende Story-Kapitel (#1088):** Vorhandenes Inventar-Spielziel als erreichte Zwischenhandlung mit neuem Inventargeschenk, davon abhängigem Kapitelzugang, eigener Szene und neuem Ziel im normalen Studio prüfen und übernehmen. [Normale Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53257685535) in Sternzeichen mit zwei Originalkapiteln, sieben Räumen, 640-Pixel-Maschinenraum, erhaltenem Inventar und zwei notwendigen Gegenständen für die Funkrettung. [Belege](https://github.com/nauen/adventure_studio/actions/runs/53257685535/artifacts/18450630649) einschließlich sichtbarem Kometen und neuer Rettung, Musikwechsel sowie bytegleichem Desktop-/Mobil-Export. Kein neuer Opcode-Umfang.
 
+**Geschützte Story-Belohnungsregie (#1089):** Im regulären Editor tatsächliches Inventarrätsel mit Voraussetzungen und Belohnung wählen, vorhandenen Ablauf öffnen oder mit gesprochener Zeile beginnen. Die native Use-Regel bleibt verbindlich. [Studio-/ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/53260473109): zwei getrennte native Vollbildeinstellungen (beide 1,0 Bildübereinstimmung) und beide neuen Stimmen im echten zweikapiteligen Sternzeichen, bestehende Rätsel, Audio und Inventar erhalten; Desktop/Mobil bytegleich. [Belege](https://github.com/nauen/adventure_studio/actions/runs/53260473109/artifacts/18450996929). Kein neuer Opcode-Umfang.
+
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 

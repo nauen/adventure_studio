@@ -158,6 +158,29 @@ Projekt-SHA256 `a33e4f0c21124965223f843a01df779d5ab478ee1c4d19c2b4a22f78431c2ed4
 Spiel-ZIP-SHA256 `961447699fb28df2b8368fa8b18b80d8dab5b4832a04d549d816a08ee59e8074`.
 Die gemeinsame #1087-Distribution bleibt der Stand vor Kapitel 2.
 
+**Abgenommen: Kapitelbelohnung und Rettung als ursprüngliche Regie im Studio (#1089).**
+Der normale Interaktionseditor bietet „Story-Rätselbelohnung inszenieren“:
+das tatsächliche Rätsel, Inventarvoraussetzungen und erhaltene Belohnung
+werden angezeigt; eine neue Regie beginnt mit einer Sprechzeile oder die
+vorhandene wird geöffnet, ohne die Story-Regel zu ersetzen. Die vorhandenen
+Regieblock-, Originalbild- und Rollenstimmwerkzeuge wurden weiterverwendet.
+In Sternzeichen aus dem exakt abgenommenen #1088-Projekt wurde der
+Kometenfund mit einer gemalten Notsignal-Einstellung und Maras vertonter
+Wegweisung, die Funkrettung mit Maras vertonter Reaktion und einer
+Originaleinstellung der sicher ausgestiegenen Passagiere inszeniert.
+[Normale Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53260473109)
+auf `a6c385a54eceba6b9e1ba8f3c3566e1342092422`:
+beide Vollbildeinstellungen in exakt der gespeicherten nativen Palette
+(je 1,0 Bildübereinstimmung), beide tatsächlichen neuen lokalen Sprachaufnahmen,
+unveränderte Rätselbedingungen, Belohnung, Räume, Figuren, Töne sowie
+vollständiges zweites Kapitel bis zum Spielende. Projekt und Desktop-/Mobil-ZIPs
+bytegleich; beide Artefakte und tatsächlich gespielte innere Dateien geprüft.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53260473109/artifacts/18450233541)
+· [Studio-/Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53260473109/artifacts/18450996929).
+Projekt-SHA256 `e9d2420ef91e0967c683fa1a89844ceb94c568055be320847ddb4cd60334c257`;
+Spiel-ZIP-SHA256 `65a0dba09394c0332c83a627203e9f2a79bb45e3aab1285686b4e975837c58be`.
+Keine behauptete unabhängige Erstabnahme, kein kostenpflichtiger Live-Aufruf.
+
 **Historischer Textnachweis (LH-KAPITEL, #1051):** [Studio-Save/Reopen, bytegleicher Export
 und unverändertes ScummVM bis zum Ende](https://github.com/nauen/adventure_studio/actions/runs/50831786757/job/156880599547).
 [Damaliges Spiel mit Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17452031772) · [Belege aus dem laufenden Spiel](https://github.com/nauen/adventure_studio/actions/runs/50831786757/artifacts/17450649973).
