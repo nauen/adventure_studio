@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw
 from .scumm_project import parse_document, canonical_json, _align_costume_room_palettes
 from .scumm_costume import CostumeAsset, CostumeFrame, CostumeAnimation, CostumeDirection
 from .studio_actors import render_costume_preview
+from .studio_image_generation import check_generated_origin
 
 DIRECTIONS=("E","W","S","N")
 STANDARD={"init":4,"walk":8,"stand":12,"talk_start":16,"talk_stop":20,"gesture":24}
@@ -170,8 +171,11 @@ def _palette_reuse_candidates(doc,name,palette,indices,*,include_full=False,boun
                [pixels.translate(table) for pixels in indices],len(set(opaque)&set(available)))
 
 
-def prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,*,create_new=False,gesture_column=False,actor_id=None):
+def prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,*,create_new=False,gesture_column=False,actor_id=None,source_sheets=()):
     doc=parse_document(raw)
+    receipts=dict(source_sheets)
+    for name,data in (("walk",walk_data),("speech",talk_data)):
+        if name in receipts:check_generated_origin(receipts[name],(data,))
     if actor_id is not None and (not create_new or not any(a.id==actor_id for a in doc.actors)):
         raise ValueError("Bitte einen vorhandenen Actor für das neue Kostüm wählen.")
     old=next((c for c in doc.costumes if c.name==costume_name),None)
@@ -214,7 +218,7 @@ def prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,*,creat
             commands={"init":(idle,),"walk":motion,"stand":(idle,),"talk_start":(speaking,quiet),
                       "talk_stop":(idle,),"gesture":(signal,)}
             for name,seq in commands.items():tracks[name].append(CostumeDirection(direction,seq,loop=name!="gesture"))
-        costume=CostumeAsset(costume_name,palette,tuple(frames),tuple(CostumeAnimation(name,tuple(tracks[name]),slot) for name,slot in STANDARD.items()))
+        costume=CostumeAsset(costume_name,palette,tuple(frames),tuple(CostumeAnimation(name,tuple(tracks[name]),slot) for name,slot in STANDARD.items()),source_sheets=source_sheets)
         if create_new:
             actors=tuple(replace(a,costume=costume_name) if a.id==actor_id else a for a in doc.actors)
             result=replace(doc,costumes=(*doc.costumes,costume),actors=actors,
@@ -247,10 +251,10 @@ def prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,*,creat
             render_costume_preview(candidate,costume_name,track,direction,140,path)
             gallery.append((str(path),f"{direction}: {track}"))
     ticket=(sha256(raw.encode()).hexdigest(),costume_name,sha256(walk_data).hexdigest(),
-            sha256(talk_data).hexdigest(),width,height,create_new,gesture_column,actor_id)
+            sha256(talk_data).hexdigest(),width,height,create_new,gesture_column,actor_id,source_sheets)
     return HeroReview(candidate,ticket,tuple(gallery),len(frames),colors)
 
-def adopt_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,ticket,*,create_new=False,gesture_column=False,actor_id=None):
-    review=prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,create_new=create_new,gesture_column=gesture_column,actor_id=actor_id)
+def adopt_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,ticket,*,create_new=False,gesture_column=False,actor_id=None,source_sheets=()):
+    review=prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,create_new=create_new,gesture_column=gesture_column,actor_id=actor_id,source_sheets=source_sheets)
     if ticket!=review.ticket:raise ValueError("Bitte die aktuellen Bildbögen erneut prüfen.")
     return review.project

@@ -26,6 +26,8 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
     raw=(data/"project.json").read_text();model=parse_document(raw);w=ArtWitness(model)
     rooms={r.name:r for r in model.rooms};start,goal=rooms["Werkraum"],rooms["Kuppel"]
     meridian=rooms.get("MeridianChamber")
+    ruth="SpeakerRuth" in w.actors
+    if ruth:assert w.actors["SpeakerRuth"].costume=="RuthOriginal" and w.actors["SpeakerRuth"].talk_hotspot=="Ruth"
     expected_rooms={"Werkraum","Kuppel","ChartArchive","WeatherDeck"} | ({"MeridianChamber"} if meridian else set())
     assert model.rooms[0].name=="Werkraum" and set(rooms)==expected_rooms
     chart,deck=rooms["ChartArchive"],rooms["WeatherDeck"]
@@ -136,7 +138,8 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
     def room_music(name,seconds=6,others=()):
         a=mark();time.sleep(seconds);audio=read(a);retain(name+"-actual",audio)
         return assert_source(audio,(name,sounds[name]),tuple((other,sounds[other]) for other in others))
-    def transition(r,dest,label,trace=False):
+    def transition(r,dest,label,trace=False,trace_actor="SpeakerJonas"):
+        name=trace_actor.removeprefix("Speaker").lower()
         h=next(h for h in r.hotspots if h.exit_destination==dest.name)
         im,left=seek_world(h.x+h.width//2,r)
         frames=[];stop=threading.Event()
@@ -170,18 +173,18 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
                 if len(xs)<40:continue
                 trace_images.append(Image.fromarray(crop.astype(np.uint8)).resize((260,108),Image.Resampling.NEAREST))
                 center=int(np.median(xs))+185
-                pose=w.actor(im,"SpeakerJonas",goal=center)
+                pose=w.actor(im,trace_actor,goal=center)
                 if not pose:continue
                 positions.add(pose["x"])
                 if pose["frame"] not in seen:
                     seen[pose["frame"]]=pose["score"]
-                    Image.fromarray(im.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/f"scummvm-jonas-walk-{len(seen)}.png")
+                    Image.fromarray(im.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/f"scummvm-{name}-walk-{len(seen)}.png")
             if trace_images:
                 sheet=Image.new("RGB",(260*min(len(trace_images),8),108*((len(trace_images)+7)//8)))
                 for i,tile in enumerate(trace_images):sheet.paste(tile,((i%8)*260,(i//8)*108))
-                sheet.save(output/"scummvm-jonas-walk-trace.png")
-            result["jonas_native_walk"]={"frames":seen,"positions":sorted(positions),"samples":len(frames),"distinct":len(unique)}
-            print("Actual Jonas walk capture:",result["jonas_native_walk"],flush=True)
+                sheet.save(output/f"scummvm-{name}-walk-trace.png")
+            result[f"{name}_native_walk"]={"frames":seen,"positions":sorted(positions),"samples":len(frames),"distinct":len(unique)}
+            print(f"Actual {name} walk capture:",result[f"{name}_native_walk"],flush=True)
             assert len(positions)>=3 and len([n for n in seen if "Contact" in n or "Passing" in n])>=2,(positions,seen)
         return arrived
     def talk_j(complete):
@@ -224,6 +227,46 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
             assert recorded_voice(sounds[target.sound_id],audio),target.text
         assert owned==complete and captions and (not complete or seen_signal),(owned,seen_signal,captions)
         result["jonas-correction" if complete else "jonas-hint"]={"gift":owned,"signal":seen_signal,"voice_ids":[t.sound_id for t in matching],"caption_pixels":max(captions)}
+    def talk_r(complete):
+        pos=208
+        before=wait("ruth-standing",lambda im:world_offset(im,meridian)==0 and w.actor(im,"SpeakerRuth",goal=pos))
+        assert w.slot(before,"ItemPolarisLens") is None
+        rule=next(rule for rule in meridian.talk_rules if rule.speaker_id=="Ruth")
+        choices=tuple(rule.choices)+tuple(c for stage in rule.stages for c in stage.choices)
+        hint=next(c for c in choices if "Wozu dient" in c.caption)
+        correction=next(c for c in choices if "Korrekturblatt" in c.caption)
+        begin=mark()
+        click((55,188));click((pos,114));park()
+        def answer_visible(im,c):
+            return world_offset(im,meridian)==0 and w.object_state(im,c.object_id,1)
+        menu=wait("ruth-antworten-mit-messung" if complete else "ruth-antworten-ohne-messung",
+                  lambda im:answer_visible(im,hint) and answer_visible(im,correction),35)
+        assert answer_visible(menu,correction)
+        selected=correction if complete else hint
+        _walk_click(*at(w.target(selected.object_id)));park()
+        seen_signal=False;owned=False;captions=[];end=time.monotonic()+14
+        while time.monotonic()<end:
+            assert process.poll() is None
+            im=grab("ruth-korrektur" if complete else "ruth-hinweis")
+            own=w.slot(im,"ItemPolarisLens") is not None
+            owned|=own
+            left=world_offset(im,meridian)
+            if left is not None:
+                for color in ((243,219,183),(255,226,166),(197,179,148)):
+                    count,bounds=caption(im,meridian,left,color)
+                    if count>80 and bounds and 2<bounds[0]<=bounds[2]<318:captions.append(count)
+                if complete and not seen_signal and w.actor(im,"SpeakerRuth",goal=pos,signal_only=True):
+                    seen_signal=True
+                    Image.fromarray(im.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-ruth-signal.png")
+            time.sleep(.15)
+        audio=read(begin);retain("ruth-korrektur-voice" if complete else "ruth-hinweis-voice",audio)
+        matching=[t for t in targets if ("Vaters Okular ist hier" in t.text or
+                selected.caption==t.text or any(t.text==line for line in selected.reply_lines))]
+        assert len(matching)>=2,[(t.id,t.text) for t in matching]
+        for target in matching:
+            assert recorded_voice(sounds[target.sound_id],audio),target.text
+        assert owned==complete and captions and (not complete or seen_signal),(owned,seen_signal,captions)
+        result["ruth-actual-handover" if complete else "ruth-hint-no-gift"]={"gift":owned,"signal":seen_signal,"voice_ids":[t.sound_id for t in matching],"caption_pixels":max(captions)}
     env={**os.environ,"SDL_AUDIODRIVER":"disk","SDL_DISKAUDIOFILE":str(pcm.resolve())}
     with (output/"scummvm.log").open("w") as log:
         process=subprocess.Popen(["scummvm","--subtitles","--no-aspect-ratio","--scale-factor=2",
@@ -382,17 +425,24 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
                 if arrived is None:
                     assert opened is not None,"Opened painted staircase not visible"
                     left=world_offset(opened,chart)
-                    _walk_click(*at((h.x+h.width//2-left,h.y+h.height//2)))
-                    arrived=wait("meridiankammer-original",lambda im:art_ready(im,meridian),40)
+                    if ruth:
+                        arrived=transition(chart,meridian,"meridiankammer-original",trace=True,trace_actor="SpeakerRuth")
+                    else:
+                        _walk_click(*at((h.x+h.width//2-left,h.y+h.height//2)))
+                        arrived=wait("meridiankammer-original",lambda im:art_ready(im,meridian),40)
                 result["meridian_door_open"]=True
                 if not art_ready(arrived,meridian):arrived=wait("meridiankammer-settled",lambda im:art_ready(im,meridian),40)
                 check_art(arrived,meridian)
                 assert w.slot(arrived,"ItemPolarisLens") is None
                 result["meridian_music"]=room_music("MeridianChamberScore")
                 obj=next(h for h in meridian.hotspots if h.id=="ItemPolarisLens")
-                im,left=seek_world(obj.x+obj.width//2,meridian)
-                assert w.object_state(im,obj.id,1,left)
-                click((68,160));click(w.target(obj.id,left));park()
+                if ruth:
+                    assert result.get("ruth_native_walk"),"Native Ruth entrance must be witnessed"
+                    talk_r(False);talk_r(True)
+                else:
+                    im,left=seek_world(obj.x+obj.width//2,meridian)
+                    assert w.object_state(im,obj.id,1,left)
+                    click((68,160));click(w.target(obj.id,left));park()
                 owned_lens=wait("polaris-okular-inventar",lambda im:world_offset(im,meridian) is not None and w.slot(im,obj.id) is not None,25)
                 result["actual_lens_pickup"]=True
                 im=transition(meridian,chart,"meridianschrank-zurueck")
@@ -420,4 +470,5 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
             (output/"completed.json").write_text(json.dumps(result,indent=2))
     pcm.unlink(missing_ok=True)
 if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]),*sys.argv[3:])
+
 

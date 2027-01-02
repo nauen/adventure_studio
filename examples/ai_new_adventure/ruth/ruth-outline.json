@@ -1,0 +1,96 @@
+{
+  "operations": [
+    {
+      "op": "put",
+      "kind": "character",
+      "entity": {
+        "id": "Ruth",
+        "name": "Ruth",
+        "description": "Ruth war Vaters Optikerin. Mit wollbraunem Mantel, petrolfarbenem Schal und festem Blick huetet sie sein kostbares Okular.",
+        "scene_id": "MeridianChamber"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "dialogue",
+      "entity": {
+        "id": "RuthLens",
+        "scene_id": "MeridianChamber",
+        "entry_node_id": "RuthGreeting",
+        "answer_list": true
+      }
+    },
+    {
+      "op": "put",
+      "kind": "dialogue_node",
+      "entity": {
+        "id": "RuthGreeting",
+        "dialogue_id": "RuthLens",
+        "speaker_id": "Ruth",
+        "text": "Mara! Vaters Okular ist hier. Aber ohne Jonas' Windkorrektur koennen wir es nicht richtig ausrichten.",
+        "next_node_id": null,
+        "face_direction": "W"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "dialogue_node",
+      "entity": {
+        "id": "RuthExplain",
+        "dialogue_id": "RuthLens",
+        "speaker_id": "Ruth",
+        "text": "Vater hat die Linse selbst geschliffen. Jonas muss zuerst den Sturm messen.",
+        "next_node_id": null,
+        "face_direction": "W"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "dialogue_node",
+      "entity": {
+        "id": "RuthHandOver",
+        "dialogue_id": "RuthLens",
+        "speaker_id": "Ruth",
+        "text": "Genau das brauchen wir! Nimm Vaters Okular. Es sammelt das schwache Licht des Kometen.",
+        "next_node_id": null,
+        "face_direction": "W"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "dialogue_choice",
+      "entity": {
+        "id": "RuthAskLens",
+        "node_id": "RuthGreeting",
+        "text": "Wozu dient das Okular?",
+        "next_node_id": "RuthExplain"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "dialogue_choice",
+      "entity": {
+        "id": "RuthShowCorrection",
+        "node_id": "RuthGreeting",
+        "text": "Hier ist Jonas' Korrekturblatt.",
+        "next_node_id": "RuthHandOver",
+        "requires_inventory": [
+          "ItemCalibration"
+        ]
+      }
+    },
+    {
+      "op": "put",
+      "kind": "item",
+      "entity": {
+        "id": "ItemPolarisLens",
+        "name": "Polaris-Okular",
+        "description": "Vaters Messingokular mit violettem Glas. Es bündelt das schwache Licht des Kometen im Teleskop.",
+        "scene_id": "MeridianChamber",
+        "role": "pickup",
+        "given_by": "Ruth",
+        "given_on_choice": "RuthShowCorrection"
+      }
+    }
+  ]
+}
