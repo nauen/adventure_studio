@@ -1,8 +1,8 @@
 # Studio ohne Entwickler-Checkout starten
 
-## Aktueller Releasekandidat (#1090)
+## Aktueller Releasekandidat (#1092)
 
-**[Ein gemeinsamer Download: Studio, Compiler-Setup und vier Originalspiele](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18453260534).**
+**[Ein gemeinsamer Download: Studio, Compiler-Setup und vier Originalspiele](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947).**
 
 Zum Spielen genügt ScummVM: eines der mitgelieferten Spiel-ZIPs in einen
 eigenen Ordner vollständig entpacken und in ScummVM hinzufügen.
@@ -42,44 +42,51 @@ START-HERE.txt enthält eine kurze spoilerfreie Spieltest-Anleitung.
 
 ### Aktuelle technische Qualifikation
 
-[Vier unabhängige saubere installierte Starts und reguläre Exporte](https://github.com/nauen/adventure_studio/actions/runs/53263273795)
+[Vier unabhängige saubere installierte Starts und reguläre Exporte](https://github.com/nauen/adventure_studio/actions/runs/53273398603)
 mit demselben Wheel, ohne Entwickler-Checkout/PYTHONPATH, echter
-Compiler-Setup aus genau demselben Snapshot `027d81e496e762e071769ceb6662ad0b5f52305c`.
+Compiler-Setup aus genau demselben Snapshot `2143c17671cdef0b78c3e2d6757748411492b08b`.
 Alle vier neuesten Originalprojekte geöffnet, äquivalent gespeichert
-und wieder geöffnet; Desktop/430px-ZIPs bytegleich. Die jeweils zuvor
+und wieder geöffnet; Desktop/430px-ZIPs bytegleich. Die zuvor
 akzeptierten Projektdateien, Spiel-ZIPs und inneren nativen Dateien sind
 bytegleich; alle vier vollständigen Spielwege frisch in unverändertem
-ScummVM unter Linux geprüft.
+ScummVM 2.8.0 unter Linux geprüft.
 
 | Originalprojekt | Spiel und editierbares Studio-Projekt | Vollständige Spielabnahme |
 | --- | --- | --- |
-| Das Geheimnis des Leuchtturms | [Download](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18451862831) | [Rettung, Dialog, Stimmen, Brandung und Rätsel](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18452440855) |
-| Der verschwundene Professor | [Download](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18452590466) | [Drei Ermittlungswege, beide Schlussbilder und Enden](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18452016891) |
-| Notfall auf Station 7 | [Download](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18452585315) | [Normal und Escape aus demselben Kontrollspielstand](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18452036510) |
-| Das letzte Sternzeichen | [Download](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18452216675) | [Sieben Räume, zwei Kapitel, beide sichtbaren Kinoeinstellungen und Rollenstimmen](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18451749266) |
+| Das Geheimnis des Leuchtturms | [Download](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456137611) | [Rettung, Dialog, Stimmen, Brandung und Rätsel](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18455847558) |
+| Der verschwundene Professor | [Download](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456033522) | [Drei Ermittlungswege, beide Schlussbilder und Enden](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456840466) |
+| Notfall auf Station 7 | [Download](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18455947727) | [Normal und Escape aus demselben Kontrollspielstand](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456258075) |
+| Das letzte Sternzeichen | [Download](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456895835) | [Acht Räume, drei Kapitel, Kinoeinstellungen, Rollenstimmen und echter Spieler-Save/Load](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456481741) |
+
+Nach der Rettung in Sternzeichen im realen ScummVM-Menü gespeichert,
+Prozess vollständig beendet, exakt dieselbe Spielausgabe neu gestartet,
+Slot 1 geladen. Acht Gegenstände und gelöster Funkzustand erhalten,
+Schlüsselhinweis erneut vollständig sichtbar gelesen, danach ins Morgenarchiv,
+Rückweg und abgeschlossenes Sternbuch-Ende. Spielstand-SHA256
+`8fab2974007fa935861403ad75879fd828fde53b41fc81fa9faac5318f640959`.
 
 Auf Apple Silicon lief dasselbe Startskript; scc, sld und cost sind
-native ARM64-Programme. [Tatsächlich gespeicherte Mac-Desktop-/Mobil-Exporte](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18451333286)
-sind bytegleich mit Sternzeichens Linux-Export. Ein Testimport-Fehler
-danach wurde ohne Produktänderung korrigiert und die überprüften
-Checkpoints wiederverwendet. [Mac-Autorenbearbeitung, erneuter
-Compilerprofil-Check und gemeinsame Verpackung](https://github.com/nauen/adventure_studio/actions/runs/53265316547)
-auf Diagnose-Head `bd1f7197e45dd082a70daefbea3ffb44671fe5bf`:
-normaler geänderter Rätseltitel, Speichern, mobiles Wiederöffnen und
-eigenständiger nativer Export der separaten Kopie. 
-[Mac-Originalbelege](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18451479144),
-[Exportbericht](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18451518960).
+native ARM64-Programme. [Mac-Autorenbearbeitung und Export](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18455698820):
+ursprüngliche Desktop-/Mobilprojekte und ZIPs bytegleich mit Sternzeichens
+Linux-Export, geänderter Sternbuch-Rätseltitel in gesonderter Kopie
+gespeichert, mobil erneut geöffnet und eigenständig exportiert,
+verwaltetes Compilerprofil beim erneuten Start geprüft.
+[Exportbericht](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456341537).
+Bearbeitetes Projekt-SHA256 `b10c653fd4cb6f28d84d0de3b347a818b99cd069af1489fbae2636375a5896f4`;
+bearbeiteter Spiel-ZIP-SHA256 `2f2ada8a6c3498149435e81755377fdbeeecfbfbd3f96ac17cea89b02f8a3566`.
 Die Mac-Runtime wurde nicht als gespielter Mac-ScummVM-Nachweis ausgegeben;
 stattdessen ist das unveränderte Mac-Spiel-ZIP exakt gleich dem unter
 Linux gespielten. Kein Anspruch auf Intel-Mac oder Windows.
 
-Das finale [Distributionsarchiv](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18453260534)
+Das finale [Distributionsarchiv](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947)
 wurde anhand beider enthaltener Manifeste, aller vier Spiel-/Projekt- und
-inneren tatsächlich gespielten nativen Dateien und des Mac-Berichts
-erneut geprüft. Wheel-SHA256 `f3097289734b4d3d239236ea4f6daa75db839e62918113ad049656cbe12e0f58`;
-äußeres Downloadarchiv-SHA256 `b9e82b26828fbfbffd9e5821584f126f89599efca3f0d4fc008ae6c90d30c5a8`.
+inneren tatsächlich gespielten nativen Dateien, aller acht tatsächlichen
+End-/Wegbelege, Spielstand und Mac-Bericht erneut geprüft.
+Wheel-SHA256 `641e27858c3318d27ef3bf522e519d873002ade93f6ee84bf41ca4206def4b85`;
+äußeres Downloadarchiv-SHA256 `5095f16bfe6cb8a7c7244f83826ab9a401d88c05aa7ebf5860ce56728abf0857`.
 Künstlerischer Gesamtvergleich und ungeführter Ersttest sind keine technische
-Installationsabnahme. [Historische Distribution #1087](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015) ·
+Installationsabnahme. [Historische Distribution #1090](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18453260534) ·
+[Historische Distribution #1087](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015) ·
 [Historische Distribution #1082](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18438134887) ·
 [Historische Distribution #1079](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18424473548).
 

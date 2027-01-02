@@ -7,19 +7,27 @@ verborgenen Meridiankammer von Ruth erhalten und den seltenen Kometen beobachten
 Originalfiguren, zwei originale Kinoeinstellungen, hörbarer Sturm, Originalmusik und deutsche
 synthetische Sprachzeilen.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53270951630/artifacts/18454254043)**
+**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456895835)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
 in ScummVM auswählen; die gemeinsam gelieferten nativen Dateien
 nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 
-[Gemeinsame Distribution mit Studio-Start für Ubuntu und Apple Silicon und vier Originalspielen (#1090)](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18453260534) (noch mit zwei Kapiteln) · [damalige installierte Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18451749266) · [Mac-Autoren-/Exportnachweis](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18451479144).
+[Gemeinsame Distribution mit Studio-Start für Ubuntu und Apple Silicon und vier Originalspielen (#1092)](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947) · [Aktuelle installierte Studio-/ScummVM-Abnahme mit Spieler-Save/Load](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456481741) · [Mac-Autoren-/Exportnachweis](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18455698820).
 
 <details>
 <summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>
 
-## Aktuelle dreikapitelige Fassung (#1091)
+## Aktuelle dreikapitelige Fassung (#1092)
+
+Im unveränderten ScummVM wurde nach der Rettung tatsächlich gespeichert,
+ScummVM vollständig beendet, neu gestartet und derselbe Spielstand geladen.
+Acht Inventargegenstände, gelöster Funkzustand und sichtbarer Hinweis
+beim erneuten Ansehen des Archivschlüssels erhalten. Danach Archivgang,
+Morgenarchiv, Rückweg und Sternbuch-Ende erreicht. [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456481741).
+
+## Autorenabnahme der dreikapiteligen Fassung (#1091)
 
 **Abgenommen: inszeniertes Spielende ohne Regieverlust weiterführen (#1091).**
 Der normale Story-Kapitelanschluss erhält die bisherige lokale
@@ -50,8 +58,8 @@ gespielten nativen Dateien einschließlich Sprachbank geprüft.
 · [Studio-/Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53270951630/artifacts/18455371260).
 Projekt-SHA256 `460db86983ef8e1190c851b0d8196658ecba3071e9aa404be76de5f221ca3d52`;
 Spiel-ZIP-SHA256 `355c9febe4ce3c46e1ce844ed7bb45cb3c56738f840fe06475782375aa7ac00c`.
-Die gemeinsame #1090-Distribution bleibt beim früheren zweikapiteligen
-Stand. Kein neuer Opcode-Umfang, kein ungeführter Ersttest behauptet.
+Die historische #1090-Distribution enthält den früheren zweikapiteligen
+Stand; #1092 enthält diese aktuelle Fassung. Kein neuer Opcode-Umfang, kein ungeführter Ersttest behauptet.
 
 ## Historische inszenierte zweikapitelige Fassung (#1089)
 

@@ -1518,7 +1518,7 @@ Projekt-SHA256 `e9d2420ef91e0967c683fa1a89844ceb94c568055be320847ddb4cd60334c257
 Spiel-ZIP-SHA256 `65a0dba09394c0332c83a627203e9f2a79bb45e3aab1285686b4e975837c58be`.
 Keine behauptete unabhängige Erstabnahme, kein kostenpflichtiger Live-Aufruf.
 
-**Abgenommen: gemeinsame aktuelle Distribution mit Apple-Silicon-Start (#1090).**
+**Historische gemeinsame Distribution mit Apple-Silicon-Start (#1090).**
 [Ein gemeinsamer Download mit Studio, vier Originalspielen und editierbaren
 Projekten](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18453260534).
 Normaler Start aus dem entpackten Archiv mit `bash Start-Studio.sh` unter
@@ -1579,20 +1579,56 @@ gespielten nativen Dateien einschließlich Sprachbank geprüft.
 · [Studio-/Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53270951630/artifacts/18455371260).
 Projekt-SHA256 `460db86983ef8e1190c851b0d8196658ecba3071e9aa404be76de5f221ca3d52`;
 Spiel-ZIP-SHA256 `355c9febe4ce3c46e1ce844ed7bb45cb3c56738f840fe06475782375aa7ac00c`.
-Die gemeinsame #1090-Distribution bleibt beim früheren zweikapiteligen
-Stand. Kein neuer Opcode-Umfang, kein ungeführter Ersttest behauptet.
+Die historische #1090-Distribution enthält den früheren zweikapiteligen
+Stand; #1092 enthält diese aktuelle Fassung. Kein neuer Opcode-Umfang, kein ungeführter Ersttest behauptet.
 
-**Danach – endliche Gesamtprüfung des tatsächlichen Spielerlebnisses.**
-Die fünf technischen Produktphasen (13/13 Pflichtabnahmen) und acht
-Autorenaufgaben sind bereits repräsentativ abgenommen. Jetzt einmal im
-exakt abgenommenen längeren Sternzeichen nach der Rettung mit sichtbarem
-Archivschlüssel in ScummVM speichern, das Spiel beenden, neu starten und
-laden, den Schlüssel ansehen und bis zum Ende fortsetzen. Dieser
-Spielerfortschritt ist nicht dasselbe wie Studio-Speichern/Wiederöffnen;
-kein nachträglicher Pflichtnachweis für #1091, keine Variantenmatrix.
-Nur einen konkret beobachteten Produktblocker in einem neuen Paket
-beheben; keine willkürliche Fortsetzung nach dem beabsichtigten Epilog.
-Der ungeführte Ersttest und künstlerische Vergleich bleiben getrennt.
+**Abgenommen: abschließendes aktuelles Gesamtpaket und Spieler-Save/Load (#1092).**
+[Gemeinsamer Download mit Studio, Compiler-Setup, vier Originalspielen
+und editierbaren Projekten](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947).
+[Alle sieben Jobs der aktuellen Distribution](https://github.com/nauen/adventure_studio/actions/runs/53273398603)
+auf `2143c17671cdef0b78c3e2d6757748411492b08b` grün: Wheel,
+vier unabhängige saubere Ubuntu-Starts mit tatsächlichem normalen
+Projekt-/Desktop-/Mobil-Export, vollständige Spielpfade in unverändertem
+ScummVM 2.8.0, Apple-Silicon-Start und echte separate Autorenkopie,
+gemeinsame Verpackung. Alle vier Projektdateien, Spiel-ZIPs und inneren
+nativen Dateien einschließlich Sprachbank entsprechen bytegleich den
+akzeptierten Originalen und tatsächlich gespielten Dateien.
+Auf Apple Silicon native ARM64-Compilerprogramme, identische ursprüngliche
+Desktop-/Mobil-/Linux-Exporte und bearbeiteter Sternbuch-Rätseltitel
+in gesonderter Kopie, erneut geöffnet und exportiert.
+[Mac-Belege](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18455698820)
+· [Mac-Bericht](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456341537).
+In Sternzeichen nach der hör- und sichtbaren Rettung über das echte
+ScummVM-Menü gespeichert, Prozess vollständig beendet und neu gestartet,
+Slot 1 geladen: gelöster Funkzustand und acht Inventargegenstände erhalten,
+Archivschlüssel erneut angesehen, vollständiger sichtbarer Hinweis in
+drei Zeilen innerhalb des Bildes, Archivgang geöffnet, Morgenarchiv,
+Rückweg, Sternbuch-Ende und Stimme erreicht. Tatsächlicher Spielstand
+`8fab2974007fa935861403ad75879fd828fde53b41fc81fa9faac5318f640959`
+und [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456481741) unabhängig geprüft.
+Beide Manifeste, alle acht tatsächlichen End-/Wegbelege, vier genaue
+Dateisätze, Mac-Kopie und nativer Spielstand verifiziert.
+Wheel-SHA256 `641e27858c3318d27ef3bf522e519d873002ade93f6ee84bf41ca4206def4b85`;
+Archiv-SHA256 `5095f16bfe6cb8a7c7244f83826ab9a401d88c05aa7ebf5860ce56728abf0857`.
+[Installation und Einzelbelege](acceptance/CLEAN_WHEEL_START_PLAN.md).
+Mac-Exportvergleich, kein Mac-ScummVM-Spieltest, kein universeller
+oder Offline-Installer. Kein neu implementierter Opcode und kein
+ungeführter kreativer Ersttest behauptet.
+
+**Gesamtstand des vereinbarten technischen Produktscopes:** fünf
+Produktphasen mit 13/13 Pflichtabnahmen und acht von acht grundlegenden
+normalen Autorenaufgaben repräsentativ belegt. Die zusammenhängenden
+aktuellen vier Originalspiele und deren editierbare Projekte sind
+verteilt und technisch spielbar. Beim abschließenden begrenzten
+Autoren-/Spieler-/Distributionsdurchlauf wurde kein weiterer blockierender
+Grundablauf festgestellt. Arbeitsstand technisch abgenommen; keine
+künstliche nächste PR-Nummer, Kapitelanzahl oder Variantenmatrix.
+**Danach:** echte Rückmeldung aus einem ungeführten Erstdurchlauf;
+konkret beobachtete Fehler oder Creative-Workflow-Lücken gezielt beheben,
+nicht die bereits bestandenen Pflichtabnahmen pauschal wieder öffnen.
+Die gestalterischen Referenzspiele sind keine vier kommerziellen
+Vollspiele und ein technischer Lauf belegt nicht das Übertreffen der
+Klassiker.
 
 ### Offen
 

@@ -1,5 +1,7 @@
 # Das Geheimnis des Leuchtturms
 
+[Gemeinsame Distribution mit Studio und vier Originalspielen](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947).
+
 Die letzte Fähre treibt vor den Klippen. Die Hafenmeisterin Fenna behält
 das Blinklicht im Auge. Mara Voss muss das Leuchtfeuer wieder in Gang
 bringen, bevor das Wasser die Felsen verdeckt.
@@ -15,8 +17,8 @@ als normales Studio-Projekt gebaut.
 
 ## Spiel herunterladen oder im Studio öffnen
 
-**[Aktueller Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18451862831) (#1090).**
-[Aktuelle vollständige Spielabnahme](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18452440855);
+**[Aktueller Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456137611) (#1092).**
+[Aktuelle vollständige Spielabnahme](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18455847558);
 [frühere Original-Autorenfassung (#1065)](https://github.com/nauen/adventure_studio/actions/runs/53075552768/artifacts/18375667533).
 Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/53075552768/job/164352961500) spielt exakt den regulären Studio-Export in ScummVM.
 [Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/53075552768/artifacts/18374709615).
