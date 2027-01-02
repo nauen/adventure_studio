@@ -209,6 +209,8 @@ Kontinuitätsschwellen bleiben unverändert.
 
 **Direkte überprüfte Originalfiguren aus Story-Rolle (#1085):** Sichtbarer Lauf- und Sprech-/Gestenbildauftrag mit je eigener ausdrücklicher Freigabe; zweiter Auftrag verwendet genau den sichtbaren ersten Originalbogen. [Normale Bildübernahme](https://github.com/nauen/adventure_studio/actions/runs/53245154448/artifacts/18445220114) von 28 nativen Posen mit Originalquellenhash und [vollständiger Studio-/ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/53247238757/artifacts/18445706283) zeigen Ruths eigenständigen Lauf, Stimme, Geste und notwendige Okularübergabe. Bestehende Räume, Originalfiguren, Audio und native Rätsel erhalten. Kein Live-API-Aufruf.
 
+**Originalton direkt im Studio (#1086):** Normales PCM-WAV lokal in native 20-kHz-/8-Bit-Mono-VOC-Daten vorbereiten, tatsächliche Tonvorschau und Ziel-ID prüfen, erst bewusst übernehmen oder ersetzen. Bestehende Cue-Bindungen und alle übrigen Daten bleiben erhalten. [Regulärer Autoren- und nativer Spielnachweis](https://github.com/nauen/adventure_studio/actions/runs/53249344844/artifacts/18445469441) mit eigenständiger Meridiankammer-Musik nach Quellclipdauer, Rückweg zum Archivton und vollständigem Kometenfinale; bytegleicher Desktop-/Mobil-Export. Keine externe Übertragung.
+
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 

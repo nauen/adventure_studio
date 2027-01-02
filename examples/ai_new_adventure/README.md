@@ -4,10 +4,10 @@ Ein eigenständiges Point-and-Click-Kapitel: Mara muss vor dem
 Wolkenbruch das Bergobservatorium wieder öffnen, Hinweise aus dem
 Kartenarchiv und vom Wettersteg verbinden, das Polaris-Okular aus der
 verborgenen Meridiankammer von Ruth erhalten und den seltenen Kometen beobachten. Fünf original illustrierte, begehbare Räume, animierte
-Originalfiguren, hörbarer Sturm, Originalmusik und elf deutsche
+Originalfiguren, hörbarer Sturm, Originalmusik und deutsche
 synthetische Sprachzeilen.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53247238757/artifacts/18445671350)**
+**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53249344844/artifacts/18446750882)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
@@ -17,7 +17,11 @@ nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 <details>
 <summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>
 
-## Aktuelle fünfraumige Fassung (#1085)
+## Aktuelle fünfraumige Fassung (#1086)
+
+Eigenständiger Originalton in der Meridiankammer: gewöhnliches Stereo-WAV im normalen Studio lokal aufbereitet, native 15-Sekunden-Vorschau geprüft und die vorhandene Sound-ID bewusst ersetzt. Der Originalton spielt auch nach Ablauf der Quellclipdauer weiter; der Rückweg wechselt zum Archivton. Alle übrigen Daten, Ruths Handlung und das Kometenfinale blieben erhalten. [Normale Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53249344844/artifacts/18445469441). Projekt-SHA256 `7f39a40fcb3a0d4b4de126e77d5f2373a0b7200fde0f5d30fd84772f38fff8f5`; Spiel-ZIP-SHA256 `88d122c7c61cf8489e343a41593645507f223ad590888b743995479c9c414d2c`.
+
+## Historische fünfraumige Fassung (#1085)
 
 Ruth, Vaters Optikerin, bewacht das Okular. Sie läuft aus dem Instrumentengang, beantwortet die Frage ohne Geschenk und übergibt das Okular erst bei der richtigen Antwort mit Jonas' Korrekturblatt. Zwei konsistente Originalbildbögen wurden über die regulären Studio-Bildaufträge mit getrennten Freigaben und sichtbarer Referenz erzeugt und als 28 native Posen geprüft und übernommen. Fünf neue Sprachzeilen wurden lokal vertont. [Figuren-Autorenbeleg](https://github.com/nauen/adventure_studio/actions/runs/53245154448/artifacts/18445220114); [vollständige normale Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53247238757/artifacts/18445706283). Das Finale, die vorherigen fünf Raumgrafiken, Figuren, Musik, Töne und Hinweise bleiben erhalten. Kein Live-API-Aufruf.
 Projekt-SHA256 `9bd6580b023ca6b68cb58e226c1bdd4c8d44e2f32210aa0de9c4560363b2eea4`; Spiel-ZIP-SHA256 `fd26fdd5abe651d12cc7d3b0d54a5ee46f9ef20a494a8cb276e8b4a3582072c7`.
