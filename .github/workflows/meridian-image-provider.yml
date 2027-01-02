@@ -1,7 +1,7 @@
 name: Direct reviewed image drafts – Meridian chamber
 on:
   push:
-    branches: [plan/studio-direct-image-provider]
+    branches: [plan/studio-direct-image-provider-authoring]
     paths:
       - 'src/adventure_studio/**'
       - 'tests/test_studio_image_generation.py'
