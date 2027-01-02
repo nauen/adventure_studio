@@ -155,15 +155,15 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
             # second position before that sparse sampling could see its poses.
             for im in frames:
                 if world_offset(im,dest) is None:continue
-                crop=im[82:136,188:265]
+                crop=im[82:136,185:315]
                 digest=sha256(crop.tobytes()).digest()
                 if digest in unique:continue
                 unique.add(digest)
-                delta=~w.close(crop,w.back[dest.name][82:136,188:265],18)
+                delta=~w.close(crop,w.back[dest.name][82:136,185:315],18)
                 _ys,xs=np.nonzero(delta)
                 if len(xs)<40:continue
-                trace_images.append(Image.fromarray(crop.astype(np.uint8)).resize((154,108),Image.Resampling.NEAREST))
-                center=int(np.median(xs))+188
+                trace_images.append(Image.fromarray(crop.astype(np.uint8)).resize((260,108),Image.Resampling.NEAREST))
+                center=int(np.median(xs))+185
                 pose=w.actor(im,"SpeakerJonas",goal=center)
                 if not pose:continue
                 positions.add(pose["x"])
@@ -171,8 +171,8 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
                     seen[pose["frame"]]=pose["score"]
                     Image.fromarray(im.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/f"scummvm-jonas-walk-{len(seen)}.png")
             if trace_images:
-                sheet=Image.new("RGB",(154*min(len(trace_images),8),108*((len(trace_images)+7)//8)))
-                for i,tile in enumerate(trace_images):sheet.paste(tile,((i%8)*154,(i//8)*108))
+                sheet=Image.new("RGB",(260*min(len(trace_images),8),108*((len(trace_images)+7)//8)))
+                for i,tile in enumerate(trace_images):sheet.paste(tile,((i%8)*260,(i//8)*108))
                 sheet.save(output/"scummvm-jonas-walk-trace.png")
             result["jonas_native_walk"]={"frames":seen,"positions":sorted(positions),"samples":len(frames),"distinct":len(unique)}
             print("Actual Jonas walk capture:",result["jonas_native_walk"],flush=True)
