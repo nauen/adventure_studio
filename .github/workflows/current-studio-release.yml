@@ -1,17 +1,7 @@
 name: Player-feedback Studio distribution – accepted original adventures and Apple Silicon
+# A release explicitly pins already accepted project/ZIP inputs; dispatch
+# deliberately rather than rebuilding the whole matrix on a recovery commit.
 on:
-  push:
-    branches: [plan/player-feedback]
-    paths:
-      - 'src/adventure_studio/**'
-      - 'tests/check_current_studio_release.py'
-      - 'tests/verify_prior_player_feedback.py'
-      - '.github/workflows/current-studio-release.yml'
-      - 'docs/acceptance/CURRENT_STUDIO_START.txt'
-      - 'pyproject.toml'
-      - '.devcontainer/install-scummc.sh'
-      - 'scripts/start-studio-release.sh'
-      - 'scripts/scummc-v6-*.patch'
   workflow_dispatch:
 permissions:
   contents: read
@@ -387,4 +377,5 @@ jobs:
           name: Adventure Studio Spielerfeedback und vier Originalspiele
           path: /tmp/distribution
           include-hidden-files: true
+
 

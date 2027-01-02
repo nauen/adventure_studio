@@ -48,5 +48,10 @@ fi
 bash .devcontainer/install-scummc.sh
 export ADVENTURE_STUDIO_SCUMMC="$HOME/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2"
 export GRADIO_ANALYTICS_ENABLED=False
+# The private Gradio server must reach its own loopback address even when
+# the parent shell/OS uses a proxy. Preserve both pre-existing exception
+# lists and do not alter the external proxy or enable a shareable link.
+loopback_no_proxy="127.0.0.1,localhost,::1${NO_PROXY:+,$NO_PROXY}${no_proxy:+,$no_proxy}"
+export NO_PROXY="$loopback_no_proxy" no_proxy="$loopback_no_proxy"
 echo 'Studio startet lokal: http://127.0.0.1:7860 (Terminal zum Beenden geöffnet lassen).'
 exec python -m adventure_studio.studio_gradio
