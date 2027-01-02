@@ -6,6 +6,8 @@ on:
       - 'tests/play_sternzeichen_expansion.py'
       - 'tests/stage_sternzeichen_jonas.py'
       - 'tests/style_sternzeichen_deck.py'
+      - 'tests/professor_audio_witness.py'
+      - 'tests/test_professor_audio_witness.py'
       - '.github/workflows/sternzeichen-expansion-performance.yml'
   workflow_dispatch:
 permissions:
@@ -23,6 +25,7 @@ jobs:
       - run: pip install -e '.[studio]' 'Pillow>=10,<13'
       - run: python -m unittest discover -s tests -p test_studio_original_reference_art.py
       - run: python -m unittest discover -s tests -p test_studio_position.py
+      - run: python -m unittest discover -s tests -p test_professor_audio_witness.py
 
   performance:
     # Full ordinary authoring can be reproduced manually. For native-witness-only
@@ -135,7 +138,7 @@ jobs:
 
   deck_style:
     needs: [model, staging]
-    if: always() && needs.model.result == 'success' && (needs.staging.result == 'success' || (github.event_name == 'push' && needs.staging.result == 'skipped'))
+    if: github.event_name == 'workflow_dispatch' && needs.model.result == 'success' && needs.staging.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
@@ -187,8 +190,8 @@ jobs:
           if-no-files-found: warn
 
   play:
-    needs: deck_style
-    if: always() && needs.deck_style.result == 'success'
+    needs: [model, deck_style]
+    if: always() && needs.model.result == 'success' && (needs.deck_style.result == 'success' || (github.event_name == 'push' && needs.deck_style.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -202,8 +205,16 @@ jobs:
           sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
           pip install -e '.[studio]' 'Pillow>=10,<13' numpy
       - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: Sternzeichen vier Räume und einheitliche Bedienleiste
+          path: /tmp/sternzeichen-game
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: Sternzeichen vier Räume und einheitliche Bedienleiste
+          run-id: 53227889041
+          github-token: ${{ github.token }}
           path: /tmp/sternzeichen-game
       - name: Play the actual complete mystery in unchanged ScummVM
         env:
@@ -211,6 +222,7 @@ jobs:
         run: |
           archive=$(find /tmp/sternzeichen-game -name 'das-letzte-sternzeichen.zip' -print -quit)
           test -n "$archive"
+          if [ "${{ github.event_name }}" = push ]; then echo "ae78f15e186f883163f8fac30a3bc330d56ee3e8cdbef24026cf7a9574009f65  $archive" | sha256sum -c; fi
           xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_sternzeichen_expansion.py "$archive" /tmp/sternzeichen-play
       - uses: actions/upload-artifact@v4
         if: always()

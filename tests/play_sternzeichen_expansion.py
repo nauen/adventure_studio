@@ -130,9 +130,9 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
         left=world_offset(im,r);assert left is not None
         for off in range(0,320,8):
             assert w.close(im[38:65:3,off:off+8:2],expected_paint(r,left)[38:65:3,off:off+8:2]).mean()>.65,(r.name,off)
-    def room_music(name,seconds=6):
+    def room_music(name,seconds=6,others=()):
         a=mark();time.sleep(seconds);audio=read(a);retain(name+"-actual",audio)
-        return assert_source(audio,(name,sounds[name]),())
+        return assert_source(audio,(name,sounds[name]),tuple((other,sounds[other]) for other in others))
     def transition(r,dest,label,trace=False):
         h=next(h for h in r.hotspots if h.exit_destination==dest.name)
         im,left=seek_world(h.x+h.width//2,r)
@@ -341,8 +341,8 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
             result["weather_measurement_visible"]=True
             # Actual repeated ambience is sampled after the original PCM
             # source duration, not merely while its first playback persists.
-            time.sleep(max(0,(len(sounds["WeatherDeckStorm"])-33)/22222+3-(time.monotonic()-rain_started)))
-            result["outdoor_storm_after_loop"]=room_music("WeatherDeckStorm")
+            time.sleep(max(0,(len(sounds["WeatherDeckStorm"])-33)/22050+3-(time.monotonic()-rain_started)))
+            result["outdoor_storm_after_loop"]=room_music("WeatherDeckStorm",others=("WerkraumScore","KuppelScore","ChartArchiveScore"))
             transition(deck,chart,"wettersteg-zurueck")
             talk_j(True)
             transition(chart,start,"kartenarchiv-zurueck")
