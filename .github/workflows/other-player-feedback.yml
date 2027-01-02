@@ -1,4 +1,4 @@
-name: Player feedback – Professor, Sternzeichen and Lighthouse
+name: Player feedback – Professor and Sternzeichen
 on:
   push:
     branches: [plan/player-feedback]
@@ -8,14 +8,9 @@ on:
       - 'tests/verify_accepted_professor.py'
       - 'tests/author_sternzeichen_feedback.py'
       - 'tests/verify_accepted_sternzeichen.py'
-      - 'tests/author_lighthouse_playtest.py'
       - 'tests/play_professor_chapter.py'
       - 'tests/play_sternzeichen_expansion.py'
-      - 'tests/play_lighthouse_playtest.py'
-      - 'tests/play_lighthouse_chapter.py'
       - 'examples/professor_chapter/playtest_audio/**'
-      - 'examples/lighthouse_chapter/playtest_art/**'
-      - '.github/workflows/other-player-feedback.yml'
   workflow_dispatch:
     inputs:
       full_authoring:
@@ -56,10 +51,6 @@ jobs:
             artifact: Release Originalspiel Sternzeichen
             file: das-letzte-sternzeichen
             models: examples/ai_new_adventure/ruth/piper-models.json
-          - id: Leuchtturm
-            artifact: Release Originalspiel Leuchtturm
-            file: das-geheimnis-des-leuchtturms
-            models: ''
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -142,8 +133,6 @@ jobs:
               else
                 python tests/author_sternzeichen_feedback.py "$source" /tmp/player-feedback
               fi;;
-            Leuchtturm)
-              python tests/author_lighthouse_playtest.py "$source" examples/lighthouse_chapter/playtest_art /tmp/player-feedback;;
             *) exit 1;;
           esac
       - name: Actual unchanged stock ScummVM, original game paths and player-visible fixes
@@ -164,9 +153,6 @@ jobs:
               fi;;
             Sternzeichen)
               xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_sternzeichen_expansion.py "$archive" /tmp/player-feedback/native FennaLeuchtturm KeyTalk original-audio chapter-continuation staged-chapters epilogue restart-player player-feedback;;
-            Leuchtturm)
-              xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_lighthouse_playtest.py "$archive" /tmp/player-feedback/native-feedback
-              xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_lighthouse_chapter.py "$archive" /tmp/player-feedback/native;;
             *) exit 1;;
           esac
       - name: Retain actual Studio and native evidence

@@ -346,20 +346,29 @@ def play(archive, output):
                     assert not object_matches(shut,boat,signal_card,1,scroll=scroll), "Hidden note already shows"
                     click((220,534))
                     click(at(drawer.x+8-scroll,drawer.y+16))
-                    def opened_drawer(im):
-                        off=scroll_position(im,boat)
-                        return drawer_visible(im) and object_matches(im,boat,drawer,2,scroll=off,changed=True)
-                    opened=await_frame('01-open-drawer',opened_drawer)
-                    time.sleep(2)
-                    opened=frame('01-open-drawer')
-                    scroll=scroll_position(opened,boat)
-                    assert different(shut,opened,inv)<40
-                    # Look only at the opaque signal card; its transparent
-                    # edge must not obscure the furniture behind it.
+                    # The card is gated on drawer state 2. Wait for its actual
+                    # painted pixels before moving Mara: the newly scaled figure
+                    # covers part of the drawer exactly while doing the action.
                     card_pixels=signal_card.image_state(1).pixels
                     opaque=[i for i,v in enumerate(card_pixels) if v!=signal_card.object_background_key]
-                    assert sum(close(opened.getpixel(at(signal_card.x+i%signal_card.width-scroll,signal_card.y+i//signal_card.width)),boat.palette[card_pixels[i]])
-                               for i in opaque) >= .67*len(opaque)
+                    def card_appeared(im):
+                        off=scroll_position(im,boat)
+                        return drawer_visible(im) and sum(
+                            close(im.getpixel(at(signal_card.x+i%signal_card.width-off,signal_card.y+i//signal_card.width)),
+                                  boat.palette[card_pixels[i]]) for i in opaque) >= .67*len(opaque)
+                    revealed=await_frame('01-drawer-card-appeared',card_appeared)
+                    assert different(shut,revealed,inv)<40
+                    # A normal walking action clears the actor from the drawer
+                    # without changing its state; retain the full old threshold
+                    # on the opened graphic rather than lowering it for occlusion.
+                    off=scroll_position(revealed,boat)
+                    _walk_click(*at(drawer.x-44-off,132))
+                    def opened_drawer(im):
+                        off=scroll_position(im,boat)
+                        return drawer_visible(im) and object_matches(im,boat,drawer,2,scroll=off,changed=True) and card_appeared(im)
+                    opened=await_frame('01-open-drawer',opened_drawer)
+                    scroll=scroll_position(opened,boat)
+                    assert different(shut,opened,inv)<40
                     click((328,506)); click(at(signal_card.x+12-scroll,signal_card.y+8))
                     acquired=await_frame('01-signal-card-picked-up',lambda im:different(opened,im,inv)>65)
                     time.sleep(5)
@@ -641,4 +650,5 @@ def play(archive, output):
 
 if __name__=='__main__':
     play(Path(sys.argv[1]),Path(sys.argv[2]))
+
 
