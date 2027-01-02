@@ -1,6 +1,6 @@
 # Adventure Studio – aktiver Projektstatus und Chat-Übergabe
 
-**Stand: 01.01.2027.** Einziger aktiver Arbeitsstand. Zuerst
+**Stand: 02.01.2027.** Einziger aktiver Arbeitsstand. Zuerst
 [Roadmap](roadmap.md), [Produktvision](PRODUCT_VISION.md),
 [Funktionsmatrix](SCUMM_V6_CAPABILITIES.md) und [AGENTS](../AGENTS.md)
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
@@ -1227,21 +1227,58 @@ Spiel-ZIP-SHA256 `2d13e586a78f00594a5d83c8998a9a37e6773d03ede9889c499310506016de
 Die gemeinsame geprüfte Releasekandidaten-Distribution bleibt #1079;
 dies ist eine jüngere individuelle Autorenfassung, kein neuer Gesamtvergleich.
 
-**Nächstes zusammenhängendes Qualitäts-/Autorenpaket – Sternzeichen:
-eigenständig erstelltes, vollständiges mehrraumiges Originaladventure.**
-Das im normalen Studio aus einer neuen Story angelegte Zweiraumspiel ist
-abgenommen; es besitzt jedoch noch keine verwobene Mehrraum-Ermittlung mit
-mehreren handelnden Figuren und Rückwegen. Aus dem exakt abgenommenen
-editierbaren Projekt ein zusammenhängendes Kapitel mit mindestens vier
-eigenen, sinnvoll verbundenen Räumen, einer zusätzlichen wirklichen
-Originalfigur mit Lauf-/Aktionsanimationen, einer über mehrere Räume
-verteilten Rätsel- und Dialogkette, hörbarer Inszenierung und einem
-spielerisch begründeten Abschluss gestalten. Bestehende normale
-Autorenwerkzeuge verwenden; nur eine dabei konkret blockierende
-Autorenaufgabe korrigieren. Normales Speichern, erneutes Bearbeiten,
-Exportieren und tatsächliches Spielen des Kapitels bis zum Ende
-abnehmen. Keine generierte Hintertür und keine neuen Varianten um ihrer
-selbst willen. Der ungeführte Ersttest bleibt separat offen.
+**Abgenommen: Sternzeichen als eigenständiges, zusammenhängendes
+vier Räume umfassendes Originaladventure (#1081).**
+Das aus einer neuen Story angelegte Zweiraumprojekt wurde im regulären
+Studio um Kartenarchiv und Wettersteg mit Originalgemälden (320×200 und
+640×200), vier Hin-/Rückwegen, eigener Nebenfigur Jonas mit 28
+Originalposen, zwei tragbaren Hinweisen und einem gemalten
+Registriergerät mit tatsächlichem Zustandswechsel erweitert. Der normale
+Story-Sync erhält bestehende Actors/Costumes und ergänzt neue nur dort,
+wo sie fehlen. Eine neue vollständige Richtungsgarderobe lässt sich dem
+gewählten Actor zuordnen, ohne Ego zu ersetzen; unbemalte neue
+Raumvorlagen teilen den vorhandenen gemeinsamen Farbraum, ohne gemalte
+Originale zu verändern. Eine separate importierte Geste wird im
+Dialogeditor bei Bedarf in einem freien zusätzlichen nativen COST-Slot
+gebunden, normale Sprechframes und ursprüngliche Gesten bleiben erhalten.
+[Story-Freigabe](https://github.com/nauen/adventure_studio/actions/runs/53212282543/artifacts/18430462302),
+[reguläre Weltgestaltung](https://github.com/nauen/adventure_studio/actions/runs/53214758240/artifacts/18431478842),
+[Figur und Dialogbindung](https://github.com/nauen/adventure_studio/actions/runs/53217472961/artifacts/18432473795),
+[Regie und sechs lokale Sprachaufnahmen](https://github.com/nauen/adventure_studio/actions/runs/53221332514/artifacts/18433373356),
+[Auftritt aus der gemalten Tür](https://github.com/nauen/adventure_studio/actions/runs/53225932941/job/164827827355)
+und [einheitliche Bedienleiste, normaler Save/Reopen und bytegleicher
+Desktop-/Mobil-Export](https://github.com/nauen/adventure_studio/actions/runs/53227889041/job/164834094979).
+Der [vollständige Spielweg in unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53229915923/job/164840736515)
+prüft genau den exportierten ZIP aus diesem Studio-Durchlauf: 4 Fenna-Gesten,
+11 Jonas-Positionen und 3 Laufbilder plus Stand (je 1,0 Bildübereinstimmung),
+Hinweis ohne vorzeitiges Inventargeschenk, alle sechs tatsächlichen
+Sprachzeilen, gemaltes Wetterrätsel und Messstreifen, hörbarer Originalsturm
+nach der Quellschleife (1,0 gegen Originalaufnahme, andere Raumstücke
+0,038–0,041), Rückwege, sichtbare Übergabegeste, Korrekturblatt und
+Sternscheibe als gemeinsam notwendige Hinweise und Kometenfinale mit
+lesbarem Abschluss und regulärem Ende. [Spiel- und
+Editorprojekt](https://github.com/nauen/adventure_studio/actions/runs/53227889041/artifacts/18437261624)
+· [native Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53229915923/artifacts/18437438270).
+Projekt-SHA256 `361610fe475f186c62218a537974ad78b785b2bc7ecd655bd9247bdaab32f08e`,
+Spiel-ZIP-SHA256 `ae78f15e186f883163f8fac30a3bc330d56ee3e8cdbef24026cf7a9574009f65`.
+Produkt-Autorenabnahme auf `fea5045cc7aed8e7a1258bccda33e18b2cf4cacb`;
+native Spiel-/Audioabnahme auf `fc996993cf1c0cc261421031fa1dea2663b9dbbf`
+mit unverändertem Produktcode. Ein geführter vollständiger Spieltest ist
+kein ungeführter Ersttest und keine künstlerische Vergleichsabnahme.
+
+**Nächstes zusammenhängendes Paket – aktualisierte Gesamt-Distribution
+und endliche Autoren-/Qualitätsprüfung.** Die jüngeren Professor- und
+Sternzeichen-Projekte samt Leuchtturm und Station 7 auf demselben frischen
+aktuellen Studio-Wheel regulär öffnen, speichern, erneut öffnen,
+bytegleich am Desktop/Mobil exportieren und die realen Spielwege in
+unverändertem ScummVM bestätigen. Die vier aktuellen Spiele und
+editierbaren Projekte gemeinsam ausliefern; die bisherige #1079-Distribution
+bleibt historisch nachgewiesen. Die acht zusammenhängenden Autorenaufgaben
+unten endlich anhand der vier realen Projekte beurteilen, je Aufgabe
+den belegten normal nutzbaren Weg bzw. den konkret noch fehlenden Weg
+nennen. Nur reale Produktblocker und konkrete spielerische Qualitätslücken
+verfolgen, nicht jede Parameterkombination. Den ungeführten ersten
+Spieldurchlauf und das künstlerische Ziel ausdrücklich getrennt halten.
 
 **Gesamtprodukt: vom neuen Projekt zum gleichwertig
 gestalteten mehrraumigen Adventure.** Die drei Originalkapitel als konkrete

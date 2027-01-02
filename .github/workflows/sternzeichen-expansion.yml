@@ -1,0 +1,43 @@
+name: Sternzeichen multiroom regular Story authoring
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  story:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+      - uses: actions/download-artifact@v4
+        with:
+          name: Release Originalspiel Sternzeichen
+          run-id: 53196814382
+          github-token: ${{ github.token }}
+          path: /tmp/sternzeichen-import
+      - name: Review and adopt actual connected world, new actor and puzzle logic in Studio
+        env:
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/sternzeichen-import -name 'das-letzte-sternzeichen.studio.json' -print -quit)
+          test -n "$project"
+          echo "dde8a6a31945b03497cc44fe594f4e9c88e7e7609f92f79d5d916e6082467c15  $project" | sha256sum -c
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/author_sternzeichen_expansion.py "$project" examples/ai_new_adventure/expansion/reviewed-outline.json /tmp/sternzeichen-story
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sternzeichen vier Räume Story und Bildaufträge
+          path: |
+            /tmp/sternzeichen-story/*.studio.json
+            /tmp/sternzeichen-story/*.json
+            /tmp/sternzeichen-story/*.png
+            /tmp/studio.log
+          if-no-files-found: warn

@@ -57,7 +57,8 @@ def track_score(voc,data):
     The tracks share a motif. Short waveform windows would falsely identify
     another arrangement; correlate a longer uninterrupted excerpt against
     the complete loop, including wraparound. VOC uses an integer time
-    constant, so support that rate or the nominal 11025 Hz.
+    constant; the stock interpreter explicitly normalizes the two classic
+    sample-rate families.
     """
     source=np.frombuffer(voc[32:-1],"u1").astype(float)-128
     capture=np.frombuffer(data,"<i2").reshape(-1,2).mean(axis=1)
@@ -67,12 +68,18 @@ def track_score(voc,data):
     capture=capture[:RATE*6:4]
     rate=RATE/4
     nominal=1_000_000/(256-voc[30])
+    # ScummVM audio/decoders/voc.cpp getSampleRateFromVOCRate:
+    # A5/A6 -> 11025, D2/D3 -> 22050. High-rate broadband sound
+    # requires checking the two physical sample phases after 4:1 capture
+    # decimation, not a lower correlation threshold.
+    native_rate={0xa5:11025.,0xa6:11025.,0xd2:22050.,0xd3:22050.}.get(voc[30],nominal)
     best=0.
-    for source_rate in {11025.,nominal}:
-        ref=np.interp(np.arange(int(len(source)*rate/source_rate))*source_rate/rate,
-                      np.arange(len(source)),source)
-        ref=np.concatenate((ref,ref[:len(capture)]))
-        best=max(best,_normalized_coefficient(ref,capture))
+    for source_rate in {11025.,nominal,native_rate}:
+        for phase in ((0.,1.) if source_rate==22050. and voc[30] in (0xd2,0xd3) else (0.,)):
+            ref=np.interp(np.arange(int(len(source)*rate/source_rate))*source_rate/rate+phase,
+                          np.arange(len(source)),source)
+            ref=np.concatenate((ref,ref[:len(capture)]))
+            best=max(best,_normalized_coefficient(ref,capture))
     return best
 
 def assert_source(data,wanted,others):

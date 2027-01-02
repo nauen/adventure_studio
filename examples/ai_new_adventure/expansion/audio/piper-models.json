@@ -1,0 +1,36 @@
+{
+  "pinned_release": "v1.0.0",
+  "source_manifest": "https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/voices.json",
+  "roles": {
+    "Ego": "de_DE-ramona-low",
+    "SpeakerJonas": "de_DE-thorsten-medium"
+  },
+  "models": {
+    "de_DE-ramona-low": {
+      "files": {
+        "de/de_DE/ramona/low/de_DE-ramona-low.onnx": {
+          "size_bytes": 63104526,
+          "md5_digest": "b4aaf3673170a0d96519cdc992c23fda"
+        },
+        "de/de_DE/ramona/low/de_DE-ramona-low.onnx.json": {
+          "size_bytes": 4157,
+          "md5_digest": "d61011961f01f349331b1a1b1b0ca58a"
+        }
+      },
+      "source": "https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/de/de_DE"
+    },
+    "de_DE-thorsten-medium": {
+      "files": {
+        "de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx": {
+          "size_bytes": 63201294,
+          "md5_digest": "a129b00fb3078df43c96bab6c94535c0"
+        },
+        "de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx.json": {
+          "size_bytes": 4819,
+          "md5_digest": "843a7bd7272724f750534dd5a26d1aad"
+        }
+      },
+      "source": "https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/de/de_DE"
+    }
+  }
+}

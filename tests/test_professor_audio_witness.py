@@ -20,3 +20,15 @@ class ProfessorAudioWitnessTest(unittest.TestCase):
         capture[RATE*4:RATE*5]=0 # Half-second real dropout in the stereo recording.
         with self.assertRaisesRegex(AssertionError,"became silent"):
             assert_continuous(capture.tobytes(),voc)
+
+    def test_native_22050_storm_uses_real_pcm_phase_not_the_encoded_rate(self):
+        assets=Path(__file__).resolve().parents[1]/"examples/ai_new_adventure/expansion/audio"
+        voc=(assets/"weather-deck-ambience.voc").read_bytes()
+        assert voc[30]==0xd3
+        source=np.frombuffer(voc[32:-1],"u1").astype(float)-128
+        # The stock interpreter maps the encoded 0xd3 divisor to 22050;
+        # choose an odd source phase to represent a recording starting mid-loop.
+        capture=np.interp(54321+np.arange(RATE*6)*22050/RATE,np.arange(len(source)),source)
+        capture=np.repeat(np.round(100*capture).astype("<i2"),2)
+        scores=assert_source(capture.tobytes(),("WeatherDeckStorm",voc),())
+        self.assertGreater(scores["WeatherDeckStorm"],.95)

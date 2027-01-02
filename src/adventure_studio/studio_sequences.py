@@ -4292,6 +4292,39 @@ def edit_dialogue_animation(raw: str, line_id: str, animation: str | None,
     target = _dialogue_animation_targets(document).get(line_id)
     if target is None:
         raise ValueError("Bitte eine native Sprecher-Dialogzeile auswählen")
+    # Slot 24 is the historic gesture channel mirrored by talk_start. A
+    # directional sheet can have a separate, real signal in that slot while
+    # retaining normal speaking. Bind a distinct extra channel in this case
+    # instead of replacing its speaking frames or rejecting the visible choice.
+    if animation is not None and reset_to_stand:
+        actor = next(item for item in document.actors if item.id == target[1])
+        costume = next(item for item in document.costumes if item.name == actor.costume)
+        gesture = next((item for item in costume.animations if item.name == animation), None)
+        talk = next((item for item in costume.animations
+                     if item.name == "talk_start" and item.index == 16), None)
+        if gesture is not None and gesture.index == 24 and talk is not None:
+            speech_commands = {entry.direction: entry.commands for entry in talk.directions}
+            if any(speech_commands.get(entry.direction) != entry.commands
+                   for entry in gesture.directions):
+                compatible = next((item for item in costume.animations
+                                   if item.index is not None and item.index >= 28
+                                   and item.directions == gesture.directions), None)
+                if compatible is None:
+                    used = {item.index for item in costume.animations if item.index is not None}
+                    index = next((slot for slot in range(28, 253, 4) if slot not in used), None)
+                    if index is None:
+                        raise ValueError("Keine freien nativen Costume-Animationsslots für die Geste")
+                    base_name = gesture.name + "_dialogue"
+                    name = base_name
+                    suffix = 2
+                    while any(item.name == name for item in costume.animations):
+                        name = f"{base_name}_{suffix}"
+                        suffix += 1
+                    compatible = replace(gesture, name=name, index=index)
+                    updated = replace(costume, animations=(*costume.animations, compatible))
+                    document = replace(document, costumes=tuple(
+                        updated if item.name == costume.name else item for item in document.costumes))
+                animation = compatible.name
     cues = {cue.line_id: cue for cue in document.dialogue_animation_cues}
     if animation is None:
         cues.pop(line_id, None)
@@ -4838,8 +4871,15 @@ def compose_story_project(story_raw: str, native_raw: str | None = None) -> str:
                              ego_start_x=previous.ego_start_x if previous is not None else 60,
                              ego_start_y=previous.ego_start_y if previous is not None else 100,
                              use_rules=tuple(story_rules)))
+    # Story can introduce a distinct new speaker while retaining every
+    # already-authored Actor and costume. The generated default is needed
+    # for the new speaker until the author adopts an original costume.
+    known_costumes={c.name.casefold() for c in native.costumes}
+    known_actors={a.id.casefold() for a in native.actors}
+    costumes=(*native.costumes,*(c for c in project.costumes if c.name.casefold() not in known_costumes))
+    actors=(*native.actors,*(a for a in project.actors if a.id.casefold() not in known_actors))
     composed = replace(project, rooms=tuple(rooms),
-                       costumes=native.costumes, actors=native.actors,
+                       costumes=costumes, actors=actors,
                        ego_costume=native.ego_costume, custom_charset=native.custom_charset,
                        alternate_charset=native.alternate_charset,
                        animation_rules=native.animation_rules,

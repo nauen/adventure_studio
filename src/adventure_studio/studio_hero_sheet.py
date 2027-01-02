@@ -109,7 +109,7 @@ def _palette(cells,max_colors=31):
     return palette,[bytes(indexes[p[:3]] if p[3] else 0 for p in im.getdata()) for im in cells]
 
 
-def _palette_reuse_candidates(doc,name,palette,indices,*,include_full=False):
+def _palette_reuse_candidates(doc,name,palette,indices,*,include_full=False,bound_actor=None):
     """Keep distinct source ink while reusing stable room colors when needed."""
     from .scumm_cue_condition import walk_cue_actions
     from .studio_screen_overlay import ScreenOverlayStep
@@ -128,8 +128,8 @@ def _palette_reuse_candidates(doc,name,palette,indices,*,include_full=False):
         # newer room/prop artwork. Match the available authored colors, then
         # require the candidate to pass the real native packing check.
         packed_rooms=doc.rooms
-    related={actor.room for actor in doc.actors if actor.costume==name}
-    actor_ids={actor.id for actor in doc.actors if actor.costume==name}
+    related={actor.room for actor in doc.actors if actor.costume==name or actor.id==bound_actor}
+    actor_ids={actor.id for actor in doc.actors if actor.costume==name or actor.id==bound_actor}
     steps=[(owner,step) for owner in (*doc.interaction_sequences,*doc.room_cues)
            for step in walk_cue_actions((*owner.steps,*getattr(owner,"on_cancel",())))]
     if not related or doc.ego_costume==name or any(
@@ -170,8 +170,10 @@ def _palette_reuse_candidates(doc,name,palette,indices,*,include_full=False):
                [pixels.translate(table) for pixels in indices],len(set(opaque)&set(available)))
 
 
-def prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,*,create_new=False,gesture_column=False):
+def prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,*,create_new=False,gesture_column=False,actor_id=None):
     doc=parse_document(raw)
+    if actor_id is not None and (not create_new or not any(a.id==actor_id for a in doc.actors)):
+        raise ValueError("Bitte einen vorhandenen Actor für das neue Kostüm wählen.")
     old=next((c for c in doc.costumes if c.name==costume_name),None)
     if create_new:
         import re
@@ -213,15 +215,20 @@ def prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,*,creat
                       "talk_stop":(idle,),"gesture":(signal,)}
             for name,seq in commands.items():tracks[name].append(CostumeDirection(direction,seq,loop=name!="gesture"))
         costume=CostumeAsset(costume_name,palette,tuple(frames),tuple(CostumeAnimation(name,tuple(tracks[name]),slot) for name,slot in STANDARD.items()))
-        candidate=canonical_json(replace(doc,costumes=(*doc.costumes,costume),ego_costume=costume_name) if create_new else
-                                 replace(doc,costumes=tuple(costume if c.name==costume_name else c for c in doc.costumes)))
+        if create_new:
+            actors=tuple(replace(a,costume=costume_name) if a.id==actor_id else a for a in doc.actors)
+            result=replace(doc,costumes=(*doc.costumes,costume),actors=actors,
+                           ego_costume=doc.ego_costume if actor_id is not None else costume_name)
+        else:
+            result=replace(doc,costumes=tuple(costume if c.name==costume_name else c for c in doc.costumes))
+        candidate=canonical_json(result)
         native=parse_document(candidate)
         _align_costume_room_palettes(native)
         return candidate,frames,len({p for f in frames for p in f.pixels if p})
     from itertools import chain
     source_palette,source_indices=_palette(walk+talk)
     candidates=chain(((source_palette,source_indices,0),),
-                     _palette_reuse_candidates(doc,costume_name,source_palette,source_indices))
+                     _palette_reuse_candidates(doc,costume_name,source_palette,source_indices,bound_actor=actor_id))
     for palette,indices,_reused in candidates:
         try:
             candidate,frames,colors=fit_palette(palette,indices)
@@ -240,10 +247,10 @@ def prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,*,creat
             render_costume_preview(candidate,costume_name,track,direction,140,path)
             gallery.append((str(path),f"{direction}: {track}"))
     ticket=(sha256(raw.encode()).hexdigest(),costume_name,sha256(walk_data).hexdigest(),
-            sha256(talk_data).hexdigest(),width,height,create_new,gesture_column)
+            sha256(talk_data).hexdigest(),width,height,create_new,gesture_column,actor_id)
     return HeroReview(candidate,ticket,tuple(gallery),len(frames),colors)
 
-def adopt_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,ticket,*,create_new=False,gesture_column=False):
-    review=prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,create_new=create_new,gesture_column=gesture_column)
+def adopt_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,ticket,*,create_new=False,gesture_column=False,actor_id=None):
+    review=prepare_hero_sheet(raw,costume_name,walk_data,talk_data,width,height,create_new=create_new,gesture_column=gesture_column,actor_id=actor_id)
     if ticket!=review.ticket:raise ValueError("Bitte die aktuellen Bildbögen erneut prüfen.")
     return review.project

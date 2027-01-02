@@ -1,0 +1,236 @@
+name: Sternzeichen actual original world, performance and native play
+on:
+  push:
+    branches: [plan/sternzeichen-expansion]
+    paths:
+      - 'tests/play_sternzeichen_expansion.py'
+      - 'tests/stage_sternzeichen_jonas.py'
+      - 'tests/style_sternzeichen_deck.py'
+      - 'tests/professor_audio_witness.py'
+      - 'tests/test_professor_audio_witness.py'
+      - '.github/workflows/sternzeichen-expansion-performance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[studio]' 'Pillow>=10,<13'
+      - run: python -m unittest discover -s tests -p test_studio_original_reference_art.py
+      - run: python -m unittest discover -s tests -p test_studio_position.py
+      - run: python -m unittest discover -s tests -p test_professor_audio_witness.py
+
+  performance:
+    # Full ordinary authoring can be reproduced manually. For native-witness-only
+    # changes, replay the exact already accepted browser export instead.
+    if: github.event_name == 'workflow_dispatch'
+    needs: model
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ordinary authoring and local voice dependencies
+        run: |
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install ffmpeg
+          pip install -e '.[studio,voice]' 'Pillow>=10,<13' playwright
+          bash .devcontainer/install-scummc.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sternzeichen Studio Regie und Stimmen
+          run-id: 53220135858
+          github-token: ${{ github.token }}
+          path: /tmp/sternzeichen-world
+      - name: Install release-pinned local voice models
+        run: python tests/fetch_professor_piper_models.py examples/ai_new_adventure/expansion/audio/piper-models.json /tmp/piper-voices
+      - name: Author actual room ambience, Jonas acting and local spoken dialogue
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
+          ADVENTURE_STUDIO_PIPER_MODELS: /tmp/piper-voices
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/sternzeichen-world -name '03-jonas-walk.studio.json' -print -quit)
+          test -n "$project"
+          hash=a043f5e9aa558f76c060a00f34e5f3e90628bd9eae1693c55fbc0baf212e7f7e
+          echo "$hash  $project" | sha256sum -c
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/author_sternzeichen_performance.py "$project" "$hash" examples/ai_new_adventure/expansion/audio /tmp/sternzeichen-final
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sternzeichen Originalkapitel mit vier Räumen und Studio-Projekt
+          path: |
+            /tmp/sternzeichen-final/das-letzte-sternzeichen.studio.json
+            /tmp/sternzeichen-final/das-letzte-sternzeichen.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sternzeichen Studio Regie und Stimmen
+          path: |
+            /tmp/sternzeichen-final/*.studio.json
+            /tmp/sternzeichen-final/*.png
+            /tmp/studio.log
+          if-no-files-found: warn
+
+  staging:
+    needs: [model, performance]
+    if: github.event_name == 'workflow_dispatch' && needs.model.result == 'success' && needs.performance.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+          bash .devcontainer/install-scummc.sh
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: Sternzeichen Originalkapitel mit vier Räumen und Studio-Projekt
+          path: /tmp/sternzeichen-source
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: Sternzeichen Originalkapitel mit vier Räumen und Studio-Projekt
+          run-id: 53221332514
+          github-token: ${{ github.token }}
+          path: /tmp/sternzeichen-source
+      - name: Stage the actual archivist entrance and export the complete authored project
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/sternzeichen-source -name 'das-letzte-sternzeichen.studio.json' -print -quit)
+          test -n "$project"
+          echo "fd4e06642bac56b8f5a1b474c882f5ccd8307a2f5ca5ef09c99f3bcf242bf09f  $project" | sha256sum -c
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/stage_sternzeichen_jonas.py "$project" /tmp/sternzeichen-staged
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sternzeichen inszeniertes Originalspiel und Studio-Projekt
+          path: |
+            /tmp/sternzeichen-staged/das-letzte-sternzeichen.studio.json
+            /tmp/sternzeichen-staged/das-letzte-sternzeichen.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sternzeichen tatsächlicher Auftritt im Studio
+          path: |
+            /tmp/sternzeichen-staged/*.studio.json
+            /tmp/sternzeichen-staged/*.png
+            /tmp/studio.log
+          if-no-files-found: warn
+
+  deck_style:
+    needs: [model, staging]
+    if: github.event_name == 'workflow_dispatch' && needs.model.result == 'success' && needs.staging.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install -e '.[studio]' 'Pillow>=10,<13' playwright
+          bash .devcontainer/install-scummc.sh
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: Sternzeichen inszeniertes Originalspiel und Studio-Projekt
+          path: /tmp/sternzeichen-source
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: Sternzeichen inszeniertes Originalspiel und Studio-Projekt
+          run-id: 53225932941
+          github-token: ${{ github.token }}
+          path: /tmp/sternzeichen-source
+      - name: Apply the actual existing night action-bar palette in the normal authoring UI
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
+          GRADIO_ANALYTICS_ENABLED: 'False'
+          PYTHONPATH: src:.
+        run: |
+          project=$(find /tmp/sternzeichen-source -name 'das-letzte-sternzeichen.studio.json' -print -quit)
+          test -n "$project"
+          echo "e5a258f2d11c610d14bf4a62cdb1fb18b3099e3e4a972c75a443d1f84c536eb0  $project" | sha256sum -c
+          python -m adventure_studio.studio_gradio >/tmp/studio.log 2>&1 &
+          for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          python tests/style_sternzeichen_deck.py "$project" /tmp/sternzeichen-styled
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sternzeichen vier Räume und einheitliche Bedienleiste
+          path: |
+            /tmp/sternzeichen-styled/das-letzte-sternzeichen.studio.json
+            /tmp/sternzeichen-styled/das-letzte-sternzeichen.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sternzeichen tatsächlich im Studio gestaltete Bedienleistenfarben
+          path: |
+            /tmp/sternzeichen-styled/*.studio.json
+            /tmp/sternzeichen-styled/*.png
+            /tmp/studio.log
+          if-no-files-found: warn
+
+  play:
+    needs: [model, deck_style]
+    if: always() && needs.model.result == 'success' && (needs.deck_style.result == 'success' || (github.event_name == 'push' && needs.deck_style.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install unchanged stock interpreter
+        run: |
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          pip install -e '.[studio]' 'Pillow>=10,<13' numpy
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: Sternzeichen vier Räume und einheitliche Bedienleiste
+          path: /tmp/sternzeichen-game
+      - uses: actions/download-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: Sternzeichen vier Räume und einheitliche Bedienleiste
+          run-id: 53227889041
+          github-token: ${{ github.token }}
+          path: /tmp/sternzeichen-game
+      - name: Play the actual complete mystery in unchanged ScummVM
+        env:
+          PYTHONPATH: src:.
+        run: |
+          archive=$(find /tmp/sternzeichen-game -name 'das-letzte-sternzeichen.zip' -print -quit)
+          test -n "$archive"
+          if [ "${{ github.event_name }}" = push ]; then echo "ae78f15e186f883163f8fac30a3bc330d56ee3e8cdbef24026cf7a9574009f65  $archive" | sha256sum -c; fi
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_sternzeichen_expansion.py "$archive" /tmp/sternzeichen-play
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sternzeichen vollständiger nativer Spielweg
+          path: |
+            /tmp/sternzeichen-play/*.png
+            /tmp/sternzeichen-play/*.wav
+            /tmp/sternzeichen-play/completed.json
+            /tmp/sternzeichen-play/scummvm.log
+          if-no-files-found: warn

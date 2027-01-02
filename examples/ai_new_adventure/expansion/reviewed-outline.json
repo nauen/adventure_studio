@@ -1,0 +1,181 @@
+{
+  "operations": [
+    {
+      "op": "put",
+      "kind": "scene",
+      "entity": {
+        "id": "ChartArchive",
+        "chapter_id": "Observatorium",
+        "title": "Kartenarchiv",
+        "description": "Vaters historisches Bergobservatorium. Goldene Karten- und Messschränke, warme Lampen, violette Sturmnacht; eine offene Treppe links führt zum Werkraum zurück, die Glastür am rechten Bildrand auf den Wettersteg. Jonas arbeitet an der Sternkarte am Schreibtisch. Breite begehbare Fläche im Vordergrund, Figuren unabhängig von der Kulisse."
+      }
+    },
+    {
+      "op": "put",
+      "kind": "scene",
+      "entity": {
+        "id": "WeatherDeck",
+        "chapter_id": "Observatorium",
+        "title": "Wettersteg",
+        "description": "Offene Wetterterrasse, violette Blitze über dem Gebirge und nasse Steinplatten im goldenen Lampenlicht. Linke Glastür führt ins Kartenarchiv zurück. Rechts steht ein Messing-Registrierapparat mit Windfahne und Kurbelaufnahme, der einen versiegelten Messstreifen ausgibt. Breiter begehbarer Vordergrund."
+      }
+    },
+    {
+      "op": "put",
+      "kind": "puzzle",
+      "entity": {
+        "id": "ArchiveRoute",
+        "title": "Zum Kartenarchiv",
+        "scene_id": "Werkraum",
+        "requires": [],
+        "opens_scene_id": "ChartArchive"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "puzzle",
+      "entity": {
+        "id": "DeckRoute",
+        "title": "Zum Wettersteg",
+        "scene_id": "ChartArchive",
+        "requires": [],
+        "opens_scene_id": "WeatherDeck"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "character",
+      "entity": {
+        "id": "Jonas",
+        "name": "Jonas",
+        "description": "Jonas ist der Archivar, Vaters alter Kollege. Er traegt eine Brille und kennt die Sternkarten wie seine Westentasche.",
+        "scene_id": "ChartArchive"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "puzzle",
+      "entity": {
+        "id": "ReadWeather",
+        "title": "Die Kurbel zieht den frischen Messstreifen aus dem Registriergeraet.",
+        "scene_id": "WeatherDeck",
+        "requires": [
+          "ItemCrank"
+        ],
+        "opens_scene_id": null,
+        "target_label": "Registriergeraet",
+        "target_description": "Die Walze klemmt im Sturm. Eine stabile Kurbel koennte sie drehen."
+      }
+    },
+    {
+      "op": "put",
+      "kind": "item",
+      "entity": {
+        "id": "ItemWeatherStrip",
+        "name": "Messstreifen",
+        "description": "Der frische Windverlauf. Jonas kann daraus die notwendige Korrektur des Teleskops berechnen.",
+        "scene_id": "WeatherDeck",
+        "role": "pickup",
+        "given_by_puzzle": "ReadWeather"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "dialogue",
+      "entity": {
+        "id": "JonasCalibration",
+        "scene_id": "ChartArchive",
+        "entry_node_id": "JonasWelcome",
+        "answer_list": true
+      }
+    },
+    {
+      "op": "put",
+      "kind": "dialogue_node",
+      "entity": {
+        "id": "JonasWelcome",
+        "dialogue_id": "JonasCalibration",
+        "speaker_id": "Jonas",
+        "text": "Der Sturm hat die Kuppel verdreht. Ohne frische Windmessung stimmt Vaters alte Sternscheibe nicht mehr.",
+        "next_node_id": null,
+        "face_direction": "W"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "dialogue_node",
+      "entity": {
+        "id": "JonasHint",
+        "dialogue_id": "JonasCalibration",
+        "speaker_id": "Jonas",
+        "text": "Geh auf den Wettersteg. Dreh das klemmende Registriergeraet mit der Kurbel. Bring mir den Messstreifen.",
+        "next_node_id": null,
+        "face_direction": "W"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "dialogue_node",
+      "entity": {
+        "id": "JonasCompute",
+        "dialogue_id": "JonasCalibration",
+        "speaker_id": "Jonas",
+        "text": "Zwei Striche nach Westen. Hier ist die Korrektur. Benutze Vaters Sternscheibe damit am Teleskop.",
+        "next_node_id": null,
+        "face_direction": "W"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "dialogue_choice",
+      "entity": {
+        "id": "AskWeather",
+        "node_id": "JonasWelcome",
+        "text": "Wie bekomme ich die Windmessung?",
+        "next_node_id": "JonasHint"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "dialogue_choice",
+      "entity": {
+        "id": "ShowWeather",
+        "node_id": "JonasWelcome",
+        "text": "Hier ist der frische Messstreifen.",
+        "next_node_id": "JonasCompute",
+        "requires_inventory": [
+          "ItemWeatherStrip"
+        ]
+      }
+    },
+    {
+      "op": "put",
+      "kind": "item",
+      "entity": {
+        "id": "ItemCalibration",
+        "name": "Korrekturblatt",
+        "description": "Jonas hat die Korrektur fuer den heutigen Wind berechnet. Zusammen mit Vaters Sternscheibe laesst sich der Komet finden.",
+        "scene_id": "ChartArchive",
+        "role": "pickup",
+        "given_by": "Jonas",
+        "given_on_choice": "ShowWeather"
+      }
+    },
+    {
+      "op": "put",
+      "kind": "puzzle",
+      "entity": {
+        "id": "AimTelescope",
+        "scene_id": "Kuppel",
+        "requires": [
+          "ItemStarDisc",
+          "ItemCalibration"
+        ],
+        "opens_scene_id": null,
+        "target_label": "Teleskop",
+        "target_description": "Das Messingteleskop benoetigt Vaters Sternscheibe und Jonas' Korrekturblatt fuer den heutigen Wind.",
+        "title": "Da ist er! Der Komet zieht ueber dem Tal vorbei. Vaters Beobachtung ist vollendet."
+      }
+    }
+  ]
+}

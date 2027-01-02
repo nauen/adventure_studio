@@ -1,12 +1,13 @@
 # Das letzte Sternzeichen
 
-Ein kleines unabhängiges Point-and-Click-Autorenbeispiel: Mara muss mit
-Fennas Hilfe das Bergobservatorium vor dem Wolkenbruch wieder öffnen
-und den seltenen Kometen beobachten. Zwei original illustrierte,
-begehbare Räume, animierte Originalfiguren, eigene Raumkulissen und
-deutsche synthetische Fenna-Stimme.
+Ein eigenständiges Point-and-Click-Kapitel: Mara muss vor dem
+Wolkenbruch das Bergobservatorium wieder öffnen, Hinweise aus dem
+Kartenarchiv und vom Wettersteg verbinden und den seltenen Kometen
+beobachten. Vier original illustrierte, begehbare Räume, animierte
+Originalfiguren, hörbarer Sturm, Originalmusik und sechs deutsche
+synthetische Sprachzeilen.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18424815905)**
+**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53227889041/artifacts/18437261624)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
@@ -16,7 +17,28 @@ nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 <details>
 <summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>
 
-## Aktuelle Fassung (#1078, bytegleich erneut qualifiziert #1079)
+## Aktuelle Fassung (#1081)
+
+- [Reguläre Story-Freigabe](https://github.com/nauen/adventure_studio/actions/runs/53212282543/artifacts/18430462302)
+  und [Weltgestaltung](https://github.com/nauen/adventure_studio/actions/runs/53214758240/artifacts/18431478842):
+  zwei neu verbundene Originalräume, gemalte Hin-/Rückwege, zwei tragbare Hinweise und sichtbarer Messgerätzustand.
+- [Actor und Dialogbindung](https://github.com/nauen/adventure_studio/actions/runs/53217472961/artifacts/18432473795),
+  [Regie und lokale Stimmen](https://github.com/nauen/adventure_studio/actions/runs/53221332514/artifacts/18433373356),
+  [Eintritt aus der Tür und Laufregie](https://github.com/nauen/adventure_studio/actions/runs/53225932941/job/164827827355)
+  sowie [einheitliche Bedienleiste, normaler Save/Reopen und bytegleicher
+  Desktop-/Mobil-Export](https://github.com/nauen/adventure_studio/actions/runs/53227889041/job/164834094979).
+- [Vollständig in unverändertem ScummVM gespielt](https://github.com/nauen/adventure_studio/actions/runs/53229915923/job/164840736515):
+  Fenna-Kurbelübergabe, gesperrte/öffnende Kuppeltür, Sternscheibe allein reicht nicht,
+  Jonas tritt aus der Tür ans Kartenpult (drei Laufbilder, elf Positionen),
+  hörbare Hinweise vor und nach der Messung, gemalter Wettergerätzustand,
+  Messstreifen, wiederholter Originalsturm, sichtbare Korrekturblattübergabe,
+  Rückwege und Kometenfinale. [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53229915923/artifacts/18437438270).
+
+Aktuelles Projekt-SHA256: `361610fe475f186c62218a537974ad78b785b2bc7ecd655bd9247bdaab32f08e`
+
+Aktuelles Spiel-ZIP-SHA256: `ae78f15e186f883163f8fac30a3bc330d56ee3e8cdbef24026cf7a9574009f65`
+
+## Historische Zweiraumfassung (#1078, bytegleich erneut qualifiziert #1079)
 
 [Spieltest des installierten Studio-Releasekandidaten](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18424945798).
 
@@ -32,9 +54,9 @@ nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 - [Studio-Belege](https://github.com/nauen/adventure_studio/actions/runs/53194484535/artifacts/18422734549) ·
   [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53194484535/artifacts/18422389811)
 
-Aktuelles Projekt-SHA256: `dde8a6a31945b03497cc44fe594f4e9c88e7e7609f92f79d5d916e6082467c15`
+Projekt-SHA256 (#1079): `dde8a6a31945b03497cc44fe594f4e9c88e7e7609f92f79d5d916e6082467c15`
 
-Aktuelles Spiel-ZIP-SHA256: `95687dbba0d97b2bc096f4c35d2e79c76a5719a1dab3c5cb5f328bbedd43a3bc`
+Spiel-ZIP-SHA256 (#1079): `95687dbba0d97b2bc096f4c35d2e79c76a5719a1dab3c5cb5f328bbedd43a3bc`
 
 ## Historische Figurenfassung (#1077)
 

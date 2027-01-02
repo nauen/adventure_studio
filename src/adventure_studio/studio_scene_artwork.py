@@ -104,8 +104,36 @@ def prepare_scene_artwork(raw, room_name, source, fit_height, objects, inherit_u
                         hotspot=hotspot.with_image_state(number,replace(image,pixels=bytes(mapping[i] for i in image.pixels)))
                     hotspots.append(hotspot)
                 room=replace(room,pixels=bytes(mapping[i] for i in room.pixels),hotspots=tuple(hotspots))
+        # More than one new Story room can coexist before any is painted.
+        # Bring every untouched generated fixture into the same existing bank
+        # first. Otherwise a single short fixture palette erases the common
+        # art slots and an already full painted bank has no appendable slots.
+        # Never change an existing authored painting or its palette entries.
+        other_fixtures={}
         if template is not None:
             room=replace(room,palette=template.palette)
+            for other in doc.rooms:
+                if (other.name==room_name or other.palette==template.palette
+                        or other.palette[:len(STORY_FIXTURE_PALETTE)]!=STORY_FIXTURE_PALETTE
+                        or not set(other.palette)<=set(template.palette)
+                        or other.geometry.room_height!=200
+                        or other.pixels not in (_room_pixels(other.geometry.room_width,False),
+                                               _room_pixels(other.geometry.room_width,True))
+                        or other.palette_cycles or other.palette_sets or other.room_trns_index is not None
+                        or any(h.authored_sprite or h.indexed_sprite_states or h.object_background_key is not None
+                               for h in other.hotspots)
+                        or any(c.room==other.name or c.scope=="game" for c in doc.room_cues)
+                        or any(s.room==other.name and not s.story_generated for s in doc.interaction_sequences)):
+                    continue
+                mapping=bytes(template.palette.index(rgb) if template.palette[i]!=rgb else i
+                              for i,rgb in enumerate(other.palette))
+                hotspots=[]
+                for hotspot in other.hotspots:
+                    for number,image in hotspot.image_states():
+                        hotspot=hotspot.with_image_state(number,replace(image,pixels=bytes(mapping[i] for i in image.pixels)))
+                    hotspots.append(hotspot)
+                other_fixtures[other.name]=replace(other,palette=template.palette,
+                    pixels=bytes(mapping[i] for i in other.pixels),hotspots=tuple(hotspots),authored_background=True)
         # The generated wide-room fixture may include a demonstration walk
         # to x=540. A painted scene is an authored room, not that fixture:
         # retain its entry position, movement geometry and any camera cues.
@@ -123,7 +151,8 @@ def prepare_scene_artwork(raw, room_name, source, fit_height, objects, inherit_u
                 index=1
                 while f"Cue{index}" in occupied: index+=1
                 cues.append(RoomCue(room_name,f"Cue{index}",profile.label,profile.steps,start_on_entry=True))
-        candidate=canonical_json(replace(doc,rooms=tuple(room if r.name==room_name else r for r in doc.rooms),
+        candidate=canonical_json(replace(doc,rooms=tuple(room if r.name==room_name else other_fixtures.get(r.name,r)
+                                                          for r in doc.rooms),
                                          room_cues=tuple(cues)))
         buf=BytesIO();canvas.save(buf,format="PNG")
         candidate=prepare_shared_artwork(candidate,(ArtSource(room_name,buf.getvalue()),)).project
