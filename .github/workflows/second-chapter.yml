@@ -41,7 +41,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: Zweites Sternzeichenkapitel Studio und native Spielbelege
-          run-id: 53253943311
+          run-id: 53255378336
           github-token: ${{ github.token }}
           path: /tmp/chapter-checkpoint
       - name: Start normal Studio
@@ -61,7 +61,7 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}
         run: |
           project=$(find /tmp/accepted-original -name 'das-letzte-sternzeichen.studio.json' -print -quit)
-          python tests/author_second_chapter.py "$project" examples/ai_new_adventure/tallicht_art /tmp/chapter-story /tmp/chapter-checkpoint/zweites-kapitel-story.studio.json
+          python tests/author_second_chapter.py "$project" examples/ai_new_adventure/tallicht_art /tmp/chapter-story /tmp/chapter-checkpoint/zweites-kapitel-story.studio.json /tmp/chapter-checkpoint/objekt-4.studio.json
       - name: Native both chapters, required inventory, new radio ending and original routes
         env:
           PYTHONPATH: ${{ github.workspace }}

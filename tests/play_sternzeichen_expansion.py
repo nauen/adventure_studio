@@ -499,10 +499,12 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                 assert process.poll() is None and world_offset(denied,signal)==0 and w.object_state(denied,radio,1) and w.slot(denied,fuse) is None
                 result["radio_requires_fuse"]=True
                 machinery=transition(signal,relay,"maschinenraum-original");check_art(machinery,relay)
-                assert w.object_state(machinery,fuse,1)
                 result["relay_room_audio"]=room_music("RelayRoomScore",others=("SignalRoomScore",))
-                click((68,160));click(w.target(fuse));park()
-                owned=wait("sicherung-aufgenommen",lambda im:world_offset(im,relay)==0 and w.slot(im,fuse) is not None,25)
+                fuse_obj=next(h for h in relay.hotspots if h.id==fuse)
+                im,left=seek_world(fuse_obj.x+fuse_obj.width//2,relay)
+                assert w.object_state(im,fuse,1,left)
+                click((68,160));click(w.target(fuse,left));park()
+                owned=wait("sicherung-aufgenommen",lambda im:world_offset(im,relay) is not None and w.slot(im,fuse) is not None,25)
                 assert w.slot(owned,evidence)
                 back=transition(relay,signal,"funkzentrale-mit-sicherung")
                 result["relay_return_with_fuse"]=True
@@ -524,7 +526,6 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
             (output/"completed.json").write_text(json.dumps(result,indent=2))
     pcm.unlink(missing_ok=True)
 if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]),*sys.argv[3:])
-
 
 
 
