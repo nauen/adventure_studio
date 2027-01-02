@@ -1,13 +1,16 @@
-name: Current Studio release candidate – original adventures
+name: Current Studio release candidate – original adventures and Apple Silicon
 on:
   push:
-    branches: [plan/current-studio-release-v3]
+    branches: [plan/current-studio-release-apple-silicon]
     paths:
       - 'src/adventure_studio/**'
       - 'tests/check_current_studio_release.py'
       - '.github/workflows/current-studio-release.yml'
       - 'docs/acceptance/CURRENT_STUDIO_START.txt'
       - 'pyproject.toml'
+      - '.devcontainer/install-scummc.sh'
+      - 'scripts/start-studio-release.sh'
+      - 'scripts/scummc-v6-*.patch'
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,9 +31,10 @@ jobs:
           cp .devcontainer/install-scummc.sh /tmp/release-input/.devcontainer/
           cp scripts/scummc-v6-geometric-walkbox.patch scripts/scummc-v6-classic-costume-sound.patch /tmp/release-input/scripts/
           cp docs/acceptance/CURRENT_STUDIO_START.txt /tmp/release-input/START-HERE.txt
+          cp scripts/start-studio-release.sh /tmp/release-input/Start-Studio.sh
           printf '%s\n' "$GITHUB_SHA" >/tmp/release-input/source-snapshot.txt
           cd /tmp/release-input
-          sha256sum *.whl .devcontainer/install-scummc.sh scripts/*.patch START-HERE.txt source-snapshot.txt > SHA256SUMS
+          sha256sum *.whl .devcontainer/install-scummc.sh scripts/*.patch START-HERE.txt Start-Studio.sh source-snapshot.txt > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: Studio Releasekandidat Wheel und Compiler-Setup
@@ -63,10 +67,10 @@ jobs:
             game: 9d413d8adeeb2a7e99ab8beabc58ac8485c4d59b445f2322e3027b8488a784e2
           - id: Sternzeichen
             file: das-letzte-sternzeichen
-            run: 53249344844
-            artifact: Sternzeichen Originalton und Studio Projekt
-            project: 7f39a40fcb3a0d4b4de126e77d5f2373a0b7200fde0f5d30fd84772f38fff8f5
-            game: 88d122c7c61cf8489e343a41593645507f223ad590888b743995479c9c414d2c
+            run: 53260473109
+            artifact: Sternzeichen inszenierte Kapitel und Studio Projekt
+            project: e9d2420ef91e0967c683fa1a89844ceb94c568055be320847ddb4cd60334c257
+            game: 65a0dba09394c0332c83a627203e9f2a79bb45e3aab1285686b4e975837c58be
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
@@ -86,36 +90,28 @@ jobs:
           run-id: ${{ matrix.run }}
           github-token: ${{ github.token }}
           path: /tmp/accepted-original
-      - name: Install current wheel without checkout
+      - name: Start the actual extracted Studio distribution on Ubuntu
         run: |
           mkdir -p /tmp/outside-checkout /tmp/qualification /tmp/release-home
           cd /tmp/release-input
           sha256sum -c SHA256SUMS
           test "$(cat source-snapshot.txt)" = "$GITHUB_SHA"
-          python -m venv /tmp/wheel-venv
-          wheel=$(find /tmp/release-input -name 'adventure_studio-*.whl' -print -quit)
-          /tmp/wheel-venv/bin/python -m pip install "$wheel[studio]" 'playwright>=1.55,<2' numpy
-          /tmp/wheel-venv/bin/python -m pip check
-          HOME=/tmp/release-home PATH="/tmp/wheel-venv/bin:$PATH" env -u PYTHONPATH bash .devcontainer/install-scummc.sh
+          nohup env HOME=/tmp/release-home bash Start-Studio.sh >/tmp/qualification/studio.log 2>&1 </dev/null &
+          for _ in {1..300}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:7860/ >/dev/null
+          /tmp/release-input/.studio-venv/bin/python -m pip install 'playwright>=1.55,<2' numpy
+          /tmp/release-input/.studio-venv/bin/python -m pip check
+          cd /tmp/outside-checkout
+          env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python -c 'from pathlib import Path; import adventure_studio.studio_gradio as m; p=Path(m.__file__).resolve(); assert "/.studio-venv/" in str(p) and "site-packages" in str(p); print(p)' | tee /tmp/qualification/startup-source.txt
           cp /tmp/release-home/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2/.adventure-studio-revision /tmp/qualification/toolchain-profile.txt
-          cp SHA256SUMS source-snapshot.txt /tmp/qualification/
+          cp /tmp/release-input/SHA256SUMS /tmp/release-input/source-snapshot.txt /tmp/qualification/
       - name: Qualify original WAV preparation in the installed Studio
         if: matrix.id == 'Sternzeichen'
         run: |
           sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
           sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install ffmpeg
           cd /tmp/outside-checkout
-          env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/test_studio_original_audio.py"
-      - name: Start installed Studio outside checkout and without source path
-        env:
-          ADVENTURE_STUDIO_SCUMMC: /tmp/release-home/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
-          GRADIO_ANALYTICS_ENABLED: 'False'
-        run: |
-          cd /tmp/outside-checkout
-          env -u PYTHONPATH /tmp/wheel-venv/bin/python -c 'from pathlib import Path; import adventure_studio.studio_gradio as m; p=Path(m.__file__).resolve(); assert "/tmp/wheel-venv/" in str(p) and "site-packages" in str(p); print(p)' | tee /tmp/qualification/startup-source.txt
-          nohup env -u PYTHONPATH /tmp/wheel-venv/bin/python -m adventure_studio.studio_gradio >/tmp/qualification/studio.log 2>&1 </dev/null &
-          for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
-          curl -fsS http://127.0.0.1:7860/ >/dev/null
+          env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/test_studio_original_audio.py"
       - name: Open genuine previous project, save, reopen, export desktop and mobile
         env:
           PROJECT_FILE: ${{ matrix.file }}
@@ -126,7 +122,7 @@ jobs:
           archive=$(find /tmp/accepted-original -name "$PROJECT_FILE.zip" -print -quit)
           test -n "$source"; test -n "$archive"
           cd /tmp/outside-checkout
-          env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/check_current_studio_release.py" "$source" "$archive" /tmp/qualification "$PROJECT_SHA" "$GAME_SHA"
+          env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/check_current_studio_release.py" "$source" "$archive" /tmp/qualification "$PROJECT_SHA" "$GAME_SHA"
       - name: Install unchanged stock interpreter
         run: |
           sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
@@ -140,18 +136,18 @@ jobs:
           archive="/tmp/qualification/$PROJECT_FILE.zip"
           case "$ID" in
             Leuchtturm)
-              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_lighthouse_chapter.py" "$archive" /tmp/qualification/native
+              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/play_lighthouse_chapter.py" "$archive" /tmp/qualification/native
               ;;
             Professor)
               for route in archive photo notebook; do
-                xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_professor_chapter.py" "$archive" "/tmp/qualification/native/$route" "$route"
+                xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/play_professor_chapter.py" "$archive" "/tmp/qualification/native/$route" "$route"
               done
               ;;
             Station7)
-              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_station_narrative.py" "$archive" /tmp/qualification/native both
+              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/play_station_narrative.py" "$archive" /tmp/qualification/native both
               ;;
             Sternzeichen)
-              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_sternzeichen_expansion.py" "$archive" /tmp/qualification/native FennaLeuchtturm KeyTalk original-audio
+              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/play_sternzeichen_expansion.py" "$archive" /tmp/qualification/native FennaLeuchtturm KeyTalk original-audio chapter-continuation staged-chapters
               ;;
             *) exit 1;;
           esac
@@ -159,7 +155,7 @@ jobs:
         env:
           ID: ${{ matrix.id }}
         run: |
-          /tmp/wheel-venv/bin/python - <<'PY'
+          /tmp/release-input/.studio-venv/bin/python - <<'PY'
           import json, os, hashlib
           from pathlib import Path
           p=Path("/tmp/qualification/release-evidence.json")
@@ -191,8 +187,90 @@ jobs:
             /tmp/qualification/${{ matrix.file }}.zip
             /tmp/qualification/release-evidence.json
 
+  apple-silicon:
+    needs: wheel
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve exact same distributable wheel and compiler profile
+        uses: actions/download-artifact@v4
+        with:
+          name: Studio Releasekandidat Wheel und Compiler-Setup
+          path: ${{ runner.temp }}/release-input
+      - name: Retrieve exact accepted two-chapter Sternzeichen
+        uses: actions/download-artifact@v4
+        with:
+          name: Sternzeichen inszenierte Kapitel und Studio Projekt
+          run-id: 53260473109
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/accepted-original
+      - name: Start actual extracted Studio on native Apple Silicon
+        run: |
+          test "$(uname -m)" = arm64
+          mkdir -p "$RUNNER_TEMP/qualification" "$RUNNER_TEMP/release-home" "$RUNNER_TEMP/outside-checkout"
+          cd "$RUNNER_TEMP/release-input"
+          shasum -a 256 -c SHA256SUMS
+          test "$(cat source-snapshot.txt)" = "$GITHUB_SHA"
+          nohup env HOME="$RUNNER_TEMP/release-home" bash Start-Studio.sh >"$RUNNER_TEMP/qualification/studio.log" 2>&1 </dev/null &
+          for _ in {1..600}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:7860/ >/dev/null
+          .studio-venv/bin/python -m pip install 'playwright>=1.55,<2' numpy
+          .studio-venv/bin/python -m playwright install chromium
+          .studio-venv/bin/python -m pip check
+          cp SHA256SUMS source-snapshot.txt "$RUNNER_TEMP/qualification/"
+          compiler="$RUNNER_TEMP/release-home/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2"
+          cp "$compiler/.adventure-studio-revision" "$RUNNER_TEMP/qualification/toolchain-profile.txt"
+          for name in scc sld cost; do
+            bin=$(find "$compiler" -type f -name "$name" -perm -111 -print -quit)
+            file "$bin" | tee -a "$RUNNER_TEMP/qualification/scummc-architectures.txt"
+          done
+          test "$(grep -c 'Mach-O.*arm64' "$RUNNER_TEMP/qualification/scummc-architectures.txt")" -eq 3
+          cd "$RUNNER_TEMP/outside-checkout"
+          env -u PYTHONPATH "$RUNNER_TEMP/release-input/.studio-venv/bin/python" -c 'import adventure_studio.studio_gradio as m; import platform; from pathlib import Path; p=Path(m.__file__).resolve(); assert "/.studio-venv/" in str(p) and "site-packages" in str(p) and platform.machine()=="arm64"; print(p)' | tee "$RUNNER_TEMP/qualification/startup-source.txt"
+      - name: Normal Mac author edit, save and reopen, exact desktop and mobile native exports
+        run: |
+          original="$RUNNER_TEMP/accepted-original"
+          cd "$RUNNER_TEMP/outside-checkout"
+          env -u PYTHONPATH "$RUNNER_TEMP/release-input/.studio-venv/bin/python" "$GITHUB_WORKSPACE/tests/check_current_studio_release.py" "$original/das-letzte-sternzeichen.studio.json" "$original/das-letzte-sternzeichen.zip" "$RUNNER_TEMP/qualification" e9d2420ef91e0967c683fa1a89844ceb94c568055be320847ddb4cd60334c257 65a0dba09394c0332c83a627203e9f2a79bb45e3aab1285686b4e975837c58be
+      - name: Reopen installed profile without reinstalling and verify exact Mac evidence
+        run: |
+          cd "$RUNNER_TEMP/release-input"
+          HOME="$RUNNER_TEMP/release-home" PATH="$RUNNER_TEMP/release-input/.studio-venv/bin:$PATH" env -u PYTHONPATH bash .devcontainer/install-scummc.sh | tee "$RUNNER_TEMP/qualification/toolchain-reopen.txt"
+          grep -F 'already installed' "$RUNNER_TEMP/qualification/toolchain-reopen.txt"
+          .studio-venv/bin/python - <<'PY'
+          from pathlib import Path
+          import os, json, hashlib
+          root=Path(os.environ["RUNNER_TEMP"])
+          out=root/"qualification"
+          evidence=json.loads((out/"release-evidence.json").read_text())
+          assert evidence["mac_authored_edit_reopened_and_exported"]
+          assert evidence["previous_zip_equal"] and evidence["previous_native_files_equal"]
+          evidence["platform"]="macOS 15 Apple Silicon"
+          evidence["native_qualification"]="byte-identical to current Linux stock-ScummVM export, not Mac interpreter replay"
+          evidence["wheel_sha256"]=hashlib.sha256(next((root/"release-input").glob("*.whl")).read_bytes()).hexdigest()
+          evidence["source_snapshot"]=(root/"release-input"/"source-snapshot.txt").read_text().strip()
+          assert evidence["source_snapshot"]==os.environ["GITHUB_SHA"]
+          evidence["managed_compiler_architectures"]=(out/"scummc-architectures.txt").read_text().splitlines()
+          (out/"Apple-Silicon-Nachweis.json").write_text(json.dumps(evidence,indent=2)+"\n")
+          PY
+      - name: Preserve actual Mac authoring and native export evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Releasebelege Apple Silicon
+          path: ${{ runner.temp }}/qualification
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Apple Silicon Exportnachweis
+          path: ${{ runner.temp }}/qualification/Apple-Silicon-Nachweis.json
+
   distribute:
-    needs: [wheel, qualify]
+    needs: [wheel, qualify, apple-silicon]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -204,6 +282,10 @@ jobs:
         with:
           pattern: Release Originalspiel *
           path: /tmp/distribution/Originalspiele
+      - uses: actions/download-artifact@v4
+        with:
+          name: Apple Silicon Exportnachweis
+          path: /tmp/distribution
       - name: Verify the one accepted distribution
         run: |
           cd /tmp/distribution
@@ -220,9 +302,19 @@ jobs:
               evidence=json.loads((root/"release-evidence.json").read_text())
               assert evidence["normal_save_equivalent"] and evidence["normal_reopen_byte_identical"] and evidence["desktop_mobile_zip_equal"]
               assert evidence["native_qualification"] == "actual-current-stock-ScummVM"
+              assert evidence["previous_zip_equal"] and evidence["previous_native_files_equal"]
               assert evidence["wheel_sha256"]==wheel and evidence["source_snapshot"]==source
               for path, key in [(next(root.glob("*.studio.json")),"saved_project_sha256"),(next(root.glob("*.zip")),"new_game_sha256")]:
                   assert hashlib.sha256(path.read_bytes()).hexdigest()==evidence[key]
+          mac=json.loads(Path("Apple-Silicon-Nachweis.json").read_text())
+          stern=json.loads((Path("Originalspiele")/"Release Originalspiel Sternzeichen"/"release-evidence.json").read_text())
+          assert mac["mac_authored_edit_reopened_and_exported"] and mac["desktop_mobile_zip_equal"]
+          assert mac["normal_reopen_byte_identical"] and mac["previous_zip_equal"] and mac["previous_native_files_equal"]
+          assert mac["wheel_sha256"]==wheel and mac["source_snapshot"]==source
+          assert mac["new_game_sha256"]==stern["new_game_sha256"]
+          assert mac["new_native_files"]==stern["new_native_files"]
+          assert mac["saved_project_sha256"]==stern["saved_project_sha256"]
+          assert len(mac["managed_compiler_architectures"])==3
           PY
           find . -type f ! -name SHA256SUMS ! -name DISTRIBUTION-SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > DISTRIBUTION-SHA256SUMS
       - uses: actions/upload-artifact@v4

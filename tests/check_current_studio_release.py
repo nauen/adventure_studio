@@ -2,6 +2,8 @@
 from hashlib import sha256
 from dataclasses import replace
 import json
+import platform
+import re
 from pathlib import Path
 import sys
 from zipfile import ZipFile
@@ -63,7 +65,7 @@ def qualify(project,baseline,output,expected_source,expected_game):
         assert next(h for r in moved.rooms if r.name=="Harbor" for h in r.hotspots if h.id=="WorkshopKey").x==208
         print("Legacy original artwork position retained; deliberate Story placement remains editable.",flush=True)
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox"])
+        browser=pw.chromium.launch(**({} if platform.system()=="Darwin" else {"channel":"chrome"}),headless=True,args=["--no-sandbox"])
         expect.set_options(timeout=120000)
         try:
             def open_project(path,width):
@@ -96,6 +98,45 @@ def qualify(project,baseline,output,expected_source,expected_game):
                       "desktop_mobile_zip_equal":True,"previous_zip_equal":desktop.read_bytes()==baseline.read_bytes(),
                       "previous_native_files":old_files,"new_native_files":new_files,
                       "previous_native_files_equal":old_files==new_files}
+            if platform.system()=="Darwin":
+                # A real author edit on the installed Mac Studio, on a separate
+                # copy. Keep the release project and game comparison byte-exact.
+                from author_lighthouse_chapter import select
+                from adventure_studio.studio_service import change_puzzle
+                page.context.close()
+                page=open_project(saved,1440)
+                select_studio_tab(page,"Rätsel")
+                puzzle=next(x for x in parse_story_document(story).puzzles if x.id=="TallichtGoal")
+                select(page,"story-puzzle-select",puzzle.title)
+                title=page.get_by_role("textbox",name="Rätseltitel",exact=True)
+                expect(title).to_have_value(puzzle.title)
+                updated_title="Der Rettungstrupp ist angekommen."
+                title.fill(updated_title);title.press("Tab")
+                page.get_by_role("button",name="Rätseländerung prüfen",exact=True).click()
+                report=page.locator("#story-change-report :is(input,textarea)").first
+                expect(report).to_have_value(re.compile(r"VORSCHAU[\s\S]*geändert: puzzle TallichtGoal"))
+                page.get_by_role("button",name="Geprüfte Änderung jetzt übernehmen",exact=True).click()
+                expect(report).to_have_value(re.compile("ÜBERNOMMEN"))
+                select_studio_tab(page,"Native Interaktionsabläufe")
+                page.locator("#native-sync").click()
+                expect(page.locator("#native-project-report :is(input,textarea)").first).to_have_value(re.compile("Story-Räume übernommen"))
+                edited=output/"edited-mac.studio.json"
+                download(page,"studio-project-save","studio-project-download",edited)
+                edited_story,edited_native=parse_studio_project(edited.read_text())
+                expected_edit=change_puzzle(story,puzzle.id,updated_title,puzzle.requires,puzzle.target_label,puzzle.target_description).story_json
+                assert edited_story==expected_edit
+                assert parse_document(edited_native)==parse_document(compose_story_project(expected_edit,raw))
+                page.context.close()
+                page=open_project(edited,430)
+                download(page,"studio-project-save","studio-project-download",output/"edited-mac-reopened.studio.json")
+                assert (output/"edited-mac-reopened.studio.json").read_bytes()==edited.read_bytes()
+                download(page,"native-game-export-button","native-game-export-file",output/"edited-mac.zip")
+                with ZipFile(output/"edited-mac.zip") as z:
+                    assert parse_document(z.read("project.json").decode())==parse_document(edited_native)
+                evidence["mac_authored_edit_reopened_and_exported"]=True
+                evidence["mac_edited_project_sha256"]=digest(edited)
+                evidence["mac_edited_game_sha256"]=digest(output/"edited-mac.zip")
+                assert evidence["previous_zip_equal"] and evidence["previous_native_files_equal"]
             (output/"release-evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
             print(json.dumps(evidence,indent=2),flush=True)
             if old_files!=new_files:
