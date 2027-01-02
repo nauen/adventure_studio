@@ -1,7 +1,7 @@
 name: Current Studio release candidate – original adventures
 on:
   push:
-    branches: [plan/current-studio-release-v2]
+    branches: [plan/current-studio-release-v3]
     paths:
       - 'src/adventure_studio/**'
       - 'tests/check_current_studio_release.py'
@@ -63,10 +63,10 @@ jobs:
             game: 9d413d8adeeb2a7e99ab8beabc58ac8485c4d59b445f2322e3027b8488a784e2
           - id: Sternzeichen
             file: das-letzte-sternzeichen
-            run: 53227889041
-            artifact: Sternzeichen vier Räume und einheitliche Bedienleiste
-            project: 361610fe475f186c62218a537974ad78b785b2bc7ecd655bd9247bdaab32f08e
-            game: ae78f15e186f883163f8fac30a3bc330d56ee3e8cdbef24026cf7a9574009f65
+            run: 53249344844
+            artifact: Sternzeichen Originalton und Studio Projekt
+            project: 7f39a40fcb3a0d4b4de126e77d5f2373a0b7200fde0f5d30fd84772f38fff8f5
+            game: 88d122c7c61cf8489e343a41593645507f223ad590888b743995479c9c414d2c
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
@@ -99,6 +99,13 @@ jobs:
           HOME=/tmp/release-home PATH="/tmp/wheel-venv/bin:$PATH" env -u PYTHONPATH bash .devcontainer/install-scummc.sh
           cp /tmp/release-home/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2/.adventure-studio-revision /tmp/qualification/toolchain-profile.txt
           cp SHA256SUMS source-snapshot.txt /tmp/qualification/
+      - name: Qualify original WAV preparation in the installed Studio
+        if: matrix.id == 'Sternzeichen'
+        run: |
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install ffmpeg
+          cd /tmp/outside-checkout
+          env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/test_studio_original_audio.py"
       - name: Start installed Studio outside checkout and without source path
         env:
           ADVENTURE_STUDIO_SCUMMC: /tmp/release-home/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
@@ -144,7 +151,7 @@ jobs:
               xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_station_narrative.py" "$archive" /tmp/qualification/native both
               ;;
             Sternzeichen)
-              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_sternzeichen_expansion.py" "$archive" /tmp/qualification/native
+              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/wheel-venv/bin/python "$GITHUB_WORKSPACE/tests/play_sternzeichen_expansion.py" "$archive" /tmp/qualification/native FennaLeuchtturm KeyTalk original-audio
               ;;
             *) exit 1;;
           esac

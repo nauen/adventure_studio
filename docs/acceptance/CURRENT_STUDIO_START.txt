@@ -7,6 +7,23 @@ Entpacke jedes Spiel-ZIP vollständig in einen eigenen Spielordner.
 Wähle diesen Ordner in ScummVM als neues Spiel; .000, .001 und eine
 vorhandene .sou-Datei müssen zusammenbleiben. Aktiviere Text und Sprache.
 
+VIER ORIGINALKAPITEL (ohne Lösungswege)
+  Das Geheimnis des Leuchtturms – Sturm und Rettung an der Küste.
+  Der verschwundene Professor – Ermittlungen mit alternativen Wegen.
+  Notfall auf Station 7 – Rettung im Weltraum, Alarm und Evakuierung.
+  Das letzte Sternzeichen – Bergobservatorium mit fünf Räumen,
+      animierten Figuren, Originalmusik und einer Kometenbeobachtung.
+
+SPIELTEST OHNE HILFE
+Beginne nach Möglichkeit ohne Lösungsweg. Beurteile nach dem Spielen:
+  1. Waren Ziel, Hinweise und Konsequenzen verständlich?
+  2. Konntest du alles erkennen, erreichen und sinnvoll benutzen?
+  3. Waren Grafik, Bewegung und Regie stimmig und ausdrucksstark?
+  4. Waren alle Texte lesbar, Stimmen und Ton durchgehend verständlich?
+  5. Hat sich das Rätsel und sein Abschluss verdient angefühlt?
+Wenn etwas nicht klappt, notiere Raum, letzte Handlung und beobachtetes
+Ergebnis. Die technische Abnahme ersetzt diese kreative Bewertung nicht.
+
 STUDIO NUTZEN
 Im Browser: GitHub-Repository nauen/adventure_studio, Code > Codespaces >
 Create codespace on main. Der Port 7860 bleibt privat. Kontingent beachten.
@@ -30,7 +47,9 @@ Das Ausgangsprojekt wird nicht überschrieben; speichere Änderungen als Kopie.
 
 Optionale Funktionen: Das zusätzliche Paket [ai] ermöglicht einen
 ausdrücklich ausgelösten API-Aufruf mit eigenem Schlüssel; [voice]
-unterstützt lokal installierte Piper-Stimmen. Zum Spielen oder Exportieren
+unterstützt lokal installierte Piper-Stimmen. Für die direkte lokale
+Original-PCM-WAV-Aufbereitung (und lokale Sprachkonvertierung) muss FFmpeg
+verfügbar sein; unter Ubuntu: sudo apt-get install ffmpeg. Zum Spielen oder Exportieren
 der gelieferten Kapitel sind weder API-Schlüssel noch Sprachmodelle nötig.
 
 Dieses Archiv ist ein installierbarer Kandidat (kein universeller

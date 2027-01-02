@@ -1,8 +1,8 @@
 # Studio ohne Entwickler-Checkout starten
 
-## Aktueller Releasekandidat (#1082)
+## Aktueller Releasekandidat (#1087)
 
-**[Ein gemeinsamer Download: Wheel, Compiler-Setup und vier Originalspiele](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18438134887).**
+**[Ein gemeinsamer Download: Wheel, Compiler-Setup und vier Originalspiele](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015).**
 
 Zum Spielen genügt ScummVM: eines der mitgelieferten Spiel-ZIPs in einen
 eigenen Ordner vollständig entpacken und in ScummVM hinzufügen.
@@ -33,13 +33,13 @@ Natives SCUMM-ZIP bauen** erzeugt das spielbare ZIP. Änderungen als eigenes
 Studio-Projekt speichern. Der private [Codespaces-Start](../../README.md#gradio-studio-erste-lokale-vorschau)
 bleibt eine Alternative im Browser. Kein universeller Installer oder Offline-Setup;
 der aktuelle lokale Kandidat wurde unter Ubuntu geprüft. Optionaler
-Sprach-/KI-Zugriff ist separat installierbar und nicht für bestehende Spiele nötig.
+Sprach-/KI-Zugriff ist separat installierbar und nicht für bestehende Spiele nötig. Für eigene PCM-WAV-Aufbereitung lokal FFmpeg installieren (`sudo apt-get install ffmpeg`); der WAV-Grundtest im installierten Wheel ist abgenommen. START-HERE.txt enthält einen kurzen spoilerfreien Spieltest-Leitfaden.
 
 ### Aktuelle technische Qualifikation
 
-[Vier unabhängige saubere Installationen und reguläre Exporte](https://github.com/nauen/adventure_studio/actions/runs/53231301875)
+[Vier unabhängige saubere Installationen und reguläre Exporte](https://github.com/nauen/adventure_studio/actions/runs/53250912819)
 mit demselben Wheel, ohne Entwickler-Checkout/PYTHONPATH, echter
-Compiler-Setup aus genau demselben Snapshot `119bbbc3299bf989426cdf3ac99cd3a79ddd8ccb`.
+Compiler-Setup aus genau demselben Snapshot `397a81c884c88a012766d7109ff8547e0ffed5f5`.
 Alle vier neuesten Originalprojekte geöffnet, äquivalent gespeichert und
 wieder geöffnet; Desktop/430px-ZIPs bytegleich. Auch die jeweils zuvor
 abgenommenen Spiel-ZIPs, Projektdateien und die inneren nativen Dateien
@@ -48,17 +48,17 @@ in unverändertem ScummVM gespielt.
 
 | Originalprojekt | Spiel und editierbares Studio-Projekt | Vollständige Spielabnahme |
 | --- | --- | --- |
-| Das Geheimnis des Leuchtturms | [Download](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439355445) | [Rettung, Dialog, Stimmen, Brandung und Rätsel](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439046481) |
-| Der verschwundene Professor | [Download](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439525187) | [Drei Ermittlungswege, beide Schlussbilder und Enden](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439011038) |
-| Notfall auf Station 7 | [Download](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439515357) | [Normal und Escape aus demselben Kontrollspielstand](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18437829736) |
-| Das letzte Sternzeichen | [Download](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439510535) | [Vier Räume, Wetterrätsel, Figuren, Ton und Kometenfinale](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18437529982) |
+| Das Geheimnis des Leuchtturms | [Download](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446797381) | [Rettung, Dialog, Stimmen, Brandung und Rätsel](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446654278) |
+| Der verschwundene Professor | [Download](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446733147) | [Drei Ermittlungswege, beide Schlussbilder und Enden](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18447301562) |
+| Notfall auf Station 7 | [Download](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446004976) | [Normal und Escape aus demselben Kontrollspielstand](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18447207964) |
+| Das letzte Sternzeichen | [Download](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18447256224) | [Fünf Räume, Ruths Okularübergabe, wiederkehrender Meridianton und Kometenfinale](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446852202) |
 
-Das finale [Distributionsarchiv](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18438134887) wurde anhand beider
+Das finale [Distributionsarchiv](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015) wurde anhand beider
 enthaltenen Manifeste und aller inneren nativen Dateien erneut geprüft.
-Wheel-SHA256 `361dc0982ce26e5a44672182587c3884ba4e2340ef14ba460c32425db250992b`;
-äußeres Downloadarchiv-SHA256 `253c36cb04e61a9471e2d97905458d6b3d9c3fe8a76bdf10918ccbefab6c00b8`.
+Wheel-SHA256 `38070ba79fcfce963c2d76d4bf3cfa1a3c33478407b31dd3808b836cb5e20bf1`;
+äußeres Downloadarchiv-SHA256 `370c2ac6aad46d2ae54c68bc138c9082c81cd3fb6455494a89fd847042395a3d`.
 Künstlerischer Gesamtvergleich und ungeführter Ersttest sind keine technische
-Installationsabnahme. [Historische Distribution #1079](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18424473548).
+Installationsabnahme. [Historische Distribution #1082](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18438134887) · [Historische Distribution #1079](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18424473548).
 
 ## Historischer 5-SETUP-Abnahmenachweis
 

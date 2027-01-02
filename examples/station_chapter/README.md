@@ -1,7 +1,7 @@
 # Notfall auf Station 7
 
-**Aktueller [Spiel- und Studio-Projekt-Download](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439515357) (#1082).**
-[Aktuelle vollständige Spielabnahme beider Enden und Audio](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18437829736).
+**Aktueller [Spiel- und Studio-Projekt-Download](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446004976) (#1087).**
+[Aktuelle vollständige Spielabnahme beider Enden und Audio](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18447207964).
 ZIP entpacken und den Spieleordner in ScummVM hinzufügen; alle Spieldateien
 inklusive `.sou` zusammen im selben Ordner belassen. Das editierbare
 Studio-Projekt ist separat im Download enthalten. GitHub-Anmeldung und
