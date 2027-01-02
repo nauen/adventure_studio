@@ -125,7 +125,7 @@ def qualify(project,baseline,output,expected_source,expected_game,checkpoint=Non
                 if page is not None:page.context.close()
                 page=open_project(saved,1440)
                 select_studio_tab(page,"Rätsel")
-                puzzle=next(x for x in parse_story_document(story).puzzles if x.id=="TallichtGoal")
+                puzzle=next(x for x in parse_story_document(story).puzzles if x.id=="VermaechtnisGoal")
                 box=page.locator("#story-puzzle-select input")
                 if box.input_value()!=puzzle.title:
                     box.click(no_wait_after=True)
@@ -134,12 +134,12 @@ def qualify(project,baseline,output,expected_source,expected_game,checkpoint=Non
                 title=page.get_by_role("textbox",name="Rätseltitel",exact=True)
                 expect(title).to_have_value(puzzle.title)
                 expect(page.locator("#story-puzzle-target-name :is(input,textarea)").first).to_have_value(puzzle.target_label)
-                updated_title="Der Rettungstrupp ist angekommen."
+                updated_title="Vaters Sternbuch ist gerettet."
                 title.fill(updated_title);title.press("Tab")
                 expect(title).to_have_value(updated_title)
                 page.get_by_role("button",name="Rätseländerung prüfen",exact=True).click()
                 report=page.locator("#story-change-report :is(input,textarea)").first
-                expect(report).to_have_value(re.compile(r"VORSCHAU[\s\S]*geändert: puzzle TallichtGoal"))
+                expect(report).to_have_value(re.compile(r"VORSCHAU[\s\S]*geändert: puzzle VermaechtnisGoal"))
                 page.get_by_role("button",name="Geprüfte Änderung jetzt übernehmen",exact=True).click()
                 expect(report).to_have_value(re.compile("ÜBERNOMMEN"))
                 select_studio_tab(page,"Native Interaktionsabläufe")

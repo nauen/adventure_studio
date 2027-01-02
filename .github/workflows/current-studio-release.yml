@@ -1,10 +1,11 @@
 name: Current Studio release candidate – original adventures and Apple Silicon
 on:
   push:
-    branches: [plan/current-studio-release-apple-silicon]
+    branches: [plan/final-studio-release]
     paths:
       - 'src/adventure_studio/**'
       - 'tests/check_current_studio_release.py'
+      - 'tests/play_sternzeichen_expansion.py'
       - '.github/workflows/current-studio-release.yml'
       - 'docs/acceptance/CURRENT_STUDIO_START.txt'
       - 'pyproject.toml'
@@ -15,14 +16,11 @@ on:
 permissions:
   contents: read
   actions: read
-# This branch's push is a focused retry of the passed Linux qualification.
-# Future manual release runs build and qualify all inputs afresh.
 env:
-  RELEASE_SNAPSHOT: ${{ github.event_name == 'push' && '027d81e496e762e071769ceb6662ad0b5f52305c' || github.sha }}
-  RELEASE_ARTIFACT_RUN: ${{ github.event_name == 'push' && '53263273795' || github.run_id }}
+  RELEASE_SNAPSHOT: ${{ github.sha }}
+  RELEASE_ARTIFACT_RUN: ${{ github.run_id }}
 jobs:
   wheel:
-    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -73,10 +71,10 @@ jobs:
             game: 9d413d8adeeb2a7e99ab8beabc58ac8485c4d59b445f2322e3027b8488a784e2
           - id: Sternzeichen
             file: das-letzte-sternzeichen
-            run: 53260473109
-            artifact: Sternzeichen inszenierte Kapitel und Studio Projekt
-            project: e9d2420ef91e0967c683fa1a89844ceb94c568055be320847ddb4cd60334c257
-            game: 65a0dba09394c0332c83a627203e9f2a79bb45e3aab1285686b4e975837c58be
+            run: 53270951630
+            artifact: Sternzeichen drei Kapitel und Studio Projekt
+            project: 460db86983ef8e1190c851b0d8196658ecba3071e9aa404be76de5f221ca3d52
+            game: 355c9febe4ce3c46e1ce844ed7bb45cb3c56738f840fe06475782375aa7ac00c
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
@@ -153,7 +151,7 @@ jobs:
               xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/play_station_narrative.py" "$archive" /tmp/qualification/native both
               ;;
             Sternzeichen)
-              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/play_sternzeichen_expansion.py" "$archive" /tmp/qualification/native FennaLeuchtturm KeyTalk original-audio chapter-continuation staged-chapters
+              xvfb-run -a -s '-screen 0 1024x768x24' env -u PYTHONPATH /tmp/release-input/.studio-venv/bin/python "$GITHUB_WORKSPACE/tests/play_sternzeichen_expansion.py" "$archive" /tmp/qualification/native FennaLeuchtturm KeyTalk original-audio chapter-continuation staged-chapters epilogue restart-player
               ;;
             *) exit 1;;
           esac
@@ -169,6 +167,11 @@ jobs:
           root=p.parent/"native"
           checks=[root/route/"completed.json" for route in ("archive","photo","notebook")] if os.environ["ID"]=="Professor" else [root/"completed.json"]
           assert all(json.loads(c.read_text())["passed"] for c in checks)
+          if os.environ["ID"]=="Sternzeichen":
+              player=json.loads(checks[0].read_text())
+              assert player["native_restart_inventory_and_rescued_state"] and player["native_save_sha256"] and player["reloaded_key_look_caption_pixels"]>80 and player["third_chapter_completed_in_game"]
+              evidence["native_player_checkpoint_reloaded"]=True
+              evidence["native_player_save_sha256"]=player["native_save_sha256"]
           evidence["native_qualification"]="actual-current-stock-ScummVM"
           wheel=next(Path("/tmp/release-input").glob("adventure_studio-*.whl"))
           evidence["wheel_sha256"]=hashlib.sha256(wheel.read_bytes()).hexdigest()
@@ -195,7 +198,6 @@ jobs:
 
   apple-silicon:
     needs: wheel
-    if: ${{ always() && (needs.wheel.result == 'success' || github.event_name == 'push') }}
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -210,26 +212,13 @@ jobs:
           run-id: ${{ env.RELEASE_ARTIFACT_RUN }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/release-input
-      - name: Retrieve exact accepted two-chapter Sternzeichen
+      - name: Retrieve exact accepted three-chapter Sternzeichen
         uses: actions/download-artifact@v4
         with:
-          name: Sternzeichen inszenierte Kapitel und Studio Projekt
-          run-id: 53260473109
+          name: Sternzeichen drei Kapitel und Studio Projekt
+          run-id: 53270951630
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/accepted-original
-      - name: Retrieve exact already exported Mac baseline for focused retry
-        if: github.event_name == 'push'
-        uses: actions/download-artifact@v4
-        with:
-          name: Releasebelege Apple Silicon
-          run-id: 53263273795
-          github-token: ${{ github.token }}
-          path: ${{ runner.temp }}/mac-baseline
-      - name: Confirm unchanged release product before reusing prior qualification
-        if: github.event_name == 'push'
-        run: |
-          git fetch --depth 1 origin "$RELEASE_SNAPSHOT"
-          git diff --exit-code "$RELEASE_SNAPSHOT" "$GITHUB_SHA" -- src/ .devcontainer/ scripts/ docs/acceptance/CURRENT_STUDIO_START.txt pyproject.toml
       - name: Start actual extracted Studio on native Apple Silicon
         run: |
           test "$(uname -m)" = arm64
@@ -256,14 +245,8 @@ jobs:
       - name: Normal Mac author edit, save and reopen, exact desktop and mobile native exports
         run: |
           original="$RUNNER_TEMP/accepted-original"
-          checkpoint=()
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            checkpoint=("$RUNNER_TEMP/mac-baseline")
-            cmp "$RUNNER_TEMP/release-input/SHA256SUMS" "$RUNNER_TEMP/mac-baseline/SHA256SUMS"
-            cmp "$RUNNER_TEMP/release-input/source-snapshot.txt" "$RUNNER_TEMP/mac-baseline/source-snapshot.txt"
-          fi
           cd "$RUNNER_TEMP/outside-checkout"
-          env -u PYTHONPATH "$RUNNER_TEMP/release-input/.studio-venv/bin/python" "$GITHUB_WORKSPACE/tests/check_current_studio_release.py" "$original/das-letzte-sternzeichen.studio.json" "$original/das-letzte-sternzeichen.zip" "$RUNNER_TEMP/qualification" e9d2420ef91e0967c683fa1a89844ceb94c568055be320847ddb4cd60334c257 65a0dba09394c0332c83a627203e9f2a79bb45e3aab1285686b4e975837c58be "${checkpoint[@]}"
+          env -u PYTHONPATH "$RUNNER_TEMP/release-input/.studio-venv/bin/python" "$GITHUB_WORKSPACE/tests/check_current_studio_release.py" "$original/das-letzte-sternzeichen.studio.json" "$original/das-letzte-sternzeichen.zip" "$RUNNER_TEMP/qualification" 460db86983ef8e1190c851b0d8196658ecba3071e9aa404be76de5f221ca3d52 355c9febe4ce3c46e1ce844ed7bb45cb3c56738f840fe06475782375aa7ac00c
       - name: Reopen installed profile without reinstalling and verify exact Mac evidence
         run: |
           cd "$RUNNER_TEMP/release-input"
@@ -282,10 +265,6 @@ jobs:
           evidence["wheel_sha256"]=hashlib.sha256(next((root/"release-input").glob("*.whl")).read_bytes()).hexdigest()
           evidence["source_snapshot"]=(root/"release-input"/"source-snapshot.txt").read_text().strip()
           assert evidence["source_snapshot"]==os.environ["RELEASE_SNAPSHOT"]
-          if os.environ["GITHUB_EVENT_NAME"]=="push":
-              assert evidence["mac_baseline_checkpoint_verified"]
-              evidence["mac_baseline_run"]=53263273795
-              evidence["mac_author_diagnostic_commit"]=os.environ["GITHUB_SHA"]
           evidence["managed_compiler_architectures"]=(out/"scummc-architectures.txt").read_text().splitlines()
           (out/"Apple-Silicon-Nachweis.json").write_text(json.dumps(evidence,indent=2)+"\n")
           PY
@@ -303,7 +282,6 @@ jobs:
 
   distribute:
     needs: [wheel, qualify, apple-silicon]
-    if: ${{ always() && needs.apple-silicon.result == 'success' && (github.event_name == 'push' || (needs.wheel.result == 'success' && needs.qualify.result == 'success')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -348,6 +326,7 @@ jobs:
           assert mac["mac_authored_edit_reopened_and_exported"] and mac["desktop_mobile_zip_equal"]
           assert mac["normal_reopen_byte_identical"] and mac["previous_zip_equal"] and mac["previous_native_files_equal"]
           assert mac["wheel_sha256"]==wheel and mac["source_snapshot"]==source
+          assert stern["native_player_checkpoint_reloaded"] and stern["native_player_save_sha256"]
           assert mac["new_game_sha256"]==stern["new_game_sha256"]
           assert mac["new_native_files"]==stern["new_native_files"]
           assert mac["saved_project_sha256"]==stern["saved_project_sha256"]
