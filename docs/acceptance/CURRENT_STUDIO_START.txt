@@ -13,7 +13,9 @@ Create codespace on main. Der Port 7860 bleibt privat. Kontingent beachten.
 
 Lokal (geprüft: Ubuntu 24.04, Python 3.12; Internet und sudo für Compiler-
 Abhängigkeiten). Entpacke die Dateien in einen eigenen Ordner, öffne dort
-ein Terminal:
+ein Terminal. Falls die Ubuntu-Pakete noch fehlen:
+  sudo apt-get update && sudo apt-get install python3.12-venv git
+
   python3.12 -m venv .venv
   source .venv/bin/activate
   python -m pip install './adventure_studio-0.1.0-py3-none-any.whl[studio]'
@@ -32,6 +34,6 @@ unterstützt lokal installierte Piper-Stimmen. Zum Spielen oder Exportieren
 der gelieferten Kapitel sind weder API-Schlüssel noch Sprachmodelle nötig.
 
 Dieses Archiv ist ein installierbarer Kandidat (kein universeller
-Installer, kein Offline-Installationspaket). Die drei Referenzkapitel
-und das kleine Sternzeichen-Autorenbeispiel sind technisch abgenommen.
+Installer, kein Offline-Installationspaket). Die vier Originalkapitel sind
+im regulären Studio und in unverändertem ScummVM technisch abgenommen.
 Ein ungeführter Ersttest und die kreative Gesamtbewertung bleiben getrennt.
