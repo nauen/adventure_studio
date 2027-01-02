@@ -4439,6 +4439,50 @@ def _merged_story_sequences(generated, authored):
     return (*generated,*authored)
 
 
+def _story_reward_rules(document):
+    for room in document.rooms:
+        for rule in room.use_rules:
+            if not rule.authored and rule.reward_items and rule.destination_room is None:
+                yield room, rule, f"{room.name}|{rule.target_id}|Use|item:{rule.item_id}"
+
+
+def story_reward_staging_choices(raw):
+    """The actual guarded Story milestone, including its source and reward."""
+    if not raw:
+        return ()
+    document = parse_document(raw)
+    labels = {f"{room.name}::{item.id}": item.label for room in document.rooms for item in room.hotspots}
+    def label(room, ref):
+        return labels.get(ref if "::" in ref else f"{room.name}::{ref}", ref)
+    return tuple((f"{room.name}: {label(room, rule.target_id)} – "
+                  f"benötigt {', '.join(label(room, x) for x in (rule.item_id, *rule.requires_inventory))}; "
+                  f"übergibt {', '.join(label(room, x) for x in rule.reward_items)}",
+                  identity) for room, rule, identity in _story_reward_rules(document))
+
+
+def stage_story_reward(raw, selection, text):
+    """Open an existing milestone's guarded Use or start its editable staging."""
+    document = parse_document(raw)
+    chosen = next(((room, rule) for room, rule, identity in _story_reward_rules(document)
+                   if identity == selection), None)
+    if chosen is None:
+        raise ValueError("Bitte eine vorhandene Story-Rätselbelohnung wählen.")
+    room, rule = chosen
+    existing = [item for item in document.interaction_sequences
+                if item.room == room.name and item.hotspot_id == rule.target_id and item.verb == "Use"
+                and resolve_sequence_use_rule(room.use_rules, item) == rule]
+    if existing:
+        if len(existing) != 1 or existing[0].story_generated:
+            raise ValueError("Bitte die vorhandene Regievariante im Interaktionseditor wählen.")
+        return raw, _identity(existing[0])
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("Bitte die erste gesprochene Zeile der Kapitelregie eingeben.")
+    line = VoiceLineStep(None, text.strip(), None, placement=room.story_subtitles)
+    sequence = InteractionSequence(room.name, rule.target_id, "Use", (line,), use_item_id=rule.item_id)
+    updated = _checked(replace(document, interaction_sequences=(*document.interaction_sequences, sequence)))
+    return updated, selection
+
+
 def promote_story_finale(raw: str) -> str:
     """Let the author stage the existing local ending without losing its goal."""
     document=parse_document(raw)

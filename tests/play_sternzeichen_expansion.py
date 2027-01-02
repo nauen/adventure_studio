@@ -7,12 +7,14 @@ import numpy as np
 from PIL import ImageGrab,Image
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_role_voices import voice_targets
+from adventure_studio.studio_screen_overlay import ScreenOverlayStep
+from adventure_studio.scumm_project import VoiceLineStep
 from adventure_studio.scumm_dialogue_probe import _click,_walk_click
 from play_station_narrative import ArtWitness,LEFT,TOP,W,H
 from play_lighthouse_chapter import recorded_voice
 from professor_audio_witness import assert_source,RATE,FRAME
 
-def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",meridian_original_audio=False,chapter_continuation=False):
+def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",meridian_original_audio=False,chapter_continuation=False,staged_chapters=False):
     output.mkdir(parents=True,exist_ok=True)
     data=output/"game";data.mkdir()
     with ZipFile(archive) as z:
@@ -50,6 +52,26 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
     scope=next(rule.target_id for rule in goal.use_rules if rule.item_id==disc)
     sounds={a.id:a.voc for a in model.sound_assets};voc=sounds[fenna.sound_id]
     pcm=output/"audio.pcm";result={"passed":False}
+    if staged_chapters:
+        chapter_scenes={s.room:s for s in model.interaction_sequences if s.verb=="Use"
+                        and any(isinstance(step,ScreenOverlayStep) for step in s.steps)}
+        assert set(chapter_scenes)=={"Kuppel","SignalRoom"}
+        chapter_shots={room:next(x for x in seq.steps if isinstance(x,ScreenOverlayStep)) for room,seq in chapter_scenes.items()}
+        chapter_voices={room:next(x for x in seq.steps if isinstance(x,VoiceLineStep)) for room,seq in chapter_scenes.items()}
+        assert all(x.is_fullscreen for x in chapter_shots.values()) and all(x.sound_id in sounds for x in chapter_voices.values())
+    def shot_matches(im,room):
+        shot=chapter_shots[room]
+        expected=np.frombuffer(shot.rgba,np.uint8).reshape((200,320,4))[:,:,:3].astype(np.int16)
+        score=float(w.close(im,expected,12).mean())
+        if score>.88:
+            result[room+"_original_shot_score"]=score
+            return True
+        return False
+    def prove_chapter_voice(room,begin):
+        audio=read(begin);retain(room+"-chapter-voice",audio)
+        target=chapter_voices[room]
+        assert recorded_voice(sounds[target.sound_id],audio),target.text
+        result[room+"_chapter_voice"]=target.sound_id
     def at(xy):return LEFT+2*xy[0],TOP+2*xy[1]
     def click(xy):_click(*at(xy));time.sleep(.32)
     def park():subprocess.run(["xdotool","mousemove","--sync","210","200"],check=True)
@@ -468,6 +490,7 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
             im=grab("beide-hinweise-im-inventar")
             assert w.slot(im,disc) and w.slot(im,"ItemCalibration") and w.slot(im,"ItemWeatherStrip")
             if meridian:assert w.slot(im,"ItemPolarisLens") is not None
+            chapter_voice_start=mark()
             click((108,160));click(w.slot(im,disc));click(w.target(scope));park()
             color=(197,179,148)
             def complete(im):
@@ -485,6 +508,13 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                 first=wait("komet-sternplatte-und-neue-handlung",lambda im:world_offset(im,goal)==0 and w.slot(im,evidence) is not None,35)
                 assert process.poll() is None and w.object_state(first,scope,2) and w.object_state(first,gate,1)
                 result["first_chapter_completed_in_game"]=True
+                if staged_chapters:
+                    wait("kinoszene-notsignal",lambda im:shot_matches(im,"Kuppel"),25)
+                    first=wait("kuppel-nach-kinoszene",lambda im:world_offset(im,goal)==0 and w.slot(im,evidence) is not None,25)
+                    # Wait for the newly staged spoken reaction to finish before the next player action.
+                    time.sleep(8);prove_chapter_voice("Kuppel",chapter_voice_start)
+                    first=grab("kapitelregie-inventar-erhalten")
+                    assert w.slot(first,evidence) is not None and w.object_state(first,scope,2)
                 click((108,160));click(w.slot(first,evidence));click(w.target(gate));park()
                 opened=wait("funkluke-offen",lambda im:world_offset(im,goal)==0 and w.object_state(im,gate,2),25)
                 assert opened is not None
@@ -509,6 +539,7 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                 back=transition(relay,signal,"funkzentrale-mit-sicherung")
                 result["relay_return_with_fuse"]=True
                 assert w.slot(back,evidence) and w.slot(back,fuse)
+                second_voice_start=mark()
                 click((108,160));click(w.slot(back,evidence));click(w.target(radio));park()
                 def second_complete(im):
                     left=world_offset(im,signal)
@@ -519,6 +550,9 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
                     return False
                 wait("rettungsfunk-und-abschluss",second_complete,35)
                 result["second_chapter_completed_in_game"]=True
+                if staged_chapters:
+                    wait("kinoszene-rettung",lambda im:shot_matches(im,"SignalRoom"),30)
+                    prove_chapter_voice("SignalRoom",second_voice_start)
             process.wait(timeout=20);assert process.returncode==0
             result.update({"independent_story_completed":True,"visible_comet_state":True,"native_ending_clean":True,"passed":True})
         finally:
@@ -526,6 +560,7 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk",mer
             (output/"completed.json").write_text(json.dumps(result,indent=2))
     pcm.unlink(missing_ok=True)
 if __name__=="__main__":play(Path(sys.argv[1]),Path(sys.argv[2]),*sys.argv[3:])
+
 
 
 

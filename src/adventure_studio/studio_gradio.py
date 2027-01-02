@@ -2440,6 +2440,18 @@ def make_app():
             with gr.Row():
                 native_finale_promote = gr.Button("Story-Spielende inszenieren",elem_id="native-finale-promote")
                 native_finale_reset = gr.Button("Schlussregie verwerfen und Story-Ende wiederherstellen",elem_id="native-finale-reset")
+            with gr.Accordion("Story-Rätselbelohnung inszenieren", open=False, elem_id="native-reward-staging"):
+                gr.Markdown("Nach dem erfolgreichen Inventarrätsel beginnt die Regie. "
+                            "Der vorhandene Auslöser, seine Voraussetzungen und die Belohnung bleiben unverändert. "
+                            "Eine bereits vorhandene Regie wird geöffnet, nicht ersetzt.")
+                native_reward_stage = gr.Dropdown(label="Story-Rätsel mit Belohnung", choices=[],
+                                                  elem_id="native-reward-stage")
+                native_reward_stage_info = gr.Textbox(label="Auslöser, Voraussetzungen und Übergabe", interactive=False,
+                                                      lines=3, elem_id="native-reward-stage-info")
+                native_reward_stage_line = gr.Textbox(label="Erste gesprochene Zeile (nur für neue Regie)", lines=2,
+                                                      elem_id="native-reward-stage-line")
+                native_reward_stage_start = gr.Button("Belohnungsregie öffnen oder beginnen",
+                                                      elem_id="native-reward-stage-start")
             native_sequence = gr.Dropdown(label="Vorhandene Interaktion", elem_id="native-condition-sequence")
             from .scumm_cue_condition import BRANCH_CUE_KIND
             from .scumm_cue_cases import CASES_CUE_KIND
@@ -9566,6 +9578,31 @@ def make_app():
             except ValueError as error:
                 raise gr.Error(str(error)) from error
         native_finale_outputs=list(dict.fromkeys([*action_outputs,*condition_outputs]))
+        from .studio_sequences import story_reward_staging_choices, stage_story_reward
+        def reward_staging_context(raw, selected):
+            choices = story_reward_staging_choices(raw)
+            if selected not in dict((value, label) for label, value in choices):
+                selected = choices[0][1] if choices else None
+            return gr.update(choices=[(label.split(" – ", 1)[0], value) for label, value in choices], value=selected), \
+                dict((value, label) for label, value in choices).get(selected, "Kein Story-Rätsel mit Belohnung vorhanden.")
+        def open_reward_staging(raw, selected, text):
+            try:
+                updated, identity = stage_story_reward(raw, selected, text)
+                room, hotspot, _ = identity.split("|", 2)
+                result = (updated, *native_selectors(updated, selected_room=room, selected_sequence=identity,
+                                                      selected_hotspot=hotspot),
+                          "Belohnungsregie geladen. Inventarbedingung und Übergabe bleiben erhalten.")
+                return publish_condition(publish_action(result, 0), room)
+            except ValueError as error:
+                raise gr.Error(str(error)) from error
+        native_state.change(reward_staging_context, [native_state, native_reward_stage],
+                            [native_reward_stage, native_reward_stage_info], show_progress="hidden",
+                            trigger_mode="always_last", concurrency_id="native-step-editor")
+        native_reward_stage.input(lambda raw, selected: reward_staging_context(raw, selected)[1],
+                                  [native_state, native_reward_stage], native_reward_stage_info,
+                                  show_progress="hidden", concurrency_id="native-step-editor")
+        native_reward_stage_start.click(open_reward_staging, [native_state, native_reward_stage, native_reward_stage_line],
+                                        native_finale_outputs, concurrency_id="native-step-editor", concurrency_limit=1)
         native_finale_promote.click(promote_finale,[native_state],native_finale_outputs,
                                     concurrency_id="native-step-editor",concurrency_limit=1)
         native_finale_reset.click(reset_finale,[state,native_state],native_finale_outputs,
