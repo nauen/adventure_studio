@@ -1,8 +1,8 @@
 # Studio ohne Entwickler-Checkout starten
 
-## Aktueller Releasekandidat (#1079)
+## Aktueller Releasekandidat (#1082)
 
-**[Ein gemeinsamer Download: Wheel, Compiler-Setup und vier Originalspiele](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18424473548).**
+**[Ein gemeinsamer Download: Wheel, Compiler-Setup und vier Originalspiele](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18438134887).**
 
 Zum Spielen genügt ScummVM: eines der mitgelieferten Spiel-ZIPs in einen
 eigenen Ordner vollständig entpacken und in ScummVM hinzufügen.
@@ -37,28 +37,28 @@ Sprach-/KI-Zugriff ist separat installierbar und nicht für bestehende Spiele n�
 
 ### Aktuelle technische Qualifikation
 
-[Vier unabhängige saubere Installationen und reguläre Exporte](https://github.com/nauen/adventure_studio/actions/runs/53196814382)
+[Vier unabhängige saubere Installationen und reguläre Exporte](https://github.com/nauen/adventure_studio/actions/runs/53231301875)
 mit demselben Wheel, ohne Entwickler-Checkout/PYTHONPATH, echter
-Compiler-Setup aus genau demselben Produktstand
-`c0affa08c0adf33965b7ea63cf9bc5da467db09a`.
-Alle vier Originalprojekte geöffnet, äquivalent gespeichert und wieder
-geöffnet; Desktop/430px-ZIPs bytegleich. Die drei nativen Anfangs-
-Übergangsänderungen gegenüber älteren Spiel-ZIPs wurden vollständig
-nachgespielt, nicht als identische Dateien ausgegeben. Das Sternzeichen
-war unverändert bytegleich und wurde ebenfalls erneut durchgespielt.
+Compiler-Setup aus genau demselben Snapshot `119bbbc3299bf989426cdf3ac99cd3a79ddd8ccb`.
+Alle vier neuesten Originalprojekte geöffnet, äquivalent gespeichert und
+wieder geöffnet; Desktop/430px-ZIPs bytegleich. Auch die jeweils zuvor
+abgenommenen Spiel-ZIPs, Projektdateien und die inneren nativen Dateien
+sind bytegleich. Alle vier vollständigen Spielwege dennoch frisch
+in unverändertem ScummVM gespielt.
 
-[Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18424843600) ·
-[Professor](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18424617113) ·
-[Station 7](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18424347762) ·
-[Sternzeichen](https://github.com/nauen/adventure_studio/actions/runs/53196814382/artifacts/18424945798).
-Das finale [Distributionsarchiv](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18424473548) wurde anhand beider enthaltenen
-Manifeste und aller inneren nativen Dateien erneut geprüft.
+| Originalprojekt | Spiel und editierbares Studio-Projekt | Vollständige Spielabnahme |
+| --- | --- | --- |
+| Das Geheimnis des Leuchtturms | [Download](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439355445) | [Rettung, Dialog, Stimmen, Brandung und Rätsel](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439046481) |
+| Der verschwundene Professor | [Download](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439525187) | [Drei Ermittlungswege, beide Schlussbilder und Enden](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439011038) |
+| Notfall auf Station 7 | [Download](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439515357) | [Normal und Escape aus demselben Kontrollspielstand](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18437829736) |
+| Das letzte Sternzeichen | [Download](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18439510535) | [Vier Räume, Wetterrätsel, Figuren, Ton und Kometenfinale](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18437529982) |
 
-Wheel-SHA256 `e4c3e5d1e078b70416a0aa8a7346e1d752c83c1afd00f9a7e85de715eae4aaed`;
-äußeres Downloadarchiv-SHA256
-`9d05bc6b6c79d8c5a1894b8110fcd52d0fc33b1b8b4e7be1d8d974c5db9b47ec`.
+Das finale [Distributionsarchiv](https://github.com/nauen/adventure_studio/actions/runs/53231301875/artifacts/18438134887) wurde anhand beider
+enthaltenen Manifeste und aller inneren nativen Dateien erneut geprüft.
+Wheel-SHA256 `361dc0982ce26e5a44672182587c3884ba4e2340ef14ba460c32425db250992b`;
+äußeres Downloadarchiv-SHA256 `253c36cb04e61a9471e2d97905458d6b3d9c3fe8a76bdf10918ccbefab6c00b8`.
 Künstlerischer Gesamtvergleich und ungeführter Ersttest sind keine technische
-Installationsabnahme.
+Installationsabnahme. [Historische Distribution #1079](https://github.com/nauen/adventure_studio/actions/runs/53198657379/artifacts/18424473548).
 
 ## Historischer 5-SETUP-Abnahmenachweis
 
