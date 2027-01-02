@@ -221,7 +221,22 @@ Kontinuitätsschwellen bleiben unverändert.
 
 **Inszeniertes Story-Spielende als Zwischenhandlung erhalten (#1091):** [Vollständiger normaler Autoren-/ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/53270951630). Neue geprüfte belohnungsabhängige Kapitelfortsetzung bewahrt vorhandene Use- und Regieschritte einschließlich Originalbildern und Stimmen, verlagert nur das terminale Spielende, lehnt andere Zielwechsel ab. Acht Räume, drei Kapitel; beide früheren Vollbildeinstellungen, neuer Schlüssel, gemalter Archivgang, Raumton, Rückweg und Sternbuch-Ende in stock ScummVM. Aussprachekorrektur zeigt gespeicherten Sprechtext, bytegleicher Desktop-/Mobil-Export. [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53270951630/artifacts/18455371260). Kein neuer Opcode-Umfang.
 
-**Abschließende aktuelle Distribution und Spieler-Save/Load (#1092):** [Vier Linux-Studio-/ScummVM-Pfade, Apple-Silicon-Autorenbearbeitung und Gesamtpaket](https://github.com/nauen/adventure_studio/actions/runs/53273398603). Reproduzierbare acht Räume/drei Kapitel, echter nativer Spielstand nach Rettung, vollständiger Neustart mit acht Inventargegenständen, erneut sichtbarer Schlüsselhinweis und gespieltes Ende. [Gemeinsamer Download](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947) · [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456481741). Kein neuer Opcode-Umfang; 13/13 technische Pflichtabnahmen und acht repräsentative Grundaufgaben bleiben erfüllt.
+**Historische gemeinsame Distribution und Spieler-Save/Load (#1092):** [Vier Linux-Studio-/ScummVM-Pfade, Apple-Silicon-Autorenbearbeitung und Gesamtpaket](https://github.com/nauen/adventure_studio/actions/runs/53273398603). Reproduzierbare acht Räume/drei Kapitel, echter nativer Spielstand nach Rettung, vollständiger Neustart mit acht Inventargegenständen, erneut sichtbarer Schlüsselhinweis und gespieltes Ende. [Gemeinsamer Download](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947) · [Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456481741). Kein neuer Opcode-Umfang; 13/13 technische Pflichtabnahmen und acht repräsentative Grundaufgaben bleiben erfüllt.
+
+**Spielerfeedback-Korrekturen (#1093):** vorhandene native Grundfunktionen
+in normalen Autorenflächen zusammen nutzbar: alle Objektbild-Anlaufpunkte
+gemeinsam setzen, proportionale Kostüme und SCAL-Perspektive, verbundene
+Laufbereiche, gemalte/bestehende Farbzyklus-Bereiche neu prüfen, bei
+gesperrter Interaktion kontrollierte Rückmeldung, vorhandene Rollenstimmen
+auch für ausgewählte Aktionsbeschreibungen, Inventarquellenwechsel bei
+erhaltener Kapitelregie und korrekte zweite Inventarquelle in der
+deutschen Aktionsleiste. Repräsentativ im tatsächlich gespielten
+[Station 7](https://github.com/nauen/adventure_studio/actions/runs/53316296562/artifacts/18473288391),
+[Professor](https://github.com/nauen/adventure_studio/actions/runs/53309161940/artifacts/18471213454)
+und [Sternzeichen](https://github.com/nauen/adventure_studio/actions/runs/53316295800/artifacts/18473269921)
+belegt. Leuchtturm: [vollständiger nativer Nachweis](https://github.com/nauen/adventure_studio/actions/runs/53323603694/artifacts/18476293443),
+vollständige Rettung erreicht.
+Alle vier bytegleichen Projekte und Spiel-ZIPs sind in der [gemeinsamen #1093-Distribution](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18477843835) enthalten; die tatsächliche installierte Studio- und Mac-Exportabnahme ist belegt.
 
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.

@@ -6,6 +6,9 @@
 lesen. Live-GitHub-Status auf aktuellem Head prüfen, nicht historische
 Paketnummern aus einem alten Chat übernehmen.
 
+**Aktiver Arbeitsstand:** [Spielerfeedback-Paket #1093](#spielerfeedback-paket-1093-konkreter-stand).
+Alle vier korrigierten Spiele vollständig abgenommen und [gemeinsam mit installiert geprüftem Studio verteilt](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18477843835).
+
 **Bildtexte verwenden eine wiederverwendbare Vorgabe:** Einmal Position
 festlegen, bei einem einzelnen Bildtext abweichen und danach wieder die
 Vorgabe nutzen. [Station 7](acceptance/V6_RASTER_TEXT_DEFAULT_PLAN.md#nachweis-im-normalen-studio)
@@ -1582,7 +1585,7 @@ Spiel-ZIP-SHA256 `355c9febe4ce3c46e1ce844ed7bb45cb3c56738f840fe06475782375aa7ac0
 Die historische #1090-Distribution enthält den früheren zweikapiteligen
 Stand; #1092 enthält diese aktuelle Fassung. Kein neuer Opcode-Umfang, kein ungeführter Ersttest behauptet.
 
-**Abgenommen: abschließendes aktuelles Gesamtpaket und Spieler-Save/Load (#1092).**
+**Historisch abgenommen: Gesamtpaket und Spieler-Save/Load (#1092).**
 [Gemeinsamer Download mit Studio, Compiler-Setup, vier Originalspielen
 und editierbaren Projekten](https://github.com/nauen/adventure_studio/actions/runs/53273398603/artifacts/18456965947).
 [Alle sieben Jobs der aktuellen Distribution](https://github.com/nauen/adventure_studio/actions/runs/53273398603)
@@ -1644,22 +1647,59 @@ zu schließen, nicht als neue Variantenmatrix zu behandeln:
 | Professor | Dissonantes Geklimper, Tür „Labor erreicht“, Figur geht hin ohne einzutreten | Zusammenhängende originale Musik, verständliche Türnamen, hör-/lesbare gesperrte Türreaktion mit tatsächlicher Voraussetzung; alle drei Wege und beide Enden erhalten |
 | Leuchtturm | Brandung nur links, Dialog links abgeschnitten, Inventarbilder mit Raumhintergrund, Laufwege und Größen | Bereits gemalte Brandung rechts mit gleichem Zyklus animieren, Dialoge im sichtbaren Kamerabereich direkt auswählbar, transparente originale Inventarsymbole, glaubwürdige Wege und Perspektive; Rettung erhalten |
 
-**Jetzt: Spielerfeedback-Paket (#1093).** Parallel unabhängige
-Autorenarbeiten, gemeinsame Studio-Ursachen nur einmal beheben.
-Zuerst real sichtbare Laufwege, ein gemeinsamer Anlaufpunkt für alle
-Objektbildzustände und proportionale Figurenmaßstäbe ohne Verlust
-bestehender Animationen; in Station 7 konkret an gemalten Treppen,
-beiden Ebenen und einem verständlichen Kühlschritt nachweisen.
-Danach (im selben zusammenhängenden Paket soweit möglich) echte
-Tür-/Rätsel-/Text-/Stimm-/Grafikprobleme aller vier Fälle abnehmen.
-Je Spiel reguläre Studio-Autorierung aus dem exakt abgenommenen
-editierbaren #1092-Stand, Speichern/Wiederöffnen, Desktop-/Mobil-ZIP
-und tatsächliche Stock-ScummVM-Spielabnahme; vorhandene Pfade erhalten.
-Keine manuelle Reparatur der Exportdateien. Keine neue vierte
-Sternzeichen-Kapitelzahl. Nach den Korrekturen gemeinsamer Download und
-gesonderte Erklärung des verwendeten ImageGen-/Studio-Bildworkflows
-für den Nutzer. Künstlerische Gleichwertigkeit nicht ohne Nachweis
-behaupten.
+## Spielerfeedback-Paket (#1093): konkreter Stand
+
+Die vier tatsächlichen
+#1092-Projekte sind die Ausgangspunkte der regulären Studio-Bearbeitung.
+Gemeinsame Werkzeuge: gemalte Palettenzyklen an Bildpixeln prüfen/übernehmen,
+freigestellte native Bildflächen und alle Objektbild-Anlaufpunkte gemeinsam
+bearbeiten, proportionale Kostümgröße mit erhaltenen Animationen, explizite
+verbundene Laufbereiche, kameraunabhängige direkt auswählbare Dialoge,
+deutsche Aktions-/Objektrückmeldungen optional in der vorhandenen Rollenstimme
+vertonen, echte Inventar-/Rätselquellen ändern, bei verweigertem Zugang
+eine gezielte Rückmeldung statt schweigender Blockade. Kein zusätzlicher
+Opcode-Scope, keine Exportdateien nachträglich repariert.
+
+| Spiel | Tatsächlicher Korrektur- und Abnahmestand | Nachweis |
+| --- | --- | --- |
+| Station 7 | Abgenommen: zwei gemalte Treppen und vier verbundene Laufbereiche, tatsächlich auf der Treppe laufende Figur, Tischzone/Fußpunkte und Perspektive, 52-Pixel-Hauptfigur; hör- und lesbarer konkreter Kühlschritt nach eingesetztem Ersatzmodul. Reparatur, Inventar, identischer Kontrollspielstand, Normal- und Escape-Evakuierung erhalten (zwei Abläufe desselben Endes). | [Projekt und Spiel](https://github.com/nauen/adventure_studio/actions/runs/53316296562/artifacts/18473667370) · [echte Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53316296562/artifacts/18473288391) |
+| Sternzeichen | Abgenommen: acht gemeinsame Anlaufpunkte und SCAL-Perspektiven, vier proportional vergrößerte Figuren, 45 neue Sprechzeilen bei 15 erhaltenen Aufnahmen; Kurbel statt Sternplatte öffnet Funkluke, tatsächliche Ersatzsicherung im Funkgerät eingesetzt und verbraucht, falsches Werkzeug hör- und lesbar beantwortet. Gemalte Animation sichtbar am Wettersteg links/rechts (2390/2299 Pixel), Funkfenster (978), Morgenlicht (1110); alle drei Kapitel, beide Kinoeinstellungen und echter Save/Neustart erhalten. | [Projekt und Spiel](https://github.com/nauen/adventure_studio/actions/runs/53316295800/artifacts/18473579022) · [echte Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53316295800/artifacts/18473269921) |
+| Professor | Abgenommen: richtige Türnamen und verständliche gesprochene Voraussetzung bei gesperrtem Laborzugang; vier neue zusammenhängende Originalmusikstücke, fünf zusätzliche Sprechzeilen und 30 erhaltene Aufnahmen. Archiv-, Foto- und Notizbuchweg und beide unterschiedlichen Enden im echten Spiel erreicht; Archivweg aus demselben nativen Kontrollspielstand in beiden Enden abgeschlossen. | [Projekt und Spiel](https://github.com/nauen/adventure_studio/actions/runs/53309161940/artifacts/18471835525) · [echte Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53309161940/artifacts/18471213454) |
+| Leuchtturm | Abgenommen: beidseitige gemalte Brandung, transparente Originalinventarbilder, direkt anklickbare Dialoge im horizontal verschobenen Hafen, verbundene Bodenbereiche, gemeinsame Anlaufpunkte, Perspektive. Exakt gespeichertes Projekt und Desktop-/Mobil-ZIP; beiderseits bewegte gemalte Brandung im echten Spiel (740/938 Pixel), direkt ausgewählte Dialogzeilen bei Kameraursprung 104, transparentes Schlüsselbild und komplette Rettung mit altem falschem Signal, Ton und Stimmen bestanden. | [Projekt und Spiel](https://github.com/nauen/adventure_studio/actions/runs/53323603694/artifacts/18477100219) · [echte Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53323603694/artifacts/18476293443) |
+
+Projekt-/Spiel-ZIP-SHA256 der tatsächlichen Autorenexporte:
+Station 7 `563f5d96468a998198542c7240426a592325fa063520e6106a0a26a956199640` /
+`345abf212fa0a761600b828a56efaedf967d0de3752cffb7f3f7da12abb65a00`;
+Sternzeichen `e3a66a7f3a3a903fd117d7f01278c3d9502ed3ce975dc0daa4498fd81dc6ce6b` /
+`a5ea55b1a978745476e3a44563ac70947cf8a4ef8c988fac033159b7b34441d4`;
+Professor `52319086d2e8c00170110bf78a01434335cc6d608a1879b565dd033ef1222d98` /
+`b0a6695e5216c2d7db0340cef97adeaae0f6bf8cdab5e47c27029b6d4c5d6c4f`;
+Leuchtturm `112732a5f654f9ebfc6684cfeac43bc45fd6983fcd33ee7a294693f9995d0914` /
+`d15d2f3b9b38946e5c93719ccd80435094b2d0d0a8c02eccf0544f53e555242c`.
+
+**Abgenommen: gemeinsame #1093-Distribution.** [Download](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18477843835) ·
+[abschließender Recovery-Lauf](https://github.com/nauen/adventure_studio/actions/runs/53329152439) · [Mac-Bericht](https://github.com/nauen/adventure_studio/actions/runs/53329152439/artifacts/18478062464).
+Auf Ubuntu vier unabhängige installierte normale Studio-Exportprüfungen
+mit demselben Wheel und identischen Projekt-/Spielbytes: [Leuchtturm](https://github.com/nauen/adventure_studio/actions/runs/53325612496/job/165144357739) · [Professor](https://github.com/nauen/adventure_studio/actions/runs/53325612496/job/165144357744) · [Station 7](https://github.com/nauen/adventure_studio/actions/runs/53325612496/job/165144357686) · [Sternzeichen](https://github.com/nauen/adventure_studio/actions/runs/53325612496/job/165144357712).
+Die zugehörigen vollständigen nativen Spielbelege sind an die tatsächlich
+extrahierten Dateien gebunden; wegen Bytegleichheit kein erneuter Spieltest.
+Beim Mac-Start scheiterte zunächst die lokale Gradio-Erreichbarkeitsprüfung;
+der private Launcher setzt nun beide Proxy-Ausnahmelisten für Loopback
+und erhält die externen Ausnahmen. In der Recovery wurden nur der
+Launcher, dessen Eingangsmanifest und Herkunftsnachweis aktualisiert, das
+bereits qualifizierte Wheel und alle vier Spiel-/Projekt-/Belegbytes unverändert
+übernommen. Reales Apple-Silicon-Setup mit nativen ARM64-Compilerprogrammen,
+identischer Sternzeichen-Ausgabe, normalem Desktop-/Mobil-Speichern und
+separater Autorenänderung nach erneutem Öffnen/exportieren abgenommen.
+Wheel-SHA256 `c4a3ac71a5a54b3e5aa8aefc2f4e0dcaa479861e33bfbb113467083de12e9e81`, Wheel-Quellstand
+`498e750cdfc357db155097675e3ece492a161465`; korrigierter Launcher
+`302403704706aba3a05aa6a40143521a7ffc1fb0`, Launcher-SHA256
+`cffbb7c574f51d2d533a016e5d63cc48ffa853f3c14e28510c2f4f48c736a29b`.
+Downloadarchiv-SHA256 `1c9472af06caf9f074a591413a17603d46db6d7aae314e37cdc481ab1cc9c1cd`.
+
+**Nächstes Paket:** erneuter Nutzer-Spieltest der vier korrigierten Spiele
+und verbliebene konkrete Creative-Workflow-Lücken. Keine neue Detail-
+oder Variantenmatrix; die technische Abnahme bleibt Regressionsbasis.
 
 ### Offen
 
