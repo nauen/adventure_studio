@@ -15,6 +15,11 @@ on:
       - 'examples/lighthouse_chapter/playtest_art/**'
       - '.github/workflows/other-player-feedback.yml'
   workflow_dispatch:
+    inputs:
+      full_authoring:
+        description: Re-author from exact original rather than preserved browser checkpoints
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -74,6 +79,14 @@ jobs:
           run-id: 53273398603
           github-token: ${{ github.token }}
           path: /tmp/accepted-original
+      - name: Retrieve exact previous browser checkpoints where authoring passed
+        if: ${{ (matrix.id == 'Professor' || matrix.id == 'Sternzeichen') && (github.event_name != 'workflow_dispatch' || !inputs.full_authoring) }}
+        uses: actions/download-artifact@v4
+        with:
+          name: Spielerfeedback Belege ${{ matrix.id }}
+          run-id: 53307589843
+          github-token: ${{ github.token }}
+          path: /tmp/previous-feedback
       - name: Start normal Studio
         env:
           ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
@@ -92,12 +105,15 @@ jobs:
           MODELS: ${{ matrix.models }}
         run: |
           source=$(find /tmp/accepted-original -name "$PROJECT.studio.json" -print -quit)
+          resume=()
           case "$ID" in
             Professor)
               (cd examples/professor_chapter/playtest_audio/audio && sha256sum -c SHA256SUMS)
-              python tests/author_professor_feedback.py "$source" /tmp/player-feedback examples/professor_chapter/playtest_audio/audio "$MODELS";;
+              if [ -f /tmp/previous-feedback/01-ausgaenge.studio.json ]; then resume=(/tmp/previous-feedback/01-ausgaenge.studio.json); fi
+              python tests/author_professor_feedback.py "$source" /tmp/player-feedback examples/professor_chapter/playtest_audio/audio "$MODELS" "${resume[@]}";;
             Sternzeichen)
-              python tests/author_sternzeichen_feedback.py "$source" /tmp/player-feedback;;
+              if [ -f /tmp/previous-feedback/02-sicherung-einsetzen.studio.json ]; then resume=(/tmp/previous-feedback/02-sicherung-einsetzen.studio.json); fi
+              python tests/author_sternzeichen_feedback.py "$source" /tmp/player-feedback "${resume[@]}";;
             Leuchtturm)
               python tests/author_lighthouse_playtest.py "$source" examples/lighthouse_chapter/playtest_art /tmp/player-feedback;;
             *) exit 1;;

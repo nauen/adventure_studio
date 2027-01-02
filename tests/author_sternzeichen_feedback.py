@@ -58,7 +58,7 @@ def spoken_spelling(text):
     for old,new in corrections.items():text=text.replace(old,new)
     return text
 
-def author(source,out):
+def author(source,out,resume=None):
     assert digest(source)==SOURCE_SHA
     story,raw=parse_studio_project(source.read_text());old=parse_document(raw)
     old_targets={x.id:x for x in voice_targets(raw) if x.sound_id}
@@ -118,7 +118,8 @@ def author(source,out):
         def painted_cycle(row):
             nonlocal story,raw
             name,polygon,sample,tol,contrast,label,period,phases,count,first,last=row
-            room(name);accordion('native-room-color-cycles','native-painted-cycle-load')
+            room(name);accordion('native-room-color-cycles','native-cycle-preview')
+            expect(p.locator('#native-painted-cycle')).to_be_visible()
             accordion('native-painted-cycle','native-painted-cycle-load');click('native-painted-cycle-load')
             expect(field('native-painted-cycle-status')).to_have_value('Umriss anklicken und Farbton aufnehmen.')
             art=visible_preview(p,'native-painted-cycle-view')
@@ -140,33 +141,44 @@ def author(source,out):
             click('native-painted-cycle-adopt');expect(field('native-painted-cycle-status')).to_have_value(re.compile('Farbzyklus übernommen'))
             story=approve_scene_image_edit(story,raw,preview.project,name);raw=preview.project
         try:
-            open_project(source);select_studio_tab(p,'Rätsel')
-            for pid,title,requires,label,desc,primary in PUZZLES:
-                puzzle=next(z for z in parse_story_document(story).puzzles if z.id==pid)
-                select(p,'story-puzzle-select',puzzle.title)
-                expect(p.get_by_role('textbox',name='Rätseltitel',exact=True)).to_have_value(puzzle.title)
-                select(p,'story-puzzle-key',primary)
-                carried=p.locator('#story-puzzle-carried');carried.get_by_role('combobox').click()
-                carried.get_by_role('option',name='Belichtete Sternplatte (Sternkuppel)',exact=True).click()
-                p.get_by_role('textbox',name='Rätseltitel',exact=True).fill(title)
-                fill('story-puzzle-target-name',label);fill('story-puzzle-target-description',desc)
-                p.get_by_role('button',name='Rätseländerung prüfen',exact=True).click()
-                candidate=change_puzzle(story,pid,title,requires,label,desc).story_json
-                confirm(candidate);raw=compose_story_project(story,raw)
-            select_studio_tab(p,'Native Interaktionsabläufe');click('native-sync')
-            expect(field('native-project-report')).to_have_value(re.compile('Story-Räume übernommen'))
-            assert any(k==RESCUE_STAGE for _,k in sequence_choices(raw))
-            rescued=next(seq for seq in parse_document(raw).interaction_sequences if seq.hotspot_id=='DoorLocalTallichtGoal')
-            assert rescued.steps==next(seq for seq in old_sequences if seq.hotspot_id=='DoorLocalTallichtGoal').steps
-            save('01-logische-raetsel')
-            open_project(path);select_studio_tab(p,'Native Interaktionsabläufe')
-            room('SignalRoom');select(p,'native-hotspot','DoorLocalTallichtGoal');select(p,'native-use-source','RelayRoom: Ersatzsicherung')
-            click('native-use-consume');expect(field('native-project-report')).to_have_value('RelayRoom::ItemRelayFuse bei erfolgreichem Use mit DoorLocalTallichtGoal: verbrauchen')
-            raw=author_use_consumption(raw,'SignalRoom','DoorLocalTallichtGoal',True,item_id='RelayRoom::ItemRelayFuse')
-            save('02-sicherung-einsetzen')
+            if resume is None:
+                open_project(source);select_studio_tab(p,'Rätsel')
+                for pid,title,requires,label,desc,primary in PUZZLES:
+                    puzzle=next(z for z in parse_story_document(story).puzzles if z.id==pid)
+                    select(p,'story-puzzle-select',puzzle.title)
+                    expect(p.get_by_role('textbox',name='Rätseltitel',exact=True)).to_have_value(puzzle.title)
+                    select(p,'story-puzzle-key',primary)
+                    carried=p.locator('#story-puzzle-carried');carried.get_by_role('combobox').click()
+                    carried.get_by_role('option',name='Belichtete Sternplatte (Sternkuppel)',exact=True).click()
+                    p.get_by_role('textbox',name='Rätseltitel',exact=True).fill(title)
+                    fill('story-puzzle-target-name',label);fill('story-puzzle-target-description',desc)
+                    p.get_by_role('button',name='Rätseländerung prüfen',exact=True).click()
+                    candidate=change_puzzle(story,pid,title,requires,label,desc).story_json
+                    confirm(candidate);raw=compose_story_project(story,raw)
+                select_studio_tab(p,'Native Interaktionsabläufe');click('native-sync')
+                expect(field('native-project-report')).to_have_value(re.compile('Story-Räume übernommen'))
+                assert any(k==RESCUE_STAGE for _,k in sequence_choices(raw))
+                rescued=next(seq for seq in parse_document(raw).interaction_sequences if seq.hotspot_id=='DoorLocalTallichtGoal')
+                assert rescued.steps==next(seq for seq in old_sequences if seq.hotspot_id=='DoorLocalTallichtGoal').steps
+                save('01-logische-raetsel')
+                open_project(path);select_studio_tab(p,'Native Interaktionsabläufe')
+                room('SignalRoom');select(p,'native-hotspot','DoorLocalTallichtGoal');select(p,'native-use-source','RelayRoom: Ersatzsicherung')
+                click('native-use-consume');expect(field('native-project-report')).to_have_value('RelayRoom::ItemRelayFuse bei erfolgreichem Use mit DoorLocalTallichtGoal: verbrauchen')
+                raw=author_use_consumption(raw,'SignalRoom','DoorLocalTallichtGoal',True,item_id='RelayRoom::ItemRelayFuse')
+                save('02-sicherung-einsetzen')
+            else:
+                assert digest(resume)=='3c85882ab692b4dea61f4640cb3a026a7d8f1358d7156facd6437d44758e688b'
+                path=resume;story,raw=parse_studio_project(path.read_text())
+                assert path.read_text()==canonical_studio_project(story,raw)
+                rescued=next(seq for seq in parse_document(raw).interaction_sequences if seq.hotspot_id=='DoorLocalTallichtGoal')
+                assert rescued.steps==next(seq for seq in old_sequences if seq.hotspot_id=='DoorLocalTallichtGoal').steps
+                rules=next(r for r in parse_document(raw).rooms if r.name=='SignalRoom').use_rules
+                assert any(u.item_id=='RelayRoom::ItemRelayFuse' and u.consume_item and u.target_id=='DoorLocalTallichtGoal' for u in rules)
+                print("Resuming exact accepted browser checkpoint",digest(path),flush=True)
             open_project(path);select_studio_tab(p,'Native Interaktionsabläufe')
             for name,obj,pick,miss in FEEDBACK:
-                room(name);select(p,'native-hotspot',obj);accordion('object-feedback','object-feedback-save')
+                room(name);select(p,'native-hotspot',obj);accordion('object-feedback','object-feedback-load')
+                click('object-feedback-load');expect(field('object-feedback-context')).to_have_value(f'{name} / {obj}')
                 expect(p.locator('#object-feedback-save')).to_be_enabled()
                 if pick is not None:
                     expect(field('object-pickup-text')).to_be_enabled();fill('object-pickup-text',pick)

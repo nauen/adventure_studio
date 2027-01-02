@@ -68,6 +68,8 @@ def build_object_feedback_controls(gr):
     with gr.Accordion("Rückmeldungen zu diesem Gegenstand", open=False, elem_id="object-feedback"):
         gr.Markdown("Leer lassen, wenn keine zusätzliche Meldung erscheinen soll. "
                     "Die erfolgreiche Inventarkombination und vorhandene Use-Regeln bleiben unverändert.")
+        reload = gr.Button("Gewählten Gegenstand laden", elem_id="object-feedback-load")
+        context_label = gr.Textbox(label="Geladener Gegenstand", interactive=False, elem_id="object-feedback-context")
         pickup = gr.Textbox(label="Text beim Aufheben", lines=2, interactive=False,
                             elem_id="object-pickup-text")
         miss = gr.Textbox(label="Text bei unpassendem Inventargegenstand", lines=2, interactive=False,
@@ -81,8 +83,8 @@ def build_object_feedback_controls(gr):
     def load(raw, room, key, previous):
         context = selection(raw, room, key)
         if context == previous:
-            return (gr.skip(),) * 4
-        return (context, gr.update(value=(context[3] or "") if context else "",
+            return (gr.skip(),) * 5
+        return (context, f"{room} / {key}" if context else "", gr.update(value=(context[3] or "") if context else "",
                                    interactive=bool(context and context[2])),
                 gr.update(value=(context[4] or "") if context else "", interactive=context is not None),
                 gr.update(interactive=context is not None))
@@ -98,8 +100,11 @@ def build_object_feedback_controls(gr):
 
     def bind(native, room, obj, report):
         gr.on([native.change, room.change, obj.change], load, [native, room, obj, loaded],
-              [loaded, pickup, miss, save], trigger_mode="always_last",
+              [loaded, context_label, pickup, miss, save], trigger_mode="always_last",
               concurrency_id="story-feedback-edit", show_progress="hidden")
+        reload.click(lambda raw, room, key: load(raw, room, key, None), [native, room, obj],
+                     [loaded, context_label, pickup, miss, save],
+                     concurrency_id="story-feedback-edit", show_progress="hidden")
         save.click(apply, [native, room, obj, loaded, pickup, miss], [native, report],
                    concurrency_id="story-feedback-edit")
     return bind

@@ -21,7 +21,7 @@ from adventure_studio.story_document import parse_story_document
 from adventure_studio.studio_project import parse_studio_project
 from adventure_studio.studio_service import change_puzzle
 from adventure_studio.studio_sequences import (append_selected_sequence_step, append_sequence_step, compose_story_project,
-    interaction_fallback_context, sequence_choices, sequence_steps, set_interaction_fallback)
+    interaction_fallback_context, sequence_choices, sequence_steps, sequence_step_fields, set_interaction_fallback)
 from adventure_studio.studio_role_voices import role_choices, role_plan, voice_targets
 from adventure_studio.studio_original_audio import review_original_audio, adopt_original_audio
 from author_lighthouse_chapter import select
@@ -29,6 +29,7 @@ from gradio_browser_v6_costume_preload import download
 from studio_browser_tabs import select_studio_tab
 
 SOURCE_SHA='d8d67c885bdee7385c8b108c3db4b36dd52c62ac95a52cbba0720b6e0147904c'
+ENTRANCE_CHECKPOINT_SHA='359ba9412682650faca21949e1a4e583b54601c1ce1275fdfb687f0b71052661'
 ROOMS=('Office','Archive','Cafe','Labor')
 PROFILE=ClassicPresentation('mit','Ausgang','Hier geht es zurueck.',())
 PORTALS=(('EnterArchive','Archiv','Die Tuer zum Archiv.'),('EnterCafe','Cafe','Die Tuer zum Cafe.'),
@@ -49,13 +50,17 @@ PRONUNCIATION={DOOR_HINT:'Die Diensttür bleibt zu. Ich brauche eine Spur zum La
 
 def digest(path):return sha256(path.read_bytes()).hexdigest()
 
-def expected_authoring(story,raw,*,include_guard=True):
+def expected_entrances(story,raw):
     first=parse_document(raw)
     raw=compose_story_project(story,canonical_json(replace(first,classic_presentation=PROFILE)))
     for identity,label,description in PORTALS:
         puzzle=next(x for x in parse_story_document(story).puzzles if x.id==identity)
         story=change_puzzle(story,identity,puzzle.title,puzzle.requires,label,description).story_json
         raw=compose_story_project(story,raw)
+    return story,raw
+
+def expected_authoring(story,raw,*,include_guard=True):
+    story,raw=expected_entrances(story,raw)
     for identity,actor,text in CLUES:
         raw=append_selected_sequence_step(raw,identity,'Gesprochene Zeile',actor,None,None,None,160,18,'center',text,text_right=304)
     for room,hotspot,text,guard in FALLBACKS:
@@ -66,7 +71,7 @@ def expected_authoring(story,raw,*,include_guard=True):
     return story,raw
 
 
-def author(source,out,assets,models_file):
+def author(source,out,assets,models_file,resume_entrances=None):
     assert digest(source)==SOURCE_SHA
     out.mkdir(parents=True,exist_ok=True)
     models=json.loads(models_file.read_text())['roles']
@@ -100,14 +105,26 @@ def author(source,out,assets,models_file):
         def select_sequence(identity):
             label=next(l for l,i in sequence_choices(raw) if i==identity)
             select(p,'native-condition-sequence',label)
-            expect(field('native-action-steps')).to_be_visible()
+            steps=sequence_steps(raw,identity)
+            # The sequence select publishes the complete loaded draft asynchronously.
+            # The first stored action must finish loading before composing a new step.
+            expect(field('native-action-steps')).to_have_value('\n'.join(f'{i+1}. {step}' for i,step in enumerate(steps)))
+            if steps:
+                expect(field('native-action-step-selection')).to_have_value(' / '.join(identity.split('|')[:3])+' / Schritt 1')
+                expect(field('native-action-kind')).to_have_value(sequence_step_fields(raw,identity,0)[0])
         def speech(text,actor):
             select(p,'native-action-kind','Gesprochene Zeile')
-            select(p,'native-action-actor','Spielfigur' if actor is None else 'Zeugin')
+            expect(field('native-action-kind')).to_have_value('Gesprochene Zeile')
+            label='Spielfigur' if actor is None else next(a.display_name or a.id for a in parse_document(raw).actors if a.id==actor)
+            select(p,'native-action-actor',label)
+            expect(field('native-action-actor')).to_have_value(label)
+            expect(field('native-action-kind')).to_have_value('Gesprochene Zeile')
             p.get_by_role('radio',name='Fest, zentriert',exact=True).check()
             expect(field('native-speech-x')).to_be_visible()
             fill('native-speech-x',160);fill('native-speech-y',18);fill('native-speech-right',304)
             fill('native-action-subtitle',text)
+            expect(field('native-action-kind')).to_have_value('Gesprochene Zeile')
+            expect(field('native-action-subtitle')).to_have_value(text)
         def save(path,wanted_story,wanted_native):
             download(p,'studio-project-save','studio-project-download',path)
             s,n=parse_studio_project(path.read_text());assert s==wanted_story
@@ -115,31 +132,44 @@ def author(source,out,assets,models_file):
             print('Ordinary Studio checkpoint:',path.name,digest(path),flush=True)
             return n
         try:
-            open_project(source);select_studio_tab(p,'Projektübersicht')
-            accordion('studio-classic-presentation','studio-presentation-load')
-            click('studio-presentation-load')
-            expect(field('studio-presentation-status')).to_have_value('Gespeicherte Projektvorgaben geladen.')
-            click('studio-presentation-german')
-            expect(field('studio-presentation-with')).to_have_value('mit')
-            fill('studio-presentation-back',PROFILE.return_label)
-            fill('studio-presentation-back-description',PROFILE.return_description)
-            expect(field('studio-presentation-colors-enabled')).not_to_be_checked()
-            click('studio-presentation-save')
-            expect(field('studio-presentation-status')).to_have_value(re.compile('Projektvorgaben gespeichert.*Lokale Farbabläufe unverändert'))
-            raw=compose_story_project(story,canonical_json(replace(old,classic_presentation=PROFILE)))
-            select_studio_tab(p,'Rätsel')
-            for id_,label,desc in PORTALS:
-                puzzle=next(z for z in parse_story_document(story).puzzles if z.id==id_)
-                select(p,'story-puzzle-select',puzzle.title)
-                expect(field('story-puzzle-target-name')).to_have_value('')
-                fill('story-puzzle-target-name',label);fill('story-puzzle-target-description',desc)
-                p.get_by_role('button',name='Rätseländerung prüfen',exact=True).click()
-                expect(field('story-change-report')).to_have_value(re.compile('VORSCHAU'))
-                p.get_by_role('button',name='Geprüfte Änderung jetzt übernehmen',exact=True).click()
-                expect(field('story-change-report')).to_have_value(re.compile('ÜBERNOMMEN'))
-                story=change_puzzle(story,id_,puzzle.title,puzzle.requires,label,desc).story_json
-                raw=compose_story_project(story,raw)
-            entrances=out/'01-ausgaenge.studio.json';raw=save(entrances,story,raw)
+            entrances=out/'01-ausgaenge.studio.json'
+            if resume_entrances is not None:
+                # Only the exact artifact of the successfully completed browser
+                # stage of run 53307589843 is accepted. Recompute the full
+                # reference and compare both Story and native document before reuse.
+                assert digest(resume_entrances)==ENTRANCE_CHECKPOINT_SHA
+                wanted_story,wanted_native=expected_entrances(story,raw)
+                story,raw=parse_studio_project(resume_entrances.read_text())
+                assert story==wanted_story and parse_document(raw)==parse_document(wanted_native)
+                if entrances.resolve()!=resume_entrances.resolve():entrances.write_bytes(resume_entrances.read_bytes())
+                assert digest(entrances)==ENTRANCE_CHECKPOINT_SHA
+                print('Resume verified exact previously browser-authored checkpoint:',digest(entrances),flush=True)
+            else:
+                open_project(source);select_studio_tab(p,'Projektübersicht')
+                accordion('studio-classic-presentation','studio-presentation-load')
+                click('studio-presentation-load')
+                expect(field('studio-presentation-status')).to_have_value('Gespeicherte Projektvorgaben geladen.')
+                click('studio-presentation-german')
+                expect(field('studio-presentation-with')).to_have_value('mit')
+                fill('studio-presentation-back',PROFILE.return_label)
+                fill('studio-presentation-back-description',PROFILE.return_description)
+                expect(field('studio-presentation-colors-enabled')).not_to_be_checked()
+                click('studio-presentation-save')
+                expect(field('studio-presentation-status')).to_have_value(re.compile('Projektvorgaben gespeichert.*Lokale Farbabläufe unverändert'))
+                raw=compose_story_project(story,canonical_json(replace(old,classic_presentation=PROFILE)))
+                select_studio_tab(p,'Rätsel')
+                for id_,label,desc in PORTALS:
+                    puzzle=next(z for z in parse_story_document(story).puzzles if z.id==id_)
+                    select(p,'story-puzzle-select',puzzle.title)
+                    expect(field('story-puzzle-target-name')).to_have_value('')
+                    fill('story-puzzle-target-name',label);fill('story-puzzle-target-description',desc)
+                    p.get_by_role('button',name='Rätseländerung prüfen',exact=True).click()
+                    expect(field('story-change-report')).to_have_value(re.compile('VORSCHAU'))
+                    p.get_by_role('button',name='Geprüfte Änderung jetzt übernehmen',exact=True).click()
+                    expect(field('story-change-report')).to_have_value(re.compile('ÜBERNOMMEN'))
+                    story=change_puzzle(story,id_,puzzle.title,puzzle.requires,label,desc).story_json
+                    raw=compose_story_project(story,raw)
+                entrances=out/'01-ausgaenge.studio.json';raw=save(entrances,story,raw)
             open_project(entrances);select_studio_tab(p,'Native Interaktionsabläufe')
             for identity,actor,text in CLUES:
                 room(identity.split('|')[0]);select_sequence(identity);speech(text,actor)
@@ -149,6 +179,8 @@ def author(source,out,assets,models_file):
                 raw=append_selected_sequence_step(raw,identity,'Gesprochene Zeile',actor,None,None,None,160,18,'center',text,text_right=304)
             for name,hotspot,text,guard in FALLBACKS:
                 room(name);select(p,'native-hotspot',hotspot);select(p,'native-action-verb','Andere Objektaktionen')
+                expect(field('native-action-verb')).to_have_value('Andere Objektaktionen')
+                expect(field('native-hotspot')).to_have_value(hotspot)
                 speech(text,None);click('native-action-add')
                 expect(field('native-project-report')).to_have_value('Interaktionsablauf geändert und validiert')
                 raw=append_sequence_step(raw,name,hotspot,OBJECT_FALLBACK_VERB,'Gesprochene Zeile',None,None,None,None,160,18,'center',text,text_right=304)
@@ -241,7 +273,8 @@ def author(source,out,assets,models_file):
             report={'passed':True,'source_sha256':SOURCE_SHA,'project_sha256':digest(target),'game_sha256':digest(game),
                     'portal_labels':PORTAL_LABELS,'new_voiced_lines':5,'original_recordings_preserved':30,
                     'new_original_music':{name:digest(assets/(name+'-NeueOriginalmusik.wav')) for name in ROOMS},
-                    'desktop_mobile_zip_equal':True,'ordinary_reopen_equal':True}
+                    'desktop_mobile_zip_equal':True,'ordinary_reopen_equal':True,
+                    'resumed_prior_browser_checkpoint_sha256':ENTRANCE_CHECKPOINT_SHA if resume_entrances is not None else None}
             (out/'professor-feedback-evidence.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report),flush=True)
         except BaseException:
             if p is not None:p.screenshot(path=str(out/'browser-failure.png'),timeout=20000)

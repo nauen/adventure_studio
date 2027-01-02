@@ -137,7 +137,11 @@ def author(source,assets,out):
             raw=author_walkbox_scaling(raw,name,idx,'fixed',scale)
         def sea():
             nonlocal story,raw
-            room('Harbor');accordion('native-painted-cycle','native-painted-cycle-load');click('native-painted-cycle-load')
+            room('Harbor')
+            # Painted-area controls are rendered inside the collapsed palette-cycle accordion.
+            accordion('native-room-color-cycles','native-cycle-preview')
+            expect(p.locator('#native-painted-cycle')).to_be_visible()
+            accordion('native-painted-cycle','native-painted-cycle-load');click('native-painted-cycle-load')
             expect(field('native-painted-cycle-status')).to_have_value(re.compile('Umriss anklicken'))
             select(p,'native-painted-cycle-existing','Brandung')
             p.locator('#native-painted-cycle-mode').get_by_text('Umriss markieren',exact=True).click()
