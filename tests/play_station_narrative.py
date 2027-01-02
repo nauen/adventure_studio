@@ -469,18 +469,31 @@ def play(archive,output,skip,checkpoint=None,prior_window=False):
                 passage("Door","Service","service-with-tool")
                 passage("Door2","Reactor","reactor-with-tool")
                 denied("Coolant","DoorLocalRepairPower","wrong-item")
+                hint_trace=start_trace() if revised else None
                 begin=audio_mark();use("Relay","DoorLocalRepairPower","Reactor","repair-power");carried.remove("Relay")
                 wait("power-restored",lambda im:repair(im,True))
-                spoken("Nika-power","sequence:2:1","Reactor",begin)
+                first_caption=show_text("Nika-power","Reactor")
+                spoken("Nika-power","sequence:2:1","Reactor",begin,show=False)
                 if revised:
                     hint=next(t for t in voice_targets((data/"project.json").read_text()) if "Setze das blaue Kuehlmodul in das Pult rechts" in t.text)
-                    # Wait for the actual second voice, not just the first
-                    # speech ending; its native data determines the needed interval.
+                    # Preserve a distinct visible second subtitle as well as its
+                    # actual native voice. Use the longer caption's visible ink.
                     voc=audio.sounds[hint.sound_id]
                     time.sleep((len(voc)-33)/(1_000_000/(256-voc[30]))+1)
                     clear_text("Nika-naechster-schritt-beendet","Reactor")
+                    frames=stop_trace(hint_trace)
+                    first_ink=ink(first_caption,"Reactor")
+                    candidates=[]
+                    for _,_,frame in frames:
+                        mask=ink(frame,"Reactor")
+                        ys,xs=np.nonzero(mask)
+                        if len(xs)>first_ink.sum()*1.25 and xs.min()>=5 and xs.max()<315 and ys.max()-ys.min()>=10:
+                            candidates.append((len(xs),frame))
+                    assert candidates,"Missing visible separate coolant instruction caption"
+                    trace_png(max(candidates,key=lambda v:v[0])[1],"Nika-konkreter-naechster-schritt-caption")
                     audio.voice("Nika-konkreter-naechster-schritt",hint.sound_id,begin)
                     report["actual_power_followup_voice"]=hint.sound_id
+                    report["actual_power_followup_caption"]=True
                 walk("Door3");hold("airlock-no-cooling",lambda im:repair(im,True),4)
                 begin=audio_mark();use("Coolant","CoolingPanel","Reactor","cooling");carried.remove("Coolant")
                 wait("cooling-active",lambda im:repair(im,True,True))

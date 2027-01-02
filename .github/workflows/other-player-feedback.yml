@@ -80,13 +80,21 @@ jobs:
           github-token: ${{ github.token }}
           path: /tmp/accepted-original
       - name: Retrieve exact previous browser checkpoints where authoring passed
-        if: ${{ (matrix.id == 'Professor' || matrix.id == 'Sternzeichen') && (github.event_name != 'workflow_dispatch' || !inputs.full_authoring) }}
+        if: ${{ matrix.id == 'Professor' && (github.event_name != 'workflow_dispatch' || !inputs.full_authoring) }}
         uses: actions/download-artifact@v4
         with:
           name: Spielerfeedback Belege ${{ matrix.id }}
           run-id: 53307589843
           github-token: ${{ github.token }}
           path: /tmp/previous-feedback
+      - name: Retrieve exact latest Sternzeichen browser checkpoint
+        if: ${{ matrix.id == 'Sternzeichen' && (github.event_name != 'workflow_dispatch' || !inputs.full_authoring) }}
+        uses: actions/download-artifact@v4
+        with:
+          name: Spielerfeedback Belege Sternzeichen
+          run-id: 53309161940
+          github-token: ${{ github.token }}
+          path: /tmp/previous-stern
       - name: Start normal Studio
         env:
           ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
@@ -94,9 +102,18 @@ jobs:
           GRADIO_ANALYTICS_ENABLED: 'False'
         run: |
           mkdir -p /tmp/player-feedback
+          export NO_PROXY="127.0.0.1,localhost,::1${NO_PROXY:+,$NO_PROXY}"
+          export no_proxy="$NO_PROXY"
           nohup python -m adventure_studio.studio_gradio >/tmp/player-feedback/studio.log 2>&1 </dev/null &
-          for _ in {1..90}; do curl -fsS http://127.0.0.1:7860/ >/dev/null && break; sleep 1; done
-          curl -fsS http://127.0.0.1:7860/ >/dev/null
+          pid=$!
+          ready=0; streak=0
+          for _ in {1..90}; do
+            if ! kill -0 "$pid" 2>/dev/null; then cat /tmp/player-feedback/studio.log; exit 1; fi
+            if curl --noproxy '*' -fsS --max-time 10 http://127.0.0.1:7860/ >/dev/null; then streak=$((streak+1)); else streak=0; fi
+            if [ "$streak" -ge 5 ] && kill -0 "$pid" 2>/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then cat /tmp/player-feedback/studio.log; exit 1; fi
       - name: Actual ordinary author corrections, save/reopen, desktop/mobile ZIP
         env:
           PYTHONPATH: ${{ github.workspace }}
@@ -112,7 +129,7 @@ jobs:
               if [ -f /tmp/previous-feedback/01-ausgaenge.studio.json ]; then resume=(/tmp/previous-feedback/01-ausgaenge.studio.json); fi
               python tests/author_professor_feedback.py "$source" /tmp/player-feedback examples/professor_chapter/playtest_audio/audio "$MODELS" "${resume[@]}";;
             Sternzeichen)
-              if [ -f /tmp/previous-feedback/02-sicherung-einsetzen.studio.json ]; then resume=(/tmp/previous-feedback/02-sicherung-einsetzen.studio.json); fi
+              if [ -f /tmp/previous-stern/04-naechster-schritt.studio.json ]; then resume=(/tmp/previous-stern/04-naechster-schritt.studio.json); fi
               python tests/author_sternzeichen_feedback.py "$source" /tmp/player-feedback "${resume[@]}";;
             Leuchtturm)
               python tests/author_lighthouse_playtest.py "$source" examples/lighthouse_chapter/playtest_art /tmp/player-feedback;;

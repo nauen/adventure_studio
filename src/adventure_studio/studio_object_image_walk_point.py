@@ -41,13 +41,17 @@ def build_image_walk_point_control(gr):
                     format="png", height=216, elem_id="native-object-walk-preview")
     position = gr.Textbox(label="Gewählter Anlaufpunkt", interactive=False,
                           elem_id="native-object-walk-point")
+    with gr.Row():
+        x_pos = gr.Number(label="Raum-X", precision=0, elem_id="native-object-walk-x")
+        y_pos = gr.Number(label="Raum-Y", precision=0, elem_id="native-object-walk-y")
+        exact = gr.Button("Anlaufpunkt exakt übernehmen", elem_id="native-object-walk-exact")
     reset = gr.Button("Anlaufpunkt zurücksetzen", elem_id="native-object-walk-reset")
     all_images = gr.Button("Diesen Anlaufpunkt auf alle Bildzustände übernehmen", elem_id="native-object-walk-all")
 
     def draw(raw, room_name, object_id, state):
         _, _, obj = selected_room_object(raw, room_name, object_id)
         if not obj or state is None or obj.image_state(int(state)) is None:
-            return None, ""
+            return None, "", None, None
         dx, dy = obj.image_walk_offset(int(state))
         x, y = obj.x + dx, obj.y + dy
         image = render_native_hotspot_preview(raw, room_name, object_id)
@@ -55,7 +59,7 @@ def build_image_walk_point_control(gr):
         pen.ellipse((x-5, y-5, x+5, y+5), fill=(24, 21, 29), outline=(255, 255, 255), width=1)
         pen.line((x-3, y, x+3, y), fill=(255, 220, 60), width=1)
         pen.line((x, y-3, x, y+3), fill=(255, 220, 60), width=1)
-        return image, f"Bild {state}: {x}, {y}"
+        return image, f"Bild {state}: {x}, {y}", x, y
 
     def bind(state, room, obj, report):
         context = gr.State(None)
@@ -86,6 +90,9 @@ def build_image_walk_point_control(gr):
         def click(raw, room_id, object_id, number, evt: gr.SelectData):
             return store(raw, room_id, object_id, number, evt.index)
 
+        def store_exact(raw, room_id, object_id, number, x, y):
+            return store(raw, room_id, object_id, number, (x, y))
+
         def share_point(raw, room_id, object_id, number):
             _, _, item = selected_room_object(raw, room_id, object_id)
             if item is None or number is None or item.image_state(int(number)) is None:
@@ -101,11 +108,12 @@ def build_image_walk_point_control(gr):
         inputs = [state, room, obj, picker]
         serial = {"concurrency_id": "object-image-walk-point", "concurrency_limit": 1}
         gr.on([state.change, room.change, obj.change], refresh, [*inputs, context],
-              [picker, view, position, context], trigger_mode="always_last", show_progress="hidden", **serial)
-        picker.input(draw, inputs, [view, position], show_progress="hidden", **serial)
-        view.select(click, inputs, [state, view, position, report], show_progress="hidden", **serial)
-        all_images.click(share_point, inputs, [state, view, position, report], show_progress="hidden", **serial)
+              [picker, view, position, x_pos, y_pos, context], trigger_mode="always_last", show_progress="hidden", **serial)
+        picker.input(draw, inputs, [view, position, x_pos, y_pos], show_progress="hidden", **serial)
+        view.select(click, inputs, [state, view, position, x_pos, y_pos, report], show_progress="hidden", **serial)
+        exact.click(store_exact, [*inputs, x_pos, y_pos], [state, view, position, x_pos, y_pos, report], show_progress="hidden", **serial)
+        all_images.click(share_point, inputs, [state, view, position, x_pos, y_pos, report], show_progress="hidden", **serial)
         reset.click(lambda raw, room_id, object_id, number: store(raw, room_id, object_id, number, None),
-                    inputs, [state, view, position, report], show_progress="hidden", **serial)
+                    inputs, [state, view, position, x_pos, y_pos, report], show_progress="hidden", **serial)
 
     return bind

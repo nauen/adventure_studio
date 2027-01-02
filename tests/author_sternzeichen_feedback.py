@@ -127,9 +127,9 @@ def author(source,out,resume=None):
             p.wait_for_function("(width) => document.querySelector('#native-painted-cycle-view img')?.naturalWidth === width",arg=width)
             p.locator('#native-painted-cycle-mode').get_by_role('radio',name='Umriss markieren').check()
             for x,y in polygon:
-                before=art.get_attribute('src');click_image_pixel(p,art,x,y);expect(art).not_to_have_attribute('src',before)
+                before=art.get_attribute('src');number('native-painted-cycle-x',x);number('native-painted-cycle-y',y);click('native-painted-cycle-exact');expect(art).not_to_have_attribute('src',before)
             p.locator('#native-painted-cycle-mode').get_by_role('radio',name='Farbton aufnehmen').check()
-            before=art.get_attribute('src');click_image_pixel(p,art,*sample);expect(art).not_to_have_attribute('src',before)
+            before=art.get_attribute('src');number('native-painted-cycle-x',sample[0]);number('native-painted-cycle-y',sample[1]);click('native-painted-cycle-exact');expect(art).not_to_have_attribute('src',before)
             number('native-painted-cycle-tolerance',tol);number('native-painted-cycle-contrast',contrast)
             fill('native-painted-cycle-name',label);number('native-painted-cycle-period',period);number('native-painted-cycle-phases',phases)
             preview=prepare_painted_cycle(raw,name,polygon,sample,tol,contrast,label,period,phases=phases)
@@ -167,7 +167,7 @@ def author(source,out,resume=None):
                 raw=author_use_consumption(raw,'SignalRoom','DoorLocalTallichtGoal',True,item_id='RelayRoom::ItemRelayFuse')
                 save('02-sicherung-einsetzen')
             else:
-                assert digest(resume)=='3c85882ab692b4dea61f4640cb3a026a7d8f1358d7156facd6437d44758e688b'
+                assert digest(resume) in ('3c85882ab692b4dea61f4640cb3a026a7d8f1358d7156facd6437d44758e688b','bc2817a59b939cfda412520d179491a103a2f739b93893053654f9c9b0a89620')
                 path=resume;story,raw=parse_studio_project(path.read_text())
                 assert path.read_text()==canonical_studio_project(story,raw)
                 rescued=next(seq for seq in parse_document(raw).interaction_sequences if seq.hotspot_id=='DoorLocalTallichtGoal')
@@ -175,31 +175,45 @@ def author(source,out,resume=None):
                 rules=next(r for r in parse_document(raw).rooms if r.name=='SignalRoom').use_rules
                 assert any(u.item_id=='RelayRoom::ItemRelayFuse' and u.consume_item and u.target_id=='DoorLocalTallichtGoal' for u in rules)
                 print("Resuming exact accepted browser checkpoint",digest(path),flush=True)
-            open_project(path);select_studio_tab(p,'Native Interaktionsabläufe')
-            for name,obj,pick,miss in FEEDBACK:
-                room(name);select(p,'native-hotspot',obj);accordion('object-feedback','object-feedback-load')
-                click('object-feedback-load');expect(field('object-feedback-context')).to_have_value(f'{name} / {obj}')
-                expect(p.locator('#object-feedback-save')).to_be_enabled()
-                if pick is not None:
-                    expect(field('object-pickup-text')).to_be_enabled();fill('object-pickup-text',pick)
-                expect(field('object-use-miss-text')).to_be_enabled();fill('object-use-miss-text',miss or '')
-                click('object-feedback-save');expect(field('native-project-report')).to_have_value('Objektrückmeldungen gespeichert.')
-                raw=author_object_feedback(raw,name,obj,pick,miss)
-            save('03-spielerhinweise')
-            open_project(path);select_studio_tab(p,'Native Interaktionsabläufe')
-            accordion('native-reward-staging','native-reward-stage-start')
-            info=next(l for l,k in story_reward_staging_choices(raw) if k==TEL_STAGE)
-            select(p,'native-reward-stage',info.split(' – ',1)[0]);expect(field('native-reward-stage-info')).to_have_value(info)
-            click('native-reward-stage-start');expect(field('native-project-report')).to_have_value('Belohnungsregie geladen. Inventarbedingung und Übergabe bleiben erhalten.')
-            raw,identity=stage_story_reward(raw,TEL_STAGE,'');assert identity==TEL_STAGE
-            spoken_block(TEL_STAGE,NEXT_HINT);save('04-naechster-schritt')
+            if resume is None or digest(resume) != 'bc2817a59b939cfda412520d179491a103a2f739b93893053654f9c9b0a89620':
+                open_project(path);select_studio_tab(p,'Native Interaktionsabläufe')
+                for name,obj,pick,miss in FEEDBACK:
+                    room(name);select(p,'native-hotspot',obj);accordion('object-feedback','object-feedback-load')
+                    click('object-feedback-load');expect(field('object-feedback-context')).to_have_value(f'{name} / {obj}')
+                    expect(p.locator('#object-feedback-save')).to_be_enabled()
+                    if pick is not None:
+                        expect(field('object-pickup-text')).to_be_enabled();fill('object-pickup-text',pick)
+                    expect(field('object-use-miss-text')).to_be_enabled();fill('object-use-miss-text',miss or '')
+                    click('object-feedback-save');expect(field('native-project-report')).to_have_value('Objektrückmeldungen gespeichert.')
+                    raw=author_object_feedback(raw,name,obj,pick,miss)
+                save('03-spielerhinweise')
+                open_project(path);select_studio_tab(p,'Native Interaktionsabläufe')
+                accordion('native-reward-staging','native-reward-stage-start')
+                info=next(l for l,k in story_reward_staging_choices(raw) if k==TEL_STAGE)
+                select(p,'native-reward-stage',info.split(' – ',1)[0]);expect(field('native-reward-stage-info')).to_have_value(info)
+                click('native-reward-stage-start');expect(field('native-project-report')).to_have_value('Belohnungsregie geladen. Inventarbedingung und Übergabe bleiben erhalten.')
+                raw,identity=stage_story_reward(raw,TEL_STAGE,'');assert identity==TEL_STAGE
+                spoken_block(TEL_STAGE,NEXT_HINT);save('04-naechster-schritt')
+            else:
+                expected_story,expected_raw=parse_studio_project(source.read_text())
+                for pid,title,requires,label,desc,_ in PUZZLES:
+                    expected_story=change_puzzle(expected_story,pid,title,requires,label,desc).story_json
+                    expected_raw=compose_story_project(expected_story,expected_raw)
+                expected_raw=author_use_consumption(expected_raw,'SignalRoom','DoorLocalTallichtGoal',True,item_id='RelayRoom::ItemRelayFuse')
+                for args in FEEDBACK: expected_raw=author_object_feedback(expected_raw,*args)
+                expected_raw,identity=stage_story_reward(expected_raw,TEL_STAGE,'')
+                r=next(r for r in parse_document(expected_raw).rooms if r.name=='Kuppel')
+                step=build_staging_step('Gesprochene Zeile',EGO_SPEAKER,None,None,None,None,subtitle=NEXT_HINT,speech_placement=r.story_subtitles)
+                expected_raw=prepare_scene_block(expected_raw,identity,len(sequence_steps(expected_raw,identity)),(step,)).candidate
+                assert path.read_text()==canonical_studio_project(expected_story,expected_raw)
             open_project(path);select_studio_tab(p,'Native Interaktionsabläufe')
             for name,obj,point in POINTS:
                 room(name);select(p,'native-hotspot',obj);select(p,'native-object-walk-image','Bild 1')
                 view=visible_preview(p,'native-object-walk-preview')
                 width=next(r.geometry.room_width for r in parse_document(raw).rooms if r.name==name)
                 p.wait_for_function("(width) => document.querySelector('#native-object-walk-preview img')?.naturalWidth === width",arg=width)
-                click_image_pixel(p,view,*point);expect(field('native-object-walk-point')).to_have_value(f'Bild 1: {point[0]}, {point[1]}')
+                number('native-object-walk-x',point[0]);number('native-object-walk-y',point[1]);click('native-object-walk-exact')
+                expect(field('native-object-walk-point')).to_have_value(f'Bild 1: {point[0]}, {point[1]}')
                 click('native-object-walk-all');expect(field('native-project-report')).to_have_value('Anlaufpunkt für alle Bildzustände übernommen.')
                 raw=set_object_image_walk_point(raw,name,obj,1,point,all_images=True)
                 select(p,'native-object-walk-image','Bild 2');expect(field('native-object-walk-point')).to_have_value(f'Bild 2: {point[0]}, {point[1]}')

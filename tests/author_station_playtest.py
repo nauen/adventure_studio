@@ -9,7 +9,7 @@ from adventure_studio.studio_project import parse_studio_project, canonical_stud
 from adventure_studio.scumm_project import parse_document
 from adventure_studio.studio_sequences import (compose_story_project,author_room_walkbox,
     author_room_walkbox_zplane,author_room_scale_curve,author_room_camera_plan,room_camera_form_values,
-    author_exit_position,author_object_feedback,sequence_choices,sequence_steps)
+    author_exit_position,author_object_feedback,sequence_choices,sequence_steps,author_room_box_connections)
 from adventure_studio.studio_costume_size import resize_costume
 from adventure_studio.studio_scene_block import build_staging_step,prepare_scene_block,EGO_SPEAKER
 from adventure_studio.studio_role_voices import voice_targets,role_plan
@@ -41,7 +41,7 @@ POINTS={
 ARRIVALS=(("Control","Door",(24,111)),("Service","Back2",(288,136)),
           ("Reactor","Back3",(296,111)))
 
-def author(source,assets,out):
+def author(source,assets,out,resume=None):
     assert sha256(source.read_bytes()).hexdigest()==SOURCE
     story,raw=parse_studio_project(source.read_text())
     old=parse_document(raw);out.mkdir(parents=True,exist_ok=True)
@@ -112,81 +112,110 @@ def author(source,assets,out):
             expect(field("native-project-report")).to_have_value(re.compile("SCAL"))
             raw=author_room_scale_curve(raw,name,1,s1,y1,s2,y2,boxes)
         try:
-            restart();room("Service");accordion("native-shared-art","native-shared-art-add")
-            art=assets/"service-stairs-native.png"
-            p.locator("#native-shared-art-source input[type=file]").set_input_files(str(art))
-            click("native-shared-art-add");expect(field("native-shared-art-list")).to_have_value("Service / Hintergrund")
-            click("native-shared-art-review");expect(field("native-shared-art-status")).to_have_value(re.compile("1 Bilder, \\d+ gemeinsame Kunstfarbplätze"))
-            p.locator("#native-shared-art-preview").screenshot(path=str(out/"studio-gemalte-treppen.png"))
-            click("native-shared-art-adopt");expect(field("native-shared-art-status")).to_have_value("Bilder übernommen.")
-            raw=prepare_shared_artwork(raw,(ArtSource("Service",art.read_bytes()),)).project
-            save("01-gemalte-treppen")
-            for name,boxes in BOXES.items():
-                restart();room(name)
-                for idx,box in enumerate(boxes,1):
-                    fill("native-walkbox-index",idx);await_walkbox_selection(p,name,idx)
-                    fill("native-walkbox-corners",box);click("native-walkbox-add")
-                    expect(field("native-project-report")).to_have_value(re.compile(f"Walkbox {idx} für {name} gespeichert"))
-                    raw=author_room_walkbox(raw,name,idx,box)
-                    if name=="Service" and idx>1:
-                        fill("native-zplane-box-index",idx)
-                        expect(field("native-zplane-box-selection")).to_have_value(re.compile(f"Service.*{idx}"))
-                        fill("native-zplane-box-layer",1);click("native-zplane-box-add")
-                        expect(field("native-project-report")).to_have_value(re.compile("Z-Ebene"))
-                        raw=author_room_walkbox_zplane(raw,name,idx,1)
-                p.locator("#native-walkbox-preview").screenshot(path=str(out/f"studio-{name}-laufbereiche.png"))
-                save("02-zonen-"+name)
-            restart();camera("Control",60,141);camera("Service",24,111);save("03-raumstarts")
-            for name,points in POINTS.items():
+            if resume is None:
+                restart();room("Service");accordion("native-shared-art","native-shared-art-add")
+                art=assets/"service-stairs-native.png"
+                p.locator("#native-shared-art-source input[type=file]").set_input_files(str(art))
+                click("native-shared-art-add");expect(field("native-shared-art-list")).to_have_value("Service / Hintergrund")
+                click("native-shared-art-review");expect(field("native-shared-art-status")).to_have_value(re.compile("1 Bilder, \\d+ gemeinsame Kunstfarbplätze"))
+                p.locator("#native-shared-art-preview").screenshot(path=str(out/"studio-gemalte-treppen.png"))
+                click("native-shared-art-adopt");expect(field("native-shared-art-status")).to_have_value("Bilder übernommen.")
+                raw=prepare_shared_artwork(raw,(ArtSource("Service",art.read_bytes()),)).project
+                save("01-gemalte-treppen")
+                for name,boxes in BOXES.items():
+                    restart();room(name)
+                    for idx,box in enumerate(boxes,1):
+                        fill("native-walkbox-index",idx);await_walkbox_selection(p,name,idx)
+                        fill("native-walkbox-corners",box);click("native-walkbox-add")
+                        expect(field("native-project-report")).to_have_value(re.compile(f"Walkbox {idx} für {name} gespeichert"))
+                        raw=author_room_walkbox(raw,name,idx,box)
+                        if name=="Service" and idx>1:
+                            fill("native-zplane-box-index",idx)
+                            expect(field("native-zplane-box-selection")).to_have_value(re.compile(f"Service.*{idx}"))
+                            fill("native-zplane-box-layer",1);click("native-zplane-box-add")
+                            expect(field("native-project-report")).to_have_value(re.compile("Z-Ebene"))
+                            raw=author_room_walkbox_zplane(raw,name,idx,1)
+                    p.locator("#native-walkbox-preview").screenshot(path=str(out/f"studio-{name}-laufbereiche.png"))
+                    save("02-zonen-"+name)
+                restart();camera("Control",60,141);camera("Service",24,111);save("03-raumstarts")
+                for name,points in POINTS.items():
+                    restart()
+                    for obj,point in points.items():set_point(name,obj,point)
+                    for source_room,obj,target in ARRIVALS:
+                        if source_room==name:arrival(name,obj,target)
+                    save("04-anlaufpunkte-"+name)
                 restart()
-                for obj,point in points.items():set_point(name,obj,point)
-                for source_room,obj,target in ARRIVALS:
-                    if source_room==name:arrival(name,obj,target)
-                save("04-anlaufpunkte-"+name)
-            restart()
-            for name,percentage in (("StationHero",130),("StationTechnicianCostume",130),("StationPilotCostume",125)):
-                select(p,"native-costume-select",name);accordion("costume-size","costume-size-review")
-                fill("costume-size-percent",percentage);click("costume-size-review")
-                expect(field("costume-size-status")).to_have_value("Alle Bilder geprüft. Noch nicht übernommen.")
-                p.locator("#costume-size-preview").screenshot(path=str(out/f"studio-{name}-massstab.png"))
-                click("costume-size-adopt");expect(field("costume-size-status")).to_have_value("Figurengröße übernommen.")
-                raw=resize_costume(raw,name,percentage)
-            save("05-figurenmassstab")
-            restart()
-            scaling("Control",230,132,255,143,"1,2");save("06-brueckenperspektive")
-            restart();scaling("Service",215,111,255,141,"1,2,3,4");save("07-deckperspektive")
-            # The actual player had the module and tool, but did not know
-            # how to continue. Append one explicit voiced next-action hint
-            # to the existing repair stage; retain the old successful voice.
-            restart();room("Reactor")
-            identity=next(k for _,k in sequence_choices(raw) if k.startswith("Reactor|DoorLocalRepairPower|Use"))
-            select(p,"native-condition-sequence",next(l for l,k in sequence_choices(raw) if k==identity))
-            accordion("studio-scene-block","scene-block-load");click("scene-block-load")
-            expect(field("scene-block-loaded")).to_have_value(next(l for l,k in sequence_choices(raw) if k==identity))
-            select(p,"scene-block-position","Am Ende");select(p,"scene-block-kind","Gesprochene Zeile")
-            select(p,"scene-block-actor","Spielfigur (Ego – Sprechzeile)")
-            hint="Setze das blaue Kuehlmodul in das Pult rechts neben dem Reaktor ein. Dann zur Luftschleuse."
-            fill("scene-block-subtitle",hint);click("scene-block-add")
-            expect(field("scene-block-list")).to_have_value(re.compile(re.escape(hint)))
-            click("scene-block-review");expect(field("scene-block-status")).to_have_value("1 Regieschritte geprüft. Noch nicht eingefügt.")
-            click("scene-block-adopt");expect(field("scene-block-status")).to_have_value(re.compile("Regieblock eingefügt"))
-            loc=next(r for r in parse_document(raw).rooms if r.name=="Reactor")
-            step=build_staging_step("Gesprochene Zeile",EGO_SPEAKER,None,None,None,None,subtitle=hint,speech_placement=loc.story_subtitles)
-            raw=prepare_scene_block(raw,identity,len(sequence_steps(raw,identity)),(step,)).candidate
-            save("08-gezielter-kuehlhinweis")
-            restart();accordion("studio-role-voice","studio-voice-load")
-            plan=role_plan(raw,"Ego");assert len(plan)==1 and plan[0][2]==hint
-            select(p,"studio-voice-role","Spielfigur (Ego)");select(p,"studio-voice-model","de_DE-ramona-low.onnx")
-            click("studio-voice-load");expect(p.locator("#studio-voice-plan-status")).to_contain_text("1 Zeilen geladen.")
-            expect(field("studio-voice-spoken")).to_have_value(hint)
-            spoken=hint.replace("Kuehlmodul","Kühlmodul")
-            fill("studio-voice-spoken",spoken);click("studio-voice-correct")
-            expect(p.locator("#studio-voice-plan-status")).to_contain_text("Aussprachekorrektur gespeichert.")
-            expect(field("studio-voice-spoken")).to_have_value(spoken)
-            click("studio-voice-prepare");expect(p.locator("#studio-voice-status")).to_contain_text("1 Zeilen vorbereitet. Noch nicht zugeordnet.",timeout=240000)
-            expect(p.get_by_test_id("waveform-Alle vorbereiteten Aufnahmen").locator("button.play-pause-button")).to_be_enabled()
-            click("studio-voice-adopt");expect(p.locator("#studio-voice-status")).to_contain_text("1 Sprachzeilen gespeichert.")
-            final=out/"notfall-station-7.studio.json";download(p,"studio-project-save","studio-project-download",final)
+                for name,percentage in (("StationHero",130),("StationTechnicianCostume",130),("StationPilotCostume",125)):
+                    select(p,"native-costume-select",name);accordion("costume-size","costume-size-review")
+                    fill("costume-size-percent",percentage);click("costume-size-review")
+                    expect(field("costume-size-status")).to_have_value("Alle Bilder geprüft. Noch nicht übernommen.")
+                    p.locator("#costume-size-preview").screenshot(path=str(out/f"studio-{name}-massstab.png"))
+                    click("costume-size-adopt");expect(field("costume-size-status")).to_have_value("Figurengröße übernommen.")
+                    raw=resize_costume(raw,name,percentage)
+                save("05-figurenmassstab")
+                restart()
+                scaling("Control",230,132,255,143,"1,2");save("06-brueckenperspektive")
+                restart();scaling("Service",215,111,255,141,"1,2,3,4");save("07-deckperspektive")
+                # The actual player had the module and tool, but did not know
+                # how to continue. Append one explicit voiced next-action hint
+                # to the existing repair stage; retain the old successful voice.
+                restart();room("Reactor")
+                identity=next(k for _,k in sequence_choices(raw) if k.startswith("Reactor|DoorLocalRepairPower|Use"))
+                select(p,"native-condition-sequence",next(l for l,k in sequence_choices(raw) if k==identity))
+                accordion("studio-scene-block","scene-block-load");click("scene-block-load")
+                expect(field("scene-block-loaded")).to_have_value(next(l for l,k in sequence_choices(raw) if k==identity))
+                select(p,"scene-block-position","Am Ende");select(p,"scene-block-kind","Gesprochene Zeile")
+                select(p,"scene-block-actor","Spielfigur (Ego – Sprechzeile)")
+                hint="Setze das blaue Kuehlmodul in das Pult rechts neben dem Reaktor ein. Dann zur Luftschleuse."
+                fill("scene-block-subtitle",hint);click("scene-block-add")
+                expect(field("scene-block-list")).to_have_value(re.compile(re.escape(hint)))
+                click("scene-block-review");expect(field("scene-block-status")).to_have_value("1 Regieschritte geprüft. Noch nicht eingefügt.")
+                click("scene-block-adopt");expect(field("scene-block-status")).to_have_value(re.compile("Regieblock eingefügt"))
+                loc=next(r for r in parse_document(raw).rooms if r.name=="Reactor")
+                step=build_staging_step("Gesprochene Zeile",EGO_SPEAKER,None,None,None,None,subtitle=hint,speech_placement=loc.story_subtitles)
+                raw=prepare_scene_block(raw,identity,len(sequence_steps(raw,identity)),(step,)).candidate
+                save("08-gezielter-kuehlhinweis")
+                restart();accordion("studio-role-voice","studio-voice-load")
+                plan=role_plan(raw,"Ego");assert len(plan)==1 and plan[0][2]==hint
+                select(p,"studio-voice-role","Spielfigur (Ego)");select(p,"studio-voice-model","de_DE-ramona-low.onnx")
+                click("studio-voice-load");expect(p.locator("#studio-voice-plan-status")).to_contain_text("1 Zeilen geladen.")
+                expect(field("studio-voice-spoken")).to_have_value(hint)
+                spoken=hint.replace("Kuehlmodul","Kühlmodul")
+                fill("studio-voice-spoken",spoken);click("studio-voice-correct")
+                expect(p.locator("#studio-voice-plan-status")).to_contain_text("Aussprachekorrektur gespeichert.")
+                expect(field("studio-voice-spoken")).to_have_value(spoken)
+                click("studio-voice-prepare");expect(p.locator("#studio-voice-status")).to_contain_text("1 Zeilen vorbereitet. Noch nicht zugeordnet.",timeout=240000)
+                expect(p.get_by_test_id("waveform-Alle vorbereiteten Aufnahmen").locator("button.play-pause-button")).to_be_enabled()
+                click("studio-voice-adopt");expect(p.locator("#studio-voice-status")).to_contain_text("1 Sprachzeilen gespeichert.")
+                final=out/"notfall-station-7.studio.json";download(p,"studio-project-save","studio-project-download",final)
+                ss,raw=parse_studio_project(final.read_text());assert ss==story;path=final
+            else:
+                assert sha256(resume.read_bytes()).hexdigest()=="cdffa9502b7b3bbf9f0d90e61f3e45f2a01ae4b43855015c86e81d560483d94a"
+                path=resume
+                ss,raw=parse_studio_project(path.read_text())
+                assert ss==story and path.read_text()==canonical_studio_project(story,raw)
+                hint="Setze das blaue Kuehlmodul in das Pult rechts neben dem Reaktor ein. Dann zur Luftschleuse."
+                assert any(t.text==hint and t.sound_id for t in voice_targets(raw))
+                print("Resuming exact previously browser-authored project",sha256(path.read_bytes()).hexdigest(),flush=True)
+            # Multiple authored floor areas must be connected by explicit native
+            # Next-Hop routes. Geometry alone intentionally does not infer reachability.
+            before_routes=parse_document(raw)
+            for name,links in (("Control","1-2"),("Service","1-2; 1-3; 2-4; 3-4")):
+                restart();room(name)
+                fill("native-box-routes-connections",links)
+                expect(field("native-box-routes-draft-note")).to_have_value(re.compile("gültiger Entwurf"))
+                click("native-box-routes-add")
+                expect(field("native-project-report")).to_have_value(re.compile(f"BOXM-Wege für {name} gespeichert"))
+                expect(field("native-box-routes-note")).to_have_value(re.compile("verlustfrei darstellbar"))
+                raw=author_room_box_connections(raw,name,links)
+                save("09-verbundene-laufwege-"+name)
+            for a,b in zip(before_routes.rooms,parse_document(raw).rooms):
+                if a.name in ("Control","Service"):
+                    assert a==replace(b,box_routes=a.box_routes)
+                    assert all(v is not None for row in b.box_routes[1:] for v in row[1:])
+                else: assert a==b
+            final=out/"notfall-station-7.studio.json"
+            download(p,"studio-project-save","studio-project-download",final)
             ss,raw=parse_studio_project(final.read_text());assert ss==story
             voiced={ (t.room,t.text,t.sound_id) for t in voice_targets(raw)}
             _ss,old_raw=parse_studio_project(source.read_text())

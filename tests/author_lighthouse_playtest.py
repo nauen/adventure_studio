@@ -144,11 +144,21 @@ def author(source,assets,out):
             accordion('native-painted-cycle','native-painted-cycle-load');click('native-painted-cycle-load')
             expect(field('native-painted-cycle-status')).to_have_value(re.compile('Umriss anklicken'))
             select(p,'native-painted-cycle-existing','Brandung')
-            p.locator('#native-painted-cycle-mode').get_by_text('Umriss markieren',exact=True).click()
-            for x,y in SEA:click_image_pixel(p,visible_preview(p,'native-painted-cycle-view'),x,y)
-            p.locator('#native-painted-cycle-mode').get_by_text('Farbton aufnehmen',exact=True).click()
-            click_image_pixel(p,visible_preview(p,'native-painted-cycle-view'),435,100)
-            for id_,v in [('native-painted-cycle-tolerance',44),('native-painted-cycle-contrast',12)]:fill(id_,v)
+            p.locator('#native-painted-cycle-mode').get_by_role('radio',name='Umriss markieren').check()
+            art=visible_preview(p,'native-painted-cycle-view')
+            # The accepted #1053 browser test waits for every painted selection
+            # to appear in the rendered image before issuing the next click.
+            for x,y in SEA:
+                previous_src=art.get_attribute('src')
+                click_image_pixel(p,art,x,y)
+                expect(art).not_to_have_attribute('src',previous_src)
+            p.locator('#native-painted-cycle-mode').get_by_role('radio',name='Farbton aufnehmen').check()
+            previous_src=art.get_attribute('src')
+            click_image_pixel(p,art,435,100)
+            expect(art).not_to_have_attribute('src',previous_src)
+            for id_,v in [('native-painted-cycle-tolerance',44),('native-painted-cycle-contrast',12)]:
+                number=p.locator('#'+id_+' input[type=number]')
+                number.fill(str(v));number.press('Tab')
             preview=prepare_painted_cycle(raw,'Harbor',SEA,(435,100),44,12,'Brandung',7,8,extend_name='Brandung')
             assert preview.selected_count==967
             click('native-painted-cycle-review');expect(field('native-painted-cycle-status')).to_have_value(re.compile('^967 ausgewählte Bildpixel, Palettenplätze 245–252.'))

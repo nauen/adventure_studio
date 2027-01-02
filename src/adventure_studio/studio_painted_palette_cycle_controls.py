@@ -39,6 +39,10 @@ def build_painted_palette_cycle_controls(gr):
                         elem_id='native-painted-cycle-mode')
         view = gr.Image(label='Raumgrafik: Umriss und Farbpunkt anklicken', interactive=False, format='png',
                         elem_id='native-painted-cycle-view')
+        with gr.Row():
+            x_pos = gr.Number(label='Raum-X', precision=0, elem_id='native-painted-cycle-x')
+            y_pos = gr.Number(label='Raum-Y', precision=0, elem_id='native-painted-cycle-y')
+            exact = gr.Button('Bildpunkt exakt übernehmen', elem_id='native-painted-cycle-exact')
         undo = gr.Button('Letzten Umrisspunkt entfernen', elem_id='native-painted-cycle-undo')
         with gr.Row():
             tolerance = gr.Slider(0, 255, value=45, step=1, label='Farbtoleranz', elem_id='native-painted-cycle-tolerance')
@@ -99,10 +103,14 @@ def build_painted_palette_cycle_controls(gr):
         except ValueError as exc:
             return *reset_form(), *cleared(str(exc))
 
-    def pick(raw, room, story, linked, loaded, vertices, color_point, choice, evt: gr.SelectData):
+    def pick_point(raw, room, story, linked, loaded, vertices, color_point, choice, point):
         try:
             check(raw, room, story, linked, loaded)
-            point = tuple(evt.index)
+            point = tuple(point)
+            geometry = _room(raw, room)[1].geometry
+            if (len(point) != 2 or any(type(value) is not int for value in point)
+                    or not (0 <= point[0] < geometry.room_width and 0 <= point[1] < geometry.room_height)):
+                raise ValueError('Bitte einen Punkt auf der Raumgrafik wählen.')
             if choice == 'Umriss markieren':
                 vertices = [*vertices, point]
             else:
@@ -110,6 +118,12 @@ def build_painted_palette_cycle_controls(gr):
             return _draw(raw, room, vertices, color_point), vertices, color_point, *cleared()
         except ValueError as exc:
             raise gr.Error(str(exc)) from exc
+
+    def pick(raw, room, story, linked, loaded, vertices, color_point, choice, evt: gr.SelectData):
+        return pick_point(raw, room, story, linked, loaded, vertices, color_point, choice, evt.index)
+
+    def point_exact(raw, room, story, linked, loaded, vertices, color_point, choice, x, y):
+        return pick_point(raw, room, story, linked, loaded, vertices, color_point, choice, (x, y))
 
     def undo_point(raw, room, story, linked, loaded, vertices, color_point):
         try:
@@ -158,6 +172,8 @@ def build_painted_palette_cycle_controls(gr):
         form_outputs = [existing, name, period, phases]
         load.click(load_room, project_inputs, [view, context, points, sample, *form_outputs, *outputs], **serial)
         view.select(pick, [*project_inputs, context, points, sample, mode],
+                    [view, points, sample, *outputs], **serial)
+        exact.click(point_exact, [*project_inputs, context, points, sample, mode, x_pos, y_pos],
                     [view, points, sample, *outputs], **serial)
         undo.click(undo_point, [*project_inputs, context, points, sample], [view, points, sample, *outputs], **serial)
         existing.input(select_existing, [*project_inputs, context, existing], [name, period, phases, *outputs], **serial)
