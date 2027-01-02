@@ -182,6 +182,25 @@ tatsächliche Stimmen](https://github.com/nauen/adventure_studio/actions/runs/53
 Alle gemessenen Originalbildpunkte einschließlich der unteren 56 Zeilen
 stimmen mit dem jeweiligen Schlussbild überein.
 
+**Eigenständige neue Räume, bewegliche Original-Nebenfigur und eigene
+Dialoggeste (#1081):** Die Story-Komposition erhält vorhandene Actors und
+Costumes und übernimmt neue; neue unbemalte Raumvorlagen werden an die
+bestehende gemalte Palette angepasst. Directional-PNG-Sheets können
+einem gewählten NPC statt Ego zugeordnet werden. Eine vom normalen
+talk_start unterschiedliche Geste aus Slot 24 lässt sich im regulären
+Dialogeditor über einen zusätzlichen nativen COST-Slot zuweisen, ohne
+die ursprünglichen Lauf-/Sprechframes zu überschreiben.
+[Reguläre Story- und Medienabnahme](https://github.com/nauen/adventure_studio/actions/runs/53212282543/artifacts/18430462302),
+[28-Pose-Figur und Dialogbindung](https://github.com/nauen/adventure_studio/actions/runs/53217472961/artifacts/18432473795),
+[Modell, Regie, sechs lokale Stimmen und bytegleicher Export](https://github.com/nauen/adventure_studio/actions/runs/53221332514),
+[einheitliche native Bedienleiste und finaler Studio-Export](https://github.com/nauen/adventure_studio/actions/runs/53227889041/job/164834094979);
+[unverändertes ScummVM: vier Räume, elf NPC-Positionen, drei Laufbilder
+plus Stand, sichtbarer Messgerätzustand, Hinweis-/Gestenbindung,
+Originalsturm nach Quellschleife und vollständiges Ende](https://github.com/nauen/adventure_studio/actions/runs/53229915923/artifacts/18437438270).
+Die native Testkorrektur berücksichtigt die von ScummVM normalisierte
+22050-Hz-VOC-Abtastung und beide Abtastphasen; die Identitäts- und
+Kontinuitätsschwellen bleiben unverändert.
+
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 
