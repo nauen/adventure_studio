@@ -1,0 +1,86 @@
+name: Player feedback – complete Lighthouse source and native rescue
+on:
+  push:
+    branches: [plan/player-feedback]
+    paths:
+      - 'tests/verify_accepted_lighthouse.py'
+      - '.github/workflows/lighthouse-feedback-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  author-and-play:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ordinary Studio and stock native interpreter
+        run: |
+          python -m pip install '.[studio,voice]' 'playwright>=1.55,<2' numpy
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
+          sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 -y --no-install-recommends install ffmpeg scummvm timgm6mb-soundfont xvfb xauth xdotool x11-apps imagemagick
+          bash .devcontainer/install-scummc.sh
+      - name: Retrieve exact original project
+        uses: actions/download-artifact@v4
+        with:
+          name: Release Originalspiel Leuchtturm
+          run-id: 53273398603
+          github-token: ${{ github.token }}
+          path: /tmp/accepted-original
+      - name: Retrieve actual completed browser artwork and path checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: Spielerfeedback Belege Leuchtturm
+          run-id: 53312854139
+          github-token: ${{ github.token }}
+          path: /tmp/author-complete
+      - name: Start normal Studio
+        env:
+          ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
+          GRADIO_ANALYTICS_ENABLED: 'False'
+        run: |
+          mkdir -p /tmp/player-feedback
+          export NO_PROXY="127.0.0.1,localhost,::1${NO_PROXY:+,$NO_PROXY}"
+          export no_proxy="$NO_PROXY"
+          nohup python -m adventure_studio.studio_gradio >/tmp/player-feedback/studio.log 2>&1 </dev/null &
+          pid=$!
+          ready=0; streak=0
+          for _ in {1..90}; do
+            if ! kill -0 "$pid" 2>/dev/null; then cat /tmp/player-feedback/studio.log; exit 1; fi
+            if curl --noproxy '*' -fsS --max-time 10 http://127.0.0.1:7860/ >/dev/null; then streak=$((streak+1)); else streak=0; fi
+            if [ "$streak" -ge 5 ] && kill -0 "$pid" 2>/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then cat /tmp/player-feedback/studio.log; exit 1; fi
+      - name: Connect authored floor regions, save/reopen and export exact project
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          source=$(find /tmp/accepted-original -name 'das-geheimnis-des-leuchtturms.studio.json' -print -quit)
+          python tests/verify_accepted_lighthouse.py "$source" /tmp/author-complete/06-figurenmassstab.studio.json /tmp/player-feedback
+      - name: Actual unchanged stock ScummVM, focused player fixes and full rescue
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          archive=/tmp/player-feedback/das-geheimnis-des-leuchtturms.zip
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_lighthouse_playtest.py "$archive" /tmp/player-feedback/native-feedback
+          xvfb-run -a -s '-screen 0 1024x768x24' python tests/play_lighthouse_chapter.py "$archive" /tmp/player-feedback/native
+      - name: Retain actual Studio and native evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spielerfeedback Belege Leuchtturm
+          path: /tmp/player-feedback
+          if-no-files-found: warn
+      - name: Retain exact accepted original game and editable project
+        uses: actions/upload-artifact@v4
+        with:
+          name: Spielerfeedback Originalspiel Leuchtturm
+          path: |
+            /tmp/player-feedback/das-geheimnis-des-leuchtturms.studio.json
+            /tmp/player-feedback/das-geheimnis-des-leuchtturms.zip
+            /tmp/player-feedback/lighthouse-feedback.json
