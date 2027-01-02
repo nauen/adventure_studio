@@ -23,7 +23,7 @@ oder {'op':'set','kind':'story','field':'starting_scene_id|final_puzzle_id','val
 Startszene und endgültiges Rätsel dürfen gemeinsam mit neuen oder geänderten Szenen, Gegenständen, Rätseln und Dialogen im selben Vorschlag gesetzt werden. Jede Ziel-ID muss im vollständigen Ergebnis vorhanden sein; die Story muss lösbar bleiben. Jede Story-Eigenschaft höchstens einmal setzen.
 Benutze ausschließlich die vorhandenen Datenfelder aus der aktuellen Story.
 Für neue Gegenstände: id, name, description, scene_id, role ('decoration' oder 'pickup'), optional given_by (lokaler NPC mit Dialog, nur pickup), optional given_on_choice (Antwort-ID dieses NPC, Übergabe nach der Antwort), optional given_by_puzzle (Inventarrätsel desselben Raums, Übergabe nach Lösung, nicht zusammen mit NPC-Quelle), keep_unreferenced=true fuer bewusst erhaltene Inventargegenstaende ohne Raetselreferenz (pickup oder crafted, letztere mit Rezept).
-Für örtliche Rätsel (puzzle ohne opens_scene_id) optional target_label und target_description als sichtbarer Name und Beschreibung; title ist die Erfolgsmeldung. Vorhandene legacy_route_index niemals verändern.
+Für Rätsel und Durchgänge optional target_label und target_description als kurzen sichtbaren Namen und Beschreibung; title ist die Erfolgsmeldung. Vorhandene legacy_route_index niemals verändern.
 Für Positionen: {'item_id':'ID','x':ganze_Zahl,'y':ganze_Zahl}.
 Für Dialoge: Lege erst Sprecher als character an, dann dialogue, dialogue_node
 und bei Verzweigungen dialogue_choice. Optional requires_inventory als Liste von Inventar-IDs: alle müssen im Besitz sein. Null beendet eine Gesprächsroute.

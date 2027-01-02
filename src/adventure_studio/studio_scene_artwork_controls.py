@@ -1,7 +1,8 @@
 """Reviewed original room composition and seamless static clickable objects."""
 from pathlib import Path
 from PIL import ImageDraw
-from .studio_scene_artwork import room_art_objects, prepare_scene_artwork, adopt_scene_artwork
+from .studio_scene_artwork import room_art_objects, prepare_scene_artwork, adopt_scene_artwork, new_scene_artwork_target
+from .studio_image_generation import generated_draft, check_generated_origin
 from .scumm_project import parse_document
 from .story_document import parse_story_document
 from .studio_scene_asset import scene_image_request, background_asset, bind_scene_image, release_scene_image
@@ -13,8 +14,11 @@ def build_scene_artwork(gr):
         load = gr.Button("Gewählten Raum laden", elem_id="scene-artwork-load")
         context_label = gr.Textbox(label="Geladener Raum", interactive=False, elem_id="scene-artwork-context")
         with gr.Accordion("Bildauftrag aus der Story und überprüfte Bildfreigabe", open=False, elem_id="scene-image-brief"):
-            gr.Markdown("Den Bildauftrag für einen externen Anbieter kopieren. Das Original-PNG hier hochladen und ausdrücklich als Bildressource der Story freigeben. Die Vorschau zeigt die tatsächliche native Aufbereitung. Die gelbe Linie markiert nur in der Vorschau die Grenze der normalen Spielfläche zur Bedienleiste; im Bild bleibt sie unverändert. Es erfolgt kein Netzwerkaufruf. Eine Freigabe lässt sich aufheben, ohne das Bild zu löschen.")
+            gr.Markdown("Ein Original-PNG direkt beim eingerichteten Bildanbieter anfragen oder wie bisher selbst hochladen und ausdrücklich als Bildressource der Story freigeben. Die Vorschau zeigt die tatsächliche native Aufbereitung. Die gelbe Linie markiert nur in der Vorschau die Grenze der normalen Spielfläche zur Bedienleiste; im Bild bleibt sie unverändert. Nur bei ausdrücklich bestätigter Bilderzeugung geht der angezeigte Bildauftrag an das konfigurierte OpenAI-Bildmodell (kostenpflichtige API). Eine Freigabe lässt sich aufheben, ohne das Bild zu löschen.")
             brief=gr.Textbox(label="Bildauftrag", interactive=False, lines=10, elem_id="scene-image-request")
+            confirmed=gr.Checkbox(label="Angezeigten Bildauftrag an OpenAI senden; API-Kosten können entstehen",value=False,elem_id="scene-image-generate-confirm")
+            generate=gr.Button("Ein Originalbild erzeugen (Entwurf)",elem_id="scene-image-generate")
+            generated_status=gr.Textbox(label="Bilderzeugung",interactive=False,elem_id="scene-image-generate-status")
             bind_image=gr.Checkbox(label="Original-PNG als geprüfte Story-Ressource speichern", value=False, elem_id="scene-image-bind")
             origin=gr.Textbox(label="Herkunft des Originalbilds", value="Original-PNG", elem_id="scene-image-origin")
             approval=gr.Textbox(label="Vorhandene oder geprüfte Bildfreigabe", interactive=False, elem_id="scene-image-approval")
@@ -44,10 +48,29 @@ def build_scene_artwork(gr):
             return (ctx(raw,selected,story_raw,is_linked),selected,
                     gr.update(choices=room_art_objects(raw,selected),value=[]),None,None,"",None,
                     gr.update(interactive=False),request,gr.update(value=False,interactive=bool(is_linked and not ref)),
-                    "Original-PNG",approval_text(ref),gr.update(interactive=ref is not None))
+                    "Original-PNG",approval_text(ref),gr.update(interactive=ref is not None),False,"")
 
         load.click(choose,[native,room,story,linked],
-                   [loaded,context_label,objects,source,preview,status,ticket,adopt,brief,bind_image,origin,approval,detach],**serial)
+                   [loaded,context_label,objects,source,preview,status,ticket,adopt,brief,bind_image,origin,approval,detach,confirmed,generated_status],**serial)
+
+        def generate_scene(raw,selected,bound,story_raw,is_linked,shown,consent):
+            if not is_linked or ctx(raw,selected,story_raw,is_linked)!=bound:
+                raise gr.Error("Bitte den aktuellen Story-Raum erneut laden.")
+            try:
+                target=next(r for r in parse_document(raw).rooms if r.name==selected)
+                if (not new_scene_artwork_target(target)
+                        or background_asset(parse_story_document(story_raw),selected)):
+                    raise ValueError("Bitte einen neuen Raum ohne vorhandene gemalte Kulisse wählen.")
+                path,source_id=generated_draft(shown,scene_image_request(story_raw,raw,selected),consent,
+                                               transparent=False,size="1536x1024")
+            except (ValueError,OSError) as exc:
+                raise gr.Error(str(exc)) from exc
+            return (path,source_id,gr.update(value=True,interactive=True),False,
+                    "Original-PNG erzeugt. Bitte die native Aufbereitung prüfen; nichts wurde übernommen.",
+                    None,gr.update(interactive=False),None,"")
+
+        generate.click(generate_scene,[native,room,loaded,story,linked,brief,confirmed],
+                       [source,origin,bind_image,confirmed,generated_status,ticket,adopt,preview,status],**serial)
 
         def check(raw,selected,bound,path,h,ids,copy_colors,story_raw,is_linked,bind_requested,source_id):
             if ctx(raw,selected,story_raw,is_linked)!=bound:
@@ -58,6 +81,7 @@ def build_scene_artwork(gr):
                 approval_plan=None
                 summary=approval_text(background_asset(parse_story_document(story_raw),selected)) if is_linked else ""
                 if bind_requested:
+                    check_generated_origin(source_id,(data,) if data else ())
                     if not is_linked:
                         raise ValueError("Bitte ein verbundenes Story-Projekt wählen.")
                     approval_plan=bind_scene_image(story_raw,result.project,selected,data,source_id)
@@ -82,6 +106,8 @@ def build_scene_artwork(gr):
             try:
                 data=Path(path).read_bytes() if path else None
                 updated=adopt_scene_artwork(raw,selected,data,h,ids,checked[0],copy_colors)
+                if bind_requested:
+                    check_generated_origin(source_id,(data,) if data else ())
                 plan=bind_scene_image(story_raw,updated,selected,data,source_id) if bind_requested and is_linked else None
                 if plan!=checked[1] or (bind_requested and not is_linked):
                     raise ValueError("Bitte den aktuellen Bildauftrag und die Herkunft erneut prüfen.")

@@ -25,7 +25,9 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
                 (data/name).write_bytes(z.read(name))
     raw=(data/"project.json").read_text();model=parse_document(raw);w=ArtWitness(model)
     rooms={r.name:r for r in model.rooms};start,goal=rooms["Werkraum"],rooms["Kuppel"]
-    assert model.rooms[0].name=="Werkraum" and set(rooms)=={"Werkraum","Kuppel","ChartArchive","WeatherDeck"}
+    meridian=rooms.get("MeridianChamber")
+    expected_rooms={"Werkraum","Kuppel","ChartArchive","WeatherDeck"} | ({"MeridianChamber"} if meridian else set())
+    assert model.rooms[0].name=="Werkraum" and set(rooms)==expected_rooms
     chart,deck=rooms["ChartArchive"],rooms["WeatherDeck"]
     assert chart.authored_background and deck.authored_background
     assert w.actors["SpeakerJonas"].costume=="JonasOriginal" and w.actors["SpeakerJonas"].talk_hotspot=="Jonas"
@@ -98,24 +100,25 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
         raise AssertionError(f"Object at world x{x} never enters viewport")
     def expected_paint(r,left):
         world=w.back[r.name][:,left:left+320].copy()
+        states=[]
         if r.name=="Werkraum":
-            # Use authored image states corresponding to the actual verified
-            # game progression. Returning from the dome must preserve its
-            # opened door, not match the closed original room painting.
+            # Room re-entry must retain the actually opened painted door.
             states=[("DoorRouteArchiveRoute",1)]
             if result.get("door_open_visible"):states.append((door.id,2))
-            for identity,state in states:
-                _,h=w.objects[identity]
-                lo=max(h.x,left);hi=min(h.x+h.width,left+320)
-                if hi>lo:
-                    idx=np.frombuffer(h.image_state(state).pixels,np.uint8).reshape(h.height,h.width)
-                    painted=np.asarray(r.palette,dtype=np.int16)[idx]
-                    region=world[h.y:h.y+h.height,lo-left:hi-left]
-                    if h.object_background_key is not None:
-                        tile=idx[:,lo-h.x:hi-h.x]
-                        region[:]=np.where((tile==h.object_background_key)[...,None],region,painted[:,lo-h.x:hi-h.x])
-                    else:
-                        region[:]=painted[:,lo-h.x:hi-h.x]
+        if r.name=="ChartArchive" and result.get("meridian_door_open"):
+            states.append(("DoorRouteMeridianRoute",2))
+        for identity,state in states:
+            _,h=w.objects[identity]
+            lo=max(h.x,left);hi=min(h.x+h.width,left+320)
+            if hi>lo:
+                idx=np.frombuffer(h.image_state(state).pixels,np.uint8).reshape(h.height,h.width)
+                painted=np.asarray(r.palette,dtype=np.int16)[idx]
+                region=world[h.y:h.y+h.height,lo-left:hi-left]
+                if h.object_background_key is not None:
+                    tile=idx[:,lo-h.x:hi-h.x]
+                    region[:]=np.where((tile==h.object_background_key)[...,None],region,painted[:,lo-h.x:hi-h.x])
+                else:
+                    region[:]=painted[:,lo-h.x:hi-h.x]
         return world
     def art_ready(im,r):
         left=world_offset(im,r)
@@ -352,10 +355,54 @@ def play(archive,output,expected_costume="FennaLeuchtturm",gesture="KeyTalk"):
             result["outdoor_storm_after_loop"]=room_music("WeatherDeckStorm",others=("WerkraumScore","KuppelScore","ChartArchiveScore"))
             transition(deck,chart,"wettersteg-zurueck")
             talk_j(True)
+            if meridian:
+                # The new authored optical clue must be necessary, not a decorative side room.
+                transition(chart,start,"kartenarchiv-mit-korrektur")
+                transition(start,goal,"kuppel-noch-ohne-okular")
+                im=grab("zwei-hinweise-ohne-okular")
+                assert w.slot(im,disc) and w.slot(im,"ItemCalibration") and w.slot(im,"ItemPolarisLens") is None
+                click((108,160));click(w.slot(im,disc));click(w.target(scope));park();time.sleep(3)
+                denied=grab("teleskop-ohne-okular")
+                assert process.poll() is None and world_offset(denied,goal)==0 and w.object_state(denied,scope,1)
+                result["actual_lens_required"]=True
+                transition(goal,start,"erneut-zurueck-zur-werkstatt")
+                transition(start,chart,"erneut-ins-kartenarchiv")
+                h=next(h for h in chart.hotspots if h.id=="DoorRouteMeridianRoute")
+                im,left=seek_world(h.x+h.width//2,chart);assert w.object_state(im,h.id,1,left)
+                click((108,160));click(w.slot(im,key.id));click(w.target(h.id,left));park()
+                arrived=None;opened=None;deadline=time.monotonic()+20
+                while time.monotonic()<deadline and process.poll() is None:
+                    im=grab("meridianschrank-oeffnet");left=world_offset(im,chart)
+                    if left is not None and w.object_state(im,h.id,2,left):
+                        opened=im
+                        Image.fromarray(im.astype(np.uint8)).resize((640,400),Image.Resampling.NEAREST).save(output/"scummvm-meridianschrank-offen.png")
+                        break
+                    if world_offset(im,meridian) is not None:arrived=im;break
+                    time.sleep(.16)
+                if arrived is None:
+                    assert opened is not None,"Opened painted staircase not visible"
+                    left=world_offset(opened,chart)
+                    _walk_click(*at((h.x+h.width//2-left,h.y+h.height//2)))
+                    arrived=wait("meridiankammer-original",lambda im:art_ready(im,meridian),40)
+                result["meridian_door_open"]=True
+                if not art_ready(arrived,meridian):arrived=wait("meridiankammer-settled",lambda im:art_ready(im,meridian),40)
+                check_art(arrived,meridian)
+                assert w.slot(arrived,"ItemPolarisLens") is None
+                result["meridian_music"]=room_music("MeridianChamberScore")
+                obj=next(h for h in meridian.hotspots if h.id=="ItemPolarisLens")
+                im,left=seek_world(obj.x+obj.width//2,meridian)
+                assert w.object_state(im,obj.id,1,left)
+                click((68,160));click(w.target(obj.id,left));park()
+                owned_lens=wait("polaris-okular-inventar",lambda im:world_offset(im,meridian) is not None and w.slot(im,obj.id) is not None,25)
+                result["actual_lens_pickup"]=True
+                im=transition(meridian,chart,"meridianschrank-zurueck")
+                assert w.object_state(im,h.id,2,world_offset(im,chart)) and w.slot(im,obj.id) is not None
+                result["opened_staircase_return"]=True
             transition(chart,start,"kartenarchiv-zurueck")
             transition(start,goal,"kuppel-erneuter-weg")
             im=grab("beide-hinweise-im-inventar")
             assert w.slot(im,disc) and w.slot(im,"ItemCalibration") and w.slot(im,"ItemWeatherStrip")
+            if meridian:assert w.slot(im,"ItemPolarisLens") is not None
             click((108,160));click(w.slot(im,disc));click(w.target(scope));park()
             color=(197,179,148)
             def complete(im):

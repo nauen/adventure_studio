@@ -21,7 +21,11 @@ class FullObjectArtReview:
     states: int
 
 
-def _static_slots(doc, room, pickup, key):
+def _static_slots(doc, room, pickup, key, object_id):
+    # Protect the native costume allocation from an import replacing this
+    # very object. A carried icon can otherwise occupy a spare slot needed
+    # by an actor in a different room. Use the actual export allocation,
+    # not an arbitrary extra palette cap; matching unchanged RGB is safe.
     # Reuse actual palette colors; artwork must not introduce unintended
     # palette effects. Inventory may be shown in every room.
     relevant = doc.rooms if pickup else (room,)
@@ -38,8 +42,31 @@ def _static_slots(doc, room, pickup, key):
             reserved.add(a.index)
         elif isinstance(a,RoomPaletteTransfer):
             reserved.add(a.target)
+    if doc.classic_presentation is not None:
+        reserved.update(color.index for color in doc.classic_presentation.colors)
     if key is not None:
         reserved.add(key)
+    from .scumm_project import _align_costume_room_palettes
+    without_target = replace(doc,rooms=tuple(
+        replace(r,hotspots=tuple(h for h in r.hotspots if h.id!=object_id)) if r.name==room.name else r
+        for r in doc.rooms))
+    try:
+        packed_rooms,_ = _align_costume_room_palettes(without_target)
+    except ValueError:
+        # A draft can already have an unrelated unsatisfied native palette
+        # constraint. Let artists repair it without consuming unused slots.
+        occupied = {i for r in relevant for i in r.pixels}
+        occupied.update(i for r in relevant for h in r.hotspots if not
+                        (r.name==room.name and h.id==object_id)
+                        for _,image in h.image_states() for i in image.pixels)
+        reserved.update(i for i in range(len(room.palette)) if i not in occupied)
+    else:
+        original = {r.name:r for r in relevant}
+        for packed in packed_rooms:
+            before = original.get(packed.name)
+            if before is not None:
+                reserved.update(i for i,rgb in enumerate(before.palette)
+                                if i<len(packed.palette) and packed.palette[i]!=rgb)
     slots = [i for i in range(len(room.palette)) if i not in reserved]
     # Prefer the room's existing common index to adding export-only icon colors.
     if pickup:
@@ -134,7 +161,7 @@ def prepare_full_object_artwork(raw,room_name,object_id,x,y,width,height,base_fr
             key=0  # zero is the native transparent inventory icon slot
         elif key!=0:
             raise ValueError("Transparente Inventargrafik braucht Palettenplatz 0 als Hintergrundschlüssel.")
-    slots=_static_slots(doc,room,old.pickup,key)
+    slots=_static_slots(doc,room,old.pickup,key,object_id)
     lookup={}
     def nearest(rgb):
         if rgb not in lookup:

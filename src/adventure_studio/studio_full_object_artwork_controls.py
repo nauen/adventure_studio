@@ -1,9 +1,12 @@
 """Normal review-and-adopt surface for complete original object states."""
 from hashlib import sha256
 from pathlib import Path
+from io import BytesIO
+import json
 from .scumm_project import parse_document
 from .studio_full_object_artwork import prepare_full_object_artwork, adopt_full_object_artwork
 from .story_document import parse_story_document
+from .studio_image_generation import generated_draft, check_generated_origin
 from .studio_object_asset import (object_asset, object_image_request, object_room_reference,
                                  bind_object_images, release_object_images)
 
@@ -31,10 +34,13 @@ def build_full_object_artwork(gr):
                         "Rätselzustände: Referenz der tatsächlichen Raumfläche herunterladen und bearbeiten. "
                         "Optional nur den veränderten Bereich übernehmen (je Zeile native lokale x,y-Punkte eines Polygons; "
                         "Ursprung links oben in der Bildfläche). Außerhalb bleibt das gemalte Grundbild exakt erhalten. "
-                        "Die Originaldateien bleiben unverändert. Kein externer Netzwerkaufruf.")
+                        "Die Originaldateien bleiben unverändert. Nur bei ausdrücklich bestätigter Bilderzeugung geht der angezeigte Bildauftrag (bei Rätselzuständen zusätzlich die angezeigte Raumreferenz) an das konfigurierte OpenAI-Bildmodell. Die API kann kostenpflichtig sein.")
             request_button=gr.Button("Bildauftrag und Raumreferenz für aktuelle Fläche erstellen",elem_id="object-image-request-load")
             request=gr.Textbox(label="Story-Bildauftrag",interactive=False,lines=8,elem_id="object-image-request")
             reference=gr.Image(label="Originale Raumreferenz (6-fach vergrößert, PNG-Download)",format="png",interactive=False,elem_id="object-image-reference")
+            confirmed=gr.Checkbox(label="Bildauftrag und ggf. angezeigte Raumreferenz an OpenAI senden; API-Kosten können entstehen",value=False,elem_id="object-image-generate-confirm")
+            generate=gr.Button("Ein Originalbild erzeugen (Entwurf)",elem_id="object-image-generate")
+            generated_status=gr.Textbox(label="Bilderzeugung",interactive=False,elem_id="object-image-generate-status")
             crop_alpha=gr.Checkbox(label="Transparente Außenränder des Inventaroriginals entfernen",value=False,elem_id="object-image-crop")
             polygons=gr.Textbox(label="Nur diesen Rätsel-Bearbeitungsbereich übernehmen (optional)",lines=3,elem_id="object-image-polygons")
             feather=gr.Number(label="Weicher Rand in nativen Pixeln (0–4)",value=0,precision=0,elem_id="object-image-feather")
@@ -76,11 +82,11 @@ def build_full_object_artwork(gr):
                     not old.pickup,None,[],f"{len(tuple(old.image_states()))} bestehende Bildzustände geladen.",None,
                     gr.update(interactive=False),brief,None,False,"",0,
                     gr.update(value=False,interactive=bool(brief and not ref)), "Original-PNG",
-                    approval_text(ref),gr.update(interactive=ref is not None))
+                    approval_text(ref),gr.update(interactive=ref is not None),False,"")
 
         load.click(choose,[native,room,object_id,story,linked],
                    [loaded,context,x,y,width,height,base,files,preview,status,ticket,adopt,request,
-                    reference,crop_alpha,polygons,feather,bind_image,origin,approval,detach],**serial)
+                    reference,crop_alpha,polygons,feather,bind_image,origin,approval,detach,confirmed,generated_status],**serial)
 
         def create_request(raw,room_name,identity,bound,left,top,w,h,story_raw,is_linked):
             if bound!=ctx(raw,room_name,identity,story_raw,is_linked):
@@ -94,6 +100,49 @@ def build_full_object_artwork(gr):
 
         request_button.click(create_request,[native,room,object_id,loaded,x,y,width,height,story,linked],
                              [request,reference],**serial)
+        def generate_object(raw,room_name,identity,bound,left,top,w,h,story_raw,is_linked,shown,shown_reference,consent):
+            if not is_linked or bound!=ctx(raw,room_name,identity,story_raw,is_linked):
+                raise gr.Error("Bitte das aktuelle Story-Objekt erneut laden.")
+            try:
+                if current_ref(raw,room_name,identity,story_raw,is_linked):
+                    raise ValueError("Bitte die vorhandene Objektbildfreigabe vor einer Änderung aufheben.")
+                bounds=tuple(map(int,(left,top,w,h)))
+                current=object_image_request(story_raw,raw,room_name,identity,bounds)
+                if not current:
+                    raise ValueError("Bitte einen Story-Gegenstand oder ein Story-Rätsel wählen.")
+                if shown!=current:
+                    raise ValueError("Bitte den aktuellen Bildauftrag und die Raumreferenz erneut laden.")
+                kind=json.loads(current)["target_kind"]
+                room_asset=next(r for r in parse_document(raw).rooms if r.name==room_name)
+                hotspot=next(h for h in room_asset.hotspots if h.id==identity)
+                reference_bytes=None
+                inventory=kind=="item" and hotspot.pickup
+                if inventory:
+                    if len(tuple(hotspot.image_states()))!=1:
+                        raise ValueError("Für dieses Objekt bitte die geordneten Originalzustände einzeln vorbereiten.")
+                elif kind=="puzzle" and not hotspot.pickup and len(tuple(hotspot.image_states()))==2:
+                    if shown_reference is None:
+                        raise ValueError("Bitte zuerst die aktuelle Raumreferenz anzeigen.")
+                    reference_png=BytesIO()
+                    object_room_reference(raw,room_name,identity,bounds).save(reference_png,format="PNG")
+                    reference_bytes=reference_png.getvalue()
+                else:
+                    raise ValueError("Dieser direkte Bildauftrag ist für einen Inventargegenstand "
+                                     "oder einen Rätselzustand mit gemaltem Grundbild bestimmt. "
+                                     "Die übrigen Originalbilder weiterhin importieren.")
+                path,source_id=generated_draft(shown,current,consent,transparent=inventory,
+                    size="1024x1024" if inventory else "auto",reference=reference_bytes)
+            except (ValueError,OSError) as exc:
+                raise gr.Error(str(exc)) from exc
+            return ([path],not inventory,inventory,source_id,gr.update(value=True,interactive=True),
+                    False,"Original-PNG erzeugt. Bitte die native Aufbereitung prüfen; nichts wurde übernommen.",
+                    None,gr.update(interactive=False),[], "")
+
+        generate.click(generate_object,[native,room,object_id,loaded,x,y,width,height,story,linked,
+                                       request,reference,confirmed],
+                       [files,base,crop_alpha,origin,bind_image,confirmed,generated_status,
+                        ticket,adopt,preview,status],**serial)
+
         def read(paths):
             return tuple(Path(path).read_bytes() for path in (paths or ()))
 
@@ -110,6 +159,7 @@ def build_full_object_artwork(gr):
                 plan=None
                 summary=""
                 if bind_requested:
+                    check_generated_origin(source_id,data)
                     if not is_linked:
                         raise ValueError("Bitte ein verbundenes Story-Projekt wählen.")
                     plan=bind_object_images(story_raw,result.project,room_name,identity,data,source_id)
@@ -128,6 +178,8 @@ def build_full_object_artwork(gr):
             try:
                 data=read(paths)
                 updated=adopt_full_object_artwork(raw,room_name,identity,left,top,w,h,use_base,data,checked[0],crop,mask,soft)
+                if bind_requested:
+                    check_generated_origin(source_id,data)
                 if current_ref(raw,room_name,identity,story_raw,is_linked):
                     raise ValueError("Bitte die vorhandene Objektbildfreigabe vor einer Änderung aufheben.")
                 plan=bind_object_images(story_raw,updated,room_name,identity,data,source_id) if bind_requested and is_linked else None

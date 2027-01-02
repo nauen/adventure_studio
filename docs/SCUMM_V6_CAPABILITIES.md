@@ -205,6 +205,8 @@ Kontinuitätsschwellen bleiben unverändert.
 
 **Spielweite klassische Präsentation (#1083):** Vorhandene Bedienleistenfarben als gemeinsame Projektvorgabe übernehmen; bewusst nur identische redundante lokale Farbabläufe ablösen, weitere lokale Inszenierung erhalten. Neue Story-Räume erben die Vorgabe. Verbindungs-/Rückwegwörter und sichtbare Portalnamen unabhängig vom Rätselerfolg im normalen Studio bearbeiten. [Modell, reguläre Studio-Abnahme und vollständiger nativer Spielweg](https://github.com/nauen/adventure_studio/actions/runs/53236865753) · [tatsächliche deutsche Aktionszeilen und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53236865753/artifacts/18440388775). Unveränderte Altprojekte speichern bytegleich.
 
+**Direkter überprüfter Bildauftrag aus Story-Raum und Objekt (#1084):** Ausdrücklich gewählter optionaler Anbieteraufruf, unveränderte Original-PNG-Ausgabe als unübernommener Entwurf, Herkunfts-/Auftrags-/Referenzhash und bestehende native Bildfreigabe. Die [tatsächliche fünfraumige Sternzeichen-Autorierung](https://github.com/nauen/adventure_studio/actions/runs/53239603510/artifacts/18442107438) nutzt drei originale KI-Bilder als lokale Anbieterantwort, kein Live-API-Nachweis. Schutz der echten nativen COST-RGB-Zuordnung und gemeinsam animierter Bedienleistenfarben beim Einpassen eines tragbaren Bildes. [Normale Studio-Wiederöffnung, bytegleicher Export und vollständiger nativer Spielweg](https://github.com/nauen/adventure_studio/actions/runs/53242422537/artifacts/18442808638). Art, Actor-Animation, Musik und bisherige Rätselweichen erhalten.
+
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 

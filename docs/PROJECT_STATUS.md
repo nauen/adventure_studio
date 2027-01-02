@@ -1348,20 +1348,72 @@ Spiel-ZIP-SHA256 `4acc9f7d570d237b52a0f4682f1b99c888bbbf6503cc339d90f235c3d9fa12
 Diese jüngere individuelle Sternzeichen-Fassung ist nicht bereits Teil
 der abgenommenen gemeinsamen #1082-Distribution.
 
-**Nächstes zusammenhängendes Paket – Bildauftrag im normalen Studio
-ausführen und geprüft übernehmen.** Der vorhandene reguläre Bildauftrag
-und die geprüfte Freigabe funktionieren; für die Originalgrafiken mussten
-Autoren den Auftrag bisher aus dem Studio kopieren und das erzeugte PNG
-wieder separat hochladen. Der vorhandene optionale Text-KI-Anbieter kann
-aus dem normalen Studio ausdrücklich aufgerufen werden. Prüfen und,
-sofern möglich, denselben kontrollierten Ablauf für Original-Raumgrafik
-und geeignete Objektbilder anbieten: explizite Anfrage mit klarer
-Herkunft/gegebenenfalls Kosten, Bildvorschau, native Aufbereitung,
-geprüfte Übernahme, Projekt-Roundtrip und konkretes spielbares Original.
-Manueller Original-PNG-Import bleibt nutzbar; keine automatische
-Übernahme oder Anbieterkosten/Übertragung ohne ausdrücklich gewählten
-Auftrag. Eine nachgewiesene lokale Schnittstellen-/Editorabnahme ist
-kein ungeprüfter Liveanbieter-Nachweis. Nicht jede Bildvariante prüfen.
+**Abgenommen: direkter Bildauftrag im normalen Studio und
+Meridiankammer (#1084).** Der vorherige manuelle Umweg über kopierte
+Aufträge und separate Uploads entfällt: ein ausgewählter Story-Raum,
+Inventargegenstand oder gemalter Rätselzustand kann mit ausdrücklicher
+Freigabe als Original-PNG angefragt werden. Bei Rätselzuständen wird
+zusätzlich die sichtbare tatsächliche Raumreferenz übermittelt.
+Nur eine angeforderte Ausgabe, keine automatischen Aufrufe beim
+Speichern oder Export und keine automatische Wiederholung einer
+gegebenenfalls kostenpflichtigen Anfrage. Das Ergebnis ist ein
+ungeprüfter Entwurf; bestehende native Vorschau und Bildfreigabe
+übernehmen erst nach bewusster Überprüfung. Original-, Auftrags- und
+ggf. Referenzhash sichern die Herkunft. Manuelle Original-PNG-Importe
+bleiben verfügbar. Der optionale OpenAI-Images-Anbieter verwendet
+`OPENAI_API_KEY` und das separat installierbare `[ai]`-Paket;
+`ADVENTURE_STUDIO_IMAGE_MODEL` erlaubt die Auswahl eines zugänglichen
+Bildmodells. API-Kosten/Übertragung werden vor dem Klick ausdrücklich
+angezeigt. Kein API-Schlüssel im Projekt. [Images-API-Dokumentation](https://developers.openai.com/api/docs/guides/image-generation).
+
+Der SDK-Vertrag wurde ohne Netz über eine lokale Transportantwort
+geprüft. Drei tatsächlich mit ImageGen erzeugte Original-PNGs
+(Meridiankammer, Polaris-Okular, gemalte Schranköffnung) wurden über
+einen lokalen Anbieter-Prüfadapter im normalen Studio angefragt und
+unverändert zur echten Vorschau/Freigabe übernommen; das Generieren
+allein änderte die gespeicherte Story nicht. **Kein Live-API-Aufruf
+oder kostenpflichtiger Anbieter-Nachweis.**
+[Reguläre ursprüngliche Autorenbelege](https://github.com/nauen/adventure_studio/actions/runs/53239603510/artifacts/18442107438) auf
+`0c63c90363ce3b90e6b8b6e3ab8d7c1b138b5d78`,
+aus dem exakt akzeptierten #1083-Sternzeichen. Die Studio-Erweiterung
+war gespeichert; der erste native Export zeigte einen realen
+COST-Farbkonflikt durch ein zusätzliches tragbares Objekt. Neue
+Objektgrafiken schützen deshalb die vom tatsächlichen nativen
+Kostümexport benötigten RGB-Plätze und die gemeinsamen dynamischen
+Bedienleistenfarben. Dieselbe Originalgrafik wurde im normalen
+Studio erneut geprüft und übernommen, ohne übrige Raumgrafiken,
+Figuren, Ton oder Abläufe zu ändern. Keine künstliche Palettegrenze,
+vorhandene Farben bei tatsächlicher Übereinstimmung bleiben verwendbar.
+[Abschließende Studio-/Native-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53242422537) auf
+`ff015f85989a171c6861e06cc3ede6a2f1b4b580`, normales Speichern/Wiederöffnen und
+bytegleicher Desktop-/Mobil-ZIP. In unverändertem ScummVM: fünf
+begehbare Originalräume, sichtbare gemalte Treppe hinter dem Schrank,
+wiederholte Raumkulisse, gesperrtes Teleskop trotz zweier Hinweise
+ohne Okular, sichtbarer Besitz des Okulars, Rückweg mit offener Treppe,
+vollständiges Kometenfinale; bisherige Dialogstimmen, Figurenbewegung,
+Wettereffekt und Rätsel erhalten.
+[Spiel und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53242422537/artifacts/18443322193)
+· [Studio- und Spielbelege](https://github.com/nauen/adventure_studio/actions/runs/53242422537/artifacts/18442808638).
+Projekt-SHA256 `b1ba101fa30607ea197511f22a1d93acc38b845cdb4471a305aefc93618b6000`;
+Spiel-ZIP-SHA256 `9963005c268b5407244f494725a2954efe6931ef051b110c7b72dd04ce0fdfb6`.
+Diese aktuelle fünf Räume umfassende individuelle Sternzeichen-Fassung
+ist noch nicht Teil der gemeinsamen #1082-Distribution.
+
+**Nächstes zusammenhängendes Paket – animierte Originalfiguren aus
+dem Figureneditor heraus entwerfen und übernehmen.** Raum-/Objektbilder
+haben einen direkten, überprüfbaren Erzeugungsweg; für die bisherige
+eigenständige Figurenqualität müssen Autoren weiterhin Lauf-,
+Sprech- und Gestenbögen extern entwerfen und separat hochladen.
+Zusammenführen des konkreten Story-Actor-/Rollenbildauftrags, des
+ausdrücklich gewählten Bildanbieters und der vorhandenen überprüften
+Richtungsgarderoben-/Posenübernahme. Keine automatische Ersetzung
+bestehender Kostüme oder Animationsbindungen; Original-PNG-Import
+beibehalten. Abnahme an einem tatsächlich verwendeten neuen
+eigenständigen Actor: konsistente Originalgrafik, im regulären
+Figureneditor bestätigte Lauf-/Sprech-/Aktionspose(n), Anschluss an
+Story und Dialog, normaler Save/Reopen, vollständige native
+Spielabnahme. Kein Liveanbieter-Nachweis ohne Liveaufruf und keine
+Variantenliste.
 
 ### Offen
 
