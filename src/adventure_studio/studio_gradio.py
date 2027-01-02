@@ -3527,7 +3527,7 @@ def make_app():
                              [native_state, *verb_icon_fields],
                              concurrency_id="native-step-editor", concurrency_limit=1)
 
-        bind_custom_verbs(native_state, native_verb, native_sequence, native_translation_file)
+        bind_custom_verbs(native_state, native_verb, native_sequence, native_translation_file, state, native_linked)
         load_language_editor, language_editor_outputs = bind_language_editor(
             state, native_state, native_linked, native_translation_file, language_expansion, language_expansion_owner)
 

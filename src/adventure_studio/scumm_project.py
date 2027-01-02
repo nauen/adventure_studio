@@ -74,7 +74,7 @@ from .scumm_state_lists import (ShuffleStateListStep, StateList, dynamic_state_l
 from .scumm_custom_verbs import ActionBarPositionStep, ActionBarSlotStep, CustomVerb, validate_custom_verbs
 from .scumm_action_position import SampleActionPositionStep
 from .scumm_verb_presentation import (FALLBACK_GAME_VERBS, SCREEN_VERBS, VerbIconBinding, VerbPresentationStep,
-                                     VerbSnapshotStep, validate_cursor_action_order)
+                                     VerbSnapshotStep, validate_cursor_action_order, ClassicPresentation, decode_classic_presentation)
 from .scumm_costume_sound import CostumeSoundBinding, costume_sound_table
 from .scumm_music_stop_all import StopAllMusicStep
 from .scumm_music_master_level import ReadMasterMusicLevelStep, SetMasterMusicLevelStep
@@ -1211,6 +1211,7 @@ class GameDocument:
     alternate_charset: NativeCharsetAssignment | None = None
     music_groups: tuple[MusicGroup, ...] = ()
     classic_action_labels: tuple[tuple[str, str], ...] = ()
+    classic_presentation: ClassicPresentation | None = None
 
 
 def _only(data: object, allowed: set[str], required: set[str]) -> dict:
@@ -1770,6 +1771,8 @@ def document_dict(document: GameDocument) -> dict:
         **({"cursor_action_order": list(document.cursor_action_order)} if document.cursor_action_order else {}),
         **({"classic_action_labels": [list(item) for item in document.classic_action_labels]}
            if document.classic_action_labels else {}),
+        **({"classic_presentation": asdict(document.classic_presentation)}
+           if document.classic_presentation is not None else {}),
         **({"custom_verbs": [{"id": verb.id, "label": verb.label, "x": verb.x, "y": verb.y,
                               **({"key": verb.key} if verb.key is not None else {}),
                               **({"centered": True} if verb.centered else {}),
@@ -2072,6 +2075,8 @@ def _validate_document(document: GameDocument) -> None:
         raise ValueError("Ungültige Zeigergrafik.")
     from .scumm_verb_presentation import validate_classic_action_labels
     validate_classic_action_labels(document.classic_action_labels)
+    if document.classic_presentation is not None and not isinstance(document.classic_presentation, ClassicPresentation):
+        raise ValueError("Ungültige Spielpräsentation.")
     validate_custom_verbs(document.custom_verbs)
     validate_cursor_action_order(document.cursor_action_order, tuple(verb.id for verb in document.custom_verbs))
 
@@ -4419,7 +4424,7 @@ def parse_document(source: str) -> GameDocument:
         root = json.loads(source)
     except json.JSONDecodeError as error:
         raise ValueError("Invalid project JSON") from error
-    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "alternate_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners", "object_classes", "named_calculations", "checkpoint_music_modes", "music_groups", "classic_action_labels"},
+    data = _only(root, {"format_version", "id", "rooms", "costumes", "actors", "animation_rules", "animation_input_rules", "animation_triggers", "interaction_sequences", "music_assets", "sound_assets", "default_voice_language", "dialogue_voice_cues", "dialogue_animation_cues", "speaking_sequence_templates", "ego_costume", "custom_charset", "alternate_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners", "object_classes", "named_calculations", "checkpoint_music_modes", "music_groups", "classic_action_labels", "classic_presentation"},
                  {"format_version", "id", "rooms"})
     if type(data["format_version"]) is not int or data["format_version"] != 1:
         raise ValueError("Unsupported project format version")
@@ -5120,7 +5125,8 @@ def parse_document(source: str) -> GameDocument:
                             tuple(cursor_action_order), tuple(starting_inventory), tuple(sorted(owners.items())),
                             object_classes, tuple(named_calculations), checkpoint_modes,
                             decode_charset_assignment(data["alternate_charset"]) if "alternate_charset" in data else None,
-                            music_groups, tuple(tuple(item) for item in raw_classic_labels))
+                            music_groups, tuple(tuple(item) for item in raw_classic_labels),
+                            decode_classic_presentation(data.get("classic_presentation")))
     _validate_document(document)
     return document
 
@@ -5157,7 +5163,8 @@ def export_document(document: GameDocument, directory: Path) -> None:
                     for sequence in document.interaction_sequences
                     if isinstance(sequence.steps[-1], EndGameStep))
     write_game_sources(rooms, directory, endings=endings, shared_route_aliases=room_route_aliases(document.shared_room_routes),
-                       verb_icon_ids=frozenset(binding.item_id for binding in document.verb_icons))
+                       verb_icon_ids=frozenset(binding.item_id for binding in document.verb_icons),
+                       classic_presentation=document.classic_presentation)
     _, cue_assets = plan_queued_music(document.interaction_sequences, document.music_assets)
     for asset in document.music_assets:
         (directory / f"{asset.id}.mid").write_bytes(cue_assets.get(asset.id, asset.midi))

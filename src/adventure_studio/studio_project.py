@@ -16,6 +16,7 @@ from .story_to_scumm import compile_story_to_scumm
 from .studio_preview import preview_room_width
 from .studio_scene_asset import story_without_bound_scene_assets, validate_scene_assets
 from .studio_language_expansion import LanguageExpansion, decode_language_expansion, encode_language_expansion
+from .scumm_verb_presentation import decode_classic_presentation
 
 
 NATIVE_FIELDS = frozenset(("costumes", "actors", "animation_rules",
@@ -23,7 +24,7 @@ NATIVE_FIELDS = frozenset(("costumes", "actors", "animation_rules",
                            "interaction_sequences", "music_assets", "music_groups", "sound_assets",
                            "default_voice_language", "dialogue_voice_cues",
                            "dialogue_animation_cues", "speaking_sequence_templates",
-                           "ego_costume", "custom_charset", "alternate_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners", "object_classes", "named_calculations", "checkpoint_music_modes", "classic_action_labels"))
+                           "ego_costume", "custom_charset", "alternate_charset", "device_sound_assets", "room_cues", "inventory_layout", "state_lists", "state_grids", "cursor_appearance", "verb_icons", "custom_verbs", "shared_room_routes", "cursor_action_order", "starting_inventory", "starting_inventory_owners", "object_classes", "named_calculations", "checkpoint_music_modes", "classic_action_labels", "classic_presentation"))
 ROOM_OVERRIDE_FIELDS = frozenset(("geometry", "pixels", "palette", "authored_background", "palette_cycles", "palette_sets",
                                   "hotspots", "use_rules", "zplanes", "walkboxes", "box_routes",
                                   "box_matrix_bytes", "native_boxedit", "scale_slots", "scale_curves", "camera_cues", "demo_walk_to_x",
@@ -57,7 +58,8 @@ def canonical_studio_project(story_raw: str, native_raw: str | None = None,
     room_widths = {room["name"]: room["geometry"]["width"] for room in project["rooms"]
                    if room.get("authored_background")}
     generated = {r["name"]: r for r in json.loads(canonical_json(
-        compile_story_to_scumm(story_without_bound_scene_assets(story_model), room_widths=room_widths)))["rooms"]}
+        compile_story_to_scumm(story_without_bound_scene_assets(story_model), room_widths=room_widths,
+                               classic_presentation=decode_classic_presentation(project.get("classic_presentation")))))["rooms"]}
     overrides = {}
     for room in project["rooms"]:
         original = generated[room["name"]]
@@ -159,7 +161,8 @@ def parse_studio_project_with_language_expansion(raw: str) -> tuple[str, str, st
                 validate_background_width(preview_room_width(story_model,room_id), geometry["width"])
         elif room_id in room_widths:
             raise ValueError("Authored layout width needs the stored canvas")
-    generated = json.loads(canonical_json(compile_story_to_scumm(story_without_bound_scene_assets(story_model), room_widths=room_widths)))
+    generated = json.loads(canonical_json(compile_story_to_scumm(story_without_bound_scene_assets(story_model), room_widths=room_widths,
+        classic_presentation=decode_classic_presentation(layer.get("classic_presentation")))))
     for room in generated["rooms"]:
         fields = overrides.get(room["name"], {})
         for key, value in fields.items():

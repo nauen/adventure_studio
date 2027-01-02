@@ -250,7 +250,7 @@ def _character_dialogue_objects(story: Story, scene_id: str, room_width: int
 
 
 def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = None, *,
-                           room_widths=None) -> GameDocument:
+                           room_widths=None, classic_presentation=None) -> GameDocument:
     """Compile item-and-door room graphs, never story-authored scripts."""
     verify_story(story)
     if story.assets:
@@ -359,7 +359,16 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
         actors, talk_rules = _character_dialogue_objects(story, scene_id, width)
         hotspots.extend(actors)
         for incoming, label, (x, y) in room_return_layout(story, scene_id, room_widths=room_widths):
-            hotspots.append(RoomHotspot(back_ids[incoming.id], _text(label), "Back to previous room.",
+            description = "Back to previous room."
+            if classic_presentation is not None:
+                description = classic_presentation.return_description
+                if classic_presentation.return_label != "back":
+                    if label == "back":
+                        label = classic_presentation.return_label
+                    else:
+                        destination = next(scene.title for scene in story.scenes if scene.id == incoming.scene_id)
+                        label = f"{classic_presentation.return_label}: {destination} ({incoming.title})"
+            hotspots.append(RoomHotspot(back_ids[incoming.id], _text(label), _text(description),
                                         x, y, 16, 16, False,
                                         _sprite(1, 4) if (not incoming.requires
                                                           or not goal and width == 320) else _sprite(8, 1),
@@ -425,7 +434,8 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
     active_speakers.update(actor for room in result for hotspot in room.hotspots
                            for actor in hotspot.talk_actor_lines)
     if not active_speakers:
-        return GameDocument(story.chapters[0].id + "Game", tuple(result), interaction_sequences=endings)
+        return GameDocument(story.chapters[0].id + "Game", tuple(result), interaction_sequences=endings,
+                            classic_presentation=classic_presentation)
     palette = [(0, 0, 0)] * 48
     # Keep costume ink distinct from the magenta answer-object probe color.
     palette[17] = (50, 220, 220)
@@ -445,4 +455,5 @@ def compile_story_to_scumm(story: Story, image_provider: ImageProvider | None = 
                                                  x, max(0, y - 40),
                                                  display_name=_text(character.name)))
     return GameDocument(story.chapters[0].id + "Game", tuple(result),
-                        costumes=(figure,), actors=tuple(speaker_actors), interaction_sequences=endings)
+                        costumes=(figure,), actors=tuple(speaker_actors), interaction_sequences=endings,
+                        classic_presentation=classic_presentation)

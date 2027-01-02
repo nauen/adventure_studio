@@ -139,7 +139,7 @@ def prepare_scene_artwork(raw, room_name, source, fit_height, objects, inherit_u
         # retain its entry position, movement geometry and any camera cues.
         room=replace(room,demo_walk_to_x=None,demo_walk_to_y=None)
         cues=list(doc.room_cues)
-        if inherit_ui_colors and template is not None:
+        if inherit_ui_colors and template is not None and not (doc.classic_presentation and doc.classic_presentation.colors):
             profile=next((c for c in cues if c.room==template.name and c.start_on_entry
                           and not c.repeat_until_stopped and c.steps and not c.on_cancel
                           and all(isinstance(step,RoomColor) and 0<=step.index<16 for step in c.steps)),None)

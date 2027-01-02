@@ -529,7 +529,8 @@ def compile_story_game(build_directory: Path, upstream: Path, output: Path,
                                    initial_class_symbols=class_symbols,
                                    shared_route_aliases=shared_aliases,
                                    recipe_probe=recipe_probes.get(room.name),
-                                   bound_dialogue_actors=bound_speakers.get(room.name))
+                                   bound_dialogue_actors=bound_speakers.get(room.name),
+                                   classic_presentation=document.classic_presentation)
             if graphical_language_buttons and action_labels.names:
                 room_source = refresh_action_labels_after_language_change(room_source, qualified=True)
             (resources / f"{room.name}.scc").write_text(room_source, encoding="utf-8")
