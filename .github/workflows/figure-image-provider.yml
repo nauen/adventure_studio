@@ -44,6 +44,13 @@ jobs:
           run-id: 53242422537
           github-token: ${{ github.token }}
           path: /tmp/accepted-original
+      - name: Retrieve ordinary provider and placement checkpoints from the prior acceptance
+        uses: actions/download-artifact@v4
+        with:
+          name: Ruth Figureneditor und native Spielbelege
+          run-id: 53245154448
+          github-token: ${{ github.token }}
+          path: /tmp/ruth-checkpoint
       - name: Start the normal Studio with a local provider boundary probe (no live key)
         env:
           ADVENTURE_STUDIO_SCUMMC: /home/runner/.cache/adventure-studio/scummc-v6-walkbox-cost-abi2
@@ -62,7 +69,7 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}
         run: |
           project=$(find /tmp/accepted-original -name 'das-letzte-sternzeichen.studio.json' -print -quit)
-          python tests/author_ruth_figure.py "$project" examples/ai_new_adventure/ruth /tmp/ruth /tmp/ruth/provider-calls.jsonl
+          python tests/author_ruth_figure.py "$project" examples/ai_new_adventure/ruth /tmp/ruth /tmp/ruth/provider-calls.jsonl /tmp/ruth-checkpoint
       - name: Install unchanged stock interpreter
         run: |
           sudo apt-get -o Acquire::http::Timeout=25 -o Acquire::Retries=2 update
@@ -87,4 +94,5 @@ jobs:
             /tmp/ruth/das-letzte-sternzeichen.studio.json
             /tmp/ruth/das-letzte-sternzeichen.zip
             /tmp/ruth/ruth-evidence.json
+
 

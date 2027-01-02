@@ -20,7 +20,7 @@ SOURCE_SHA="b1ba101fa30607ea197511f22a1d93acc38b845cdb4471a305aefc93618b6000"
 A,M="ChartArchive","MeridianChamber"
 ACTOR,COSTUME="SpeakerRuth","RuthOriginal"
 
-def author(source,assets,out,calls):
+def author(source,assets,out,calls,resume=None):
     assert sha256(source.read_bytes()).hexdigest()==SOURCE_SHA
     story,raw=parse_studio_project(source.read_text());old=parse_document(raw)
     old_targets={x.id:x for x in voice_targets(raw) if x.sound_id}
@@ -63,64 +63,95 @@ def author(source,assets,out,calls):
             raw=rr
             print("Ordinary Studio checkpoint:",name,sha256(path.read_bytes()).hexdigest(),flush=True)
         try:
-            open_project(source)
-            select_studio_tab(p,"KI-Story-Regie")
-            p.get_by_text("Für andere KI-Anbieter: JSON-Operationen importieren",exact=True).click()
-            p.get_by_role("textbox",name="Deklarative Operations-JSON").fill(outline)
-            p.get_by_role("button",name="JSON-Vorschlag deterministisch prüfen").click()
-            result=p.locator("#story-ai-result textarea")
-            expect(result).to_have_value(re.compile("Noch nichts übernommen"))
-            for label,key in labels:p.locator("#story-ai-selection").get_by_role("checkbox",name=label,exact=True).check()
-            p.get_by_role("button",name="Auswahl prüfen",exact=True).click()
-            expect(result).to_have_value(re.compile("NOCH NICHT ÜBERNOMMEN"))
-            p.get_by_role("button",name="Geprüfte Auswahl übernehmen").click()
-            expect(result).to_have_value("Auswahl übernommen.")
-            select_studio_tab(p,"Native Interaktionsabläufe");click("native-sync")
-            expect(field("native-project-report")).to_have_value(re.compile("Story-Räume übernommen"))
-            story,raw=new_story,new_raw;save("ruth-story")
-            open_project(path);select_studio_tab(p,"Native Interaktionsabläufe")
+            if resume is not None:
+                # The prior ordinary UI authored and saved these exact drafts and the actor's position.
+                # Preserve the passed provider work; compare each saved document against the same rules.
+                hashes={"ruth-story.studio.json":"cd0abd8da9f7d10e349a55a416e231b413aa6cf4ec2698212c87b8a945ffd528",
+                        "provider-draft-not-applied.studio.json":"cd0abd8da9f7d10e349a55a416e231b413aa6cf4ec2698212c87b8a945ffd528",
+                        "ruth-original-figure.studio.json":"8f4cba490896179618af31dcf658ee6217ccd39914107f8b99617dc3027500eb",
+                        "ruth-actor-position.studio.json":"70210c60cb0c296354a8acaa6fc8385e374d2d90d6abc6885610c1a7f88273c5"}
+                for name,digest in hashes.items():
+                    assert sha256((resume/name).read_bytes()).hexdigest()==digest,name
+                story,raw=new_story,new_raw
+                assert (resume/"ruth-story.studio.json").read_text()==canonical_studio_project(story,raw)
+                sf,rf=parse_studio_project((resume/"ruth-original-figure.studio.json").read_text())
+                assert sf==story
+                receipt=dict(next(c for c in parse_document(rf).costumes if c.name==COSTUME).source_sheets)
+                wo,so=receipt["walk"],receipt["speech"]
+                walk=(assets/"ruth-walk.png").read_bytes();talk=(assets/"ruth-talk.png").read_bytes()
+                want=prepare_hero_sheet(raw,COSTUME,walk,talk,30,44,create_new=True,gesture_column=True,actor_id=ACTOR,
+                                        source_sheets=(("walk",wo),("speech",so)))
+                assert (resume/"ruth-original-figure.studio.json").read_text()==canonical_studio_project(story,want.project)
+                raw=move_actor(want.project,ACTOR,M,292,132,"W")
+                path=resume/"ruth-actor-position.studio.json"
+                assert path.read_text()==canonical_studio_project(story,raw)
+                for name in (*hashes,"ruth-native-bewegung.png","provider-calls.jsonl"):
+                    (out/name).write_bytes((resume/name).read_bytes())
+                print("Verified exact saved Studio provider/figure/placement checkpoints from 53245154448",flush=True)
+            else:
+                open_project(source)
+                select_studio_tab(p,"KI-Story-Regie")
+                p.get_by_text("Für andere KI-Anbieter: JSON-Operationen importieren",exact=True).click()
+                p.get_by_role("textbox",name="Deklarative Operations-JSON").fill(outline)
+                p.get_by_role("button",name="JSON-Vorschlag deterministisch prüfen").click()
+                result=p.locator("#story-ai-result textarea")
+                expect(result).to_have_value(re.compile("Noch nichts übernommen"))
+                for label,key in labels:p.locator("#story-ai-selection").get_by_role("checkbox",name=label,exact=True).check()
+                p.get_by_role("button",name="Auswahl prüfen",exact=True).click()
+                expect(result).to_have_value(re.compile("NOCH NICHT ÜBERNOMMEN"))
+                p.get_by_role("button",name="Geprüfte Auswahl übernehmen").click()
+                expect(result).to_have_value("Auswahl übernommen.")
+                select_studio_tab(p,"Native Interaktionsabläufe");click("native-sync")
+                expect(field("native-project-report")).to_have_value(re.compile("Story-Räume übernommen"))
+                story,raw=new_story,new_raw;save("ruth-story")
+                open_project(path);select_studio_tab(p,"Native Interaktionsabläufe")
 
-            room(M);accordion("hero-sheet","hero-sheet-load")
-            p.locator("#hero-sheet-new input[type=checkbox]").check()
-            fill("hero-sheet-new-name",COSTUME)
-            select(p,"hero-sheet-new-target","Ruth (MeridianChamber)")
-            click("hero-sheet-load");expect(field("hero-sheet-context")).to_have_value(f"{COSTUME} → {ACTOR}")
-            p.locator("#hero-sheet-gesture input[type=checkbox]").check()
-            accordion("hero-image-brief","hero-image-prepare")
-            fill("hero-image-design","Ruth, Vaters Optikerin. Wollbrauner Mantel, petrolfarbener Schal, brauner Dutt; klare eigenständige Pixel-Art.")
-            click("hero-image-prepare")
-            expect(field("hero-image-walk-brief")).to_have_value(re.compile("RuthOriginal"))
-            expect(field("hero-image-speech-brief")).to_have_value(re.compile("Signalpose"))
-            p.locator("#hero-image-walk-confirm input[type=checkbox]").check()
-            click("hero-image-walk-generate")
-            expect(field("hero-image-status")).to_have_value(re.compile("Laufbogen erzeugt"))
-            walk=(assets/"ruth-walk.png").read_bytes()
-            talk=(assets/"ruth-talk.png").read_bytes()
-            wo=field("hero-image-walk-origin").input_value()
-            assert "kein Liveaufruf" in wo and wo.endswith(sha256(walk).hexdigest())
-            p.locator("#hero-image-reference").scroll_into_view_if_needed()
-            expect(p.locator("#hero-image-reference img")).to_be_visible()
-            p.locator("#hero-image-speech-confirm input[type=checkbox]").check()
-            click("hero-image-speech-generate")
-            expect(field("hero-image-status")).to_have_value(re.compile("Beide Bildbögen bereit"))
-            so=field("hero-image-speech-origin").input_value()
-            assert "kein Liveaufruf" in so and so.endswith(sha256(talk).hexdigest()) and sha256(walk).hexdigest() in so
-            download(p,"studio-project-save","studio-project-download",out/"provider-draft-not-applied.studio.json")
-            assert (out/"provider-draft-not-applied.studio.json").read_text()==canonical_studio_project(story,raw)
-            want=prepare_hero_sheet(raw,COSTUME,walk,talk,30,44,create_new=True,gesture_column=True,actor_id=ACTOR,
-                                    source_sheets=(("walk",wo),("speech",so)))
-            click("hero-sheet-review")
-            expect(field("hero-sheet-summary")).to_have_value(f"28 Posen · vier Richtungen · {want.colors} deckende native Farben. Noch nicht übernommen.")
-            p.locator("#hero-sheet-preview").screenshot(path=str(out/"ruth-native-bewegung.png"))
-            click("hero-sheet-adopt");expect(field("hero-sheet-summary")).to_have_value("Nebenfigur übernommen.")
-            raw=want.project;save("ruth-original-figure")
+                room(M);accordion("hero-sheet","hero-sheet-load")
+                p.locator("#hero-sheet-new input[type=checkbox]").check()
+                fill("hero-sheet-new-name",COSTUME)
+                select(p,"hero-sheet-new-target","Ruth (MeridianChamber)")
+                click("hero-sheet-load");expect(field("hero-sheet-context")).to_have_value(f"{COSTUME} → {ACTOR}")
+                p.locator("#hero-sheet-gesture input[type=checkbox]").check()
+                accordion("hero-image-brief","hero-image-prepare")
+                fill("hero-image-design","Ruth, Vaters Optikerin. Wollbrauner Mantel, petrolfarbener Schal, brauner Dutt; klare eigenständige Pixel-Art.")
+                click("hero-image-prepare")
+                expect(field("hero-image-walk-brief")).to_have_value(re.compile("RuthOriginal"))
+                expect(field("hero-image-speech-brief")).to_have_value(re.compile("Signalpose"))
+                p.locator("#hero-image-walk-confirm input[type=checkbox]").check()
+                click("hero-image-walk-generate")
+                expect(field("hero-image-status")).to_have_value(re.compile("Laufbogen erzeugt"))
+                walk=(assets/"ruth-walk.png").read_bytes()
+                talk=(assets/"ruth-talk.png").read_bytes()
+                wo=field("hero-image-walk-origin").input_value()
+                assert "kein Liveaufruf" in wo and wo.endswith(sha256(walk).hexdigest())
+                p.locator("#hero-image-reference").scroll_into_view_if_needed()
+                expect(p.locator("#hero-image-reference img")).to_be_visible()
+                p.locator("#hero-image-speech-confirm input[type=checkbox]").check()
+                click("hero-image-speech-generate")
+                expect(field("hero-image-status")).to_have_value(re.compile("Beide Bildbögen bereit"))
+                so=field("hero-image-speech-origin").input_value()
+                assert "kein Liveaufruf" in so and so.endswith(sha256(talk).hexdigest()) and sha256(walk).hexdigest() in so
+                download(p,"studio-project-save","studio-project-download",out/"provider-draft-not-applied.studio.json")
+                assert (out/"provider-draft-not-applied.studio.json").read_text()==canonical_studio_project(story,raw)
+                want=prepare_hero_sheet(raw,COSTUME,walk,talk,30,44,create_new=True,gesture_column=True,actor_id=ACTOR,
+                                        source_sheets=(("walk",wo),("speech",so)))
+                click("hero-sheet-review")
+                expect(field("hero-sheet-summary")).to_have_value(f"28 Posen · vier Richtungen · {want.colors} deckende native Farben. Noch nicht übernommen.")
+                p.locator("#hero-sheet-preview").screenshot(path=str(out/"ruth-native-bewegung.png"))
+                click("hero-sheet-adopt");expect(field("hero-sheet-summary")).to_have_value("Nebenfigur übernommen.")
+                raw=want.project;save("ruth-original-figure")
+                open_project(path);select_studio_tab(p,"Native Interaktionsabläufe");room(M)
+                select(p,"native-placement-actor",ACTOR)
+                select(p,"native-placement-room",M)
+                fill("native-placement-x",292);fill("native-placement-y",132);select(p,"native-placement-direction","W")
+                click("native-placement-save");expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
+                raw=move_actor(raw,ACTOR,M,292,132,"W")
+                save("ruth-placement-only")
+            # A fresh load avoids selecting a dialog against the prior actor-placement refresh
+            # and gives this distinct edit its own post-click completion status.
             open_project(path);select_studio_tab(p,"Native Interaktionsabläufe");room(M)
-            select(p,"native-placement-actor",ACTOR)
-            select(p,"native-placement-room",M)
-            fill("native-placement-x",292);fill("native-placement-y",132);select(p,"native-placement-direction","W")
-            click("native-placement-save");expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
-            raw=move_actor(raw,ACTOR,M,292,132,"W")
-            current=None;room(M);select(p,"native-hotspot","Ruth");select(p,"native-action-actor",ACTOR)
+            select(p,"native-hotspot","Ruth");select(p,"native-action-actor",ACTOR)
+            expect(field("native-project-report")).not_to_have_value("Actor-/Costume-Daten geändert und validiert")
             click("native-actor-talk-save");expect(field("native-project-report")).to_have_value("Actor-/Costume-Daten geändert und validiert")
             raw=set_actor_talk_target(raw,ACTOR,M,"Ruth")
             save("ruth-actor-position")
@@ -211,4 +242,5 @@ def author(source,assets,out,calls):
 
 if __name__=="__main__":
     author(*map(Path,sys.argv[1:]))
+
 
