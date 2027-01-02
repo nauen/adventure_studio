@@ -7,14 +7,14 @@ verborgenen Meridiankammer von Ruth erhalten und den seltenen Kometen beobachten
 Originalfiguren, zwei originale Kinoeinstellungen, hörbarer Sturm, Originalmusik und deutsche
 synthetische Sprachzeilen.
 
-**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53260473109/artifacts/18450233541)**
+**[Spiel und editierbares Studio-Projekt herunterladen](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18452216675)**
 
 Das Downloadarchiv enthält das editierbare `.studio.json` und das
 spielbare ZIP. Letzteres entpacken und den enthaltenen Spielordner
 in ScummVM auswählen; die gemeinsam gelieferten nativen Dateien
 nicht voneinander trennen. Die Studio-Datei im normalen Studio öffnen.
 
-[Gemeinsame Distribution mit Studio-Installation und vier Originalspielen (Stand vor Kapitel 2, #1087)](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446369015) · [installierte Studio-/ScummVM-Abnahme #1087](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446852202).
+[Gemeinsame Distribution mit Studio-Start für Ubuntu und Apple Silicon und vier Originalspielen (#1090)](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18453260534) · [aktuelle installierte Studio-/ScummVM-Abnahme](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18451749266) · [Mac-Autoren-/Exportnachweis](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18451479144).
 
 <details>
 <summary>Autoren- und ScummVM-Abnahme (enthält Rätselspoiler)</summary>

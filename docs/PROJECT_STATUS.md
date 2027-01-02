@@ -1518,21 +1518,55 @@ Projekt-SHA256 `e9d2420ef91e0967c683fa1a89844ceb94c568055be320847ddb4cd60334c257
 Spiel-ZIP-SHA256 `65a0dba09394c0332c83a627203e9f2a79bb45e3aab1285686b4e975837c58be`.
 Keine behauptete unabhängige Erstabnahme, kein kostenpflichtiger Live-Aufruf.
 
-**Nächstes zusammenhängendes Paket – tatsächlich nutzbare aktuelle
-Distribution auch auf Apple Silicon.** Der bislang aktuelle gemeinsame
-Download #1087 ist nur unter Ubuntu qualifiziert und enthält die alte
-fünfraumige Sternzeichen-Fassung. Die historischen macOS-Nachweise
-verwenden ein separates Compiler-Setup; ein Autor auf dem Mac hat noch
-keinen verifizierten normalen Startweg für die aktuelle Distribution
-mit zwei Kapiteln. Vorhandenes Wheel/Compilerprofil wiederverwenden,
-keine zweite Runtime. Ein dokumentierter Start aus dem entpackten
-Paket ohne Entwickler-Checkout, aktueller Compiler auf Apple Silicon,
-reguläres Öffnen/Bearbeiten/Speichern/Wiederöffnen und bytegleicher
-Export des exakt akzeptierten aktuellen Sternzeichens am Desktop und
-mobil, Vergleich mit dem unter unverändertem ScummVM gespielten ZIP.
-Gemeinsame Distribution der vier aktuellen Originalspiele neu
-qualifizieren und mit verständlicher Startanleitung liefern. Kein
-unbelegter Intel-Mac-, Windows- oder Offline-Installer-Anspruch.
+**Abgenommen: gemeinsame aktuelle Distribution mit Apple-Silicon-Start (#1090).**
+[Ein gemeinsamer Download mit Studio, vier Originalspielen und editierbaren
+Projekten](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18453260534).
+Normaler Start aus dem entpackten Archiv mit `bash Start-Studio.sh` unter
+Ubuntu 24.04 und macOS 15 Apple Silicon; Wheel und Start-/Compilerdateien
+werden geprüft, lokal isoliert installiert und das verwaltete ABI-Profil
+wiederverwendet. Kein fremdes Compilerprofil wird ersetzt. Gleiche
+Wheel-/Compiler-/Quellfassung auf beiden Plattformen
+(`027d81e496e762e071769ceb6662ad0b5f52305c`).
+[Vier reguläre Linux-Installationen und vollständige Spielwege in
+unverändertem ScummVM](https://github.com/nauen/adventure_studio/actions/runs/53263273795)
+inklusive aktuellem Sternzeichen mit beiden Kapiteln, sieben Räumen, zwei
+originalen Vollbildeinstellungen und Stimmen: alle Projektdateien,
+Desktop-/Mobil-ZIPs und inneren nativen Dateien bytegleich mit den
+akzeptierten Vorlagen. Mac startete dieselbe Distribution, alle drei
+Compilerprogramme scc/sld/cost sind native ARM64-Programme. Die tatsächlichen
+Desktop-/Mobil-ZIPs und Projektdateien stimmen exakt mit dem Linux-Spiel
+überein. Nach einem Testimport-Fehler ohne Produktänderung wurden diese
+geprüften Checkpoints erhalten: [gezielte Mac-Autorenbearbeitung und
+gemeinsame Paketprüfung](https://github.com/nauen/adventure_studio/actions/runs/53265316547)
+auf `bd1f7197e45dd082a70daefbea3ffb44671fe5bf` belegen echten geänderten
+Rätseltitel, Speichern, mobiles Wiederöffnen, Export der gesonderten Kopie
+und erneute Prüfung des bereits installierten Compilers.
+[Mac-Belege](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18451479144)
+· [Startanleitung](acceptance/CLEAN_WHEEL_START_PLAN.md).
+Beide Distributionsmanifeste, alle acht tatsächlich gespielten
+End-/Wegbelege, vier Projekt-/Spiel-/native Dateisätze und Mac-Kopie
+unabhängig geprüft. Wheel-SHA256 `f3097289734b4d3d239236ea4f6daa75db839e62918113ad049656cbe12e0f58`;
+Archiv-SHA256 `b9e82b26828fbfbffd9e5821584f126f89599efca3f0d4fc008ae6c90d30c5a8`.
+Mac-Exportvergleich, kein Mac-ScummVM-Spieltest, kein universeller
+oder Offline-Installer. Ungeführter Ersttest bleibt getrennt.
+
+**Nächstes zusammenhängendes Paket – eine bereits inszenierte Geschichte
+ohne Regieverlust weiterführen.** Der direkte Modellversuch aus genau
+dem aktuellen Sternzeichen-Projekt (#1089/#1090), nach der inszenierten
+Funkrettung ein weiteres Story-Kapitel anzuschließen, scheitert mit
+„Die Schlussregie gehört zu einem anderen Spielziel. Bitte zuerst die
+bisherige Schlussregie zurücksetzen.“ Ein Autor müsste also die
+gestaltete Schlussregie verwerfen, bevor das Adventure wachsen kann.
+Beim regulären Kapitelanschluss die bisherige lokale Inventar-Schlussregie
+als geschützte Zwischenhandlung mit ursprünglichen Voraussetzungen,
+Bildern, Stimmen und neuer Story-Belohnung erhalten; nur das bisherige
+terminale Spielende an das neue Ziel verlagern. Am echten Sternzeichen
+eine zusammenhängende abschließende Original-Epilogszene erstellen,
+vorhandene Rettung als spielbare und sichtbare Zwischenhandlung behalten
+und den neuen Abschluss erreichen. Vollständiger normaler Autorenweg
+inklusive Save/Reopen, bytegleichem Desktop-/Mobil-Export und unverändertem
+ScummVM, kein manuelles Umbauen der alten Regie, keine willkürliche
+Kapitelanzahl oder neue Detailvariante.
 
 ### Offen
 

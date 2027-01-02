@@ -15,8 +15,8 @@ als normales Studio-Projekt gebaut.
 
 ## Spiel herunterladen oder im Studio öffnen
 
-**[Aktueller Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446797381) (#1087).**
-[Aktuelle vollständige Spielabnahme](https://github.com/nauen/adventure_studio/actions/runs/53250912819/artifacts/18446654278);
+**[Aktueller Spiel-ZIP und editierbares Studio-Projekt](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18451862831) (#1090).**
+[Aktuelle vollständige Spielabnahme](https://github.com/nauen/adventure_studio/actions/runs/53263273795/artifacts/18452440855);
 [frühere Original-Autorenfassung (#1065)](https://github.com/nauen/adventure_studio/actions/runs/53075552768/artifacts/18375667533).
 Der [Spieltest](https://github.com/nauen/adventure_studio/actions/runs/53075552768/job/164352961500) spielt exakt den regulären Studio-Export in ScummVM.
 [Bilder und animierte Belege](https://github.com/nauen/adventure_studio/actions/runs/53075552768/artifacts/18374709615).

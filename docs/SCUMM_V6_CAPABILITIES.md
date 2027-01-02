@@ -217,6 +217,8 @@ Kontinuitätsschwellen bleiben unverändert.
 
 **Geschützte Story-Belohnungsregie (#1089):** Im regulären Editor tatsächliches Inventarrätsel mit Voraussetzungen und Belohnung wählen, vorhandenen Ablauf öffnen oder mit gesprochener Zeile beginnen. Die native Use-Regel bleibt verbindlich. [Studio-/ScummVM-Nachweis](https://github.com/nauen/adventure_studio/actions/runs/53260473109): zwei getrennte native Vollbildeinstellungen (beide 1,0 Bildübereinstimmung) und beide neuen Stimmen im echten zweikapiteligen Sternzeichen, bestehende Rätsel, Audio und Inventar erhalten; Desktop/Mobil bytegleich. [Belege](https://github.com/nauen/adventure_studio/actions/runs/53260473109/artifacts/18450996929). Kein neuer Opcode-Umfang.
 
+**Aktuelle Distribution einschließlich Apple Silicon (#1090):** [Vier echte Linux-Studio-/ScummVM-Pfade](https://github.com/nauen/adventure_studio/actions/runs/53263273795) mit exakt aktuellem Wheel, Startskript und Compilerprofil. [Mac-Autoren-/Exportnachweis und gemeinsame Distribution](https://github.com/nauen/adventure_studio/actions/runs/53265316547) mit nativen ARM64-Compilerprogrammen, echter normaler Bearbeitung/Speicherung/Wiederöffnung/Export einer Kopie und bytegleichem ursprünglichem Desktop-/Mobil-/Linux-Export des zweikapiteligen Sternzeichens. [Gemeinsamer Download](https://github.com/nauen/adventure_studio/actions/runs/53265316547/artifacts/18453260534). Kein neuer Opcode-Umfang oder nativer Mac-ScummVM-Spieltest.
+
 Diese Nachweise erweitern die Autorenwege vorhandener Grundfunktionen;
 sie eröffnen keine weitere Opcode-Variantenmatrix.
 
